@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+/**
+ * Kaori — Warm Boutique Design System
+ * Forked from Kise AI design tokens; brand is domain-agnostic.
+ * Primary: warm sand (#B89968)  Background: warm cream (#F5F0E8)
+ */
+
+/* ── Runtime-overridable brand variables (ThemeProvider writes here) ── */
+:root {
+  --brand-50:  #FAF3E6;
+  --brand-100: #F0E4CC;
+  --brand-200: #E4D3AE;
+  --brand-300: #D4BC8D;
+  --brand-400: #C9B187;
+  --brand-500: #B89968;
+  --brand-600: #A88858;
+  --brand-700: #8B6F43;
+  --brand-800: #5E4E2A;
+  --brand-900: #3E331D;
+}
+
+@theme inline {
+  /* ── Brand (dynamic via :root vars) ── */
+  --color-brand-50:  var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+
+  /* ── Semantic surface tokens ── */
+  --color-canvas:  #F5F0E8;
+  --color-surface: #FFFFFF;
+  --color-muted:   #FAF7F2;
+  --color-sand:    #EFE8DD;
+  --color-subtle:  #EAE3D6;
+  --color-app:     #F5F0E8;
+
+  /* ── Status — success ── */
+  --color-success-50:  #EAF3E6;
+  --color-success-100: #D4E7CD;
+  --color-success-500: #7A9E6E;
+  --color-success-600: #5E8055;
+  --color-success-700: #4E6B45;
+
+  /* ── Status — warning ── */
+  --color-warning-50:  #FBF1DF;
+  --color-warning-100: #F6E2BF;
+  --color-warning-500: #C89A46;
+  --color-warning-600: #AA803A;
+  --color-warning-700: #8A6826;
+
+  /* ── Status — danger ── */
+  --color-danger-50:  #F6E4E0;
+  --color-danger-100: #ECC9C2;
+  --color-danger-500: #B5524B;
+  --color-danger-600: #9A443E;
+  --color-danger-700: #7A332E;
+
+  /* ── Status — info ── */
+  --color-info-50:  #ECECF4;
+  --color-info-100: #D6D6E6;
+  --color-info-500: #6A6B8A;
+  --color-info-600: #54556F;
+  --color-info-700: #3E3F55;
+
+  /* ── Chart palette ── */
+  --color-chart-1: #B89968;
+  --color-chart-2: #D7B5A8;
+  --color-chart-3: #7A9E6E;
+  --color-chart-4: #3B3631;
+  --color-chart-5: #E8DCC3;
+  --color-chart-6: #B5524B;
+
+  /* ── Shadows ── */
+  --shadow-xs:   0 1px 2px rgba(60,50,35,0.04);
+  --shadow-sm:   0 2px 4px rgba(60,50,35,0.06);
+  --shadow-card: 0 1px 2px rgba(60,50,35,0.06), 0 2px 8px rgba(60,50,35,0.04);
+  --shadow-lg:   0 8px 24px rgba(60,50,35,0.10);
+}
+
+/* ── Base styles ── */
+html, body {
+  background: #F5F0E8;
+  color: #2E2A24;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 14px;
+  line-height: 1.57;
+}
+
+/* ── Typography utilities (Tailwind v4 @layer) ── */
+@layer utilities {
+  .text-display    { font-size: 36px; line-height: 44px; font-weight: 500; }
+  .text-h1         { font-size: 28px; line-height: 36px; font-weight: 500; }
+  .text-h2         { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .text-h3         { font-size: 16px; line-height: 24px; font-weight: 600; }
+  .text-kpi        { font-size: 34px; line-height: 40px; font-weight: 400; }
+  .text-kpi-lg     { font-size: 44px; line-height: 52px; font-weight: 400; }
+  .text-body       { font-size: 14px; line-height: 22px; font-weight: 400; }
+  .text-body-strong{ font-size: 14px; line-height: 22px; font-weight: 500; }
+  .text-small      { font-size: 13px; line-height: 18px; font-weight: 400; }
+  .text-label      { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; }
+  .text-tiny       { font-size: 12px; line-height: 16px; font-weight: 500; }
+
+  /* Tabular numbers */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  /* Serif heading utility */
+  .font-serif {
+    font-family: var(--font-serif, 'Lora', Georgia, serif);
+  }
+}
+
+/* ── Focus ring ── */
+:focus-visible {
+  outline: 2px solid #B89968;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ── Selection ── */
+::selection { background: #F0E4CC; color: #2E2A24; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar          { width: 8px; height: 8px; }
+::-webkit-scrollbar-track    { background: transparent; }
+::-webkit-scrollbar-thumb    { background: #D9CFBD; border-radius: 8px; border: 2px solid #F5F0E8; }
+::-webkit-scrollbar-thumb:hover { background: #C9B187; }

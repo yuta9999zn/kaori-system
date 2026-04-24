@@ -1,0 +1,16 @@
+import { setupWorker } from "msw/browser";
+import { authHandlers }       from "./handlers/auth";
+import { dashboardHandlers }  from "./handlers/dashboard";
+import { pipelineHandlers }   from "./handlers/pipeline";
+import { analyticsHandlers }  from "./handlers/analytics";
+import { enterpriseHandlers } from "./handlers/enterprise";
+import { platformHandlers }   from "./handlers/platform";
+
+export const worker = setupWorker(
+  ...authHandlers,
+  ...dashboardHandlers,
+  ...pipelineHandlers,
+  ...analyticsHandlers,
+  ...enterpriseHandlers,
+  ...platformHandlers,
+);

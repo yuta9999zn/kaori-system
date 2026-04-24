@@ -1,0 +1,131 @@
+version: 2
+
+# Weekly dependency PRs per ecosystem. Security updates get their own
+# faster-tracked PRs (grouped so the inbox doesn't explode).
+# Free on all repos — no GHAS required.
+
+updates:
+  # ─── GitHub Actions ────────────────────────────────────────────
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci(deps)"
+
+  # ─── Java / Maven ──────────────────────────────────────────────
+  - package-ecosystem: "maven"
+    directory: "/services/auth-service"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(auth)"
+    groups:
+      spring:
+        patterns: ["org.springframework*", "io.spring.*"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: "maven"
+    directory: "/services/api-gateway"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(gateway)"
+    groups:
+      spring:
+        patterns: ["org.springframework*", "io.spring.*"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  # ─── Python / pip ──────────────────────────────────────────────
+  - package-ecosystem: "pip"
+    directory: "/services/data-pipeline"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(pipeline)"
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: "pip"
+    directory: "/services/ai-orchestrator"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(orchestrator)"
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: "pip"
+    directory: "/services/notification-service"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(notify)"
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  # ─── Frontend / npm ────────────────────────────────────────────
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(frontend)"
+    groups:
+      next:
+        patterns: ["next", "@next/*", "react", "react-dom", "@types/react*"]
+      radix:
+        patterns: ["@radix-ui/*"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  # ─── Docker base images ────────────────────────────────────────
+  - package-ecosystem: "docker"
+    directory: "/services/auth-service"
+    schedule: {interval: "weekly", day: "monday"}
+    commit-message: {prefix: "chore(docker)"}
+  - package-ecosystem: "docker"
+    directory: "/services/api-gateway"
+    schedule: {interval: "weekly", day: "monday"}
+    commit-message: {prefix: "chore(docker)"}
+  - package-ecosystem: "docker"
+    directory: "/services/data-pipeline"
+    schedule: {interval: "weekly", day: "monday"}
+    commit-message: {prefix: "chore(docker)"}
+  - package-ecosystem: "docker"
+    directory: "/services/ai-orchestrator"
+    schedule: {interval: "weekly", day: "monday"}
+    commit-message: {prefix: "chore(docker)"}
+  - package-ecosystem: "docker"
+    directory: "/services/notification-service"
+    schedule: {interval: "weekly", day: "monday"}
+    commit-message: {prefix: "chore(docker)"}
+  - package-ecosystem: "docker"
+    directory: "/frontend"
+    schedule: {interval: "weekly", day: "monday"}
+    commit-message: {prefix: "chore(docker)"}

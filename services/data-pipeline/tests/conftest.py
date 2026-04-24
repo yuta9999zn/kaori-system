@@ -60,14 +60,11 @@ if _PKG_NAME not in sys.modules:
     )
     sys.modules[_PKG_NAME] = _pkg
 
-    # Register known sub-packages so Python can resolve ``data_pipeline.routers`` etc.
-    for _sub in ("routers", "bronze", "silver", "gold", "shared"):
-        _full = f"{_PKG_NAME}.{_sub}"
-        if _full not in sys.modules:
-            _sub_pkg = types.ModuleType(_full)
-            _sub_pkg.__path__ = [str(_SERVICE_ROOT / _sub)]
-            _sub_pkg.__package__ = _full
-            sys.modules[_full] = _sub_pkg
+    # Do NOT pre-register sub-packages as empty ModuleType stubs — they would
+    # shadow the real packages (routers/, bronze/, silver/, etc.) that have
+    # their own __init__.py. Python's import machinery can find them via the
+    # top-level package's __path__ when "import data_pipeline.routers.clean"
+    # is executed for the first time.
 
 
 # ---------------------------------------------------------------------------

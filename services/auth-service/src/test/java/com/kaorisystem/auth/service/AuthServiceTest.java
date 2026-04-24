@@ -8,6 +8,7 @@ import com.kaorisystem.auth.repository.UserRepository;
 import com.kaorisystem.auth.security.JwtUtil;
 import com.kaorisystem.auth.service.AuthService.InvalidCredentialsException;
 import com.kaorisystem.auth.service.AuthService.LockoutException;
+import com.kaorisystem.auth.service.PlatformKeyService;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,6 +46,7 @@ class AuthServiceTest {
     @Mock private ValueOperations<String, String> valueOps;
     @Mock private JavaMailSender               mailSender;
     @Mock private MimeMessage                  mimeMessage;
+    @Mock private PlatformKeyService           platformKeyService;
 
     @InjectMocks
     private AuthService authService;
@@ -464,9 +466,10 @@ class AuthServiceTest {
         req.setAdminPassword("Admin@P@ss1");
         req.setAdminName("First Admin");
 
-        given(userRepository.workspaceKeyExists(anyString())).willReturn(true);
-        given(userRepository.findEnterpriseByKeyHash(anyString()))
-                .willReturn(ENTERPRISE_ID.toString());
+        // Key validation is delegated to PlatformKeyService (post F-009 refactor).
+        given(platformKeyService.isActiveKey("raw-workspace-key")).willReturn(true);
+        given(platformKeyService.findEnterpriseIdByKey("raw-workspace-key"))
+                .willReturn(ENTERPRISE_ID);
         given(passwordEncoder.encode("Admin@P@ss1")).willReturn("$adminHash$");
 
         // when
@@ -483,7 +486,8 @@ class AuthServiceTest {
         assertThat(cap.getValue().getStatus()).isEqualTo("active");
         assertThat(cap.getValue().getEmail()).isEqualTo("admin@kaori.vn");
 
-        then(userRepository).should().revokeWorkspaceKey(anyString());
+        // Consumption of the one-time key now happens on PlatformKeyService, not UserRepository.
+        then(platformKeyService).should().consumeKey("raw-workspace-key");
     }
 
     @Test
@@ -495,7 +499,7 @@ class AuthServiceTest {
         req.setAdminEmail("admin@kaori.vn");
         req.setAdminPassword("Admin@P@ss1");
 
-        given(userRepository.workspaceKeyExists(anyString())).willReturn(false);
+        given(platformKeyService.isActiveKey("bad-key")).willReturn(false);
 
         // when / then
         assertThatThrownBy(() -> authService.activateWorkspace(req))

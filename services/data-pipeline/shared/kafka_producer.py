@@ -43,3 +43,10 @@ async def send_event(topic: str, payload: dict):
     except Exception as e:
         log.error("kafka.event.failed", topic=topic, error=str(e))
         # Don't raise — pipeline continues even if Kafka is unavailable
+
+
+# Alias — routers/clean.py and routers/analyze.py import under the legacy name
+# `emit` (from a pre-refactor API). Keeps both names pointing at the same impl
+# so the Kafka outbox refactor (ARCHITECTURE_REVIEW.md item C) can later change
+# behavior in exactly one place.
+emit = send_event

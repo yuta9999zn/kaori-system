@@ -1,5 +1,6 @@
 package com.kaorisystem.auth.controller;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.kaorisystem.auth.service.WorkspaceService;
 import com.kaorisystem.auth.service.WorkspaceService.WorkspaceNotFoundException;
 import com.kaorisystem.auth.service.WorkspaceService.WorkspacePage;
@@ -195,6 +196,7 @@ public class WorkspaceController {
         @Size(max = 20)
         @Pattern(regexp = "^[A-Za-z0-9_-]{2,20}$",
                  message = "plan_code must be 2-20 alphanumeric characters (hyphen/underscore allowed)")
+        @JsonProperty("plan_code")
         private String planCode;
 
         @Size(max = 100)
@@ -209,6 +211,7 @@ public class WorkspaceController {
         @Size(max = 20)
         @Pattern(regexp = "^[A-Za-z0-9_-]{2,20}$",
                  message = "plan_code must be 2-20 alphanumeric characters (hyphen/underscore allowed)")
+        @JsonProperty("plan_code")
         private String planCode;
 
         @Pattern(regexp = "^(active|inactive|suspended)$",

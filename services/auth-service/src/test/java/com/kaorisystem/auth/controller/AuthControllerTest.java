@@ -2,6 +2,7 @@ package com.kaorisystem.auth.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kaorisystem.auth.dto.AuthDtos.*;
+import com.kaorisystem.auth.security.SecurityConfig;
 import com.kaorisystem.auth.service.AuthService;
 import com.kaorisystem.auth.service.AuthService.InvalidCredentialsException;
 import com.kaorisystem.auth.service.AuthService.LockoutException;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -29,6 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * is required in these tests.
  */
 @WebMvcTest(AuthController.class)
+@Import(SecurityConfig.class)
 @DisplayName("AuthController — REST endpoint contract tests")
 class AuthControllerTest {
 

@@ -1,6 +1,7 @@
 """Analyze router — POST /analyze"""
 import json
-import uuid
+from uuid import UUID
+
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
@@ -11,7 +12,7 @@ router = APIRouter()
 
 
 class AnalyzeRequest(BaseModel):
-    run_id: str
+    run_id: UUID
     templates: list[str]
     config: dict = {}
     consent_external_ai: bool = False
@@ -20,21 +21,21 @@ class AnalyzeRequest(BaseModel):
 @router.post("")
 async def trigger_analysis(
     req: AnalyzeRequest,
-    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
-    x_user_id: str = Header(..., alias="X-User-ID"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id: UUID = Header(..., alias="X-User-ID"),
 ):
     """
     Create an analysis_run (multi-template batch) and emit pipeline.silver.complete
     so the ai-orchestrator picks it up.
+
+    Validation: UUID-typed inputs return 422 on malformed values.
     """
     pool = get_pool()
-    enterprise_uuid = uuid.UUID(x_enterprise_id)
-    run_uuid = uuid.UUID(req.run_id)
 
     async with pool.acquire() as conn:
         run = await conn.fetchrow(
             "SELECT status FROM pipeline_runs WHERE run_id=$1 AND enterprise_id=$2",
-            run_uuid, enterprise_uuid
+            req.run_id, x_enterprise_id,
         )
         if not run or run["status"] not in ("silver_complete", "analysis_complete"):
             raise HTTPException(400, "Run must be in silver_complete status")
@@ -44,8 +45,8 @@ async def trigger_analysis(
                (enterprise_id, run_id, templates, config)
                VALUES ($1, $2, $3, $4::jsonb)
                RETURNING id""",
-            enterprise_uuid,
-            run_uuid,
+            x_enterprise_id,
+            req.run_id,
             req.templates,
             json.dumps(req.config),
         )
@@ -53,15 +54,18 @@ async def trigger_analysis(
 
         await conn.execute(
             "UPDATE pipeline_runs SET status='analysis_running', updated_at=NOW() WHERE run_id=$1",
-            run_uuid
+            req.run_id,
         )
 
+    # Topic constant from kafka_topics (G2). UUID payload fields are
+    # converted to str so the JSON serializer in send_event doesn't choke
+    # on the UUID type — Batch 1 introduced the wrap; keep it after rebase.
     from ..shared import kafka_topics
     await emit(kafka_topics.PIPELINE_SILVER_COMPLETE, {
-        "run_id": req.run_id,
-        "enterprise_id": x_enterprise_id,
+        "run_id": str(req.run_id),
+        "enterprise_id": str(x_enterprise_id),
         "analysis_run_id": analysis_run_id,
         "consent_external_ai": req.consent_external_ai,
     })
 
-    return {"run_id": req.run_id, "analysis_run_id": analysis_run_id}
+    return {"run_id": str(req.run_id), "analysis_run_id": analysis_run_id}

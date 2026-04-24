@@ -2,6 +2,7 @@
 import json
 import uuid
 from typing import Any
+from uuid import UUID
 
 import pandas as pd
 import structlog
@@ -17,21 +18,25 @@ router = APIRouter()
 
 
 class CleanSuggestRequest(BaseModel):
-    run_id: str
-    file_id: str | None = None
+    run_id: UUID
+    file_id: UUID | None = None
 
 
 class ApplyRulesRequest(BaseModel):
-    run_id: str
+    run_id: UUID
     rule_ids: list[str]
 
 
 @router.post("/suggestions")
 async def get_cleaning_suggestions(
     req: CleanSuggestRequest,
-    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
 ):
-    """Return applicable cleaning rules based on detected schema."""
+    """Return applicable cleaning rules based on detected schema.
+
+    Validation: UUID-typed run_id / file_id / X-Enterprise-ID return 422 on
+    malformed values.
+    """
     pool = get_pool()
     async with pool.acquire() as conn:
         schemas = await conn.fetch(
@@ -39,7 +44,7 @@ async def get_cleaning_suggestions(
                FROM canonical_schemas cs
                JOIN bronze_files bf ON bf.file_id = cs.file_id
                WHERE bf.run_id = $1 AND cs.enterprise_id = $2""",
-            uuid.UUID(req.run_id), uuid.UUID(x_enterprise_id)
+            req.run_id, x_enterprise_id,
         )
 
     if not schemas:
@@ -50,21 +55,23 @@ async def get_cleaning_suggestions(
     purpose = purposes[0] if purposes else None
 
     rules = get_applicable_rules(data_types, purpose)
-    return {"run_id": req.run_id, "rules": rules}
+    return {"run_id": str(req.run_id), "rules": rules}
 
 
 @router.post("/apply")
 async def apply_cleaning_rules(
     req: ApplyRulesRequest,
-    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
 ):
     """
     Apply selected cleaning rules to Bronze data → write Silver layer.
     K-2: Bronze rows never modified. Silver rows written fresh.
+
+    Validation: UUID-typed inputs return 422 on malformed values.
     """
     pool = get_pool()
-    enterprise_uuid = uuid.UUID(x_enterprise_id)
-    run_uuid = uuid.UUID(req.run_id)
+    enterprise_uuid = x_enterprise_id
+    run_uuid = req.run_id
 
     async with pool.acquire() as conn:
         # Verify run status
@@ -232,19 +239,22 @@ async def apply_cleaning_rules(
                 len(silver_records), run_uuid, enterprise_uuid
             )
 
-    # Emit Kafka event so orchestrator knows silver is ready
+    # Emit Kafka event so orchestrator knows silver is ready.
+    # Topic constant from kafka_topics (G2). UUID payload fields are
+    # converted to str so the JSON serializer in send_event doesn't choke
+    # on the UUID type — Batch 1 introduced the wrap; keep it after rebase.
     from ..shared import kafka_topics
     await emit(kafka_topics.PIPELINE_SILVER_COMPLETE, {
-        "run_id": req.run_id,
-        "enterprise_id": x_enterprise_id,
+        "run_id": str(req.run_id),
+        "enterprise_id": str(x_enterprise_id),
         "row_count": len(silver_records),
     })
 
     log.info("pipeline.clean.applied",
-             run_id=req.run_id, silver_rows=len(silver_records),
+             run_id=str(req.run_id), silver_rows=len(silver_records),
              rules=req.rule_ids)
     return {
-        "run_id": req.run_id,
+        "run_id": str(req.run_id),
         "silver_rows": len(silver_records),
         "rules_applied": req.rule_ids,
         "status": "silver_complete",

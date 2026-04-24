@@ -1,9 +1,8 @@
 """Upload router — POST /upload, GET /upload/{run_id}/status"""
 import uuid
-from typing import Optional
+from uuid import UUID
 
-from fastapi import APIRouter, File, Header, HTTPException, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, File, Header, HTTPException, Path, UploadFile
 
 from ..bronze.ingestor import ingest_file
 from ..shared.db import get_pool
@@ -15,37 +14,46 @@ router = APIRouter()
 @router.post("")
 async def upload_file(
     file: UploadFile = File(...),
-    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
-    x_user_id: str = Header(..., alias="X-User-ID"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id: UUID = Header(..., alias="X-User-ID"),
 ):
     """
     Upload a data file (Excel, CSV, ODS, ZIP, SQL).
     Returns run_id for status polling.
     Idempotent: same file hash from same enterprise → returns existing run_id.
+
+    Validation: tenant + user headers must be valid UUIDs (FastAPI returns
+    422 automatically on malformed values — no manual try/except needed).
     """
     run_id = str(uuid.uuid4())
     try:
         result = await ingest_file(
             file=file,
             run_id=run_id,
-            enterprise_id=x_enterprise_id,
-            uploaded_by=x_user_id,
+            enterprise_id=str(x_enterprise_id),
+            uploaded_by=str(x_user_id),
             db_pool=get_pool(),
             kafka_producer=kafka,
         )
         return result
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=500, detail="Upload failed")
 
 
 @router.get("/{run_id}/status")
 async def get_upload_status(
-    run_id: str,
-    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
+    run_id: UUID = Path(..., description="Pipeline run UUID"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
 ):
-    """Poll pipeline run status. Frontend polls every 2s until status = 'bronze_complete' or 'failed'."""
+    """
+    Poll pipeline run status. Frontend polls every 2s until status =
+    'bronze_complete' or 'failed'.
+
+    Validation: malformed run_id or X-Enterprise-ID returns 422 from
+    FastAPI's path/header parser before hitting the handler.
+    """
     pool = get_pool()
     async with pool.acquire() as conn:
         row = await conn.fetchrow(
@@ -53,7 +61,7 @@ async def get_upload_status(
                       sheet_count, row_count_bronze, quality_score, error_message
                FROM pipeline_runs
                WHERE run_id = $1 AND enterprise_id = $2""",
-            uuid.UUID(run_id), uuid.UUID(x_enterprise_id)
+            run_id, x_enterprise_id,
         )
     if not row:
         raise HTTPException(status_code=404, detail="Run not found")

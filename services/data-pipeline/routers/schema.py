@@ -1,7 +1,6 @@
 """Schema router — POST /schema (get mappings), POST /schema/confirm"""
 import json
-import uuid
-from typing import Optional
+from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
@@ -13,7 +12,7 @@ router = APIRouter()
 
 
 class SchemaRequest(BaseModel):
-    run_id: str
+    run_id: UUID
 
 
 class MappingOverride(BaseModel):
@@ -23,24 +22,27 @@ class MappingOverride(BaseModel):
 
 
 class SchemaConfirmRequest(BaseModel):
-    run_id: str
+    run_id: UUID
     overrides: list[MappingOverride] = []
 
 
 @router.post("")
 async def get_schema(
     req: SchemaRequest,
-    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
 ):
     """
     Detect canonical schema for a pipeline run.
     Returns column mappings with confidence scores + uncertainty flags.
+
+    Validation: req.run_id and X-Enterprise-ID are typed as UUID — Pydantic +
+    FastAPI return 422 automatically on malformed values.
     """
     pool = get_pool()
     async with pool.acquire() as conn:
         run = await conn.fetchrow(
             "SELECT detected_language, status FROM pipeline_runs WHERE run_id=$1 AND enterprise_id=$2",
-            uuid.UUID(req.run_id), uuid.UUID(x_enterprise_id)
+            req.run_id, x_enterprise_id,
         )
         if not run:
             raise HTTPException(404, "Run not found")
@@ -50,7 +52,7 @@ async def get_schema(
         # Get unique source columns from bronze rows
         files = await conn.fetch(
             "SELECT file_id, sheet_name, detected_purpose FROM bronze_files WHERE run_id=$1",
-            uuid.UUID(req.run_id)
+            req.run_id,
         )
 
         result = []
@@ -70,8 +72,8 @@ async def get_schema(
             mappings = map_columns(
                 source_columns=source_cols,
                 detected_language=run["detected_language"] or "unknown",
-                run_id=req.run_id,
-                enterprise_id=x_enterprise_id,
+                run_id=str(req.run_id),
+                enterprise_id=str(x_enterprise_id),
             )
 
             # Log decisions to decision_audit_log (K-6)
@@ -81,8 +83,8 @@ async def get_schema(
                        (enterprise_id, run_id, decision_type, subject, chosen_value,
                         confidence, method, alternatives, uncertainty_flags)
                        VALUES ($1, $2, 'column_map', $3, $4, $5, $6, $7::jsonb, $8)""",
-                    uuid.UUID(x_enterprise_id),
-                    uuid.UUID(req.run_id),
+                    x_enterprise_id,
+                    req.run_id,
                     m["source_column"],
                     m["canonical_name"],
                     m["confidence"],
@@ -101,29 +103,29 @@ async def get_schema(
         # Update run status
         await conn.execute(
             "UPDATE pipeline_runs SET status='schema_review', updated_at=NOW() WHERE run_id=$1",
-            uuid.UUID(req.run_id)
+            req.run_id,
         )
 
-    return {"run_id": req.run_id, "language": run["detected_language"], "sheets": result}
+    return {"run_id": str(req.run_id), "language": run["detected_language"], "sheets": result}
 
 
 @router.post("/confirm")
 async def confirm_schema(
     req: SchemaConfirmRequest,
-    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
 ):
     """
     User confirms (and optionally overrides) column mappings.
     Saves to canonical_schemas table.
+
+    Validation: UUID-typed inputs return 422 on malformed values.
     """
     pool = get_pool()
     async with pool.acquire() as conn:
-        overrides = {o.source_column: o for o in req.overrides}
-
         # Get current auto-detected mappings
         files = await conn.fetch(
             "SELECT file_id FROM bronze_files WHERE run_id=$1",
-            uuid.UUID(req.run_id)
+            req.run_id,
         )
         for file_row in files:
             file_id = file_row["file_id"]
@@ -137,13 +139,13 @@ async def confirm_schema(
                        ON CONFLICT (file_id, source_column)
                        DO UPDATE SET canonical_name=$4, data_type=$5, user_confirmed=TRUE,
                                      user_override=$4, confidence=1.0""",
-                    file_id, uuid.UUID(x_enterprise_id),
-                    override.source_column, override.canonical_name, override.data_type
+                    file_id, x_enterprise_id,
+                    override.source_column, override.canonical_name, override.data_type,
                 )
 
         await conn.execute(
             "UPDATE pipeline_runs SET status='cleaning_pending', updated_at=NOW() WHERE run_id=$1",
-            uuid.UUID(req.run_id)
+            req.run_id,
         )
 
-    return {"run_id": req.run_id, "status": "confirmed"}
+    return {"run_id": str(req.run_id), "status": "confirmed"}

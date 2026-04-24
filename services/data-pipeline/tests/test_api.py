@@ -63,18 +63,32 @@ VIETNAMESE_CSV_CONTENT = (
 # ---------------------------------------------------------------------------
 
 def _make_mock_conn() -> AsyncMock:
-    """Create a fully configured mock asyncpg connection."""
+    """Create a fully configured mock asyncpg connection.
+
+    Subtlety with async transactions:
+      asyncpg's ``conn.transaction()`` is a *synchronous* method that
+      returns a Transaction object whose ``__aenter__`` / ``__aexit__``
+      are coroutines. When ``conn`` is an ``AsyncMock``, every attribute
+      access becomes another ``AsyncMock`` — so ``conn.transaction()``
+      would return a *coroutine* (not the tx object) and
+      ``async with conn.transaction():`` raises:
+
+          TypeError: 'coroutine' object does not support the async
+                     context manager protocol
+
+      Fix: explicitly assign ``conn.transaction`` a synchronous
+      ``MagicMock`` whose ``return_value`` is the (async) tx mock.
+    """
     conn = AsyncMock()
     conn.fetchrow.return_value = None
     conn.fetchval.return_value = None
     conn.fetch.return_value = []
     conn.execute.return_value = None
 
-    # Support `async with conn.transaction():`
     tx = AsyncMock()
-    tx.__aenter__ = AsyncMock(return_value=tx)
-    tx.__aexit__ = AsyncMock(return_value=False)
-    conn.transaction.return_value = tx
+    tx.__aenter__.return_value = tx
+    tx.__aexit__.return_value = False
+    conn.transaction = MagicMock(return_value=tx)
 
     return conn
 
@@ -283,7 +297,7 @@ class TestUploadBlackBox:
 
         # We also need to patch ingest_file since it calls asyncpg inside
         with patch(
-            "data_pipeline.bronze.ingestor.ingest_file",
+            "data_pipeline.routers.upload.ingest_file",
             new=AsyncMock(
                 return_value={
                     "run_id": RUN_ID,
@@ -304,13 +318,12 @@ class TestUploadBlackBox:
         assert "sha256" in body
         assert body["status"] in ("uploading", "duplicate")
 
-    @pytest.mark.xfail(reason="Mocked duplicate-detection path — conn.fetchval mock does not simulate the second call. Test-mock refactor tracked separately.", strict=False)
     def test_upload_duplicate_file_returns_existing_run_id(self, app_client, conn):
         """Second upload of same file must return {status: 'duplicate'} with original run_id."""
         original_run_uuid = uuid.UUID(RUN_ID)
 
         with patch(
-            "data_pipeline.bronze.ingestor.ingest_file",
+            "data_pipeline.routers.upload.ingest_file",
             new=AsyncMock(
                 return_value={
                     "run_id": RUN_ID,
@@ -381,14 +394,79 @@ class TestUploadBlackBox:
         )
         assert resp.status_code == 404
 
-    @pytest.mark.xfail(reason="Product gap: upload.py does not guard uuid.UUID(run_id) against ValueError — returns 500 instead of 400. Fix tracked separately.", strict=False)
     def test_status_run_id_not_uuid_returns_error(self, app_client, conn):
-        """GET /upload/{run_id}/status with non-UUID run_id must return an error (400 or 422)."""
+        """GET /upload/{run_id}/status with non-UUID run_id must return 422 (FastAPI path validation)."""
         resp = app_client.get(
             "/upload/not-a-valid-uuid/status",
             headers={"X-Enterprise-ID": ENTERPRISE_A},
         )
-        assert resp.status_code in (400, 422, 500)
+        assert resp.status_code == 422
+
+    def test_status_enterprise_header_not_uuid_returns_422(self, app_client, conn):
+        """GET /upload/{run_id}/status with non-UUID X-Enterprise-ID returns 422."""
+        resp = app_client.get(
+            f"/upload/{RUN_ID}/status",
+            headers={"X-Enterprise-ID": "not-a-uuid-either"},
+        )
+        assert resp.status_code == 422
+
+    def test_upload_enterprise_header_not_uuid_returns_422(self, app_client):
+        """POST /upload with non-UUID X-Enterprise-ID returns 422."""
+        resp = app_client.post(
+            "/upload",
+            files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+            headers={"X-Enterprise-ID": "garbage", "X-User-ID": USER_ID},
+        )
+        assert resp.status_code == 422
+
+    def test_schema_body_run_id_not_uuid_returns_422(self, app_client):
+        """POST /schema with non-UUID run_id in body returns 422 (Pydantic validation)."""
+        resp = app_client.post(
+            "/schema",
+            json={"run_id": "not-a-uuid"},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 422
+
+    def test_clean_apply_body_run_id_not_uuid_returns_422(self, app_client):
+        """POST /clean/apply with non-UUID run_id in body returns 422 (Pydantic validation)."""
+        resp = app_client.post(
+            "/clean/apply",
+            json={"run_id": "bad", "rule_ids": ["TRIM_WHITESPACE"]},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 422
+
+    def test_analyze_body_run_id_not_uuid_returns_422(self, app_client):
+        """POST /analyze with non-UUID run_id in body returns 422 (Pydantic validation)."""
+        resp = app_client.post(
+            "/analyze",
+            json={"run_id": "x", "templates": ["summary_stats"]},
+            headers={"X-Enterprise-ID": ENTERPRISE_A, "X-User-ID": USER_ID},
+        )
+        assert resp.status_code == 422
+
+    def test_results_run_id_not_uuid_returns_422(self, app_client):
+        """GET /results/{run_id} with non-UUID returns 422 (FastAPI path validation)."""
+        resp = app_client.get(
+            "/results/totally-invalid",
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 422
+
+    def test_conn_transaction_is_proper_async_context_manager(self, conn):
+        """Regression guard: _make_mock_conn must produce a conn.transaction() that
+        works as an async context manager. Without the MagicMock override,
+        AsyncMock makes conn.transaction() return a coroutine and `async with`
+        raises TypeError. This test fails fast if anyone reverts the fixture."""
+        import asyncio
+
+        async def _use_tx():
+            async with conn.transaction() as tx_:
+                return tx_
+
+        result = asyncio.run(_use_tx())
+        assert result is not None  # tx mock yielded
 
 
 # ===========================================================================
@@ -567,7 +645,6 @@ class TestCleanBlackBox:
         assert resp.status_code == 400
         assert "status" in resp.json()["detail"].lower()
 
-    @pytest.mark.xfail(reason="Test mock for conn.transaction() returns a coroutine instead of an async context manager — `async with conn.transaction()` in clean.py:186 fails. Mock refactor tracked separately.", strict=False)
     def test_apply_returns_200_for_cleaning_pending(self, app_client, conn):
         """POST /clean/apply returns 200 with silver_rows count when run is cleaning_pending."""
         import pandas as pd  # noqa: PLC0415
@@ -712,7 +789,7 @@ class TestPipelineIntegration:
     def test_upload_then_status(self, app_client, conn):
         """Upload a file and confirm status endpoint returns the same run_id."""
         with patch(
-            "data_pipeline.bronze.ingestor.ingest_file",
+            "data_pipeline.routers.upload.ingest_file",
             new=AsyncMock(
                 return_value={
                     "run_id": RUN_ID,
@@ -778,7 +855,6 @@ class TestPipelineIntegration:
             f"(one per column audit log), got {total_executes}"
         )
 
-    @pytest.mark.xfail(reason="Same async-context-manager mock bug as test_apply_returns_200_for_cleaning_pending. Tracked together.", strict=False)
     def test_full_flow_upload_schema_clean(self, app_client, conn):
         """
         upload → schema → confirm → suggestions → apply: verify each step succeeds
@@ -786,7 +862,7 @@ class TestPipelineIntegration:
         """
         # ---- Step 1: Upload ----
         with patch(
-            "data_pipeline.bronze.ingestor.ingest_file",
+            "data_pipeline.routers.upload.ingest_file",
             new=AsyncMock(
                 return_value={
                     "run_id": RUN_ID,
@@ -906,7 +982,7 @@ class TestUAT:
     def test_uat_vietnamese_csv_upload(self, app_client, conn):
         """Upload a CSV with Vietnamese column headers; verify run_id returned and status endpoint returns filename."""
         with patch(
-            "data_pipeline.bronze.ingestor.ingest_file",
+            "data_pipeline.routers.upload.ingest_file",
             new=AsyncMock(
                 return_value={
                     "run_id": RUN_ID,
@@ -945,12 +1021,11 @@ class TestUAT:
         assert status_resp.status_code == 200
         assert status_resp.json()["filename"] == "doanh_thu.csv"
 
-    @pytest.mark.xfail(reason="Same duplicate-detection mock gap as test_upload_duplicate_file_returns_existing_run_id.", strict=False)
     def test_uat_idempotent_upload(self, app_client, conn):
         """Uploading the same CSV twice must return 'duplicate' with the original run_id on second call."""
         # First upload
         with patch(
-            "data_pipeline.bronze.ingestor.ingest_file",
+            "data_pipeline.routers.upload.ingest_file",
             new=AsyncMock(
                 return_value={
                     "run_id": RUN_ID,
@@ -969,7 +1044,7 @@ class TestUAT:
 
         # Second upload — same content, ingestor detects duplicate
         with patch(
-            "data_pipeline.bronze.ingestor.ingest_file",
+            "data_pipeline.routers.upload.ingest_file",
             new=AsyncMock(
                 return_value={
                     "run_id": first_run_id,   # same run_id
@@ -1011,7 +1086,7 @@ class TestUAT:
         """
         # Enterprise A uploads successfully
         with patch(
-            "data_pipeline.bronze.ingestor.ingest_file",
+            "data_pipeline.routers.upload.ingest_file",
             new=AsyncMock(
                 return_value={
                     "run_id": RUN_ID,
@@ -1038,7 +1113,6 @@ class TestUAT:
             "K-1 violated: enterprise B should not see enterprise A's run"
         )
 
-    @pytest.mark.xfail(reason="Combines async-context-manager mock bug and duplicate-detection mock gap. Tracked with the other xfails in this module.", strict=False)
     def test_uat_full_pipeline_happy_path(self, app_client, conn):
         """
         Full happy-path flow: upload → bronze_complete → schema → confirm → suggestions
@@ -1046,7 +1120,7 @@ class TestUAT:
         """
         # ---- 1. Upload ----
         with patch(
-            "data_pipeline.bronze.ingestor.ingest_file",
+            "data_pipeline.routers.upload.ingest_file",
             new=AsyncMock(
                 return_value={
                     "run_id": RUN_ID,

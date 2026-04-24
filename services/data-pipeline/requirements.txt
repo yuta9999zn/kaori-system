@@ -9,7 +9,7 @@ asyncpg==0.29.0
 sqlalchemy[asyncio]==2.0.30
 
 # Kafka
-aiokafka==0.10.0
+aiokafka==0.13.0
 
 # Redis
 redis[hiredis]==5.0.4

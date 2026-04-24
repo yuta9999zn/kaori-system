@@ -1,0 +1,57 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: kaori-api-gateway
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  r2dbc:
+    url: r2dbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:kaori}
+    username: ${POSTGRES_USER:kaori}
+    password: ${POSTGRES_PASSWORD:kaori_dev_password}
+
+  cloud:
+    gateway:
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: ${CORS_ALLOW_ORIGINS:http://localhost:3000}
+            allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+            allowedHeaders: ["*"]
+            allowCredentials: true
+            maxAge: 3600
+
+jwt:
+  public-key: ${JWT_PUBLIC_KEY:}
+
+kaori:
+  services:
+    auth-url: ${AUTH_SERVICE_URL:http://localhost:8091}
+    pipeline-url: ${DATA_PIPELINE_URL:http://localhost:8092}
+    orchestrator-url: ${AI_ORCHESTRATOR_URL:http://localhost:8093}
+  rate-limit:
+    jwt-per-minute: ${RATE_LIMIT_JWT_PER_MIN:60}
+    ip-per-minute: ${RATE_LIMIT_IP_PER_MIN:300}
+  billing:
+    cache-ttl-seconds: 60
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    com.kaorisystem: ${LOG_LEVEL:INFO}
+    org.springframework.cloud.gateway: WARN

@@ -1,0 +1,318 @@
+# CLAUDE.md — Kaori AI Living Documentation
+
+> **Version:** 2.0.0 | **Updated:** 2026-04-24
+> **Source docs:** BRD v3.0 · PRD v5.0 · Feature Tree v3.0
+> **Backlog:** `docs/BACKLOG.md` — phases, sprints, 92 functions, status
+
+---
+
+## 1. Product Overview
+
+**Kaori AI** là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định — không cần data engineer. Tổ chức thành **6 portal**:
+
+| Portal | Route | Users | Modules | Phase |
+|--------|-------|-------|---------|-------|
+| **P1** Platform Manager | `/p1` | Kaori staff (SUPER_ADMIN/ADMIN/SUPPORT) | 9 | 1 |
+| **P2** Enterprise Portal | `/p2` | Khách hàng DN (MANAGER/OPERATOR/ANALYST/VIEWER) | 24 | 1–3 |
+| **P3** Studio | `/p3` | Kaori Analyst + Enterprise Analyst được assign | 9 | 2 |
+| **P4** Personal Portal | `/p4` | Freelancer / cá nhân | 10 | 2 |
+| **Shared** System | `/shared`, `/mcp` | Backend services | 12 | 1–3 |
+| **Billing** | `/billing` | Tất cả portal dùng chung | 3 | 1–3 |
+
+**North Star Metric:** `SUM(revenue_at_risk WHERE churn_risk_label='HIGH' AND is_actioned=true)`
+
+---
+
+## 2. Tech Stack (PINNED)
+
+### Phase 1 — Deployed Services
+| Service | Technology | Port |
+|---------|-----------|------|
+| API Gateway | Java Spring Cloud Gateway (Spring Boot 3.2.5) | 8080 |
+| Auth Service | Java Spring Boot + Spring Security 3.2.5 | 8091 |
+| Data Pipeline | Python FastAPI 0.111.0 | 8092 |
+| AI Orchestrator | Python FastAPI 0.111.0 | 8093 |
+| Frontend | Next.js 16 + TypeScript | 3000 |
+| PostgreSQL | 15 + pgvector | 5432 |
+| Redis | 7 | 6379 |
+| Kafka | Confluent 7.5.0 | 29092 |
+| Ollama / Qwen 2.5 | 14B default | 11434 |
+
+### Phase 2 — Additional Services (target)
+| Service | Technology | Notes |
+|---------|-----------|-------|
+| Feature Store Online | Redis Cluster (sharded by tenant) | P99 <10ms |
+| Feature Store Offline | ClickHouse | Columnar OLAP |
+| Model Serving | Triton + vLLM | GPU autoscale |
+| Workflow Engine | Temporal.io | 3-node cluster |
+| Training Pipeline | Ray + PyTorch + sklearn | GPU on-demand |
+| Model Registry | MLflow + PostgreSQL | |
+| Knowledge Graph | Neo4j CE (pgvector fallback) | |
+| MCP Server | Node.js | JSON-RPC 2.0 |
+
+---
+
+## 3. Project Structure
+
+```
+D:\Kaori System\
+├── CLAUDE.md                          ← This file
+├── docker-compose.yml
+├── .env.example
+├── docs/
+│   ├── BACKLOG.md                     ← Phases · Sprints · 92 Functions · Status ★
+│   ├── ANALYSIS_ARCHITECTURE.md
+│   ├── CLEANING_ARCHITECTURE.md
+│   ├── PIPELINE_V5.md
+│   ├── MULTI_ANALYSIS.md
+│   ├── MULTILANG_FILE_HANDLING.md
+│   ├── CHART_REGISTRY.md
+│   ├── API_TIERS.md
+│   ├── AGENTS.md
+│   └── DECISION_QUALITY_LAYER.md
+├── services/
+│   ├── api-gateway/                   ← Java Spring Cloud Gateway (8080)
+│   ├── auth-service/                  ← Java Spring Boot auth (8091)
+│   ├── data-pipeline/                 ← Python FastAPI (8092)
+│   └── ai-orchestrator/               ← Python FastAPI LLM/analytics (8093)
+├── frontend/                          ← Next.js TypeScript (3000)
+│   ├── app/
+│   │   ├── (auth)/                    ← login · forgot-password · reset-password
+│   │   ├── (app)/                     ← /dashboard · /pipeline/new · /decisions · /settings
+│   │   └── (platform)/                ← /platform · /workspaces · /admins
+│   ├── components/
+│   │   ├── pipeline/                  ← FileUploader · SchemaReview · CleaningReview · AnalysisConfig · ResultsDashboard
+│   │   └── charts/                    ← chart-registry · FlexibleChart
+│   ├── lib/api/client.ts              ← authApi · pipelineApi · analyticsApi · dashboardApi
+│   └── mocks/                         ← MSW handlers (dev only)
+├── infrastructure/
+│   ├── postgres/migrations/           ← 001–007 SQL migrations
+│   ├── kafka/topics.yml
+│   └── ollama/Modelfile
+├── config/
+│   ├── language_dictionary.json       ← 28KB, 5-language column synonyms (VI/EN/JA/KO/ZH)
+│   └── bank_rules.json
+└── etl/ · utils/ · sql/               ← Legacy scripts (keep, reused by pipeline)
+```
+
+---
+
+## 4. Critical Invariants (NEVER BREAK)
+
+| # | Invariant | Why |
+|---|-----------|-----|
+| K-1 | Every SELECT filters `WHERE tenant_id = $1` (or `enterprise_id`) | Multi-tenant isolation |
+| K-2 | Bronze tables append-only — no UPDATE/DELETE | Immutable source of truth |
+| K-3 | All LLM calls via `llm_router.py` — never direct SDK | Cost governance + consent |
+| K-4 | External AI only with `consent_external=True` flag | Privacy — Qwen is default |
+| K-5 | PII redaction before any external API call | Email/phone/ID → `[redacted]` |
+| K-6 | Decision audit log at every automated decision | `decision_audit_log` table |
+| K-7 | JWT claims forwarded as X-* headers to all services | `enterprise_id`, `user_id`, `role` |
+| K-8 | Idempotent pipeline runs — SHA-256 fingerprint | Same file = skip duplicate |
+| K-9 | `NUMERIC(5,4)` for rates, `NUMERIC(14,4)` for money | Never FLOAT for precision |
+| K-10 | 1 question = 1 analysis framework | Never parallel 5Why+SWOT |
+| K-11 | Billing unit = `COUNT(DISTINCT customer_external_id)` per month | Chống split-batch gaming |
+| K-12 | `tenant_id` never accepted via query string — JWT only | Chống IDOR |
+| K-13 | Idempotency-Key header on all POST mutations (Redis TTL 24h) | Dedup safe retries |
+| K-14 | Error format: RFC 7807 Problem Details (`application/problem+json`) | Consistent error handling |
+| K-15 | MCP tool calls: authz check per tenant_id + audit log every call | Prevent cross-tenant data via MCP |
+
+---
+
+## 5. Data Flow
+
+```
+User uploads file
+  ↓ POST /api/v1/upload → API Gateway (JWT auth, rate limit)
+  ↓ data-pipeline:8092 → bronze/ingestor.py
+      → SHA-256 check (K-8) → bronze_files + bronze_rows (K-2)
+      → Kafka: kaori.ingest.bronze
+  ↓ bronze/column_mapper.py (config/language_dictionary.json)
+      → exact(1.0) → fuzzy(0.65–0.95) → LLM fallback(0.4–0.7)
+      → decision_audit_log (K-6)
+  ↓ User reviews schema → POST /schema/confirm
+  ↓ silver/rule_catalog.py → cleaning rules → POST /clean/apply
+      → silver_rows · Kafka: kaori.pipeline.events
+  ↓ User selects templates → POST /analytics/runs
+      → Kafka: kaori.pipeline.events (silver.complete)
+  ↓ ai-orchestrator:8093
+      → template_registry.py → runner.py (asyncio.gather)
+      → llm_router.py (K-3, K-4, K-5) → Qwen OR external (after PII mask)
+      → analysis_results (ChartBlock[] JSON)
+      → Kafka: kaori.pipeline.events (analysis.complete)
+  ↓ GET /analytics/runs/:id → Frontend ResultsDashboard
+```
+
+**Medallion Architecture:**
+| Layer | Engine | Purpose |
+|-------|--------|---------|
+| Bronze | MinIO/S3 (Parquet) | Raw ingest · append-only · SHA-256 · replay |
+| Silver | ClickHouse (columnar) | Cleaned · typed · PII-masked · partitioned by tenant+month |
+| Gold | PostgreSQL MV + Redis | Feature engineering · aggregates · dashboard-optimized |
+
+---
+
+## 6. API Design Conventions
+
+```
+Base (Phase 1): /api/v1/...               (flat routing, legacy)
+Base (Phase 2): /api/v2/{portal}/...      (domain-segmented, target)
+
+Auth:        JWT RS256 in Authorization: Bearer header
+Tenant:      Extracted from JWT claims — NEVER from query string (K-12)
+Envelope:    { data, meta: { request_id, trace_id, server_time }, errors, warnings }
+Errors:      RFC 7807 Problem Details (K-14)
+Pagination:  cursor-based ?cursor=&limit= (max 500)
+Idempotency: Idempotency-Key header on all POST mutations (K-13)
+```
+
+**Phase 2+ portal prefixes:**
+- `P1 /api/v2/platform/` · `P2 /api/v2/enterprise/` · `P3 /api/v2/studio/`
+- `P4 /api/v2/personal/` · `Shared /api/v2/shared/` · `Billing /api/v2/billing/`
+- MCP: `/mcp/jsonrpc` (JSON-RPC 2.0 — not REST)
+
+---
+
+## 7. Kafka Topics
+
+| Topic | Key | Partitions | Retention | Consumers |
+|-------|-----|-----------|-----------|-----------|
+| `kaori.ingest.bronze` | tenant_id | 24 | 7d | medallion-engine |
+| `kaori.pipeline.events` | pipeline_id | 12 | 7d | analysis-service, kg-builder, audit |
+| `kaori.decisions.log` | tenant_id | 24 | 90d | audit, explainability, decision-index |
+| `kaori.feedback.actions` | tenant_id | 12 | 30d | feature-store-updater, retrain-trigger |
+| `kaori.billing.events` | tenant_id | 12 | 90d | billing-aggregator, invoice-generator |
+| `kaori.alerts.fire` | tenant_id | 6 | 7d | notification-dispatcher, audit |
+| `kaori.dlq.*` | origin key | varies | 30d | manual replay, alerting |
+| `kaori.audit.internal` | tenant_id | 12 | 2y | audit-service, compliance-exporter |
+
+**DLQ:** 5 retries (1s→2s→4s→8s→16s) → `kaori.dlq.{topic}`. PagerDuty if depth >100, escalate CTO if >1000.
+
+---
+
+## 8. LLM Routing Logic
+
+```
+Rule 1: privacy_mode='strict'    → ALWAYS Qwen internal (reject if fail, no external fallback)
+Rule 2: prompt has PII detected  → Qwen internal
+Rule 3: task='embedding'         → BGE-M3 internal
+Rule 4: task=insight/summarize   → Qwen 14B first, fallback GPT-4o if quality < threshold
+Rule 5: task=complex reasoning   → Claude Sonnet / GPT-4o (after PII masking)
+Rule 6: task=coding/SQL          → Claude Sonnet / GPT-4o
+```
+
+External calls: PII masking (`<EMAIL_1>`, `<PHONE_1>`, `<NAME_1>`) → Guardrails validation on input+output → unmasking on response.
+
+---
+
+## 9. Authorization Model
+
+**Phase 1:** RBAC only (roles in JWT claims).
+**Phase 2+:** RBAC + ABAC → Hybrid PDP returns `{ allow, reason, policy_id, missing_perms[] }`.
+
+| Portal | Roles |
+|--------|-------|
+| P1 | `SUPER_ADMIN` (MFA required), `ADMIN`, `SUPPORT` |
+| P2 | `MANAGER` (≥1 required per enterprise), `OPERATOR`, `ANALYST`, `VIEWER` |
+| P3 | `STUDIO_ADMIN`, `STUDIO_ANALYST` (scoped per enterprise) |
+| P4 | `PERSONAL_USER` (self only) |
+
+---
+
+## 10. Pricing Model (ROI-Hybrid v3)
+
+| Plan | VND/month | Unique KH/month | Overage |
+|------|-----------|----------------|---------|
+| PILOT | 1,000,000 | 500 max | No — upgrade required |
+| ENT BASIC | 2,000,000 | 1,000 | +500K / 1,000 thêm |
+| ENT MID | 5,000,000 | 4,000 | +400K / 1,000 thêm |
+| ENT MAX | 8,000,000 | 10,000 | +250K / 1,000 thêm |
+| ENT ROI | 8M + 1.5% revenue saved (cap 20M) | 10,000+ | Opt-in: ENT MAX ≥3 tháng |
+
+Billing unit: `COUNT(DISTINCT customer_external_id)` per enterprise per billing_month → `enterprise_monthly_billing`. See K-11.
+Alert: ≥80% quota → email + in-app. ≥95% → extra alert + suggest upgrade.
+
+---
+
+## 11. Development Setup
+
+```bash
+# 1. Copy env
+cp .env.example .env   # set POSTGRES_PASSWORD, JWT keys, SMTP_*
+
+# 2. Start infrastructure
+docker compose up postgres redis kafka zookeeper ollama -d
+
+# 3. Pull Ollama model
+docker exec kaori-ollama-1 ollama pull qwen2.5:14b
+
+# 4. Start all services
+docker compose up -d
+
+# 5. Frontend dev (faster iteration)
+cd frontend && npm install && npm run dev
+
+# Dev MSW mock credentials
+# Admin:  test@demo.com      / password123
+# Locked: locked@test.com   (423 response)
+# Error:  error@test.com    (401 response)
+```
+
+**Service URLs:**
+- `localhost:3000` Frontend · `localhost:8080` API Gateway · `localhost:8082` Swagger
+- `localhost:8085` Kafka UI · `localhost:3001` Grafana · `localhost:11434` Ollama
+
+---
+
+## 12. Adding New Features
+
+**New analysis template:**
+1. Add to `services/ai-orchestrator/analytics/template_registry.py`
+2. Add frontend card in `frontend/components/pipeline/AnalysisConfig.tsx` (TEMPLATES array)
+3. Add engine function in `services/ai-orchestrator/analytics/engines/`
+4. Add result rendering in `ResultsDashboard.tsx`
+5. Add MSW mock shape in `frontend/mocks/handlers/analytics.ts`
+6. Add F-XXX entry to `docs/BACKLOG.md`
+
+**New cleaning rule:**
+1. Add function in `services/data-pipeline/silver/rule_catalog.py`
+2. Register in `RULE_CATALOG` under appropriate category (UNIVERSAL/BY_TYPE/BY_PURPOSE/AI_DETECTED)
+3. Frontend auto-discovers via `GET /clean/suggestions`
+
+---
+
+## 13. Engineering Tenets
+
+1. **Dumb baseline first** — statistical before ML, rule-based before LLM
+2. **Measure before optimize** — profile before adding indices
+3. **Fail loud** — no silent exception swallowing; log + propagate
+4. **Explicit over implicit** — always pass `tenant_id` explicitly (K-12)
+5. **Privacy by default** — Qwen local unless user opts in (K-4)
+6. **Decision traceability** — every automated decision logged with confidence + alternatives (K-6)
+7. **Vietnamese business language** — avoid "ETL", "dtype", "inference" in UI copy
+8. **Additive-only Kafka contracts** — add fields only, never remove or rename
+9. **Immutable billing records** — `enterprise_monthly_billing` never deleted, only upserted
+
+---
+
+## 14. Phase Status
+
+See **`docs/BACKLOG.md`** for full sprint-by-sprint breakdown.
+
+| Phase | Functions | Done | Pending |
+|-------|-----------|------|---------|
+| Phase 1 (F-001–F-032) | 32 | 22 ✅ | 10 |
+| Phase 2 (F-033–F-068) | 36 | 0 | 36 🔵 |
+| Phase 3 (F-069–F-092) | 24 | 0 | 24 🟣 |
+
+**Critical Phase 1 gaps (must close before Phase 2 start):**
+- **F-009** Private Key Management (`/platform/keys`)
+- **F-022** Pipeline Run History (`/p2/pipelines` list)
+- **F-029** AI Decision Log (`/p2/decisions` — backend returns 404)
+- **F-031** Unique Billing Cron (not wired)
+- **F-032** Gold Layer aggregation (`gold/` directory empty)
+
+---
+
+*Architecture deep-dives → `docs/` folder*
+*Full feature catalog (986 leaves) → Feature Tree v3.0 at `D:\Kaori Document\`*

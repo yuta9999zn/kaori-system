@@ -1,0 +1,258 @@
+"""Clean router — GET /clean/suggestions, POST /clean/apply"""
+import json
+import uuid
+from typing import Any
+
+import pandas as pd
+import structlog
+from fastapi import APIRouter, Header, HTTPException
+from pydantic import BaseModel
+
+from ..silver.rule_catalog import get_applicable_rules, RULE_BY_ID, apply_rules_to_df
+from ..shared.db import get_pool
+from ..shared.kafka_producer import emit
+
+log = structlog.get_logger()
+router = APIRouter()
+
+
+class CleanSuggestRequest(BaseModel):
+    run_id: str
+    file_id: str | None = None
+
+
+class ApplyRulesRequest(BaseModel):
+    run_id: str
+    rule_ids: list[str]
+
+
+@router.post("/suggestions")
+async def get_cleaning_suggestions(
+    req: CleanSuggestRequest,
+    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
+):
+    """Return applicable cleaning rules based on detected schema."""
+    pool = get_pool()
+    async with pool.acquire() as conn:
+        schemas = await conn.fetch(
+            """SELECT cs.canonical_name, cs.data_type, bf.detected_purpose
+               FROM canonical_schemas cs
+               JOIN bronze_files bf ON bf.file_id = cs.file_id
+               WHERE bf.run_id = $1 AND cs.enterprise_id = $2""",
+            uuid.UUID(req.run_id), uuid.UUID(x_enterprise_id)
+        )
+
+    if not schemas:
+        raise HTTPException(400, "No schema found — confirm schema first")
+
+    data_types = {row["canonical_name"]: row["data_type"] for row in schemas}
+    purposes = list({row["detected_purpose"] for row in schemas if row["detected_purpose"]})
+    purpose = purposes[0] if purposes else None
+
+    rules = get_applicable_rules(data_types, purpose)
+    return {"run_id": req.run_id, "rules": rules}
+
+
+@router.post("/apply")
+async def apply_cleaning_rules(
+    req: ApplyRulesRequest,
+    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
+):
+    """
+    Apply selected cleaning rules to Bronze data → write Silver layer.
+    K-2: Bronze rows never modified. Silver rows written fresh.
+    """
+    pool = get_pool()
+    enterprise_uuid = uuid.UUID(x_enterprise_id)
+    run_uuid = uuid.UUID(req.run_id)
+
+    async with pool.acquire() as conn:
+        # Verify run status
+        run = await conn.fetchrow(
+            "SELECT run_id, status FROM pipeline_runs WHERE run_id=$1 AND enterprise_id=$2",
+            run_uuid, enterprise_uuid
+        )
+        if not run:
+            raise HTTPException(404, "Run not found")
+        if run["status"] not in ("schema_review", "bronze_complete", "cleaning_pending"):
+            raise HTTPException(400, f"Run status '{run['status']}' not eligible for cleaning")
+
+        # Load canonical schema for this run
+        schema_rows = await conn.fetch(
+            """SELECT cs.source_column, cs.canonical_name, cs.data_type,
+                      bf.file_id, bf.detected_purpose
+               FROM canonical_schemas cs
+               JOIN bronze_files bf ON bf.file_id = cs.file_id
+               WHERE bf.run_id = $1 AND cs.enterprise_id = $2
+               ORDER BY bf.file_id""",
+            run_uuid, enterprise_uuid
+        )
+        if not schema_rows:
+            raise HTTPException(400, "No confirmed schema found — confirm schema first")
+
+        # Build per-file column map: {file_id → {source_col → canonical_name}}
+        file_col_map: dict[uuid.UUID, dict[str, str]] = {}
+        file_type_map: dict[uuid.UUID, dict[str, str]] = {}
+        file_purpose: dict[uuid.UUID, str | None] = {}
+        for row in schema_rows:
+            fid = row["file_id"]
+            file_col_map.setdefault(fid, {})[row["source_column"]] = row["canonical_name"]
+            file_type_map.setdefault(fid, {})[row["canonical_name"]] = row["data_type"]
+            file_purpose[fid] = row["detected_purpose"]
+
+        # Load all bronze rows for this run
+        bronze_rows = await conn.fetch(
+            """SELECT br.row_id, br.file_id, br.row_index, br.raw_data
+               FROM bronze_rows br
+               JOIN bronze_files bf ON bf.file_id = br.file_id
+               WHERE bf.run_id = $1 AND br.enterprise_id = $2
+               ORDER BY br.file_id, br.row_index""",
+            run_uuid, enterprise_uuid
+        )
+        if not bronze_rows:
+            raise HTTPException(400, "No bronze data found for this run")
+
+    # Group bronze rows by file
+    from collections import defaultdict
+    rows_by_file: dict[uuid.UUID, list] = defaultdict(list)
+    for row in bronze_rows:
+        rows_by_file[row["file_id"]].append(row)
+
+    # Process each file separately (different schemas per sheet)
+    silver_records: list[dict[str, Any]] = []
+    rules_audit: list[dict[str, Any]] = []
+
+    for file_id, file_rows in rows_by_file.items():
+        col_map = file_col_map.get(file_id, {})
+        data_types = file_type_map.get(file_id, {})
+        purpose = file_purpose.get(file_id)
+
+        # Build DataFrame from raw_data, renaming source → canonical
+        records = []
+        row_ids = []
+        row_indices = []
+        for br in file_rows:
+            raw = br["raw_data"]
+            canonical_row = {
+                col_map.get(k, k): v for k, v in raw.items()
+            }
+            records.append(canonical_row)
+            row_ids.append(br["row_id"])
+            row_indices.append(br["row_index"])
+
+        df = pd.DataFrame(records)
+        orig_len = len(df)
+
+        # Apply requested rules
+        applied, rows_changed = apply_rules_to_df(df, req.rule_ids, data_types)
+        df = applied
+
+        for rule_id, col, count in rows_changed:
+            rules_audit.append({
+                "file_id": file_id,
+                "rule_id": rule_id,
+                "col": col,
+                "rows_affected": count,
+                "category": RULE_BY_ID.get(rule_id, {}).get("category", "UNIVERSAL"),
+            })
+
+        # Handle row removal: rows that still exist after filtering
+        # df may be shorter if REMOVE_EMPTY_ROWS or DEDUP rules ran
+        # Map surviving rows back to their bronze row_id by original index
+        surviving_indices = df.index.tolist() if hasattr(df, 'index') else list(range(len(df)))
+        applied_rule_ids = [r for r in req.rule_ids if RULE_BY_ID.get(r)]
+
+        for new_idx, orig_idx in enumerate(surviving_indices):
+            bronze_row_id = row_ids[orig_idx] if orig_idx < len(row_ids) else None
+            row_data = df.iloc[new_idx].where(pd.notna(df.iloc[new_idx]), other=None).to_dict()
+            # Convert numpy types to native Python for JSON serialisation
+            row_data = {
+                k: (v.item() if hasattr(v, "item") else v)
+                for k, v in row_data.items()
+            }
+            silver_records.append({
+                "file_id": file_id,
+                "enterprise_id": enterprise_uuid,
+                "run_id": run_uuid,
+                "bronze_row_id": bronze_row_id,
+                "row_index": new_idx,
+                "row_data": row_data,
+                "applied_rules": applied_rule_ids,
+                "quality_score": _compute_quality(row_data),
+            })
+
+    # Persist silver rows + audit records in one transaction
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            # Delete any existing silver rows for this run (idempotent re-apply)
+            await conn.execute(
+                "DELETE FROM silver_rows WHERE run_id=$1 AND enterprise_id=$2",
+                run_uuid, enterprise_uuid
+            )
+
+            # Bulk-insert silver rows
+            for rec in silver_records:
+                await conn.execute(
+                    """INSERT INTO silver_rows
+                       (file_id, enterprise_id, bronze_row_id, run_id,
+                        row_index, row_data, applied_rules, quality_score)
+                       VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8)""",
+                    rec["file_id"],
+                    rec["enterprise_id"],
+                    rec["bronze_row_id"],
+                    rec["run_id"],
+                    rec["row_index"],
+                    json.dumps(rec["row_data"]),
+                    rec["applied_rules"],
+                    rec["quality_score"],
+                )
+
+            # Record cleaning rules applied
+            for audit in rules_audit:
+                await conn.execute(
+                    """INSERT INTO cleaning_rules_applied
+                       (file_id, enterprise_id, rule_id, rule_category,
+                        affected_column, rows_affected, user_approved)
+                       VALUES ($1,$2,$3,$4,$5,$6,true)""",
+                    audit["file_id"],
+                    enterprise_uuid,
+                    audit["rule_id"],
+                    audit["category"],
+                    audit.get("col"),
+                    audit["rows_affected"],
+                )
+
+            # Advance pipeline status
+            await conn.execute(
+                """UPDATE pipeline_runs
+                   SET status='silver_complete',
+                       row_count_silver=$1,
+                       updated_at=NOW()
+                   WHERE run_id=$2 AND enterprise_id=$3""",
+                len(silver_records), run_uuid, enterprise_uuid
+            )
+
+    # Emit Kafka event so orchestrator knows silver is ready
+    await emit("pipeline.silver.complete", {
+        "run_id": req.run_id,
+        "enterprise_id": x_enterprise_id,
+        "row_count": len(silver_records),
+    })
+
+    log.info("pipeline.clean.applied",
+             run_id=req.run_id, silver_rows=len(silver_records),
+             rules=req.rule_ids)
+    return {
+        "run_id": req.run_id,
+        "silver_rows": len(silver_records),
+        "rules_applied": req.rule_ids,
+        "status": "silver_complete",
+    }
+
+
+def _compute_quality(row_data: dict) -> float:
+    """Simple null-rate quality score: fraction of non-null fields."""
+    if not row_data:
+        return 0.0
+    non_null = sum(1 for v in row_data.values() if v is not None)
+    return round(non_null / len(row_data), 4)

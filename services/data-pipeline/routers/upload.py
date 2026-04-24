@@ -1,0 +1,60 @@
+"""Upload router — POST /upload, GET /upload/{run_id}/status"""
+import uuid
+from typing import Optional
+
+from fastapi import APIRouter, File, Header, HTTPException, UploadFile
+from fastapi.responses import JSONResponse
+
+from ..bronze.ingestor import ingest_file
+from ..shared.db import get_pool
+from ..shared.kafka_producer import _producer as kafka
+
+router = APIRouter()
+
+
+@router.post("")
+async def upload_file(
+    file: UploadFile = File(...),
+    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
+    x_user_id: str = Header(..., alias="X-User-ID"),
+):
+    """
+    Upload a data file (Excel, CSV, ODS, ZIP, SQL).
+    Returns run_id for status polling.
+    Idempotent: same file hash from same enterprise → returns existing run_id.
+    """
+    run_id = str(uuid.uuid4())
+    try:
+        result = await ingest_file(
+            file=file,
+            run_id=run_id,
+            enterprise_id=x_enterprise_id,
+            uploaded_by=x_user_id,
+            db_pool=get_pool(),
+            kafka_producer=kafka,
+        )
+        return result
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Upload failed")
+
+
+@router.get("/{run_id}/status")
+async def get_upload_status(
+    run_id: str,
+    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
+):
+    """Poll pipeline run status. Frontend polls every 2s until status = 'bronze_complete' or 'failed'."""
+    pool = get_pool()
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """SELECT run_id, status, filename, detected_language,
+                      sheet_count, row_count_bronze, quality_score, error_message
+               FROM pipeline_runs
+               WHERE run_id = $1 AND enterprise_id = $2""",
+            uuid.UUID(run_id), uuid.UUID(x_enterprise_id)
+        )
+    if not row:
+        raise HTTPException(status_code=404, detail="Run not found")
+    return dict(row)

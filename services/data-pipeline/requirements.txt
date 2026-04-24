@@ -1,0 +1,40 @@
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+python-multipart==0.0.9
+pydantic==2.7.0
+pydantic-settings==2.2.1
+
+# Database
+asyncpg==0.29.0
+sqlalchemy[asyncio]==2.0.30
+
+# Kafka
+aiokafka==0.10.0
+
+# Redis
+redis[hiredis]==5.0.4
+
+# File parsing (reuse existing deps)
+pandas==2.2.2
+openpyxl==3.1.2
+xlrd==2.0.1
+odfpy==1.4.1
+python-magic==0.4.27
+
+# Data processing
+numpy==1.26.4
+scikit-learn==1.4.2
+scipy==1.13.0
+
+# Text processing (multilang)
+rapidfuzz==3.9.0
+langdetect==1.0.9
+unicodedata2==15.1.0
+
+# HTTP client (for Ollama)
+httpx==0.27.0
+
+# Utilities
+python-dotenv==1.0.1
+structlog==24.1.0
+prometheus-fastapi-instrumentator==7.0.0

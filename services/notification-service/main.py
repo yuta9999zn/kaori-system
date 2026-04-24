@@ -1,0 +1,53 @@
+from contextlib import asynccontextmanager
+
+import structlog
+from fastapi import FastAPI, HTTPException
+from prometheus_fastapi_instrumentator import Instrumentator
+
+from config import get_settings
+from models import SendRequest, SendResponse
+from smtp_client import SmtpClient
+
+log = structlog.get_logger()
+_client: SmtpClient | None = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global _client
+    settings = get_settings()
+    _client = SmtpClient(settings)
+    log.info("notification_service.started", smtp_host=settings.smtp_host)
+    yield
+    log.info("notification_service.stopped")
+
+
+app = FastAPI(
+    title="Kaori Notification Service",
+    version="1.0.0",
+    docs_url="/docs",
+    redoc_url=None,
+    lifespan=lifespan,
+)
+
+Instrumentator().instrument(app).expose(app)
+
+
+@app.post("/internal/notifications/send", response_model=SendResponse, status_code=200)
+async def send_notification(req: SendRequest):
+    if _client is None:
+        raise HTTPException(status_code=503, detail="SMTP client not ready")
+    try:
+        msg_id = await _client.send(req.to, req.template.value, req.context)
+        return SendResponse(success=True, message_id=msg_id)
+    except Exception as exc:
+        log.error("notification.send.failed", to=req.to, template=req.template, error=str(exc))
+        raise HTTPException(
+            status_code=500,
+            detail={"success": False, "error": f"Failed to send notification: {exc}"},
+        )
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok", "service": "notification-service"}

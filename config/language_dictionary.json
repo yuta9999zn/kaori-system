@@ -1,0 +1,281 @@
+{
+  "version": "1.1",
+  "description": "Multilingual semantic dictionary for SME business data columns. Covers EN / VI / JA / KO / ZH.",
+  "fields": {
+    "date": {
+      "description": "Date or timestamp of a transaction, visit, or record",
+      "aliases": {
+        "en": ["date", "day", "time", "datetime", "transaction date", "visit date",
+               "created at", "period", "dt", "entry date", "recorded date", "month"],
+        "vi": ["ngày", "ngay", "thời gian", "thoi gian", "ngày tháng", "ngay thang",
+               "ngày giao dịch", "ngay giao dich", "ngày tạo", "ngay tao",
+               "ngày lập", "ngay lap", "ngày khám", "ngay kham", "kỳ", "tháng",
+               "ngay thuc hien", "ngày thực hiện"],
+        "ja": ["日付", "日", "日時", "取引日", "年月日", "日付け", "時間",
+               "作成日", "期日", "受付日", "登録日", "実施日"],
+        "ko": ["날짜", "일자", "거래일", "시간", "일시", "접수일", "기간", "기입일", "등록일"],
+        "zh": ["日期", "时间", "日", "交易日", "年月日", "记录日期", "日子", "时期"]
+      }
+    },
+    "amount": {
+      "description": "Total monetary amount or value of a transaction",
+      "aliases": {
+        "en": ["amount", "total", "total amount", "value", "sum", "payment",
+               "charge", "price", "fee", "gross", "net amount", "money"],
+        "vi": ["tiền", "tien", "số tiền", "so tien", "tổng tiền", "tong tien",
+               "tổng cộng", "tong cong", "thanh toán", "thanh toan",
+               "giá trị", "gia tri", "tổng thanh toán", "gia tien"],
+        "ja": ["金額", "合計", "合計金額", "総額", "支払金額", "請求金額", "代金", "料金", "額"],
+        "ko": ["금액", "합계", "총액", "결제금액", "지불금액", "요금", "총금액"],
+        "zh": ["金额", "总额", "合计", "总计", "付款金额", "金钱", "价值", "总价"]
+      }
+    },
+    "revenue": {
+      "description": "Sales revenue or income generated",
+      "aliases": {
+        "en": ["revenue", "sales", "income", "earnings", "turnover",
+               "gross revenue", "net revenue", "sales amount", "receipts", "proceeds",
+               "uriage"],
+        "vi": ["doanh thu", "doanh so", "thu nhập", "thu nhap", "thu",
+               "tiền thu", "tien thu", "tổng doanh thu", "tong doanh thu",
+               "doanh thu thuần", "tổng thu", "tong thu", "thu vao"],
+        "ja": ["売上", "売上高", "売上金額", "収入", "収益", "販売高", "売り上げ", "売上額",
+               "うりあげ"],
+        "ko": ["매출", "매출액", "수입", "수익", "판매액", "영업수익", "매출금액"],
+        "zh": ["收入", "销售额", "营业额", "销售收入", "营收", "业绩", "销售"]
+      }
+    },
+    "cost": {
+      "description": "Costs, expenses, or outflow",
+      "aliases": {
+        "en": ["cost", "expense", "expenditure", "outflow", "spending",
+               "overhead", "charges", "cost of goods", "cogs", "disbursement"],
+        "vi": ["chi phí", "chi phi", "giá vốn", "gia von", "chi",
+               "tổng chi", "tong chi", "tiền chi", "tien chi", "chi tiêu"],
+        "ja": ["費用", "コスト", "支出", "経費", "原価", "仕入", "仕入れ", "経費合計"],
+        "ko": ["비용", "원가", "지출", "경비", "원가비용", "지출액"],
+        "zh": ["费用", "成本", "支出", "花费", "成本费用", "开支", "支出金额"]
+      }
+    },
+    "profit": {
+      "description": "Net profit or margin after costs",
+      "aliases": {
+        "en": ["profit", "net profit", "margin", "net income", "gain",
+               "earnings after cost", "bottom line", "operating profit"],
+        "vi": ["lợi nhuận", "loi nhuan", "lãi", "lai", "lợi nhuận thuần",
+               "lãi ròng", "lai rong", "loi nhuan thuan"],
+        "ja": ["利益", "純利益", "利潤", "収益", "純収益", "利益金額", "営業利益"],
+        "ko": ["이익", "순이익", "이윤", "수익", "마진", "영업이익"],
+        "zh": ["利润", "净利润", "盈利", "收益", "净收益", "毛利"]
+      }
+    },
+    "cash": {
+      "description": "Cash payment amount",
+      "aliases": {
+        "en": ["cash", "cash payment", "cash in hand", "notes", "physical cash", "cash received"],
+        "vi": ["tiền mặt", "tien mat", "mặt", "mat", "tiền mặt thực thu",
+               "tien mat thuc thu", "TM", "tien mat nhan"],
+        "ja": ["現金", "現金払い", "現金支払", "キャッシュ", "現金受取"],
+        "ko": ["현금", "현금결제", "현금지불", "현금수령"],
+        "zh": ["现金", "现金支付", "现钞", "实收现金"]
+      }
+    },
+    "bank_transfer": {
+      "description": "Bank transfer or electronic payment amount",
+      "aliases": {
+        "en": ["transfer", "bank transfer", "wire transfer", "eft", "electronic",
+               "banking", "online payment", "remittance"],
+        "vi": ["chuyển khoản", "chuyen khoan", "CK", "ck", "banking",
+               "chuyển khoản thực thu", "chuyen khoan thuc thu",
+               "internet banking", "ck thuc thu"],
+        "ja": ["振込", "銀行振込", "振り込み", "口座振替", "電子決済", "銀行転送", "送金"],
+        "ko": ["계좌이체", "이체", "은행이체", "전자이체", "송금"],
+        "zh": ["转账", "银行转账", "汇款", "电子支付", "网上支付", "银行划账"]
+      }
+    },
+    "card": {
+      "description": "Card payment amount (credit, debit, prepaid)",
+      "aliases": {
+        "en": ["card", "credit card", "debit card", "card payment",
+               "visa", "mastercard", "amex", "swipe"],
+        "vi": ["thẻ", "the", "thẻ tín dụng", "the tin dung",
+               "thẻ ngân hàng", "the ngan hang", "quẹt thẻ", "quet the"],
+        "ja": ["カード", "クレジット", "クレジットカード", "デビットカード", "カード払い"],
+        "ko": ["카드", "신용카드", "체크카드", "카드결제"],
+        "zh": ["刷卡", "信用卡", "银行卡", "卡支付", "刷卡金额"]
+      }
+    },
+    "customer_count": {
+      "description": "Number of customers, visitors, or guests",
+      "aliases": {
+        "en": ["customer count", "customers", "visitors", "guests", "headcount",
+               "pax", "qty customers", "client count", "number of customers"],
+        "vi": ["số khách", "so khach", "lượt khách", "luot khach",
+               "khách", "khach", "số lượt khách", "so luot khach",
+               "số khách hàng", "lượt", "so kh"],
+        "ja": ["客数", "来客数", "顧客数", "人数", "来店数", "来店客数"],
+        "ko": ["고객수", "방문자수", "내방객수", "고객인원", "방문수"],
+        "zh": ["客户数", "顾客数", "来客数", "访客数", "人数", "顾客人数"]
+      }
+    },
+    "staff": {
+      "description": "Staff member, employee, or cast name",
+      "aliases": {
+        "en": ["staff", "employee", "worker", "cast", "technician",
+               "therapist", "operator", "personnel", "staff name"],
+        "vi": ["nhân viên", "nhan vien", "kỹ thuật viên", "ky thuat vien",
+               "nhân sự", "nhan su", "NV", "chuyên viên", "chuyen vien",
+               "ten nv", "tên nv"],
+        "ja": ["スタッフ", "従業員", "担当者", "技術者", "セラピスト",
+               "担当", "キャスト", "スタッフ名"],
+        "ko": ["직원", "스태프", "담당자", "직원명", "캐스트", "담당"],
+        "zh": ["员工", "职员", "工作人员", "担当", "技师", "员工名"]
+      }
+    },
+    "service": {
+      "description": "Service type or treatment performed",
+      "aliases": {
+        "en": ["service", "treatment", "menu", "procedure", "item", "service type", "service name"],
+        "vi": ["dịch vụ", "dich vu", "loại dịch vụ", "loai dich vu",
+               "menu", "liệu trình", "lieu trinh", "dịch vụ sử dụng"],
+        "ja": ["サービス", "施術", "メニュー", "コース", "治療", "施術内容", "サービス名"],
+        "ko": ["서비스", "시술", "메뉴", "치료", "시술명", "서비스명"],
+        "zh": ["服务", "项目", "菜单", "服务内容", "治疗", "服务名称"]
+      }
+    },
+    "body_area": {
+      "description": "Body area or treatment zone",
+      "aliases": {
+        "en": ["body area", "area", "zone", "region", "part", "location", "treatment area"],
+        "vi": ["vùng", "vung", "vùng điều trị", "vung dieu tri",
+               "bộ phận", "bo phan", "khu vực", "khu vuc", "vị trí", "vi tri"],
+        "ja": ["部位", "施術部位", "エリア", "箇所", "場所", "治療部位"],
+        "ko": ["부위", "시술부위", "구역", "위치", "치료부위"],
+        "zh": ["部位", "区域", "施术部位", "部分", "治疗区域"]
+      }
+    },
+    "name": {
+      "description": "Customer, person, or entity name",
+      "aliases": {
+        "en": ["name", "customer name", "full name", "client name", "guest name", "person"],
+        "vi": ["tên", "ten", "tên khách", "ten khach", "họ tên", "ho ten",
+               "khách hàng", "khach hang", "tên khách hàng", "ten khach hang"],
+        "ja": ["氏名", "名前", "お名前", "顧客名", "名", "お客様名"],
+        "ko": ["이름", "성명", "고객명", "성함", "이름/성명"],
+        "zh": ["姓名", "名字", "客户名", "顾客姓名", "姓名/名称"]
+      }
+    },
+    "phone": {
+      "description": "Phone number or mobile contact",
+      "aliases": {
+        "en": ["phone", "mobile", "telephone", "tel", "contact", "cell", "phone number"],
+        "vi": ["số điện thoại", "so dien thoai", "SDT", "SĐT",
+               "điện thoại", "dien thoai", "số DT", "so dt", "mobile", "lien lac"],
+        "ja": ["電話番号", "携帯", "電話", "TEL", "連絡先", "携帯番号"],
+        "ko": ["전화번호", "휴대폰", "연락처", "TEL", "핸드폰"],
+        "zh": ["电话", "手机", "电话号码", "联系方式", "联系电话"]
+      }
+    },
+    "quantity": {
+      "description": "Quantity, count, or number of units",
+      "aliases": {
+        "en": ["quantity", "qty", "count", "number", "units", "pieces", "volume", "pcs",
+               "get", "received", "purchase qty", "order qty"],
+        "vi": ["số lượng", "so luong", "lượng", "luong", "số", "đơn vị",
+               "cái", "chiếc", "sl", "mua", "nhập"],
+        "ja": ["数量", "個数", "数", "本数", "枚数", "個", "個数量"],
+        "ko": ["수량", "개수", "갯수", "수", "단위수"],
+        "zh": ["数量", "个数", "件数", "数目", "量"]
+      }
+    },
+    "inventory": {
+      "description": "Stock level or inventory on hand",
+      "aliases": {
+        "en": ["inventory", "stock", "stock level", "on hand", "available stock",
+               "supply", "balance stock", "opening stock", "closing stock"],
+        "vi": ["tồn kho", "ton kho", "tồn", "ton", "hàng tồn", "hang ton",
+               "hàng tồn kho", "hang ton kho", "dự trữ", "du tru",
+               "kho", "lượng tồn", "luong ton", "tong ton kho"],
+        "ja": ["在庫", "在庫数", "在庫量", "ストック", "残在庫", "在庫残"],
+        "ko": ["재고", "재고량", "재고수", "보유량", "잔여재고"],
+        "zh": ["库存", "存货", "库存量", "库存数", "在库", "库存余量"]
+      }
+    },
+    "usage": {
+      "description": "Amount used, consumed, or applied",
+      "aliases": {
+        "en": ["usage", "used", "consumed", "applied", "utilized",
+               "use", "consumption", "amount used", "used amount"],
+        "vi": ["sử dụng", "su dung", "dùng", "dung", "tiêu thụ", "tieu thu",
+               "đã dùng", "da dung", "lượng dùng", "luong dung",
+               "lượng sử dụng", "luong su dung"],
+        "ja": ["使用", "使用量", "使用数", "消費", "消費量", "使う", "使用済"],
+        "ko": ["사용", "사용량", "사용수", "소비", "사용분"],
+        "zh": ["使用", "使用量", "消耗", "用量", "消耗量", "已用"]
+      }
+    },
+    "remaining": {
+      "description": "Remaining quantity, balance, or leftover after use",
+      "aliases": {
+        "en": ["remaining", "remaining stock", "left", "leftover",
+               "balance", "remainder", "residual", "after", "closing",
+               "nokoru"],
+        "vi": ["còn lại", "con lai", "tồn lại", "ton lai", "còn", "con",
+               "dư", "du", "lượng còn", "luong con", "còn tồn", "con ton",
+               "ton cuoi"],
+        "ja": ["残り", "残量", "残数", "残在庫", "残る", "残高", "残", "のこる"],
+        "ko": ["남은", "남은량", "잔여", "잔량", "남은수량", "잔여량"],
+        "zh": ["剩余", "剩下", "余量", "结余", "剩余量", "余存"]
+      }
+    },
+    "store": {
+      "description": "Store, branch, or location name or code",
+      "aliases": {
+        "en": ["store", "branch", "location", "outlet", "site", "shop", "venue"],
+        "vi": ["cửa hàng", "cua hang", "chi nhánh", "chi nhanh",
+               "cơ sở", "co so", "địa điểm", "dia diem"],
+        "ja": ["店舗", "店", "支店", "店名", "拠点", "店舗名"],
+        "ko": ["매장", "지점", "가게", "점포", "점"],
+        "zh": ["门店", "分店", "店铺", "地点", "门市", "店名"]
+      }
+    },
+    "product": {
+      "description": "Product name, material, or item label",
+      "aliases": {
+        "en": ["product", "item", "material", "goods", "merchandise",
+               "sku", "article", "supply", "product name", "shopping",
+               "drink", "beverage", "bottle"],
+        "vi": ["sản phẩm", "san pham", "hàng hóa", "hang hoa",
+               "vật tư", "vat tu", "tên sản phẩm", "ten san pham",
+               "nguyên liệu", "nguyen lieu"],
+        "ja": ["商品", "製品", "品名", "材料", "品目", "物品", "商品名"],
+        "ko": ["제품", "상품", "품목", "물품", "재료", "제품명"],
+        "zh": ["产品", "商品", "物品", "货品", "材料", "产品名称"]
+      }
+    },
+    "description": {
+      "description": "Free-text description, note, or remark",
+      "aliases": {
+        "en": ["description", "note", "remark", "memo", "details",
+               "content", "info", "comment", "narration"],
+        "vi": ["nội dung", "noi dung", "ghi chú", "ghi chu",
+               "mô tả", "mo ta", "diễn giải", "dien giai", "thông tin"],
+        "ja": ["内容", "説明", "備考", "メモ", "詳細", "摘要", "内訳"],
+        "ko": ["내용", "설명", "비고", "메모", "상세", "적요"],
+        "zh": ["内容", "描述", "备注", "说明", "摘要", "注释"]
+      }
+    },
+    "ref": {
+      "description": "Reference number, transaction ID, or receipt number",
+      "aliases": {
+        "en": ["reference", "ref", "transaction id", "txn id", "receipt",
+               "voucher", "order number", "id", "no"],
+        "vi": ["số tham chiếu", "so tham chieu", "mã giao dịch", "ma giao dich",
+               "mã GD", "số hóa đơn", "so hoa don", "STT", "số"],
+        "ja": ["参照番号", "取引番号", "No", "番号", "伝票番号", "受付番号"],
+        "ko": ["참조번호", "거래번호", "No", "번호", "영수증번호"],
+        "zh": ["参考编号", "交易编号", "编号", "凭证号", "单号"]
+      }
+    }
+  }
+}

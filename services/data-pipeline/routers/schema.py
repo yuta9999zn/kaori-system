@@ -1,0 +1,149 @@
+"""Schema router — POST /schema (get mappings), POST /schema/confirm"""
+import json
+import uuid
+from typing import Optional
+
+from fastapi import APIRouter, Header, HTTPException
+from pydantic import BaseModel
+
+from ..bronze.column_mapper import map_columns
+from ..shared.db import get_pool
+
+router = APIRouter()
+
+
+class SchemaRequest(BaseModel):
+    run_id: str
+
+
+class MappingOverride(BaseModel):
+    source_column: str
+    canonical_name: str
+    data_type: str
+
+
+class SchemaConfirmRequest(BaseModel):
+    run_id: str
+    overrides: list[MappingOverride] = []
+
+
+@router.post("")
+async def get_schema(
+    req: SchemaRequest,
+    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
+):
+    """
+    Detect canonical schema for a pipeline run.
+    Returns column mappings with confidence scores + uncertainty flags.
+    """
+    pool = get_pool()
+    async with pool.acquire() as conn:
+        run = await conn.fetchrow(
+            "SELECT detected_language, status FROM pipeline_runs WHERE run_id=$1 AND enterprise_id=$2",
+            uuid.UUID(req.run_id), uuid.UUID(x_enterprise_id)
+        )
+        if not run:
+            raise HTTPException(404, "Run not found")
+        if run["status"] not in ("bronze_complete", "schema_review"):
+            raise HTTPException(400, f"Run not ready for schema (status: {run['status']})")
+
+        # Get unique source columns from bronze rows
+        files = await conn.fetch(
+            "SELECT file_id, sheet_name, detected_purpose FROM bronze_files WHERE run_id=$1",
+            uuid.UUID(req.run_id)
+        )
+
+        result = []
+        for file_row in files:
+            file_id = file_row["file_id"]
+            # Get column names from first non-header row
+            sample = await conn.fetchrow(
+                "SELECT raw_data FROM bronze_rows WHERE file_id=$1 LIMIT 1",
+                file_id
+            )
+            if not sample:
+                continue
+
+            raw = json.loads(sample["raw_data"]) if isinstance(sample["raw_data"], str) else sample["raw_data"]
+            source_cols = list(raw.keys())
+
+            mappings = map_columns(
+                source_columns=source_cols,
+                detected_language=run["detected_language"] or "unknown",
+                run_id=req.run_id,
+                enterprise_id=x_enterprise_id,
+            )
+
+            # Log decisions to decision_audit_log (K-6)
+            for m in mappings:
+                await conn.execute(
+                    """INSERT INTO decision_audit_log
+                       (enterprise_id, run_id, decision_type, subject, chosen_value,
+                        confidence, method, alternatives, uncertainty_flags)
+                       VALUES ($1, $2, 'column_map', $3, $4, $5, $6, $7::jsonb, $8)""",
+                    uuid.UUID(x_enterprise_id),
+                    uuid.UUID(req.run_id),
+                    m["source_column"],
+                    m["canonical_name"],
+                    m["confidence"],
+                    m["method"],
+                    json.dumps(m.get("alternatives", [])),
+                    m.get("uncertainty_flags", []),
+                )
+
+            result.append({
+                "file_id": str(file_id),
+                "sheet_name": file_row["sheet_name"],
+                "detected_purpose": file_row["detected_purpose"],
+                "mappings": mappings,
+            })
+
+        # Update run status
+        await conn.execute(
+            "UPDATE pipeline_runs SET status='schema_review', updated_at=NOW() WHERE run_id=$1",
+            uuid.UUID(req.run_id)
+        )
+
+    return {"run_id": req.run_id, "language": run["detected_language"], "sheets": result}
+
+
+@router.post("/confirm")
+async def confirm_schema(
+    req: SchemaConfirmRequest,
+    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
+):
+    """
+    User confirms (and optionally overrides) column mappings.
+    Saves to canonical_schemas table.
+    """
+    pool = get_pool()
+    async with pool.acquire() as conn:
+        overrides = {o.source_column: o for o in req.overrides}
+
+        # Get current auto-detected mappings
+        files = await conn.fetch(
+            "SELECT file_id FROM bronze_files WHERE run_id=$1",
+            uuid.UUID(req.run_id)
+        )
+        for file_row in files:
+            file_id = file_row["file_id"]
+            # Upsert confirmed mappings
+            for override in req.overrides:
+                await conn.execute(
+                    """INSERT INTO canonical_schemas
+                       (file_id, enterprise_id, source_column, canonical_name,
+                        data_type, confidence, method, user_confirmed, user_override)
+                       VALUES ($1, $2, $3, $4, $5, 1.0, 'user_override', TRUE, $4)
+                       ON CONFLICT (file_id, source_column)
+                       DO UPDATE SET canonical_name=$4, data_type=$5, user_confirmed=TRUE,
+                                     user_override=$4, confidence=1.0""",
+                    file_id, uuid.UUID(x_enterprise_id),
+                    override.source_column, override.canonical_name, override.data_type
+                )
+
+        await conn.execute(
+            "UPDATE pipeline_runs SET status='cleaning_pending', updated_at=NOW() WHERE run_id=$1",
+            uuid.UUID(req.run_id)
+        )
+
+    return {"run_id": req.run_id, "status": "confirmed"}

@@ -1,0 +1,16 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+asyncpg==0.29.0
+aiokafka==0.11.0
+httpx==0.27.2
+pydantic==2.8.2
+structlog==24.4.0
+prometheus-fastapi-instrumentator==7.0.0
+
+# Analysis engines
+pandas==2.2.2
+numpy==1.26.4
+scikit-learn==1.5.1
+
+# For ML engine (optional GPU skip)
+# torch is not included — pure CPU sklearn is sufficient for Phase 1

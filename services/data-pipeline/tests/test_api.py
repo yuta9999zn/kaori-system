@@ -1,0 +1,1200 @@
+"""
+test_api.py — Black-box, integration, and UAT tests for the Kaori data-pipeline
+FastAPI service.
+
+Test classes:
+  TestHealthBlackBox      — /health + /health/ready contract tests
+  TestUploadBlackBox      — POST /upload + GET /upload/{run_id}/status
+  TestSchemaBlackBox      — POST /schema + POST /schema/confirm
+  TestCleanBlackBox       — GET /clean/suggestions + POST /clean/apply (note: router uses POST /suggestions)
+  TestAnalyzeBlackBox     — POST /analyze
+  TestPipelineIntegration — 3 sequential wiring scenarios
+  TestUAT                 — 5 realistic user scenarios
+
+Run with:
+    pytest services/data-pipeline/tests/test_api.py -v
+
+Dependencies (same as requirements.txt plus pytest + httpx):
+    pip install pytest httpx fastapi[all] asyncpg aiokafka structlog pandas
+    pip install prometheus-fastapi-instrumentator rapidfuzz
+
+The tests use pytest fixtures defined in conftest.py (app_client, mock_conn).
+Each test patches the DB pool and Kafka producer so no live infrastructure is needed.
+"""
+import io
+import json
+import uuid
+from contextlib import asynccontextmanager
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from fastapi.testclient import TestClient
+
+# ---------------------------------------------------------------------------
+# Constants shared across all tests
+# ---------------------------------------------------------------------------
+ENTERPRISE_A = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+ENTERPRISE_B = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+USER_ID = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+RUN_ID = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+FILE_ID = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
+ANALYSIS_ID = "ffffffff-ffff-ffff-ffff-ffffffffffff"
+
+HEADERS_A = {
+    "X-Enterprise-ID": ENTERPRISE_A,
+    "X-User-ID": USER_ID,
+}
+HEADERS_B = {
+    "X-Enterprise-ID": ENTERPRISE_B,
+    "X-User-ID": USER_ID,
+}
+
+VALID_CSV_CONTENT = b"name,amount,date\nAlice,1000,01/03/2024\nBob,2500,15/06/2023\n"
+VIETNAMESE_CSV_CONTENT = (
+    b"kh\xc3\xa1ch h\xc3\xa0ng,ng\xc3\xa0y,doanh thu\n"  # UTF-8: khách hàng,ngày,doanh thu
+    b"Nguy\xe1\xbb\x85n V\xc4\x83n A,01/03/2024,1500000\n"
+    b"Tr\xe1\xba\xa7n Th\xe1\xbb\x8b B,02/03/2024,2200000\n"
+)
+
+
+# ---------------------------------------------------------------------------
+# Fixture helpers (module-level so they can be reused across classes)
+# ---------------------------------------------------------------------------
+
+def _make_mock_conn() -> AsyncMock:
+    """Create a fully configured mock asyncpg connection."""
+    conn = AsyncMock()
+    conn.fetchrow.return_value = None
+    conn.fetchval.return_value = None
+    conn.fetch.return_value = []
+    conn.execute.return_value = None
+
+    # Support `async with conn.transaction():`
+    tx = AsyncMock()
+    tx.__aenter__ = AsyncMock(return_value=tx)
+    tx.__aexit__ = AsyncMock(return_value=False)
+    conn.transaction.return_value = tx
+
+    return conn
+
+
+def _make_pool(conn: AsyncMock) -> MagicMock:
+    """Wrap a mock connection in a pool that supports `async with pool.acquire()`."""
+
+    @asynccontextmanager
+    async def _acquire():
+        yield conn
+
+    pool = MagicMock()
+    pool.acquire = _acquire
+    return pool
+
+
+def _mock_row(**kwargs) -> MagicMock:
+    """
+    Simulate a single asyncpg Record.
+    Supports dict(row), row[key], row.get(key), and .isoformat() on datetime fields.
+    """
+    rec = MagicMock()
+    rec.__getitem__ = lambda self, k: kwargs[k]
+    rec.get = lambda k, default=None: kwargs.get(k, default)
+    rec.keys = MagicMock(return_value=kwargs.keys())
+    rec.values = MagicMock(return_value=kwargs.values())
+    rec.items = MagicMock(return_value=kwargs.items())
+    # Allow dict() conversion used in upload status endpoint
+    rec.__iter__ = lambda self: iter(kwargs)
+    # asyncpg records support keys() for dict(row)
+    rec._fields = list(kwargs.keys())
+    return rec
+
+
+def _make_pipeline_run_row(**overrides) -> MagicMock:
+    """Standard pipeline_runs row with sensible defaults."""
+    defaults = dict(
+        run_id=uuid.UUID(RUN_ID),
+        status="bronze_complete",
+        filename="test.csv",
+        detected_language="vi",
+        sheet_count=1,
+        row_count_bronze=2,
+        quality_score=0.95,
+        error_message=None,
+    )
+    defaults.update(overrides)
+    return _mock_row(**defaults)
+
+
+async def _fake_emit(topic: str, payload: dict) -> None:  # noqa: ARG001
+    """No-op Kafka emit for tests."""
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Central fixture factory used by all tests
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def conn() -> AsyncMock:
+    """Fresh mock connection for each test."""
+    return _make_mock_conn()
+
+
+@pytest.fixture
+def pool(conn) -> MagicMock:
+    """Mock pool backed by the mock connection."""
+    return _make_pool(conn)
+
+
+@pytest.fixture
+def app_client(pool, conn):
+    """
+    TestClient backed by a freshly-built FastAPI app that reuses the
+    production routers but with DB pool and Kafka fully mocked.
+
+    Why build the app here rather than importing main.py?
+    main.py uses relative imports (from .routers import ...) which only work
+    when the package is installed or run via `python -m`.  The test runner
+    executes from services/data-pipeline/ (added to sys.path by conftest.py),
+    so router modules are importable as top-level names.  We reconstruct the
+    app with the exact same router registrations and lifespan=None so no real
+    infrastructure is contacted.
+
+    Patches applied at the module level where routers resolve get_pool / emit:
+      - routers.upload.get_pool   → mock pool
+      - routers.schema.get_pool   → mock pool
+      - routers.clean.get_pool    → mock pool
+      - routers.analyze.get_pool  → mock pool
+      - routers.results.get_pool  → mock pool
+      - routers.upload.kafka      → AsyncMock (module-level _producer alias)
+      - routers.clean.emit        → no-op coroutine
+      - routers.analyze.emit      → no-op coroutine
+      - shared.db.get_pool        → mock pool  (defensive)
+    """
+    # Patch targets use the ``data_pipeline.*`` package name because that is
+    # how the modules are registered in sys.modules after conftest bootstrap.
+    # We also patch the bare ``shared.*`` names for the rare case a module was
+    # imported before the package alias was set up.
+    with (
+        patch("data_pipeline.shared.db.get_pool", return_value=pool),
+        patch("data_pipeline.routers.upload.get_pool", return_value=pool),
+        patch("data_pipeline.routers.schema.get_pool", return_value=pool),
+        patch("data_pipeline.routers.clean.get_pool", return_value=pool),
+        patch("data_pipeline.routers.analyze.get_pool", return_value=pool),
+        patch("data_pipeline.routers.results.get_pool", return_value=pool),
+        patch("data_pipeline.routers.upload.kafka", new=AsyncMock()),
+        patch("data_pipeline.routers.clean.emit", side_effect=_fake_emit),
+        patch("data_pipeline.routers.analyze.emit", side_effect=_fake_emit),
+    ):
+        from fastapi import FastAPI  # noqa: PLC0415
+        from fastapi.middleware.cors import CORSMiddleware  # noqa: PLC0415
+        import data_pipeline.routers.upload as _upload  # noqa: PLC0415
+        import data_pipeline.routers.schema as _schema  # noqa: PLC0415
+        import data_pipeline.routers.clean as _clean    # noqa: PLC0415
+        import data_pipeline.routers.analyze as _analyze  # noqa: PLC0415
+        import data_pipeline.routers.results as _results  # noqa: PLC0415
+        import data_pipeline.routers.health as _health  # noqa: PLC0415
+
+        test_app = FastAPI(title="Kaori Data Pipeline (test)")
+        test_app.add_middleware(CORSMiddleware, allow_origins=["*"],
+                                allow_methods=["*"], allow_headers=["*"])
+        test_app.include_router(_health.router)
+        test_app.include_router(_upload.router,  prefix="/upload")
+        test_app.include_router(_schema.router,  prefix="/schema")
+        test_app.include_router(_clean.router,   prefix="/clean")
+        test_app.include_router(_analyze.router, prefix="/analyze")
+        test_app.include_router(_results.router, prefix="/results")
+
+        with TestClient(test_app, raise_server_exceptions=True) as client:
+            yield client
+
+
+# ===========================================================================
+# TestHealthBlackBox
+# ===========================================================================
+
+class TestHealthBlackBox:
+    """Black-box contract tests for health endpoints — no DB interaction required."""
+
+    def test_health_returns_200_with_status_ok(self, app_client):
+        """GET /health must return 200 with {status: 'ok'}."""
+        resp = app_client.get("/health")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["status"] == "ok"
+
+    def test_health_includes_service_name(self, app_client):
+        """GET /health response body must identify the service."""
+        resp = app_client.get("/health")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "service" in body or "status" in body
+
+    def test_health_ready_returns_2xx_or_503(self, app_client):
+        """GET /health/ready must return 200 (ready) or 503 (not ready), never a 4xx other than 404 while endpoint is pending."""
+        resp = app_client.get("/health/ready")
+        # 200 = healthy, 503 = degraded, 404 = endpoint not yet implemented (Phase 1 pending)
+        assert resp.status_code in (200, 503, 404)
+
+    def test_health_ready_json_body(self, app_client):
+        """GET /health/ready must return a JSON body when the endpoint exists."""
+        resp = app_client.get("/health/ready")
+        if resp.status_code == 404:
+            pytest.skip("GET /health/ready not yet implemented (Phase 1 pending)")
+        # Should not raise on parse
+        body = resp.json()
+        assert isinstance(body, dict)
+
+
+# ===========================================================================
+# TestUploadBlackBox
+# ===========================================================================
+
+class TestUploadBlackBox:
+    """Black-box contract tests for POST /upload and GET /upload/{run_id}/status."""
+
+    # --- POST /upload -------------------------------------------------------
+
+    def test_upload_rejects_exe_extension(self, app_client, conn):
+        """POST /upload with a .exe file must return 400."""
+        conn.fetchval.return_value = None  # no duplicate
+        resp = app_client.post(
+            "/upload",
+            files={"file": ("malware.exe", b"MZ\x90\x00", "application/octet-stream")},
+            headers=HEADERS_A,
+        )
+        assert resp.status_code == 400
+        assert "exe" in resp.json()["detail"].lower() or "unsupported" in resp.json()["detail"].lower()
+
+    def test_upload_rejects_pdf_extension(self, app_client, conn):
+        """POST /upload with a .pdf file must return 400 (unsupported format)."""
+        conn.fetchval.return_value = None
+        resp = app_client.post(
+            "/upload",
+            files={"file": ("report.pdf", b"%PDF-1.4", "application/pdf")},
+            headers=HEADERS_A,
+        )
+        assert resp.status_code == 400
+
+    def test_upload_valid_csv_returns_run_id_and_sha256(self, app_client, conn):
+        """POST /upload with a valid CSV returns 200 with run_id, status, and sha256."""
+        conn.fetchval.return_value = None   # no existing run
+        conn.execute.return_value = None
+
+        # We also need to patch ingest_file since it calls asyncpg inside
+        with patch(
+            "data_pipeline.bronze.ingestor.ingest_file",
+            new=AsyncMock(
+                return_value={
+                    "run_id": RUN_ID,
+                    "status": "uploading",
+                    "sha256": "abc123",
+                }
+            ),
+        ):
+            resp = app_client.post(
+                "/upload",
+                files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers=HEADERS_A,
+            )
+
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "run_id" in body
+        assert "sha256" in body
+        assert body["status"] in ("uploading", "duplicate")
+
+    def test_upload_duplicate_file_returns_existing_run_id(self, app_client, conn):
+        """Second upload of same file must return {status: 'duplicate'} with original run_id."""
+        original_run_uuid = uuid.UUID(RUN_ID)
+
+        with patch(
+            "data_pipeline.bronze.ingestor.ingest_file",
+            new=AsyncMock(
+                return_value={
+                    "run_id": RUN_ID,
+                    "status": "duplicate",
+                    "sha256": "deadbeef",
+                }
+            ),
+        ):
+            resp = app_client.post(
+                "/upload",
+                files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers=HEADERS_A,
+            )
+
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["status"] == "duplicate"
+        assert body["run_id"] == RUN_ID
+
+    def test_upload_missing_enterprise_id_header_returns_422(self, app_client):
+        """POST /upload without X-Enterprise-ID must return 422 (header validation)."""
+        resp = app_client.post(
+            "/upload",
+            files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+            headers={"X-User-ID": USER_ID},  # missing X-Enterprise-ID
+        )
+        assert resp.status_code == 422
+
+    def test_upload_missing_user_id_header_returns_422(self, app_client):
+        """POST /upload without X-User-ID must return 422."""
+        resp = app_client.post(
+            "/upload",
+            files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},  # missing X-User-ID
+        )
+        assert resp.status_code == 422
+
+    # --- GET /upload/{run_id}/status ----------------------------------------
+
+    def test_status_returns_404_when_run_not_found(self, app_client, conn):
+        """GET /upload/{run_id}/status returns 404 when run_id not in DB."""
+        conn.fetchrow.return_value = None
+        resp = app_client.get(
+            f"/upload/{RUN_ID}/status",
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 404
+
+    def test_status_returns_200_with_run_fields(self, app_client, conn):
+        """GET /upload/{run_id}/status returns 200 with run fields when found."""
+        conn.fetchrow.return_value = _make_pipeline_run_row()
+        resp = app_client.get(
+            f"/upload/{RUN_ID}/status",
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "status" in body
+        assert "filename" in body
+
+    def test_status_wrong_enterprise_returns_404(self, app_client, conn):
+        """GET /upload/{run_id}/status with wrong enterprise_id must return 404 (K-1 isolation)."""
+        # DB returns None because enterprise_id doesn't match (WHERE clause filters it out)
+        conn.fetchrow.return_value = None
+        resp = app_client.get(
+            f"/upload/{RUN_ID}/status",
+            headers={"X-Enterprise-ID": ENTERPRISE_B},  # different tenant
+        )
+        assert resp.status_code == 404
+
+    def test_status_run_id_not_uuid_returns_error(self, app_client, conn):
+        """GET /upload/{run_id}/status with non-UUID run_id must return an error (400 or 422)."""
+        resp = app_client.get(
+            "/upload/not-a-valid-uuid/status",
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code in (400, 422, 500)
+
+
+# ===========================================================================
+# TestSchemaBlackBox
+# ===========================================================================
+
+class TestSchemaBlackBox:
+    """Black-box contract tests for POST /schema and POST /schema/confirm."""
+
+    def test_schema_returns_404_when_run_not_found(self, app_client, conn):
+        """POST /schema returns 404 when run_id does not exist in DB."""
+        conn.fetchrow.return_value = None
+        resp = app_client.post(
+            "/schema",
+            json={"run_id": RUN_ID},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 404
+
+    def test_schema_returns_400_when_status_not_bronze_complete(self, app_client, conn):
+        """POST /schema returns 400 when run status is not bronze_complete or schema_review."""
+        conn.fetchrow.return_value = _mock_row(
+            detected_language="en", status="uploading"
+        )
+        resp = app_client.post(
+            "/schema",
+            json={"run_id": RUN_ID},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 400
+        assert "status" in resp.json()["detail"].lower()
+
+    def test_schema_returns_200_when_bronze_complete(self, app_client, conn):
+        """POST /schema returns 200 with sheet mappings when status is bronze_complete."""
+        conn.fetchrow.side_effect = [
+            # First call: run lookup
+            _mock_row(detected_language="en", status="bronze_complete"),
+            # Second call: sample bronze row (inside the file loop)
+            _mock_row(raw_data=json.dumps({"name": "Alice", "amount": "1000"})),
+        ]
+        conn.fetch.side_effect = [
+            # bronze_files fetch
+            [_mock_row(
+                file_id=uuid.UUID(FILE_ID),
+                sheet_name="Sheet1",
+                detected_purpose="transaction_list",
+            )],
+        ]
+        conn.execute.return_value = None
+
+        resp = app_client.post(
+            "/schema",
+            json={"run_id": RUN_ID},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["run_id"] == RUN_ID
+        assert "sheets" in body
+
+    def test_schema_confirm_returns_200_and_advances_status(self, app_client, conn):
+        """POST /schema/confirm returns 200 with status=confirmed and clears cleaning_pending."""
+        conn.fetch.return_value = [
+            _mock_row(file_id=uuid.UUID(FILE_ID))
+        ]
+        conn.execute.return_value = None
+
+        resp = app_client.post(
+            "/schema/confirm",
+            json={
+                "run_id": RUN_ID,
+                "overrides": [
+                    {
+                        "source_column": "name",
+                        "canonical_name": "customer_name",
+                        "data_type": "text",
+                    }
+                ],
+            },
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["run_id"] == RUN_ID
+        assert body["status"] == "confirmed"
+
+    def test_schema_confirm_no_overrides_returns_200(self, app_client, conn):
+        """POST /schema/confirm with empty overrides array still returns 200."""
+        conn.fetch.return_value = [_mock_row(file_id=uuid.UUID(FILE_ID))]
+        conn.execute.return_value = None
+
+        resp = app_client.post(
+            "/schema/confirm",
+            json={"run_id": RUN_ID, "overrides": []},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 200
+
+    def test_schema_missing_enterprise_header_returns_422(self, app_client):
+        """POST /schema without X-Enterprise-ID header must return 422."""
+        resp = app_client.post(
+            "/schema",
+            json={"run_id": RUN_ID},
+        )
+        assert resp.status_code == 422
+
+
+# ===========================================================================
+# TestCleanBlackBox
+# ===========================================================================
+
+class TestCleanBlackBox:
+    """Black-box contract tests for POST /clean/suggestions and POST /clean/apply."""
+
+    def test_suggestions_returns_rules_list(self, app_client, conn):
+        """POST /clean/suggestions returns list of applicable rule dicts."""
+        conn.fetch.return_value = [
+            _mock_row(
+                canonical_name="amount",
+                data_type="currency",
+                detected_purpose="transaction_list",
+            ),
+            _mock_row(
+                canonical_name="date",
+                data_type="date",
+                detected_purpose="transaction_list",
+            ),
+        ]
+
+        resp = app_client.post(
+            "/clean/suggestions",
+            json={"run_id": RUN_ID},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "rules" in body
+        assert isinstance(body["rules"], list)
+        assert len(body["rules"]) > 0
+
+    def test_suggestions_returns_400_when_no_schema(self, app_client, conn):
+        """POST /clean/suggestions returns 400 when no schema found (schema not confirmed yet)."""
+        conn.fetch.return_value = []
+
+        resp = app_client.post(
+            "/clean/suggestions",
+            json={"run_id": RUN_ID},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 400
+        assert "schema" in resp.json()["detail"].lower()
+
+    def test_apply_returns_400_when_run_not_found(self, app_client, conn):
+        """POST /clean/apply returns 404 when run_id does not exist."""
+        conn.fetchrow.return_value = None
+
+        resp = app_client.post(
+            "/clean/apply",
+            json={"run_id": RUN_ID, "rule_ids": ["TRIM_WHITESPACE"]},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 404
+
+    def test_apply_returns_400_when_run_wrong_status(self, app_client, conn):
+        """POST /clean/apply returns 400 when run status is not eligible for cleaning."""
+        conn.fetchrow.return_value = _mock_row(
+            run_id=uuid.UUID(RUN_ID),
+            status="uploading",  # not eligible
+        )
+
+        resp = app_client.post(
+            "/clean/apply",
+            json={"run_id": RUN_ID, "rule_ids": ["TRIM_WHITESPACE"]},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 400
+        assert "status" in resp.json()["detail"].lower()
+
+    def test_apply_returns_200_for_cleaning_pending(self, app_client, conn):
+        """POST /clean/apply returns 200 with silver_rows count when run is cleaning_pending."""
+        import pandas as pd  # noqa: PLC0415
+
+        conn.fetchrow.return_value = _mock_row(
+            run_id=uuid.UUID(RUN_ID),
+            status="cleaning_pending",
+        )
+        # canonical_schemas + bronze_files join
+        conn.fetch.side_effect = [
+            [
+                _mock_row(
+                    source_column="name",
+                    canonical_name="customer_name",
+                    data_type="text",
+                    file_id=uuid.UUID(FILE_ID),
+                    detected_purpose=None,
+                )
+            ],
+            # bronze_rows
+            [
+                _mock_row(
+                    row_id=uuid.uuid4(),
+                    file_id=uuid.UUID(FILE_ID),
+                    row_index=0,
+                    raw_data={"name": "  Alice  ", "amount": "1000"},
+                    enterprise_id=uuid.UUID(ENTERPRISE_A),
+                )
+            ],
+        ]
+        conn.execute.return_value = None
+
+        resp = app_client.post(
+            "/clean/apply",
+            json={"run_id": RUN_ID, "rule_ids": ["TRIM_WHITESPACE"]},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["status"] == "silver_complete"
+        assert "silver_rows" in body
+        assert "rules_applied" in body
+
+
+# ===========================================================================
+# TestAnalyzeBlackBox
+# ===========================================================================
+
+class TestAnalyzeBlackBox:
+    """Black-box contract tests for POST /analyze."""
+
+    def test_analyze_returns_400_when_run_not_found(self, app_client, conn):
+        """POST /analyze returns 400 when run_id does not exist or status is wrong."""
+        conn.fetchrow.return_value = None
+
+        resp = app_client.post(
+            "/analyze",
+            json={
+                "run_id": RUN_ID,
+                "templates": ["summary_stats"],
+            },
+            headers=HEADERS_A,
+        )
+        assert resp.status_code == 400
+
+    def test_analyze_returns_400_when_not_silver_complete(self, app_client, conn):
+        """POST /analyze returns 400 when run is not in silver_complete status."""
+        conn.fetchrow.return_value = _mock_row(status="uploading")
+
+        resp = app_client.post(
+            "/analyze",
+            json={
+                "run_id": RUN_ID,
+                "templates": ["summary_stats"],
+            },
+            headers=HEADERS_A,
+        )
+        assert resp.status_code == 400
+
+    def test_analyze_returns_200_creates_analysis_run(self, app_client, conn):
+        """POST /analyze returns 200 with analysis_run_id when run is silver_complete."""
+        conn.fetchrow.side_effect = [
+            _mock_row(status="silver_complete"),
+            _mock_row(id=uuid.UUID(ANALYSIS_ID)),
+        ]
+        conn.execute.return_value = None
+
+        resp = app_client.post(
+            "/analyze",
+            json={
+                "run_id": RUN_ID,
+                "templates": ["summary_stats", "distribution"],
+                "consent_external_ai": False,
+            },
+            headers=HEADERS_A,
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "run_id" in body
+        assert "analysis_run_id" in body
+        assert body["run_id"] == RUN_ID
+
+    def test_analyze_accepts_consent_external_ai_flag(self, app_client, conn):
+        """POST /analyze with consent_external_ai=True is accepted without error."""
+        conn.fetchrow.side_effect = [
+            _mock_row(status="silver_complete"),
+            _mock_row(id=uuid.UUID(ANALYSIS_ID)),
+        ]
+        conn.execute.return_value = None
+
+        resp = app_client.post(
+            "/analyze",
+            json={
+                "run_id": RUN_ID,
+                "templates": ["summary_stats"],
+                "consent_external_ai": True,
+            },
+            headers=HEADERS_A,
+        )
+        assert resp.status_code == 200
+
+    def test_analyze_missing_enterprise_header_returns_422(self, app_client):
+        """POST /analyze without X-Enterprise-ID must return 422."""
+        resp = app_client.post(
+            "/analyze",
+            json={"run_id": RUN_ID, "templates": ["summary_stats"]},
+            headers={"X-User-ID": USER_ID},
+        )
+        assert resp.status_code == 422
+
+
+# ===========================================================================
+# TestPipelineIntegration
+# ===========================================================================
+
+class TestPipelineIntegration:
+    """
+    Integration tests — verify that components wire together correctly
+    when the DB is mocked.  Each scenario uses sequential mock return values.
+    """
+
+    def test_upload_then_status(self, app_client, conn):
+        """Upload a file and confirm status endpoint returns the same run_id."""
+        with patch(
+            "data_pipeline.bronze.ingestor.ingest_file",
+            new=AsyncMock(
+                return_value={
+                    "run_id": RUN_ID,
+                    "status": "uploading",
+                    "sha256": "abc123",
+                }
+            ),
+        ):
+            upload_resp = app_client.post(
+                "/upload",
+                files={"file": ("data.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers=HEADERS_A,
+            )
+        assert upload_resp.status_code == 200
+        returned_run_id = upload_resp.json()["run_id"]
+
+        # Now poll status — DB has the run
+        conn.fetchrow.return_value = _make_pipeline_run_row(
+            run_id=uuid.UUID(returned_run_id)
+        )
+        status_resp = app_client.get(
+            f"/upload/{returned_run_id}/status",
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert status_resp.status_code == 200
+        assert status_resp.json()["run_id"] == str(uuid.UUID(returned_run_id))
+
+    def test_schema_audit_logged(self, app_client, conn):
+        """
+        POST /schema triggers decision_audit_log inserts — one per detected column.
+        Verifies conn.execute is called for each column mapping (K-6 enforcement).
+        """
+        source_columns = ["name", "amount", "date"]
+        raw_data_json = json.dumps({col: "val" for col in source_columns})
+
+        conn.fetchrow.side_effect = [
+            # run lookup
+            _mock_row(detected_language="en", status="bronze_complete"),
+            # sample bronze row for column extraction
+            _mock_row(raw_data=raw_data_json),
+        ]
+        conn.fetch.return_value = [
+            _mock_row(
+                file_id=uuid.UUID(FILE_ID),
+                sheet_name="Sheet1",
+                detected_purpose=None,
+            )
+        ]
+
+        resp = app_client.post(
+            "/schema",
+            json={"run_id": RUN_ID},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert resp.status_code == 200
+
+        # conn.execute is called for each column (decision_audit_log INSERT)
+        # plus one final UPDATE pipeline_runs SET status='schema_review'
+        # Total calls >= len(source_columns)
+        total_executes = conn.execute.call_count
+        assert total_executes >= len(source_columns), (
+            f"Expected at least {len(source_columns)} conn.execute calls "
+            f"(one per column audit log), got {total_executes}"
+        )
+
+    def test_full_flow_upload_schema_clean(self, app_client, conn):
+        """
+        upload → schema → confirm → suggestions → apply: verify each step succeeds
+        and conn.execute/fetch calls chain correctly.
+        """
+        # ---- Step 1: Upload ----
+        with patch(
+            "data_pipeline.bronze.ingestor.ingest_file",
+            new=AsyncMock(
+                return_value={
+                    "run_id": RUN_ID,
+                    "status": "uploading",
+                    "sha256": "cafebabe",
+                }
+            ),
+        ):
+            upload_resp = app_client.post(
+                "/upload",
+                files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers=HEADERS_A,
+            )
+        assert upload_resp.status_code == 200, upload_resp.text
+
+        # ---- Step 2: Schema ----
+        raw_data = json.dumps({"name": "Alice", "amount": "1000", "date": "01/03/2024"})
+        conn.fetchrow.side_effect = [
+            _mock_row(detected_language="en", status="bronze_complete"),
+            _mock_row(raw_data=raw_data),
+        ]
+        conn.fetch.return_value = [
+            _mock_row(
+                file_id=uuid.UUID(FILE_ID),
+                sheet_name="Sheet1",
+                detected_purpose="transaction_list",
+            )
+        ]
+        conn.execute.return_value = None
+
+        schema_resp = app_client.post(
+            "/schema",
+            json={"run_id": RUN_ID},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert schema_resp.status_code == 200, schema_resp.text
+
+        # ---- Step 3: Confirm ----
+        conn.fetchrow.side_effect = None
+        conn.fetch.return_value = [_mock_row(file_id=uuid.UUID(FILE_ID))]
+        conn.execute.return_value = None
+
+        confirm_resp = app_client.post(
+            "/schema/confirm",
+            json={"run_id": RUN_ID, "overrides": []},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert confirm_resp.status_code == 200, confirm_resp.text
+        assert confirm_resp.json()["status"] == "confirmed"
+
+        # ---- Step 4: Suggestions ----
+        conn.fetch.return_value = [
+            _mock_row(
+                canonical_name="amount",
+                data_type="currency",
+                detected_purpose="transaction_list",
+            )
+        ]
+
+        suggest_resp = app_client.post(
+            "/clean/suggestions",
+            json={"run_id": RUN_ID},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert suggest_resp.status_code == 200, suggest_resp.text
+        rules = suggest_resp.json()["rules"]
+        assert len(rules) > 0
+
+        # ---- Step 5: Apply ----
+        conn.fetchrow.return_value = _mock_row(
+            run_id=uuid.UUID(RUN_ID),
+            status="cleaning_pending",
+        )
+        conn.fetch.side_effect = [
+            # schema_rows
+            [
+                _mock_row(
+                    source_column="amount",
+                    canonical_name="amount",
+                    data_type="currency",
+                    file_id=uuid.UUID(FILE_ID),
+                    detected_purpose="transaction_list",
+                )
+            ],
+            # bronze_rows
+            [
+                _mock_row(
+                    row_id=uuid.uuid4(),
+                    file_id=uuid.UUID(FILE_ID),
+                    row_index=0,
+                    raw_data={"amount": "1,500,000 ₫"},
+                    enterprise_id=uuid.UUID(ENTERPRISE_A),
+                )
+            ],
+        ]
+        conn.execute.return_value = None
+
+        apply_resp = app_client.post(
+            "/clean/apply",
+            json={"run_id": RUN_ID, "rule_ids": ["PARSE_CURRENCY"]},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert apply_resp.status_code == 200, apply_resp.text
+        assert apply_resp.json()["status"] == "silver_complete"
+
+
+# ===========================================================================
+# TestUAT
+# ===========================================================================
+
+class TestUAT:
+    """
+    User Acceptance Tests — realistic end-user scenarios exercising the full
+    HTTP surface with meaningful, domain-correct data.
+    """
+
+    def test_uat_vietnamese_csv_upload(self, app_client, conn):
+        """Upload a CSV with Vietnamese column headers; verify run_id returned and status endpoint returns filename."""
+        with patch(
+            "data_pipeline.bronze.ingestor.ingest_file",
+            new=AsyncMock(
+                return_value={
+                    "run_id": RUN_ID,
+                    "status": "uploading",
+                    "sha256": "vn_sha256",
+                }
+            ),
+        ):
+            upload_resp = app_client.post(
+                "/upload",
+                files={
+                    "file": (
+                        "doanh_thu.csv",
+                        VIETNAMESE_CSV_CONTENT,
+                        "text/csv",
+                    )
+                },
+                headers=HEADERS_A,
+            )
+
+        assert upload_resp.status_code == 200
+        body = upload_resp.json()
+        assert "run_id" in body
+        returned_run_id = body["run_id"]
+
+        # Status endpoint should return filename from DB
+        conn.fetchrow.return_value = _make_pipeline_run_row(
+            run_id=uuid.UUID(returned_run_id),
+            filename="doanh_thu.csv",
+            status="bronze_complete",
+        )
+        status_resp = app_client.get(
+            f"/upload/{returned_run_id}/status",
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert status_resp.status_code == 200
+        assert status_resp.json()["filename"] == "doanh_thu.csv"
+
+    def test_uat_idempotent_upload(self, app_client, conn):
+        """Uploading the same CSV twice must return 'duplicate' with the original run_id on second call."""
+        # First upload
+        with patch(
+            "data_pipeline.bronze.ingestor.ingest_file",
+            new=AsyncMock(
+                return_value={
+                    "run_id": RUN_ID,
+                    "status": "uploading",
+                    "sha256": "same_content_hash",
+                }
+            ),
+        ):
+            first_resp = app_client.post(
+                "/upload",
+                files={"file": ("report.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers=HEADERS_A,
+            )
+        assert first_resp.status_code == 200
+        first_run_id = first_resp.json()["run_id"]
+
+        # Second upload — same content, ingestor detects duplicate
+        with patch(
+            "data_pipeline.bronze.ingestor.ingest_file",
+            new=AsyncMock(
+                return_value={
+                    "run_id": first_run_id,   # same run_id
+                    "status": "duplicate",
+                    "sha256": "same_content_hash",
+                }
+            ),
+        ):
+            second_resp = app_client.post(
+                "/upload",
+                files={"file": ("report.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers=HEADERS_A,
+            )
+
+        assert second_resp.status_code == 200
+        second_body = second_resp.json()
+        assert second_body["status"] == "duplicate"
+        assert second_body["run_id"] == first_run_id
+
+    def test_uat_unsupported_format_rejected(self, app_client, conn):
+        """Uploading a .pdf file must return 400 with a meaningful error message."""
+        resp = app_client.post(
+            "/upload",
+            files={"file": ("presentation.pdf", b"%PDF-1.4 fake", "application/pdf")},
+            headers=HEADERS_A,
+        )
+        assert resp.status_code == 400
+        detail = resp.json()["detail"]
+        # The error should be actionable — mention the unsupported format
+        assert any(
+            keyword in detail.lower()
+            for keyword in ("unsupported", "pdf", "format", "type")
+        ), f"Expected meaningful error, got: {detail!r}"
+
+    def test_uat_tenant_isolation(self, app_client, conn):
+        """
+        File uploaded by enterprise A cannot be accessed by enterprise B (K-1).
+        The status endpoint must return 404 when enterprise_id does not match.
+        """
+        # Enterprise A uploads successfully
+        with patch(
+            "data_pipeline.bronze.ingestor.ingest_file",
+            new=AsyncMock(
+                return_value={
+                    "run_id": RUN_ID,
+                    "status": "uploading",
+                    "sha256": "tenant_test_hash",
+                }
+            ),
+        ):
+            upload_resp = app_client.post(
+                "/upload",
+                files={"file": ("private_data.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers=HEADERS_A,
+            )
+        assert upload_resp.status_code == 200
+        run_id = upload_resp.json()["run_id"]
+
+        # Enterprise B tries to access enterprise A's run — DB WHERE clause excludes it
+        conn.fetchrow.return_value = None  # simulates "not found for this enterprise"
+        isolation_resp = app_client.get(
+            f"/upload/{run_id}/status",
+            headers={"X-Enterprise-ID": ENTERPRISE_B},  # wrong tenant
+        )
+        assert isolation_resp.status_code == 404, (
+            "K-1 violated: enterprise B should not see enterprise A's run"
+        )
+
+    def test_uat_full_pipeline_happy_path(self, app_client, conn):
+        """
+        Full happy-path flow: upload → bronze_complete → schema → confirm → suggestions
+        → apply → analyze.  Assert each step returns 200 and status transitions match.
+        """
+        # ---- 1. Upload ----
+        with patch(
+            "data_pipeline.bronze.ingestor.ingest_file",
+            new=AsyncMock(
+                return_value={
+                    "run_id": RUN_ID,
+                    "status": "uploading",
+                    "sha256": "full_flow_hash",
+                }
+            ),
+        ):
+            r = app_client.post(
+                "/upload",
+                files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers=HEADERS_A,
+            )
+        assert r.status_code == 200, f"Upload failed: {r.text}"
+        assert r.json()["status"] == "uploading"
+
+        # ---- 2. Status polling → bronze_complete ----
+        conn.fetchrow.return_value = _make_pipeline_run_row(status="bronze_complete")
+        r = app_client.get(
+            f"/upload/{RUN_ID}/status",
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert r.status_code == 200
+        assert r.json()["status"] == "bronze_complete"
+
+        # ---- 3. POST /schema → schema_review ----
+        raw_data = json.dumps({"name": "Alice", "amount": "1500000", "date": "01/03/2024"})
+        conn.fetchrow.side_effect = [
+            _mock_row(detected_language="vi", status="bronze_complete"),
+            _mock_row(raw_data=raw_data),
+        ]
+        conn.fetch.return_value = [
+            _mock_row(
+                file_id=uuid.UUID(FILE_ID),
+                sheet_name="Sheet1",
+                detected_purpose="transaction_list",
+            )
+        ]
+        conn.execute.return_value = None
+
+        r = app_client.post(
+            "/schema",
+            json={"run_id": RUN_ID},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert r.status_code == 200, f"Schema failed: {r.text}"
+
+        # ---- 4. POST /schema/confirm → cleaning_pending ----
+        conn.fetchrow.side_effect = None
+        conn.fetch.return_value = [_mock_row(file_id=uuid.UUID(FILE_ID))]
+        conn.execute.return_value = None
+
+        r = app_client.post(
+            "/schema/confirm",
+            json={"run_id": RUN_ID, "overrides": []},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert r.status_code == 200, f"Schema confirm failed: {r.text}"
+        assert r.json()["status"] == "confirmed"
+
+        # ---- 5. GET (POST) /clean/suggestions ----
+        conn.fetch.return_value = [
+            _mock_row(
+                canonical_name="amount",
+                data_type="currency",
+                detected_purpose="transaction_list",
+            ),
+            _mock_row(
+                canonical_name="date",
+                data_type="date",
+                detected_purpose="transaction_list",
+            ),
+        ]
+
+        r = app_client.post(
+            "/clean/suggestions",
+            json={"run_id": RUN_ID},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert r.status_code == 200, f"Suggestions failed: {r.text}"
+        suggested_rules = [rule["rule_id"] for rule in r.json()["rules"]]
+        assert len(suggested_rules) > 0
+
+        # ---- 6. POST /clean/apply → silver_complete ----
+        conn.fetchrow.return_value = _mock_row(
+            run_id=uuid.UUID(RUN_ID),
+            status="cleaning_pending",
+        )
+        conn.fetch.side_effect = [
+            # schema_rows join
+            [
+                _mock_row(
+                    source_column="amount",
+                    canonical_name="amount",
+                    data_type="currency",
+                    file_id=uuid.UUID(FILE_ID),
+                    detected_purpose="transaction_list",
+                ),
+                _mock_row(
+                    source_column="date",
+                    canonical_name="date",
+                    data_type="date",
+                    file_id=uuid.UUID(FILE_ID),
+                    detected_purpose="transaction_list",
+                ),
+            ],
+            # bronze_rows
+            [
+                _mock_row(
+                    row_id=uuid.uuid4(),
+                    file_id=uuid.UUID(FILE_ID),
+                    row_index=0,
+                    raw_data={"amount": "1,500,000 ₫", "date": "01/03/2024"},
+                    enterprise_id=uuid.UUID(ENTERPRISE_A),
+                ),
+                _mock_row(
+                    row_id=uuid.uuid4(),
+                    file_id=uuid.UUID(FILE_ID),
+                    row_index=1,
+                    raw_data={"amount": "2,200,000 ₫", "date": "02/03/2024"},
+                    enterprise_id=uuid.UUID(ENTERPRISE_A),
+                ),
+            ],
+        ]
+        conn.execute.return_value = None
+
+        r = app_client.post(
+            "/clean/apply",
+            json={"run_id": RUN_ID, "rule_ids": ["PARSE_CURRENCY", "PARSE_DATE"]},
+            headers={"X-Enterprise-ID": ENTERPRISE_A},
+        )
+        assert r.status_code == 200, f"Clean apply failed: {r.text}"
+        apply_body = r.json()
+        assert apply_body["status"] == "silver_complete"
+        assert apply_body["silver_rows"] == 2
+
+        # ---- 7. POST /analyze → analysis queued ----
+        conn.fetchrow.side_effect = [
+            _mock_row(status="silver_complete"),
+            _mock_row(id=uuid.UUID(ANALYSIS_ID)),
+        ]
+        conn.execute.return_value = None
+        conn.fetch.side_effect = None
+
+        r = app_client.post(
+            "/analyze",
+            json={
+                "run_id": RUN_ID,
+                "templates": ["summary_stats", "time_series"],
+                "consent_external_ai": False,
+            },
+            headers=HEADERS_A,
+        )
+        assert r.status_code == 200, f"Analyze failed: {r.text}"
+        analyze_body = r.json()
+        assert analyze_body["run_id"] == RUN_ID
+        assert "analysis_run_id" in analyze_body

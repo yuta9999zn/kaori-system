@@ -1,0 +1,325 @@
+# Kaori AI — Product Backlog
+> Version 1.0 | Updated: 2026-04-24 | Source: BRD v3.0 + PRD v5.0 + Feature Tree v3.0
+
+## Status Legend
+| Symbol | Meaning |
+|--------|---------|
+| ✅ | Done — shipped & UAT-passed |
+| 🔄 | In progress — code exists, not fully tested |
+| ⬜ | Pending — not started |
+| 🔵 | Phase 2 scope |
+| 🟣 | Phase 3 scope |
+| ❌ | Blocked |
+
+## Phase Overview
+| Phase | Theme | Target | MRR | Duration |
+|-------|-------|--------|-----|----------|
+| **Phase 1** | Core platform — retail vertical, 5 pilots | 5 paying customers | 10–40M VND | M1–M4 |
+| **Phase 2** | Scale & intelligence — 25 customers, finance pilot | 25 paying customers | ≥100M VND | M5–M10 |
+| **Phase 3** | Enterprise & expansion — 100 customers, SEA | 100 customers | ≥500M VND | M11–M18 |
+
+---
+
+## PHASE 1 — Core Platform (Month 1–4)
+
+### Sprint 1.1 — Infrastructure Foundation (M1)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-001 | API Gateway + Auth Filter | Shared | — | `ALL /api/v1/*` — JWT RS256 extract, rate limit, tenant routing | `tenants`, `refresh_tokens`, `token_blacklist` | v1 | ✅ |
+| F-002 | Auth Service — Login / Refresh / Logout | P2 2.0 | `/p2/auth/login` | `POST /auth/login` `POST /auth/refresh` `POST /auth/logout` | `users`, `refresh_tokens`, `token_blacklist` | v1 | ✅ |
+| F-003 | Auth Service — Forgot / Reset Password | P2 2.0 | `/p2/auth/forgot-password` `/p2/auth/reset-password` | `POST /auth/forgot-password` `POST /auth/reset-password` | `password_reset_tokens` | v1 | ✅ |
+| F-004 | Docker Compose + Infra Services | Shared | — | — | — | v1 | ✅ |
+| F-005 | PostgreSQL Migrations (001–007) | Shared | — | — | All core tables | v1 | ✅ |
+| F-006 | Kafka Topics Setup | Shared | — | — | — | v1 | ✅ |
+
+---
+
+### Sprint 1.2 — P1 Platform Manager (M1–M2)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-007 | P1 Auth — Login + MFA (SUPER_ADMIN/ADMIN) | P1 1.0 | `/p1/auth/login` | `POST /auth/login` (role=platform) | `users`, `mfa_tokens` | v1 | ✅ |
+| F-008 | Workspace Management — CRUD + filter + export | P1 1.1 | `/platform/workspaces` | `GET POST /api/v1/platform/workspaces` `PATCH DELETE /api/v1/platform/workspaces/:id` | `tenants`, `workspace_plans` | v1 | 🔄 |
+| F-009 | Private Key Management — generate, revoke, SHA-256 | P1 1.2 | `/platform/keys` | `POST /api/v1/platform/keys` `DELETE /api/v1/platform/keys/:id` | `workspace_keys` | v1 | ⬜ |
+| F-010 | Platform Admin Management — invite, deactivate, roles | P1 1.3 | `/platform/admins` | `GET POST /api/v1/platform/admins` `PATCH /api/v1/platform/admins/:id` | `users`, `platform_roles` | v1 | ✅ |
+| F-011 | Billing Monitor — quota, overage, alert >80% | P1 1.4 | `/platform/billing` | `GET /api/v1/platform/billing/summary` `GET /api/v1/platform/billing/workspaces` | `enterprise_monthly_billing` | v1 | ⬜ |
+| F-012 | Platform Health Dashboard — KPI cards, 30d chart | P1 1.6 | `/platform` | `GET /api/v1/platform/health` `GET /api/v1/platform/metrics` | — | v1 | ✅ |
+
+---
+
+### Sprint 1.3 — P2 Enterprise Onboarding + User Mgmt (M2)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-013 | Enterprise Onboarding — key activation, company setup, invite | P2 2.2 | `/p2/onboarding` | `POST /auth/workspace/activate` `POST /api/v1/enterprise/onboarding` | `tenants`, `users` | v1 | ✅ |
+| F-014 | Enterprise RBAC — MANAGER/OPERATOR/ANALYST/VIEWER | P2 2.0a | — (middleware) | — (JWT + PDP) | `user_roles`, `permissions` | v1 | ✅ |
+| F-015 | User & Role Management — CRUD member, min 1 MANAGER | P2 2.4 | `/p2/users` | `GET POST /api/v1/enterprise/users` `PATCH DELETE /api/v1/enterprise/users/:id` | `users`, `user_roles` | v1 | ⬜ |
+| F-016 | Enterprise Settings — branding, language, AI consent | P2 2.1 | `/p2/settings` | `GET PATCH /api/v1/enterprise/settings` | `tenant_settings` | v1 | ✅ |
+
+---
+
+### Sprint 1.4 — Data Pipeline Wizard 5-step (M2–M3)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-017 | Step 1 — File Upload (Bronze ingest, SHA-256 dedup) | P2 2.5/2.6 | `/p2/pipelines/new` | `POST /api/v1/upload` `GET /api/v1/pipelines/:id/status` | `bronze_files`, `bronze_rows`, `pipeline_runs` | v1 | ✅ |
+| F-018 | Step 2 — Schema Review (column mapping, confidence, overrides) | P2 2.6 | `/p2/pipelines/new` (step 2) | `GET /api/v1/schema/:runId` `POST /api/v1/schema/:runId/confirm` | `column_mappings`, `decision_audit_log` | v1 | ✅ |
+| F-019 | Step 3 — Cleaning Review (rule suggestions, apply to Silver) | P2 2.5/2.6 | `/p2/pipelines/new` (step 3) | `GET /api/v1/clean/suggestions/:runId` `POST /api/v1/clean/apply` | `silver_rows`, `cleaning_rules_applied` | v1 | ✅ |
+| F-020 | Step 4 — Analysis Config (template selection, external AI consent) | P2 2.6/2.8 | `/p2/pipelines/new` (step 4) | `POST /api/v1/analytics/runs` | `analysis_runs` | v1 | ✅ |
+| F-021 | Step 5 — Results Dashboard (block-based: chart/stats/narrative) | P2 2.6/2.14 | `/p2/pipelines/new` (step 5) | `GET /api/v1/analytics/runs/:id` | `analysis_results` | v1 | ✅ |
+| F-022 | Pipeline Run History — list, filter, re-open | P2 2.6 | `/p2/pipelines` | `GET /api/v1/enterprise/pipelines` | `pipeline_runs` | v1 | ⬜ |
+
+---
+
+### Sprint 1.5 — Analysis Engine + Insights (M3)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-023 | Statistical Analysis (summary_stats, distribution, correlation, time_series) | P2 2.8 | — (backend engine) | Called by `POST /api/v1/analytics/runs` | `analysis_results` | v1 | ✅ |
+| F-024 | ML Analysis (clustering, regression, churn RFM, anomaly, bank_classify) | P2 2.8 | — (backend engine) | Called by `POST /api/v1/analytics/runs` | `analysis_results`, `gold_features` | v1 | ✅ |
+| F-025 | Insights Engine — 3-tuyến (What/Why/What-to-do), narrative | P2 2.10 | `/p2/insights` | `GET /api/v1/insights/feed` `POST /api/v1/strategy/ask` | `insights`, `decision_audit_log` | v1 | ✅ |
+| F-026 | LLM Router — Qwen internal default, external opt-in, PII redact | Shared 5.5 | — (backend) | `POST /shared/llm/internal/generate` | — | v1 | ✅ |
+| F-027 | Chart & Visualization — 15 chart kinds, FlexibleChart picker | P2 2.14 | `/p2/analysis/:id` | `GET /api/v1/charts/render` | `analysis_results` | v1 | ✅ |
+
+---
+
+### Sprint 1.6 — Dashboard, Decisions, Billing Basics (M3–M4)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-028 | Enterprise Dashboard — 5-state machine, KPI cards, quota | P2 2.3 | `/p2/dashboard` | `GET /api/v1/dashboard/state` | `pipeline_runs`, `analysis_runs`, `enterprise_monthly_billing` | v1 | ✅ |
+| F-029 | AI Decision Log — immutable list, filter, CSV export | P2 2.15 | `/p2/decisions` | `GET /api/v1/decisions` | `decision_audit_log` | v1 | ⬜ |
+| F-030 | Subscription & Quota — tab Quota/Plan/Upgrade, forecast, 80%/95% warn | P2 2.19 | `/p2/subscription` | `GET /api/v1/enterprise/subscription` `POST /api/v1/billing/upgrade` | `enterprise_monthly_billing`, `tenant_settings` | v1 | ⬜ |
+| F-031 | Unique Billing Cron — daily aggregate COUNT DISTINCT, upsert, alert | Shared 5.1 | — (cron job) | — (internal) | `enterprise_monthly_billing` | v1 | ⬜ |
+| F-032 | Gold Layer — materialized views, feature engineering, aggregates | Shared 5.7 | — (backend) | — (internal) | `gold_features`, `gold_aggregates` | v1 | ⬜ |
+
+---
+
+## PHASE 2 — Scale & Intelligence (Month 5–10)
+
+### Sprint 2.1 — Multi-tier Analysis + Frameworks (M5–M6)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-033 | Multi-tier Analysis — Intermediate/Advanced tiers, scope: multi/cross-pipeline | P2 2.8 | `/p2/analysis` | `POST /api/v2/enterprise/analysis/run` `GET /api/v2/enterprise/analysis/:id` | `analysis_runs`, `analysis_results` | v2 | 🔵 |
+| F-034 | Analysis Frameworks — SWOT, 6W/2H, Fishbone, MoM/YoY auto-fill | P2 2.9 | `/p2/frameworks` | `POST /api/v2/enterprise/frameworks/generate` `GET /api/v2/enterprise/frameworks/:id` | `framework_sessions`, `decision_audit_log` | v2 | 🔵 |
+| F-035 | Cohort Retention — monthly retention table, customer cohort | P2 2.8 | `/p2/analysis/cohort` | Called by analysis runs engine | `analysis_results` | v2 | 🔵 |
+| F-036 | Decision Detail & Override — SHAP explain, override, feedback retrain | P2 2.16 | `/p2/decisions/:id` | `GET /api/v2/enterprise/decisions/:id` `POST /api/v2/enterprise/decisions/:id/override` | `decision_audit_log`, `decision_overrides` | v2 | 🔵 |
+| F-037 | Alert Rules — CRUD, multi-channel (email/Slack/webhook), rate limit 1/5min | P2 2.18 | `/p2/alerts` | `GET POST /api/v2/enterprise/alerts` `PATCH DELETE /api/v2/enterprise/alerts/:id` | `alert_rules`, `alert_events` | v2 | 🔵 |
+
+---
+
+### Sprint 2.2 — Reports, Risk, Strategy (M6–M7)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-038 | Reports — auto LLM-generated + builder + template library + distribution | P2 2.13 | `/p2/reports` `/p2/reports/:id` | `GET POST /api/v2/enterprise/reports` `POST /api/v2/enterprise/reports/generate` | `reports`, `report_templates` | v2 | 🔵 |
+| F-039 | Risk Management — heat map, auto-detect from data, risk score, owner, alert | P2 2.11 | `/p2/risks` | `GET POST /api/v2/enterprise/risks` `PATCH /api/v2/enterprise/risks/:id` | `risk_items`, `risk_snapshots` | v2 | 🔵 |
+| F-040 | Strategy Builder — OKR/OGSM canvas, Gantt roadmap, link risk↔action | P2 2.12 | `/p2/strategy` | `GET POST /api/v2/enterprise/strategy` `PATCH /api/v2/enterprise/strategy/:id/okr` | `strategy_plans`, `okr_items`, `risk_items` | v2 | 🔵 |
+| F-041 | Explainability Layer — SHAP top-3 factors, Vietnamese translation, public API | Shared 5.3 | `/p2/decisions/:id` (partial) | `POST /api/v2/shared/explainability/explain` | `decision_audit_log` | v2 | 🔵 |
+
+---
+
+### Sprint 2.3 — P3 Studio Portal (M7–M8)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-042 | Studio Auth — staff login, MFA required for STUDIO_ADMIN | P3 3.0 | `/p3/auth/login` | `POST /auth/login` (portal=studio) | `users`, `mfa_tokens` | v2 | 🔵 |
+| F-043 | Studio Home + Project List — assigned projects, activity feed | P3 3.1/3.2 | `/p3` `/p3/projects` | `GET /api/v2/studio/projects` | `studio_projects` | v2 | 🔵 |
+| F-044 | Project Detail — members, models, reports, datasets snapshot | P3 3.3 | `/p3/projects/:id` | `GET /api/v2/studio/projects/:id` | `studio_projects`, `model_versions` | v2 | 🔵 |
+| F-045 | Model Registry & Versioning — checksum, metrics, state machine, promote, rollback | P3 3.4 | `/p3/models` | `GET POST /api/v2/studio/models` `POST /api/v2/studio/models/:id/promote` | `model_versions`, `model_training_logs` | v2 | 🔵 |
+| F-046 | Training Log — loss/accuracy chart per epoch, compare, hyperparams | P3 3.5 | `/p3/training-log` | `GET /api/v2/studio/training-logs/:modelId` | `model_training_logs` | v2 | 🔵 |
+| F-047 | Report Composer & Delivery — rich text, attach chart from Gold, fan-out | P3 3.6 | `/p3/reports/composer` | `POST /api/v2/studio/reports` `POST /api/v2/studio/reports/:id/deliver` | `reports`, `report_deliveries` | v2 | 🔵 |
+| F-048 | Prompt Tuning — template by vertical/task, test, version, A/B test | P3 3.7 | `/p3/prompts` | `GET POST /api/v2/studio/prompts` `POST /api/v2/studio/prompts/:id/test` | `prompt_templates`, `prompt_test_results` | v2 | 🔵 |
+
+---
+
+### Sprint 2.4 — P4 Personal Portal (M8–M9)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-049 | Personal Auth — self-signup email/phone/OAuth, OTP, GDPR delete | P4 4.0 | `/p4/auth` | `POST /api/v2/personal/auth/signup` `POST /api/v2/personal/auth/oauth` | `personal_users` | v2 | 🔵 |
+| F-050 | Personal Dashboard — KPI goals, streak, AI suggestions, 7d chart | P4 4.1 | `/p4/dashboard` | `GET /api/v2/personal/dashboard` | `personal_goals`, `goal_progress` | v2 | 🔵 |
+| F-051 | Personal Data Pipeline — wizard 5-step, basic analysis only | P4 4.4 | `/p4/pipelines` | (reuse pipeline APIs, personal scope) | `pipeline_runs` (personal) | v2 | 🔵 |
+| F-052 | Goals & Plans Hierarchy — Goal → Plan → Strategy tree, drag-drop, max 10 | P4 4.5/4.6 | `/p4/goals` `/p4/goals/:id` | `GET POST /api/v2/personal/goals` `PATCH /api/v2/personal/goals/:id` | `personal_goals`, `goal_plans` | v2 | 🔵 |
+| F-053 | Performance Tracking — quick-log, line chart, calendar heatmap | P4 4.7 | `/p4/tracking` | `POST /api/v2/personal/tracking` `GET /api/v2/personal/tracking/chart` | `tracking_logs` | v2 | 🔵 |
+| F-054 | AI Suggestions — relevance-sorted list, accept/dismiss/later | P4 4.8 | `/p4/suggestions` | `GET /api/v2/personal/suggestions` `POST /api/v2/personal/suggestions/:id/action` | `personal_suggestions` | v2 | 🔵 |
+| F-055 | Personal Customization — avatar, theme light/dark, accent, language VN/EN | P4 4.9 | `/p4/customize` | `GET PATCH /api/v2/personal/settings` | `personal_users` | v2 | 🔵 |
+
+---
+
+### Sprint 2.5 — Knowledge Graph + Auto DB Design + Blast Radius (M8–M9)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-056 | Data Knowledge Graph — nodes/edges, visualize, lineage, semantic search | P2 2.21 | `/p2/knowledge-graph` | `GET /api/v2/enterprise/kg/graph` `GET /api/v2/enterprise/kg/search` | `kg_nodes`, `kg_edges` (Neo4j) | v2 | 🔵 |
+| F-057 | Auto Database Design — AI pattern → schema 3NF/star, CREATE TABLE + ERD + form | P2 2.7 | `/p2/auto-db` | `POST /api/v2/enterprise/auto-db/suggest` `GET /api/v2/enterprise/auto-db/:id/erd` | `auto_db_designs` | v2 | 🔵 |
+| F-058 | Blast Radius / Impact Analysis — pre-change impact, visualization, safe-change | P2 2.22 | `/p2/blast-radius` | `POST /api/v2/enterprise/blast-radius/analyze` | `blast_radius_reports`, `kg_edges` | v2 | 🔵 |
+
+---
+
+### Sprint 2.6 — ROI Hybrid Billing + Agent Framework (M9–M10)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-059 | ROI Hybrid Billing — cron monthly, 1.5% revenue saved, cap 20M VND | Shared 5.9 | `/p2/billing/roi` | `GET /api/v2/billing/roi-report` | `enterprise_monthly_billing`, `roi_billing_events` | v2 | 🔵 |
+| F-060 | is_actioned Workflow — North Star Metric, mark actioned, audit trail | P2 2.10 | `/p2/insights` | `POST /api/v2/enterprise/decisions/:id/action` | `decision_audit_log`, `roi_billing_events` | v2 | 🔵 |
+| F-061 | Agent Framework — MS AF Planner/Executor/Critic, insight-to-action workflow | Shared 5.6b | `/p2/workflows` (partial) | `POST /api/v2/shared/agents/run` | `agent_sessions`, `agent_transcripts` | v2 | 🔵 |
+| F-062 | Guardrails Validation — PII, jailbreak, hallucination, custom validators | Shared 5.6a | — (middleware) | — (internal layer) | `guardrail_violations` | v2 | 🔵 |
+| F-063 | External AI Gateway — OpenAI/Claude/Gemini/Azure, fallback, cost tracking | Shared 5.6 | `/p1/llm` (P1 config) | `POST /api/v2/shared/llm/external/generate` | `llm_request_logs` | v2 | 🔵 |
+
+---
+
+### Sprint 2.7 — Advanced AuthZ + Workflow Builder + Pilot Conversion (M10)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-064 | ABAC + Hybrid PDP — attribute-based policies, unified allow/deny + reason | P2 2.0a | — (middleware) | — (internal PDP) | `abac_policies`, `pdp_decisions` | v2 | 🔵 |
+| F-065 | Workflow Builder — drag-drop canvas, versioning, trigger, test mode | P2 2.17 | `/p2/workflows` | `GET POST /api/v2/enterprise/workflows` `POST /api/v2/enterprise/workflows/:id/run` | `workflow_definitions`, `workflow_runs` | v2 | 🔵 |
+| F-066 | Pilot Conversion Tracking — D25 reminder, D30 upgrade prompt, 1-click upgrade | P1 1.5 | `/platform/pilot-conversion` | `GET /api/v2/platform/pilot-tracking` `POST /api/v2/platform/pilot/:id/upgrade` | `tenants`, `enterprise_monthly_billing` | v2 | 🔵 |
+| F-067 | Subscription Plans CRUD — create/soft-update/deactivate plan, keep history | P1 1.7 | `/platform/plans` | `GET POST /api/v2/platform/plans` `PATCH /api/v2/platform/plans/:id` | `subscription_plans` | v2 | 🔵 |
+| F-068 | SSO Integration — SAML 2.0 + OIDC for enterprise | P2 2.0 | `/p2/settings/sso` | `POST /api/v2/enterprise/auth/sso/configure` | `sso_configs` | v2 | 🔵 |
+
+---
+
+## PHASE 3 — Enterprise & Expansion (Month 11–18)
+
+### Sprint 3.1 — Finance Vertical + Compliance Display (M11–M12)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-069 | Finance Data Schema — credit, fraud, transaction Silver tables | Shared 5.7 | — (backend) | — (Medallion engine) | `silver.credit_applications`, `silver.fraud_events` | v3 | 🟣 |
+| F-070 | Finance Analysis Templates — credit risk, fraud detection, cash flow | P2 2.8 | `/p2/analysis/finance` | `POST /api/v3/enterprise/analysis/run` (finance templates) | `analysis_results` | v3 | 🟣 |
+| F-071 | Compliance Dashboard — SOC2, GDPR, EU AI Act status display | P2 (new) | `/p2/compliance` | `GET /api/v3/enterprise/compliance/status` | `compliance_checks` | v3 | 🟣 |
+| F-072 | GDPR / PDPA Erasure Workflow — right-to-erasure, 30-day SLA | Shared | `/p2/settings/privacy` | `POST /api/v3/enterprise/privacy/erasure-request` | `erasure_requests` | v3 | 🟣 |
+
+---
+
+### Sprint 3.2 — LLM Infrastructure Management (M12–M13)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-073 | LLM Provider Management — Qwen config, external keys, token quota, privacy mode | P1 1.8 | `/platform/llm` | `GET PATCH /api/v3/platform/llm/config` `POST /api/v3/platform/llm/providers` | `llm_provider_configs` | v3 | 🟣 |
+| F-074 | Qwen Fine-tuning — tenant-specific fine-tune on Silver data, Phase 3 | Shared 5.5 | `/platform/llm/finetune` | `POST /api/v3/platform/llm/finetune` | `finetune_jobs` | v3 | 🟣 |
+| F-075 | Feature Store Online — Redis cluster, P99 <10ms inference | Shared 5.7 | — (backend) | `GET /api/v3/shared/feature-store/features` | `feature_definitions`, `feature_values` (Redis) | v3 | 🟣 |
+| F-076 | Continuous Learning Loop — Kafka feedback → Feature Store → retrain | Shared 5.5 | — (backend pipeline) | — (Kafka consumer) | `model_versions`, `retraining_jobs` | v3 | 🟣 |
+
+---
+
+### Sprint 3.3 — Fairness, Audit & Compliance Export (M13–M14)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-077 | Fairness & Bias Detection — demographic parity, equalized odds, report | Shared 5.3 | `/p2/compliance/fairness` | `POST /api/v3/shared/fairness/audit` | `fairness_reports` | v3 | 🟣 |
+| F-078 | Audit Log Query — search, filter, paginate, 2-year retention | Shared 5.4 | `/p2/audit` | `GET /api/v3/enterprise/audit-log` | `audit_log` | v3 | 🟣 |
+| F-079 | Compliance Exporter — SOC2 evidence pack, EU AI Act Article 9/10/13/17 | Shared 5.4 | `/p2/compliance/export` | `POST /api/v3/enterprise/compliance/export` | `audit_log`, `decision_audit_log` | v3 | 🟣 |
+| F-080 | MCP Server — JSON-RPC 2.0, Knowledge Graph exposure, tenant-scoped tools | Shared | `/mcp/` | `/mcp/jsonrpc` (JSON-RPC 2.0) | `mcp_sessions`, `kg_nodes` | v3 | 🟣 |
+
+---
+
+### Sprint 3.4 — Billing Portal + Vietnamese Payments (M14–M15)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-081 | Subscription Management — P2 view: tab Quota/Plan/Upgrade, ROI billing report | Billing | `/billing/subscription` | `GET /api/v3/billing/subscription` | `subscription_plans`, `enterprise_monthly_billing` | v3 | 🟣 |
+| F-082 | Invoice Generation — auto monthly, Nghị định 123 e-invoice format | Billing | `/billing/invoices` | `GET /api/v3/billing/invoices` `GET /api/v3/billing/invoices/:id/pdf` | `invoices` | v3 | 🟣 |
+| F-083 | Payment Gateway — VietQR, Momo, VNPay, ZaloPay, card | Billing | `/billing/payment` | `POST /api/v3/billing/payment/initiate` `POST /api/v3/billing/payment/webhook` | `payment_transactions` | v3 | 🟣 |
+
+---
+
+### Sprint 3.5 — Multi-region DR + Logistics Vertical (M15–M16)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-084 | Multi-region Deployment — active-passive, automatic failover RTO <4h | Shared | `/platform/health` (DR tab) | `GET /api/v3/platform/dr/status` | — (infra) | v3 | 🟣 |
+| F-085 | Data Drift Monitor — PSI + KL divergence, alert on drift | Shared 5.7 | `/platform/health` | `GET /api/v3/platform/drift-monitor` | `drift_reports` | v3 | 🟣 |
+| F-086 | Logistics Analysis Templates — demand forecast, route optimization | P2 2.8 | `/p2/analysis/logistics` | `POST /api/v3/enterprise/analysis/run` (logistics templates) | `analysis_results` | v3 | 🟣 |
+
+---
+
+### Sprint 3.6 — Scaling, i18n, SEA Expansion (M16–M18)
+
+| ID | Function | Module | Screens | Key APIs | Entities | v | Status |
+|----|----------|--------|---------|----------|----------|---|--------|
+| F-087 | Organization Branding — logo, theme, subdomain, email+PDF branding | P2 2.1 | `/p2/settings/branding` | `GET PATCH /api/v3/enterprise/branding` | `tenant_settings` | v3 | 🟣 |
+| F-088 | i18n — EN/JA/KO/ZH UI support (VI already done) | Frontend | (all screens) | — (i18n library) | — | v3 | 🟣 |
+| F-089 | Notification Dispatch — multi-channel: in-app, email, Slack, webhook | Shared 5.10 | `/p2/alerts` | `POST /api/v3/shared/notifications/dispatch` | `notification_events` | v3 | 🟣 |
+| F-090 | SOC 2 Type II Readiness — controls documentation, evidence automation | Shared | `/platform/compliance` | — (audit automation) | `compliance_checks` | v3 | 🟣 |
+| F-091 | Dedicated Schema Option — DB-per-tenant for ENT MAX | Shared | — (infra) | — | — | v3 | 🟣 |
+| F-092 | Kaori MCP Server Security — scope token per enterprise, rate limit, audit | Shared | `/platform/llm` (MCP tab) | — (MCP auth middleware) | `mcp_sessions` | v3 | 🟣 |
+
+---
+
+## Domain Entity Reference
+
+### Phase 1 Core Tables (PostgreSQL)
+| Entity | Key Columns | Notes |
+|--------|-------------|-------|
+| `tenants` | `id`, `name`, `plan`, `status`, `enterprise_id` | Workspace container |
+| `users` | `id`, `tenant_id`, `email`, `role`, `portal` | All portals |
+| `refresh_tokens` | `id`, `user_id`, `token_hash`, `expires_at` | Auth |
+| `token_blacklist` | `jti`, `expires_at` | Logout invalidation |
+| `workspace_keys` | `id`, `tenant_id`, `key_hash`, `revoked_at` | `KAORI-XXXX` onboarding |
+| `pipeline_runs` | `id`, `tenant_id`, `status`, `sha256`, `source_filename` | Idempotency key = sha256 |
+| `bronze_files` | `id`, `pipeline_run_id`, `tenant_id`, `s3_path` | Append-only |
+| `bronze_rows` | `id`, `file_id`, `tenant_id`, `raw_payload` JSONB | Append-only |
+| `column_mappings` | `id`, `pipeline_run_id`, `source_column`, `canonical_name`, `confidence` | Schema detection |
+| `silver_rows` | `id`, `pipeline_run_id`, `tenant_id`, `row_data` JSONB | Post-cleaning |
+| `analysis_runs` | `id`, `pipeline_run_id`, `tenant_id`, `templates` TEXT[], `status` | Multi-template |
+| `analysis_results` | `id`, `analysis_run_id`, `template_id`, `results_payload` JSONB | ChartBlock[] |
+| `decision_audit_log` | `id`, `tenant_id`, `decision_type`, `confidence`, `method`, `alternatives` JSONB | K-6 invariant |
+| `enterprise_monthly_billing` | `enterprise_id`, `billing_month`, `unique_customers_billed` | Billing unit |
+| `tenant_settings` | `tenant_id`, `language`, `ai_consent_external`, `theme` | Settings |
+
+### Phase 2 Additional Tables
+| Entity | Key Columns | Notes |
+|--------|-------------|-------|
+| `gold_features` | `tenant_id`, `customer_external_id`, `churn_probability`, `revenue_at_risk`, `is_actioned` | K-9: NUMERIC(5,4) for rates |
+| `framework_sessions` | `id`, `tenant_id`, `framework_type`, `result_json` JSONB | SWOT/Fishbone etc. |
+| `alert_rules` | `id`, `tenant_id`, `condition`, `channels` TEXT[], `last_fired_at` | Rate limit 1/5min |
+| `reports` | `id`, `tenant_id`, `type` (auto/manual), `content_json` JSONB, `distributed_at` | |
+| `risk_items` | `id`, `tenant_id`, `probability`, `impact`, `risk_score`, `owner_id`, `status` | |
+| `strategy_plans` | `id`, `tenant_id`, `framework` (OKR/OGSM), `content_json` JSONB | |
+| `workflow_definitions` | `id`, `tenant_id`, `canvas_json`, `version`, `status` | Temporal.io backed |
+| `model_versions` | `id`, `project_id`, `checksum`, `metrics` JSONB, `state`, `promoted_at` | MLflow backed |
+| `studio_projects` | `id`, `enterprise_id`, `name`, `assigned_analysts` UUID[] | |
+| `prompt_templates` | `id`, `vertical`, `task`, `content`, `version`, `ab_test_id` | |
+| `personal_goals` | `id`, `user_id`, `title`, `target`, `progress`, `deadline` | P4 only |
+| `kg_nodes` | `id`, `tenant_id`, `type`, `label`, `properties` JSONB | Neo4j + pgvector |
+| `kg_edges` | `id`, `from_node`, `to_node`, `edge_type`, `weight` | |
+| `agent_sessions` | `id`, `tenant_id`, `workflow_type`, `state` JSONB, `transcript` JSONB | |
+| `roi_billing_events` | `id`, `enterprise_id`, `decision_id`, `revenue_at_risk`, `is_actioned` | North Star metric |
+| `guardrail_violations` | `id`, `tenant_id`, `guard_type`, `input_hash`, `action_taken` | Immutable |
+| `llm_request_logs` | `id`, `tenant_id`, `provider`, `tokens_in`, `tokens_out`, `cost_usd` | Cost governance |
+
+### Phase 3 Additional
+| Entity | Key Columns | Notes |
+|--------|-------------|-------|
+| `compliance_checks` | `id`, `tenant_id`, `standard`, `control`, `status`, `evidence` JSONB | |
+| `invoices` | `id`, `tenant_id`, `billing_month`, `amount_vnd`, `einvoice_id`, `pdf_url` | Nghị định 123 |
+| `payment_transactions` | `id`, `tenant_id`, `gateway`, `amount_vnd`, `status`, `gateway_ref` | VietQR/Momo/VNPay |
+| `mcp_sessions` | `id`, `tenant_id`, `client_id`, `tools_called` TEXT[], `created_at` | JSON-RPC 2.0 |
+| `drift_reports` | `id`, `tenant_id`, `feature`, `psi_score`, `alert_fired` | |
+| `erasure_requests` | `id`, `tenant_id`, `subject_id`, `requested_at`, `completed_at`, `status` | 30-day SLA |
+
+---
+
+## Progress Summary
+
+| Phase | Total | ✅ Done | 🔄 In Progress | ⬜ Pending |
+|-------|-------|---------|----------------|-----------|
+| Phase 1 (F-001–F-032) | 32 | 22 | 2 | 8 |
+| Phase 2 (F-033–F-068) | 36 | 0 | 0 | 36 |
+| Phase 3 (F-069–F-092) | 24 | 0 | 0 | 24 |
+| **Total** | **92** | **22** | **2** | **68** |
+
+### Phase 1 Pending (must complete before Phase 2)
+- **F-009** Private Key Management — `/platform/keys` page + API
+- **F-011** Billing Monitor — `/platform/billing` page + cron
+- **F-015** User & Role Management — `/p2/users` page + API
+- **F-022** Pipeline Run History — `/p2/pipelines` list page
+- **F-029** AI Decision Log — `/p2/decisions` page (backend `/decisions` 404)
+- **F-030** Subscription & Quota — `/p2/subscription` page
+- **F-031** Unique Billing Cron — daily job not yet wired
+- **F-032** Gold Layer — `gold/` directory empty, no aggregation logic

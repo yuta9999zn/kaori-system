@@ -55,8 +55,14 @@ openssl rsa    -in  "$tmp/private.pem" -pubout -out "$tmp/public.pem" 2>/dev/nul
 # Convert PEM → DER. Java's PKCS8EncodedKeySpec / X509EncodedKeySpec
 # want raw DER bytes; base64-of-PEM-text fails with `extra data at the
 # end` because the DER parser trips on the BEGIN/END markers.
-openssl pkey   -in    "$tmp/private.pem" -outform DER -out "$tmp/private.der" 2>/dev/null
-openssl pkey   -pubin -in "$tmp/public.pem" -outform DER -out "$tmp/public.der" 2>/dev/null
+#
+# Private side must be PKCS#8 (Java's PKCS8EncodedKeySpec parses the
+# algorithm identifier from the PKCS#8 wrapper). On OpenSSL 3.x,
+# `openssl pkey -outform DER` strips the wrapper and outputs raw
+# PKCS#1 RSAPrivateKey — Java rejects that with `algid parse error,
+# not a sequence`. Use `openssl pkcs8 -topk8` to force PKCS#8.
+openssl pkcs8 -topk8 -nocrypt -in "$tmp/private.pem" -outform DER -out "$tmp/private.der" 2>/dev/null
+openssl pkey  -pubin -in "$tmp/public.pem" -outform DER -out "$tmp/public.der" 2>/dev/null
 
 # base64, no line wrapping (Java strips whitespace anyway, but keep tidy).
 b64_priv=$(base64 -w0 < "$tmp/private.der" 2>/dev/null || base64 < "$tmp/private.der" | tr -d '\n')

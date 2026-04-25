@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from config import get_settings
+from errors import register_problem_handlers
 from models import SendRequest, SendResponse
 from smtp_client import SmtpClient
 
@@ -31,6 +32,9 @@ app = FastAPI(
 )
 
 Instrumentator().instrument(app).expose(app)
+
+# K-14: RFC 7807 error envelope on every error path.
+register_problem_handlers(app)
 
 
 @app.post("/internal/notifications/send", response_model=SendResponse, status_code=200)

@@ -107,10 +107,9 @@ services:
       redis:
         condition: service_healthy
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/kaori
-      SPRING_DATASOURCE_USERNAME: kaori
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-kaori_dev_password}
       SPRING_R2DBC_URL: r2dbc:postgresql://postgres:5432/kaori
+      SPRING_R2DBC_USERNAME: kaori_app
+      SPRING_R2DBC_PASSWORD: ${KAORI_APP_PASSWORD:-kaori_app_password}
       SPRING_REDIS_HOST: redis
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
       CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:3000}
@@ -137,8 +136,8 @@ services:
     environment:
       NOTIFICATION_SERVICE_URL: http://notification-service:8094
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/kaori
-      SPRING_DATASOURCE_USERNAME: kaori
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-kaori_dev_password}
+      SPRING_DATASOURCE_USERNAME: kaori_app
+      SPRING_DATASOURCE_PASSWORD: ${KAORI_APP_PASSWORD:-kaori_app_password}
       SPRING_REDIS_HOST: redis
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
@@ -168,7 +167,7 @@ services:
       - ./etl:/app/etl:ro
       - ./utils:/app/utils:ro
     environment:
-      DATABASE_URL: postgresql://kaori:${POSTGRES_PASSWORD:-kaori_dev_password}@postgres:5432/kaori
+      DATABASE_URL: postgresql://kaori_app:${KAORI_APP_PASSWORD:-kaori_app_password}@postgres:5432/kaori
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       REDIS_URL: redis://redis:6379
       LANGUAGE_DICT_PATH: /app/config/language_dictionary.json
@@ -195,7 +194,7 @@ services:
       - ./utils:/app/utils:ro
       - ./etl:/app/etl:ro
     environment:
-      DATABASE_URL: postgresql://kaori:${POSTGRES_PASSWORD:-kaori_dev_password}@postgres:5432/kaori
+      DATABASE_URL: postgresql://kaori_app:${KAORI_APP_PASSWORD:-kaori_app_password}@postgres:5432/kaori
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       REDIS_URL: redis://redis:6379
       OLLAMA_HOST: http://ollama:11434

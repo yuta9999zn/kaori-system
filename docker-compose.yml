@@ -111,6 +111,7 @@ services:
       SPRING_R2DBC_USERNAME: kaori_app
       SPRING_R2DBC_PASSWORD: ${KAORI_APP_PASSWORD:-kaori_app_password}
       SPRING_REDIS_HOST: redis
+      REDIS_HOST: redis
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
       CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:3000}
       AUTH_SERVICE_URL: http://auth-service:8091

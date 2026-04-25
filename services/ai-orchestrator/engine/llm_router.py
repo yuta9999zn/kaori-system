@@ -1,39 +1,48 @@
 """
-LLM Router — K-3: All LLM calls route through here, never direct SDK imports.
-K-4: External AI only with explicit consent flag.
-K-5: PII redaction before any external API call.
-K-6: Every routed call writes a row to decision_audit_log via shared.audit.
+LLM Router — HTTP shim against services/llm-gateway (P-1 cutover).
+
+Before this cutover, this module owned PII redaction (K-5), provider
+dispatch (Ollama / Anthropic / OpenAI), and decision_audit_log writes
+(K-6). All of that has moved into ``services/llm-gateway`` so there's
+exactly one place where LLM calls happen.
+
+This file remains for backward-compatibility with the existing
+callers in this service (analytics/runner.py, routers/dashboard.py,
+routers/strategy.py). They keep their import and call shape:
+
+    from ..engine.llm_router import llm_router
+    text = await llm_router.complete(prompt, task=..., enterprise_id=...)
+
+Internally, ``complete`` makes an HTTP POST to ``${LLM_GATEWAY_URL}/v1/infer``
+and returns the ``completion`` string. PII redaction and audit logging
+happen inside the gateway — this shim is intentionally dumb.
+
+K-3 invariant preserved: every LLM call still routes through this
+module; nobody in ai-orchestrator imports an LLM SDK directly.
 """
+from __future__ import annotations
+
 import os
-import re
-from typing import Literal, Optional
+from typing import Optional
 
 import httpx
 import structlog
 
-from ..shared import audit
-
 log = structlog.get_logger()
 
-EXTERNAL_AI_ENABLED = os.getenv("EXTERNAL_AI_ENABLED", "false").lower() == "true"
-OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:14b")
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+LLM_GATEWAY_URL = os.getenv("LLM_GATEWAY_URL", "http://llm-gateway:8095")
 
-# PII patterns to redact before external API calls (K-5)
-_PII_PATTERNS = [
-    (re.compile(r"\b[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}\b"), "[email]"),
-    (re.compile(r"\b(\+84|84|0)[3-9]\d{8}\b"), "[phone]"),
-    (re.compile(r"\b\d{9,12}\b"), "[id_number]"),    # CCCD / CMND
-]
+# Kept exported because routers/health.py reads it for the readiness
+# check. After the cutover the orchestrator no longer talks to Ollama
+# directly, so the readiness probe pings the gateway instead — but
+# the constant stays here so the import path remains stable.
+OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 
 
 class LLMRouter:
-    """
-    Routes AI tasks to appropriate LLM provider:
-    - Default: Qwen via Ollama (local, no data leaves server)
-    - External AI: Claude/GPT-4o (requires explicit user consent + PII redaction)
+    """HTTP client for ``llm-gateway``. Same surface the rest of the
+    service has been calling — drop-in replacement for the old
+    in-process implementation.
     """
 
     async def complete(
@@ -45,99 +54,37 @@ class LLMRouter:
         max_tokens: int = 2000,
         run_id: Optional[str] = None,
     ) -> str:
-        # Route — capture which model handled the call so we can audit it.
-        if consent_external and EXTERNAL_AI_ENABLED and ANTHROPIC_API_KEY:
-            redacted = _redact_pii(prompt)
-            log.info("llm.route.external", task=task,
-                     enterprise_id=enterprise_id[:8])
-            method = "external"
-            model_id = "claude-sonnet-4-6"
-            response = await self._call_claude(redacted, max_tokens)
-        elif consent_external and EXTERNAL_AI_ENABLED and OPENAI_API_KEY:
-            redacted = _redact_pii(prompt)
-            log.info("llm.route.openai", task=task,
-                     enterprise_id=enterprise_id[:8])
-            method = "external"
-            model_id = "gpt-4o"
-            response = await self._call_openai(redacted, max_tokens)
-        else:
-            log.info("llm.route.qwen", task=task)
-            method = "internal"
-            model_id = OLLAMA_MODEL
-            response = await self._call_qwen(prompt, max_tokens)
+        body: dict = {
+            "task": task,
+            "prompt": prompt,
+            # The gateway requires a UUID. Existing callers always
+            # have one; the empty-string default is preserved for the
+            # rare background path so the shim doesn't 422 on it —
+            # we substitute the well-known dev enterprise id, which
+            # makes the audit row surface as a system call.
+            "enterprise_id": enterprise_id or "00000000-0000-0000-0000-000000000001",
+            "consent_external": consent_external,
+            "max_tokens": max_tokens,
+        }
+        if run_id:
+            body["run_id"] = run_id
 
-        # K-6: audit the decision. Best-effort — audit.log_decision swallows
-        # its own errors so a downed audit DB never breaks an LLM response.
-        await audit.log_decision(
-            enterprise_id=enterprise_id,
-            run_id=run_id,
-            decision_type="llm_call",
-            subject=task,
-            chosen_value=response,
-            method=method,
-            llm_provider=model_id,
-            reasoning=f"prompt_chars={len(prompt)} response_chars={len(response)}",
-        )
+        try:
+            async with httpx.AsyncClient(timeout=180.0) as client:
+                resp = await client.post(f"{LLM_GATEWAY_URL}/v1/infer", json=body)
+                resp.raise_for_status()
+                payload = resp.json()
+        except httpx.HTTPError as exc:
+            log.error("llm_router.gateway_call_failed",
+                      task=task, error=str(exc))
+            raise
 
-        return response
-
-    async def _call_qwen(self, prompt: str, max_tokens: int) -> str:
-        """Call Qwen2.5 via Ollama API."""
-        async with httpx.AsyncClient(timeout=120.0) as client:
-            resp = await client.post(
-                f"{OLLAMA_HOST}/api/generate",
-                json={
-                    "model": OLLAMA_MODEL,
-                    "prompt": prompt,
-                    "stream": False,
-                    "options": {"num_predict": max_tokens, "temperature": 0.1},
-                },
-            )
-            resp.raise_for_status()
-            return resp.json().get("response", "")
-
-    async def _call_claude(self, prompt: str, max_tokens: int) -> str:
-        """Call Anthropic Claude API (requires consent + PII redaction already done)."""
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            resp = await client.post(
-                "https://api.anthropic.com/v1/messages",
-                headers={
-                    "x-api-key": ANTHROPIC_API_KEY,
-                    "anthropic-version": "2023-06-01",
-                    "content-type": "application/json",
-                },
-                json={
-                    "model": "claude-sonnet-4-6",
-                    "max_tokens": max_tokens,
-                    "messages": [{"role": "user", "content": prompt}],
-                },
-            )
-            resp.raise_for_status()
-            return resp.json()["content"][0]["text"]
-
-    async def _call_openai(self, prompt: str, max_tokens: int) -> str:
-        """Call OpenAI GPT-4o (requires consent + PII redaction already done)."""
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            resp = await client.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
-                json={
-                    "model": "gpt-4o",
-                    "messages": [{"role": "user", "content": prompt}],
-                    "max_tokens": max_tokens,
-                    "temperature": 0.1,
-                },
-            )
-            resp.raise_for_status()
-            return resp.json()["choices"][0]["message"]["content"]
+        # The gateway already wrote the K-6 audit row; the shim returns
+        # only the completion text so existing call sites are unchanged.
+        return payload.get("completion", "")
 
 
-def _redact_pii(text: str) -> str:
-    """Redact PII before sending to external AI. K-5."""
-    for pattern, replacement in _PII_PATTERNS:
-        text = pattern.sub(replacement, text)
-    return text
-
-
-# Singleton
+# Singleton — preserved so existing callers keep working untouched:
+#   from ..engine.llm_router import llm_router
+#   await llm_router.complete(...)
 llm_router = LLMRouter()

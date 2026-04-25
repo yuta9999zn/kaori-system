@@ -18,6 +18,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from .shared import db as db_module
 from .shared import kafka_producer as kp
 from .shared.db import init_db_pool, close_db_pool
+from .shared.errors import register_problem_handlers
 from .shared.kafka_producer import init_kafka, close_kafka
 from .shared.outbox import OutboxPublisher
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
@@ -64,6 +65,9 @@ app.add_middleware(
 )
 
 Instrumentator().instrument(app).expose(app)
+
+# K-14: RFC 7807 error envelope on every error path.
+register_problem_handlers(app)
 
 app.include_router(health.router)
 # Mount routers WITHOUT /api/v1 prefix so the service can be tested directly

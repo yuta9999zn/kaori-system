@@ -5,6 +5,13 @@ spring:
   application:
     name: kaori-auth-service
 
+  # K-14: Spring Boot 3 RFC 7807 problem-details responses.
+  # Default error pipeline emits {"type","title","status","detail",
+  # "instance"} with Content-Type: application/problem+json.
+  mvc:
+    problemdetails:
+      enabled: true
+
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/kaori}
     username: ${SPRING_DATASOURCE_USERNAME:kaori}

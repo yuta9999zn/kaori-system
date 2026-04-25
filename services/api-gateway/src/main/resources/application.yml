@@ -5,6 +5,13 @@ spring:
   application:
     name: kaori-api-gateway
 
+  # K-14: Spring Boot 3 RFC 7807 problem-details responses (WebFlux).
+  # Default error pipeline emits {"type","title","status","detail",
+  # "instance"} with Content-Type: application/problem+json.
+  webflux:
+    problemdetails:
+      enabled: true
+
   data:
     redis:
       host: ${REDIS_HOST:localhost}

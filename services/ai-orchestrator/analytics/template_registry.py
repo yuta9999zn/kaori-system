@@ -19,12 +19,22 @@ class AnalysisTemplate:
     min_rows: int                      # Minimum rows needed
     optional_types: list[str] = field(default_factory=list)
     model_hint: str = "llm_narrative"  # "statistical", "ml_clustering", etc.
+    # Default semantics: ``required_types`` is "any of" (one match is enough).
+    # Some templates need *all* listed types simultaneously (e.g.
+    # bank_classify needs both currency AND text). Setting this flag flips
+    # the eligibility check from ``any`` to ``all``.
+    require_all_types: bool = False
 
     def is_eligible(self, detected_types: set[str], detected_purpose: str | None, row_count: int) -> bool:
         if row_count < self.min_rows:
             return False
-        if self.required_types and not any(t in detected_types for t in self.required_types):
-            return False
+        if self.required_types:
+            if self.require_all_types:
+                if not all(t in detected_types for t in self.required_types):
+                    return False
+            else:
+                if not any(t in detected_types for t in self.required_types):
+                    return False
         if self.required_purposes and detected_purpose not in self.required_purposes:
             return False
         return True
@@ -117,7 +127,11 @@ TEMPLATE_REGISTRY: list[AnalysisTemplate] = [
         template_id="bank_classify",
         display_name="Phân loại giao dịch ngân hàng",
         description="Phân loại sao kê theo danh mục chi tiêu",
+        # Both types are mandatory: currency for the amount column, text for
+        # the description column (the thing being classified). Without text,
+        # there is nothing to assign to a category.
         required_types=["currency", "text"],
+        require_all_types=True,
         required_purposes=["transaction_list", "bank_statement"],
         min_rows=10,
         model_hint="statistical",

@@ -24,12 +24,30 @@ log = structlog.get_logger()
 # ============================================================
 
 def rule_trim_whitespace(df: pd.DataFrame, col: str, **_) -> tuple[pd.DataFrame, int]:
-    """Remove leading/trailing whitespace from string columns."""
+    """Remove leading/trailing whitespace from string columns. Preserves None/NaN.
+
+    Bug history: the previous implementation used ``.astype(str).str.strip()``
+    which forced None/NaN through Python ``str()`` and stringified them to the
+    literal ``'None'`` (caught by test_none_values_preserved). The replace-back
+    line only normalised the legacy ``'nan'`` literal — ``'None'`` slipped past
+    and showed up in silver. We now strip element-wise so non-strings pass
+    through untouched.
+    """
     if df[col].dtype == object:
         before = df[col].notna().sum()
         df = df.copy()
-        df[col] = df[col].astype(str).str.strip()
-        df[col] = df[col].replace("nan", None).replace("", None)
+
+        def _strip_or_keep(v):
+            if isinstance(v, str):
+                stripped = v.strip()
+                # Empty string + the legacy ``'nan'`` literal collapse to NaN so
+                # downstream notna()/quality_score reflects the cleanup.
+                if stripped == "" or stripped == "nan":
+                    return None
+                return stripped
+            return v  # None / NaN / non-string objects preserved
+
+        df[col] = df[col].apply(_strip_or_keep)
         after = df[col].notna().sum()
         return df, int(before - after)  # rows changed
     return df, 0

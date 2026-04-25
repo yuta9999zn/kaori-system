@@ -71,7 +71,7 @@ CREATE INDEX IF NOT EXISTS idx_users_email ON enterprise_users(email);
 CREATE TABLE IF NOT EXISTS workspace_keys (
     key_id          UUID            PRIMARY KEY DEFAULT gen_random_uuid(),
     workspace_id    UUID            NOT NULL REFERENCES workspaces(workspace_id),
-    key_hash        CHAR(64)        NOT NULL UNIQUE,
+    key_hash        VARCHAR(64)     NOT NULL UNIQUE,
     label           VARCHAR(100),
     revoked_at      TIMESTAMPTZ,
     created_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW()
@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS workspace_keys (
 CREATE TABLE IF NOT EXISTS password_reset_tokens (
     token_id        UUID            PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         UUID            NOT NULL REFERENCES enterprise_users(user_id),
-    token_hash      CHAR(64)        NOT NULL UNIQUE,
+    token_hash      VARCHAR(64)     NOT NULL UNIQUE,
     expires_at      TIMESTAMPTZ     NOT NULL,
     used_at         TIMESTAMPTZ,
     created_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW()

@@ -10,12 +10,12 @@
 | Field                  | Value                                                                                  |
 |------------------------|----------------------------------------------------------------------------------------|
 | **Phase**              | 1 — Core Platform                                                                      |
-| **Sprint**             | 1.2 — P1 Platform Manager                                                              |
-| **Active Function**    | F-008 Workspace Management CRUD                                                        |
-| **Active Task**        | T-F008-05 Add gateway routes for /workspaces                                           |
-| **File Being Edited**  | `services/api-gateway/src/main/java/com/kaorisystem/gateway/config/RouteConfig.java`   |
-| **Last Completed**     | T-F008-02/03/04 — WorkspaceService impl + Repository + Workspace entity (14 unit tests) |
-| **Next Task**          | T-F008-06 — Frontend `(platform)/workspaces/page.tsx`                                  |
+| **Sprint**             | 1.4 — Pipeline Wizard                                                                  |
+| **Active Function**    | F-NEW2 Pipeline Status Polling / SSE (P0) — F-008 fully closed                         |
+| **Active Task**        | T-FNW2-01 Add `GET /pipelines/:id/status` endpoint                                     |
+| **File Being Edited**  | `services/data-pipeline/routers/upload.py`                                             |
+| **Last Completed**     | T-F008-05/06 — gateway route was already in place (commit 40b462b); frontend page realigned to real backend contract (cursor pagination, snake_case fields, status enum) |
+| **Next Task**          | T-FNW2-02 — Add SSE `/pipelines/:id/events` endpoint                                   |
 
 ---
 
@@ -24,11 +24,11 @@
 | Metric                  | Value (claimed → honest)                                                                                  |
 |-------------------------|-----------------------------------------------------------------------------------------------------------|
 | **Total Functions**     | 34 (F-001–F-032 + F-NEW1 + F-NEW2)                                                                        |
-| **Done** ✅             | ~~24~~ → **19**                                                                                            |
-| **Partial** 🔄          | ~~1~~ → **5** (F-007 MFA, F-008 controller-only, F-009 unreachable, F-013 endpoint mismatch, F-026 partial routing) |
+| **Done** ✅             | ~~24~~ → **20** (F-008 closed 2026-04-25)                                                                  |
+| **Partial** 🔄          | ~~1~~ → **4** (F-007 MFA, F-009 unreachable, F-013 endpoint mismatch, F-026 partial routing) — F-008 closed |
 | **Ghost** ❌            | **4** (F-010 Platform Admin, F-014 RBAC, F-016 Enterprise Settings, F-027 Chart render)                    |
 | **Pending** ⬜          | **10** (F-NEW2, F-011, F-015, F-022, F-029, F-030, F-031 P0, F-032 P0)                                    |
-| **Feature Progress**    | ~~71%~~ → **56% honest** (19 real ÷ 34)                                                                    |
+| **Feature Progress**    | ~~71%~~ → **59% honest** (20 real ÷ 34)                                                                    |
 | **Screen Progress**     | **9%** (19 impl / 216 total screens across P1+P2+P3+P4+Shared)                                             |
 | **P0 defects**          | **6** — see `ARCHITECTURE_REVIEW.md §4` (SecurityConfig, Kafka topic mismatch, RBAC unenforced, RLS bypass, K-6 missing, silent event loss) |
 
@@ -37,7 +37,7 @@
 | Sprint                        | Total | Done | 🔄 | ⬜ | Progress   |
 |-------------------------------|-------|------|----|----|------------|
 | 1.1 Infrastructure Foundation | 7     | 7    | 0  | 0  | ✅ **100%** |
-| 1.2 P1 Platform Manager       | 6     | 4    | 1  | 1  | 🔄 **67%**  |
+| 1.2 P1 Platform Manager       | 6     | 5    | 0  | 1  | 🔄 **83%**  |
 | 1.3 P2 Onboarding + Users     | 4     | 3    | 0  | 1  | 🔄 **75%**  |
 | 1.4 Pipeline Wizard           | 7     | 5    | 0  | 2  | 🔄 **71%**  |
 | 1.5 Analysis Engine           | 5     | 5    | 0  | 0  | ✅ **100%** |
@@ -57,6 +57,7 @@
 | F-006   | Kafka Topics Setup                  | infrastructure/kafka         | —                                                     | ✅     |
 | F-NEW1  | SMTP Notification Service           | notification-service (8094)  | POST /internal/notifications/send                     | ✅     |
 | F-007   | P1 Login + MFA (SUPER_ADMIN)        | auth-service                 | POST /auth/login (role=platform)                      | ✅     |
+| F-008   | Workspace Management CRUD           | auth-service + frontend      | GET/POST/PATCH/DELETE /api/v1/platform/workspaces     | ✅     |
 | F-009   | Private Key Management              | auth-service                 | POST/GET/DELETE /api/v1/platform/keys                 | ✅     |
 | F-010   | Platform Admin CRUD                 | auth-service                 | GET/POST/PATCH /api/v1/platform/admins                | ❌ Ghost — no controller exists |
 | F-012   | Platform Health Dashboard           | api-gateway                  | GET /api/v1/platform/health, /metrics                 | ✅     |
@@ -81,7 +82,7 @@
 
 ---
 
-### F-008 — Workspace Management CRUD 🔄
+### F-008 — Workspace Management CRUD ✅
 **Sprint:** 1.2 | **Priority:** P1 | **Service:** auth-service + frontend
 
 | Field          | Value                                                                               |
@@ -100,8 +101,8 @@
 | T-F008-02   | Create WorkspaceService.java        | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java`   | create  | ✅ done     | T-F008-01   |
 | T-F008-03   | Create WorkspaceRepository.java     | `services/auth-service/src/main/java/com/kaorisystem/auth/repository/WorkspaceRepository.java` | create | ✅ done     | —           |
 | T-F008-04   | Create Workspace.java entity        | `services/auth-service/src/main/java/com/kaorisystem/auth/model/Workspace.java`            | create  | ✅ done     | —           |
-| T-F008-05   | Add gateway routes for /workspaces  | `services/api-gateway/src/main/java/com/kaorisystem/gateway/config/RouteConfig.java`       | update  | not_started | T-F008-01   |
-| T-F008-06   | Create frontend workspaces page     | `frontend/app/(platform)/workspaces/page.tsx`                                               | create  | not_started | T-F008-01   |
+| T-F008-05   | Add gateway routes for /workspaces  | `services/api-gateway/src/main/java/com/kaorisystem/gateway/config/RouteConfig.java`       | update  | ✅ done (40b462b) | T-F008-01   |
+| T-F008-06   | Create frontend workspaces page     | `frontend/app/(platform)/workspaces/page.tsx`                                               | create  | ✅ done     | T-F008-01   |
 
 #### API Contract
 ```
@@ -407,8 +408,8 @@ POST /api/v1/billing/upgrade
 | T-F008-02   | F-008      | `auth-service/.../WorkspaceService.java`     | create  | ✅ done     | T-F008-01            |
 | T-F008-03   | F-008      | `auth-service/.../WorkspaceRepository.java`  | create  | ✅ done     | —                    |
 | T-F008-04   | F-008      | `auth-service/.../Workspace.java`            | create  | ✅ done     | —                    |
-| T-F008-05   | F-008      | `api-gateway/.../RouteConfig.java`           | update  | not_started | T-F008-01            |
-| T-F008-06   | F-008      | `frontend/(platform)/workspaces/page.tsx`    | create  | not_started | T-F008-01            |
+| T-F008-05   | F-008      | `api-gateway/.../RouteConfig.java`           | update  | ✅ done (40b462b) | T-F008-01     |
+| T-F008-06   | F-008      | `frontend/(platform)/workspaces/page.tsx`    | create  | ✅ done     | T-F008-01            |
 | T-FNW2-01   | F-NEW2     | `data-pipeline/routers/upload.py`            | update  | not_started | —                    |
 | T-FNW2-02   | F-NEW2     | `data-pipeline/routers/upload.py`            | update  | not_started | T-FNW2-01            |
 | T-FNW2-03   | F-NEW2     | `frontend/components/pipeline/FileUploader.tsx` | update | not_started | T-FNW2-02          |

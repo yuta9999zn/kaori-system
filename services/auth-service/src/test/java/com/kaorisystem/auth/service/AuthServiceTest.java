@@ -149,7 +149,6 @@ class AuthServiceTest {
                 .willReturn(Optional.of(activeUser()));
         given(passwordEncoder.matches("wrong", "$hashed$")).willReturn(false);
         given(valueOps.increment("login_attempts:test@kaori.vn")).willReturn(1L);
-        given(valueOps.get("login_attempts:test@kaori.vn")).willReturn("1");
 
         // when / then
         assertThatThrownBy(() -> authService.login(req))
@@ -168,7 +167,6 @@ class AuthServiceTest {
         given(valueOps.get("lockout:nobody@kaori.vn")).willReturn(null);
         given(userRepository.findByEmailIgnoreCase("nobody@kaori.vn")).willReturn(Optional.empty());
         given(valueOps.increment("login_attempts:nobody@kaori.vn")).willReturn(1L);
-        given(valueOps.get("login_attempts:nobody@kaori.vn")).willReturn("1");
 
         // when / then
         assertThatThrownBy(() -> authService.login(req))
@@ -228,7 +226,6 @@ class AuthServiceTest {
         given(valueOps.get("lockout:victim@kaori.vn")).willReturn(null);
         given(userRepository.findByEmailIgnoreCase("victim@kaori.vn")).willReturn(Optional.empty());
         given(valueOps.increment("login_attempts:victim@kaori.vn")).willReturn(5L);
-        given(valueOps.get("login_attempts:victim@kaori.vn")).willReturn("5");
 
         // when
         assertThatThrownBy(() -> authService.login(req))
@@ -240,6 +237,169 @@ class AuthServiceTest {
                 eq("1"),
                 anyLong(),
                 eq(TimeUnit.SECONDS));
+    }
+
+    // -------------------------------------------------------------------------
+    // LOCKOUT — timer-reset bug regression suite
+    //
+    // The original code called redis.expire(countKey, …) on EVERY failed
+    // attempt, refreshing the TTL each time. That made the fixed-window
+    // lockout effectively sliding: a counter would never roll over while
+    // the attacker kept probing inside the previous TTL. The fix uses
+    // INCR's atomic return value and only sets the TTL when the counter
+    // is first created (count == 1).
+    // -------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("lockout: TTL is set on the FIRST failed attempt with the configured duration")
+    void login_firstFailedAttempt_setsCounterTtlOnce() {
+        // given
+        LoginRequest req = new LoginRequest();
+        req.setEmail("attacker@kaori.vn");
+        req.setPassword("bad");
+        given(valueOps.get("lockout:attacker@kaori.vn")).willReturn(null);
+        given(userRepository.findByEmailIgnoreCase("attacker@kaori.vn"))
+                .willReturn(Optional.empty());
+        // INCR on a missing key creates it with value 1 → this is a fresh window
+        given(valueOps.increment("login_attempts:attacker@kaori.vn")).willReturn(1L);
+
+        // when
+        assertThatThrownBy(() -> authService.login(req))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        // then — TTL set exactly once with the configured 900s duration
+        then(redis).should()
+                .expire("login_attempts:attacker@kaori.vn", 900L, TimeUnit.SECONDS);
+    }
+
+    @Test
+    @DisplayName("lockout: subsequent failed attempts (count > 1) MUST NOT refresh the counter TTL")
+    void login_subsequentFailedAttempts_doNotRefreshTtl() {
+        // This is the regression guard for the timer-reset bug. INCR returning
+        // any value other than 1 means the key already existed (and therefore
+        // already has a TTL). Refreshing it would be the bug.
+        LoginRequest req = new LoginRequest();
+        req.setEmail("victim@kaori.vn");
+        req.setPassword("bad");
+        given(valueOps.get("lockout:victim@kaori.vn")).willReturn(null);
+        given(userRepository.findByEmailIgnoreCase("victim@kaori.vn"))
+                .willReturn(Optional.empty());
+        given(valueOps.increment("login_attempts:victim@kaori.vn")).willReturn(2L);
+
+        assertThatThrownBy(() -> authService.login(req))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        // EXPIRE must NOT be called — the existing TTL stays untouched.
+        then(redis).should(never())
+                .expire(eq("login_attempts:victim@kaori.vn"), anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("lockout: when triggered, the lockout key's TTL equals the configured duration (900s)")
+    void login_lockoutKey_usesConfiguredDuration() {
+        LoginRequest req = new LoginRequest();
+        req.setEmail("victim@kaori.vn");
+        req.setPassword("bad");
+        given(valueOps.get("lockout:victim@kaori.vn")).willReturn(null);
+        given(userRepository.findByEmailIgnoreCase("victim@kaori.vn"))
+                .willReturn(Optional.empty());
+        given(valueOps.increment("login_attempts:victim@kaori.vn")).willReturn(5L);
+
+        assertThatThrownBy(() -> authService.login(req))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        // exact TTL — was anyLong() in the looser test above
+        then(valueOps).should().set(
+                eq("lockout:victim@kaori.vn"),
+                eq("1"),
+                eq(900L),
+                eq(TimeUnit.SECONDS));
+    }
+
+    @Test
+    @DisplayName("lockout: triggering deletes the failure-count key so the next window starts fresh")
+    void login_lockoutTriggers_deletesCounterKey() {
+        LoginRequest req = new LoginRequest();
+        req.setEmail("victim@kaori.vn");
+        req.setPassword("bad");
+        given(valueOps.get("lockout:victim@kaori.vn")).willReturn(null);
+        given(userRepository.findByEmailIgnoreCase("victim@kaori.vn"))
+                .willReturn(Optional.empty());
+        given(valueOps.increment("login_attempts:victim@kaori.vn")).willReturn(5L);
+
+        assertThatThrownBy(() -> authService.login(req))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        then(redis).should().delete("login_attempts:victim@kaori.vn");
+    }
+
+    @Test
+    @DisplayName("lockout: failed attempts BEFORE threshold do NOT set the lockout key")
+    void login_failedAttemptsBelowThreshold_doNotSetLockoutKey() {
+        // attempts 1..4 just bump the counter; only attempt 5 locks.
+        LoginRequest req = new LoginRequest();
+        req.setEmail("victim@kaori.vn");
+        req.setPassword("bad");
+        given(valueOps.get("lockout:victim@kaori.vn")).willReturn(null);
+        given(userRepository.findByEmailIgnoreCase("victim@kaori.vn"))
+                .willReturn(Optional.empty());
+        given(valueOps.increment("login_attempts:victim@kaori.vn")).willReturn(4L);
+
+        assertThatThrownBy(() -> authService.login(req))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        // No lockout write at attempt 4
+        then(valueOps).should(never())
+                .set(eq("lockout:victim@kaori.vn"), eq("1"), anyLong(), any());
+        // Counter not deleted either — it must persist for the next attempt
+        then(redis).should(never()).delete("login_attempts:victim@kaori.vn");
+    }
+
+    @Test
+    @DisplayName("lockout: paced attacker — attempts in separate windows each start a new counter (no accumulation)")
+    void login_pacedAttempts_doNotAccumulateAcrossExpiredWindows() {
+        // When the counter key has expired between attempts, INCR creates a
+        // fresh key returning 1 each time. Both attempts therefore look like
+        // "first failure" of their respective windows, EXPIRE is called in
+        // both, and the lockout never triggers from these two paced attempts.
+        // This is the correct fixed-window behaviour — exactly what the
+        // timer-reset bug used to break.
+        LoginRequest req = new LoginRequest();
+        req.setEmail("paced@kaori.vn");
+        req.setPassword("bad");
+        given(valueOps.get("lockout:paced@kaori.vn")).willReturn(null);
+        given(userRepository.findByEmailIgnoreCase("paced@kaori.vn"))
+                .willReturn(Optional.empty());
+        given(valueOps.increment("login_attempts:paced@kaori.vn")).willReturn(1L);
+
+        assertThatThrownBy(() -> authService.login(req))
+                .isInstanceOf(InvalidCredentialsException.class);
+        assertThatThrownBy(() -> authService.login(req))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        // Each attempt was a "first attempt" of its window → EXPIRE called twice
+        then(redis).should(org.mockito.Mockito.times(2))
+                .expire("login_attempts:paced@kaori.vn", 900L, TimeUnit.SECONDS);
+        // No lockout fired from these paced attempts
+        then(valueOps).should(never())
+                .set(eq("lockout:paced@kaori.vn"), eq("1"), anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("login success: clears BOTH the lockout and the failure-count key (reset behaviour)")
+    void login_success_clearsLockoutAndCounterKeys() {
+        LoginRequest req = new LoginRequest();
+        req.setEmail("test@kaori.vn");
+        req.setPassword("correct-password");
+        given(valueOps.get("lockout:test@kaori.vn")).willReturn(null);
+        given(userRepository.findByEmailIgnoreCase("test@kaori.vn"))
+                .willReturn(Optional.of(activeUser()));
+        given(passwordEncoder.matches("correct-password", "$hashed$")).willReturn(true);
+
+        authService.login(req);
+
+        then(redis).should().delete("lockout:test@kaori.vn");
+        then(redis).should().delete("login_attempts:test@kaori.vn");
     }
 
     // =========================================================================

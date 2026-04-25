@@ -1,6 +1,8 @@
 """Results router — GET /results/{run_id}"""
-import uuid
-from fastapi import APIRouter, Header, HTTPException
+import json
+from uuid import UUID
+
+from fastapi import APIRouter, Header, Path
 from ..shared.db import get_pool
 
 router = APIRouter()
@@ -8,10 +10,14 @@ router = APIRouter()
 
 @router.get("/{run_id}")
 async def get_results(
-    run_id: str,
-    x_enterprise_id: str = Header(..., alias="X-Enterprise-ID"),
+    run_id: UUID = Path(..., description="Pipeline run UUID"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
 ):
-    """Get all analysis results for a pipeline run."""
+    """Get all analysis results for a pipeline run.
+
+    Validation: UUID-typed run_id and X-Enterprise-ID return 422 on
+    malformed values.
+    """
     pool = get_pool()
     async with pool.acquire() as conn:
         analyses = await conn.fetch(
@@ -20,7 +26,7 @@ async def get_results(
                FROM analysis_runs ar
                WHERE ar.run_id = $1 AND ar.enterprise_id = $2
                ORDER BY ar.created_at""",
-            uuid.UUID(run_id), uuid.UUID(x_enterprise_id)
+            run_id, x_enterprise_id,
         )
         results = []
         for analysis in analyses:
@@ -29,9 +35,8 @@ async def get_results(
                    FROM analysis_results
                    WHERE analysis_id = $1
                    ORDER BY display_order""",
-                analysis["analysis_id"]
+                analysis["analysis_id"],
             )
-            import json
             results.append({
                 "analysis_id": str(analysis["analysis_id"]),
                 "template": analysis["template"],
@@ -45,4 +50,4 @@ async def get_results(
                 ],
             })
 
-    return {"run_id": run_id, "analyses": results}
+    return {"run_id": str(run_id), "analyses": results}

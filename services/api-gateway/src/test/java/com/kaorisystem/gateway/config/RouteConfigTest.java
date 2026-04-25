@@ -1,0 +1,216 @@
+package com.kaorisystem.gateway.config;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cloud.gateway.route.Route;
+import org.springframework.cloud.gateway.route.RouteLocator;
+import org.springframework.context.annotation.Import;
+import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+import org.springframework.mock.web.server.MockServerWebExchange;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Routing-correctness regression guards.
+ *
+ * Loads only the gateway autoconfig (no Redis, no R2DBC, no JWT filter)
+ * so the real Spring Cloud Gateway predicate factories are wired up; the
+ * production RouteConfig builds against the real RouteLocatorBuilder.
+ *
+ * Asserts:
+ *   1. every expected route ID is registered;
+ *   2. each frontend-visible URL pattern resolves to the right backend.
+ *
+ * If anyone reorders or drops a route, one of these tests fails fast.
+ */
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        classes = RouteConfigTest.GatewayTestConfig.class,
+        properties = {
+                // Keep the test surface tiny — exclude every data-access
+                // autoconfig the production app imports. We only need the
+                // gateway's predicate / filter factories.
+                "spring.autoconfigure.exclude=" +
+                    "org.springframework.boot.autoconfigure.r2dbc.R2dbcAutoConfiguration," +
+                    "org.springframework.boot.autoconfigure.data.r2dbc.R2dbcRepositoriesAutoConfiguration," +
+                    "org.springframework.boot.autoconfigure.r2dbc.R2dbcDataAutoConfiguration," +
+                    "org.springframework.boot.autoconfigure.r2dbc.R2dbcTransactionManagerAutoConfiguration," +
+                    "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration," +
+                    "org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration," +
+                    "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration",
+                "kaori.services.auth-url=http://auth-service:8091",
+                "kaori.services.pipeline-url=http://data-pipeline:8092",
+                "kaori.services.orchestrator-url=http://ai-orchestrator:8093",
+        }
+)
+@DisplayName("RouteConfig — gateway routing matrix")
+class RouteConfigTest {
+
+    private static final String AUTH_URL = "http://auth-service:8091";
+    private static final String PIPE_URL = "http://data-pipeline:8092";
+    private static final String ORCH_URL = "http://ai-orchestrator:8093";
+
+    /** Minimal test context: load only RouteConfig, skip the JWT/RateLimit/etc filters. */
+    @SpringBootApplication
+    @Import(RouteConfig.class)
+    static class GatewayTestConfig {}
+
+    @Autowired
+    private RouteLocator routeLocator;
+
+    private List<Route> routes() {
+        List<Route> rs = routeLocator.getRoutes().collectList().block();
+        assertThat(rs).isNotNull();
+        return rs;
+    }
+
+    // ─── Route inventory ──────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("expected route IDs are all registered")
+    void allExpectedRouteIdsPresent() {
+        Set<String> ids = routes().stream().map(Route::getId).collect(Collectors.toSet());
+        assertThat(ids).containsExactlyInAnyOrder(
+            "auth-public",
+            "health",
+            "pipeline",
+            "analytics",
+            "insights",
+            "dashboard-billing",
+            "users",
+            "platform-keys",
+            "platform-workspaces"
+        );
+    }
+
+    // ─── Frontend → backend resolution ────────────────────────────────────
+
+    @Test
+    @DisplayName("auth + workspace activation paths land on auth-service")
+    void authPathsGoToAuthService() {
+        assertResolvesTo("/auth/login",                    AUTH_URL);
+        assertResolvesTo("/auth/forgot-password",          AUTH_URL);
+        assertResolvesTo("/auth/workspace/activate/abc",   AUTH_URL);
+    }
+
+    @Test
+    @DisplayName("pipeline wizard paths land on data-pipeline")
+    void pipelinePathsGoToDataPipeline() {
+        assertResolvesTo("/api/v1/upload",                 PIPE_URL);
+        assertResolvesTo("/api/v1/upload/abc/status",      PIPE_URL);
+        assertResolvesTo("/api/v1/schema",                 PIPE_URL);
+        assertResolvesTo("/api/v1/schema/confirm",         PIPE_URL);
+        assertResolvesTo("/api/v1/clean/suggestions",      PIPE_URL);
+        assertResolvesTo("/api/v1/clean/apply",            PIPE_URL);
+    }
+
+    @Test
+    @DisplayName("/analyze + /results route to data-pipeline (NOT orchestrator)")
+    void analyzeAndResultsGoToDataPipeline() {
+        // These previously routed to ai-orchestrator by mistake; the handlers
+        // live in data-pipeline. Regression guard for that fix.
+        assertResolvesTo("/api/v1/analyze",                PIPE_URL);
+        assertResolvesTo("/api/v1/results/abc",            PIPE_URL);
+    }
+
+    @Test
+    @DisplayName("analytics dashboards land on ai-orchestrator")
+    void analyticsPathsGoToOrchestrator() {
+        assertResolvesTo("/api/v1/analytics/templates",    ORCH_URL);
+        assertResolvesTo("/api/v1/analytics/runs",         ORCH_URL);
+        assertResolvesTo("/api/v1/analytics/runs/abc",     ORCH_URL);
+    }
+
+    @Test
+    @DisplayName("dashboard + billing summary routes land on ai-orchestrator")
+    void dashboardAndBillingGoToOrchestrator() {
+        // Without the dashboard-billing route the frontend's main dashboard
+        // call (/api/v1/dashboard/state) and quota gauge (/api/v1/billing/summary)
+        // 404 at the gateway. Regression guard.
+        assertResolvesTo("/api/v1/dashboard/state",        ORCH_URL);
+        assertResolvesTo("/api/v1/billing/summary",        ORCH_URL);
+    }
+
+    @Test
+    @DisplayName("insights + strategy + ai paths land on ai-orchestrator")
+    void insightsPathsGoToOrchestrator() {
+        assertResolvesTo("/api/v1/insights/feed",          ORCH_URL);
+        assertResolvesTo("/api/v1/strategy/ask",           ORCH_URL);
+        assertResolvesTo("/api/v1/ai/query",               ORCH_URL);
+    }
+
+    @Test
+    @DisplayName("platform admin paths land on auth-service")
+    void platformPathsGoToAuthService() {
+        assertResolvesTo("/api/v1/platform/keys",                    AUTH_URL);
+        assertResolvesTo("/api/v1/platform/keys/abc",                AUTH_URL);
+        // F-008: workspace CRUD — the missing route this PR adds.
+        assertResolvesTo("/api/v1/platform/workspaces",              AUTH_URL);
+        assertResolvesTo("/api/v1/platform/workspaces/abc",          AUTH_URL);
+        assertResolvesTo("/api/v1/platform/workspaces/abc/edit",     AUTH_URL);
+    }
+
+    @Test
+    @DisplayName("user management paths land on auth-service")
+    void userPathsGoToAuthService() {
+        assertResolvesTo("/api/v1/users/abc",              AUTH_URL);
+        assertResolvesTo("/api/v1/enterprises/abc",        AUTH_URL);
+        assertResolvesTo("/api/v1/workspaces/abc",         AUTH_URL);
+        assertResolvesTo("/api/v1/settings/profile",       AUTH_URL);
+    }
+
+    // ─── Negative cases ───────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("unknown paths match no route (gateway returns 404)")
+    void unknownPathsMatchNothing() {
+        assertResolvesToNothing("/totally/unknown");
+        assertResolvesToNothing("/api/v2/anything");
+        assertResolvesToNothing("/api/v1/nonexistent/foo");
+    }
+
+    // ─── helpers ──────────────────────────────────────────────────────────
+
+    private void assertResolvesTo(String path, String expectedBackend) {
+        ServerWebExchange exchange = mockExchange(path);
+        Route matched = routes().stream()
+                .filter(r -> matches(r, exchange))
+                .findFirst()
+                .orElse(null);
+        assertThat(matched)
+                .as("path %s should match a route", path)
+                .isNotNull();
+        assertThat(matched.getUri().toString())
+                .as("path %s should resolve to %s", path, expectedBackend)
+                .isEqualTo(expectedBackend);
+    }
+
+    private void assertResolvesToNothing(String path) {
+        ServerWebExchange exchange = mockExchange(path);
+        boolean anyMatch = routes().stream().anyMatch(r -> matches(r, exchange));
+        assertThat(anyMatch)
+                .as("path %s should not match any route", path)
+                .isFalse();
+    }
+
+    /** AsyncPredicate.apply returns Publisher<Boolean>; collect into a Mono and block. */
+    private boolean matches(Route route, ServerWebExchange exchange) {
+        Boolean result = Mono.from(route.getPredicate().apply(exchange)).block();
+        return Boolean.TRUE.equals(result);
+    }
+
+    private ServerWebExchange mockExchange(String path) {
+        MockServerHttpRequest req = MockServerHttpRequest.get(path).build();
+        return MockServerWebExchange.from(req);
+    }
+}

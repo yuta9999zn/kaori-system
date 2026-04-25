@@ -18,6 +18,24 @@ public class RouteConfig {
     @Value("${kaori.services.orchestrator-url}")
     private String orchestratorUrl;
 
+    /**
+     * Public route table.
+     *
+     * Convention (kept consistent across all services):
+     *   - The frontend always calls under /api/v1/...
+     *   - Each downstream service's handlers are mounted WITHOUT the /api/v1
+     *     prefix (so the service can be tested directly without a gateway).
+     *   - Every /api/v1 route group below applies the shared rewrite:
+     *         /api/v1/(?<segment>.*) → /${segment}
+     *     so handlers receive the bare path.
+     *
+     * Exceptions:
+     *   - /auth/**           served at the same path on auth-service (legacy).
+     *   - /health            served at the same path on auth-service.
+     *   - /api/v1/platform/**  served at the same path on auth-service —
+     *     PlatformController and WorkspaceController declare their own
+     *     /api/v1/platform/... @RequestMapping, so no rewrite is applied.
+     */
     @Bean
     public RouteLocator routes(RouteLocatorBuilder builder) {
         return builder.routes()
@@ -33,18 +51,24 @@ public class RouteConfig {
                 .uri(authUrl))
 
             // ---- Data Pipeline (JWT required — handled by JwtAuthFilter) ----
+            // /analyze and /results moved here from the orchestrator group:
+            //   data-pipeline owns POST /analyze (creates analysis_run) and
+            //   GET /results/{run_id} (reads analysis_results joined by run_id).
+            //   They were routed to ai-orchestrator by mistake → 404.
             .route("pipeline", r -> r
                 .path("/api/v1/pipeline/**", "/api/v1/upload/**",
-                      "/api/v1/schema/**", "/api/v1/clean/**")
+                      "/api/v1/schema/**",   "/api/v1/clean/**",
+                      "/api/v1/analyze/**",  "/api/v1/results/**")
                 .filters(f -> f
                     .stripPrefix(0)
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(pipelineUrl))
 
-            // ---- Analytics + Analysis ----
+            // ---- Analytics (results dashboards, runs metadata) ----
+            // Only /analytics/** stays on orchestrator. /analyze and /results
+            // were reassigned to the pipeline group above.
             .route("analytics", r -> r
-                .path("/api/v1/analytics/**", "/api/v1/analyze/**",
-                      "/api/v1/results/**")
+                .path("/api/v1/analytics/**")
                 .filters(f -> f
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))
@@ -52,12 +76,24 @@ public class RouteConfig {
             // ---- Insights + Strategy ----
             .route("insights", r -> r
                 .path("/api/v1/insights/**", "/api/v1/strategy/**",
-                      "/api/v1/chat/**")
+                      "/api/v1/chat/**",     "/api/v1/ai/**")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
+            // ---- Dashboard + Billing summary (orchestrator) ----
+            // Frontend reads /api/v1/dashboard/state and /api/v1/billing/summary
+            // for the main dashboard page; both handlers live in the
+            // ai-orchestrator dashboard router. Previously had no gateway
+            // route at all → 404 at the edge.
+            .route("dashboard-billing", r -> r
+                .path("/api/v1/dashboard/**", "/api/v1/billing/**")
                 .filters(f -> f
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))
 
             // ---- User management (JWT required, forwarded to auth-service) ----
+            // No rewrite — controllers carry their own /api/v1 path prefix.
             .route("users", r -> r
                 .path("/api/v1/users/**", "/api/v1/enterprises/**",
                       "/api/v1/workspaces/**", "/api/v1/settings/**")
@@ -66,6 +102,14 @@ public class RouteConfig {
             // ---- Platform admin: workspace keys (SUPER_ADMIN / ADMIN only) ----
             .route("platform-keys", r -> r
                 .path("/api/v1/platform/keys", "/api/v1/platform/keys/**")
+                .uri(authUrl))
+
+            // ---- Platform admin: workspace CRUD (F-008) ----
+            // WorkspaceController is at /api/v1/platform/workspaces in
+            // auth-service; previously the gateway had no rule for this path
+            // and every workspace request 404'd at the edge.
+            .route("platform-workspaces", r -> r
+                .path("/api/v1/platform/workspaces", "/api/v1/platform/workspaces/**")
                 .uri(authUrl))
 
             .build();

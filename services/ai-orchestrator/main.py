@@ -56,6 +56,14 @@ app.add_middleware(
 Instrumentator().instrument(app).expose(app)
 
 app.include_router(health.router)
-app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["Analytics"])
-app.include_router(strategy.router,  prefix="/api/v1",           tags=["Strategy & AI"])
-app.include_router(dashboard.router, prefix="/api/v1",           tags=["Dashboard & Insights"])
+# Mount routers WITHOUT /api/v1 prefix so the service can be tested directly
+# (no gateway needed) and so the gateway's rewrite filter
+#   /api/v1/(.*) → /$1
+# lands at the right path. Previously these were mounted at /api/v1/analytics
+# and /api/v1, which double-prefixed the path after the gateway rewrite
+# (gateway sent /analytics/runs/X but the orchestrator listened at
+# /api/v1/analytics/runs/X) → every orchestrator endpoint returned 404 to
+# the frontend.
+app.include_router(analytics.router, prefix="/analytics", tags=["Analytics"])
+app.include_router(strategy.router,                       tags=["Strategy & AI"])
+app.include_router(dashboard.router,                      tags=["Dashboard & Insights"])

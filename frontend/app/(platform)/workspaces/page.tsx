@@ -2,59 +2,76 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, Users, PlayCircle } from "lucide-react";
+import { Building2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { fmtDateTime } from "@/lib/format";
 
-type WsStatus = "active" | "trial" | "suspended" | "pending";
-type WsPlan   = "STARTER" | "BUSINESS" | "ENTERPRISE";
+// --- Backend contract (auth-service WorkspaceController, F-008) ---
+//   GET /api/v1/platform/workspaces?cursor=&limit=
+//   → { data: Workspace[], meta: { cursor, total } }
+// Plan codes are FK'd to subscription_plans (TRIAL/STARTER/BUSINESS/ENTERPRISE),
+// but the column is VARCHAR(20) so we accept any string and only style the
+// known ones — unknowns fall back to the neutral badge.
+
+type WsStatus = "active" | "inactive" | "suspended";
 
 interface Workspace {
-  id: string;
-  name: string;
-  plan: WsPlan;
-  status: WsStatus;
-  user_count: number;
-  run_count: number;
-  created_at: string;
+  workspace_id: string;
+  name:         string;
+  plan_code:    string;
+  industry:     string;
+  status:       WsStatus;
+  created_at:   string;
+  updated_at:   string;
 }
 
-interface WorkspacesPage {
+interface WorkspacesResponse {
   data: Workspace[];
-  total: number;
-  page: number;
-  limit: number;
+  meta: { cursor: string | null; total: number };
 }
+
+const PAGE_SIZE = 20;
 
 const STATUS_TONE: Record<WsStatus, BadgeTone> = {
   active:    "success",
-  trial:     "info",
+  inactive:  "neutral",
   suspended: "danger",
-  pending:   "neutral",
 };
 const STATUS_LABEL: Record<WsStatus, string> = {
   active:    "Đang hoạt động",
-  trial:     "Dùng thử",
+  inactive:  "Đã tắt",
   suspended: "Đã đình chỉ",
-  pending:   "Chờ kích hoạt",
 };
-const PLAN_TONE: Record<WsPlan, BadgeTone> = {
-  STARTER:    "neutral",
+
+const KNOWN_PLAN_TONE: Record<string, BadgeTone> = {
+  TRIAL:      "neutral",
+  STARTER:    "info",
   BUSINESS:   "brand",
   ENTERPRISE: "success",
 };
 
 export default function PlatformWorkspacesPage() {
-  const [page, setPage] = useState(1);
-  const PAGE_SIZE = 20;
+  // Cursor history. Index N holds the cursor used to fetch page N+1.
+  // Empty stack ⇒ on page 1 (no cursor).
+  const [cursors,   setCursors]   = useState<(string | null)[]>([]);
+  const currentCursor = cursors.length === 0 ? null : cursors[cursors.length - 1];
+  const pageNumber    = cursors.length + 1;
 
-  const { data, isLoading, isError } = useQuery<WorkspacesPage>({
-    queryKey: ["platform-workspaces", page],
-    queryFn:  () => api(`/api/v1/platform/workspaces?page=${page}&limit=${PAGE_SIZE}`),
+  const { data, isLoading, isError } = useQuery<WorkspacesResponse>({
+    // pageNumber is included in the key so going Back/Next refetches even
+    // when the cursor string repeats (it shouldn't, but keys must be stable).
+    queryKey: ["platform-workspaces", pageNumber, currentCursor],
+    queryFn:  () => {
+      const qs = new URLSearchParams();
+      qs.set("limit", String(PAGE_SIZE));
+      if (currentCursor) qs.set("cursor", currentCursor);
+      return api<WorkspacesResponse>(`/api/v1/platform/workspaces?${qs}`);
+    },
     staleTime: 30_000,
     placeholderData: (prev) => prev,
   });
@@ -70,39 +87,34 @@ export default function PlatformWorkspacesPage() {
           </div>
           <div className="min-w-0">
             <p className="text-body-strong text-[#2E2A24] truncate">{row.name}</p>
-            <p className="text-tiny text-[#A89F90] font-mono">{row.id}</p>
+            <p className="text-tiny text-[#A89F90] font-mono">{row.workspace_id}</p>
           </div>
         </div>
       ),
     },
     {
-      key: "plan",
+      key: "plan_code",
       header: "Gói",
-      render: (row) => <Badge tone={PLAN_TONE[row.plan]}>{row.plan}</Badge>,
+      render: (row) => (
+        <Badge tone={KNOWN_PLAN_TONE[row.plan_code] ?? "neutral"}>{row.plan_code}</Badge>
+      ),
     },
     {
       key: "status",
       header: "Trạng thái",
-      render: (row) => <Badge tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</Badge>,
-    },
-    {
-      key: "user_count",
-      header: "Người dùng",
       render: (row) => (
-        <div className="flex items-center gap-1.5 text-small text-[#7A7266]">
-          <Users className="w-3.5 h-3.5" />
-          {row.user_count}
-        </div>
+        <Badge tone={STATUS_TONE[row.status] ?? "neutral"}>
+          {STATUS_LABEL[row.status] ?? row.status}
+        </Badge>
       ),
     },
     {
-      key: "run_count",
-      header: "Pipeline runs",
+      key: "industry",
+      header: "Ngành",
       render: (row) => (
-        <div className="flex items-center gap-1.5 text-small text-[#7A7266]">
-          <PlayCircle className="w-3.5 h-3.5" />
-          {row.run_count.toLocaleString("vi-VN")}
-        </div>
+        <span className="text-small text-[#7A7266]">
+          {row.industry?.trim() ? row.industry : "—"}
+        </span>
       ),
     },
     {
@@ -114,6 +126,19 @@ export default function PlatformWorkspacesPage() {
     },
   ];
 
+  const total      = data?.meta.total ?? 0;
+  const nextCursor = data?.meta.cursor ?? null;
+  const canGoBack  = cursors.length > 0;
+  const canGoNext  = !!nextCursor;
+
+  function goNext() {
+    if (!nextCursor) return;
+    setCursors((s) => [...s, nextCursor]);
+  }
+  function goBack() {
+    setCursors((s) => s.slice(0, -1));
+  }
+
   return (
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">
@@ -121,7 +146,7 @@ export default function PlatformWorkspacesPage() {
           <h1 className="text-h1 font-serif text-[#2E2A24]">Workspaces</h1>
           <p className="text-small text-[#7A7266] mt-1">
             Tất cả enterprise workspaces trên nền tảng.
-            {data && <> — <strong>{data.total}</strong> workspace</>}
+            {data && <> — <strong>{total}</strong> workspace</>}
           </p>
         </div>
       </div>
@@ -134,20 +159,34 @@ export default function PlatformWorkspacesPage() {
 
       {isError && (
         <Card className="border-danger-200 bg-danger-50/30">
-          <CardContent className="pt-6 text-small text-danger-700">Không thể tải danh sách workspace.</CardContent>
+          <CardContent className="pt-6 text-small text-danger-700">
+            Không thể tải danh sách workspace.
+          </CardContent>
         </Card>
       )}
 
       {!isLoading && !isError && (
-        <DataTable<Workspace>
-          columns={COLUMNS}
-          rows={data?.data ?? []}
-          page={page}
-          pageSize={PAGE_SIZE}
-          total={data?.total ?? 0}
-          onPageChange={setPage}
-          emptyMessage="Chưa có workspace nào."
-        />
+        <>
+          <DataTable<Workspace>
+            columns={COLUMNS}
+            rows={data?.data ?? []}
+            emptyMessage="Chưa có workspace nào."
+          />
+
+          {(canGoBack || canGoNext) && (
+            <div className="flex items-center justify-between px-1 text-small text-[#7A7266]">
+              <span>Trang {pageNumber}</span>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" disabled={!canGoBack} onClick={goBack}>
+                  ←
+                </Button>
+                <Button size="sm" variant="outline" disabled={!canGoNext} onClick={goNext}>
+                  →
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

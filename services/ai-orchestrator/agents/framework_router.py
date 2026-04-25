@@ -21,14 +21,34 @@ def route_framework(question: str) -> FrameworkType:
     """
     Deterministic framework selection from question text.
     K-10: Returns exactly 1 framework. Never "apply all".
-    Priority order: 5why > fishbone > swot > mom_compare > 5w1h (default).
+
+    Algorithm: **longest-keyword wins**. Tie-break order is
+    ``5why > fishbone > swot > mom_compare > 5w1h``.
+
+    Bug history: the previous implementation used a strict iteration order
+    and returned on the first match. That meant the short keyword
+    ``"nguyên nhân"`` (5why) always shadowed the more specific
+    ``"nguyên nhân nào"`` (fishbone), so questions like "Nguyên nhân nào
+    gây ra tình trạng này?" routed to 5why instead of fishbone. Tests
+    test_fishbone_causes and test_priority_fishbone_over_swot caught it.
+
+    Longest-match resolves the ambiguity without bespoke rules: the more
+    specific phrase always beats a substring. Tie-break preserves the
+    documented priority order.
     """
     q = question.lower()
-    for framework in ["5why", "fishbone", "swot", "mom_compare", "5w1h"]:
+    best_framework: FrameworkType = "5w1h"
+    best_keyword_len = 0
+
+    # Iteration order is the documented priority — used for tie-breaking when
+    # two keywords have the same length.
+    for framework in ("5why", "fishbone", "swot", "mom_compare", "5w1h"):
         for keyword in _KEYWORD_MAP[framework]:
-            if keyword in q:
-                return framework
-    return "5w1h"  # Default: documentation framework
+            if keyword in q and len(keyword) > best_keyword_len:
+                best_framework = framework
+                best_keyword_len = len(keyword)
+
+    return best_framework
 
 
 FRAMEWORK_PROMPTS: dict[FrameworkType, str] = {

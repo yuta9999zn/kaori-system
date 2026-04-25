@@ -965,15 +965,34 @@ class TestTemplateRegistry:
         entry = next(r for r in result if r["template_id"] == "cohort")
         assert entry["eligible"] is True
 
-    @pytest.mark.xfail(
-        reason="template_registry.get_eligible_templates ignores detected_types when bank_statement purpose matches. Product bug tracked separately.",
-        strict=False,
-    )
     def test_bank_classify_ineligible_without_text_type(self):
         """bank_classify is ineligible when 'text' is not in detected_types."""
         result = get_eligible_templates({"currency"}, "bank_statement", 50)
         entry = next(r for r in result if r["template_id"] == "bank_classify")
         assert entry["eligible"] is False
+
+    def test_bank_classify_ineligible_without_currency_type(self):
+        """Edge: symmetric to the above — bank_classify also needs currency.
+        Text alone (no amount column) is not enough to run the template."""
+        result = get_eligible_templates({"text"}, "bank_statement", 50)
+        entry = next(r for r in result if r["template_id"] == "bank_classify")
+        assert entry["eligible"] is False
+
+    def test_bank_classify_eligible_with_both_types(self):
+        """Edge: with BOTH currency and text + correct purpose + enough rows,
+        bank_classify becomes eligible. Confirms require_all_types path is
+        not over-strict."""
+        result = get_eligible_templates({"currency", "text"}, "bank_statement", 50)
+        entry = next(r for r in result if r["template_id"] == "bank_classify")
+        assert entry["eligible"] is True
+
+    def test_summary_stats_still_uses_any_semantics(self):
+        """Regression guard: summary_stats has require_all_types=False (the
+        default), so a single matching numeric type is enough. The
+        require_all_types flag must not have leaked into other templates."""
+        result = get_eligible_templates({"integer"}, None, 100)  # only integer, no decimal/currency
+        entry = next(r for r in result if r["template_id"] == "summary_stats")
+        assert entry["eligible"] is True
 
     def test_result_contains_required_keys(self):
         """Each entry in get_eligible_templates has all required dict keys."""

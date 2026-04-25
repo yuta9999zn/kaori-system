@@ -22,10 +22,6 @@ class TestRouteFramework:
     def test_fishbone_factors(self):
         assert route_framework("Những yếu tố nào ảnh hưởng đến chất lượng?") == "fishbone"
 
-    @pytest.mark.xfail(
-        reason="framework_router keyword priority bug — 'nguyên nhân' without '5 lần' matches 5why before fishbone. Fix tracked separately.",
-        strict=False,
-    )
     def test_fishbone_causes(self):
         assert route_framework("Nguyên nhân nào gây ra tình trạng này?") == "fishbone"
 
@@ -66,13 +62,29 @@ class TestRouteFramework:
         # Contains both "tại sao" (5why) and "vấn đề" (fishbone) — 5why wins
         assert route_framework("Tại sao vấn đề này xảy ra liên tục?") == "5why"
 
-    @pytest.mark.xfail(
-        reason="framework_router keyword priority bug — same root cause as test_fishbone_causes. Fix tracked separately.",
-        strict=False,
-    )
     def test_priority_fishbone_over_swot(self):
         # Contains "nguyên nhân nào" (fishbone) and "chiến lược" (swot) — fishbone wins
         assert route_framework("Nguyên nhân nào ảnh hưởng đến chiến lược?") == "fishbone"
+
+    # ── Edge cases for the longest-match algorithm ──────────────────────────────
+
+    def test_specific_keyword_beats_substring(self):
+        """Edge: when a longer fishbone phrase fully contains a 5why phrase
+        (e.g. 'nguyên nhân nào' contains 'nguyên nhân'), the more specific
+        framework wins regardless of priority order."""
+        assert route_framework("Nguyên nhân nào quan trọng nhất?") == "fishbone"
+
+    def test_tie_resolves_to_higher_priority(self):
+        """Edge: when two keywords have identical length, the framework
+        listed earlier in the priority order wins (5why > fishbone)."""
+        # Both "tại sao" (5why, 7) and "vấn đề" (fishbone, 7) match, equal length.
+        assert route_framework("Tại sao vấn đề diễn ra?") == "5why"
+
+    def test_multiple_long_keywords_pick_longest(self):
+        """Edge: among several matches the absolute longest keyword wins,
+        even if it is in a lower-priority framework."""
+        # "tháng trước" (mom, 11) vs "swot" (4) vs "what" (4)
+        assert route_framework("So sánh chiến lược tháng trước có gì đổi không?") == "mom_compare"
 
     def test_priority_swot_over_mom(self):
         # Contains "điểm mạnh" (swot) and "so sánh" (mom) — swot wins

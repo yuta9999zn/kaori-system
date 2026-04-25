@@ -568,16 +568,43 @@ class TestRuleTrimWhitespace:
         _ = rule_trim_whitespace(df, "name")
         assert df["name"].iloc[0] == "  Alice  "
 
-    @pytest.mark.xfail(
-        reason="rule_trim_whitespace stringifies None to 'None' instead of preserving NaN. Product bug tracked separately.",
-        strict=False,
-    )
     def test_none_values_preserved(self):
         """Branch: None (NaN) values in column are kept as None, not stringified.
         Requires explicit object dtype (pandas 3 compatibility)."""
         df = pd.DataFrame({"name": pd.Series([None, "Bob"], dtype="object")})
         df2, _ = rule_trim_whitespace(df, "name")
         assert pd.isna(df2["name"].iloc[0])
+
+    def test_mixed_none_strings_and_whitespace(self):
+        """Edge: a column mixing None, whitespace-only, valid strings, and
+        the legacy 'nan' literal must collapse the empties to None and trim
+        the rest, without stringifying real None."""
+        df = pd.DataFrame({
+            "name": pd.Series([None, "  Alice  ", "  ", "nan", "Bob"], dtype="object"),
+        })
+        df2, changed = rule_trim_whitespace(df, "name")
+        # None preserved
+        assert pd.isna(df2["name"].iloc[0])
+        # whitespace-only and 'nan' literal both collapse to None
+        assert pd.isna(df2["name"].iloc[2])
+        assert pd.isna(df2["name"].iloc[3])
+        # real values trimmed
+        assert df2["name"].iloc[1] == "Alice"
+        assert df2["name"].iloc[4] == "Bob"
+        # before=4 (None excluded), after=2 (Alice, Bob) → 2 rows changed
+        assert changed == 2
+
+    def test_pd_nan_value_preserved(self):
+        """Edge: pd.NA / np.nan inputs (not just Python None) must also pass
+        through untouched — pandas frequently substitutes NaN for missing
+        values, so the rule must handle both."""
+        import numpy as np
+        df = pd.DataFrame({
+            "name": pd.Series([np.nan, "Bob"], dtype="object"),
+        })
+        df2, _ = rule_trim_whitespace(df, "name")
+        assert pd.isna(df2["name"].iloc[0])
+        assert df2["name"].iloc[1] == "Bob"
 
 
 # ---------------------------------------------------------------------------

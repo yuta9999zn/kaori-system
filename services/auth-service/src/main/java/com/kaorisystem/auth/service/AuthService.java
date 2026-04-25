@@ -66,14 +66,23 @@ public class AuthService {
         Optional<User> userOpt = userRepository.findByEmailIgnoreCase(req.getEmail());
 
         if (userOpt.isEmpty() || !passwordEncoder.matches(req.getPassword(), userOpt.get().getPasswordHash())) {
-            // Increment attempt counter
-            redis.opsForValue().increment(countKey);
-            redis.expire(countKey, lockoutDurationSeconds, TimeUnit.SECONDS);
+            // Atomically increment and use the returned post-increment value
+            // (a separate GET would race with concurrent failed attempts).
+            // INCR on a missing key creates it with value 1, so a result of 1
+            // marks the FIRST failure of a fresh window.
+            Long attempts = redis.opsForValue().increment(countKey);
+            long count = attempts != null ? attempts : 1L;
 
-            Long attempts = Long.parseLong(
-                    Optional.ofNullable(redis.opsForValue().get(countKey)).orElse("1"));
+            // Set the window TTL exactly once — when the counter is first
+            // created. Refreshing it on every failure (the previous behaviour)
+            // turned the fixed 15-min lockout window into a sliding one that
+            // could keep the counter alive indefinitely as long as the
+            // attacker kept probing within the TTL.
+            if (count == 1L) {
+                redis.expire(countKey, lockoutDurationSeconds, TimeUnit.SECONDS);
+            }
 
-            if (attempts >= lockoutAttempts) {
+            if (count >= lockoutAttempts) {
                 redis.opsForValue().set(lockoutKey, "1", lockoutDurationSeconds, TimeUnit.SECONDS);
                 redis.delete(countKey);
             }

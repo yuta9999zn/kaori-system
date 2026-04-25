@@ -213,6 +213,26 @@ services:
     ports:
       - "8093:8093"
 
+  # P-1 scaffold: centralized LLM dispatch. Today only routing +
+  # stub provider; real Ollama/Anthropic/OpenAI clients land in the
+  # cutover when ai-orchestrator/engine/llm_router.py is replaced
+  # with an HTTP shim against this service.
+  llm-gateway:
+    build: ./services/llm-gateway
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://kaori_app:${KAORI_APP_PASSWORD:-kaori_app_password}@postgres:5432/kaori
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "8095:8095"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8095/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   notification-service:
     build: ./services/notification-service
     environment:

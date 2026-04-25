@@ -46,13 +46,15 @@ jobs:
           fi
 
       # ─── G2: Kafka topic names must be in kaori.* namespace ───────
+      # FIXED in batch 5 (kafka_topics constants + kaori.* prefix
+      # everywhere). Hard-fail now: any commit that re-introduces a
+      # bare pipeline.X.Y string literal in service code breaks CI.
       - name: G2 - Kafka topic namespace mismatch (ARCHITECTURE_REVIEW.md issue #2)
-        continue-on-error: true
         run: |
           MATCHES=$(grep -rnE '"(pipeline\.(upload|bronze|silver|analysis)\.[a-z]+)"' \
                     services/data-pipeline services/ai-orchestrator 2>/dev/null || true)
           if [ -n "$MATCHES" ]; then
-            echo "::warning::G2 FAIL — legacy pipeline.* topic literals still in code. Should migrate to kaori.* per CLAUDE.md §7."
+            echo "::error::G2 FAIL — legacy pipeline.* topic literals still in code. Should migrate to kaori.* per CLAUDE.md §7."
             echo "$MATCHES"
             exit 1
           fi
@@ -123,13 +125,15 @@ jobs:
           echo "G6 PASS — consumer has safe offset/commit config."
 
       # ─── G7: LLM router must write decision_audit_log (K-6) ────────
+      # FIXED in batch 5 (shared/audit.py + audit.log_decision call in
+      # llm_router.complete). Hard-fail now: any commit that drops the
+      # audit hook from llm_router breaks CI.
       - name: G7 - K-6 audit missing in LLM calls (ARCHITECTURE_REVIEW.md issue #6)
-        continue-on-error: true
         run: |
           FILE=services/ai-orchestrator/engine/llm_router.py
           if [ -f "$FILE" ]; then
             if ! grep -qE 'decision_audit_log|audit\.log_decision|log_decision\(' "$FILE"; then
-              echo "::warning file=$FILE::G7 FAIL — LLM router makes inference calls but writes no audit entry. K-6 invariant broken."
+              echo "::error file=$FILE::G7 FAIL — LLM router makes inference calls but writes no audit entry. K-6 invariant broken."
               exit 1
             fi
           fi

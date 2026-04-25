@@ -94,7 +94,8 @@ async def ingest_file(
     )
 
     # Emit upload received event
-    await kafka_producer.send_event("pipeline.upload.received", {
+    from ..shared import kafka_topics
+    await kafka_producer.send_event(kafka_topics.PIPELINE_UPLOAD_RECEIVED, {
         "run_id": run_id,
         "enterprise_id": enterprise_id,
         "filename": file.filename,
@@ -165,7 +166,8 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                 total_rows, detected_lang, len(sheets), uuid.UUID(run_id)
             )
 
-        await kafka_producer.send_event("pipeline.bronze.complete", {
+        from ..shared import kafka_topics
+        await kafka_producer.send_event(kafka_topics.PIPELINE_BRONZE_COMPLETE, {
             "run_id": run_id,
             "enterprise_id": enterprise_id,
             "row_count": total_rows,
@@ -173,10 +175,14 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
             "sheet_count": len(sheets),
         })
 
-        log.info("pipeline.bronze.complete", run_id=run_id, rows=total_rows)
+        # Log event names use snake_case (pipeline.bronze_complete) so they
+        # don't collide with the kaori.pipeline.bronze.complete topic name —
+        # arch-guards G2 lints any "pipeline.X.Y" literal as a possible
+        # legacy Kafka topic.
+        log.info("pipeline.bronze_complete", run_id=run_id, rows=total_rows)
 
     except Exception as e:
-        log.error("pipeline.bronze.failed", run_id=run_id, error=str(e))
+        log.error("pipeline.bronze_failed", run_id=run_id, error=str(e))
         async with db_pool.acquire() as conn:
             await conn.execute(
                 "UPDATE pipeline_runs SET status='failed', error_message=$1 WHERE run_id=$2",

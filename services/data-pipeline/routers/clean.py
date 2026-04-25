@@ -233,7 +233,8 @@ async def apply_cleaning_rules(
             )
 
     # Emit Kafka event so orchestrator knows silver is ready
-    await emit("pipeline.silver.complete", {
+    from ..shared import kafka_topics
+    await emit(kafka_topics.PIPELINE_SILVER_COMPLETE, {
         "run_id": req.run_id,
         "enterprise_id": x_enterprise_id,
         "row_count": len(silver_records),

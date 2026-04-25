@@ -2,13 +2,16 @@
 LLM Router — K-3: All LLM calls route through here, never direct SDK imports.
 K-4: External AI only with explicit consent flag.
 K-5: PII redaction before any external API call.
+K-6: Every routed call writes a row to decision_audit_log via shared.audit.
 """
 import os
 import re
-from typing import Literal
+from typing import Literal, Optional
 
 import httpx
 import structlog
+
+from ..shared import audit
 
 log = structlog.get_logger()
 
@@ -40,18 +43,43 @@ class LLMRouter:
         consent_external: bool = False,
         enterprise_id: str = "",
         max_tokens: int = 2000,
+        run_id: Optional[str] = None,
     ) -> str:
+        # Route — capture which model handled the call so we can audit it.
         if consent_external and EXTERNAL_AI_ENABLED and ANTHROPIC_API_KEY:
             redacted = _redact_pii(prompt)
-            log.info("llm.route.external", task=task, enterprise_id=enterprise_id[:8])
-            return await self._call_claude(redacted, max_tokens)
+            log.info("llm.route.external", task=task,
+                     enterprise_id=enterprise_id[:8])
+            method = "external"
+            model_id = "claude-sonnet-4-6"
+            response = await self._call_claude(redacted, max_tokens)
         elif consent_external and EXTERNAL_AI_ENABLED and OPENAI_API_KEY:
             redacted = _redact_pii(prompt)
-            log.info("llm.route.openai", task=task, enterprise_id=enterprise_id[:8])
-            return await self._call_openai(redacted, max_tokens)
+            log.info("llm.route.openai", task=task,
+                     enterprise_id=enterprise_id[:8])
+            method = "external"
+            model_id = "gpt-4o"
+            response = await self._call_openai(redacted, max_tokens)
         else:
             log.info("llm.route.qwen", task=task)
-            return await self._call_qwen(prompt, max_tokens)
+            method = "internal"
+            model_id = OLLAMA_MODEL
+            response = await self._call_qwen(prompt, max_tokens)
+
+        # K-6: audit the decision. Best-effort — audit.log_decision swallows
+        # its own errors so a downed audit DB never breaks an LLM response.
+        await audit.log_decision(
+            enterprise_id=enterprise_id,
+            run_id=run_id,
+            decision_type="llm_call",
+            subject=task,
+            chosen_value=response,
+            method=method,
+            llm_provider=model_id,
+            reasoning=f"prompt_chars={len(prompt)} response_chars={len(response)}",
+        )
+
+        return response
 
     async def _call_qwen(self, prompt: str, max_tokens: int) -> str:
         """Call Qwen2.5 via Ollama API."""

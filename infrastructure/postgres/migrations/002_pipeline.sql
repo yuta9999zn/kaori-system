@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS bronze_rows (
     row_index     INT          NOT NULL,
     raw_data      JSONB        NOT NULL,
     row_hash      VARCHAR(64),
-    ingested_at   TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
 DO $$ BEGIN
@@ -86,7 +86,7 @@ DO $$ BEGIN
 END $$;
 
 CREATE INDEX IF NOT EXISTS idx_bronze_rows_file       ON bronze_rows(file_id);
-CREATE INDEX IF NOT EXISTS idx_bronze_rows_enterprise ON bronze_rows(enterprise_id, ingested_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bronze_rows_enterprise ON bronze_rows(enterprise_id, created_at DESC);
 
 -- ============================================================
 -- CANONICAL SCHEMA (column mapping results)
@@ -127,7 +127,7 @@ CREATE TABLE IF NOT EXISTS decision_audit_log (
     uncertainty_flags  TEXT[]       NOT NULL DEFAULT '{}',
     reasoning          TEXT,
     needs_user_confirm BOOLEAN      NOT NULL DEFAULT FALSE,
-    decided_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    created_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
 DO $$ BEGIN
@@ -147,5 +147,5 @@ DO $$ BEGIN
 END $$;
 
 CREATE INDEX IF NOT EXISTS idx_decision_audit_run        ON decision_audit_log(run_id);
-CREATE INDEX IF NOT EXISTS idx_decision_audit_enterprise ON decision_audit_log(enterprise_id, decided_at DESC);
-CREATE INDEX IF NOT EXISTS idx_decision_audit_type       ON decision_audit_log(decision_type, decided_at DESC);
+CREATE INDEX IF NOT EXISTS idx_decision_audit_enterprise ON decision_audit_log(enterprise_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_decision_audit_type       ON decision_audit_log(decision_type, created_at DESC);

@@ -15,18 +15,18 @@ CREATE TABLE IF NOT EXISTS etl_run_log (
     message       TEXT,
     duration_ms   INT,
     metadata      JSONB        NOT NULL DEFAULT '{}',
-    logged_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_etl_run_log_enterprise ON etl_run_log(enterprise_id, logged_at DESC);
+CREATE INDEX IF NOT EXISTS idx_etl_run_log_enterprise ON etl_run_log(enterprise_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_etl_run_log_run        ON etl_run_log(run_id);
-CREATE INDEX IF NOT EXISTS idx_etl_run_log_status     ON etl_run_log(status, logged_at DESC);
+CREATE INDEX IF NOT EXISTS idx_etl_run_log_status     ON etl_run_log(status, created_at DESC);
 
 -- ============================================================
 -- API REQUEST LOG (partitioned by month)
 -- ============================================================
 CREATE TABLE IF NOT EXISTS api_request_log (
-    request_id    UUID         PRIMARY KEY DEFAULT uuid_generate_v4(),
+    request_id    UUID         NOT NULL DEFAULT uuid_generate_v4(),
     enterprise_id UUID         REFERENCES enterprises(enterprise_id) ON DELETE SET NULL,
     user_id       UUID         REFERENCES enterprise_users(user_id) ON DELETE SET NULL,
     trace_id      UUID,
@@ -38,7 +38,8 @@ CREATE TABLE IF NOT EXISTS api_request_log (
     response_size INT,
     ip_address    INET,
     user_agent    TEXT,
-    logged_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    logged_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (request_id, logged_at)
 ) PARTITION BY RANGE (logged_at);
 
 CREATE TABLE IF NOT EXISTS api_request_log_2026_04 PARTITION OF api_request_log

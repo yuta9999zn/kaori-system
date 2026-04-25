@@ -277,6 +277,7 @@ CREATE INDEX IF NOT EXISTS idx_analysis_runs_run ON analysis_runs(run_id);
 CREATE TABLE IF NOT EXISTS analysis_results (
     result_id       UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
     analysis_id     UUID        NOT NULL REFERENCES analysis_runs(analysis_id),
+    enterprise_id   UUID        NOT NULL REFERENCES enterprises(enterprise_id),
     result_type     VARCHAR(50) NOT NULL,
     chart_kind      VARCHAR(30),
     data_shape      VARCHAR(30),

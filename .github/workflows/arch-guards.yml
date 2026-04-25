@@ -30,14 +30,16 @@ jobs:
           fetch-depth: 0
 
       # ─── G1: SecurityConfig must not blanket-deny platform paths ──
+      # FIXED in batch 4 (TrustedGatewayAuthFilter + explicit role matchers).
+      # Hard-fail now: any future commit that re-introduces a blanket deny
+      # without an explicit /api/v1/platform/** matcher breaks CI.
       - name: G1 - SecurityConfig blanket-deny regression (ARCHITECTURE_REVIEW.md issue #1)
-        continue-on-error: true
         run: |
           FILE=services/auth-service/src/main/java/com/kaorisystem/auth/security/SecurityConfig.java
           if [ -f "$FILE" ]; then
             if grep -qE 'anyRequest\(\)\.authenticated\(\)' "$FILE" \
                && ! grep -qE 'requestMatchers\("/api/v1/platform/\*\*"\)' "$FILE"; then
-              echo "::warning file=$FILE::G1 FAIL — anyRequest().authenticated() set but no explicit /api/v1/platform/** matcher. Platform endpoints return 403 in prod. See ARCHITECTURE_REVIEW.md §2.1."
+              echo "::error file=$FILE::G1 FAIL — anyRequest().authenticated() set but no explicit /api/v1/platform/** matcher. Platform endpoints return 403 in prod. See ARCHITECTURE_REVIEW.md §2.1."
               exit 1
             fi
             echo "G1 PASS — SecurityConfig declares /api/v1/platform/** matcher OR has no blanket deny."
@@ -57,8 +59,10 @@ jobs:
           echo "G2 PASS — no legacy pipeline.* topic literals."
 
       # ─── G3: JwtAuthFilter must not extract role without using it ──
+      # FIXED in batch 4 (gateway-side platform-path RBAC + auth-service
+      # SecurityConfig hasAnyRole). Hard-fail now: any commit that drops
+      # the role check while still extracting the role claim breaks CI.
       - name: G3 - RBAC not enforced (ARCHITECTURE_REVIEW.md issue #3)
-        continue-on-error: true
         run: |
           FILE=services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java
           if [ -f "$FILE" ]; then
@@ -66,7 +70,7 @@ jobs:
             EXTRACTS=$(grep -E 'claims\.get\("role"' "$FILE" | wc -l)
             CHECKS=$(grep -rE 'hasAnyRole|hasRole|"SUPER_ADMIN"|"ADMIN"' services/api-gateway/src/main/java | wc -l)
             if [ "$EXTRACTS" -gt 0 ] && [ "$CHECKS" -eq 0 ]; then
-              echo "::warning file=$FILE::G3 FAIL — role claim extracted but no role predicates found anywhere in gateway. Privilege escalation risk."
+              echo "::error file=$FILE::G3 FAIL — role claim extracted but no role predicates found anywhere in gateway. Privilege escalation risk."
               exit 1
             fi
           fi

@@ -19,6 +19,7 @@ import java.security.PublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Component
@@ -28,6 +29,21 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private static final List<String> PUBLIC_PATHS = List.of(
             "/auth/login", "/auth/forgot-password", "/auth/reset-password",
             "/health", "/actuator/health"
+    );
+
+    /**
+     * Roles allowed to call /api/v1/platform/**.
+     * Mirrors the SUPER_ADMIN/ADMIN/SUPPORT staff tier in
+     * services/auth-service/.../SecurityConfig.java — defence in depth.
+     */
+    private static final Set<String> PLATFORM_ROLES = Set.of("SUPER_ADMIN", "ADMIN", "SUPPORT");
+
+    /**
+     * Headers we inject for downstream services. We strip these from
+     * incoming requests first so a malicious client cannot spoof them.
+     */
+    private static final List<String> TRUSTED_HEADERS = List.of(
+            "X-User-ID", "X-Enterprise-ID", "X-User-Role"
     );
 
     private final PublicKey publicKey;
@@ -50,9 +66,11 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getPath().value();
 
-        // Pass public endpoints through
+        // Pass public endpoints through. We still strip incoming X-User-* headers
+        // so an unauthenticated caller cannot pre-set tenant identity for
+        // downstream services that trust the gateway.
         if (PUBLIC_PATHS.stream().anyMatch(path::startsWith)) {
-            return chain.filter(exchange);
+            return chain.filter(stripTrustedHeaders(exchange));
         }
 
         String bearer = exchange.getRequest().getHeaders().getFirst("Authorization");
@@ -83,16 +101,33 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                             return exchange.getResponse().setComplete();
                         }
 
-                        // Inject tenant headers for downstream services (K-7)
+                        String role = claims.get("role", String.class);
+
+                        // G3 — gateway-side RBAC for platform admin paths.
+                        // Defence in depth: auth-service's SecurityConfig
+                        // also enforces this, but we reject early at the
+                        // edge so non-staff JWTs cannot probe platform
+                        // endpoints or burn rate-limit budget reaching them.
+                        if (path.startsWith("/api/v1/platform/")
+                                && (role == null || !PLATFORM_ROLES.contains(role))) {
+                            log.debug("rbac.deny path={} role={}", path, role);
+                            exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                            return exchange.getResponse().setComplete();
+                        }
+
+                        // Inject tenant headers for downstream services (K-7).
+                        // We mutate via a fresh request: removeIf strips any
+                        // incoming X-User-* before set() writes our trusted
+                        // values, so a malicious client cannot pre-set them.
+                        String traceId = getOrCreateTraceId(exchange);
                         ServerWebExchange mutated = exchange.mutate()
                                 .request(r -> r.headers(headers -> {
+                                    TRUSTED_HEADERS.forEach(headers::remove);
                                     headers.set("X-User-ID", claims.getSubject());
                                     headers.set("X-Enterprise-ID",
                                             claims.get("enterprise_id", String.class));
-                                    headers.set("X-User-Role",
-                                            claims.get("role", String.class));
-                                    headers.set("X-Trace-ID",
-                                            getOrCreateTraceId(exchange));
+                                    headers.set("X-User-Role", role);
+                                    headers.set("X-Trace-ID", traceId);
                                 }))
                                 .build();
 
@@ -104,6 +139,16 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                         return exchange.getResponse().setComplete();
                     }
                 });
+    }
+
+    /**
+     * Strips X-User-* headers before forwarding a public-path request.
+     * Public endpoints don't need them and must not let clients spoof them.
+     */
+    private ServerWebExchange stripTrustedHeaders(ServerWebExchange exchange) {
+        return exchange.mutate()
+                .request(r -> r.headers(h -> TRUSTED_HEADERS.forEach(h::remove)))
+                .build();
     }
 
     private String getOrCreateTraceId(ServerWebExchange exchange) {

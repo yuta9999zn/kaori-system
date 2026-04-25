@@ -1,5 +1,6 @@
 package com.kaorisystem.auth.security;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -9,21 +10,50 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
+
+    private final TrustedGatewayAuthFilter trustedGatewayAuthFilter;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            // Run the gateway-trust filter so that, by the time the
+            // authorisation matchers below evaluate, SecurityContextHolder
+            // has an Authentication populated from X-User-* headers.
+            .addFilterBefore(trustedGatewayAuthFilter,
+                             UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
-                // All auth endpoints are internal — called only by gateway
-                // Gateway validates JWT before forwarding; auth-service trusts gateway
-                .requestMatchers("/auth/**", "/actuator/health").permitAll()
-                .anyRequest().authenticated()
+                // Public endpoints — gateway forwards without JWT.
+                .requestMatchers("/auth/**",
+                                 "/actuator/health",
+                                 "/actuator/info").permitAll()
+
+                // Platform admin endpoints — restricted to staff roles.
+                // SUPER_ADMIN: full power; ADMIN: ops; SUPPORT: read.
+                .requestMatchers("/api/v1/platform/**")
+                    .hasAnyRole("SUPER_ADMIN", "ADMIN", "SUPPORT")
+
+                // Enterprise-scoped endpoints — any authenticated tenant role.
+                .requestMatchers("/api/v1/enterprise/**",
+                                 "/api/v1/users/**",
+                                 "/api/v1/workspaces/**",
+                                 "/api/v1/settings/**")
+                    .hasAnyRole("MANAGER", "OPERATOR", "ANALYST", "VIEWER",
+                                "SUPER_ADMIN", "ADMIN", "SUPPORT")
+
+                // Anything else: deny by default. Previously this was
+                // anyRequest().authenticated() with no auth provider, which
+                // returned 403 to /api/v1/platform/* in production
+                // (ARCHITECTURE_REVIEW.md §2.1). Now those paths are
+                // explicitly authorised above; everything else is rejected.
+                .anyRequest().denyAll()
             );
         return http.build();
     }

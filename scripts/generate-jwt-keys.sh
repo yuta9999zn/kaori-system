@@ -20,9 +20,15 @@
 
 set -euo pipefail
 
-ENV_FILE="${1:-.env}"
+# Parse args: --force is a flag, anything else is the env file path.
 FORCE=0
-[[ "${1:-}" == "--force" || "${2:-}" == "--force" ]] && FORCE=1
+ENV_FILE=".env"
+for arg in "$@"; do
+    case "$arg" in
+        --force) FORCE=1 ;;
+        *)       ENV_FILE="$arg" ;;
+    esac
+done
 
 if [[ ! -f "$ENV_FILE" ]]; then
     echo "[generate-jwt-keys] $ENV_FILE not found; copy .env.example to .env first" >&2
@@ -46,9 +52,15 @@ trap 'rm -rf "$tmp"' EXIT
 openssl genrsa -out "$tmp/private.pem" 2048 2>/dev/null
 openssl rsa    -in  "$tmp/private.pem" -pubout -out "$tmp/public.pem" 2>/dev/null
 
-# base64 with no line wrapping (auth-service decodes a single string).
-b64_priv=$(base64 -w0 < "$tmp/private.pem" 2>/dev/null || base64 < "$tmp/private.pem" | tr -d '\n')
-b64_pub=$(base64 -w0  < "$tmp/public.pem"  2>/dev/null || base64 < "$tmp/public.pem"  | tr -d '\n')
+# Convert PEM → DER. Java's PKCS8EncodedKeySpec / X509EncodedKeySpec
+# want raw DER bytes; base64-of-PEM-text fails with `extra data at the
+# end` because the DER parser trips on the BEGIN/END markers.
+openssl pkey   -in    "$tmp/private.pem" -outform DER -out "$tmp/private.der" 2>/dev/null
+openssl pkey   -pubin -in "$tmp/public.pem" -outform DER -out "$tmp/public.der" 2>/dev/null
+
+# base64, no line wrapping (Java strips whitespace anyway, but keep tidy).
+b64_priv=$(base64 -w0 < "$tmp/private.der" 2>/dev/null || base64 < "$tmp/private.der" | tr -d '\n')
+b64_pub=$(base64 -w0  < "$tmp/public.der"  2>/dev/null || base64 < "$tmp/public.der"  | tr -d '\n')
 
 # Replace the two lines in-place. Use a delimiter that won't collide with base64.
 python3 - "$ENV_FILE" "$b64_priv" "$b64_pub" <<'PY'

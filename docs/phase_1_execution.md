@@ -12,10 +12,10 @@
 | **Phase**              | 1 — Core Platform                                                                      |
 | **Sprint**             | 1.2 — P1 Platform Manager                                                              |
 | **Active Function**    | F-008 Workspace Management CRUD                                                        |
-| **Active Task**        | T-F008-02 Create WorkspaceService.java                                                 |
-| **File Being Edited**  | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java` |
-| **Last Completed**     | T-F008-01 — WorkspaceController.java (CRUD endpoints + unit + IT + UAT)                |
-| **Next Task**          | T-F008-03 — WorkspaceRepository.java                                                   |
+| **Active Task**        | T-F008-05 Add gateway routes for /workspaces                                           |
+| **File Being Edited**  | `services/api-gateway/src/main/java/com/kaorisystem/gateway/config/RouteConfig.java`   |
+| **Last Completed**     | T-F008-02/03/04 — WorkspaceService impl + Repository + Workspace entity (14 unit tests) |
+| **Next Task**          | T-F008-06 — Frontend `(platform)/workspaces/page.tsx`                                  |
 
 ---
 
@@ -97,9 +97,9 @@
 | Task ID     | Task Name                           | File Path                                                                                   | Action  | Status      | Depends On  |
 |-------------|-------------------------------------|---------------------------------------------------------------------------------------------|---------|-------------|-------------|
 | T-F008-01   | Create WorkspaceController.java     | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/WorkspaceController.java` | create  | ✅ done     | —           |
-| T-F008-02   | Create WorkspaceService.java        | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java`   | create  | not_started | T-F008-01   |
-| T-F008-03   | Create WorkspaceRepository.java     | `services/auth-service/src/main/java/com/kaorisystem/auth/repository/WorkspaceRepository.java` | create | not_started | —           |
-| T-F008-04   | Create Workspace.java entity        | `services/auth-service/src/main/java/com/kaorisystem/auth/model/Workspace.java`            | create  | not_started | —           |
+| T-F008-02   | Create WorkspaceService.java        | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java`   | create  | ✅ done     | T-F008-01   |
+| T-F008-03   | Create WorkspaceRepository.java     | `services/auth-service/src/main/java/com/kaorisystem/auth/repository/WorkspaceRepository.java` | create | ✅ done     | —           |
+| T-F008-04   | Create Workspace.java entity        | `services/auth-service/src/main/java/com/kaorisystem/auth/model/Workspace.java`            | create  | ✅ done     | —           |
 | T-F008-05   | Add gateway routes for /workspaces  | `services/api-gateway/src/main/java/com/kaorisystem/gateway/config/RouteConfig.java`       | update  | not_started | T-F008-01   |
 | T-F008-06   | Create frontend workspaces page     | `frontend/app/(platform)/workspaces/page.tsx`                                               | create  | not_started | T-F008-01   |
 
@@ -404,9 +404,9 @@ POST /api/v1/billing/upgrade
 | Task ID     | Function   | File (abbreviated)                        | Action  | Status      | Depends On           |
 |-------------|------------|-------------------------------------------|---------|-------------|----------------------|
 | T-F008-01   | F-008      | `auth-service/.../WorkspaceController.java`  | create  | ✅ done     | —                    |
-| T-F008-02   | F-008      | `auth-service/.../WorkspaceService.java`     | create  | not_started | T-F008-01            |
-| T-F008-03   | F-008      | `auth-service/.../WorkspaceRepository.java`  | create  | not_started | —                    |
-| T-F008-04   | F-008      | `auth-service/.../Workspace.java`            | create  | not_started | —                    |
+| T-F008-02   | F-008      | `auth-service/.../WorkspaceService.java`     | create  | ✅ done     | T-F008-01            |
+| T-F008-03   | F-008      | `auth-service/.../WorkspaceRepository.java`  | create  | ✅ done     | —                    |
+| T-F008-04   | F-008      | `auth-service/.../Workspace.java`            | create  | ✅ done     | —                    |
 | T-F008-05   | F-008      | `api-gateway/.../RouteConfig.java`           | update  | not_started | T-F008-01            |
 | T-F008-06   | F-008      | `frontend/(platform)/workspaces/page.tsx`    | create  | not_started | T-F008-01            |
 | T-FNW2-01   | F-NEW2     | `data-pipeline/routers/upload.py`            | update  | not_started | —                    |

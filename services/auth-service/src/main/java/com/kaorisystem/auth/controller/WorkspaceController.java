@@ -2,6 +2,8 @@ package com.kaorisystem.auth.controller;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.kaorisystem.auth.service.WorkspaceService;
+import com.kaorisystem.auth.service.WorkspaceService.InvalidCursorException;
+import com.kaorisystem.auth.service.WorkspaceService.InvalidPlanCodeException;
 import com.kaorisystem.auth.service.WorkspaceService.WorkspaceNotFoundException;
 import com.kaorisystem.auth.service.WorkspaceService.WorkspacePage;
 import com.kaorisystem.auth.service.WorkspaceService.WorkspaceView;
@@ -67,7 +69,12 @@ public class WorkspaceController {
                     "limit must be between 1 and " + MAX_LIMIT);
         }
 
-        WorkspacePage page = workspaceService.list(cursor, effectiveLimit);
+        WorkspacePage page;
+        try {
+            page = workspaceService.list(cursor, effectiveLimit);
+        } catch (InvalidCursorException e) {
+            return problem(400, "/docs/errors/invalid-cursor", "Invalid cursor", e.getMessage());
+        }
 
         Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("cursor", page.nextCursor());
@@ -84,11 +91,16 @@ public class WorkspaceController {
     // =========================================================================
     @PostMapping
     public ResponseEntity<?> create(@Valid @RequestBody CreateWorkspaceRequest req) {
-        WorkspaceView created = workspaceService.create(
-                req.getName().trim(),
-                req.getPlanCode().trim().toUpperCase(),
-                req.getIndustry() == null ? null : req.getIndustry().trim()
-        );
+        WorkspaceView created;
+        try {
+            created = workspaceService.create(
+                    req.getName().trim(),
+                    req.getPlanCode().trim().toUpperCase(),
+                    req.getIndustry() == null ? null : req.getIndustry().trim()
+            );
+        } catch (InvalidPlanCodeException e) {
+            return problem(400, "/docs/errors/invalid-plan-code", "Invalid plan_code", e.getMessage());
+        }
 
         log.info("platform.workspace.created workspace_id={} plan={}",
                 created.workspaceId(), created.planCode());
@@ -128,6 +140,8 @@ public class WorkspaceController {
             return ResponseEntity.ok(Map.of("data", toJson(updated)));
         } catch (WorkspaceNotFoundException e) {
             return problem(404, "/docs/errors/workspace-not-found", "Workspace not found", e.getMessage());
+        } catch (InvalidPlanCodeException e) {
+            return problem(400, "/docs/errors/invalid-plan-code", "Invalid plan_code", e.getMessage());
         }
     }
 
@@ -223,20 +237,4 @@ public class WorkspaceController {
         }
     }
 
-    // =========================================================================
-    // Forward-reference service contract (implemented in T-F008-02)
-    // =========================================================================
-    //
-    //   WorkspaceService will expose:
-    //     WorkspacePage   list(String cursor, int limit);
-    //     WorkspaceView   create(String name, String planCode, String industry);
-    //     WorkspaceView   update(UUID id, String name, String planCode, String status)
-    //                         throws WorkspaceNotFoundException;
-    //     WorkspaceView   softDelete(UUID id) throws WorkspaceNotFoundException;
-    //
-    //   WorkspaceView  = record(UUID workspaceId, String name, String planCode,
-    //                           String industry, String status,
-    //                           Instant createdAt, Instant updatedAt)
-    //   WorkspacePage  = record(List<WorkspaceView> items, String nextCursor, long total)
-    //   WorkspaceNotFoundException extends RuntimeException
 }

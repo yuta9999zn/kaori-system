@@ -17,21 +17,34 @@ from prometheus_fastapi_instrumentator import Instrumentator
 sys.path.insert(0, "/app")
 
 from .routers import upload, schema, clean, analyze, results, health
+from .shared import db as db_module
+from .shared import kafka_producer as kp
 from .shared.db import init_db_pool, close_db_pool
 from .shared.kafka_producer import init_kafka, close_kafka
+from .shared.outbox import OutboxPublisher
 
 log = structlog.get_logger()
+
+_outbox_publisher: OutboxPublisher | None = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global _outbox_publisher
     log.info("kaori.pipeline.starting")
     await init_db_pool()
     await init_kafka()
+    # G5: outbox relay — polls event_outbox and ships rows to Kafka.
+    # Same lifecycle as the producer so it shares the connection pool
+    # and the kafka producer instance.
+    _outbox_publisher = OutboxPublisher(db_module.get_pool(), kp._producer)
+    await _outbox_publisher.start()
     yield
     log.info("kaori.pipeline.stopping")
-    await close_db_pool()
+    if _outbox_publisher is not None:
+        await _outbox_publisher.stop()
     await close_kafka()
+    await close_db_pool()
 
 
 app = FastAPI(

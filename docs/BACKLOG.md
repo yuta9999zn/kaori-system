@@ -323,3 +323,48 @@
 - **F-030** Subscription & Quota — `/p2/subscription` page
 - **F-031** Unique Billing Cron — daily job not yet wired
 - **F-032** Gold Layer — `gold/` directory empty, no aggregation logic
+
+---
+
+## v3.1 Reconciliation (2026-04-25)
+
+> Source: `docs/product/Feature_Tree_Kaori_AI_v3.1.xlsx` (108 endpoints in API Catalog · 216 screens across all portals).
+> Cross-checked against BRD v3.0 phase plan (M1-M4 Phase 1, M5-M12 Phase 2, M13-M24 Phase 3) and v3.1 screen-sheet phase tags. Frontend mapping in `docs/FRONTEND_TASKS_PHASE.md`.
+
+### API gaps — additions / amendments
+
+| F-ID | Change | Detail |
+|------|--------|--------|
+| F-007 | **Amend APIs** | Add `POST /api/v1/platform/auth/mfa/verify` (TOTP + backup code) — referenced by P1 screen 1.0/2 MFA Challenge |
+| F-011 | **Amend APIs** | Add `GET /api/v1/platform/billing/alerts` (workspaces >80%/>95% quota) — referenced by P1 screen 1.4/3 Quota & Alerts |
+| F-NEW3 | **NEW (Phase 1)** | **Data Explorer** — `/p2/data` (P2 module 2.5). APIs: `GET /api/v1/enterprise/data/{bronze\|silver\|gold}/tables`, `GET /api/v1/enterprise/data/lineage?table_id=`. Status: ⬜ Pending. Owner: data-pipeline + frontend |
+| F-025 | **Amend APIs** | Add `GET /api/v1/enterprise/insights/{id}` (insight detail with citations + confidence) |
+| F-027 | **Amend APIs** | Add `GET /api/v1/enterprise/charts/catalog` (chart picker source for screen 2.14/1) |
+| F-087 | **Move phase 3 → 2** | Branding (`/p2/branding`) — v3.1 screen 2.1 tagged Phase 2; should not wait for Phase 3 |
+| F-082 | **Split phase** | Invoice list/detail backend → Phase 2; e-invoice per Nghị định 123 stays Phase 3 |
+| F-083 | **Split phase** | Payment Gateway VietQR/Momo/VNPay/ZaloPay/card → Phase 2 (screens 6.1, 6.3); compliance hardening Phase 3 |
+| F-078 | **Split phase** | Audit write API + storage → Phase 1 (v3.1 catalog tags Phase 1); Query UI at `/p2/audit` → Phase 2 |
+
+### Phase tags reaffirmed (v3.1 API Catalog mis-tags overruled by screen-sheet authority)
+
+The v3.1 API Catalog over-tags the following as Phase 1, but their consuming screens are Phase 2 — **keep as Phase 2 in BACKLOG**:
+
+- F-034 Frameworks SWOT/6W/2H/Fishbone/MoM-YoY (screens 2.9/* Phase 2)
+- F-036 Decision Override (screen 2.16/2 Override Form Phase 2)
+- F-038 Reports auto/builder/distribute (screens 2.13/* Phase 2)
+- F-057 Auto-DB Design (screens 2.7/* Phase 2)
+- F-042..F-048 P3 Studio (entire portal Phase 2 per screen sheet)
+- F-049..F-055 P4 Personal (entire portal Phase 2 per screen sheet)
+
+### Screen-level honest impl status (from `Screen Status Summary` sheet)
+
+| Portal | Total Screens | Impl | Partial | Ghost | Pending | % |
+|--------|---------------|------|---------|-------|---------|---|
+| P1 Platform | 34 | 3 | 9 | 4 | 18 | 9% |
+| P2 Enterprise | 96 | 12 | 3 | 3 | 78 | 12% |
+| P3 Studio | 20 | 0 | 0 | 0 | 20 | 0% |
+| P4 Personal | 17 | 0 | 0 | 0 | 17 | 0% |
+| Shared / Billing | 49 | 4 | 4 | 2 | 39 | 8% |
+| **GRAND TOTAL** | **216** | **19** | **16** | **9** | **172** | **~9%** |
+
+> Note: 9 screens are flagged as "Ghost" — feature claimed ✅ in trackers but no code. See `Phase 1 Reality Check` sheet for the F-ID-by-F-ID audit (F-010, F-014, F-016, F-027 are the main offenders). Frontend tasks for these are listed in `FRONTEND_TASKS_PHASE.md` §1.

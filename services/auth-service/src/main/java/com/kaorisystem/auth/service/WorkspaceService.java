@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.stereotype.Service;
+
 /**
  * F-008 — Workspace Management service contract.
  *
@@ -18,6 +20,7 @@ import java.util.UUID;
  * UnsupportedOperationException; T-F008-02 replaces each body with real
  * logic backed by WorkspaceRepository.
  */
+@Service
 public class WorkspaceService {
 
     /**

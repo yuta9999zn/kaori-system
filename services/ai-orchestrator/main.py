@@ -15,24 +15,34 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
 
+from .shared import db as db_module
+from .shared import kafka_producer as kp
 from .shared.db import init_db_pool, close_db_pool
 from .shared.kafka_producer import init_kafka, close_kafka
+from .shared.outbox import OutboxPublisher
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
 from .routers import analytics, strategy, dashboard, health
 
 log = structlog.get_logger()
 
+_outbox_publisher: OutboxPublisher | None = None
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global _outbox_publisher
     log.info("kaori.orchestrator.starting")
     await init_db_pool()
     await init_kafka()
+    _outbox_publisher = OutboxPublisher(db_module.get_pool(), kp._producer)
+    await _outbox_publisher.start()
     consumer_task = asyncio.create_task(start_pipeline_consumer())
     yield
     log.info("kaori.orchestrator.stopping")
     await stop_pipeline_consumer()
     consumer_task.cancel()
+    if _outbox_publisher is not None:
+        await _outbox_publisher.stop()
     await close_kafka()
     await close_db_pool()
 

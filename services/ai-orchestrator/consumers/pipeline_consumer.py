@@ -15,6 +15,7 @@ from aiokafka import AIOKafkaConsumer
 from ..analytics.runner import run_analysis_for_run
 from ..shared import kafka_topics
 from ..shared.db import get_pool
+from ..shared.outbox import DuplicateEvent, mark_processed
 
 log = structlog.get_logger()
 
@@ -42,7 +43,7 @@ async def start_pipeline_consumer() -> None:
             if not _running:
                 break
             try:
-                await _dispatch(msg.topic, msg.value)
+                await _dispatch(msg.topic, msg.value, msg.key)
             except Exception as exc:
                 log.error(
                     "orchestrator.consumer.dispatch_error",
@@ -60,7 +61,26 @@ async def stop_pipeline_consumer() -> None:
     _running = False
 
 
-async def _dispatch(topic: str, payload: dict) -> None:
+async def _dispatch(topic: str, payload: dict, message_key: bytes | None) -> None:
+    # G5: dedupe by message key (set by the outbox publisher to the
+    # outbox_id). Legacy events produced without the outbox have no
+    # key — fall through and process at-least-once until the producer
+    # is migrated.
+    if message_key is not None:
+        event_id = message_key.decode()
+        pool = get_pool()
+        try:
+            async with pool.acquire() as conn:
+                async with conn.transaction():
+                    await mark_processed(conn, event_id, CONSUMER_GROUP)
+        except DuplicateEvent:
+            log.info(
+                "orchestrator.consumer.duplicate_skipped",
+                event_id=event_id,
+                topic=topic,
+            )
+            return
+
     if topic == kafka_topics.PIPELINE_SILVER_COMPLETE:
         await _handle_silver_complete(payload)
     elif topic == kafka_topics.PIPELINE_ANALYSIS_COMPLETE:

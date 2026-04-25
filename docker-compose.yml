@@ -121,7 +121,11 @@ services:
     ports:
       - "8080:8080"
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      # eclipse-temurin:21-jre-alpine ships nc but not curl/python.
+      # /health is proxied to auth-service so a HTTP probe would return
+      # 500 whenever a downstream is down — TCP listen check is what
+      # we actually want here ("the gateway itself is accepting").
+      test: ["CMD", "nc", "-z", "localhost", "8080"]
       interval: 30s
 
   auth-service:
@@ -177,7 +181,9 @@ services:
     ports:
       - "8092:8092"
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8092/health || exit 1"]
+      # python:3.11-slim doesn't ship curl. Same urllib pattern as
+      # notification-service. urlopen() raises on non-2xx → exit !=0.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8092/health')"]
       interval: 30s
 
   ai-orchestrator:

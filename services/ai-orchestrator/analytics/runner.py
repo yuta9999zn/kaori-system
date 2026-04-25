@@ -75,7 +75,8 @@ async def run_analysis_for_run(
         WHERE id = $3
     """, final_status, json.dumps(overview) if overview else None, analysis_run_id)
 
-    await emit("pipeline.analysis.complete", {
+    from ..shared import kafka_topics
+    await emit(kafka_topics.PIPELINE_ANALYSIS_COMPLETE, {
         "run_id": run_id,
         "analysis_run_id": analysis_run_id,
         "enterprise_id": enterprise_id,

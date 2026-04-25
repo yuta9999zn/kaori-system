@@ -56,7 +56,8 @@ async def trigger_analysis(
             run_uuid
         )
 
-    await emit("pipeline.silver.complete", {
+    from ..shared import kafka_topics
+    await emit(kafka_topics.PIPELINE_SILVER_COMPLETE, {
         "run_id": req.run_id,
         "enterprise_id": x_enterprise_id,
         "analysis_run_id": analysis_run_id,

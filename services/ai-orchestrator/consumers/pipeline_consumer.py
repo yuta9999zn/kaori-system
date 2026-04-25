@@ -1,8 +1,9 @@
 """
-Kafka consumer — listens on pipeline.* topics and triggers analysis.
+Kafka consumer — listens on kaori.pipeline.* topics and triggers analysis.
 
-pipeline.silver.complete  → run eligible templates automatically (if user opted in)
-pipeline.analysis.complete → (log only, for cross-service tracing)
+kaori.pipeline.silver.complete   → run eligible templates automatically
+                                   (if user opted in)
+kaori.pipeline.analysis.complete → (log only, for cross-service tracing)
 """
 import asyncio
 import json
@@ -12,6 +13,7 @@ import structlog
 from aiokafka import AIOKafkaConsumer
 
 from ..analytics.runner import run_analysis_for_run
+from ..shared import kafka_topics
 from ..shared.db import get_pool
 
 log = structlog.get_logger()
@@ -24,8 +26,8 @@ _running = True
 
 async def start_pipeline_consumer() -> None:
     consumer = AIOKafkaConsumer(
-        "pipeline.silver.complete",
-        "pipeline.analysis.complete",
+        kafka_topics.PIPELINE_SILVER_COMPLETE,
+        kafka_topics.PIPELINE_ANALYSIS_COMPLETE,
         bootstrap_servers=KAFKA_BOOTSTRAP,
         group_id=CONSUMER_GROUP,
         value_deserializer=lambda b: json.loads(b.decode()),
@@ -59,9 +61,9 @@ async def stop_pipeline_consumer() -> None:
 
 
 async def _dispatch(topic: str, payload: dict) -> None:
-    if topic == "pipeline.silver.complete":
+    if topic == kafka_topics.PIPELINE_SILVER_COMPLETE:
         await _handle_silver_complete(payload)
-    elif topic == "pipeline.analysis.complete":
+    elif topic == kafka_topics.PIPELINE_ANALYSIS_COMPLETE:
         log.info("orchestrator.analysis.complete_event", run_id=payload.get("run_id"))
 
 

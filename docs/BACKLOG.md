@@ -55,7 +55,7 @@
 | F-013 | Enterprise Onboarding — key activation, company setup, invite | P2 2.2 | `/p2/onboarding` | `POST /auth/workspace/activate` `POST /api/v1/enterprise/onboarding` | `tenants`, `users` | v1 | ✅ |
 | F-014 | Enterprise RBAC — MANAGER/OPERATOR/ANALYST/VIEWER | P2 2.0a | — (middleware) | — (JWT + PDP) | `user_roles`, `permissions` | v1 | ✅ |
 | F-015 | User & Role Management — CRUD member, min 1 MANAGER | P2 2.4 | `/p2/users` | `GET POST /api/v1/enterprise/users` `PATCH DELETE /api/v1/enterprise/users/:id` | `users`, `user_roles` | v1 | ⬜ |
-| F-016 | Enterprise Settings — branding, language, AI consent | P2 2.1 | `/p2/settings` | `GET PATCH /api/v1/enterprise/settings` | `tenant_settings` | v1 | ✅ |
+| F-016 | Enterprise Settings — branding, language, AI consent | P2 2.1 | `/p2/settings` | `GET PATCH /api/v1/enterprise/settings` | `tenant_settings` | v1 | ❌ Ghost — FE page exists, no BE controller, no `tenant_settings` table. See `PHASE1_CLOSEOUT_PLAN.md` Sprint 1 |
 
 ---
 
@@ -307,20 +307,44 @@
 
 ## Progress Summary
 
-| Phase | Total | ✅ Done | 🔄 In Progress | ⬜ Pending |
+| Phase | Total | ✅ Done | 🔄 In Progress | ⬜ / ❌ Pending |
 |-------|-------|---------|----------------|-----------|
-| Phase 1 (F-001–F-032) | 32 | 26 | 0 | 6 |
+| Phase 1 (F-001–F-032) | 32 | 25 | 0 | 7 (incl. F-016 Ghost) |
 | Phase 2 (F-033–F-068) | 36 | 0 | 0 | 36 |
 | Phase 3 (F-069–F-092) | 24 | 0 | 0 | 24 |
-| **Total** | **92** | **26** | **0** | **66** |
+| **Total** | **92** | **25** | **0** | **67** |
 
 ### Phase 1 Pending (must complete before Phase 2)
 - **F-015** User & Role Management — `/p2/users` page + API
+- **F-016** Enterprise Settings — **flipped from ✅ to ❌ Ghost on 2026-04-26 audit**: FE page exists at `frontend/app/(app)/settings/page.tsx`, no `EnterpriseSettingsController`, no `tenant_settings` migration. K-4 enforcement at `llm_router.py` therefore unbacked.
 - **F-022** Pipeline Run History — `/p2/pipelines` list page
-- **F-029** AI Decision Log — `/p2/decisions` page (backend `/decisions` 404)
+- **F-NEW2** Pipeline Status SSE — `GET /api/v1/pipelines/:id/events` real-time stream (added 2026-04-26 from v3.1 reconciliation). Polling fallback retained.
+- **F-029** AI Decision Log — `/p2/decisions` page (backend `/decisions` 404). **Hard prerequisite:** P0 #6 K-6 audit wire-up (helper exists in `ai-orchestrator/shared/audit.py` but only `schema.py` calls it — without `clean.py` + `runner.py` + `llm_router.py` calling, page renders ~1 decision type out of dozens). See `PHASE1_CLOSEOUT_PLAN.md` Sprint 0.5.
 - **F-030** Subscription & Quota — `/p2/subscription` page
 - **F-031** Unique Billing Cron — daily job not yet wired (frontend reads, no aggregator yet)
-- **F-032** Gold Layer — `gold/` directory empty, no aggregation logic
+- **F-032** Gold Layer — `gold/` directory empty, no aggregation logic. **Pre-flight:** verify `silver_rows.row_data` JSONB writes `customer_external_id` consistently before starting aggregator; if missing, fix silver normalizer first.
+
+### 2026-04-26 Audit reconciliation (what was found vs claimed)
+
+Cross-checked `archive/phase_1_execution.md` (Apr 25, pre-Batch-2) against current code (post Phase 3 hardening Apr 26):
+
+| F-ID | phase_1_execution claim | Actual (verified 2026-04-26) | Action |
+|------|-------------------------|------------------------------|--------|
+| F-010 | ❌ Ghost — "no controller exists" | ✅ Shipped Batch 1 — `PlatformAdminController.java` + 9 frontend routes + tests | False alarm; Apr-25 audit predated Batch 1 ship |
+| F-014 | ❌ Ghost — "JwtAuthFilter never checks role" | ✅ Shipped — `TrustedGatewayAuthFilter` + `SecurityConfig` role matchers + `JwtAuthFilter.PLATFORM_ROLES` | False alarm; Phase 3 fixed the gap |
+| F-016 | ❌ Ghost — "no controller exists" | ❌ **Confirmed Ghost** — no controller, no migration, no service. Status flipped above. | Sprint 1 in PHASE1_CLOSEOUT_PLAN |
+| F-027 | ❌ Ghost — "no /api/v1/charts/render handler" | ✅ Shipped — `frontend/components/charts/chart-registry.tsx` defines 15 kinds + FlexibleChart. Render is client-side, not server endpoint (spec interpretation differs) | False alarm; spec interpretation drift, not missing code |
+| F-013 | 🔄 Partial — "endpoint name mismatch (`/auth/workspace/activate` ≠ `/enterprise/onboarding`)" | 🔄 Still partial — both endpoints intended; `/enterprise/onboarding` not impl | Re-evaluate scope: rename, drop one, or impl both |
+
+**Why this happened:** `phase_1_execution.md` was written 2026-04-25, before Batch 1 (F-008 deepen + F-010), Batch 2 (F-009 + F-011 + Module 3), and Phase 3 hardening — all landed Apr 26. The file is now archived; this table preserves what it correctly identified vs what was already in flight.
+
+**P0 defects from `architecture/ARCHITECTURE_REVIEW.md` §4 — status as of 2026-04-26:**
+- ✅ #1 SecurityConfig (Phase 3 TrustedGatewayAuthFilter)
+- ✅ #2 Kafka topics (`kafka_topics.py` const + `kaori.*` rename)
+- ✅ #3 RBAC (role matchers in SecurityConfig + JwtAuthFilter)
+- 🟡 #4 RLS — helper ready, routers not switched (Sprint 0.5)
+- ✅ #5 Kafka outbox + consumer dedup (`outbox.py` + `mark_processed`)
+- 🟡 #6 K-6 audit — helper ready, only `schema.py` wired (Sprint 0.5)
 
 ### Batch 2 — Closed 2026-04-26 (Phase 1 hardening)
 - **F-009** Private Key Management — additive nested routes; reused `PlatformKeyService`. 25 new tests.
@@ -356,13 +380,25 @@
 |------|--------|--------|
 | F-007 | **Amend APIs** | Add `POST /api/v1/platform/auth/mfa/verify` (TOTP + backup code) — referenced by P1 screen 1.0/2 MFA Challenge |
 | F-011 | **Amend APIs** | Add `GET /api/v1/platform/billing/alerts` (workspaces >80%/>95% quota) — referenced by P1 screen 1.4/3 Quota & Alerts |
-| F-NEW3 | **NEW (Phase 1)** | **Data Explorer** — `/p2/data` (P2 module 2.5). APIs: `GET /api/v1/enterprise/data/{bronze\|silver\|gold}/tables`, `GET /api/v1/enterprise/data/lineage?table_id=`. Status: ⬜ Pending. Owner: data-pipeline + frontend |
+| F-NEW1 | **Phase 1 (shipped, partial)** | Notification Service (port 8094) — SMTP sender. Wired via direct HTTP from auth-service for password reset. Kafka `kaori.alerts.fire` topic deferred Phase 2 with F-037 |
+| F-NEW2 | **Phase 1 (added 2026-04-26)** | Pipeline Status SSE — `GET /api/v1/pipelines/:id/events` real-time `text/event-stream` for upload/schema/cleaning progress. Polling fallback retained. Status: ⬜ Pending — see PHASE1_CLOSEOUT_PLAN.md Sprint 1 |
+| F-NEW3 | ~~**NEW (Phase 1)**~~ → **Deferred to Phase 2 (decided 2026-04-26)** | **Data Explorer** — `/p2/data` (P2 module 2.5). APIs: `GET /api/v1/enterprise/data/{bronze\|silver\|gold}/tables`, `GET /api/v1/enterprise/data/lineage?table_id=`. Pilot UAT does not require raw Bronze/Silver/Gold browsing; pair with F-056 Knowledge Graph for insight value. Status: ⬜ Phase 2 |
 | F-025 | **Amend APIs** | Add `GET /api/v1/enterprise/insights/{id}` (insight detail with citations + confidence) |
 | F-027 | **Amend APIs** | Add `GET /api/v1/enterprise/charts/catalog` (chart picker source for screen 2.14/1) |
 | F-087 | **Move phase 3 → 2** | Branding (`/p2/branding`) — v3.1 screen 2.1 tagged Phase 2; should not wait for Phase 3 |
 | F-082 | **Split phase** | Invoice list/detail backend → Phase 2; e-invoice per Nghị định 123 stays Phase 3 |
 | F-083 | **Split phase** | Payment Gateway VietQR/Momo/VNPay/ZaloPay/card → Phase 2 (screens 6.1, 6.3); compliance hardening Phase 3 |
 | F-078 | **Split phase** | Audit write API + storage → Phase 1 (v3.1 catalog tags Phase 1); Query UI at `/p2/audit` → Phase 2 |
+
+### v3.1 Spec gaps escalated to source-of-truth fix (2026-04-26 audit)
+
+These items exist in CLAUDE.md / Feature Tree but are **missing from the upstream BRD/PRD .docx files**. Source-of-truth chain is broken until these are absorbed back upstream:
+
+| Topic | Where it lives now | Where it should also live | Action |
+|-------|---------------------|---------------------------|--------|
+| **Pricing tier SKUs** (PILOT 1M / ENT BASIC 2M / ENT MID 5M / ENT MAX 8M / ENT ROI 8M+1.5%) | CLAUDE.md §10 (canonical, confirmed 2026-04-26 by product) | `docs/product/Kaori_AI_BRD_v3.0.docx` § Pricing Model — currently only defines billing unit, not tier prices | **Promote to BRD v3.1 next revision.** Until then, F-030 Subscription page uses CLAUDE.md §10 as authority |
+| **North Star metric `is_actioned` gate** | CLAUDE.md §1 ("North Star Metric") | TAI_LIEU + BRD only mention "churn risk detection" generically | Phase 1 ships `revenue_at_risk` measurement only; full metric requires Phase 2 F-060. Documented in DEMO_RUNBOOK |
+| **F-NEW1/2/3 introduction** | BACKLOG v3.1 reconciliation only | Feature Tree v3.1 added F-NEW2 to "Phase 1 Reality Check" sheet; PRD/BRD don't mention F-NEW* | When BRD/PRD are next revised, add F-NEW1/F-NEW2 to scope; F-NEW3 added to Phase 2 scope |
 
 ### Phase tags reaffirmed (v3.1 API Catalog mis-tags overruled by screen-sheet authority)
 

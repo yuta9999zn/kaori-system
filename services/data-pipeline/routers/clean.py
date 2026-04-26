@@ -10,6 +10,7 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
 from ..silver.rule_catalog import get_applicable_rules, RULE_BY_ID, apply_rules_to_df
+from ..shared.audit import log_decision
 from ..shared.db import acquire_for_tenant
 from ..shared.kafka_producer import emit
 
@@ -237,6 +238,26 @@ async def apply_cleaning_rules(
                    updated_at=NOW()
                WHERE run_id=$2 AND enterprise_id=$3""",
             len(silver_records), run_uuid, enterprise_uuid
+        )
+
+    # K-6 audit: one row per cleaning rule applied. Best-effort — uses
+    # its own pool.execute() so the main transaction above already
+    # committed when we get here. If audit DB is down, the cleaning
+    # still succeeds.
+    for audit_entry in rules_audit:
+        rule_id = audit_entry["rule_id"]
+        await log_decision(
+            enterprise_id=str(enterprise_uuid),
+            run_id=str(run_uuid),
+            decision_type="cleaning_rule",
+            subject=f"{rule_id}:{audit_entry.get('col') or '*'}",
+            chosen_value="applied",
+            confidence=1.0,
+            method="user_approved",
+            reasoning=(
+                f"category={audit_entry.get('category', 'UNIVERSAL')} "
+                f"rows_affected={audit_entry['rows_affected']}"
+            ),
         )
 
     # Emit Kafka event so orchestrator knows silver is ready.

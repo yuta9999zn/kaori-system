@@ -1,7 +1,10 @@
 package com.kaorisystem.auth.service;
 
 import com.kaorisystem.auth.model.Workspace;
+import com.kaorisystem.auth.model.WorkspaceAuditLog;
+import com.kaorisystem.auth.repository.WorkspaceAuditLogRepository;
 import com.kaorisystem.auth.repository.WorkspaceRepository;
+import com.kaorisystem.auth.repository.WorkspaceRepository.BillingRow;
 import com.kaorisystem.auth.repository.WorkspaceRepository.WorkspaceListRow;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -10,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.List;
 import java.util.Set;
@@ -30,7 +35,28 @@ public class WorkspaceService {
 
     private static final Set<String> ALLOWED_STATUSES = Set.of("active", "inactive", "suspended");
 
-    private final WorkspaceRepository workspaceRepository;
+    /** Quota-warning thresholds aligned with the pricing alert policy in CLAUDE.md §10. */
+    private static final int QUOTA_WARN_PCT     = 80;
+    private static final int QUOTA_CRITICAL_PCT = 95;
+
+    private final WorkspaceRepository       workspaceRepository;
+    private final WorkspaceAuditLogRepository auditLogRepository;
+
+    @Transactional(readOnly = true)
+    public WorkspaceView get(UUID id) {
+        Workspace w = workspaceRepository.findById(id)
+                .orElseThrow(() -> new WorkspaceNotFoundException("Workspace not found: " + id));
+        String industry = workspaceRepository.findIndustryByWorkspaceId(id).orElse(null);
+        return new WorkspaceView(
+                w.getWorkspaceId(),
+                w.getName(),
+                w.getPlanCode(),
+                industry,
+                w.getStatus(),
+                w.getCreatedAt(),
+                w.getUpdatedAt()
+        );
+    }
 
     @Transactional(readOnly = true)
     public WorkspacePage list(String cursor, int limit) {
@@ -139,6 +165,125 @@ public class WorkspaceService {
     }
 
     // =========================================================================
+    // Billing summary (F-008)
+    //
+    // Source of truth = enterprise_monthly_billing (one row per enterprise per
+    // billing month, upserted by the unique-billing cron — F-031, not yet
+    // wired). When no row exists for the current month yet, we synthesize an
+    // empty summary so the UI shows "0/quota" rather than 404.
+    //
+    // Money columns are NOT in enterprise_monthly_billing (only counts), so
+    // we compute base from subscription_plans.price_vnd. Overage cost stays
+    // 0 in v1; tiered overage rates land with F-059 (ROI Hybrid Billing).
+    // =========================================================================
+    @Transactional(readOnly = true)
+    public BillingSummary getBillingSummary(UUID workspaceId) {
+        Workspace w = workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new WorkspaceNotFoundException("Workspace not found: " + workspaceId));
+
+        UUID enterpriseId = workspaceRepository.findEnterpriseIdByWorkspaceId(workspaceId)
+                .orElseThrow(() -> new EnterpriseNotProvisionedException(
+                        "Workspace has no provisioned enterprise yet: " + workspaceId));
+
+        LocalDate today           = LocalDate.now(ZoneOffset.UTC);
+        LocalDate billingMonth    = today.withDayOfMonth(1);
+        java.sql.Date monthDate   = java.sql.Date.valueOf(billingMonth);
+
+        BillingRow row = workspaceRepository.findBillingForMonth(enterpriseId, monthDate).orElse(null);
+
+        int planQuota = workspaceRepository.findPlanQuota(w.getPlanCode()).orElse(0);
+        int uniqueCustomers = row != null && row.getUniqueCustomers() != null ? row.getUniqueCustomers() : 0;
+        int quota           = row != null && row.getQuota()           != null ? row.getQuota()           : planQuota;
+        int overageUnits    = row != null && row.getOverageCount()    != null ? row.getOverageCount()    : 0;
+
+        double basePriceVnd = workspaceRepository.findPlanPriceVnd(w.getPlanCode()).orElse(0.0);
+        // v1: no per-unit overage rate yet — F-059 will add tiered rates by plan.
+        double overagePriceVnd = 0.0;
+        double totalPriceVnd   = basePriceVnd + overagePriceVnd;
+
+        String status = computeBillingStatus(uniqueCustomers, quota, overageUnits);
+        LocalDate nextInvoice = billingMonth.plusMonths(1);
+
+        return new BillingSummary(
+                workspaceId,
+                w.getPlanCode(),
+                billingMonth.toString().substring(0, 7),  // 'YYYY-MM'
+                uniqueCustomers,
+                quota,
+                overageUnits,
+                basePriceVnd,
+                overagePriceVnd,
+                totalPriceVnd,
+                QUOTA_WARN_PCT,
+                status,
+                nextInvoice
+        );
+    }
+
+    private static String computeBillingStatus(int used, int quota, int overage) {
+        if (overage > 0) return "overage";
+        if (quota <= 0)  return "normal";
+        int pct = (int) Math.round(used * 100.0 / quota);
+        if (pct >= QUOTA_CRITICAL_PCT) return "critical";
+        if (pct >= QUOTA_WARN_PCT)     return "warn";
+        return "normal";
+    }
+
+    // =========================================================================
+    // Audit log (F-008) — append-only via DB rules (migration 011)
+    // =========================================================================
+
+    @Transactional(readOnly = true)
+    public AuditPage listAudit(UUID workspaceId, String cursor, int limit) {
+        // Confirm workspace exists so the FE shows 404 instead of an empty page
+        // for typo'd ids.
+        if (!workspaceRepository.existsById(workspaceId)) {
+            throw new WorkspaceNotFoundException("Workspace not found: " + workspaceId);
+        }
+
+        Cursor c = Cursor.decode(cursor);
+        List<WorkspaceAuditLog> rows = (c == null)
+                ? auditLogRepository.findFirstPage(workspaceId, limit)
+                : auditLogRepository.findPageAfter(workspaceId, c.ts(), c.id(), limit);
+
+        List<AuditView> items = rows.stream().map(WorkspaceService::toAuditView).toList();
+
+        String nextCursor = null;
+        if (!items.isEmpty() && items.size() == limit) {
+            AuditView tail = items.get(items.size() - 1);
+            nextCursor = Cursor.encode(tail.createdAt(), tail.eventId());
+        }
+
+        long total = auditLogRepository.countByWorkspaceId(workspaceId);
+        return new AuditPage(items, nextCursor, total);
+    }
+
+    /**
+     * Best-effort audit write. Caller is decoupled — failure here is logged
+     * but does NOT abort the originating mutation. Callers should pass a
+     * fresh transaction context (i.e. invoke from a non-@Transactional path
+     * or wrap with @Transactional(propagation = REQUIRES_NEW) if needed).
+     */
+    public void recordAudit(UUID workspaceId, String eventType,
+                            String actorEmail, String actorRole,
+                            String resource, String detail, String ipAddress) {
+        try {
+            WorkspaceAuditLog ev = new WorkspaceAuditLog();
+            ev.setWorkspaceId(workspaceId);
+            ev.setEventType(eventType);
+            ev.setActorEmail(actorEmail);
+            ev.setActorRole(actorRole);
+            ev.setResource(resource);
+            ev.setDetail(detail);
+            ev.setIpAddress(ipAddress);
+            auditLogRepository.save(ev);
+        } catch (Exception e) {
+            log.warn("audit.write_failed workspace={} event={} err={}",
+                    workspaceId, eventType, e.getMessage());
+        }
+    }
+
+    // =========================================================================
     // Mappers
     // =========================================================================
 
@@ -151,6 +296,19 @@ public class WorkspaceService {
                 r.getStatus(),
                 r.getCreatedAt(),
                 r.getUpdatedAt()
+        );
+    }
+
+    private static AuditView toAuditView(WorkspaceAuditLog ev) {
+        return new AuditView(
+                ev.getEventId(),
+                ev.getEventType(),
+                ev.getActorEmail(),
+                ev.getActorRole(),
+                ev.getResource(),
+                ev.getDetail(),
+                ev.getIpAddress(),
+                ev.getCreatedAt()
         );
     }
 
@@ -205,6 +363,38 @@ public class WorkspaceService {
             long                total
     ) {}
 
+    public record BillingSummary(
+            UUID      workspaceId,
+            String    planCode,
+            String    billingMonth,         // 'YYYY-MM'
+            int       uniqueCustomers,
+            int       quota,
+            int       overageUnits,
+            double    baseAmountVnd,
+            double    overageAmountVnd,
+            double    totalAmountVnd,
+            int       quotaWarnAtPct,
+            String    status,               // normal | warn | critical | overage
+            LocalDate nextInvoiceDate
+    ) {}
+
+    public record AuditView(
+            UUID    eventId,
+            String  eventType,
+            String  actorEmail,
+            String  actorRole,
+            String  resource,
+            String  detail,
+            String  ipAddress,
+            Instant createdAt
+    ) {}
+
+    public record AuditPage(
+            List<AuditView> items,
+            String          nextCursor,
+            long            total
+    ) {}
+
     // =========================================================================
     // Exceptions
     // =========================================================================
@@ -223,5 +413,9 @@ public class WorkspaceService {
 
     public static class InvalidCursorException extends RuntimeException {
         public InvalidCursorException(String msg) { super(msg); }
+    }
+
+    public static class EnterpriseNotProvisionedException extends RuntimeException {
+        public EnterpriseNotProvisionedException(String msg) { super(msg); }
     }
 }

@@ -23,4 +23,9 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
     @Modifying
     @Query("DELETE FROM PasswordResetToken t WHERE t.expiresAt < :cutoff")
     int deleteExpiredTokens(Instant cutoff);
+
+    /** Cascade-clean tokens before a User is deleted (FK would otherwise block). */
+    @Modifying
+    @Query("DELETE FROM PasswordResetToken t WHERE t.userId = :userId")
+    int deleteByUserId(UUID userId);
 }

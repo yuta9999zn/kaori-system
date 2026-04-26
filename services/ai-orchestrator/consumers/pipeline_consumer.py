@@ -14,7 +14,7 @@ from aiokafka import AIOKafkaConsumer
 
 from ..analytics.runner import run_analysis_for_run
 from ..shared import kafka_topics
-from ..shared.db import get_pool
+from ..shared.db import acquire_for_tenant, get_pool
 from ..shared.outbox import DuplicateEvent, mark_processed
 
 log = structlog.get_logger()
@@ -66,6 +66,13 @@ async def _dispatch(topic: str, payload: dict, message_key: bytes | None) -> Non
     # outbox_id). Legacy events produced without the outbox have no
     # key — fall through and process at-least-once until the producer
     # is migrated.
+    #
+    # NB: this `mark_processed` write hits the consumer-group dedup table
+    # which is system-level (NOT tenant-scoped). Intentionally uses raw
+    # `pool.acquire()` — when G4c flips kaori_app to NOBYPASSRLS, the
+    # outbox tables have NO RLS policies so this stays valid. Only the
+    # downstream tenant-scoped reads in _handle_silver_complete need
+    # acquire_for_tenant.
     if message_key is not None:
         event_id = message_key.decode()
         pool = get_pool()
@@ -98,15 +105,15 @@ async def _handle_silver_complete(payload: dict) -> None:
         log.warning("orchestrator.consumer.missing_fields", payload=payload)
         return
 
-    pool = get_pool()
-    rows = await pool.fetch("""
-        SELECT id, templates, config
-        FROM analysis_runs
-        WHERE run_id = $1
-          AND enterprise_id = $2
-          AND status = 'queued'
-        ORDER BY created_at ASC
-    """, run_id, enterprise_id)
+    async with acquire_for_tenant(enterprise_id) as conn:
+        rows = await conn.fetch("""
+            SELECT id, templates, config
+            FROM analysis_runs
+            WHERE run_id = $1
+              AND enterprise_id = $2
+              AND status = 'queued'
+            ORDER BY created_at ASC
+        """, run_id, enterprise_id)
 
     if not rows:
         log.debug("orchestrator.consumer.no_queued_runs", run_id=run_id)

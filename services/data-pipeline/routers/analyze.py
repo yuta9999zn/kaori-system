@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
-from ..shared.db import get_pool
+from ..shared.db import acquire_for_tenant
 from ..shared.kafka_producer import emit
 
 router = APIRouter()
@@ -30,9 +30,7 @@ async def trigger_analysis(
 
     Validation: UUID-typed inputs return 422 on malformed values.
     """
-    pool = get_pool()
-
-    async with pool.acquire() as conn:
+    async with acquire_for_tenant(x_enterprise_id) as conn:
         run = await conn.fetchrow(
             "SELECT status FROM pipeline_runs WHERE run_id=$1 AND enterprise_id=$2",
             req.run_id, x_enterprise_id,

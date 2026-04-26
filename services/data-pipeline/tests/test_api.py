@@ -105,6 +105,23 @@ def _make_pool(conn: AsyncMock) -> MagicMock:
     return pool
 
 
+def _make_tenant_ctx_factory(conn: AsyncMock):
+    """Build a fake `acquire_for_tenant` that yields the same mock conn.
+
+    Routers migrated in Sprint 0.5 (P0 #4 RLS cutover) replaced
+    ``async with get_pool().acquire() as conn:`` with
+    ``async with acquire_for_tenant(x_enterprise_id) as conn:``. Tests
+    that previously patched ``get_pool`` need to patch the new helper too
+    — this factory returns an async context manager parameterised with
+    enterprise_id (which we discard since the mock conn ignores RLS).
+    """
+    @asynccontextmanager
+    async def _fake_acquire_for_tenant(enterprise_id):  # noqa: ARG001
+        yield conn
+
+    return _fake_acquire_for_tenant
+
+
 def _mock_row(**kwargs) -> MagicMock:
     """
     Simulate a single asyncpg Record.
@@ -174,28 +191,34 @@ def app_client(pool, conn):
     app with the exact same router registrations and lifespan=None so no real
     infrastructure is contacted.
 
-    Patches applied at the module level where routers resolve get_pool / emit:
-      - routers.upload.get_pool   → mock pool
-      - routers.schema.get_pool   → mock pool
-      - routers.clean.get_pool    → mock pool
-      - routers.analyze.get_pool  → mock pool
-      - routers.results.get_pool  → mock pool
-      - routers.upload.kafka      → AsyncMock (module-level _producer alias)
-      - routers.clean.emit        → no-op coroutine
-      - routers.analyze.emit      → no-op coroutine
-      - shared.db.get_pool        → mock pool  (defensive)
+    Patches applied at the module level where routers resolve get_pool /
+    acquire_for_tenant / emit:
+      - shared.db.get_pool                     → mock pool       (defensive)
+      - shared.db.acquire_for_tenant           → tenant ctx       (defensive)
+      - routers.upload.get_pool                → mock pool        (POST /upload still passes pool to ingest_file)
+      - routers.upload.acquire_for_tenant      → tenant ctx       (GET /status migrated in Sprint 0.5)
+      - routers.schema.acquire_for_tenant      → tenant ctx       (Sprint 0.5)
+      - routers.clean.acquire_for_tenant       → tenant ctx       (Sprint 0.5)
+      - routers.analyze.acquire_for_tenant     → tenant ctx       (Sprint 0.5)
+      - routers.results.acquire_for_tenant     → tenant ctx       (Sprint 0.5)
+      - routers.upload.kafka                   → AsyncMock        (module-level _producer alias)
+      - routers.clean.emit                     → no-op coroutine
+      - routers.analyze.emit                   → no-op coroutine
     """
     # Patch targets use the ``data_pipeline.*`` package name because that is
     # how the modules are registered in sys.modules after conftest bootstrap.
     # We also patch the bare ``shared.*`` names for the rare case a module was
     # imported before the package alias was set up.
+    tenant_ctx = _make_tenant_ctx_factory(conn)
     with (
         patch("data_pipeline.shared.db.get_pool", return_value=pool),
+        patch("data_pipeline.shared.db.acquire_for_tenant", tenant_ctx),
         patch("data_pipeline.routers.upload.get_pool", return_value=pool),
-        patch("data_pipeline.routers.schema.get_pool", return_value=pool),
-        patch("data_pipeline.routers.clean.get_pool", return_value=pool),
-        patch("data_pipeline.routers.analyze.get_pool", return_value=pool),
-        patch("data_pipeline.routers.results.get_pool", return_value=pool),
+        patch("data_pipeline.routers.upload.acquire_for_tenant", tenant_ctx),
+        patch("data_pipeline.routers.schema.acquire_for_tenant", tenant_ctx),
+        patch("data_pipeline.routers.clean.acquire_for_tenant", tenant_ctx),
+        patch("data_pipeline.routers.analyze.acquire_for_tenant", tenant_ctx),
+        patch("data_pipeline.routers.results.acquire_for_tenant", tenant_ctx),
         patch("data_pipeline.routers.upload.kafka", new=AsyncMock()),
         patch("data_pipeline.routers.clean.emit", side_effect=_fake_emit),
         patch("data_pipeline.routers.analyze.emit", side_effect=_fake_emit),

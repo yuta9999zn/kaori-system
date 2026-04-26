@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from ..agents.framework_router import route_framework, FRAMEWORK_PROMPTS
 from ..engine.llm_router import llm_router
-from ..shared.db import get_pool
+from ..shared.db import acquire_for_tenant
 
 router = APIRouter()
 
@@ -97,16 +97,15 @@ async def recommendations(
     """
     Return top 3 data-driven recommendations based on latest analysis results.
     """
-    pool = get_pool()
-
     # Get latest completed analysis run
-    run_row = await pool.fetchrow("""
-        SELECT id, overview, templates, completed_at
-        FROM analysis_runs
-        WHERE enterprise_id = $1 AND status = 'done'
-        ORDER BY completed_at DESC
-        LIMIT 1
-    """, x_enterprise_id)
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        run_row = await conn.fetchrow("""
+            SELECT id, overview, templates, completed_at
+            FROM analysis_runs
+            WHERE enterprise_id = $1 AND status = 'done'
+            ORDER BY completed_at DESC
+            LIMIT 1
+        """, x_enterprise_id)
 
     if not run_row:
         return {"recommendations": [], "note": "Chưa có kết quả phân tích."}
@@ -142,12 +141,12 @@ async def recommendations(
 
 async def _load_data_context(run_id: str, enterprise_id: str) -> str:
     """Build a brief text summary of the Silver data for the LLM prompt."""
-    pool = get_pool()
-    row = await pool.fetchrow("""
-        SELECT row_count, quality_score, column_summary
-        FROM pipeline_runs
-        WHERE id = $1 AND enterprise_id = $2
-    """, run_id, enterprise_id)
+    async with acquire_for_tenant(enterprise_id) as conn:
+        row = await conn.fetchrow("""
+            SELECT row_count, quality_score, column_summary
+            FROM pipeline_runs
+            WHERE id = $1 AND enterprise_id = $2
+        """, run_id, enterprise_id)
     if not row:
         return ""
     return (

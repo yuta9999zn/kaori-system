@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Header
 
 from ..engine.llm_router import llm_router
-from ..shared.db import get_pool
+from ..shared.db import acquire_for_tenant
 
 router = APIRouter()
 
@@ -24,52 +24,51 @@ async def dashboard_state(
     Returns one of 5 states so the frontend can render the correct view:
       no_data → first_upload → pending_review → analysis_ready → results_ready
     """
-    pool = get_pool()
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        # Check latest pipeline run
+        run = await conn.fetchrow("""
+            SELECT id, status, created_at
+            FROM pipeline_runs
+            WHERE enterprise_id = $1
+            ORDER BY created_at DESC
+            LIMIT 1
+        """, x_enterprise_id)
 
-    # Check latest pipeline run
-    run = await pool.fetchrow("""
-        SELECT id, status, created_at
-        FROM pipeline_runs
-        WHERE enterprise_id = $1
-        ORDER BY created_at DESC
-        LIMIT 1
-    """, x_enterprise_id)
+        if not run:
+            return {"state": "no_data", "run_id": None}
 
-    if not run:
-        return {"state": "no_data", "run_id": None}
+        run_status = run["status"]
+        run_id = str(run["id"])
 
-    run_status = run["status"]
-    run_id = str(run["id"])
+        if run_status in ("uploading", "processing", "bronze_complete"):
+            return {"state": "first_upload", "run_id": run_id, "pipeline_status": run_status}
 
-    if run_status in ("uploading", "processing", "bronze_complete"):
-        return {"state": "first_upload", "run_id": run_id, "pipeline_status": run_status}
+        if run_status in ("schema_pending", "cleaning_pending"):
+            return {"state": "pending_review", "run_id": run_id, "pipeline_status": run_status}
 
-    if run_status in ("schema_pending", "cleaning_pending"):
-        return {"state": "pending_review", "run_id": run_id, "pipeline_status": run_status}
+        if run_status == "silver_complete":
+            return {"state": "analysis_ready", "run_id": run_id}
 
-    if run_status == "silver_complete":
-        return {"state": "analysis_ready", "run_id": run_id}
+        if run_status in ("analysis_running", "analysis_done"):
+            # Get analysis results summary
+            analysis = await conn.fetchrow("""
+                SELECT id, templates, status, overview, completed_at
+                FROM analysis_runs
+                WHERE run_id = $1 AND enterprise_id = $2
+                ORDER BY created_at DESC LIMIT 1
+            """, run_id, x_enterprise_id)
 
-    if run_status in ("analysis_running", "analysis_done"):
-        # Get analysis results summary
-        analysis = await pool.fetchrow("""
-            SELECT id, templates, status, overview, completed_at
-            FROM analysis_runs
-            WHERE run_id = $1 AND enterprise_id = $2
-            ORDER BY created_at DESC LIMIT 1
-        """, run_id, x_enterprise_id)
+            kpis = await _compute_kpis(run_id, x_enterprise_id, conn)
 
-        kpis = await _compute_kpis(run_id, x_enterprise_id, pool)
+            return {
+                "state": "results_ready",
+                "run_id": run_id,
+                "analysis_run_id": str(analysis["id"]) if analysis else None,
+                "templates_run": analysis["templates"] if analysis else [],
+                "kpis": kpis,
+            }
 
-        return {
-            "state": "results_ready",
-            "run_id": run_id,
-            "analysis_run_id": str(analysis["id"]) if analysis else None,
-            "templates_run": analysis["templates"] if analysis else [],
-            "kpis": kpis,
-        }
-
-    return {"state": "no_data", "run_id": run_id}
+        return {"state": "no_data", "run_id": run_id}
 
 
 # ── GET /api/v1/insights/feed ─────────────────────────────────────────────────
@@ -83,19 +82,18 @@ async def insights_feed(
     Return AI-generated insight cards from latest analysis results.
     Each card: {id, title, body, category, run_id}
     """
-    pool = get_pool()
-
-    analysis = await pool.fetchrow("""
-        SELECT ar.id, ar.templates, ar.overview,
-               array_agg(res.results_payload) AS results
-        FROM analysis_runs ar
-        LEFT JOIN analysis_results res ON res.analysis_run_id = ar.id
-            AND res.status = 'done'
-        WHERE ar.enterprise_id = $1 AND ar.status = 'done'
-        GROUP BY ar.id
-        ORDER BY ar.completed_at DESC
-        LIMIT 1
-    """, x_enterprise_id)
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        analysis = await conn.fetchrow("""
+            SELECT ar.id, ar.templates, ar.overview,
+                   array_agg(res.results_payload) AS results
+            FROM analysis_runs ar
+            LEFT JOIN analysis_results res ON res.analysis_run_id = ar.id
+                AND res.status = 'done'
+            WHERE ar.enterprise_id = $1 AND ar.status = 'done'
+            GROUP BY ar.id
+            ORDER BY ar.completed_at DESC
+            LIMIT 1
+        """, x_enterprise_id)
 
     if not analysis:
         return {"insights": [], "note": "Chạy phân tích để xem insights."}
@@ -144,25 +142,24 @@ async def billing_summary(
     x_enterprise_id: Annotated[str, Header()],
 ):
     """Return quota usage for current billing period."""
-    pool = get_pool()
-
-    row = await pool.fetchrow("""
-        SELECT
-            emb.month,
-            emb.unique_customers,
-            sp.monthly_quota,
-            sp.plan_code,
-            CASE
-                WHEN sp.monthly_quota IS NULL THEN 0
-                ELSE ROUND(emb.unique_customers::numeric / sp.monthly_quota * 100, 1)
-            END AS usage_pct
-        FROM enterprise_monthly_billing emb
-        JOIN enterprises e ON e.id = emb.enterprise_id
-        JOIN subscription_plans sp ON sp.plan_code = e.plan_code
-        WHERE emb.enterprise_id = $1
-          AND emb.month = DATE_TRUNC('month', NOW())::DATE
-        LIMIT 1
-    """, x_enterprise_id)
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow("""
+            SELECT
+                emb.month,
+                emb.unique_customers,
+                sp.monthly_quota,
+                sp.plan_code,
+                CASE
+                    WHEN sp.monthly_quota IS NULL THEN 0
+                    ELSE ROUND(emb.unique_customers::numeric / sp.monthly_quota * 100, 1)
+                END AS usage_pct
+            FROM enterprise_monthly_billing emb
+            JOIN enterprises e ON e.id = emb.enterprise_id
+            JOIN subscription_plans sp ON sp.plan_code = e.plan_code
+            WHERE emb.enterprise_id = $1
+              AND emb.month = DATE_TRUNC('month', NOW())::DATE
+            LIMIT 1
+        """, x_enterprise_id)
 
     if not row:
         return {
@@ -177,9 +174,13 @@ async def billing_summary(
 
 # ── Helper ────────────────────────────────────────────────────────────────────
 
-async def _compute_kpis(run_id: str, enterprise_id: str, pool) -> list[dict]:
-    """Extract top-level KPI values from analysis_results for dashboard cards."""
-    rows = await pool.fetch("""
+async def _compute_kpis(run_id: str, enterprise_id: str, conn) -> list[dict]:
+    """Extract top-level KPI values from analysis_results for dashboard cards.
+
+    Caller passes an already-acquired tenant-scoped connection so we don't
+    open a second one (keeps the whole dashboard_state in one transaction).
+    """
+    rows = await conn.fetch("""
         SELECT template_id, results_payload
         FROM analysis_results
         WHERE analysis_run_id IN (

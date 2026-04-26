@@ -10,7 +10,7 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
 from ..silver.rule_catalog import get_applicable_rules, RULE_BY_ID, apply_rules_to_df
-from ..shared.db import get_pool
+from ..shared.db import acquire_for_tenant
 from ..shared.kafka_producer import emit
 
 log = structlog.get_logger()
@@ -37,8 +37,7 @@ async def get_cleaning_suggestions(
     Validation: UUID-typed run_id / file_id / X-Enterprise-ID return 422 on
     malformed values.
     """
-    pool = get_pool()
-    async with pool.acquire() as conn:
+    async with acquire_for_tenant(x_enterprise_id) as conn:
         schemas = await conn.fetch(
             """SELECT cs.canonical_name, cs.data_type, bf.detected_purpose
                FROM canonical_schemas cs
@@ -69,11 +68,10 @@ async def apply_cleaning_rules(
 
     Validation: UUID-typed inputs return 422 on malformed values.
     """
-    pool = get_pool()
     enterprise_uuid = x_enterprise_id
     run_uuid = req.run_id
 
-    async with pool.acquire() as conn:
+    async with acquire_for_tenant(x_enterprise_id) as conn:
         # Verify run status
         run = await conn.fetchrow(
             "SELECT run_id, status FROM pipeline_runs WHERE run_id=$1 AND enterprise_id=$2",
@@ -189,55 +187,57 @@ async def apply_cleaning_rules(
             })
 
     # Persist silver rows + audit records in one transaction
-    async with pool.acquire() as conn:
-        async with conn.transaction():
-            # Delete any existing silver rows for this run (idempotent re-apply)
+    # NB: acquire_for_tenant already opens a transaction so we don't nest a
+    # second `conn.transaction()` block — the LOCAL setting + writes live in
+    # the wrapper's transaction.
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        # Delete any existing silver rows for this run (idempotent re-apply)
+        await conn.execute(
+            "DELETE FROM silver_rows WHERE run_id=$1 AND enterprise_id=$2",
+            run_uuid, enterprise_uuid
+        )
+
+        # Bulk-insert silver rows
+        for rec in silver_records:
             await conn.execute(
-                "DELETE FROM silver_rows WHERE run_id=$1 AND enterprise_id=$2",
-                run_uuid, enterprise_uuid
+                """INSERT INTO silver_rows
+                   (file_id, enterprise_id, bronze_row_id, run_id,
+                    row_index, row_data, applied_rules, quality_score)
+                   VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8)""",
+                rec["file_id"],
+                rec["enterprise_id"],
+                rec["bronze_row_id"],
+                rec["run_id"],
+                rec["row_index"],
+                json.dumps(rec["row_data"]),
+                rec["applied_rules"],
+                rec["quality_score"],
             )
 
-            # Bulk-insert silver rows
-            for rec in silver_records:
-                await conn.execute(
-                    """INSERT INTO silver_rows
-                       (file_id, enterprise_id, bronze_row_id, run_id,
-                        row_index, row_data, applied_rules, quality_score)
-                       VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8)""",
-                    rec["file_id"],
-                    rec["enterprise_id"],
-                    rec["bronze_row_id"],
-                    rec["run_id"],
-                    rec["row_index"],
-                    json.dumps(rec["row_data"]),
-                    rec["applied_rules"],
-                    rec["quality_score"],
-                )
-
-            # Record cleaning rules applied
-            for audit in rules_audit:
-                await conn.execute(
-                    """INSERT INTO cleaning_rules_applied
-                       (file_id, enterprise_id, rule_id, rule_category,
-                        affected_column, rows_affected, user_approved)
-                       VALUES ($1,$2,$3,$4,$5,$6,true)""",
-                    audit["file_id"],
-                    enterprise_uuid,
-                    audit["rule_id"],
-                    audit["category"],
-                    audit.get("col"),
-                    audit["rows_affected"],
-                )
-
-            # Advance pipeline status
+        # Record cleaning rules applied
+        for audit in rules_audit:
             await conn.execute(
-                """UPDATE pipeline_runs
-                   SET status='silver_complete',
-                       row_count_silver=$1,
-                       updated_at=NOW()
-                   WHERE run_id=$2 AND enterprise_id=$3""",
-                len(silver_records), run_uuid, enterprise_uuid
+                """INSERT INTO cleaning_rules_applied
+                   (file_id, enterprise_id, rule_id, rule_category,
+                    affected_column, rows_affected, user_approved)
+                   VALUES ($1,$2,$3,$4,$5,$6,true)""",
+                audit["file_id"],
+                enterprise_uuid,
+                audit["rule_id"],
+                audit["category"],
+                audit.get("col"),
+                audit["rows_affected"],
             )
+
+        # Advance pipeline status
+        await conn.execute(
+            """UPDATE pipeline_runs
+               SET status='silver_complete',
+                   row_count_silver=$1,
+                   updated_at=NOW()
+               WHERE run_id=$2 AND enterprise_id=$3""",
+            len(silver_records), run_uuid, enterprise_uuid
+        )
 
     # Emit Kafka event so orchestrator knows silver is ready.
     # Topic constant from kafka_topics (G2). UUID payload fields are

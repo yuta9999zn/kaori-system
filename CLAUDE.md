@@ -301,16 +301,21 @@ See **`docs/BACKLOG.md`** for full sprint-by-sprint breakdown.
 
 | Phase | Functions | Done | Pending |
 |-------|-----------|------|---------|
-| Phase 1 (F-001–F-032) | 32 | 22 ✅ | 10 |
+| Phase 1 (F-001–F-032) | 32 | 24 ✅ | 8 |
 | Phase 2 (F-033–F-068) | 36 | 0 | 36 🔵 |
 | Phase 3 (F-069–F-092) | 24 | 0 | 24 🟣 |
 
 **Critical Phase 1 gaps (must close before Phase 2 start):**
-- **F-009** Private Key Management (`/platform/keys`)
+- **F-009** Private Key Management — UI screens (`/platform/keys`) — backend ✅, frontend pending
 - **F-022** Pipeline Run History (`/p2/pipelines` list)
 - **F-029** AI Decision Log (`/p2/decisions` — backend returns 404)
 - **F-031** Unique Billing Cron (not wired)
 - **F-032** Gold Layer aggregation (`gold/` directory empty)
+
+**Recently completed (2026-04-26):**
+- **F-008** Workspace deep CRUD — added GET-by-id, members CRUD, billing summary, audit log subroutes (auth-service migration 011 adds `workspace_audit_log`).
+- **F-010** Platform admin management — full CRUD + invite + reset-password (auth-service migration 011 adds `platform_admins`, `platform_admin_password_resets`).
+- Frontend: 9 screens added under `/platform/workspaces/[id]/*` and `/platform/admins/*`. Folder renamed `app/(platform)/` → `app/platform/` so URLs match the documented `/platform/*` pattern (route group dropped the prefix).
 
 ---
 

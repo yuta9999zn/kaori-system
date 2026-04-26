@@ -58,6 +58,7 @@ dependency-reduced-pom.xml
 # ─── Editors ────────────────────────────────────────────────────────
 .vscode/
 .idea/
+.claude/
 *.iml
 *.swp
 *.swo

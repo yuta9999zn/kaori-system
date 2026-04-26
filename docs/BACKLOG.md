@@ -1,5 +1,5 @@
 # Kaori AI — Product Backlog
-> Version 1.1 | Updated: 2026-04-26 | Source: BRD v3.0 + PRD v5.0 + Feature Tree v3.0
+> Version 1.3 | Updated: 2026-04-26 | Source: BRD v3.0 + PRD v5.0 + Feature Tree v3.0
 
 ## Status Legend
 | Symbol | Meaning |
@@ -39,11 +39,11 @@
 
 | ID | Function | Module | Screens | Key APIs | Entities | v | Status |
 |----|----------|--------|---------|----------|----------|---|--------|
-| F-007 | P1 Auth — Login + MFA (SUPER_ADMIN/ADMIN) | P1 1.0 | `/p1/auth/login` | `POST /auth/login` (role=platform) | `users`, `mfa_tokens` | v1 | ✅ |
-| F-008 | Workspace Management — CRUD + detail + members + billing + audit | P1 1.1 | `/platform/workspaces` `/platform/workspaces/:id[/members\|billing\|audit\|edit]` `/platform/workspaces/new` | `GET POST /api/v1/platform/workspaces` `GET PATCH DELETE /api/v1/platform/workspaces/:id` `GET POST /api/v1/platform/workspaces/:id/members` `PATCH DELETE /api/v1/platform/workspaces/:id/members/:userId` `GET /api/v1/platform/workspaces/:id/billing` `GET /api/v1/platform/workspaces/:id/audit` | `workspaces`, `enterprises`, `enterprise_users`, `enterprise_monthly_billing`, `workspace_audit_log` | v1 | ✅ |
-| F-009 | Private Key Management — generate, revoke, SHA-256 | P1 1.2 | `/platform/keys` | `POST /api/v1/platform/keys` `DELETE /api/v1/platform/keys/:id` | `workspace_keys` | v1 | 🔄 |
+| F-007 | P1 Auth — Login + MFA (SUPER_ADMIN/ADMIN) — TOTP MFA + sessions deepened in Batch 2 (Module 3, see below) | P1 1.0 | `/p1/auth/login` `/platform/security/mfa` `/platform/security/sessions` | `POST /auth/login` (role=platform) `POST /api/v1/platform/security/mfa/{enable,verify}` `GET/DELETE /api/v1/platform/security/sessions[/:id]` | `platform_admins.mfa_secret_enc`, `admin_sessions` | v1 | ✅ |
+| F-008 | Workspace Management — CRUD + detail + members + billing + audit + keys | P1 1.1 | `/platform/workspaces` `/platform/workspaces/:id[/members\|billing\|audit\|keys\|edit]` `/platform/workspaces/new` | `GET POST /api/v1/platform/workspaces` `GET PATCH DELETE /api/v1/platform/workspaces/:id` `GET POST /api/v1/platform/workspaces/:id/members` `PATCH DELETE /api/v1/platform/workspaces/:id/members/:userId` `GET /api/v1/platform/workspaces/:id/billing` `GET /api/v1/platform/workspaces/:id/audit` | `workspaces`, `enterprises`, `enterprise_users`, `enterprise_monthly_billing`, `workspace_audit_log` | v1 | ✅ |
+| F-009 | Private Key Management — generate, revoke, SHA-256 (additive: nested workspace-scoped routes added Batch 2; flat routes retained for AuthService.activateWorkspace) | P1 1.2 | `/platform/workspaces/:id/keys` | `GET POST /api/v1/platform/workspaces/:id/keys` `DELETE /api/v1/platform/workspaces/:id/keys/:keyId` (plus legacy flat `POST/GET/DELETE /api/v1/platform/keys`) | `workspace_keys` | v1 | ✅ |
 | F-010 | Platform Admin Management — invite, deactivate, roles, password reset | P1 1.3 | `/platform/admins` `/platform/admins/invite` `/platform/admins/:id[/reset-password]` | `GET POST /api/v1/platform/admins` `GET PATCH /api/v1/platform/admins/:id` `POST /api/v1/platform/admins/:id/reset-password` | `platform_admins`, `platform_admin_password_resets` | v1 | ✅ |
-| F-011 | Billing Monitor — quota, overage, alert >80% | P1 1.4 | `/platform/billing` | `GET /api/v1/platform/billing/summary` `GET /api/v1/platform/billing/workspaces` | `enterprise_monthly_billing` | v1 | ⬜ |
+| F-011 | Billing Monitor — platform-level aggregation, quota, overage, alert ≥80% | P1 1.4 | `/platform/billing/{overview\|quota\|enterprises/:id\|export}` | `GET /api/v1/platform/billing/{overview,quota,enterprises/:id,export}` | `enterprise_monthly_billing`, `subscription_plans`, `enterprises` | v1 | ✅ |
 | F-012 | Platform Health Dashboard — KPI cards, 30d chart | P1 1.6 | `/platform` | `GET /api/v1/platform/health` `GET /api/v1/platform/metrics` | — | v1 | ✅ |
 
 ---
@@ -309,20 +309,39 @@
 
 | Phase | Total | ✅ Done | 🔄 In Progress | ⬜ Pending |
 |-------|-------|---------|----------------|-----------|
-| Phase 1 (F-001–F-032) | 32 | 22 | 2 | 8 |
+| Phase 1 (F-001–F-032) | 32 | 26 | 0 | 6 |
 | Phase 2 (F-033–F-068) | 36 | 0 | 0 | 36 |
 | Phase 3 (F-069–F-092) | 24 | 0 | 0 | 24 |
-| **Total** | **92** | **22** | **2** | **68** |
+| **Total** | **92** | **26** | **0** | **66** |
 
 ### Phase 1 Pending (must complete before Phase 2)
-- **F-009** Private Key Management — `/platform/keys` page + API
-- **F-011** Billing Monitor — `/platform/billing` page + cron
 - **F-015** User & Role Management — `/p2/users` page + API
 - **F-022** Pipeline Run History — `/p2/pipelines` list page
 - **F-029** AI Decision Log — `/p2/decisions` page (backend `/decisions` 404)
 - **F-030** Subscription & Quota — `/p2/subscription` page
-- **F-031** Unique Billing Cron — daily job not yet wired
+- **F-031** Unique Billing Cron — daily job not yet wired (frontend reads, no aggregator yet)
 - **F-032** Gold Layer — `gold/` directory empty, no aggregation logic
+
+### Batch 2 — Closed 2026-04-26 (Phase 1 hardening)
+- **F-009** Private Key Management — additive nested routes; reused `PlatformKeyService`. 25 new tests.
+- **F-011** Billing Monitor — 4 endpoints + 4 frontend pages; new `BillingMath` shared with F-008. CSV with UTF-8 BOM. 50 new tests.
+- **Module 3 — TOTP MFA + sessions** (deepens F-007) — RFC 6238 SHA-1 with AES-256-GCM at-rest encryption, ±30s skew. New migration 012 (`mfa_secret_enc`, `admin_sessions`). IDOR-safe session revoke. 40 new tests.
+- **Test totals**: 207 → 322 backend tests (+115). Frontend routes: 14 → 25.
+
+### Phase 3 — Closed 2026-04-26 (Hardening + Productization of Batch 2)
+- **3.1.a** Platform admin login + session lifecycle — `POST /auth/platform/{login,refresh}`; session row on login; idle (30 min) + absolute (24 h) timeouts enforced in the auth filter. Migration 013 adds `revoke_reason`. **+37 tests**.
+- **3.1.b** MFA rate limit + audit log — 5 fails / 15 min → 423; new `platform_admin_audit_log` table (migration 014); IP propagated through every event. **+7 tests**.
+- **3.1.c** MFA key management — `KAORI_MFA_KEY` wired across `.env.example` + `docker-compose.yml`; production profile fail-fast; `scripts/generate-mfa-key.sh` + rotation procedure documented. **+6 tests**.
+- **3.2.a** Flyway migration runner — `flyway-core` baselines at v14; SQL stays in `infrastructure/postgres/migrations/` and is copied into the JAR classpath at build time. Future migrations apply automatically on auth-service startup. **+3 tests** (1 Docker-gated).
+- **3.2.b** API gateway routing — consolidated `/api/v1/platform/**` catch-all; `X-Session-Id` forwarded for platform tokens; `token_kind=platform` enforced; all 4xx short-circuits return RFC 7807. **+7 gateway tests**.
+- **3.3** Polish + CI — `POST /security/sessions/revoke-others` bulk endpoint; QR rendering on MFA page (qrcode lib, canvas only); RFC 7807 error parsing in `lib/api.ts`. Existing `.github/workflows/ci.yml` already runs `mvn verify` + frontend typecheck + build. **+10 auth tests**.
+- **Phase 3 totals**: **auth-service 385 / 385** (322 → 385, +63); **api-gateway 45 / 45** (39 → 45, +6); frontend tsc + next build clean.
+
+### Phase 3 — Deferred (next phase, post-validation)
+- MFA enforcement at login (2-step `mfa_challenge_token` flow) — `mfa_enabled` is informational only today
+- Monitoring / metrics — WARN logs on rate-limit + token_kind mismatch; Grafana panels not yet built
+- Audit feed UI at `/platform/security/audit` — repo + service ready, no FE consumer
+- Session creation hook for enterprise users (platform admins only today)
 
 ---
 

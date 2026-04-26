@@ -1,6 +1,7 @@
 package com.kaorisystem.auth.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kaorisystem.auth.service.WorkspaceKeyService;
 import com.kaorisystem.auth.service.WorkspaceMemberService;
 import com.kaorisystem.auth.service.WorkspaceMemberService.LastManagerException;
 import com.kaorisystem.auth.service.WorkspaceMemberService.MemberAlreadyExistsException;
@@ -57,6 +58,7 @@ class WorkspaceControllerDeepTest {
     @Autowired private ObjectMapper  objectMapper;
     @MockBean  private WorkspaceService       workspaceService;
     @MockBean  private WorkspaceMemberService memberService;
+    @MockBean  private WorkspaceKeyService    keyService;
 
     // -------------------------------------------------------------------------
     // Helpers

@@ -49,6 +49,7 @@ public class JwtUtil {
                 .claim("enterprise_id", enterpriseId.toString())
                 .claim("role", role)
                 .claim("type", "access")
+                .claim("token_kind", "enterprise")
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + accessTokenTtlMs))
                 .signWith(privateKey)
@@ -60,12 +61,49 @@ public class JwtUtil {
                 .subject(userId.toString())
                 .claim("enterprise_id", enterpriseId.toString())
                 .claim("type", "refresh")
+                .claim("token_kind", "enterprise")
                 .claim("jti", UUID.randomUUID().toString())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + refreshTokenTtlMs))
                 .signWith(privateKey)
                 .compact();
     }
+
+    /**
+     * Platform admin access token. Carries {@code session_id} (so the gateway
+     * can forward {@code X-Session-Id}) and {@code token_kind=platform} so
+     * downstream filters and the logout flow can distinguish from enterprise
+     * tokens. No {@code enterprise_id} claim — platform admins don't belong to
+     * one.
+     */
+    public String generatePlatformAccessToken(UUID adminId, String role, UUID sessionId) {
+        return Jwts.builder()
+                .subject(adminId.toString())
+                .claim("session_id", sessionId.toString())
+                .claim("role", role)
+                .claim("type", "access")
+                .claim("token_kind", "platform")
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + accessTokenTtlMs))
+                .signWith(privateKey)
+                .compact();
+    }
+
+    /** Platform admin refresh token. Same session_id as the access token it pairs with. */
+    public String generatePlatformRefreshToken(UUID adminId, UUID sessionId) {
+        return Jwts.builder()
+                .subject(adminId.toString())
+                .claim("session_id", sessionId.toString())
+                .claim("type", "refresh")
+                .claim("token_kind", "platform")
+                .claim("jti", UUID.randomUUID().toString())
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + refreshTokenTtlMs))
+                .signWith(privateKey)
+                .compact();
+    }
+
+    public long getAccessTokenTtlMs()  { return accessTokenTtlMs;  }
 
     public Claims validateAndParse(String token) {
         return Jwts.parser()

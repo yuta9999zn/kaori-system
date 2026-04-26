@@ -41,6 +41,7 @@ export default function WorkspaceDetailLayout({
   const tabs = [
     { href: `/platform/workspaces/${id}`,           label: 'Tổng quan' },
     { href: `/platform/workspaces/${id}/members`,   label: 'Thành viên' },
+    { href: `/platform/workspaces/${id}/keys`,      label: 'Khoá API' },
     { href: `/platform/workspaces/${id}/billing`,   label: 'Thanh toán' },
     { href: `/platform/workspaces/${id}/audit`,     label: 'Nhật ký kiểm toán' },
     { href: `/platform/workspaces/${id}/edit`,      label: 'Chỉnh sửa' },

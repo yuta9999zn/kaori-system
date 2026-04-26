@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 2.0.0 | **Updated:** 2026-04-24
+> **Version:** 2.3.0 | **Updated:** 2026-04-26
 > **Source docs:** BRD v3.0 · PRD v5.0 · Feature Tree v3.0
 > **Backlog:** `docs/BACKLOG.md` — phases, sprints, 92 functions, status
 
@@ -301,21 +301,104 @@ See **`docs/BACKLOG.md`** for full sprint-by-sprint breakdown.
 
 | Phase | Functions | Done | Pending |
 |-------|-----------|------|---------|
-| Phase 1 (F-001–F-032) | 32 | 24 ✅ | 8 |
+| Phase 1 (F-001–F-032) | 32 | 26 ✅ | 6 |
 | Phase 2 (F-033–F-068) | 36 | 0 | 36 🔵 |
 | Phase 3 (F-069–F-092) | 24 | 0 | 24 🟣 |
 
 **Critical Phase 1 gaps (must close before Phase 2 start):**
-- **F-009** Private Key Management — UI screens (`/platform/keys`) — backend ✅, frontend pending
+- **F-015** User & Role Management — `/p2/users` page + API (P2 portal, not P1)
 - **F-022** Pipeline Run History (`/p2/pipelines` list)
 - **F-029** AI Decision Log (`/p2/decisions` — backend returns 404)
+- **F-030** Subscription & Quota — `/p2/subscription` page (P2 portal, not P1)
 - **F-031** Unique Billing Cron (not wired)
 - **F-032** Gold Layer aggregation (`gold/` directory empty)
 
-**Recently completed (2026-04-26):**
+**Recently completed (2026-04-26 — Batch 1):**
 - **F-008** Workspace deep CRUD — added GET-by-id, members CRUD, billing summary, audit log subroutes (auth-service migration 011 adds `workspace_audit_log`).
 - **F-010** Platform admin management — full CRUD + invite + reset-password (auth-service migration 011 adds `platform_admins`, `platform_admin_password_resets`).
 - Frontend: 9 screens added under `/platform/workspaces/[id]/*` and `/platform/admins/*`. Folder renamed `app/(platform)/` → `app/platform/` so URLs match the documented `/platform/*` pattern (route group dropped the prefix).
+
+**Recently completed (2026-04-26 — Batch 2):**
+- **F-009** Private Key Management — nested `/platform/workspaces/{id}/keys` endpoints (additive; flat `/platform/keys` retained for `AuthService.activateWorkspace`). New `WorkspaceKeyService` reuses `PlatformKeyService` for hashing/rate-limit. Frontend page at `/platform/workspaces/[id]/keys`.
+- **F-011** Billing Monitor — platform-level aggregation: `/platform/billing/{overview,quota,enterprises/{id},export}`. New `BillingMath` shared by F-008 + F-011. CSV export with **UTF-8 BOM** for Vietnamese Excel compat. 4 frontend pages.
+- **Module 3 — TOTP MFA + active sessions (deepens F-007)** — `POST /security/mfa/{enable,verify}` (RFC 6238 SHA-1, 30s, 6-digit, ±1 step skew; AES-256-GCM encrypted at rest), `GET/DELETE /security/sessions[/{id}]`. Migration 012 adds `mfa_secret_enc` column + `admin_sessions` table. Frontend pages at `/platform/security/{mfa,sessions}`.
+- Tests: **322 backend tests** (was 207 before Batch 2 — +115 new), 0 failures. 25 frontend routes registered. `tsc --noEmit` + `next build` clean.
+
+**Recently completed (2026-04-26 — Phase 3, Hardening + Productization of Batch 2):**
+
+| Slice | What landed | Tests added |
+|---|---|---|
+| **3.1.a** Platform admin login + session lifecycle | `POST /auth/platform/{login,refresh}` against `platform_admins`; admin_sessions row created on login; `session_id` in JWT (`token_kind=platform`); `last_active_at` touched per-request via Redis-throttled validator (60s); idle (30 min) + absolute (24 h) timeouts auto-revoke from the auth filter and short-circuit with RFC 7807 401. Migration 013 adds `revoke_reason`. | +37 |
+| **3.1.b** MFA rate limit + audit log | 5 failed `/security/mfa/verify` per 15 min per admin → 423 RFC 7807 with `lockout_remaining_seconds`. New `platform_admin_audit_log` table (migration 014) + nullable `actor_id` on `workspace_audit_log`. All MFA + session events emit audit rows with IP (`admin.mfa.{initiated,enabled,verified,verify_failed}` + `admin.session.revoked` with reason: manual/logout/idle_timeout/absolute_timeout/manual_bulk). Audit writes are best-effort (REQUIRES_NEW + try/catch swallow). | +7 |
+| **3.1.c** MFA key management | `KAORI_MFA_KEY` wired into `.env.example` + `docker-compose.yml`. Auth-service refuses to start in production profile when key is missing. `scripts/generate-mfa-key.sh` for one-line generation. See §15 below for rotation procedure. | +6 |
+| **3.2.a** Flyway migration runner | `flyway-core` added to auth-service. Single source of truth: SQL files stay in `infrastructure/postgres/migrations/`, copied into JAR classpath at build time via Maven `<resource>`. Baselines existing schema at v14; future migrations 015+ apply automatically on app startup. Separate Flyway DB user (`kaori`) so the runtime `kaori_app` keeps SELECT/INSERT/UPDATE-only. | +3 (1 cold-boot Docker-gated) |
+| **3.2.b** API gateway routing | Consolidated `/api/v1/platform/**` catch-all (covers admins/billing/security/workspaces/keys). Filter forwards `X-Session-Id` from JWT for platform tokens only; enforces `token_kind=platform` on platform paths in addition to role gate. All 401/403 short-circuits return RFC 7807 `application/problem+json`. WARN log on token_kind mismatch for forensics. | +7 (gateway) |
+| **3.3** Polish + CI | `POST /security/sessions/revoke-others` bulk endpoint (keeps caller's current session). Frontend MFA page replaces placeholder with real QR (`qrcode` lib, canvas render — secret never enters URL bar). Sessions page gets "Revoke all other sessions" button + confirm modal. `lib/api.ts` reads RFC 7807 fields. Existing `.github/workflows/ci.yml` already covers `mvn verify` + `npm run typecheck` + `next build`. | +10 |
+
+**Phase 3 totals:** **auth-service 385 / 385** (was 207 before Batch 2 — +178 net), **api-gateway 45 / 45** (was 39 — +6), frontend `tsc` + `next build` clean. Migrations 011-014 baselined by Flyway; future schema changes flow through the JVM-side runner.
+
+**Deferred (intentionally out of scope, tracked):**
+- **MFA enforcement at login (2-step `mfa_challenge_token` flow)** — `mfa_enabled` flag is informational only today. The product team flagged this for the next phase pending validation feedback.
+- **Monitoring / metrics** — WARN logs on rate-limit hits + token_kind mismatches give grep-able starting points; Grafana panels haven't been built. Flagged as a next-phase item.
+- **Audit feed UI at `/platform/security/audit`** — repo + service support cursor pagination; no FE consumer yet.
+- **Session creation hook for enterprise users** — only platform admins get session tracking today. Enterprise auth flow is unchanged.
+
+---
+
+## 15. MFA Key Management
+
+**Purpose.** `KAORI_MFA_KEY` is the AES-256 master key that encrypts platform admin TOTP secrets at rest. The encrypted ciphertext lives in `platform_admins.mfa_secret_enc` (Base64 of `IV(12B) || GCM-ciphertext`). Without this key, the auth-service cannot decrypt stored secrets to validate 6-digit codes — every admin would fail MFA verification.
+
+**Format.** Base64 encoding of exactly **32 random bytes** (AES-256). Anything else is rejected at startup:
+
+| Input | Behaviour |
+|---|---|
+| Unset, profile NOT production | WARN log + deterministic dev key (acceptable for local + tests only) |
+| Unset, profile = `prod` / `production` | Fail-fast `IllegalStateException` at startup — service refuses to boot |
+| Set, length ≠ 32 bytes | Fail-fast `IllegalStateException` regardless of profile |
+| Set, length = 32 bytes | OK, used for AES-256-GCM encrypt/decrypt |
+
+**Generation.**
+```bash
+# One-shot — writes to .env in place:
+./scripts/generate-mfa-key.sh
+
+# Or manually:
+openssl rand -base64 32
+```
+
+**Storage.** Inject as the `KAORI_MFA_KEY` env var. In `docker-compose.yml` it flows into auth-service's environment block. In production, source it from a secret manager (HashiCorp Vault, AWS Secrets Manager, k8s secret). Never commit to git, never log, never echo in CI output.
+
+**Rotation procedure (v1 — disruptive).**
+
+The current implementation supports a single key — rotating it invalidates every previously stored TOTP secret. Recovery requires every admin to re-enrol. Run this only when:
+
+1. Suspected key compromise (former staff with secret-manager access, leaked log, etc.)
+2. Annual hygiene rotation per your org's policy
+
+Steps:
+```
+1. Email all platform admins ≥48h ahead: "MFA reset on YYYY-MM-DD HH:MM UTC. You'll be asked to re-scan your QR code at next login."
+2. T-0:
+   a. Generate new key:           ./scripts/generate-mfa-key.sh --force
+   b. Force re-enrol on all rows: UPDATE platform_admins SET mfa_secret_enc=NULL, mfa_enabled=false;
+   c. Restart auth-service so it picks up the new key.
+3. Each admin's next sign-in shows the "MFA disabled, please re-enable" UI prompt → /platform/security/mfa.
+4. Confirm re-enrolment count in platform_admin_audit_log:
+   SELECT COUNT(*) FROM platform_admin_audit_log
+    WHERE event_type = 'admin.mfa.enabled' AND created_at > '<rotation_time>';
+```
+
+**Rotation procedure (v2 — zero-disruption, NOT yet implemented).**
+
+The roadmap path is dual-key support: `KAORI_MFA_KEY_ACTIVE` (encrypts new) + `KAORI_MFA_KEY_PREVIOUS` (decrypts old). On every successful verify, re-encrypt the secret with the active key. After the 24h absolute-session window, retire the previous key. Worth implementing only when a quarterly rotation cadence is required — for v1 the disruptive flow is acceptable given platform admin count is small (single-digit at launch).
+
+**Operational checklist before flipping `SPRING_PROFILES_ACTIVE=production`.**
+
+- [ ] `KAORI_MFA_KEY` set in env (32-byte Base64)
+- [ ] Backup of current `platform_admins.mfa_secret_enc` taken (in case of key loss)
+- [ ] Secret-manager access logged + restricted to ops on-call rotation
+- [ ] Runbook entry pointing to this section + the rotation script
 
 ---
 

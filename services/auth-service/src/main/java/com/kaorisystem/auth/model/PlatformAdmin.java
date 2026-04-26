@@ -52,6 +52,14 @@ public class PlatformAdmin {
     @Column(name = "mfa_enabled", nullable = false)
     private boolean mfaEnabled = false;
 
+    /**
+     * Base64 of (12-byte IV || AES-256-GCM ciphertext of the TOTP secret).
+     * Null until {@code POST /security/mfa/enable}; cleared on disable.
+     * Never returned to clients — verification always happens server-side.
+     */
+    @Column(name = "mfa_secret_enc", length = 400)
+    private String mfaSecretEnc;
+
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 

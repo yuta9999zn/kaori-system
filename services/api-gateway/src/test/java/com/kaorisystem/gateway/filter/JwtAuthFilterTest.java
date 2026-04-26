@@ -170,9 +170,10 @@ class JwtAuthFilterTest {
     // ─── G3: Platform-path RBAC ─────────────────────────────────────────
 
     @Test
-    @DisplayName("G3: SUPER_ADMIN can call /api/v1/platform/keys")
+    @DisplayName("G3: SUPER_ADMIN platform token can call /api/v1/platform/keys")
     void superAdminAllowedOnPlatform() {
-        String token = signToken("SUPER_ADMIN", UUID.randomUUID().toString(), "access");
+        String token = signPlatformToken("SUPER_ADMIN", UUID.randomUUID().toString(),
+                UUID.randomUUID().toString());
 
         ServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/v1/platform/keys")
@@ -186,9 +187,10 @@ class JwtAuthFilterTest {
     }
 
     @Test
-    @DisplayName("G3: ADMIN can call /api/v1/platform/keys")
+    @DisplayName("G3: ADMIN platform token can call /api/v1/platform/keys")
     void adminAllowedOnPlatform() {
-        String token = signToken("ADMIN", UUID.randomUUID().toString(), "access");
+        String token = signPlatformToken("ADMIN", UUID.randomUUID().toString(),
+                UUID.randomUUID().toString());
 
         ServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/v1/platform/keys")
@@ -201,9 +203,10 @@ class JwtAuthFilterTest {
     }
 
     @Test
-    @DisplayName("G3: SUPPORT can call /api/v1/platform/keys (read-tier)")
+    @DisplayName("G3: SUPPORT platform token can call /api/v1/platform/keys (read-tier)")
     void supportAllowedOnPlatform() {
-        String token = signToken("SUPPORT", UUID.randomUUID().toString(), "access");
+        String token = signPlatformToken("SUPPORT", UUID.randomUUID().toString(),
+                UUID.randomUUID().toString());
 
         ServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/v1/platform/keys")
@@ -305,6 +308,150 @@ class JwtAuthFilterTest {
         assertThat(forwarded.getFirst("X-Trace-ID")).isEqualTo(upstreamTraceId);
     }
 
+    // ─── 3.2.b — token_kind gate + X-Session-Id propagation ─────────────
+
+    @Test
+    @DisplayName("3.2.b: platform token forwards X-Session-Id header to downstream")
+    void platformTokenInjectsSessionId() {
+        String adminId   = UUID.randomUUID().toString();
+        String sessionId = UUID.randomUUID().toString();
+        String token = signPlatformToken("ADMIN", adminId, sessionId);
+
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/v1/platform/security/sessions")
+                        .header("Authorization", "Bearer " + token)
+        );
+
+        filter.filter(exchange, chain).block();
+
+        assertThat(capturedExchange.get()).isNotNull();
+        var headers = capturedExchange.get().getRequest().getHeaders();
+        assertThat(headers.getFirst("X-Session-Id")).isEqualTo(sessionId);
+        assertThat(headers.getFirst("X-User-ID")).isEqualTo(adminId);
+        assertThat(headers.getFirst("X-User-Role")).isEqualTo("ADMIN");
+        // Platform tokens have no enterprise_id — header must NOT be set.
+        assertThat(headers.getFirst("X-Enterprise-ID")).isNull();
+    }
+
+    @Test
+    @DisplayName("3.2.b: enterprise token does NOT propagate X-Session-Id")
+    void enterpriseTokenDoesNotInjectSessionId() {
+        String token = signToken("MANAGER", UUID.randomUUID().toString(), "access");
+
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/v1/analytics/templates")
+                        .header("Authorization", "Bearer " + token)
+        );
+
+        filter.filter(exchange, chain).block();
+
+        assertThat(capturedExchange.get()).isNotNull();
+        var headers = capturedExchange.get().getRequest().getHeaders();
+        assertThat(headers.getFirst("X-Session-Id")).isNull();
+        // Enterprise headers still flow through
+        assertThat(headers.getFirst("X-Enterprise-ID")).isNotBlank();
+    }
+
+    @Test
+    @DisplayName("3.2.b: spoofed X-Session-Id from client is stripped before forwarding")
+    void spoofedSessionIdStripped() {
+        // Enterprise token cannot legitimately carry session_id. A malicious
+        // client tries to inject one as a header.
+        String token = signToken("MANAGER", UUID.randomUUID().toString(), "access");
+
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/v1/analytics/templates")
+                        .header("Authorization", "Bearer " + token)
+                        .header("X-Session-Id", "spoofed-session-id")
+        );
+
+        filter.filter(exchange, chain).block();
+
+        var headers = capturedExchange.get().getRequest().getHeaders();
+        assertThat(headers.getFirst("X-Session-Id")).isNull();   // stripped
+    }
+
+    @Test
+    @DisplayName("3.2.b: enterprise token + platform path → 403 token_kind_mismatch RFC 7807")
+    void enterpriseTokenOnPlatformPath_rejected() {
+        // Issue an enterprise token but with role=ADMIN — simulates a
+        // hypothetical role-escalation flaw the gate must defend against.
+        Instant now = Instant.now();
+        String token = Jwts.builder()
+                .subject(UUID.randomUUID().toString())
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(900)))
+                .claims(Map.of(
+                        "type",           "access",
+                        "role",           "ADMIN",
+                        "token_kind",     "enterprise",          // wrong kind
+                        "enterprise_id",  UUID.randomUUID().toString()))
+                .signWith(keyPair.getPrivate())
+                .compact();
+
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/v1/platform/security/sessions")
+                        .header("Authorization", "Bearer " + token)
+        );
+
+        filter.filter(exchange, chain).block();
+
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(exchange.getResponse().getHeaders().getContentType().toString())
+                .isEqualTo("application/problem+json");
+        assertThat(capturedExchange.get()).isNull();   // chain never reached downstream
+    }
+
+    @Test
+    @DisplayName("3.2.b: pre-3.1.a token (no token_kind) on platform path → 403")
+    void preBatchTokenOnPlatformPath_rejected() {
+        // signToken() — no token_kind claim — simulates a JWT issued before
+        // 3.1.a added the claim.
+        String token = signToken("ADMIN", UUID.randomUUID().toString(), "access");
+
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/v1/platform/billing/overview")
+                        .header("Authorization", "Bearer " + token)
+        );
+
+        filter.filter(exchange, chain).block();
+
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(capturedExchange.get()).isNull();
+    }
+
+    @Test
+    @DisplayName("3.2.b: missing-bearer 401 also returns RFC 7807 problem+json")
+    void missingBearer_returnsProblemJson() {
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/v1/platform/billing/overview")
+        );
+
+        filter.filter(exchange, chain).block();
+
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(exchange.getResponse().getHeaders().getContentType().toString())
+                .isEqualTo("application/problem+json");
+    }
+
+    @Test
+    @DisplayName("3.2.b: /auth/platform/login is treated as public (no JWT required, headers stripped)")
+    void platformLoginIsPublic() {
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.post("/auth/platform/login")
+                        .header("X-Session-Id", "spoofed")
+                        .header("X-User-ID",    "spoofed")
+        );
+
+        filter.filter(exchange, chain).block();
+
+        // Forwarded (no auth required); spoofed headers stripped
+        assertThat(capturedExchange.get()).isNotNull();
+        var headers = capturedExchange.get().getRequest().getHeaders();
+        assertThat(headers.getFirst("X-Session-Id")).isNull();
+        assertThat(headers.getFirst("X-User-ID")).isNull();
+    }
+
     // ─── helpers ─────────────────────────────────────────────────────────
 
     private String signToken(String role, String userId, String type) {
@@ -317,6 +464,26 @@ class JwtAuthFilterTest {
                         "type", type,
                         "role", role,
                         "enterprise_id", UUID.randomUUID().toString()))
+                .signWith(keyPair.getPrivate())
+                .compact();
+    }
+
+    /**
+     * 3.2.b — platform-style token: carries {@code token_kind=platform},
+     * {@code session_id}, and (deliberately) no {@code enterprise_id}.
+     * Mirrors {@code JwtUtil.generatePlatformAccessToken} in auth-service.
+     */
+    private String signPlatformToken(String role, String adminId, String sessionId) {
+        Instant now = Instant.now();
+        return Jwts.builder()
+                .subject(adminId)
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(900)))
+                .claims(Map.of(
+                        "type",       "access",
+                        "role",       role,
+                        "token_kind", "platform",
+                        "session_id", sessionId))
                 .signWith(keyPair.getPrivate())
                 .compact();
     }

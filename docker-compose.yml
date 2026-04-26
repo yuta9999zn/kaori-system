@@ -143,11 +143,24 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/kaori
       SPRING_DATASOURCE_USERNAME: kaori_app
       SPRING_DATASOURCE_PASSWORD: ${KAORI_APP_PASSWORD:-kaori_app_password}
+      # 3.2.a — Flyway runs DDL (creates flyway_schema_history) which kaori_app
+      # is not granted (SELECT/INSERT/UPDATE only — see migration 008). Use the
+      # superuser for the bootstrap path so the runtime app stays on kaori_app.
+      # Spring Boot inherits spring.flyway.url from spring.datasource.url; only
+      # user/password need overriding.
+      SPRING_FLYWAY_USER: ${SPRING_FLYWAY_USER:-kaori}
+      SPRING_FLYWAY_PASSWORD: ${SPRING_FLYWAY_PASSWORD:-${POSTGRES_PASSWORD:-kaori_dev_password}}
       SPRING_REDIS_HOST: redis
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
       JWT_ACCESS_TOKEN_TTL_MINUTES: ${JWT_ACCESS_TOKEN_TTL_MINUTES:-15}
       JWT_REFRESH_TOKEN_TTL_DAYS: ${JWT_REFRESH_TOKEN_TTL_DAYS:-7}
+      # MFA at-rest key. Empty default = deterministic dev key + WARN log.
+      # Production deployments MUST set both KAORI_MFA_KEY and
+      # SPRING_PROFILES_ACTIVE=production — auth-service then refuses to
+      # start when the key is missing. See CLAUDE.md §15.
+      KAORI_MFA_KEY: ${KAORI_MFA_KEY:-}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
       SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}

@@ -73,6 +73,14 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Flyway 3.2.a — schema migration runner. Spring Boot 3.2.5 manages
+             flyway-core 9.22.x; the postgres dialect is built-in (no separate
+             flyway-database-postgresql module needed at this version). -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+
         <!-- JWT (JJWT) -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
@@ -133,6 +141,24 @@
     </dependencies>
 
     <build>
+        <!-- 3.2.a — single source of truth for SQL migrations.
+             infrastructure/postgres/migrations/ remains the canonical location
+             (mounted by docker-compose into Postgres's docker-entrypoint-initdb.d
+             on first boot, and copied by AbstractIntegrationIT into TC containers).
+             At Maven build time we ALSO copy them into the auth-service JAR at
+             classpath:db/migration/ so Flyway can pick them up at runtime. -->
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/../../infrastructure/postgres/migrations</directory>
+                <targetPath>db/migration</targetPath>
+                <includes>
+                    <include>*.sql</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

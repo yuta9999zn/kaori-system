@@ -8,17 +8,24 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
+import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.PublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -28,6 +35,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
 
     private static final List<String> PUBLIC_PATHS = List.of(
             "/auth/login", "/auth/forgot-password", "/auth/reset-password",
+            "/auth/platform/login",
             "/health", "/actuator/health"
     );
 
@@ -38,12 +46,20 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
      */
     private static final Set<String> PLATFORM_ROLES = Set.of("SUPER_ADMIN", "ADMIN", "SUPPORT");
 
+    /** 3.2.b — token_kind required on /api/v1/platform/**. */
+    private static final String PLATFORM_PATH_PREFIX = "/api/v1/platform/";
+    private static final String TOKEN_KIND_PLATFORM  = "platform";
+
     /**
      * Headers we inject for downstream services. We strip these from
      * incoming requests first so a malicious client cannot spoof them.
+     *
+     * <p>3.2.b — added {@code X-Session-Id}. The header is only ever
+     * populated from the JWT's {@code session_id} claim (platform tokens),
+     * never from the client.
      */
     private static final List<String> TRUSTED_HEADERS = List.of(
-            "X-User-ID", "X-Enterprise-ID", "X-User-Role"
+            "X-User-ID", "X-Enterprise-ID", "X-User-Role", "X-Session-Id"
     );
 
     private final PublicKey publicKey;
@@ -75,8 +91,9 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
 
         String bearer = exchange.getRequest().getHeaders().getFirst("Authorization");
         if (bearer == null || !bearer.startsWith("Bearer ")) {
-            exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
-            return exchange.getResponse().setComplete();
+            return writeProblem(exchange, HttpStatus.UNAUTHORIZED,
+                    "/docs/errors/missing-bearer", "Missing bearer token",
+                    "Authorization: Bearer <token> header is required.");
         }
 
         String token = bearer.substring(7);
@@ -85,8 +102,9 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
         return redis.hasKey("blacklist:" + token)
                 .flatMap(blacklisted -> {
                     if (Boolean.TRUE.equals(blacklisted)) {
-                        exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
-                        return exchange.getResponse().setComplete();
+                        return writeProblem(exchange, HttpStatus.UNAUTHORIZED,
+                                "/docs/errors/token-revoked", "Token revoked",
+                                "This token has been signed out. Please sign in again.");
                     }
 
                     try {
@@ -97,36 +115,67 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                                 .getPayload();
 
                         if (!"access".equals(claims.get("type"))) {
-                            exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
-                            return exchange.getResponse().setComplete();
+                            return writeProblem(exchange, HttpStatus.UNAUTHORIZED,
+                                    "/docs/errors/wrong-token-type", "Wrong token type",
+                                    "Endpoint requires an access token; got type=" + claims.get("type") + ".");
                         }
 
-                        String role = claims.get("role", String.class);
+                        String role      = claims.get("role",       String.class);
+                        String tokenKind = claims.get("token_kind", String.class);
+                        String sessionId = claims.get("session_id", String.class);
 
                         // G3 — gateway-side RBAC for platform admin paths.
                         // Defence in depth: auth-service's SecurityConfig
                         // also enforces this, but we reject early at the
                         // edge so non-staff JWTs cannot probe platform
                         // endpoints or burn rate-limit budget reaching them.
-                        if (path.startsWith("/api/v1/platform/")
-                                && (role == null || !PLATFORM_ROLES.contains(role))) {
-                            log.debug("rbac.deny path={} role={}", path, role);
-                            exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
-                            return exchange.getResponse().setComplete();
+                        if (path.startsWith(PLATFORM_PATH_PREFIX)) {
+                            if (role == null || !PLATFORM_ROLES.contains(role)) {
+                                log.warn("rbac.deny path={} role={} reason=role_not_platform", path, role);
+                                return writeProblem(exchange, HttpStatus.FORBIDDEN,
+                                        "/docs/errors/forbidden-role",
+                                        "Platform endpoint requires staff role",
+                                        "Allowed roles: SUPER_ADMIN, ADMIN, SUPPORT.");
+                            }
+                            // 3.2.b — token_kind=platform required on top of role check.
+                            // Closes the case where some future bug issued an enterprise
+                            // token with a staff role; the role gate alone wouldn't
+                            // catch it. WARN-level so the security team gets visibility
+                            // on attempts (e.g. a leaked enterprise token being probed
+                            // against /api/v1/platform/**).
+                            if (!TOKEN_KIND_PLATFORM.equals(tokenKind)) {
+                                log.warn("rbac.deny path={} role={} token_kind={} reason=token_kind_mismatch",
+                                        path, role, tokenKind);
+                                return writeProblem(exchange, HttpStatus.FORBIDDEN,
+                                        "/docs/errors/wrong-token-kind",
+                                        "Wrong token kind for platform endpoint",
+                                        "Platform endpoints accept only platform-issued tokens "
+                                              + "(token_kind=platform). Sign in via /auth/platform/login.");
+                            }
                         }
 
                         // Inject tenant headers for downstream services (K-7).
                         // We mutate via a fresh request: removeIf strips any
                         // incoming X-User-* before set() writes our trusted
                         // values, so a malicious client cannot pre-set them.
+                        //
+                        // 3.2.b — X-Session-Id is forwarded ONLY when the JWT
+                        // carries a session_id claim (i.e. platform tokens).
+                        // For enterprise tokens the strip-list above ensures
+                        // the header is also removed if a client sent it.
                         String traceId = getOrCreateTraceId(exchange);
                         ServerWebExchange mutated = exchange.mutate()
                                 .request(r -> r.headers(headers -> {
                                     TRUSTED_HEADERS.forEach(headers::remove);
                                     headers.set("X-User-ID", claims.getSubject());
-                                    headers.set("X-Enterprise-ID",
-                                            claims.get("enterprise_id", String.class));
+                                    String enterpriseId = claims.get("enterprise_id", String.class);
+                                    if (enterpriseId != null) {
+                                        headers.set("X-Enterprise-ID", enterpriseId);
+                                    }
                                     headers.set("X-User-Role", role);
+                                    if (sessionId != null && !sessionId.isBlank()) {
+                                        headers.set("X-Session-Id", sessionId);
+                                    }
                                     headers.set("X-Trace-ID", traceId);
                                 }))
                                 .build();
@@ -135,8 +184,9 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
 
                     } catch (JwtException | IllegalArgumentException e) {
                         log.debug("JWT validation failed: {}", e.getMessage());
-                        exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
-                        return exchange.getResponse().setComplete();
+                        return writeProblem(exchange, HttpStatus.UNAUTHORIZED,
+                                "/docs/errors/invalid-token", "Invalid token",
+                                e.getMessage());
                     }
                 });
     }
@@ -144,6 +194,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     /**
      * Strips X-User-* headers before forwarding a public-path request.
      * Public endpoints don't need them and must not let clients spoof them.
+     * Includes X-Session-Id (3.2.b) — only the gateway is allowed to set it.
      */
     private ServerWebExchange stripTrustedHeaders(ServerWebExchange exchange) {
         return exchange.mutate()
@@ -154,6 +205,56 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private String getOrCreateTraceId(ServerWebExchange exchange) {
         String existing = exchange.getRequest().getHeaders().getFirst("X-Trace-ID");
         return (existing != null && !existing.isBlank()) ? existing : UUID.randomUUID().toString();
+    }
+
+    /**
+     * Write an RFC 7807 application/problem+json response and complete the
+     * exchange. Used for every 4xx short-circuit so clients see a consistent
+     * error shape across missing-token, blacklisted-token, wrong-type,
+     * wrong-role, and wrong-kind cases.
+     */
+    private static Mono<Void> writeProblem(
+            ServerWebExchange exchange, HttpStatus status,
+            String type, String title, String detail) {
+        ServerHttpResponse resp = exchange.getResponse();
+        resp.setStatusCode(status);
+        resp.getHeaders().setContentType(MediaType.parseMediaType("application/problem+json"));
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("type",   type);
+        body.put("title",  title);
+        body.put("status", status.value());
+        body.put("detail", detail);
+        body.put("instance", exchange.getRequest().getPath().value());
+
+        byte[] bytes = toJson(body).getBytes(StandardCharsets.UTF_8);
+        DataBuffer buf = resp.bufferFactory().wrap(bytes);
+        resp.getHeaders().setContentLength(bytes.length);
+        return resp.writeWith(Mono.just(buf));
+    }
+
+    /**
+     * Tiny hand-rolled JSON encoder — Spring Cloud Gateway's filter chain
+     * runs before MVC's JSON converters are wired, and we don't want to
+     * pull Jackson into a hot-path filter for a 5-field error envelope.
+     */
+    static String toJson(Map<String, Object> m) {
+        StringBuilder sb = new StringBuilder("{");
+        boolean first = true;
+        for (var e : m.entrySet()) {
+            if (!first) sb.append(',');
+            first = false;
+            sb.append('"').append(escape(e.getKey())).append("\":");
+            Object v = e.getValue();
+            if (v == null)                                       sb.append("null");
+            else if (v instanceof Number || v instanceof Boolean) sb.append(v);
+            else                                                  sb.append('"').append(escape(v.toString())).append('"');
+        }
+        return sb.append('}').toString();
+    }
+
+    private static String escape(String s) {
+        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
     }
 
     @Override

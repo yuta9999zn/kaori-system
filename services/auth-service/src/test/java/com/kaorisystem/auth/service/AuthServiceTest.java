@@ -47,6 +47,13 @@ class AuthServiceTest {
     @Mock private JavaMailSender               mailSender;
     @Mock private MimeMessage                  mimeMessage;
     @Mock private PlatformKeyService           platformKeyService;
+    /** 3.1.a optional deps — getIfAvailable() returns null on the default mock,
+        which matches the production "no platform-token kind, do nothing" path. */
+    @Mock private org.springframework.beans.factory.ObjectProvider<com.kaorisystem.auth.repository.AdminSessionRepository> adminSessionRepoProvider;
+    @Mock private org.springframework.beans.factory.ObjectProvider<SessionValidator> sessionValidatorProvider;
+    /** 3.1.b — additional optional deps for the audit emit path on logout. */
+    @Mock private org.springframework.beans.factory.ObjectProvider<PlatformAdminAuditService> auditServiceProvider;
+    @Mock private org.springframework.beans.factory.ObjectProvider<com.kaorisystem.auth.repository.PlatformAdminRepository> adminRepoProvider;
 
     @InjectMocks
     private AuthService authService;

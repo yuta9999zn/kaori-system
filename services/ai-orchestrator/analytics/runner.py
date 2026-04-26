@@ -13,6 +13,7 @@ from ..analytics.template_registry import get_eligible_templates
 from ..analytics.engines.statistical import StatisticalEngine
 from ..analytics.engines.ml import MLEngine
 from ..engine.llm_router import llm_router
+from ..shared.audit import log_decision
 from ..shared.db import get_pool
 from ..shared.kafka_producer import emit
 
@@ -107,6 +108,17 @@ async def _run_single_template(
         """, analysis_run_id, enterprise_id, template_id, json.dumps(result))
         log.info("orchestrator.template.done",
                  template=template_id, elapsed_s=elapsed)
+        # K-6 audit: one row per template execution. Best-effort.
+        await log_decision(
+            enterprise_id=enterprise_id,
+            run_id=run_id,
+            decision_type="template_analysis",
+            subject=template_id,
+            chosen_value="done",
+            confidence=1.0,
+            method="orchestrator",
+            reasoning=f"elapsed_s={elapsed}",
+        )
     except Exception as exc:
         log.error("orchestrator.template.error", template=template_id, error=str(exc))
         await pool.execute("""
@@ -114,6 +126,18 @@ async def _run_single_template(
                 (analysis_run_id, enterprise_id, template_id, status, error_message)
             VALUES ($1, $2, $3, 'error', $4)
         """, analysis_run_id, enterprise_id, template_id, str(exc))
+        # K-6 audit: also log error path so the decision log shows what
+        # was attempted, not just successes.
+        await log_decision(
+            enterprise_id=enterprise_id,
+            run_id=run_id,
+            decision_type="template_analysis",
+            subject=template_id,
+            chosen_value="error",
+            confidence=0.0,
+            method="orchestrator",
+            reasoning=str(exc),
+        )
         raise
 
 

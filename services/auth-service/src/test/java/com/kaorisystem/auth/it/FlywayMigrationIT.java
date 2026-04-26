@@ -133,8 +133,11 @@ class FlywayMigrationIT extends AbstractIntegrationIT {
                     .as("all 14 historical migrations must apply on a clean DB")
                     .isEqualTo(14);
 
-            // Verify the highest applied version
-            assertThat(result.targetSchemaVersion).isEqualTo("14");
+            // Verify the highest applied version. Flyway preserves the
+            // file's version string verbatim (`001_init.sql` → "001"), so
+            // we parse to int instead of string-comparing — robust to either
+            // zero-padded ("014") or plain ("14") formats.
+            assertThat(Integer.parseInt(result.targetSchemaVersion)).isEqualTo(14);
 
             // Spot-check that the schema is actually in place
             try (Connection conn = java.sql.DriverManager.getConnection(

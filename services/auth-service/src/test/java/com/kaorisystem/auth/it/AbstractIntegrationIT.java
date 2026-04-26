@@ -94,20 +94,28 @@ public abstract class AbstractIntegrationIT {
     private static PostgreSQLContainer<?> CONTAINER;
 
     static {
+        // Two paths, both EXPLICIT — there is no silent fallback. CI must
+        // reflect real integration behaviour (CI = Testcontainers; local-dev
+        // workaround = explicit env var), so a Docker hiccup never quietly
+        // re-routes tests to a different Postgres.
+        //
+        //   1. KAORI_IT_USE_LOCAL_DB=1 (or "true") — opt in to a pre-running
+        //      Postgres at localhost:5433. Useful when Docker Desktop's
+        //      containerd image-store mode breaks Testcontainers (TC's
+        //      Docker-client probe gets HTTP 400 from /info). Operator must
+        //      have applied migrations 001-NNN to that DB beforehand.
+        //
+        //   2. Default — Testcontainers spins a fresh pgvector/pgvector:pg15
+        //      and copies the migrations dir into docker-entrypoint-initdb.d.
+        //      If TC cannot start, the JVM crashes here and ALL ITs error
+        //      with the underlying exception — exactly what we want CI to
+        //      surface. Previously a try/catch routed to local-DB which
+        //      doesn't exist in CI, masking the real cause behind 30+
+        //      "connection refused to localhost:5433" messages.
         if (USE_LOCAL_DB) {
             useLocalDocker();
         } else {
-            try {
-                useTestcontainers();
-            } catch (Throwable tcFailure) {
-                // Docker daemon isn't reachable (e.g. Docker Desktop containerd mode
-                // returning 400 to /info). Fall back to the running compose Postgres
-                // so the IT suite still validates the SQL + migrations contract.
-                System.err.println("[IT] Testcontainers unavailable: "
-                        + tcFailure.getClass().getSimpleName() + " — falling back to localhost:5432. "
-                        + "Enable Docker Desktop's classic image store (disable containerd) to use TC.");
-                useLocalDocker();
-            }
+            useTestcontainers();
         }
     }
 

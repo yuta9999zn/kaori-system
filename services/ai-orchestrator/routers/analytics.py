@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from ..analytics.template_registry import get_eligible_templates
 from ..analytics.runner import run_analysis_for_run
-from ..shared.db import get_pool
+from ..shared.db import acquire_for_tenant
 
 router = APIRouter()
 
@@ -46,24 +46,23 @@ async def create_analysis_run(
     if not body.templates:
         raise HTTPException(400, "templates list cannot be empty")
 
-    pool = get_pool()
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        # Verify pipeline run belongs to this enterprise
+        row = await conn.fetchrow("""
+            SELECT id FROM pipeline_runs
+            WHERE id = $1 AND enterprise_id = $2
+        """, body.run_id, x_enterprise_id)
+        if not row:
+            raise HTTPException(404, "Pipeline run not found")
 
-    # Verify pipeline run belongs to this enterprise
-    row = await pool.fetchrow("""
-        SELECT id FROM pipeline_runs
-        WHERE id = $1 AND enterprise_id = $2
-    """, body.run_id, x_enterprise_id)
-    if not row:
-        raise HTTPException(404, "Pipeline run not found")
-
-    # Insert analysis_run in 'queued' state
-    analysis_run_id = await pool.fetchval("""
-        INSERT INTO analysis_runs
-            (enterprise_id, run_id, templates, config, status)
-        VALUES ($1, $2, $3, $4::jsonb, 'queued')
-        RETURNING id
-    """, x_enterprise_id, body.run_id,
-        body.templates, json.dumps(body.config))
+        # Insert analysis_run in 'queued' state
+        analysis_run_id = await conn.fetchval("""
+            INSERT INTO analysis_runs
+                (enterprise_id, run_id, templates, config, status)
+            VALUES ($1, $2, $3, $4::jsonb, 'queued')
+            RETURNING id
+        """, x_enterprise_id, body.run_id,
+            body.templates, json.dumps(body.config))
 
     # Run immediately (not waiting for Kafka when calling directly)
     import asyncio
@@ -87,14 +86,14 @@ async def list_runs(
     offset: int = 0,
 ):
     """List recent analysis runs for this enterprise (K-1: enterprise filter)."""
-    pool = get_pool()
-    rows = await pool.fetch("""
-        SELECT id, run_id, templates, status, created_at, completed_at
-        FROM analysis_runs
-        WHERE enterprise_id = $1
-        ORDER BY created_at DESC
-        LIMIT $2 OFFSET $3
-    """, x_enterprise_id, limit, offset)
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        rows = await conn.fetch("""
+            SELECT id, run_id, templates, status, created_at, completed_at
+            FROM analysis_runs
+            WHERE enterprise_id = $1
+            ORDER BY created_at DESC
+            LIMIT $2 OFFSET $3
+        """, x_enterprise_id, limit, offset)
     return [dict(r) for r in rows]
 
 
@@ -106,22 +105,21 @@ async def get_run(
     x_enterprise_id: Annotated[str, Header()],
 ):
     """Get analysis run status + per-template results."""
-    pool = get_pool()
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        run = await conn.fetchrow("""
+            SELECT id, run_id, templates, status, overview, created_at, completed_at
+            FROM analysis_runs
+            WHERE id = $1 AND enterprise_id = $2
+        """, analysis_run_id, x_enterprise_id)
+        if not run:
+            raise HTTPException(404, "Analysis run not found")
 
-    run = await pool.fetchrow("""
-        SELECT id, run_id, templates, status, overview, created_at, completed_at
-        FROM analysis_runs
-        WHERE id = $1 AND enterprise_id = $2
-    """, analysis_run_id, x_enterprise_id)
-    if not run:
-        raise HTTPException(404, "Analysis run not found")
-
-    results = await pool.fetch("""
-        SELECT template_id, status, results_payload, error_message, created_at
-        FROM analysis_results
-        WHERE analysis_run_id = $1 AND enterprise_id = $2
-        ORDER BY created_at ASC
-    """, analysis_run_id, x_enterprise_id)
+        results = await conn.fetch("""
+            SELECT template_id, status, results_payload, error_message, created_at
+            FROM analysis_results
+            WHERE analysis_run_id = $1 AND enterprise_id = $2
+            ORDER BY created_at ASC
+        """, analysis_run_id, x_enterprise_id)
 
     return {
         **dict(run),

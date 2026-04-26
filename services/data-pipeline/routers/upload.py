@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, File, Header, HTTPException, Path, UploadFile
 
 from ..bronze.ingestor import ingest_file
-from ..shared.db import get_pool
+from ..shared.db import acquire_for_tenant, get_pool
 from ..shared.kafka_producer import _producer as kafka
 
 router = APIRouter()
@@ -54,8 +54,7 @@ async def get_upload_status(
     Validation: malformed run_id or X-Enterprise-ID returns 422 from
     FastAPI's path/header parser before hitting the handler.
     """
-    pool = get_pool()
-    async with pool.acquire() as conn:
+    async with acquire_for_tenant(x_enterprise_id) as conn:
         row = await conn.fetchrow(
             """SELECT run_id, status, filename, detected_language,
                       sheet_count, row_count_bronze, quality_score, error_message

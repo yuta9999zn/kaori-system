@@ -3,7 +3,7 @@ import json
 from uuid import UUID
 
 from fastapi import APIRouter, Header, Path
-from ..shared.db import get_pool
+from ..shared.db import acquire_for_tenant
 
 router = APIRouter()
 
@@ -18,8 +18,7 @@ async def get_results(
     Validation: UUID-typed run_id and X-Enterprise-ID return 422 on
     malformed values.
     """
-    pool = get_pool()
-    async with pool.acquire() as conn:
+    async with acquire_for_tenant(x_enterprise_id) as conn:
         analyses = await conn.fetch(
             """SELECT ar.analysis_id, ar.template, ar.status,
                       ar.model_used, ar.llm_provider, ar.completed_at

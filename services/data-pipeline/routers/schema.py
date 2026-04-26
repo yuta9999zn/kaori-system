@@ -6,7 +6,7 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
 from ..bronze.column_mapper import map_columns
-from ..shared.db import get_pool
+from ..shared.db import acquire_for_tenant
 
 router = APIRouter()
 
@@ -38,8 +38,7 @@ async def get_schema(
     Validation: req.run_id and X-Enterprise-ID are typed as UUID — Pydantic +
     FastAPI return 422 automatically on malformed values.
     """
-    pool = get_pool()
-    async with pool.acquire() as conn:
+    async with acquire_for_tenant(x_enterprise_id) as conn:
         run = await conn.fetchrow(
             "SELECT detected_language, status FROM pipeline_runs WHERE run_id=$1 AND enterprise_id=$2",
             req.run_id, x_enterprise_id,
@@ -120,8 +119,7 @@ async def confirm_schema(
 
     Validation: UUID-typed inputs return 422 on malformed values.
     """
-    pool = get_pool()
-    async with pool.acquire() as conn:
+    async with acquire_for_tenant(x_enterprise_id) as conn:
         # Get current auto-detected mappings
         files = await conn.fetch(
             "SELECT file_id FROM bronze_files WHERE run_id=$1",

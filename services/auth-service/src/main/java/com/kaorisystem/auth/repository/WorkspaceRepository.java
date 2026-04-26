@@ -93,4 +93,56 @@ public interface WorkspaceRepository extends JpaRepository<Workspace, UUID> {
             @Param("wid")      UUID   workspaceId,
             @Param("name")     String name,
             @Param("industry") String industry);
+
+    // -----------------------------------------------------------------------
+    // Cross-table lookups for F-008 deep endpoints (detail / members / billing)
+    // -----------------------------------------------------------------------
+
+    /**
+     * Resolve workspace_id → enterprise_id. Schema permits N enterprises per
+     * workspace (FK + index, no UNIQUE), but in practice activation seeds 1:1.
+     * We pick the oldest enterprise so the choice is stable across requests.
+     */
+    @Query(value = """
+        SELECT enterprise_id FROM enterprises
+        WHERE workspace_id = :wid
+        ORDER BY created_at ASC LIMIT 1
+        """, nativeQuery = true)
+    Optional<UUID> findEnterpriseIdByWorkspaceId(@Param("wid") UUID workspaceId);
+
+    /** Plan rate (price_vnd) for billing money calculations. */
+    @Query(value = """
+        SELECT price_vnd FROM subscription_plans
+        WHERE plan_code = :code
+        """, nativeQuery = true)
+    Optional<Double> findPlanPriceVnd(@Param("code") String planCode);
+
+    /** Plan quota (monthly_quota) — fallback when enterprise_monthly_billing has no row yet. */
+    @Query(value = """
+        SELECT monthly_quota FROM subscription_plans
+        WHERE plan_code = :code
+        """, nativeQuery = true)
+    Optional<Integer> findPlanQuota(@Param("code") String planCode);
+
+    /**
+     * Current-month billing row for an enterprise (one row per billing_month).
+     * Returns null fields when no row exists for the requested month.
+     */
+    interface BillingRow {
+        Integer getUniqueCustomers();
+        Integer getQuota();
+        Integer getOverageCount();
+    }
+
+    @Query(value = """
+        SELECT unique_customers AS uniqueCustomers,
+               quota            AS quota,
+               overage_count    AS overageCount
+        FROM enterprise_monthly_billing
+        WHERE enterprise_id  = :eid
+          AND billing_month  = :month
+        """, nativeQuery = true)
+    Optional<BillingRow> findBillingForMonth(
+            @Param("eid")   UUID            enterpriseId,
+            @Param("month") java.sql.Date   billingMonth);
 }

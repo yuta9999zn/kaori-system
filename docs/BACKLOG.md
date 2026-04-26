@@ -1,5 +1,5 @@
 # Kaori AI — Product Backlog
-> Version 1.0 | Updated: 2026-04-24 | Source: BRD v3.0 + PRD v5.0 + Feature Tree v3.0
+> Version 1.1 | Updated: 2026-04-26 | Source: BRD v3.0 + PRD v5.0 + Feature Tree v3.0
 
 ## Status Legend
 | Symbol | Meaning |
@@ -40,9 +40,9 @@
 | ID | Function | Module | Screens | Key APIs | Entities | v | Status |
 |----|----------|--------|---------|----------|----------|---|--------|
 | F-007 | P1 Auth — Login + MFA (SUPER_ADMIN/ADMIN) | P1 1.0 | `/p1/auth/login` | `POST /auth/login` (role=platform) | `users`, `mfa_tokens` | v1 | ✅ |
-| F-008 | Workspace Management — CRUD + filter + export | P1 1.1 | `/platform/workspaces` | `GET POST /api/v1/platform/workspaces` `PATCH DELETE /api/v1/platform/workspaces/:id` | `tenants`, `workspace_plans` | v1 | 🔄 |
-| F-009 | Private Key Management — generate, revoke, SHA-256 | P1 1.2 | `/platform/keys` | `POST /api/v1/platform/keys` `DELETE /api/v1/platform/keys/:id` | `workspace_keys` | v1 | ⬜ |
-| F-010 | Platform Admin Management — invite, deactivate, roles | P1 1.3 | `/platform/admins` | `GET POST /api/v1/platform/admins` `PATCH /api/v1/platform/admins/:id` | `users`, `platform_roles` | v1 | ✅ |
+| F-008 | Workspace Management — CRUD + detail + members + billing + audit | P1 1.1 | `/platform/workspaces` `/platform/workspaces/:id[/members\|billing\|audit\|edit]` `/platform/workspaces/new` | `GET POST /api/v1/platform/workspaces` `GET PATCH DELETE /api/v1/platform/workspaces/:id` `GET POST /api/v1/platform/workspaces/:id/members` `PATCH DELETE /api/v1/platform/workspaces/:id/members/:userId` `GET /api/v1/platform/workspaces/:id/billing` `GET /api/v1/platform/workspaces/:id/audit` | `workspaces`, `enterprises`, `enterprise_users`, `enterprise_monthly_billing`, `workspace_audit_log` | v1 | ✅ |
+| F-009 | Private Key Management — generate, revoke, SHA-256 | P1 1.2 | `/platform/keys` | `POST /api/v1/platform/keys` `DELETE /api/v1/platform/keys/:id` | `workspace_keys` | v1 | 🔄 |
+| F-010 | Platform Admin Management — invite, deactivate, roles, password reset | P1 1.3 | `/platform/admins` `/platform/admins/invite` `/platform/admins/:id[/reset-password]` | `GET POST /api/v1/platform/admins` `GET PATCH /api/v1/platform/admins/:id` `POST /api/v1/platform/admins/:id/reset-password` | `platform_admins`, `platform_admin_password_resets` | v1 | ✅ |
 | F-011 | Billing Monitor — quota, overage, alert >80% | P1 1.4 | `/platform/billing` | `GET /api/v1/platform/billing/summary` `GET /api/v1/platform/billing/workspaces` | `enterprise_monthly_billing` | v1 | ⬜ |
 | F-012 | Platform Health Dashboard — KPI cards, 30d chart | P1 1.6 | `/platform` | `GET /api/v1/platform/health` `GET /api/v1/platform/metrics` | — | v1 | ✅ |
 

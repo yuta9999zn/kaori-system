@@ -4,6 +4,7 @@ import com.kaorisystem.auth.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
@@ -40,4 +41,21 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query(value = "UPDATE workspace_keys SET revoked_at = NOW() WHERE key_hash = :keyHash",
            nativeQuery = true)
     void revokeWorkspaceKey(String keyHash);
+
+    // -----------------------------------------------------------------------
+    // F-008 expansion — workspace member queries
+    //
+    // enterprise_users is FK'd to enterprises.enterprise_id, not workspaces.
+    // To list members of a workspace we go workspace → enterprises → users.
+    // -----------------------------------------------------------------------
+
+    @Query(value = """
+        SELECT u.* FROM enterprise_users u
+        JOIN enterprises e ON e.enterprise_id = u.enterprise_id
+        WHERE e.workspace_id = :wid
+        ORDER BY u.created_at DESC
+        """, nativeQuery = true)
+    List<User> findByWorkspaceIdOrderByCreatedAtDesc(@Param("wid") java.util.UUID workspaceId);
+
+    long countByEnterpriseIdAndRoleAndStatus(java.util.UUID enterpriseId, String role, String status);
 }

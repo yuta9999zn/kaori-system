@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Building2 } from "lucide-react";
+import { Building2, Plus } from "lucide-react";
 import { api } from "@/lib/api";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -149,6 +150,12 @@ export default function PlatformWorkspacesPage() {
             {data && <> — <strong>{total}</strong> workspace</>}
           </p>
         </div>
+        <Button asChild>
+          <Link href="/platform/workspaces/new">
+            <Plus className="w-4 h-4" />
+            Tạo workspace
+          </Link>
+        </Button>
       </div>
 
       {isLoading && (
@@ -170,6 +177,7 @@ export default function PlatformWorkspacesPage() {
           <DataTable<Workspace>
             columns={COLUMNS}
             rows={data?.data ?? []}
+            rowHref={(w) => `/platform/workspaces/${w.workspace_id}`}
             emptyMessage="Chưa có workspace nào."
           />
 

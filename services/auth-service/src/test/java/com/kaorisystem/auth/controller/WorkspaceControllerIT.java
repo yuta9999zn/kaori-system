@@ -1,9 +1,11 @@
 package com.kaorisystem.auth.controller;
 
+import com.kaorisystem.auth.service.WorkspaceMemberService;
 import com.kaorisystem.auth.service.WorkspaceService;
 import com.kaorisystem.auth.service.WorkspaceService.WorkspaceNotFoundException;
 import com.kaorisystem.auth.service.WorkspaceService.WorkspacePage;
 import com.kaorisystem.auth.service.WorkspaceService.WorkspaceView;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,12 +14,14 @@ import org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoCo
 import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration;
 import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.web.FilterChainProxy;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Instant;
 import java.util.List;
@@ -66,7 +70,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                     "org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration"
         }
 )
-@AutoConfigureMockMvc
 @TestPropertySource(properties = {
         "jwt.private-key=",
         "jwt.public-key=",
@@ -75,11 +78,48 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("WorkspaceController — full-context integration tests")
 class WorkspaceControllerIT {
 
-    @Autowired
+    @Autowired private WebApplicationContext webContext;
+    @Autowired private FilterChainProxy       springSecurityFilter;
     private MockMvc mockMvc;
+
+    @BeforeEach
+    void buildMockMvc() {
+        // Inject trusted-gateway headers on every request so SecurityConfig's
+        // role-based matcher on /api/v1/platform/** doesn't return 403.
+        mockMvc = MockMvcBuilders.webAppContextSetup(webContext)
+                .addFilters(springSecurityFilter)
+                .defaultRequest(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/")
+                        .header("X-User-ID",       "00000000-0000-0000-0000-000000000001")
+                        .header("X-User-Role",     "ADMIN")
+                        .header("X-Enterprise-ID", "00000000-0000-0000-0000-000000000001"))
+                .build();
+    }
 
     @MockBean
     private WorkspaceService workspaceService;
+
+    /** Required to satisfy WorkspaceController's constructor dependency added by F-008 expansion. */
+    @MockBean
+    private WorkspaceMemberService workspaceMemberService;
+
+    // -------------------------------------------------------------------------
+    // Stubs for beans the @SpringBootTest context needs but this slice test
+    // doesn't exercise. Required because the test excludes JPA/Redis/Mail
+    // autoconfig (no DB / Redis / SMTP), so any @Service that depends on a
+    // JPA repository would fail to wire without a mock.
+    // The new *IT.java classes in com.kaorisystem.auth.it cover real-DB E2E.
+    // -------------------------------------------------------------------------
+    @MockBean private com.kaorisystem.auth.repository.UserRepository                       _userRepo;
+    @MockBean private com.kaorisystem.auth.repository.PasswordResetTokenRepository         _resetTokenRepo;
+    @MockBean private com.kaorisystem.auth.repository.WorkspaceKeyRepository               _keyRepo;
+    @MockBean private com.kaorisystem.auth.repository.WorkspaceRepository                  _wsRepo;
+    @MockBean private com.kaorisystem.auth.repository.WorkspaceAuditLogRepository          _auditRepo;
+    @MockBean private com.kaorisystem.auth.repository.PlatformAdminRepository              _adminRepo;
+    @MockBean private com.kaorisystem.auth.repository.PlatformAdminPasswordResetRepository _adminResetRepo;
+    /** Mocked so the test doesn't need valid RSA keys (jwt.private-key="" would fail Base64 decode). */
+    @MockBean private com.kaorisystem.auth.security.JwtUtil                                _jwtUtil;
+    @MockBean private org.springframework.data.redis.core.StringRedisTemplate              _redis;
+    @MockBean private org.springframework.mail.javamail.JavaMailSender                     _mailSender;
 
     private static WorkspaceView workspace(UUID id, String name, String plan, String status) {
         Instant fixed = Instant.parse("2026-04-25T10:00:00Z");

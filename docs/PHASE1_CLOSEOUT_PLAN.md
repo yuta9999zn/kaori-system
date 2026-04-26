@@ -55,10 +55,10 @@
 ## Sprint 0 — Day 0 setup
 
 ### Drift cleanup
-- [ ] Status: ⬜
-- [ ] Delete `services/data-pipeline;C` (empty, Windows shell artifact): `rm -rf "services/data-pipeline;C"`
-- [ ] Update `CLAUDE.md` §2 — append rows for `llm-gateway` (port TBD, scaffold) + `notification-service` (port TBD, stub) with a "Phase 2 target — not yet wired" note
-- [ ] Single commit: `chore: drift cleanup + doc sync for new service scaffolds`
+- [x] Status: ✅ Completed 2026-04-26
+- [x] Delete `services/data-pipeline;C` (empty Windows shell artifact) — done in `chore/sprint-0-drift-cleanup`
+- [x] Update `CLAUDE.md` §2 — `llm-gateway` (TBD, scaffold) + `notification-service` (8094, F-NEW1 partial) added with "Phase 2 target / not yet wired" notes — done in commit `8dcf17c` (merged via PR #64)
+- [x] Single commit landed: `chore: drop stray data-pipeline;C directory`
 
 ---
 

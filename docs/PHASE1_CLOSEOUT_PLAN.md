@@ -38,9 +38,9 @@
 | 3 | W3 D3-W4 D2 | F-031, F-030 (start) | 5 | 17.5 |
 | 4 | W4 D3-W5 D2 | F-030 (finish), F-032 (start) | 5 | 22.5 |
 | 5 | W5 D3-W6 D2 | F-032 (finish) | 5 | 27.5 |
-| 6 | W6 D3-4 | Sign-off audit + DEMO_RUNBOOK | 2 | 29.5 |
+| 6 | W6 D3-5 | Sign-off + DEMO_RUNBOOK + **OpenAPI codegen prep** | 3 | 30.5 |
 
-**Total estimate: 30 working days ≈ 6 weeks. Add 20% buffer = 7 weeks.**
+**Total estimate: 31 working days ≈ 6 weeks. Add 20% buffer = 7-8 weeks.**
 
 **P0 status after Phase 3 hardening (verified 2026-04-26):**
 - ✅ P0 #1 SecurityConfig — TrustedGatewayAuthFilter wired
@@ -317,6 +317,31 @@
   - **⚠️ Pricing source of truth:** subscription quotas/prices shown to enterprise users come from `CLAUDE.md §10` (PILOT 1M / ENT BASIC 2M / ENT MID 5M / ENT MAX 8M / ENT ROI 8M+1.5%). Confirmed canonical 2026-04-26 by product. Promote to BRD v3.1 next revision.
 - [ ] Tag release: `v1.0-phase1-complete`
 - [ ] PR merged
+
+### OpenAPI codegen pipeline (Phase 2 onboarding prep) — 1 day
+- [ ] Status: ⬜
+- **Why this is here:** Phase 1 close-out leaves ~30 BE endpoints. Phase 2 will add 60-80 more (F-033..F-068). Hand-writing TS types per endpoint in `frontend/lib/api/client.ts` will drift from BE spec — especially when multiple endpoints land in parallel. Setting up codegen ONCE at end of Phase 1 means Phase 2 onboarding gets type-safe API client for free.
+- **Strategy chosen:** **types-only codegen via `openapi-typescript`** (lightweight, ~50KB output per service). NOT orval/react-query-codegen (heavier, fetch client + hooks generation lock-in). Keep FE wire-up flexible; can upgrade to orval later if pain emerges in Phase 2 sprints.
+- **Files to touch:**
+  - **Backend:**
+    - `services/auth-service/pom.xml` — add `org.springdoc:springdoc-openapi-starter-webmvc-ui` (latest 2.x compatible with Spring Boot 3.2)
+    - `services/auth-service/src/main/resources/application.yml` — expose `/v3/api-docs` (JSON spec) + `/swagger-ui` (interactive doc, dev profile only)
+    - `services/data-pipeline/main.py` — FastAPI auto-exposes `/openapi.json` and `/docs` — just verify accessible through gateway in dev
+    - `services/ai-orchestrator/main.py` — same as data-pipeline
+  - **Gateway:**
+    - `services/api-gateway/.../RouteConfig.java` — route `/v3/api-docs/**` and `/openapi.json` paths through to each service in dev profile only
+  - **Frontend:**
+    - `frontend/package.json` — add `openapi-typescript` devDependency
+    - NEW `frontend/scripts/gen-api-types.sh` — fetch each service's spec → write `frontend/lib/api/types/{auth,pipeline,orchestrator}.d.ts`
+    - `frontend/lib/api/client.ts` — refactor 1 endpoint as proof (e.g., `pipelineApi.list()` from F-022) to use generated types
+    - `frontend/.gitignore` — track decision: gitignore generated types, OR commit them (em đề xuất commit để CI không cần BE running)
+- **DoD checklist:**
+  - [ ] All 3 backend services expose OpenAPI 3 spec (auth at `/v3/api-docs`, FastAPI services at `/openapi.json`)
+  - [ ] `npm run gen:api` (alias for the script) regenerates types from running services
+  - [ ] At least 1 endpoint in `frontend/lib/api/client.ts` migrated to generated types as proof of concept
+  - [ ] CI step: regenerate types from spec, fail build if `git diff frontend/lib/api/types/` shows drift (catches "BE changed signature, FE didn't regen" bugs)
+  - [ ] NEW `docs/specs/API_CODEGEN.md` (1-pager) — workflow doc: when to regen, how the CI check works, escape hatch for hand-written types if codegen fails
+  - [ ] PR merged
 
 ---
 

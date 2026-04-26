@@ -1,5 +1,16 @@
 # Kaori — NB/RJ Data Pipeline
 
+> **Note (2026-04-26):** This repo is now the home of the **Kaori AI SaaS platform** (B2B AI-driven business intelligence). The legacy NB/RJ ETL pipeline documented below still ships as part of the platform's data ingestion layer — see CLAUDE.md §3 ("Legacy scripts, kept, reused by pipeline").
+>
+> For the SaaS platform:
+> - **`CLAUDE.md`** — living architecture doc (tech stack · invariants · phase status)
+> - **`docs/README.md`** — navigation index for all docs
+> - **`docs/PHASE1_CLOSEOUT_PLAN.md`** — active execution tracker
+>
+> The sections below describe the legacy ETL component only.
+
+---
+
 Internal data infrastructure for Natural Beauty Japan and RJ Group.
 
 ## What this does

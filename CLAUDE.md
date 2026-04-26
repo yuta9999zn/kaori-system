@@ -26,17 +26,19 @@
 ## 2. Tech Stack (PINNED)
 
 ### Phase 1 — Deployed Services
-| Service | Technology | Port |
-|---------|-----------|------|
-| API Gateway | Java Spring Cloud Gateway (Spring Boot 3.2.5) | 8080 |
-| Auth Service | Java Spring Boot + Spring Security 3.2.5 | 8091 |
-| Data Pipeline | Python FastAPI 0.111.0 | 8092 |
-| AI Orchestrator | Python FastAPI 0.111.0 | 8093 |
-| Frontend | Next.js 16 + TypeScript | 3000 |
-| PostgreSQL | 15 + pgvector | 5432 |
-| Redis | 7 | 6379 |
-| Kafka | Confluent 7.5.0 | 29092 |
-| Ollama / Qwen 2.5 | 14B default | 11434 |
+| Service | Technology | Port | Notes |
+|---------|-----------|------|-------|
+| API Gateway | Java Spring Cloud Gateway (Spring Boot 3.2.5) | 8080 | |
+| Auth Service | Java Spring Boot + Spring Security 3.2.5 | 8091 | |
+| Data Pipeline | Python FastAPI 0.111.0 | 8092 | |
+| AI Orchestrator | Python FastAPI 0.111.0 | 8093 | |
+| Notification Service | Python FastAPI | 8094 | F-NEW1 — SMTP sender; called via direct HTTP from auth-service (no Kafka topic yet) |
+| LLM Gateway | Python FastAPI | TBD | Scaffold (Phase 2 target — F-063 External AI Gateway). NOT yet wired into ai-orchestrator's `llm_router.py` path |
+| Frontend | Next.js 16 + TypeScript | 3000 | |
+| PostgreSQL | 15 + pgvector | 5432 | |
+| Redis | 7 | 6379 | |
+| Kafka | Confluent 7.5.0 | 29092 | |
+| Ollama / Qwen 2.5 | 14B default | 11434 | |
 
 ### Phase 2 — Additional Services (target)
 | Service | Technology | Notes |
@@ -60,21 +62,22 @@ D:\Kaori System\
 ├── docker-compose.yml
 ├── .env.example
 ├── docs/
-│   ├── BACKLOG.md                     ← Phases · Sprints · 92 Functions · Status ★
-│   ├── ANALYSIS_ARCHITECTURE.md
-│   ├── CLEANING_ARCHITECTURE.md
-│   ├── PIPELINE_V5.md
-│   ├── MULTI_ANALYSIS.md
-│   ├── MULTILANG_FILE_HANDLING.md
-│   ├── CHART_REGISTRY.md
-│   ├── API_TIERS.md
-│   ├── AGENTS.md
-│   └── DECISION_QUALITY_LAYER.md
+│   ├── README.md                      ← navigation index — read this first ★
+│   ├── BACKLOG.md                     ← canonical 92-function catalog (status truth) ★
+│   ├── PHASE1_CLOSEOUT_PLAN.md        ← active execution tracker (Phase 1 close-out) ★
+│   ├── architecture/                  ← ARCHITECTURE_REVIEW · SCALE_PLAN · TARGET_ARCHITECTURE_1M
+│   ├── specs/                         ← deep-dive contracts (read per-feature)
+│   ├── tasks/                         ← BACKEND_TASKS_PHASE · FRONTEND_TASKS_PHASE (per-group scope)
+│   ├── archive/                       ← stale phase_*_execution trackers (history only — wrong F-IDs)
+│   ├── product/                       ← BRD/PRD/Feature Tree source docs (.docx, .xlsx)
+│   └── uat/                           ← UAT scripts per feature
 ├── services/
 │   ├── api-gateway/                   ← Java Spring Cloud Gateway (8080)
 │   ├── auth-service/                  ← Java Spring Boot auth (8091)
 │   ├── data-pipeline/                 ← Python FastAPI (8092)
-│   └── ai-orchestrator/               ← Python FastAPI LLM/analytics (8093)
+│   ├── ai-orchestrator/               ← Python FastAPI LLM/analytics (8093)
+│   ├── llm-gateway/                   ← Python FastAPI LLM gateway (scaffold — Phase 2 target, not yet wired)
+│   └── notification-service/          ← Python FastAPI SMTP sender (8094, F-NEW1 — direct HTTP only, alert topic deferred)
 ├── frontend/                          ← Next.js TypeScript (3000)
 │   ├── app/
 │   │   ├── (auth)/                    ← login · forgot-password · reset-password
@@ -301,17 +304,22 @@ See **`docs/BACKLOG.md`** for full sprint-by-sprint breakdown.
 
 | Phase | Functions | Done | Pending |
 |-------|-----------|------|---------|
-| Phase 1 (F-001–F-032) | 32 | 26 ✅ | 6 |
+| Phase 1 (F-001–F-032) | 32 | 25 ✅ | 7 |
 | Phase 2 (F-033–F-068) | 36 | 0 | 36 🔵 |
 | Phase 3 (F-069–F-092) | 24 | 0 | 24 🟣 |
 
-**Critical Phase 1 gaps (must close before Phase 2 start):**
+**Critical Phase 1 gaps (must close before Phase 2 start) — see `docs/PHASE1_CLOSEOUT_PLAN.md` for active tracker:**
 - **F-015** User & Role Management — `/p2/users` page + API (P2 portal, not P1)
+- **F-016** Enterprise Settings — flipped from ✅ to ❌ Ghost on 2026-04-26 audit (FE page exists, no BE controller, no `tenant_settings` migration; K-4 enforcement therefore unbacked)
 - **F-022** Pipeline Run History (`/p2/pipelines` list)
-- **F-029** AI Decision Log (`/p2/decisions` — backend returns 404)
+- **F-029** AI Decision Log (`/p2/decisions` — backend returns 404; depends on Sprint 0.5 P0 #6 audit wire-up to be useful)
 - **F-030** Subscription & Quota — `/p2/subscription` page (P2 portal, not P1)
 - **F-031** Unique Billing Cron (not wired)
 - **F-032** Gold Layer aggregation (`gold/` directory empty)
+
+**Plus 2 P0 defect remainders from `docs/architecture/ARCHITECTURE_REVIEW.md` §4** (4/6 fixed in Phase 3 hardening; 2 still partial):
+- 🟡 **P0 #4 RLS** — `acquire_for_tenant()` helper exists in `data-pipeline/shared/db.py` but routers still use `get_pool().acquire()` direct (bypasses RLS). DSN still on superuser `kaori`.
+- 🟡 **P0 #6 K-6 audit** — `audit.log_decision()` helper exists in `ai-orchestrator/shared/audit.py` but only `schema.py` writes audit. `clean.py`, `runner.py`, `llm_router.py` have no audit calls → F-029 blast radius.
 
 **Recently completed (2026-04-26 — Batch 1):**
 - **F-008** Workspace deep CRUD — added GET-by-id, members CRUD, billing summary, audit log subroutes (auth-service migration 011 adds `workspace_audit_log`).

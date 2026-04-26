@@ -1,0 +1,359 @@
+# Phase 1 Close-Out Plan
+
+> Owner: Nguyen Truong An (solo) · Created 2026-04-26 · Target: ~6 weeks (27 working days + buffer)
+> Source: Audit `2026-04-26` cross-checked against `BACKLOG.md` v1.3 + `CLAUDE.md` v2.3
+
+---
+
+## Scope decisions (locked)
+
+| # | Decision | Rationale |
+|---|---|---|
+| 1 | Solo execution, strict serial | No parallel track A/B |
+| 2 | F-031 = option (a): DB threshold flags only, no email | Defer email to Phase 2 with F-037 Alert Rules |
+| 3 | F-032 = minimum scope: schema + `revenue_at_risk` aggregator only | Defer full feature engineering + `is_actioned` workflow to Phase 2 (F-060) |
+| 4 | No hard deadline | Quality > speed; allow buffer for tests + PR review |
+
+---
+
+## Status legend
+| Symbol | Meaning |
+|---|---|
+| ⬜ | Not started |
+| 🟡 | In progress |
+| 🟢 | Code complete, PR open |
+| ✅ | Merged + tests pass |
+| ❌ | Blocked (note in Risk register) |
+
+---
+
+## Timeline overview
+
+| Sprint | Week | Items | Days | Cumulative |
+|---|---|---|---|---|
+| 0 | Day 0 | Drift cleanup + CLAUDE.md §2 | 0.5 | 0.5 |
+| **0.5** | **W1 D1-2** | **P0 #4 RLS cutover + P0 #6 K-6 audit wire-up** | **2** | **2.5** |
+| 1 | W1 D3-W2 D2 | F-022, **F-NEW2 SSE**, F-016 | 5 | 7.5 |
+| 2 | W2 D3-W3 D2 | F-029, F-015 | 5 | 12.5 |
+| 3 | W3 D3-W4 D2 | F-031, F-030 (start) | 5 | 17.5 |
+| 4 | W4 D3-W5 D2 | F-030 (finish), F-032 (start) | 5 | 22.5 |
+| 5 | W5 D3-W6 D2 | F-032 (finish) | 5 | 27.5 |
+| 6 | W6 D3-4 | Sign-off audit + DEMO_RUNBOOK | 2 | 29.5 |
+
+**Total estimate: 30 working days ≈ 6 weeks. Add 20% buffer = 7 weeks.**
+
+**P0 status after Phase 3 hardening (verified 2026-04-26):**
+- ✅ P0 #1 SecurityConfig — TrustedGatewayAuthFilter wired
+- ✅ P0 #2 Kafka topics — `kafka_topics.py` const module + `kaori.*` prefix aligned with CLAUDE.md §7
+- ✅ P0 #3 RBAC — role matchers + filter chain enforced in SecurityConfig + JwtAuthFilter
+- 🟡 P0 #4 RLS — **helper ready, routers not switched** → see Sprint 0.5
+- ✅ P0 #5 Kafka outbox + consumer dedup — outbox.py + mark_processed() shipped
+- 🟡 P0 #6 K-6 audit — **helper ready, only schema.py wired** → see Sprint 0.5
+
+---
+
+## Sprint 0 — Day 0 setup
+
+### Drift cleanup
+- [ ] Status: ⬜
+- [ ] Delete `services/data-pipeline;C` (empty, Windows shell artifact): `rm -rf "services/data-pipeline;C"`
+- [ ] Update `CLAUDE.md` §2 — append rows for `llm-gateway` (port TBD, scaffold) + `notification-service` (port TBD, stub) with a "Phase 2 target — not yet wired" note
+- [ ] Single commit: `chore: drift cleanup + doc sync for new service scaffolds`
+
+---
+
+## Sprint 0.5 — P0 defect close-out (Week 1, Day 1-2)
+
+> **Why before everything else:** P0 #4 (RLS) prevents tenant-leak when adding 4 new endpoints in Sprints 1-3. P0 #6 (K-6 audit) is a hard prerequisite for F-029 — without LLM/clean/runner audit calls, the Decision Log page only shows schema-confirm rows (1 type out of dozens). Verified post Phase 3 hardening 2026-04-26 — see ARCHITECTURE_REVIEW.md §4.
+
+### P0 #4 RLS cutover — 1 day
+- [ ] Status: ⬜
+- **Files to touch:**
+  - `services/data-pipeline/shared/db.py` — verify `acquire_for_tenant(enterprise_id)` helper (already exists per audit)
+  - `services/data-pipeline/routers/upload.py`, `schema.py`, `clean.py`, `analyze.py` — replace `get_pool().acquire()` with `acquire_for_tenant(x_enterprise_id)`
+  - `services/ai-orchestrator/shared/db.py` — mirror the helper if missing
+  - `services/ai-orchestrator/routers/*.py` + `consumers/pipeline_consumer.py` — same cutover
+  - `docker-compose.yml` + `.env.example` — switch DSN role from `kaori` to `kaori_app` (migration 008 already grants this role)
+- **DoD checklist:**
+  - [ ] `acquire_for_tenant()` issues `SET LOCAL app.enterprise_id = $1` before yielding connection (verify existing impl)
+  - [ ] **All** routers in data-pipeline + ai-orchestrator use the helper (grep `get_pool().acquire()` → 0 hits in router files)
+  - [ ] DSN env var points to `kaori_app` role (not superuser `kaori`)
+  - [ ] Negative test: handler that omits `enterprise_id` dependency must fail at connection acquire (not silently leak)
+  - [ ] Integration test: cross-tenant SELECT returns 0 rows even with bad app-layer SQL (RLS catches it)
+  - [ ] PR merged
+
+### P0 #6 K-6 audit wire-up — 1 day
+- [ ] Status: ⬜
+- **Files to touch:**
+  - `services/ai-orchestrator/shared/audit.py` — `log_decision()` helper (already exists per audit)
+  - `services/ai-orchestrator/engine/llm_router.py` — call `log_decision()` after every routing decision (Qwen vs external, with confidence + alternatives)
+  - `services/data-pipeline/shared/audit.py` — mirror helper if missing
+  - `services/data-pipeline/routers/clean.py` — call after each rule applied
+  - `services/data-pipeline/routers/schema.py` — replace inline INSERT (lines 81-94) with helper call
+  - `services/ai-orchestrator/analytics/runner.py` — call on each template execution decision
+- **DoD checklist:**
+  - [ ] Grep `decision_audit_log` INSERT call sites → ≥4 distinct files (was 1)
+  - [ ] Helper signature: `log_decision(enterprise_id, decision_type, confidence, method, alternatives, metadata)`
+  - [ ] Best-effort write (try/catch swallow + log) — never breaks the parent transaction
+  - [ ] Unit test per call site verifying audit row written with expected `decision_type`
+  - [ ] After this lands, smoke-run a pipeline end-to-end and verify `SELECT decision_type, COUNT(*) FROM decision_audit_log GROUP BY 1` shows ≥4 distinct types
+  - [ ] PR merged
+
+---
+
+## Sprint 1 — Week 1
+
+### F-022 Pipeline Run History — 1 day
+- [ ] Status: ⬜
+- **Depends on:** none
+- **Files to touch:**
+  - NEW `services/data-pipeline/api/enterprise_pipelines.py` (FastAPI router)
+  - `services/data-pipeline/main.py` (register router)
+  - `frontend/app/(app)/pipeline/page.tsx` (already exists, replace mock)
+  - `frontend/lib/api/client.ts` (add `pipelineApi.list()`)
+- **DoD checklist:**
+  - [ ] `GET /api/v1/enterprise/pipelines?cursor=&limit=&status=&from=&to=` cursor-paginated, max 500
+  - [ ] `tenant_id` from JWT only (K-1, K-12) — no query string
+  - [ ] Filter by `status`, `created_at` range
+  - [ ] Response envelope `{data, meta:{request_id,trace_id,server_time}}`
+  - [ ] Unit test + integration test (≥3 cases: empty, paginated, filtered)
+  - [ ] FE renders real data, MSW handler updated
+  - [ ] PR merged
+
+### F-NEW2 Pipeline Status SSE — 1 day
+- [ ] Status: ⬜
+- **Depends on:** F-022 ✅ (same file area, ship together)
+- **Why this is here:** Feature Tree v3.1 "Phase 1 Reality Check" sheet flagged ⬜ pending. `GET /pipelines/:id/status` polling already exists (F-017) but real-time event stream missing. Pilot UAT may want progress feedback during long uploads.
+- **Files to touch:**
+  - `services/data-pipeline/api/enterprise_pipelines.py` (extend with SSE endpoint, paired with F-022)
+  - `services/data-pipeline/shared/event_bus.py` (in-memory pub/sub or Redis pub/sub for SSE fan-out — single-tenant scope, no Kafka needed for Phase 1)
+  - `frontend/components/pipeline/StatusStream.tsx` (NEW — `EventSource` consumer; replaces 5s polling on Step 1-3)
+- **DoD checklist:**
+  - [ ] `GET /api/v1/pipelines/:id/events` returns `text/event-stream` with `data: {status, progress_pct, message, timestamp}\n\n` events
+  - [ ] `tenant_id` from JWT (K-1, K-12); 404 if pipeline_run not owned by tenant
+  - [ ] Server emits on each `pipeline_runs.status` transition (`uploading → bronze_complete → schema_review → silver_complete → analysis_complete`)
+  - [ ] Heartbeat every 15s to keep connection alive through proxies
+  - [ ] Client reconnects with `Last-Event-ID` on disconnect
+  - [ ] Polling fallback path retained — frontend tries SSE first, falls back to polling on `EventSource` error
+  - [ ] Unit + integration tests (≥3 cases: stream lifecycle, multi-event ordering, tenant isolation 404)
+  - [ ] PR merged
+
+### F-016 Enterprise Settings (Ghost fix) — 3 days
+- [ ] Status: ⬜
+- **Depends on:** none
+- **Why this is here:** v3.1 audit flagged as Ghost — FE page exists but BE endpoint missing + no `tenant_settings` table
+- **Files to touch:**
+  - NEW `infrastructure/postgres/migrations/015_tenant_settings.sql`
+  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/entity/TenantSettings.java`
+  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/repository/TenantSettingsRepository.java`
+  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/service/TenantSettingsService.java`
+  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java`
+  - `services/ai-orchestrator/llm/llm_router.py` — read `ai_consent_external` from settings (K-4)
+  - `frontend/app/(app)/settings/page.tsx` (already exists, wire endpoint)
+- **DoD checklist:**
+  - [ ] Migration 015: `tenant_settings` (`tenant_id PK FK`, `language CHAR(2) DEFAULT 'vi'`, `theme TEXT DEFAULT 'light'`, `ai_consent_external BOOL DEFAULT false`, `branding_logo_url`, `branding_accent_color`, `created_at`, `updated_at`)
+  - [ ] `GET /api/v1/enterprise/settings` → returns settings (lazy-create row on first fetch)
+  - [ ] `PATCH /api/v1/enterprise/settings` → partial update with idempotency-key (K-13)
+  - [ ] **K-4 enforcement:** `llm_router.py` rejects external call when `ai_consent_external=false`
+  - [ ] Unit + integration tests (≥6 cases)
+  - [ ] FE wire + MSW handler
+  - [ ] Flyway baseline picks up 015 on auth-service restart
+  - [ ] PR merged
+
+---
+
+## Sprint 2 — Week 2
+
+### F-029 AI Decision Log — 3 days
+- [ ] Status: ⬜
+- **Depends on:** Sprint 0.5 P0 #6 (K-6 audit wire-up) — without it, the page will only render schema-confirm rows
+- **Files to touch:**
+  - NEW `services/ai-orchestrator/api/decisions.py` (FastAPI router)
+  - `services/ai-orchestrator/main.py` (register router)
+  - `frontend/app/(app)/decisions/page.tsx` (already exists, replace mock)
+  - `frontend/lib/api/client.ts` (add `decisionsApi.list()`, `decisionsApi.exportCsv()`)
+- **DoD checklist:**
+  - [ ] `GET /api/v1/decisions?cursor=&limit=&type=&from=&to=&q=` cursor-paginated
+  - [ ] `tenant_id` from JWT (K-1)
+  - [ ] Read-only on `decision_audit_log` (K-2 immutability honored)
+  - [ ] CSV export endpoint `GET /api/v1/decisions/export.csv` — **streaming response**, **UTF-8 BOM** (Vietnamese Excel — same pattern as F-011)
+  - [ ] **Cap export at 10,000 rows/request** + `X-Export-Truncated: true` header when capped (defer async export to Phase 2)
+  - [ ] Unit + integration tests (≥5 cases including CSV BOM byte check)
+  - [ ] FE renders, search debounced 300ms
+  - [ ] PR merged
+
+### F-015 User & Role Management — 2 days
+- [ ] Status: ⬜
+- **Depends on:** none
+- **Files to touch:**
+  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseUserController.java`
+  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java`
+  - Reuse `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAdminService.java` patterns (password reset, invite)
+  - `frontend/app/(app)/users/page.tsx` (already exists, wire endpoint)
+- **DoD checklist:**
+  - [ ] `GET /api/v1/enterprise/users` paginate + filter role/status
+  - [ ] `POST /api/v1/enterprise/users` — invite by email (idempotency-key, K-13)
+  - [ ] `PATCH /api/v1/enterprise/users/:id` — change role / activate / deactivate
+  - [ ] `DELETE /api/v1/enterprise/users/:id` — soft delete (set `deleted_at`)
+  - [ ] **Service-layer guard:** reject any operation that would leave `tenant_id` with zero MANAGERs
+  - [ ] `tenant_id` from JWT only (K-12)
+  - [ ] Unit + integration tests (≥8 cases including the min-MANAGER edge)
+  - [ ] FE wire
+  - [ ] PR merged
+
+---
+
+## Sprint 3 — Week 3
+
+### F-031 Unique Billing Cron — 3 days
+- [ ] Status: ⬜
+- **Depends on:** none (but blocks F-030 demo data)
+- **Files to touch:**
+  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/scheduled/BillingAggregationJob.java`
+  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingAggregationService.java`
+  - Reuse `BillingMath` from F-011
+  - Possibly `infrastructure/postgres/migrations/016_billing_alert_flags.sql` if columns missing on `enterprise_monthly_billing`
+- **DoD checklist:**
+  - [ ] `@Scheduled(cron = "0 0 2 * * *", zone = "Asia/Ho_Chi_Minh")` — daily 02:00 ICT
+  - [ ] For each enterprise: `COUNT(DISTINCT customer_external_id)` from silver (current `billing_month`)
+  - [ ] Upsert `enterprise_monthly_billing` (K-11 unit definition)
+  - [ ] Migration 016 if needed: add `alert_80_fired BOOL DEFAULT false`, `alert_95_fired BOOL DEFAULT false`, `last_aggregated_at TIMESTAMPTZ` to `enterprise_monthly_billing`
+  - [ ] When usage crosses 80% threshold: set `alert_80_fired=true` (idempotent — only flip once per billing_month)
+  - [ ] Same logic at 95%
+  - [ ] **No email dispatch** (per scope decision — defer Phase 2)
+  - [ ] Audit row to `platform_admin_audit_log` on each cron run (`event_type='billing.aggregation.run'`)
+  - [ ] Unit test with `@SpringBootTest` time-machine pattern (≥4 cases: under-80, cross-80, cross-95, idempotent flip)
+  - [ ] One-shot trigger endpoint for testing: `POST /api/v1/platform/billing/aggregate-now` (SUPER_ADMIN only)
+  - [ ] PR merged
+
+### F-030 Subscription & Quota — 4 days (start W3, finish W4)
+- [ ] Status: ⬜
+- **Depends on:** F-015 ✅, F-031 ✅
+- **Files to touch:**
+  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSubscriptionController.java`
+  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/service/SubscriptionService.java`
+  - Reuse `BillingMath` from F-011
+  - NEW `frontend/app/(app)/subscription/page.tsx` (verify if exists; settings page may need split)
+  - `frontend/lib/api/client.ts` (add `subscriptionApi`)
+- **DoD checklist:**
+  - [ ] `GET /api/v1/enterprise/subscription` returns: current_plan, usage_count, quota, usage_pct, forecast_eom (linear projection), alert_80_fired, alert_95_fired, days_in_billing_month, days_remaining
+  - [ ] `POST /api/v1/billing/upgrade` — request upgrade (writes to a new `subscription_change_requests` table, status=PENDING — actual provisioning is manual Phase 1)
+  - [ ] FE: 3-tab layout (Quota | Plan | Upgrade) per BACKLOG F-030
+  - [ ] FE: in-app banner when `alert_80_fired || alert_95_fired` (this is the F-031 alert delivery surface)
+  - [ ] Unit + integration tests (≥6 cases)
+  - [ ] PR merged
+
+---
+
+## Sprint 4-5 — Week 4-5
+
+### F-032 Gold Layer (minimum) — 8 days
+- [ ] Status: ⬜
+- **Depends on:** none for code; **PRE-FLIGHT CHECK** required (see sub-task)
+- **Scope discipline:** schema + revenue_at_risk computation only. No `is_actioned` workflow (= Phase 2 F-060). No churn ML (= Phase 2 F-024 deepen). No full feature engineering.
+- **Files to touch:**
+  - NEW `infrastructure/postgres/migrations/017_gold_layer.sql` (or 016 if F-031 didn't add a migration)
+  - NEW `services/data-pipeline/gold/aggregator.py`
+  - NEW `services/data-pipeline/gold/schema.py` (SQLAlchemy / pydantic models)
+  - `services/data-pipeline/gold/__init__.py` (currently empty)
+  - NEW `services/data-pipeline/kafka/silver_complete_consumer.py` (Kafka consumer on `kaori.pipeline.events` filtered to `silver.complete`)
+  - `services/data-pipeline/main.py` (boot consumer)
+- **DoD checklist:**
+
+  **Pre-flight (Day 1):**
+  - [ ] Verify `silver_rows.row_data` JSONB consistently contains `customer_external_id` field across pipelines. **If missing → STOP and add to silver normalizer first.** (This is the highest-risk hidden dependency.)
+  - [ ] Document silver schema contract in `docs/MEDALLION_CONTRACT.md` (or addendum to `PIPELINE_V5.md`)
+
+  **Schema (Day 2):**
+  - [ ] Migration 017: `gold_features` (`tenant_id UUID`, `customer_external_id TEXT`, `revenue_at_risk NUMERIC(14,4) DEFAULT 0` (K-9), `last_purchase_at TIMESTAMPTZ`, `total_purchases NUMERIC(14,4)`, `is_actioned BOOL DEFAULT false`, `computed_at TIMESTAMPTZ`, PRIMARY KEY `(tenant_id, customer_external_id)`)
+  - [ ] Migration 017: `gold_aggregates` (`tenant_id UUID`, `metric_key TEXT`, `metric_value NUMERIC(14,4)`, `computed_at TIMESTAMPTZ`, PRIMARY KEY `(tenant_id, metric_key)`)
+  - [ ] Indices: `(tenant_id, computed_at)` on both
+  - [ ] Flyway baseline picks up
+
+  **Aggregator (Day 3-5):**
+  - [ ] `aggregator.compute_revenue_at_risk(tenant_id)` — heuristic: customers with no purchase in last 90d × avg_purchase_value, capped at last 12-month revenue
+  - [ ] Idempotent upsert into `gold_features`
+  - [ ] Roll-up into `gold_aggregates`: `total_revenue_at_risk`, `at_risk_customer_count`
+  - [ ] Honor K-1 tenant filtering everywhere
+
+  **Kafka wiring (Day 6-7):**
+  - [ ] Consumer on `kaori.pipeline.events` filter `event_type='silver.complete'`
+  - [ ] Trigger aggregator for that tenant
+  - [ ] DLQ on failure (Kafka topic `kaori.dlq.gold-aggregator`)
+
+  **Tests (Day 8):**
+  - [ ] Unit: aggregator math (≥6 cases)
+  - [ ] Integration: Kafka consume → DB upsert (use testcontainers or pytest fixture)
+  - [ ] PR merged
+
+---
+
+## Sprint 6 — Week 6: Sign-off audit
+
+### Ghost-detector script — 1 day
+- [ ] Status: ⬜
+- **Files to touch:**
+  - NEW `scripts/audit-ghost-features.sh` (or `.py`)
+- **DoD checklist:**
+  - [ ] For each F-001..F-032 in BACKLOG, parse declared FE route + BE endpoint
+  - [ ] FE check: route file exists in `frontend/app/`
+  - [ ] BE check: endpoint returns non-404 against running stack (or at least: route registered in code via grep)
+  - [ ] Output table: F-ID | FE | BE | Status (✅ / Ghost / Partial)
+  - [ ] **Run it. Confirm zero Ghost rows for F-001..F-032.**
+  - [ ] Add to CI as a soft-warn step (not hard fail until next phase)
+
+### Final close-out — 1 day
+- [ ] Status: ⬜
+- [ ] Update `BACKLOG.md`: F-015, F-016, F-022, F-029, F-030, F-031, F-032 → ✅ with merge commit hashes
+- [ ] Update `CLAUDE.md` §14 phase status table; remove "Critical Phase 1 gaps" section
+- [ ] NEW `docs/DEMO_RUNBOOK.md` — 1-pager pilot UAT script:
+  - Login flow (P1 + P2)
+  - Pipeline upload → schema → cleaning → analysis → results (5-step wizard, with SSE status stream from F-NEW2)
+  - Decisions log + CSV export
+  - Subscription / quota (with in-app 80%/95% banner from F-031)
+  - Settings (consent gate)
+  - User invite + role change
+  - **⚠️ Phase 1 limitation callout — North Star metric:** dashboard shows `revenue_at_risk` (tử số) only. The full North Star `SUM(revenue_at_risk WHERE is_actioned=true)` requires the `is_actioned` workflow which ships in **Phase 2 F-060**. Pilot UAT must accept this limitation; users can see at-risk customers but cannot mark "actioned" through the UI yet — workaround for pilot is offline tracking by Customer Success team.
+  - **⚠️ Pricing source of truth:** subscription quotas/prices shown to enterprise users come from `CLAUDE.md §10` (PILOT 1M / ENT BASIC 2M / ENT MID 5M / ENT MAX 8M / ENT ROI 8M+1.5%). Confirmed canonical 2026-04-26 by product. Promote to BRD v3.1 next revision.
+- [ ] Tag release: `v1.0-phase1-complete`
+- [ ] PR merged
+
+---
+
+## Risk register
+
+| # | Risk | Mitigation | Trigger |
+|---|---|---|---|
+| R1 | Silver doesn't write `customer_external_id` | F-032 pre-flight check Day 1 — **stop F-032, fix silver first** | Pre-flight grep finds inconsistent fields |
+| R2 | `enterprise_monthly_billing` schema may already have alert columns from earlier work | Inspect migration 001/006 first; skip migration 016 if columns exist | F-031 design phase |
+| R3 | F-029 export of >10k rows on a noisy enterprise | Cap at 10k + truncated header; defer async to Phase 2 | At UAT time |
+| R4 | Solo dev fatigue → quality drop in W4-5 | Buffer week (W6) + don't skip Sprint 6 audit | Self-monitor velocity weekly |
+| R5 | Flyway picks up partial migrations on restart mid-PR | Local-only run with `flyway migrate` before commit; never push half-done SQL | Each migration PR |
+| R6 | F-030 needs `subscription_change_requests` table → another migration | Bundle with F-030 migration; don't conflate with F-031 migration 016 | F-030 design phase |
+| R7 | RLS cutover (P0 #4) breaks an unaudited query path | Run full integration suite + smoke test pipeline E2E before merging Sprint 0.5; have rollback plan to switch DSN back to `kaori` superuser | Sprint 0.5 day 1 |
+| R8 | Audit helper (P0 #6) writes hot-loop in clean.py per-rule → perf regression | Use REQUIRES_NEW + try/catch swallow (same pattern as PlatformAdminAuditService); benchmark before/after on 10k-row pipeline | Sprint 0.5 day 2 |
+
+---
+
+## Daily check-in protocol
+
+Each work session:
+1. Open this file, set the active task to 🟡
+2. At end of session: status → 🟢 if PR open, ✅ if merged, back to ⬜ if rolled back
+3. Tick DoD boxes as completed (don't tick speculatively)
+4. Note blockers in Risk register if new ones emerge
+
+Weekly: review timeline overview table; if behind by >2 days, reassess scope of remaining items.
+
+---
+
+## Out of scope (don't touch this phase)
+
+- llm-gateway integration → Phase 2 with F-063
+- notification-service email dispatch → Phase 2 with F-037 alert rules
+- MFA enforcement at login (2-step `mfa_challenge_token` flow) → next phase per Phase 3 deferred list
+- Monitoring / Grafana dashboards → next phase
+- Audit feed UI at `/platform/security/audit` → next phase
+- Phase 2 features F-033+ → separate roadmap conversation
+- **F-NEW3 Data Explorer (`/p2/data` Medallion table browser + lineage)** — evaluated 2026-04-26, deferred to Phase 2 alongside F-056 Knowledge Graph. Rationale: pilot UAT does not need raw Bronze/Silver/Gold table browsing; insight value only emerges with KG context.
+- **F-060 `is_actioned` workflow** — Phase 2 hard prerequisite for full North Star metric. Phase 1 ships `revenue_at_risk` measurement only (see Sign-off DEMO_RUNBOOK callout).

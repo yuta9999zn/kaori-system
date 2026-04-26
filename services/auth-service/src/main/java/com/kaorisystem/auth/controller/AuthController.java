@@ -38,9 +38,19 @@ public class AuthController {
     public ResponseEntity<Void> logout(HttpServletRequest request) {
         String bearer = request.getHeader("Authorization");
         if (bearer != null && bearer.startsWith("Bearer ")) {
-            authService.logout(bearer.substring(7));
+            authService.logout(bearer.substring(7), clientIp(request));
         }
         return ResponseEntity.noContent().build();
+    }
+
+    /** X-Forwarded-For-aware IP extraction; same shape as PlatformSecurityController. */
+    private static String clientIp(HttpServletRequest req) {
+        String forwarded = req.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            int comma = forwarded.indexOf(',');
+            return comma > 0 ? forwarded.substring(0, comma).trim() : forwarded.trim();
+        }
+        return req.getRemoteAddr();
     }
 
     @PostMapping("/refresh")

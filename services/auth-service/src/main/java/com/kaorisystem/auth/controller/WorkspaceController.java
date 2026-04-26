@@ -1,6 +1,12 @@
 package com.kaorisystem.auth.controller;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.kaorisystem.auth.model.WorkspaceKey;
+import com.kaorisystem.auth.service.PlatformKeyService.GeneratedKey;
+import com.kaorisystem.auth.service.PlatformKeyService.KeyNotFoundException;
+import com.kaorisystem.auth.service.PlatformKeyService.RateLimitException;
+import com.kaorisystem.auth.service.WorkspaceKeyService;
+import com.kaorisystem.auth.service.WorkspaceKeyService.RevokedKey;
 import com.kaorisystem.auth.service.WorkspaceMemberService;
 import com.kaorisystem.auth.service.WorkspaceMemberService.InvalidEmailException;
 import com.kaorisystem.auth.service.WorkspaceMemberService.InvalidRoleException;
@@ -69,6 +75,7 @@ public class WorkspaceController {
 
     private final WorkspaceService       workspaceService;
     private final WorkspaceMemberService memberService;
+    private final WorkspaceKeyService    keyService;
 
     // =========================================================================
     // GET /api/v1/platform/workspaces?cursor=&limit=
@@ -347,6 +354,92 @@ public class WorkspaceController {
     }
 
     // =========================================================================
+    // Keys — F-009 (additive, nested deepening pattern)
+    //   GET    /workspaces/{id}/keys
+    //   POST   /workspaces/{id}/keys              { label? }
+    //   DELETE /workspaces/{id}/keys/{keyId}
+    //
+    // Reuses PlatformKeyService for hashing + rate-limiting; the flat
+    // /api/v1/platform/keys routes in PlatformController remain unchanged
+    // and keep serving AuthService.activateWorkspace().
+    // =========================================================================
+
+    @GetMapping("/{id}/keys")
+    public ResponseEntity<?> listKeys(@PathVariable("id") String idStr) {
+        UUID id = parseUuidOrThrow(idStr);
+        try {
+            List<WorkspaceKey> keys = keyService.list(id);
+            return ResponseEntity.ok(Map.of(
+                    "data", keys.stream().map(WorkspaceController::toKeyJson).toList()
+            ));
+        } catch (WorkspaceNotFoundException e) {
+            return problem(404, "/docs/errors/workspace-not-found", "Workspace not found", e.getMessage());
+        }
+    }
+
+    @PostMapping("/{id}/keys")
+    public ResponseEntity<?> generateKey(
+            @PathVariable("id") String idStr,
+            @Valid @RequestBody(required = false) GenerateKeyRequest req,
+            HttpServletRequest http) {
+
+        UUID id = parseUuidOrThrow(idStr);
+        String label = (req == null || req.getLabel() == null) ? null : req.getLabel().trim();
+        if (label != null && label.isEmpty()) label = null;
+
+        try {
+            GeneratedKey result = keyService.generate(
+                    id, label, actorEmail(http), actorRole(http), clientIp(http));
+
+            log.info("platform.key.generated workspace_id={} label={}", id, label);
+
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("key_id",     result.keyId());
+            data.put("raw_key",    result.rawKey());
+            data.put("label",      result.label() == null ? "" : result.label());
+            data.put("status",     "active");
+            data.put("created_at", result.createdAt());
+            data.put("revoked_at", null);
+
+            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                    "data", data,
+                    "meta", Map.of("warning",
+                            "Store this key immediately. It will not be shown again.")
+            ));
+        } catch (WorkspaceNotFoundException e) {
+            return problem(404, "/docs/errors/workspace-not-found", "Workspace not found", e.getMessage());
+        } catch (RateLimitException e) {
+            return problem(429, "/docs/errors/rate-limit-exceeded", "Rate limit exceeded", e.getMessage());
+        }
+    }
+
+    @DeleteMapping("/{id}/keys/{keyId}")
+    public ResponseEntity<?> revokeKey(
+            @PathVariable("id")    String idStr,
+            @PathVariable("keyId") String keyIdStr,
+            HttpServletRequest http) {
+
+        UUID id    = parseUuidOrThrow(idStr);
+        UUID keyId = parseUuidOrThrow(keyIdStr);
+
+        try {
+            RevokedKey r = keyService.revoke(
+                    id, keyId, actorEmail(http), actorRole(http), clientIp(http));
+            log.info("platform.key.revoked workspace_id={} key_id={}", id, keyId);
+
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("key_id",     r.keyId());
+            data.put("status",     "revoked");
+            data.put("revoked_at", r.revokedAt());
+            return ResponseEntity.ok(Map.of("data", data));
+        } catch (WorkspaceNotFoundException e) {
+            return problem(404, "/docs/errors/workspace-not-found", "Workspace not found", e.getMessage());
+        } catch (KeyNotFoundException e) {
+            return problem(404, "/docs/errors/key-not-found", "Key not found", e.getMessage());
+        }
+    }
+
+    // =========================================================================
     // Helpers
     // =========================================================================
 
@@ -405,6 +498,16 @@ public class WorkspaceController {
         j.put("quota_warn_at_pct",  b.quotaWarnAtPct());
         j.put("status",             b.status());
         j.put("next_invoice_date",  b.nextInvoiceDate() == null ? null : b.nextInvoiceDate().toString());
+        return j;
+    }
+
+    private static Map<String, Object> toKeyJson(WorkspaceKey k) {
+        Map<String, Object> j = new LinkedHashMap<>();
+        j.put("key_id",     k.getKeyId());
+        j.put("label",      k.getLabel() == null ? "" : k.getLabel());
+        j.put("status",     k.isActive() ? "active" : "revoked");
+        j.put("created_at", k.getCreatedAt());
+        j.put("revoked_at", k.getRevokedAt());
         return j;
     }
 
@@ -506,6 +609,12 @@ public class WorkspaceController {
         @Pattern(regexp = "^(MANAGER|OPERATOR|ANALYST|VIEWER)$",
                  message = "role must be one of: MANAGER, OPERATOR, ANALYST, VIEWER")
         private String role;
+    }
+
+    @Data
+    public static class GenerateKeyRequest {
+        @Size(max = 100, message = "label must be 100 characters or fewer")
+        private String label;
     }
 
 }

@@ -37,6 +37,13 @@ public class AuthService {
     private final StringRedisTemplate redis;
     private final JavaMailSender mailSender;
     private final PlatformKeyService platformKeyService;
+    /** Optional — only called when a platform token is being logged out. */
+    private final org.springframework.beans.factory.ObjectProvider<com.kaorisystem.auth.repository.AdminSessionRepository> adminSessionRepoProvider;
+    private final org.springframework.beans.factory.ObjectProvider<SessionValidator> sessionValidatorProvider;
+    /** 3.1.b — best-effort audit emitter for platform session revoke. Optional. */
+    private final org.springframework.beans.factory.ObjectProvider<PlatformAdminAuditService> auditServiceProvider;
+    /** 3.1.b — fetch admin email/role for the audit row when present. Optional. */
+    private final org.springframework.beans.factory.ObjectProvider<com.kaorisystem.auth.repository.PlatformAdminRepository> adminRepoProvider;
 
     @Value("${kaori.login-lockout-attempts:5}")
     private int lockoutAttempts;
@@ -120,6 +127,10 @@ public class AuthService {
     // ---- Logout ----
 
     public void logout(String accessToken) {
+        logout(accessToken, null);
+    }
+
+    public void logout(String accessToken, String ipAddress) {
         if (jwtUtil.isValid(accessToken)) {
             Claims claims = jwtUtil.validateAndParse(accessToken);
             // Blacklist access token until its expiry
@@ -127,8 +138,47 @@ public class AuthService {
             if (ttl > 0) {
                 redis.opsForValue().set("blacklist:" + accessToken, "1", ttl, TimeUnit.MILLISECONDS);
             }
-            // Delete refresh token
-            redis.delete("refresh:" + claims.getSubject());
+
+            // Branch on token_kind: platform tokens revoke the admin_sessions
+            // row + drop the per-session refresh; enterprise tokens keep the
+            // legacy "refresh:{userId}" key (pre-3.1.a behaviour, unchanged).
+            if ("platform".equals(claims.get("token_kind"))) {
+                Object sid = claims.get("session_id");
+                if (sid != null) {
+                    UUID sessionId = UUID.fromString(sid.toString());
+                    UUID adminId   = UUID.fromString(claims.getSubject());
+                    var repo = adminSessionRepoProvider.getIfAvailable();
+                    if (repo != null) {
+                        repo.revokeBySessionId(sessionId, Instant.now(), "logout");
+                    }
+                    var validator = sessionValidatorProvider.getIfAvailable();
+                    if (validator != null) validator.invalidateCache(sessionId);
+                    redis.delete("platform_refresh:" + sessionId);
+
+                    // 3.1.b — best-effort audit row. AuditService swallows
+                    // exceptions internally so a logging failure can't break
+                    // logout.
+                    var audit = auditServiceProvider.getIfAvailable();
+                    if (audit != null) {
+                        var adminRepo = adminRepoProvider.getIfAvailable();
+                        String email = null, role = null;
+                        if (adminRepo != null) {
+                            var found = adminRepo.findById(adminId);
+                            if (found.isPresent()) {
+                                email = found.get().getEmail();
+                                role  = found.get().getRole();
+                            }
+                        }
+                        audit.recordAudit(adminId,
+                                PlatformAdminAuditService.EVT_SESSION_REVOKED,
+                                adminId, email, role,
+                                sessionId.toString(), "reason=logout", ipAddress);
+                    }
+                }
+            } else {
+                // Enterprise users — legacy single-key refresh storage
+                redis.delete("refresh:" + claims.getSubject());
+            }
         }
     }
 

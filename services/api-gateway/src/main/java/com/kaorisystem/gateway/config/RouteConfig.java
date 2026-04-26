@@ -99,17 +99,24 @@ public class RouteConfig {
                       "/api/v1/workspaces/**", "/api/v1/settings/**")
                 .uri(authUrl))
 
-            // ---- Platform admin: workspace keys (SUPER_ADMIN / ADMIN only) ----
-            .route("platform-keys", r -> r
-                .path("/api/v1/platform/keys", "/api/v1/platform/keys/**")
-                .uri(authUrl))
-
-            // ---- Platform admin: workspace CRUD (F-008) ----
-            // WorkspaceController is at /api/v1/platform/workspaces in
-            // auth-service; previously the gateway had no rule for this path
-            // and every workspace request 404'd at the edge.
-            .route("platform-workspaces", r -> r
-                .path("/api/v1/platform/workspaces", "/api/v1/platform/workspaces/**")
+            // ---- Platform admin (SUPER_ADMIN / ADMIN / SUPPORT only) ----
+            //
+            // 3.2.b — single catch-all forwards every platform sub-resource
+            // to auth-service. Replaces the earlier per-sub-path routes
+            // (platform-keys, platform-workspaces) — JwtAuthFilter still
+            // enforces the role + token_kind gate per request, the route
+            // layer is just plumbing. New endpoints under /api/v1/platform
+            // (billing, security, admins, audit, …) are picked up
+            // automatically with no further config drift.
+            //
+            // Covers (non-exhaustive):
+            //   /api/v1/platform/keys                       (legacy flat — F-009)
+            //   /api/v1/platform/workspaces[/**]            (F-008 + F-009 nested keys)
+            //   /api/v1/platform/admins[/**]                (F-010)
+            //   /api/v1/platform/billing/**                 (F-011)
+            //   /api/v1/platform/security/**                (Module 3 + 3.1.b)
+            .route("platform", r -> r
+                .path("/api/v1/platform/**")
                 .uri(authUrl))
 
             .build();

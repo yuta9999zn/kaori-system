@@ -102,6 +102,21 @@ class WorkspaceControllerIT {
     @MockBean
     private WorkspaceMemberService workspaceMemberService;
 
+    @MockBean
+    private com.kaorisystem.auth.service.WorkspaceKeyService workspaceKeyService;
+
+    /** F-011 platform billing controller is auto-instantiated; its repo dep needs a mock. */
+    @MockBean
+    private com.kaorisystem.auth.repository.BillingAggregationRepository _billingAggRepo;
+
+    /** Module 3 — PlatformSecurityController is auto-instantiated; AdminSessionRepository needs a mock. */
+    @MockBean
+    private com.kaorisystem.auth.repository.AdminSessionRepository _adminSessionRepo;
+
+    /** 3.1.b — PlatformAdminAuditService depends on this JPA repo; mock so context loads with JPA excluded. */
+    @MockBean
+    private com.kaorisystem.auth.repository.PlatformAdminAuditLogRepository _adminAuditRepo;
+
     // -------------------------------------------------------------------------
     // Stubs for beans the @SpringBootTest context needs but this slice test
     // doesn't exercise. Required because the test excludes JPA/Redis/Mail

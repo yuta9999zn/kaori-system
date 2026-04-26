@@ -11,6 +11,12 @@ export interface ApiError {
   status: number;
   error: string;
   message: string;
+  /** RFC 7807 type URI when the server returns application/problem+json. */
+  type?: string;
+  /** RFC 7807 detail. Falls back to legacy { message } if absent. */
+  detail?: string;
+  /** 3.1.b — present on 423 responses from /security/mfa/verify. */
+  lockout_remaining_seconds?: number;
   trace_id?: string;
 }
 
@@ -34,11 +40,23 @@ export async function api<T>(
   const json = text ? JSON.parse(text) : null;
 
   if (!res.ok) {
+    // RFC 7807 envelopes from auth-service / gateway use { type, title,
+    // status, detail }; legacy responses use { error, message }. Pull
+    // human-readable text from whichever shape applies. The `message`
+    // field is what existing components render — preserve it as the
+    // single hand-off so call sites don't all need to learn the new shape.
+    const humanMsg = json?.detail
+                  ?? json?.title
+                  ?? json?.message
+                  ?? res.statusText;
     const err: ApiError = {
-      status: res.status,
-      error: json?.error ?? 'unknown',
-      message: json?.message ?? res.statusText,
-      trace_id: json?.trace_id,
+      status:    res.status,
+      error:     json?.error ?? json?.title ?? 'unknown',
+      message:   humanMsg,
+      type:      json?.type,
+      detail:    json?.detail,
+      lockout_remaining_seconds: json?.lockout_remaining_seconds,
+      trace_id:  json?.trace_id,
     };
     throw err;
   }

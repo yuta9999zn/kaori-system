@@ -38,6 +38,15 @@ public class WorkspaceAuditLog {
     @Column(name = "event_type", nullable = false, length = 80)
     private String eventType;
 
+    /**
+     * UUID of the acting principal — usually the {@code platform_admins.admin_id}
+     * for staff actions, or {@code enterprise_users.user_id} for tenant actions.
+     * Nullable for system events and for historic rows written before
+     * migration 014.
+     */
+    @Column(name = "actor_id")
+    private UUID actorId;
+
     @Column(name = "actor_email")
     private String actorEmail;
 

@@ -35,10 +35,6 @@ public class WorkspaceService {
 
     private static final Set<String> ALLOWED_STATUSES = Set.of("active", "inactive", "suspended");
 
-    /** Quota-warning thresholds aligned with the pricing alert policy in CLAUDE.md §10. */
-    private static final int QUOTA_WARN_PCT     = 80;
-    private static final int QUOTA_CRITICAL_PCT = 95;
-
     private final WorkspaceRepository       workspaceRepository;
     private final WorkspaceAuditLogRepository auditLogRepository;
 
@@ -201,7 +197,7 @@ public class WorkspaceService {
         double overagePriceVnd = 0.0;
         double totalPriceVnd   = basePriceVnd + overagePriceVnd;
 
-        String status = computeBillingStatus(uniqueCustomers, quota, overageUnits);
+        String status = BillingMath.computeStatus(uniqueCustomers, quota, overageUnits);
         LocalDate nextInvoice = billingMonth.plusMonths(1);
 
         return new BillingSummary(
@@ -214,19 +210,10 @@ public class WorkspaceService {
                 basePriceVnd,
                 overagePriceVnd,
                 totalPriceVnd,
-                QUOTA_WARN_PCT,
+                BillingMath.WARN_PCT,
                 status,
                 nextInvoice
         );
-    }
-
-    private static String computeBillingStatus(int used, int quota, int overage) {
-        if (overage > 0) return "overage";
-        if (quota <= 0)  return "normal";
-        int pct = (int) Math.round(used * 100.0 / quota);
-        if (pct >= QUOTA_CRITICAL_PCT) return "critical";
-        if (pct >= QUOTA_WARN_PCT)     return "warn";
-        return "normal";
     }
 
     // =========================================================================
@@ -267,10 +254,22 @@ public class WorkspaceService {
     public void recordAudit(UUID workspaceId, String eventType,
                             String actorEmail, String actorRole,
                             String resource, String detail, String ipAddress) {
+        // Backward-compatible delegate — pre-3.1.b callers (F-008/F-009) don't
+        // know the actor UUID, so we record actor_email only and leave
+        // actor_id null. New callers use the 8-arg overload below.
+        recordAudit(workspaceId, eventType, null,
+                actorEmail, actorRole, resource, detail, ipAddress);
+    }
+
+    public void recordAudit(UUID workspaceId, String eventType,
+                            UUID actorId,
+                            String actorEmail, String actorRole,
+                            String resource, String detail, String ipAddress) {
         try {
             WorkspaceAuditLog ev = new WorkspaceAuditLog();
             ev.setWorkspaceId(workspaceId);
             ev.setEventType(eventType);
+            ev.setActorId(actorId);
             ev.setActorEmail(actorEmail);
             ev.setActorRole(actorRole);
             ev.setResource(resource);

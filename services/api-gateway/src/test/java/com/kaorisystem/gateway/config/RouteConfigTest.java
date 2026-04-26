@@ -88,8 +88,9 @@ class RouteConfigTest {
             "insights",
             "dashboard-billing",
             "users",
-            "platform-keys",
-            "platform-workspaces"
+            // 3.2.b — single catchall replaces platform-keys + platform-workspaces.
+            // Covers /api/v1/platform/{keys,workspaces,admins,billing,security,...}/**
+            "platform"
         );
     }
 
@@ -150,14 +151,37 @@ class RouteConfigTest {
     }
 
     @Test
-    @DisplayName("platform admin paths land on auth-service")
+    @DisplayName("platform admin paths land on auth-service (3.2.b catchall)")
     void platformPathsGoToAuthService() {
-        assertResolvesTo("/api/v1/platform/keys",                    AUTH_URL);
-        assertResolvesTo("/api/v1/platform/keys/abc",                AUTH_URL);
-        // F-008: workspace CRUD — the missing route this PR adds.
-        assertResolvesTo("/api/v1/platform/workspaces",              AUTH_URL);
-        assertResolvesTo("/api/v1/platform/workspaces/abc",          AUTH_URL);
-        assertResolvesTo("/api/v1/platform/workspaces/abc/edit",     AUTH_URL);
+        // Existing — F-009 flat keys
+        assertResolvesTo("/api/v1/platform/keys",                       AUTH_URL);
+        assertResolvesTo("/api/v1/platform/keys/abc",                   AUTH_URL);
+        // F-008 workspace CRUD + nested keys (F-009)
+        assertResolvesTo("/api/v1/platform/workspaces",                 AUTH_URL);
+        assertResolvesTo("/api/v1/platform/workspaces/abc",             AUTH_URL);
+        assertResolvesTo("/api/v1/platform/workspaces/abc/keys",        AUTH_URL);
+        assertResolvesTo("/api/v1/platform/workspaces/abc/billing",     AUTH_URL);
+        // F-010 admins
+        assertResolvesTo("/api/v1/platform/admins",                     AUTH_URL);
+        assertResolvesTo("/api/v1/platform/admins/abc",                 AUTH_URL);
+        assertResolvesTo("/api/v1/platform/admins/abc/reset-password",  AUTH_URL);
+        // F-011 platform billing
+        assertResolvesTo("/api/v1/platform/billing/overview",           AUTH_URL);
+        assertResolvesTo("/api/v1/platform/billing/quota",              AUTH_URL);
+        assertResolvesTo("/api/v1/platform/billing/enterprises/abc",    AUTH_URL);
+        assertResolvesTo("/api/v1/platform/billing/export",             AUTH_URL);
+        // Module 3 + 3.1.b platform security
+        assertResolvesTo("/api/v1/platform/security/mfa/enable",        AUTH_URL);
+        assertResolvesTo("/api/v1/platform/security/mfa/verify",        AUTH_URL);
+        assertResolvesTo("/api/v1/platform/security/sessions",          AUTH_URL);
+        assertResolvesTo("/api/v1/platform/security/sessions/abc",      AUTH_URL);
+    }
+
+    @Test
+    @DisplayName("3.1.a: /auth/platform/login lands on auth-service via /auth/** route")
+    void platformLoginGoesToAuthService() {
+        assertResolvesTo("/auth/platform/login",                        AUTH_URL);
+        assertResolvesTo("/auth/platform/refresh",                      AUTH_URL);
     }
 
     @Test

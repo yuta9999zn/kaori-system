@@ -1,6 +1,7 @@
 package com.kaorisystem.auth.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kaorisystem.auth.service.WorkspaceKeyService;
 import com.kaorisystem.auth.service.WorkspaceMemberService;
 import com.kaorisystem.auth.service.WorkspaceService;
 import com.kaorisystem.auth.service.WorkspaceService.WorkspaceNotFoundException;
@@ -57,6 +58,10 @@ class WorkspaceControllerTest {
     /** Required to satisfy WorkspaceController's constructor dependency added by F-008 expansion. */
     @MockBean
     private WorkspaceMemberService workspaceMemberService;
+
+    /** Required to satisfy WorkspaceController's constructor dependency added by F-009. */
+    @MockBean
+    private WorkspaceKeyService workspaceKeyService;
 
     @Autowired
     private ObjectMapper objectMapper;

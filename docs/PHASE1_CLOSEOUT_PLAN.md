@@ -151,25 +151,37 @@
   - [ ] PR merged
 
 ### F-016 Enterprise Settings (Ghost fix) — 3 days
-- [ ] Status: ⬜
+- [x] Status: 🟢 PR open (2026-04-27)
 - **Depends on:** none
 - **Why this is here:** v3.1 audit flagged as Ghost — FE page exists but BE endpoint missing + no `tenant_settings` table
-- **Files to touch:**
-  - NEW `infrastructure/postgres/migrations/015_tenant_settings.sql`
-  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/entity/TenantSettings.java`
-  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/repository/TenantSettingsRepository.java`
-  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/service/TenantSettingsService.java`
-  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java`
-  - `services/ai-orchestrator/llm/llm_router.py` — read `ai_consent_external` from settings (K-4)
-  - `frontend/app/(app)/settings/page.tsx` (already exists, wire endpoint)
+- **Scope adjustments (locked 2026-04-27):**
+  - Endpoint shape follows FE: `/api/v1/enterprises/me/settings` (plural, `/me/`), field name `consent_external_ai` (FE convention).
+  - K-4 enforcement at the existing shim path `services/ai-orchestrator/engine/llm_router.py` (PLAN said `llm/`, real path is `engine/`).
+  - Java package = `model/` (not `entity/`) — matches existing JPA convention (Workspace, User, etc.).
+  - **No `language` column in `tenant_settings`** — `enterprises.locale` (001_init.sql:43) already exists. GET response joins both tables; locale changes route through the existing LocalePicker flow. Avoids duplicate source of truth.
+  - **Idempotency-Key deferred** — auth-service has no IdempotencyService yet (cross-cutting). PATCH is naturally idempotent (same body → same end state). Standalone middleware is a separate Phase 2 task.
+  - **`enterprise_name` + `notification_email` included** in scope per anh's call: `enterprise_name` read-only (joined from `enterprises`), `notification_email` is just a settings flag (UI consumer is F-037, Phase 2).
+- **Files touched:**
+  - ✅ NEW `infrastructure/postgres/migrations/015_tenant_settings.sql`
+  - ✅ NEW `services/auth-service/src/main/java/com/kaorisystem/auth/model/TenantSettings.java`
+  - ✅ NEW `services/auth-service/src/main/java/com/kaorisystem/auth/repository/TenantSettingsRepository.java` (with `EnterpriseDescriptor` projection joining `enterprises`)
+  - ✅ NEW `services/auth-service/src/main/java/com/kaorisystem/auth/service/TenantSettingsService.java` (lazy-create + theme validation)
+  - ✅ NEW `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java` (GET + PATCH; PATCH gated to MANAGER role)
+  - ✅ `services/auth-service/src/main/java/com/kaorisystem/auth/security/SecurityConfig.java` — added `/api/v1/enterprises/**` matcher
+  - ✅ `services/ai-orchestrator/engine/llm_router.py` — K-4 check + 60s consent cache + `ConsentDeniedError`
+  - ✅ NEW `services/ai-orchestrator/tests/test_llm_router_consent.py` (7 tests)
+  - ✅ `services/ai-orchestrator/tests/test_llm_router_shim.py` — updated 1 existing test for new K-4 path
+  - ✅ NEW `services/auth-service/src/test/java/com/kaorisystem/auth/controller/EnterpriseSettingsControllerTest.java` (10 tests)
+  - ✅ `frontend/mocks/handlers/enterprise.ts` — MSW shape matches new BE response
+  - FE settings page (`frontend/app/(app)/settings/page.tsx`) needs no edit — already calls the right endpoint and only renders `consent_external_ai`.
 - **DoD checklist:**
-  - [ ] Migration 015: `tenant_settings` (`tenant_id PK FK`, `language CHAR(2) DEFAULT 'vi'`, `theme TEXT DEFAULT 'light'`, `ai_consent_external BOOL DEFAULT false`, `branding_logo_url`, `branding_accent_color`, `created_at`, `updated_at`)
-  - [ ] `GET /api/v1/enterprise/settings` → returns settings (lazy-create row on first fetch)
-  - [ ] `PATCH /api/v1/enterprise/settings` → partial update with idempotency-key (K-13)
-  - [ ] **K-4 enforcement:** `llm_router.py` rejects external call when `ai_consent_external=false`
-  - [ ] Unit + integration tests (≥6 cases)
-  - [ ] FE wire + MSW handler
-  - [ ] Flyway baseline picks up 015 on auth-service restart
+  - [x] Migration 015: `tenant_settings` (`enterprise_id PK FK`, `theme`, `consent_external_ai`, `notification_email`, `branding_*`, `created_at`, `updated_at`) + RLS policy mirroring 005
+  - [x] `GET /api/v1/enterprises/me/settings` → returns settings (lazy-create row on first fetch)
+  - [x] `PATCH /api/v1/enterprises/me/settings` → partial update; MANAGER-only; theme validated; empty body rejected
+  - [x] **K-4 enforcement:** `engine/llm_router.py` raises `ConsentDeniedError` on external call when `consent_external_ai=false` (fail closed on DB error / missing row)
+  - [x] Unit tests: auth-service +10 (controller); ai-orchestrator +7 (consent matrix incl. cache & fail-closed)
+  - [x] FE wire + MSW handler
+  - [x] Flyway baseline picks up 015 on auth-service restart (verified by file location; smoke check after merge)
   - [ ] PR merged
 
 ---

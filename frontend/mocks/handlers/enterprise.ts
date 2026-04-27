@@ -39,17 +39,91 @@ export const enterpriseHandlers = [
     return HttpResponse.json({ data: MOCK_SETTINGS });
   }),
 
+  // ── F-015 list (page-based, role/status filter, BE envelope) ──────────────
   http.get(`${BASE}/api/v1/enterprises/users`, async ({ request }) => {
-    const url = new URL(request.url);
+    const url   = new URL(request.url);
     const page  = Number(url.searchParams.get("page")  ?? 1);
     const limit = Number(url.searchParams.get("limit") ?? 20);
-    await delay(250);
+    const role  = url.searchParams.get("role");
+    const stat  = url.searchParams.get("status");
+
+    let filtered = MOCK_USERS;
+    if (role) filtered = filtered.filter((u) => u.role === role);
+    if (stat) filtered = filtered.filter((u) =>
+      stat === "active" ? u.is_active : !u.is_active);
+
+    await delay(220);
     const start = (page - 1) * limit;
     return HttpResponse.json({
-      data:  MOCK_USERS.slice(start, start + limit),
-      total: MOCK_USERS.length,
-      page,
-      limit,
+      data: filtered.slice(start, start + limit).map((u) => ({
+        id:        u.id,
+        user_id:   u.id,
+        email:     u.email,
+        full_name: u.full_name,
+        role:      u.role,
+        status:    u.is_active ? "active" : "inactive",
+        is_active: u.is_active,
+        created_at: u.created_at,
+      })),
+      meta: { total: filtered.length, page, limit },
     });
+  }),
+
+  // ── F-015 invite ──────────────────────────────────────────────────────────
+  http.post(`${BASE}/api/v1/enterprises/users`, async ({ request }) => {
+    const body = await request.json() as { email: string; full_name?: string; role: string };
+    await delay(280);
+    const newUser = {
+      id:        `user_${MOCK_USERS.length + 1}`,
+      email:     body.email,
+      full_name: body.full_name ?? "",
+      role:      body.role,
+      is_active: true,
+      created_at: new Date().toISOString(),
+    };
+    MOCK_USERS.push(newUser as typeof MOCK_USERS[number]);
+    return HttpResponse.json(
+      { data: { ...newUser, status: "active", user_id: newUser.id } },
+      { status: 201 },
+    );
+  }),
+
+  // ── F-015 update role / status ────────────────────────────────────────────
+  http.patch(`${BASE}/api/v1/enterprises/users/:userId`, async ({ params, request }) => {
+    const body = await request.json() as { role?: string; status?: string };
+    const u = MOCK_USERS.find((x) => x.id === params.userId);
+    if (!u) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/user-not-found",
+        title: "User not found",
+        status: 404,
+        detail: `${params.userId}`,
+      }), { status: 404, headers: { "Content-Type": "application/problem+json" } });
+    }
+    if (body.role)   u.role = body.role as typeof u.role;
+    if (body.status) u.is_active = body.status === "active";
+    await delay(180);
+    return HttpResponse.json({ data: {
+      id: u.id, user_id: u.id, email: u.email, full_name: u.full_name,
+      role: u.role, is_active: u.is_active,
+      status: u.is_active ? "active" : "inactive",
+      created_at: u.created_at,
+    } });
+  }),
+
+  // ── F-015 soft delete ─────────────────────────────────────────────────────
+  http.delete(`${BASE}/api/v1/enterprises/users/:userId`, async ({ params }) => {
+    const idx = MOCK_USERS.findIndex((x) => x.id === params.userId);
+    if (idx === -1) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/user-not-found",
+        title: "User not found",
+        status: 404,
+        detail: `${params.userId}`,
+      }), { status: 404, headers: { "Content-Type": "application/problem+json" } });
+    }
+    MOCK_USERS.splice(idx, 1);
+    await delay(180);
+    return HttpResponse.json({ data: { user_id: params.userId, status: "deleted" } });
   }),
 ];

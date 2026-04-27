@@ -304,9 +304,15 @@ See **`docs/BACKLOG.md`** for full sprint-by-sprint breakdown.
 
 | Phase | Functions | Done | Pending |
 |-------|-----------|------|---------|
-| Phase 1 (F-001–F-032) | 32 | **32 ✅** | 0 — **CLOSE-OUT COMPLETE 2026-04-27** |
+| Phase 1 (F-001–F-032) | 32 | **32 ✅** | 0 — **CLOSE-OUT COMPLETE 2026-04-27** + Sprint 7 polish (PRs #84–#87) |
 | Phase 2 (F-033–F-068) | 36 | 0 | 36 🔵 |
 | Phase 3 (F-069–F-092) | 24 | 0 | 24 🟣 |
+
+**Sprint 7 — Pilot Polish (landed 2026-04-27, PRs #84 → #87, tagged `v1.1-pilot-ready`):**
+- **PR A** (#84) — F-012 Platform Health endpoint (was Ghost, now real `/api/v1/platform/stats`); `/decisions` CSV export uses fetch+Blob (no JWT in URL — K-7 spirit); CLAUDE.md §2 corrected on `llm-gateway` (P-1 cutover landed, port 8095, K-3/K-4/K-5 boundary now sits at this hop).
+- **PR B** (#85) — `notification-service` wired into `AuthService` (password reset) + `EnterpriseUserService.invite` (F-015 invite). Inline `JavaMailSender` HTML retired. Settings page Notifications card flipped from "Sắp ra mắt" placeholder to real `notification_email` toggle (column existed since migration 015 / F-016).
+- **PR C** (#86) — Enterprise `(app)/` shell redesigned to match the platform shell (cream sidebar `#F5F1EA`, KaoriLockup, gold accent bar, hex-hardcoded → CSS vars). `/pipeline` row click → wizard detail (was no-op). Pipeline status terminology canonicalized to BE DB CHECK (`schema_review`/`analyzing`/`analysis_complete` — FE-only `_pending`/`_running`/`_done` aliases retired). `/platform/billing/overview` got an F-031 cron health card (3-tier OK/warn/critical, surfaces `last_aggregated_at` + `stale_enterprise_count`). Login mailto link → `/onboarding`.
+- **PR D** (#87) — North Star manual `is_actioned` toggle on `/decisions` (migration 019 `decision_actions` side table, RLS, FK CASCADE; one row per decision; `POST /api/v1/decisions/{id}/action` UPSERT; checkbox column on FE). F-013 `/onboarding` 2-step page (paste workspace key → admin credentials → land on /dashboard) — closes the manual-provisioning Phase 1 limitation. Gateway `/auth/workspace/activate` added to PUBLIC_PATHS.
 
 **Phase 1 close-out — landed 2026-04-27 (PRs #65 → #80):**
 - **Sprint 0** — drift cleanup (PR #65)
@@ -317,12 +323,17 @@ See **`docs/BACKLOG.md`** for full sprint-by-sprint breakdown.
 - **Sprint 4-5** — F-032 Gold Layer (PR #80, migration 018, strict-canonical aggregator, 90d cutoff + 12m ceiling, idempotent upsert, Kafka consumer with DLQ; `is_actioned` workflow reserved for Phase 2 F-060)
 - **Sprint 6** — sign-off: `scripts/audit-ghost-features.py` (0 unallowlisted Ghost), `docs/DEMO_RUNBOOK.md` (pilot UAT script), this status update; release tagged `v1.0-phase1-complete`
 
-**Phase 1 limitations (acknowledged at sign-off, deferred to Phase 2):**
-- **North Star numerator only** — Phase 1 ships `revenue_at_risk` measurement; the full North Star
-  `SUM(revenue_at_risk WHERE churn_risk_label='HIGH' AND is_actioned=true)` requires the **`is_actioned`** workflow that ships in Phase 2 F-060. Customer Success tracks actioned customers offline during pilot.
-- **Email dispatch** — F-031 alerts + F-015 user-invite write the right state but do **not** send email. Phase 2 F-037 wires `notification-service`.
-- **F-013 Onboarding wizard FE** — provisioning happens manually via `POST /api/v1/platform/workspaces` + key activation. Wizard FE is Phase 2.
+**Phase 1 limitations after Sprint 7 (still deferred to Phase 2):**
+- **North Star half-closed** — Sprint 7 PR D added the per-decision `is_actioned` toggle on `/decisions` (`decision_actions` side table). The full per-customer formula
+  `SUM(revenue_at_risk WHERE churn_risk_label='HIGH' AND is_actioned=true)` still requires F-060 to wire `gold_features.is_actioned` into the dashboard tile and replace the side table with the canonical column.
+- **Quota alert email copy** — Sprint 7 PR B wired `notification-service` for password-reset and invite (template HTML in `notification-service/templates/`). The 80%/95% billing alert email body still uses generic F-NEW1 copy; Phase 2 F-037 finalises tone + per-tier upsell text.
 - **F-027 chart picker** — render is intentionally client-side (`frontend/components/charts/chart-registry.tsx`); no `/api/v1/charts/render` endpoint by design.
+
+**Closed in Sprint 7 (no longer limitations):**
+- ~~F-013 Onboarding wizard FE not implemented~~ → `/onboarding` 2-step page live (PR D / #87).
+- ~~Email dispatch deferred for password-reset + F-015 invite~~ → `notification-service` wired (PR B / #85). Quota alerts still on the deferred list.
+- ~~F-012 Platform Health Dashboard is Ghost~~ → real `/api/v1/platform/stats` endpoint (PR A / #84).
+- ~~CSV export leaks JWT in URL~~ → fetch + Blob pattern (PR A / #84).
 
 **Recently completed (2026-04-26 — Batch 1):**
 - **F-008** Workspace deep CRUD — added GET-by-id, members CRUD, billing summary, audit log subroutes (auth-service migration 011 adds `workspace_audit_log`).

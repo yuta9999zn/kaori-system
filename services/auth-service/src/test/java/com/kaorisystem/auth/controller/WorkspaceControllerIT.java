@@ -138,6 +138,8 @@ class WorkspaceControllerIT {
     /** F-030 — SubscriptionService depends on NamedParameterJdbcTemplate + SubscriptionChangeRequestRepository (JPA); mock both so EnterpriseSubscriptionController context loads. */
     @MockBean private com.kaorisystem.auth.service.SubscriptionService                     _subscriptionService;
     @MockBean private com.kaorisystem.auth.repository.SubscriptionChangeRequestRepository  _subscriptionChangeRequestRepo;
+    /** Sprint 7 PR A — PlatformStatsService depends on JdbcTemplate (no DataSource in this slice); mock so PlatformStatsController still wires. */
+    @MockBean private com.kaorisystem.auth.service.PlatformStatsService                    _platformStatsService;
     /** Mocked so the test doesn't need valid RSA keys (jwt.private-key="" would fail Base64 decode). */
     @MockBean private com.kaorisystem.auth.security.JwtUtil                                _jwtUtil;
     @MockBean private org.springframework.data.redis.core.StringRedisTemplate              _redis;

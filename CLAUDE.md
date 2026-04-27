@@ -33,7 +33,7 @@
 | Data Pipeline | Python FastAPI 0.111.0 | 8092 | |
 | AI Orchestrator | Python FastAPI 0.111.0 | 8093 | |
 | Notification Service | Python FastAPI | 8094 | F-NEW1 — SMTP sender; called via direct HTTP from auth-service (no Kafka topic yet) |
-| LLM Gateway | Python FastAPI | TBD | Scaffold (Phase 2 target — F-063 External AI Gateway). NOT yet wired into ai-orchestrator's `llm_router.py` path |
+| LLM Gateway | Python FastAPI | 8095 | P-1 cutover — `ai-orchestrator/engine/llm_router.py` HTTP-POSTs every infer to `${LLM_GATEWAY_URL}/v1/infer`. Service runs in `docker-compose.yml`. F-063 (External AI Gateway full feature set: provider keys store, per-provider quota/circuit-breaker, multi-model routing) remains a Phase 2 goal — but the K-3/K-4/K-5 enforcement boundary already sits at this hop |
 | Frontend | Next.js 16 + TypeScript | 3000 | |
 | PostgreSQL | 15 + pgvector | 5432 | |
 | Redis | 7 | 6379 | |

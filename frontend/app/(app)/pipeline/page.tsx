@@ -14,7 +14,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Plus, FileText } from "lucide-react";
-import { api } from "@/lib/api";
+import { pipelinesApi } from "@/lib/api/pipelines";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -83,16 +83,19 @@ function statusMeta(s: RunStatus): { tone: BadgeTone; label: string } {
 export default function PipelineListPage() {
   const t = useT();
 
+  // Sprint 6.5 — PoC for the OpenAPI codegen pipeline. Uses the typed
+  // `pipelinesApi.list()` wrapper (lib/api/pipelines.ts), whose query
+  // params are validated against the BE spec at compile time. A BE
+  // signature change shows up as a tsc error at the next codegen run.
   const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery<PipelineListPage>({
       queryKey: ["pipelines"],
       initialPageParam: null as string | null,
-      queryFn: ({ pageParam }) => {
-        const url = pageParam
-          ? `/api/v1/pipelines?limit=${PAGE_SIZE}&cursor=${encodeURIComponent(pageParam as string)}`
-          : `/api/v1/pipelines?limit=${PAGE_SIZE}`;
-        return api(url);
-      },
+      queryFn: ({ pageParam }) =>
+        pipelinesApi.list({
+          limit:  PAGE_SIZE,
+          cursor: pageParam as string | undefined,
+        }),
       getNextPageParam: (last) => (last.meta.has_more ? last.meta.cursor : undefined),
       staleTime: 30_000,
     });

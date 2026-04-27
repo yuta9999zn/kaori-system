@@ -258,7 +258,7 @@
 ## Sprint 3 — Week 3
 
 ### F-031 Unique Billing Cron — 3 days
-- [x] Status: 🟢 PR open (2026-04-27)
+- [x] Status: ✅ Merged 2026-04-27 (PR #74, commit `9b82887`)
 - **Depends on:** none (but blocks F-030 demo data)
 - **Scope adjustments (locked 2026-04-27):**
   - Migration **016** added (`016_billing_alert_flags.sql`) — `alert_80_fired`, `alert_95_fired`, `last_aggregated_at` columns + partial index `idx_emb_alert_active`. PLAN's "if needed" condition fired since 001 schema lacked these columns.
@@ -287,20 +287,30 @@
   - [ ] PR merged
 
 ### F-030 Subscription & Quota — 4 days (start W3, finish W4)
-- [ ] Status: ⬜
+- [x] Status: 🟢 PR open (2026-04-27)
 - **Depends on:** F-015 ✅, F-031 ✅
-- **Files to touch:**
-  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSubscriptionController.java`
-  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/service/SubscriptionService.java`
-  - Reuse `BillingMath` from F-011
-  - NEW `frontend/app/(app)/subscription/page.tsx` (verify if exists; settings page may need split)
-  - `frontend/lib/api/client.ts` (add `subscriptionApi`)
+- **Scope adjustments (locked 2026-04-27):**
+  - Endpoint paths: `GET /api/v1/enterprises/me/subscription` + `POST /api/v1/enterprises/me/subscription/upgrade` (instead of PLAN's `/api/v1/billing/upgrade`). Avoids adding a new gateway route — `/enterprises/**` already routes to auth-service while `/billing/**` is owned by the orchestrator dashboard group.
+  - Migration **017** added (`017_subscription_change_requests.sql`) — new table with PENDING/APPROVED/REJECTED/CANCELLED status + partial unique index for at-most-one PENDING per tenant + CHECK constraints (different plan, status enum).
+  - `lib/api/client.ts` not touched — page uses `api()` directly via `useQuery` + `useMutation`.
+  - Plan catalogue hardcoded on FE for the upgrade picker (PILOT / ENT_BASIC / ENT_MID / ENT_MAX) — Phase 2 will source it from a new `GET /subscription/plans` endpoint, but doing that here would be scope creep.
+- **Files touched:**
+  - ✅ NEW `infrastructure/postgres/migrations/017_subscription_change_requests.sql`
+  - ✅ `services/auth-service/.../it/FlywayMigrationIT.java` — bumped 4 hardcodes 16→17 (per memory feedback)
+  - ✅ NEW `services/auth-service/.../model/SubscriptionChangeRequest.java` (JPA entity)
+  - ✅ NEW `services/auth-service/.../repository/SubscriptionChangeRequestRepository.java` (JpaRepository + duplicate-pending finder)
+  - ✅ NEW `services/auth-service/.../service/SubscriptionService.java` — composite read (enterprise → workspace plan → subscription_plans defaults → emb current month) + linear EOM forecast + duplicate-pending guard. Mixes JpaRepository (writes) + NamedParameterJdbcTemplate (read JOINs).
+  - ✅ NEW `services/auth-service/.../controller/EnterpriseSubscriptionController.java` (GET any role, POST MANAGER only)
+  - ✅ NEW `services/auth-service/.../controller/EnterpriseSubscriptionControllerTest.java` (8 WebMvcTest cases)
+  - ✅ `services/auth-service/.../controller/WorkspaceControllerIT.java` — `@MockBean SubscriptionService` + `SubscriptionChangeRequestRepository`
+  - ✅ NEW `frontend/app/(app)/subscription/page.tsx` — 3-tab layout (Quota / Plan / Upgrade), F-031 banner at top, pending-upgrade card on the Upgrade tab
+  - ✅ NEW `frontend/mocks/handlers/subscription.ts` + registered in `browser.ts`
 - **DoD checklist:**
-  - [ ] `GET /api/v1/enterprise/subscription` returns: current_plan, usage_count, quota, usage_pct, forecast_eom (linear projection), alert_80_fired, alert_95_fired, days_in_billing_month, days_remaining
-  - [ ] `POST /api/v1/billing/upgrade` — request upgrade (writes to a new `subscription_change_requests` table, status=PENDING — actual provisioning is manual Phase 1)
-  - [ ] FE: 3-tab layout (Quota | Plan | Upgrade) per BACKLOG F-030
-  - [ ] FE: in-app banner when `alert_80_fired || alert_95_fired` (this is the F-031 alert delivery surface)
-  - [ ] Unit + integration tests (≥6 cases)
+  - [x] `GET /api/v1/enterprises/me/subscription` returns: current_plan, usage_count, quota, usage_pct, forecast_eom (linear projection), alert_80_fired, alert_95_fired, days_in_billing_month, days_remaining + pending_upgrade
+  - [x] `POST /api/v1/enterprises/me/subscription/upgrade` — writes to `subscription_change_requests` (status=PENDING); 409 on duplicate; 400 on same/unknown plan
+  - [x] FE: 3-tab layout (Quota | Plan | Upgrade) per BACKLOG F-030
+  - [x] FE: in-app banner when `alert_80_fired || alert_95_fired` (F-031 alert surface)
+  - [x] Unit tests: **8 cases** in `EnterpriseSubscriptionControllerTest` (GET happy + alert flags surface + missing header + 404; POST happy MANAGER + VIEWER 403 + duplicate 409 + invalid plan 400)
   - [ ] PR merged
 
 ---

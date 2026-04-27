@@ -118,6 +118,27 @@
         "zh": ["客户数", "顾客数", "来客数", "访客数", "人数", "顾客人数"]
       }
     },
+    "customer_external_id": {
+      "description": "External / business identifier of the customer (loyalty card, CRM ID, phone-derived ID, account number). The Gold layer uses this as the unique billing + churn key per K-11.",
+      "aliases": {
+        "en": ["customer id", "customer_id", "customer code", "customer no", "customer number",
+               "member id", "member_id", "member code", "member number", "loyalty id",
+               "account id", "account_id", "account number", "client id", "crm id",
+               "external id", "external_id", "customer external id"],
+        "vi": ["mã khách hàng", "ma khach hang", "mã KH", "ma kh",
+               "mã khách", "ma khach", "ID khách hàng", "id khach hang",
+               "mã thành viên", "ma thanh vien", "số thành viên", "so thanh vien",
+               "mã CRM", "ma crm", "mã tài khoản", "ma tai khoan",
+               "số tài khoản", "so tai khoan"],
+        "ja": ["顧客ID", "顧客コード", "顧客番号", "お客様番号", "お客様ID",
+               "会員ID", "会員コード", "会員番号", "アカウントID", "アカウント番号",
+               "メンバーID", "顧客識別番号"],
+        "ko": ["고객ID", "고객 ID", "고객번호", "고객 번호", "고객코드", "고객 코드",
+               "회원ID", "회원 ID", "회원번호", "회원 번호", "계정번호", "계정 번호"],
+        "zh": ["客户ID", "客户编号", "客户编码", "客户号", "客户代码",
+               "会员ID", "会员编号", "会员号", "账户编号", "账号"]
+      }
+    },
     "staff": {
       "description": "Staff member, employee, or cast name",
       "aliases": {

@@ -318,42 +318,51 @@
 ## Sprint 4-5 — Week 4-5
 
 ### F-032 Gold Layer (minimum) — 8 days
-- [ ] Status: ⬜
-- **Depends on:** none for code; **PRE-FLIGHT CHECK** required (see sub-task)
+- [x] Status: 🟢 PR open (2026-04-27)
+- **Depends on:** none for code; **PRE-FLIGHT CHECK** done — see scope adjustments below.
 - **Scope discipline:** schema + revenue_at_risk computation only. No `is_actioned` workflow (= Phase 2 F-060). No churn ML (= Phase 2 F-024 deepen). No full feature engineering.
-- **Files to touch:**
-  - NEW `infrastructure/postgres/migrations/017_gold_layer.sql` (or 016 if F-031 didn't add a migration)
-  - NEW `services/data-pipeline/gold/aggregator.py`
-  - NEW `services/data-pipeline/gold/schema.py` (SQLAlchemy / pydantic models)
-  - `services/data-pipeline/gold/__init__.py` (currently empty)
-  - NEW `services/data-pipeline/kafka/silver_complete_consumer.py` (Kafka consumer on `kaori.pipeline.events` filtered to `silver.complete`)
-  - `services/data-pipeline/main.py` (boot consumer)
+- **Scope adjustments (locked 2026-04-27):**
+  - Migration **018** (017 was used by Sprint 3 F-030's `subscription_change_requests`).
+  - **Pre-flight Risk R1 fired** — `customer_external_id` was missing from `language_dictionary.json`. Per the medallion-separation rule, Silver owns canonical names → fixed there: added `customer_external_id` canonical to `config/language_dictionary.json` with VI/EN/JA/KO/ZH aliases. The Gold aggregator reads strictly by canonical name with **no fallback** (would have been a layer-leak).
+  - **Path adjustments**: aggregator + consumer live in `services/data-pipeline/gold/` (PLAN said `services/data-pipeline/kafka/silver_complete_consumer.py` but the repo's only kafka touchpoints are `shared/kafka_*.py`; keeping the consumer next to the aggregator it triggers is cleaner).
+  - NEW `docs/specs/MEDALLION_CONTRACT.md` documents the Bronze / Silver / Gold responsibility split + the canonical Silver schema Gold depends on.
+- **Files touched:**
+  - ✅ NEW `infrastructure/postgres/migrations/018_gold_layer.sql` — `gold_features` + `gold_aggregates` + RLS policies + partial index `idx_gold_features_at_risk`
+  - ✅ `services/auth-service/.../it/FlywayMigrationIT.java` — bumped 4 hardcodes 17→18 (per memory feedback)
+  - ✅ `config/language_dictionary.json` — added `customer_external_id` canonical with VI/EN/JA/KO/ZH aliases (Silver work)
+  - ✅ NEW `docs/specs/MEDALLION_CONTRACT.md` — Bronze/Silver/Gold contract document
+  - ✅ NEW `services/data-pipeline/gold/aggregator.py` — strict canonical reader, pure-function classifier + 12-month ceiling, idempotent upsert
+  - ✅ `services/data-pipeline/gold/__init__.py` — public exports
+  - ✅ NEW `services/data-pipeline/gold/consumer.py` — Kafka consumer on `kaori.pipeline.silver.complete`, `kaori-gold-aggregator` group, DLQ to `kaori.dlq.gold-aggregator`
+  - ✅ `services/data-pipeline/main.py` — boot consumer in lifespan
+  - ✅ NEW `services/data-pipeline/tests/test_gold_aggregator.py` (11 cases)
 - **DoD checklist:**
 
   **Pre-flight (Day 1):**
-  - [ ] Verify `silver_rows.row_data` JSONB consistently contains `customer_external_id` field across pipelines. **If missing → STOP and add to silver normalizer first.** (This is the highest-risk hidden dependency.)
-  - [ ] Document silver schema contract in `docs/MEDALLION_CONTRACT.md` (or addendum to `PIPELINE_V5.md`)
+  - [x] `silver_rows.clean_data` JSONB pre-flight — `customer_external_id` was NOT a canonical name; **fixed at the Silver layer** by adding the canonical to `config/language_dictionary.json`. Aggregator reads strictly; pilot tenants map source → canonical at schema-confirm.
+  - [x] Silver schema contract documented in NEW `docs/specs/MEDALLION_CONTRACT.md`
 
   **Schema (Day 2):**
-  - [ ] Migration 017: `gold_features` (`tenant_id UUID`, `customer_external_id TEXT`, `revenue_at_risk NUMERIC(14,4) DEFAULT 0` (K-9), `last_purchase_at TIMESTAMPTZ`, `total_purchases NUMERIC(14,4)`, `is_actioned BOOL DEFAULT false`, `computed_at TIMESTAMPTZ`, PRIMARY KEY `(tenant_id, customer_external_id)`)
-  - [ ] Migration 017: `gold_aggregates` (`tenant_id UUID`, `metric_key TEXT`, `metric_value NUMERIC(14,4)`, `computed_at TIMESTAMPTZ`, PRIMARY KEY `(tenant_id, metric_key)`)
-  - [ ] Indices: `(tenant_id, computed_at)` on both
-  - [ ] Flyway baseline picks up
+  - [x] Migration 018: `gold_features` (`enterprise_id UUID FK`, `customer_external_id TEXT`, `revenue_at_risk NUMERIC(14,4)` per K-9, `last_purchase_at`, `total_purchases`, `purchase_count`, `avg_purchase_value`, `is_actioned BOOL DEFAULT false` (Phase 2 F-060 hook), `actioned_at`, `computed_at`, PK `(enterprise_id, customer_external_id)`)
+  - [x] Migration 018: `gold_aggregates` (`enterprise_id`, `metric_key TEXT`, `metric_value NUMERIC(14,4)`, `computed_at`, PK `(enterprise_id, metric_key)`)
+  - [x] Indices: `(enterprise_id, computed_at DESC)` on both + partial `idx_gold_features_at_risk` for the FE dashboard
+  - [x] RLS policies (mirror 005 pattern); Flyway picks up on next auth-service restart
 
   **Aggregator (Day 3-5):**
-  - [ ] `aggregator.compute_revenue_at_risk(tenant_id)` — heuristic: customers with no purchase in last 90d × avg_purchase_value, capped at last 12-month revenue
-  - [ ] Idempotent upsert into `gold_features`
-  - [ ] Roll-up into `gold_aggregates`: `total_revenue_at_risk`, `at_risk_customer_count`
-  - [ ] Honor K-1 tenant filtering everywhere
+  - [x] `aggregate_for_tenant(enterprise_id)` — heuristic: `revenue_at_risk = 0` if last_purchase ≤ 90d; else `min(avg_purchase_value, sum(purchases in last 12m))`
+  - [x] Idempotent upsert into `gold_features` (ON CONFLICT (enterprise_id, customer_external_id) DO UPDATE; **leaves is_actioned alone** — Phase 2's surface)
+  - [x] Roll-up into `gold_aggregates`: `total_revenue_at_risk`, `at_risk_customer_count`
+  - [x] K-1 tenant filtering via `acquire_for_tenant()`
 
   **Kafka wiring (Day 6-7):**
-  - [ ] Consumer on `kaori.pipeline.events` filter `event_type='silver.complete'`
-  - [ ] Trigger aggregator for that tenant
-  - [ ] DLQ on failure (Kafka topic `kaori.dlq.gold-aggregator`)
+  - [x] Consumer on `kaori.pipeline.silver.complete` (separate consumer group `kaori-gold-aggregator`)
+  - [x] Triggers `aggregate_for_tenant(enterprise_id)` from event payload
+  - [x] DLQ to `kaori.dlq.gold-aggregator` on failure (best-effort; never wedges the consumer loop)
+  - [x] Outbox-based dedup using message key (G5 pattern, mirrors orchestrator consumer)
 
   **Tests (Day 8):**
-  - [ ] Unit: aggregator math (≥6 cases)
-  - [ ] Integration: Kafka consume → DB upsert (use testcontainers or pytest fixture)
+  - [x] Unit aggregator math: **11 cases** in `test_gold_aggregator.py` (3 active/at-risk classifier + 3 strict-canonical contract + 3 field parsing + 2 upsert/rollup). data-pipeline full suite **284 / 285 passed** (1 pre-existing skip).
+  - [~] Real-DB integration via Testcontainers — deferred to F-032 manual smoke + post-merge QA (same trade-off Sprint 1+ made; CI Linux runner exercises Flyway cold-boot which guarantees migration 018 applies).
   - [ ] PR merged
 
 ---

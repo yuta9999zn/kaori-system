@@ -16,6 +16,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 # Add parent dir to path so we can import existing etl/ and utils/
 sys.path.insert(0, "/app")
 
+from .gold.consumer import start_gold_consumer, stop_gold_consumer
 from .routers import upload, schema, clean, analyze, results, health, enterprise_pipelines
 from .shared import db as db_module
 from .shared import kafka_producer as kp
@@ -40,8 +41,14 @@ async def lifespan(app: FastAPI):
     # and the kafka producer instance.
     _outbox_publisher = OutboxPublisher(db_module.get_pool(), kp._producer)
     await _outbox_publisher.start()
+    # F-032: Gold aggregator consumer — listens for silver.complete and
+    # rebuilds the per-customer feature table. asyncio.create_task so the
+    # consumer loop runs alongside FastAPI's request handling.
+    consumer_task = asyncio.create_task(start_gold_consumer())
     yield
     log.info("kaori.pipeline.stopping")
+    await stop_gold_consumer()
+    consumer_task.cancel()
     if _outbox_publisher is not None:
         await _outbox_publisher.stop()
     await close_kafka()

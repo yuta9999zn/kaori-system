@@ -5,6 +5,7 @@ import { pipelineHandlers }   from "./handlers/pipeline";
 import { analyticsHandlers }  from "./handlers/analytics";
 import { enterpriseHandlers } from "./handlers/enterprise";
 import { platformHandlers }   from "./handlers/platform";
+import { decisionsHandlers }  from "./handlers/decisions";
 
 export const worker = setupWorker(
   ...authHandlers,
@@ -13,4 +14,5 @@ export const worker = setupWorker(
   ...analyticsHandlers,
   ...enterpriseHandlers,
   ...platformHandlers,
+  ...decisionsHandlers,
 );

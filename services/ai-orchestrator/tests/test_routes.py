@@ -40,6 +40,9 @@ EXPECTED_ORCHESTRATOR_PATHS = [
     "/dashboard/state",
     "/insights/feed",
     "/billing/summary",
+    # decisions router (F-029)
+    "/decisions",
+    "/decisions/export.csv",
     # health
     "/health",
     "/health/ready",

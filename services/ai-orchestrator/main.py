@@ -22,7 +22,7 @@ from .shared.errors import register_problem_handlers
 from .shared.kafka_producer import init_kafka, close_kafka
 from .shared.outbox import OutboxPublisher
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, health
+from .routers import analytics, strategy, dashboard, health, decisions
 
 log = structlog.get_logger()
 
@@ -81,3 +81,5 @@ app.include_router(health.router)
 app.include_router(analytics.router, prefix="/analytics", tags=["Analytics"])
 app.include_router(strategy.router,                       tags=["Strategy & AI"])
 app.include_router(dashboard.router,                      tags=["Dashboard & Insights"])
+# F-029 — AI Decision Log (read-only over decision_audit_log).
+app.include_router(decisions.router, prefix="/decisions", tags=["Decisions"])

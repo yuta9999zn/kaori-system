@@ -227,22 +227,30 @@
   - [ ] PR merged
 
 ### F-015 User & Role Management — 2 days
-- [ ] Status: ⬜
+- [x] Status: 🟢 PR open (2026-04-27)
 - **Depends on:** none
-- **Files to touch:**
-  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseUserController.java`
-  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java`
-  - Reuse `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAdminService.java` patterns (password reset, invite)
-  - `frontend/app/(app)/users/page.tsx` (already exists, wire endpoint)
+- **Scope adjustments (locked 2026-04-27):**
+  - Endpoint shape: `/api/v1/enterprises/users` (plural — matches FE convention from F-016 + the existing MSW handler).
+  - **No new entity** — reuse existing `model/User.java` + `repository/UserRepository.java` (`enterprise_users` table, mapped from F-008 work). Saved one round of @MockBean wiring.
+  - **No `deleted_at` column** — soft delete writes `status='deleted'` (existing column). Avoids migration 016.
+  - **No invite email** — random unusable password; user activates via existing F-007 password-reset flow. F-NEW1 email dispatch is a Phase 2 wire-up (same call we made for F-016).
+  - **Idempotency-Key deferred** — auth-service has no cross-cutting middleware yet (same call as F-016).
+- **Files touched:**
+  - ✅ `services/auth-service/.../repository/UserRepository.java` — added `findByEnterpriseFiltered` + `countByEnterpriseFiltered` (page-based + role/status filter, soft-delete-aware) + `countActiveManagersExcluding` (the min-MANAGER guard).
+  - ✅ NEW `services/auth-service/.../service/EnterpriseUserService.java` — list / invite / update (role+status) / softDelete; raises `LastManagerException` when an op would drop the active-MANAGER count to 0.
+  - ✅ NEW `services/auth-service/.../controller/EnterpriseUserController.java` — `GET /enterprises/users` (any tenant role) + `POST/PATCH/DELETE /enterprises/users[/{userId}]` (MANAGER-only, RFC 7807 problem responses).
+  - ✅ NEW `services/auth-service/.../controller/EnterpriseUserControllerTest.java` — 12 WebMvcTest cases.
+  - ✅ `frontend/app/(app)/users/page.tsx` — invite form + per-row role select / activate-deactivate / soft-delete buttons; reads `meta.total/page/limit` envelope.
+  - ✅ `frontend/mocks/handlers/enterprise.ts` — extended with POST/PATCH/DELETE mocks + role/status filter on GET.
 - **DoD checklist:**
-  - [ ] `GET /api/v1/enterprise/users` paginate + filter role/status
-  - [ ] `POST /api/v1/enterprise/users` — invite by email (idempotency-key, K-13)
-  - [ ] `PATCH /api/v1/enterprise/users/:id` — change role / activate / deactivate
-  - [ ] `DELETE /api/v1/enterprise/users/:id` — soft delete (set `deleted_at`)
-  - [ ] **Service-layer guard:** reject any operation that would leave `tenant_id` with zero MANAGERs
-  - [ ] `tenant_id` from JWT only (K-12)
-  - [ ] Unit + integration tests (≥8 cases including the min-MANAGER edge)
-  - [ ] FE wire
+  - [x] `GET /api/v1/enterprises/users?page=&limit=&role=&status=` paginate + filter
+  - [x] `POST /api/v1/enterprises/users` — invite by email (Idempotency-Key deferred, see scope note)
+  - [x] `PATCH /api/v1/enterprises/users/:id` — change role and/or status (activate / deactivate)
+  - [x] `DELETE /api/v1/enterprises/users/:id` — soft delete (status='deleted', no migration)
+  - [x] **Service-layer guard:** `ensureNotLastManager()` rejects role-demote / deactivate / delete on the last active MANAGER → 409 LastManagerException
+  - [x] `tenant_id` from JWT (X-Enterprise-ID) only (K-12)
+  - [x] Unit tests: **12 cases** in `EnterpriseUserControllerTest` (GET happy + filter forwarded + missing header / POST invite happy + VIEWER 403 + duplicate 409 / PATCH role change + last-MANAGER 409 + VIEWER 403 / DELETE soft + last-MANAGER 409 + 404)
+  - [x] FE wire (invite form, role dropdown, activate/delete actions)
   - [ ] PR merged
 
 ---

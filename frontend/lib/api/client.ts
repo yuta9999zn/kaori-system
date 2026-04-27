@@ -47,6 +47,15 @@ export const authApi = {
   forgotPassword: (email: string) => api.post("/auth/forgot-password", { email }),
   resetPassword: (token: string, newPassword: string) =>
     api.post("/auth/reset-password", { token, newPassword }),
+  /** Sprint 7 PR D — F-013 onboarding 2-step page POSTs here. The
+   *  endpoint validates the workspace activation key, creates the
+   *  initial MANAGER user, and returns a tokens pair (caller can
+   *  go straight to /dashboard without a separate /login round-trip). */
+  activateWorkspace: (workspaceKey: string, adminEmail: string,
+                      adminPassword: string, adminName?: string) =>
+    api.post("/auth/workspace/activate", {
+      workspaceKey, adminEmail, adminPassword, adminName,
+    }),
 };
 
 // Analytics (ai-orchestrator, routed through gateway)

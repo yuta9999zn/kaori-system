@@ -1,74 +1,238 @@
 "use client";
 
+/**
+ * Platform shell — light cream sidebar mirroring template
+ * `D:\Kaori Document\frontend template\platform tenant\7Global Sidebar.jsx`
+ * + `5.1Kaori Platform Shell v2.jsx`. Replaces the v0 dark-slate layout.
+ */
+
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Building2, ShieldCheck, LogOut } from "lucide-react";
+import {
+  LayoutDashboard, Briefcase, Key, CreditCard, Shield, Settings,
+  PanelLeftClose, PanelLeftOpen, MoreVertical, LogOut, User,
+} from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/lib/auth-store";
+import { KaoriLockup, KaoriLogo } from "@/components/brand/KaoriLogo";
 
-const PLATFORM_NAV = [
-  { href: "/platform",            label: "Tổng quan",      icon: LayoutDashboard },
-  { href: "/platform/workspaces", label: "Workspaces",     icon: Building2 },
-  { href: "/platform/admins",     label: "Quản trị viên",  icon: ShieldCheck },
+// ── NAVIGATION (template-grouped) ──────────────────────────────────────────
+const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
+  {
+    group: "Chính",
+    items: [
+      { id: "overview",    label: "Tổng quan",    icon: LayoutDashboard, href: "/platform" },
+      { id: "workspaces",  label: "Workspaces",   icon: Briefcase,       href: "/platform/workspaces" },
+    ],
+  },
+  {
+    group: "Quản lý",
+    items: [
+      { id: "admins",      label: "Quản trị viên", icon: Shield,         href: "/platform/admins" },
+      { id: "billing",     label: "Billing",       icon: CreditCard,     href: "/platform/billing" },
+    ],
+  },
+  {
+    group: "Hệ thống",
+    items: [
+      { id: "mfa",         label: "MFA",           icon: Key,             href: "/platform/security/mfa" },
+      { id: "sessions",    label: "Phiên đăng nhập", icon: Settings,      href: "/platform/security/sessions" },
+    ],
+  },
 ];
 
+interface NavItem {
+  id:     string;
+  label:  string;
+  icon:   typeof LayoutDashboard;
+  href:   string;
+  badge?: string;
+}
+
 export default function PlatformLayout({ children }: { children: React.ReactNode }) {
-  const path   = usePathname();
-  const router = useRouter();
+  const path     = usePathname() ?? "";
+  const router   = useRouter();
   const { user, clear } = useAuth();
+  const [collapsed,    setCollapsed]    = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   function logout() {
     clear();
     router.push("/login");
   }
 
+  const isActive = (href: string) =>
+    href === "/platform" ? path === href : path.startsWith(href);
+
+  const initial = (user?.email ?? "?").trim().charAt(0).toUpperCase();
+
   return (
     <div className="min-h-screen flex bg-canvas">
-      {/* Platform sidebar — slate to distinguish from main app */}
-      <aside className="w-52 bg-[#1E1B18] flex flex-col shrink-0">
-        <div className="px-5 py-5 border-b border-white/10">
-          <div>
-            <span className="text-h3 font-serif text-brand-400">Kaori</span>
-            <span className="ml-2 text-tiny text-white/40 uppercase tracking-widest">Platform</span>
-          </div>
+      <aside
+        className={cn(
+          "relative flex flex-col h-screen border-r border-[var(--color-subtle)] sidebar-transition z-30 sticky top-0",
+          collapsed ? "w-[72px]" : "w-[240px]",
+        )}
+        style={{ background: "var(--color-sidebar)" }}
+      >
+        {/* 1. LOGO ─────────────────────────────────────────────────────── */}
+        <div
+          className={cn(
+            "flex items-center h-16 shrink-0 border-b border-[var(--color-subtle)]/60 sidebar-transition",
+            collapsed ? "px-0 justify-center" : "px-5",
+          )}
+        >
+          <KaoriLockup tagline="Platform" iconOnly={collapsed} />
         </div>
 
-        <nav className="p-3 flex-1 space-y-0.5">
-          {PLATFORM_NAV.map(({ href, label, icon: Icon }) => {
-            const active = href === "/platform" ? path === href : path.startsWith(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={cn(
-                  "flex items-center gap-2.5 px-3 py-2 rounded-xl text-small transition-colors",
-                  active
-                    ? "bg-brand-500/20 text-brand-300"
-                    : "text-white/50 hover:text-white/80 hover:bg-white/5",
-                )}
-              >
-                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                {label}
-              </Link>
-            );
-          })}
+        {/* 2. NAV GROUPS ───────────────────────────────────────────────── */}
+        <nav
+          aria-label="Platform navigation"
+          className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-6"
+        >
+          {NAV_GROUPS.map(({ group, items }) => (
+            <div key={group} className="flex flex-col">
+              {!collapsed ? (
+                <div className="px-3 mb-2 text-[10px] font-bold text-[var(--color-ink-muted)] uppercase tracking-[0.1em] opacity-70">
+                  {group}
+                </div>
+              ) : (
+                <div className="w-full h-px bg-[var(--color-subtle)]/60 my-2 rounded-full" />
+              )}
+              <div className="space-y-1">
+                {items.map((item) => {
+                  const active = isActive(item.href);
+                  const Icon   = item.icon;
+                  const inner = (
+                    <Link
+                      href={item.href}
+                      title={collapsed ? item.label : undefined}
+                      className={cn(
+                        "relative flex items-center h-10 rounded-md-custom transition-all duration-200 group w-full",
+                        active
+                          ? "bg-[var(--color-brand-500)]/10 text-[var(--color-ink)]"
+                          : "text-[var(--color-ink-muted)] hover:bg-canvas hover:text-[var(--color-ink)]",
+                        collapsed ? "justify-center px-0" : "px-3 gap-3",
+                      )}
+                    >
+                      {active && (
+                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-md bg-[var(--color-brand-500)]" />
+                      )}
+                      <Icon
+                        className={cn(
+                          "shrink-0",
+                          active
+                            ? "text-[var(--color-brand-500)] w-5 h-5"
+                            : "w-[18px] h-[18px] group-hover:text-[var(--color-ink)]",
+                        )}
+                        strokeWidth={1.75}
+                      />
+                      {!collapsed && (
+                        <span className="text-sm font-medium truncate flex-1 text-left">
+                          {item.label}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                  return <div key={item.id}>{inner}</div>;
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
-        <div className="p-3 border-t border-white/10">
-          <p className="text-tiny text-white/30 px-3 mb-2 truncate">{user?.email}</p>
+        {/* 3. BOTTOM (user menu + collapse) ────────────────────────────── */}
+        <div className="shrink-0 border-t border-[var(--color-subtle)]/60 p-3 space-y-2">
+          <div className="relative">
+            <button
+              aria-haspopup="menu"
+              aria-expanded={userMenuOpen}
+              onClick={() => setUserMenuOpen((o) => !o)}
+              className={cn(
+                "w-full flex items-center h-12 rounded-md-custom transition-colors border border-transparent",
+                userMenuOpen
+                  ? "bg-canvas border-[var(--color-subtle)]/60"
+                  : "hover:bg-canvas",
+                collapsed ? "justify-center px-0" : "px-2 gap-3",
+              )}
+            >
+              <div className="w-8 h-8 rounded-md-custom bg-white flex items-center justify-center font-medium text-[var(--color-brand-700)] shadow-soft-sm border border-[var(--color-subtle)] shrink-0">
+                {initial}
+              </div>
+              {!collapsed && (
+                <>
+                  <div className="flex-1 min-w-0 text-left">
+                    <p className="text-sm font-medium text-[var(--color-ink)] truncate">
+                      {user?.full_name ?? "Kaori Admin"}
+                    </p>
+                    <p className="text-[11px] text-[var(--color-ink-muted)] truncate">
+                      {user?.email ?? "—"}
+                    </p>
+                  </div>
+                  <MoreVertical className="w-4 h-4 text-[var(--color-ink-muted)] shrink-0" />
+                </>
+              )}
+            </button>
+
+            {userMenuOpen && (
+              <div
+                role="menu"
+                className={cn(
+                  "absolute bottom-full mb-2 bg-white rounded-lg-custom shadow-soft-md border border-[var(--color-subtle)] py-1.5 w-[220px] z-50 animate-slide-up-fade",
+                  collapsed ? "left-full ml-3 bottom-0 mb-0" : "left-0",
+                )}
+              >
+                <div className="px-3 py-2 border-b border-[var(--color-subtle)]/60 mb-1">
+                  <p className="text-sm font-medium text-[var(--color-ink)]">
+                    {user?.full_name ?? "Kaori Admin"}
+                  </p>
+                  <p className="text-xs text-[var(--color-ink-muted)]">
+                    {user?.email ?? "—"}
+                  </p>
+                </div>
+                <Link
+                  href="/platform/security/mfa"
+                  onClick={() => setUserMenuOpen(false)}
+                  className="w-full text-left px-3 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-canvas hover:text-[var(--color-ink)] transition-colors flex items-center gap-2"
+                >
+                  <Shield className="w-4 h-4" /> Bảo mật & MFA
+                </Link>
+                <Link
+                  href="/platform/security/sessions"
+                  onClick={() => setUserMenuOpen(false)}
+                  className="w-full text-left px-3 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-canvas hover:text-[var(--color-ink)] transition-colors flex items-center gap-2"
+                >
+                  <User className="w-4 h-4" /> Phiên đăng nhập
+                </Link>
+                <div className="h-px bg-[var(--color-subtle)]/60 my-1" />
+                <button
+                  onClick={() => { setUserMenuOpen(false); logout(); }}
+                  className="w-full text-left px-3 py-2 text-sm text-[var(--color-danger-700)] hover:bg-[var(--color-danger-50)] transition-colors flex items-center gap-2 font-medium"
+                >
+                  <LogOut className="w-4 h-4" /> Đăng xuất
+                </button>
+              </div>
+            )}
+          </div>
+
           <button
-            onClick={logout}
-            className="flex items-center gap-2.5 px-3 py-2 w-full rounded-xl text-small text-white/50 hover:text-white/80 hover:bg-white/5 transition-colors"
+            aria-label={collapsed ? "Mở rộng sidebar" : "Thu gọn sidebar"}
+            onClick={() => setCollapsed((c) => !c)}
+            className={cn(
+              "w-full flex items-center h-8 rounded-md-custom text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-canvas transition-colors",
+              collapsed ? "justify-center" : "px-2 gap-3",
+            )}
           >
-            <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-            Đăng xuất
+            {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+            {!collapsed && <span className="text-xs font-medium">Thu gọn</span>}
           </button>
         </div>
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 min-w-0 p-8 overflow-y-auto">
-        {children}
+      <main className="flex-1 min-w-0 overflow-y-auto">
+        <div className="p-8">{children}</div>
       </main>
     </div>
   );

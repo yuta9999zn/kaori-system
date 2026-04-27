@@ -82,7 +82,7 @@ export default function PlatformSessionsPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <p className="text-small text-[#7A7266]">
+        <p className="text-small text-[#8C8173]">
           {sessions.length > 0 ? (
             <>
               <strong>{sessions.length}</strong> phiên đang hoạt động
@@ -136,7 +136,7 @@ export default function PlatformSessionsPage() {
 
       {!isLoading && !isError && sessions.length === 0 && (
         <Card>
-          <CardContent className="pt-6 text-small text-[#7A7266]">
+          <CardContent className="pt-6 text-small text-[#8C8173]">
             Chưa có phiên hoạt động nào được ghi nhận.
           </CardContent>
         </Card>
@@ -146,17 +146,17 @@ export default function PlatformSessionsPage() {
         {sessions.map((s) => (
           <Card key={s.session_id} className={s.is_current ? 'border-brand-200 bg-brand-50/30' : ''}>
             <CardContent className="pt-5 flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-muted/60 text-[#7A7266] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-muted/60 text-[#8C8173] flex items-center justify-center shrink-0">
                 {deviceIcon(s.device_label)}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <p className="text-body-strong text-[#2E2A24]">
+                  <p className="text-body-strong text-[#2F2F2F]">
                     {s.device_label || 'Thiết bị không xác định'}
                   </p>
                   {s.is_current && <Badge tone="brand">Phiên hiện tại</Badge>}
                 </div>
-                <div className="text-tiny text-[#7A7266] mt-1 space-y-0.5">
+                <div className="text-tiny text-[#8C8173] mt-1 space-y-0.5">
                   <div className="flex items-center gap-1.5">
                     <Globe className="w-3 h-3" />
                     <span className="font-mono">{s.ip_address ?? '—'}</span>

@@ -38,8 +38,8 @@ export default function PlatformAdminsPage() {
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 font-serif text-[#2E2A24]">Quản trị viên Platform</h1>
-          <p className="text-small text-[#7A7266] mt-1">Tài khoản có quyền quản trị toàn hệ thống.</p>
+          <h1 className="text-h1 font-serif text-[#2F2F2F]">Quản trị viên Platform</h1>
+          <p className="text-small text-[#8C8173] mt-1">Tài khoản có quyền quản trị toàn hệ thống.</p>
         </div>
         <Button asChild>
           <Link href="/platform/admins/invite">
@@ -74,17 +74,17 @@ export default function PlatformAdminsPage() {
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="text-body-strong text-[#2E2A24]">{admin.full_name ?? admin.email}</p>
+                        <p className="text-body-strong text-[#2F2F2F]">{admin.full_name ?? admin.email}</p>
                         <Badge tone={meta.tone}>{meta.label}</Badge>
                         {!admin.is_active && <Badge tone="neutral">Vô hiệu</Badge>}
                       </div>
-                      <p className="text-tiny text-[#A89F90] mt-0.5">{admin.email}</p>
+                      <p className="text-tiny text-[#B0A698] mt-0.5">{admin.email}</p>
                     </div>
 
                     <p className="text-tiny text-[#C0B8A8] shrink-0 hidden sm:block">
                       {fmtDateTime(admin.created_at)}
                     </p>
-                    <ChevronRight className="w-4 h-4 text-[#A89F90] shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-[#B0A698] shrink-0" />
                   </CardContent>
                 </Card>
               </Link>

@@ -84,7 +84,7 @@ export default function WorkspaceEditPage({
     <div className="space-y-6 max-w-2xl">
       <Card>
         <CardContent className="pt-6 space-y-5">
-          <h2 className="text-h3 font-serif text-[#2E2A24]">Thông tin chung</h2>
+          <h2 className="text-h3 font-serif text-[#2F2F2F]">Thông tin chung</h2>
 
           <div className="space-y-1.5">
             <Label htmlFor="ws-name">Tên workspace</Label>
@@ -108,7 +108,7 @@ export default function WorkspaceEditPage({
               maxLength={20}
               required
             />
-            <p className="text-tiny text-[#A89F90]">
+            <p className="text-tiny text-[#B0A698]">
               2–20 ký tự chữ/số, gạch dưới hoặc gạch ngang. Ví dụ: TRIAL, STARTER, BUSINESS, ENTERPRISE.
             </p>
           </div>
@@ -157,7 +157,7 @@ export default function WorkspaceEditPage({
             <AlertTriangle className="w-5 h-5" />
             Vùng nguy hiểm
           </h2>
-          <p className="text-small text-[#7A7266]">
+          <p className="text-small text-[#8C8173]">
             Xóa mềm workspace sẽ chuyển trạng thái sang <strong>inactive</strong>.
             Không xóa dữ liệu — có thể khôi phục bằng cách cập nhật lại trạng thái.
           </p>

@@ -50,15 +50,15 @@ export default function AdminResetPasswordPage({
     <div className="space-y-6 max-w-2xl">
       <Link
         href={`/platform/admins/${id}`}
-        className="inline-flex items-center gap-1.5 text-small text-[#7A7266] hover:text-[#2E2A24]"
+        className="inline-flex items-center gap-1.5 text-small text-[#8C8173] hover:text-[#2F2F2F]"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         Quay lại chi tiết
       </Link>
 
       <header>
-        <h1 className="text-h1 font-serif text-[#2E2A24]">Đặt lại mật khẩu</h1>
-        <p className="text-small text-[#7A7266] mt-1">
+        <h1 className="text-h1 font-serif text-[#2F2F2F]">Đặt lại mật khẩu</h1>
+        <p className="text-small text-[#8C8173] mt-1">
           {a.full_name ?? a.email} · {a.email}
         </p>
       </header>
@@ -70,7 +70,7 @@ export default function AdminResetPasswordPage({
               <CheckCircle2 className="w-5 h-5" />
               <h2 className="text-h3 font-serif">Đã gửi email</h2>
             </div>
-            <p className="text-small text-[#2E2A24]">
+            <p className="text-small text-[#2F2F2F]">
               Liên kết đặt lại mật khẩu đã được gửi tới <strong>{sentTo}</strong>.
               Token có hiệu lực trong 60 phút.
             </p>
@@ -86,9 +86,9 @@ export default function AdminResetPasswordPage({
           <CardContent className="pt-6 space-y-4">
             <div className="flex items-start gap-3 bg-warning-50/40 border border-warning-100 rounded-xl px-3 py-2.5">
               <ShieldAlert className="w-5 h-5 text-warning-600 shrink-0 mt-0.5" />
-              <div className="text-small text-[#2E2A24]">
+              <div className="text-small text-[#2F2F2F]">
                 <p className="font-medium">Hành động này:</p>
-                <ul className="list-disc list-inside text-[#7A7266] text-tiny mt-1 space-y-0.5">
+                <ul className="list-disc list-inside text-[#8C8173] text-tiny mt-1 space-y-0.5">
                   <li>Gửi email tới <strong>{a.email}</strong> với liên kết đặt lại mật khẩu.</li>
                   <li>Vô hiệu hóa các phiên đăng nhập hiện tại của tài khoản này.</li>
                   <li>

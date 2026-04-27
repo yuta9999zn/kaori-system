@@ -60,11 +60,11 @@ export default function WorkspaceOverviewPage({
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {facts.map(({ label, value, icon: Icon }) => (
               <div key={label} className="min-w-0">
-                <div className="flex items-center gap-1.5 text-tiny text-[#A89F90] uppercase tracking-wider mb-2">
+                <div className="flex items-center gap-1.5 text-tiny text-[#B0A698] uppercase tracking-wider mb-2">
                   <Icon className="w-3 h-3" strokeWidth={2} />
                   {label}
                 </div>
-                <div className="text-body-strong text-[#2E2A24] truncate">{value}</div>
+                <div className="text-body-strong text-[#2F2F2F] truncate">{value}</div>
               </div>
             ))}
           </div>
@@ -74,8 +74,8 @@ export default function WorkspaceOverviewPage({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2">
           <CardContent className="pt-5">
-            <h2 className="text-h3 font-serif text-[#2E2A24] mb-3">Hoạt động gần đây</h2>
-            <p className="text-small text-[#7A7266]">
+            <h2 className="text-h3 font-serif text-[#2F2F2F] mb-3">Hoạt động gần đây</h2>
+            <p className="text-small text-[#8C8173]">
               Nhật ký hoạt động sẽ hiển thị tại đây khi backend audit log
               (<code className="font-mono">/workspaces/{id}/audit</code>) sẵn sàng.
             </p>
@@ -89,7 +89,7 @@ export default function WorkspaceOverviewPage({
 
         <Card>
           <CardContent className="pt-5">
-            <h2 className="text-h3 font-serif text-[#2E2A24] mb-3">Tác vụ nhanh</h2>
+            <h2 className="text-h3 font-serif text-[#2F2F2F] mb-3">Tác vụ nhanh</h2>
             <div className="flex flex-col gap-2">
               <QuickAction href={`/platform/workspaces/${id}/members`} icon={Users}    label="Quản lý thành viên" />
               <QuickAction href={`/platform/workspaces/${id}/billing`} icon={Receipt}  label="Xem thanh toán" />
@@ -107,9 +107,9 @@ function QuickAction({ href, icon: Icon, label }: { href: string; icon: any; lab
   return (
     <Link
       href={href}
-      className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-subtle text-small text-[#2E2A24] hover:bg-muted transition-colors"
+      className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-subtle text-small text-[#2F2F2F] hover:bg-muted transition-colors"
     >
-      <Icon className="w-4 h-4 text-[#7A7266]" strokeWidth={1.75} />
+      <Icon className="w-4 h-4 text-[#8C8173]" strokeWidth={1.75} />
       {label}
     </Link>
   );

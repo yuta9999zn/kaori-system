@@ -21,8 +21,8 @@ export default function PlatformBillingLayout({
           <Wallet className="w-6 h-6 text-brand-500" strokeWidth={1.5} />
         </div>
         <div>
-          <h1 className="text-h1 font-serif text-[#2E2A24]">Thanh toán & Hạn mức</h1>
-          <p className="text-small text-[#7A7266] mt-1">
+          <h1 className="text-h1 font-serif text-[#2F2F2F]">Thanh toán & Hạn mức</h1>
+          <p className="text-small text-[#8C8173] mt-1">
             Tổng hợp doanh thu, hạn mức và trạng thái sử dụng theo doanh nghiệp.
           </p>
         </div>

@@ -59,8 +59,8 @@ export default function PlatformBillingQuotaPage() {
       header: 'Doanh nghiệp',
       render: (r) => (
         <div className="min-w-0">
-          <p className="text-body-strong text-[#2E2A24] truncate">{r.enterprise_name}</p>
-          <p className="text-tiny text-[#A89F90] font-mono truncate">{r.enterprise_id}</p>
+          <p className="text-body-strong text-[#2F2F2F] truncate">{r.enterprise_name}</p>
+          <p className="text-tiny text-[#B0A698] font-mono truncate">{r.enterprise_id}</p>
         </div>
       ),
     },
@@ -74,7 +74,7 @@ export default function PlatformBillingQuotaPage() {
       header: 'Sử dụng',
       render: (r) => (
         <div>
-          <p className="text-small text-[#2E2A24] tabular-nums">
+          <p className="text-small text-[#2F2F2F] tabular-nums">
             {fmtInt(r.unique_customers)} / {fmtInt(r.quota)}
           </p>
           <div className="mt-1 h-1.5 w-32 rounded-full bg-muted overflow-hidden">
@@ -95,7 +95,7 @@ export default function PlatformBillingQuotaPage() {
       key: 'usage_pct',
       header: '%',
       render: (r) => (
-        <span className="text-small text-[#7A7266] tabular-nums">{fmtPct(r.usage_pct / 100)}</span>
+        <span className="text-small text-[#8C8173] tabular-nums">{fmtPct(r.usage_pct / 100)}</span>
       ),
     },
     {
@@ -105,7 +105,7 @@ export default function PlatformBillingQuotaPage() {
         r.overage_units > 0 ? (
           <span className="text-small text-danger-700 tabular-nums">+{fmtInt(r.overage_units)}</span>
         ) : (
-          <span className="text-tiny text-[#A89F90]">—</span>
+          <span className="text-tiny text-[#B0A698]">—</span>
         ),
     },
     {
@@ -117,7 +117,7 @@ export default function PlatformBillingQuotaPage() {
       key: 'total_amount_vnd',
       header: 'Doanh thu',
       render: (r) => (
-        <span className="text-small text-[#2E2A24] tabular-nums">{fmtVND(r.total_amount_vnd)}</span>
+        <span className="text-small text-[#2F2F2F] tabular-nums">{fmtVND(r.total_amount_vnd)}</span>
       ),
     },
     {
@@ -139,12 +139,12 @@ export default function PlatformBillingQuotaPage() {
     <div className="space-y-5">
       {/* Filters */}
       <div className="flex flex-wrap items-end gap-3">
-        <div className="flex items-center gap-1.5 text-small text-[#7A7266]">
+        <div className="flex items-center gap-1.5 text-small text-[#8C8173]">
           <Filter className="w-4 h-4" />
           Lọc theo:
         </div>
         <div className="space-y-1.5">
-          <label className="text-tiny text-[#A89F90] block">Gói</label>
+          <label className="text-tiny text-[#B0A698] block">Gói</label>
           <Select
             value={plan}
             onChange={(e) => { setCursor(null); setPlan(e.target.value); }}
@@ -156,7 +156,7 @@ export default function PlatformBillingQuotaPage() {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <label className="text-tiny text-[#A89F90] block">Trạng thái</label>
+          <label className="text-tiny text-[#B0A698] block">Trạng thái</label>
           <Select
             value={status}
             onChange={(e) => { setCursor(null); setStatus(e.target.value as '' | BillingStatus); }}
@@ -179,7 +179,7 @@ export default function PlatformBillingQuotaPage() {
             Xoá bộ lọc
           </Button>
         )}
-        <p className="text-small text-[#7A7266] ml-auto">
+        <p className="text-small text-[#8C8173] ml-auto">
           {total > 0 ? <><strong>{fmtInt(total)}</strong> doanh nghiệp</> : null}
         </p>
       </div>

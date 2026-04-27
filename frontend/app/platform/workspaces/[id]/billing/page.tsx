@@ -93,8 +93,8 @@ export default function WorkspaceBillingPage({
         <CardContent className="pt-5 space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <h2 className="text-h3 font-serif text-[#2E2A24]">Kỳ thanh toán {b.billing_month}</h2>
-              <p className="text-small text-[#7A7266] mt-1">
+              <h2 className="text-h3 font-serif text-[#2F2F2F]">Kỳ thanh toán {b.billing_month}</h2>
+              <p className="text-small text-[#8C8173] mt-1">
                 Tính theo SỐ LƯỢNG khách hàng duy nhất (K-11). Cảnh báo tự động ở mốc{' '}
                 {b.quota_warn_at_pct}% hạn mức.
               </p>
@@ -105,7 +105,7 @@ export default function WorkspaceBillingPage({
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-tiny text-[#7A7266]">
+            <div className="flex items-center justify-between text-tiny text-[#8C8173]">
               <span className="tabular-nums">
                 {fmtInt(b.unique_customers)} / {fmtInt(b.quota)}
               </span>
@@ -115,10 +115,10 @@ export default function WorkspaceBillingPage({
           </div>
 
           {b.next_invoice_date && (
-            <div className="flex items-center gap-2 text-small text-[#7A7266] pt-2 border-t border-subtle">
+            <div className="flex items-center gap-2 text-small text-[#8C8173] pt-2 border-t border-subtle">
               <Calendar className="w-4 h-4" />
               Ngày phát hành hóa đơn kế tiếp:{' '}
-              <span className="text-[#2E2A24] font-medium">{fmtDate(b.next_invoice_date)}</span>
+              <span className="text-[#2F2F2F] font-medium">{fmtDate(b.next_invoice_date)}</span>
             </div>
           )}
         </CardContent>

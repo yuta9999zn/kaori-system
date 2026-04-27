@@ -93,8 +93,8 @@ export default function WorkspaceMembersPage({
             {(m.full_name ?? m.email).charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <p className="text-body-strong text-[#2E2A24] truncate">{m.full_name ?? m.email}</p>
-            <p className="text-tiny text-[#A89F90] truncate">{m.email}</p>
+            <p className="text-body-strong text-[#2F2F2F] truncate">{m.full_name ?? m.email}</p>
+            <p className="text-tiny text-[#B0A698] truncate">{m.email}</p>
           </div>
         </div>
       ),
@@ -117,14 +117,14 @@ export default function WorkspaceMembersPage({
       key: 'last_login_at',
       header: 'Đăng nhập gần nhất',
       render: (m) => (
-        <span className="text-small text-[#7A7266] tabular-nums">{fmtDateTime(m.last_login_at)}</span>
+        <span className="text-small text-[#8C8173] tabular-nums">{fmtDateTime(m.last_login_at)}</span>
       ),
     },
     {
       key: 'created_at',
       header: 'Tham gia',
       render: (m) => (
-        <span className="text-tiny text-[#A89F90] tabular-nums">{fmtDateTime(m.created_at)}</span>
+        <span className="text-tiny text-[#B0A698] tabular-nums">{fmtDateTime(m.created_at)}</span>
       ),
     },
     {
@@ -149,7 +149,7 @@ export default function WorkspaceMembersPage({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-small text-[#7A7266]">
+        <p className="text-small text-[#8C8173]">
           {members.length > 0
             ? <>Tổng cộng <strong>{members.length}</strong> thành viên</>
             : 'Quản lý người dùng và quyền truy cập trong workspace.'}
@@ -233,7 +233,7 @@ export default function WorkspaceMembersPage({
             </Select>
           </div>
 
-          <div className="flex items-start gap-2 text-tiny text-[#7A7266] bg-info-50/50 border border-info-100 rounded-xl px-3 py-2">
+          <div className="flex items-start gap-2 text-tiny text-[#8C8173] bg-info-50/50 border border-info-100 rounded-xl px-3 py-2">
             <ShieldCheck className="w-4 h-4 text-info-600 shrink-0 mt-0.5" />
             <span>Mỗi workspace cần ít nhất một người vai trò Quản lý (MANAGER) để vận hành.</span>
           </div>

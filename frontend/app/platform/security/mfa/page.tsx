@@ -41,7 +41,7 @@ export default function PlatformMfaPage() {
       errorCorrectionLevel: 'M',
       width: 200,
       margin: 2,
-      color: { dark: '#2E2A24', light: '#FFFFFF' },
+      color: { dark: '#2F2F2F', light: '#FFFFFF' },
     }).catch(() => { /* fallback: manual entry block stays visible */ });
   }, [enrol]);
 
@@ -86,7 +86,7 @@ export default function PlatformMfaPage() {
           <div className={
             step === 'verified'
               ? 'w-10 h-10 rounded-xl bg-success-50 text-success-700 flex items-center justify-center shrink-0'
-              : 'w-10 h-10 rounded-xl bg-muted/60 text-[#7A7266] flex items-center justify-center shrink-0'
+              : 'w-10 h-10 rounded-xl bg-muted/60 text-[#8C8173] flex items-center justify-center shrink-0'
           }>
             {step === 'verified'
               ? <ShieldCheck className="w-5 h-5" />
@@ -94,12 +94,12 @@ export default function PlatformMfaPage() {
           </div>
           <div className="flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-body-strong text-[#2E2A24]">Xác thực 2 lớp (TOTP)</h2>
+              <h2 className="text-body-strong text-[#2F2F2F]">Xác thực 2 lớp (TOTP)</h2>
               {step === 'verified'
                 ? <Badge tone="success">Đã bật</Badge>
                 : <Badge tone="neutral">Chưa bật</Badge>}
             </div>
-            <p className="text-small text-[#7A7266] mt-1">
+            <p className="text-small text-[#8C8173] mt-1">
               Mỗi lần đăng nhập sẽ yêu cầu mã 6 chữ số từ ứng dụng xác thực (Google Authenticator, 1Password,
               Authy…). Khoá bí mật được lưu mã hoá AES-256-GCM trên máy chủ.
             </p>
@@ -130,11 +130,11 @@ export default function PlatformMfaPage() {
             {/* Step 1 — QR / manual */}
             <div className="grid md:grid-cols-2 gap-5">
               <div>
-                <h3 className="text-body-strong text-[#2E2A24] flex items-center gap-2">
+                <h3 className="text-body-strong text-[#2F2F2F] flex items-center gap-2">
                   <QrCode className="w-4 h-4" />
                   Bước 1: Quét QR
                 </h3>
-                <p className="text-small text-[#7A7266] mt-1">
+                <p className="text-small text-[#8C8173] mt-1">
                   Mở Google Authenticator → "+" → "Quét mã QR" rồi đưa camera đến mã bên dưới.
                 </p>
                 <div className="mt-3 inline-block rounded-xl border border-subtle bg-white p-2">
@@ -146,13 +146,13 @@ export default function PlatformMfaPage() {
                     className="block"
                   />
                 </div>
-                <p className="mt-2 text-tiny text-[#A89F90]">
+                <p className="mt-2 text-tiny text-[#B0A698]">
                   Không quét được? Dùng cách nhập thủ công bên cạnh.
                 </p>
               </div>
 
               <div>
-                <h3 className="text-body-strong text-[#2E2A24] flex items-center gap-2">
+                <h3 className="text-body-strong text-[#2F2F2F] flex items-center gap-2">
                   <Smartphone className="w-4 h-4" />
                   Hoặc nhập thủ công
                 </h3>
@@ -187,7 +187,7 @@ export default function PlatformMfaPage() {
                       </Button>
                     </div>
                   </div>
-                  <p className="text-tiny text-[#A89F90]">
+                  <p className="text-tiny text-[#B0A698]">
                     Tài khoản: <code className="font-mono">{enrol.issuer}: {enrol.account}</code>
                   </p>
                 </div>
@@ -196,8 +196,8 @@ export default function PlatformMfaPage() {
 
             {/* Step 2 — verify */}
             <div className="border-t border-subtle pt-5">
-              <h3 className="text-body-strong text-[#2E2A24]">Bước 2: Nhập mã 6 chữ số</h3>
-              <p className="text-small text-[#7A7266] mt-1">
+              <h3 className="text-body-strong text-[#2F2F2F]">Bước 2: Nhập mã 6 chữ số</h3>
+              <p className="text-small text-[#8C8173] mt-1">
                 Nhập mã hiện tại đang hiển thị trên ứng dụng. Mã đổi mỗi 30 giây.
               </p>
               <div className="mt-3 flex gap-2 max-w-xs">

@@ -109,7 +109,7 @@ export default function PipelineListPage() {
       render: (row) => (
         <div className="flex items-center gap-2.5 min-w-0">
           <FileText className="w-4 h-4 text-brand-400 shrink-0" strokeWidth={1.5} />
-          <span className="text-body-strong text-[#2E2A24] truncate">
+          <span className="text-body-strong text-[#2F2F2F] truncate">
             {row.filename ?? "(không tên)"}
           </span>
         </div>
@@ -121,7 +121,7 @@ export default function PipelineListPage() {
       render: (row) => {
         const n = row.row_count_silver ?? row.row_count_bronze;
         return (
-          <span className="text-small text-[#7A7266] tabular-nums">
+          <span className="text-small text-[#8C8173] tabular-nums">
             {n != null ? n.toLocaleString("vi-VN") : "—"}
           </span>
         );
@@ -139,7 +139,7 @@ export default function PipelineListPage() {
       key: "created_at",
       header: "Thời gian",
       render: (row) => (
-        <span className="text-tiny text-[#A89F90] tabular-nums">{fmtDateTime(row.created_at)}</span>
+        <span className="text-tiny text-[#B0A698] tabular-nums">{fmtDateTime(row.created_at)}</span>
       ),
     },
   ];
@@ -148,8 +148,8 @@ export default function PipelineListPage() {
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 font-serif text-[#2E2A24]">{t("nav.pipeline")}</h1>
-          <p className="text-small text-[#7A7266] mt-1">Lịch sử các lần chạy pipeline dữ liệu.</p>
+          <h1 className="text-h1 font-serif text-[#2F2F2F]">{t("nav.pipeline")}</h1>
+          <p className="text-small text-[#8C8173] mt-1">Lịch sử các lần chạy pipeline dữ liệu.</p>
         </div>
         <Button asChild>
           <Link href="/pipeline/new">

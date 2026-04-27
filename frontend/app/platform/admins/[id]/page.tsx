@@ -90,7 +90,7 @@ export default function AdminDetailPage({
     <div className="space-y-6">
       <Link
         href="/platform/admins"
-        className="inline-flex items-center gap-1.5 text-small text-[#7A7266] hover:text-[#2E2A24]"
+        className="inline-flex items-center gap-1.5 text-small text-[#8C8173] hover:text-[#2F2F2F]"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         Tất cả quản trị viên
@@ -106,14 +106,14 @@ export default function AdminDetailPage({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-h1 font-serif text-[#2E2A24]">
+            <h1 className="text-h1 font-serif text-[#2F2F2F]">
               {a.full_name ?? a.email}
             </h1>
             <Badge tone={meta.tone}>{meta.label}</Badge>
             {!a.is_active && <Badge tone="neutral">Vô hiệu</Badge>}
             {a.mfa_enabled && <Badge tone="success">MFA</Badge>}
           </div>
-          <p className="text-small text-[#7A7266] mt-1">{a.email}</p>
+          <p className="text-small text-[#8C8173] mt-1">{a.email}</p>
         </div>
       </header>
 
@@ -129,7 +129,7 @@ export default function AdminDetailPage({
 
       <Card>
         <CardContent className="pt-6 space-y-3">
-          <h2 className="text-h3 font-serif text-[#2E2A24]">Hành động</h2>
+          <h2 className="text-h3 font-serif text-[#2F2F2F]">Hành động</h2>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={openEdit}>
               <UserCog className="w-4 h-4" />
@@ -228,8 +228,8 @@ export default function AdminDetailPage({
 function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <p className="text-tiny text-[#A89F90] uppercase tracking-wider mb-1">{label}</p>
-      <p className="text-body-strong text-[#2E2A24] tabular-nums">{value}</p>
+      <p className="text-tiny text-[#B0A698] uppercase tracking-wider mb-1">{label}</p>
+      <p className="text-body-strong text-[#2F2F2F] tabular-nums">{value}</p>
     </div>
   );
 }

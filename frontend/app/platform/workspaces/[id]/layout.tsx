@@ -51,7 +51,7 @@ export default function WorkspaceDetailLayout({
     <div className="space-y-6">
       <Link
         href="/platform/workspaces"
-        className="inline-flex items-center gap-1.5 text-small text-[#7A7266] hover:text-[#2E2A24]"
+        className="inline-flex items-center gap-1.5 text-small text-[#8C8173] hover:text-[#2F2F2F]"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         Tất cả workspaces
@@ -69,18 +69,18 @@ export default function WorkspaceDetailLayout({
             </div>
           ) : isError || !ws ? (
             <div>
-              <h1 className="text-h1 font-serif text-[#2E2A24]">Workspace không tồn tại</h1>
-              <p className="text-small text-[#7A7266] mt-1 font-mono">{id}</p>
+              <h1 className="text-h1 font-serif text-[#2F2F2F]">Workspace không tồn tại</h1>
+              <p className="text-small text-[#8C8173] mt-1 font-mono">{id}</p>
             </div>
           ) : (
             <>
               <div className="flex items-center gap-3 flex-wrap">
-                <h1 className="text-h1 font-serif text-[#2E2A24]">{ws.name}</h1>
+                <h1 className="text-h1 font-serif text-[#2F2F2F]">{ws.name}</h1>
                 <Badge tone={STATUS_TONE[ws.status] ?? 'neutral'}>
                   {STATUS_LABEL[ws.status] ?? ws.status}
                 </Badge>
               </div>
-              <p className="text-small text-[#7A7266] mt-1 font-mono">{ws.workspace_id}</p>
+              <p className="text-small text-[#8C8173] mt-1 font-mono">{ws.workspace_id}</p>
             </>
           )}
         </div>

@@ -1,10 +1,12 @@
 import * as React from 'react';
 import { cn } from '@/lib/cn';
 
+// Per template `5.1Kaori Platform Shell v2.jsx` — cards use rounded-md-custom
+// (12px) + soft-shadow tier instead of the heavier rounded-2xl/shadow-xs combo.
 export function Card({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('bg-surface rounded-2xl border border-subtle shadow-xs', className)}
+      className={cn('bg-surface rounded-md-custom border border-subtle shadow-soft-sm transition-shadow hover:shadow-soft-md', className)}
       {...rest}
     />
   );
@@ -17,14 +19,14 @@ export function CardHeader({ className, ...rest }: React.HTMLAttributes<HTMLDivE
 export function CardTitle({ className, ...rest }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('text-h2 font-serif text-[#2E2A24]', className)}
+      className={cn('text-h2 font-serif text-[#2F2F2F]', className)}
       {...rest}
     />
   );
 }
 
 export function CardDescription({ className, ...rest }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-small text-[#7A7266] mt-1', className)} {...rest} />;
+  return <p className={cn('text-small text-[#8C8173] mt-1', className)} {...rest} />;
 }
 
 export function CardContent({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
@@ -34,7 +36,7 @@ export function CardContent({ className, ...rest }: React.HTMLAttributes<HTMLDiv
 export function CardFooter({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('px-6 py-4 border-t border-subtle bg-muted/40 rounded-b-2xl', className)}
+      className={cn('px-6 py-4 border-t border-subtle bg-canvas/60 rounded-b-md-custom', className)}
       {...rest}
     />
   );

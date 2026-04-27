@@ -46,8 +46,8 @@ export default function PipelineNewPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-h1 font-serif text-[#2E2A24]">{t("pipeline.title")}</h1>
-        <p className="text-small text-[#7A7266] mt-1">{t("pipeline.subtitle")}</p>
+        <h1 className="text-h1 font-serif text-[#2F2F2F]">{t("pipeline.title")}</h1>
+        <p className="text-small text-[#8C8173] mt-1">{t("pipeline.subtitle")}</p>
       </div>
 
       {/* Step indicator */}
@@ -64,7 +64,7 @@ export default function PipelineNewPage() {
                       "w-7 h-7 rounded-full flex items-center justify-center text-small font-semibold shrink-0 transition-colors",
                       done   && "bg-brand-500 text-white",
                       active && "bg-brand-500 text-white ring-4 ring-brand-100",
-                      !done && !active && "bg-muted text-[#A89F90] border border-subtle",
+                      !done && !active && "bg-muted text-[#B0A698] border border-subtle",
                     )}
                     aria-current={active ? "step" : undefined}
                   >
@@ -74,8 +74,8 @@ export default function PipelineNewPage() {
                     className={cn(
                       "text-small font-medium hidden sm:block truncate",
                       active && "text-brand-700",
-                      done   && "text-[#7A7266]",
-                      !done && !active && "text-[#A89F90]",
+                      done   && "text-[#8C8173]",
+                      !done && !active && "text-[#B0A698]",
                     )}
                   >
                     {s.label}

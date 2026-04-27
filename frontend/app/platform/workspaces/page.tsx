@@ -87,8 +87,8 @@ export default function PlatformWorkspacesPage() {
             <Building2 className="w-4 h-4 text-brand-500" strokeWidth={1.5} />
           </div>
           <div className="min-w-0">
-            <p className="text-body-strong text-[#2E2A24] truncate">{row.name}</p>
-            <p className="text-tiny text-[#A89F90] font-mono">{row.workspace_id}</p>
+            <p className="text-body-strong text-[#2F2F2F] truncate">{row.name}</p>
+            <p className="text-tiny text-[#B0A698] font-mono">{row.workspace_id}</p>
           </div>
         </div>
       ),
@@ -113,7 +113,7 @@ export default function PlatformWorkspacesPage() {
       key: "industry",
       header: "Ngành",
       render: (row) => (
-        <span className="text-small text-[#7A7266]">
+        <span className="text-small text-[#8C8173]">
           {row.industry?.trim() ? row.industry : "—"}
         </span>
       ),
@@ -122,7 +122,7 @@ export default function PlatformWorkspacesPage() {
       key: "created_at",
       header: "Ngày tạo",
       render: (row) => (
-        <span className="text-tiny text-[#A89F90] tabular-nums">{fmtDateTime(row.created_at)}</span>
+        <span className="text-tiny text-[#B0A698] tabular-nums">{fmtDateTime(row.created_at)}</span>
       ),
     },
   ];
@@ -144,8 +144,8 @@ export default function PlatformWorkspacesPage() {
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 font-serif text-[#2E2A24]">Workspaces</h1>
-          <p className="text-small text-[#7A7266] mt-1">
+          <h1 className="text-h1 font-serif text-[#2F2F2F]">Workspaces</h1>
+          <p className="text-small text-[#8C8173] mt-1">
             Tất cả enterprise workspaces trên nền tảng.
             {data && <> — <strong>{total}</strong> workspace</>}
           </p>
@@ -182,7 +182,7 @@ export default function PlatformWorkspacesPage() {
           />
 
           {(canGoBack || canGoNext) && (
-            <div className="flex items-center justify-between px-1 text-small text-[#7A7266]">
+            <div className="flex items-center justify-between px-1 text-small text-[#8C8173]">
               <span>Trang {pageNumber}</span>
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" disabled={!canGoBack} onClick={goBack}>

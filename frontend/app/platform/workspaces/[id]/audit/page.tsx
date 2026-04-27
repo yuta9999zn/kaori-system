@@ -35,7 +35,7 @@ export default function WorkspaceAuditPage({
       key: 'created_at',
       header: 'Thời gian',
       render: (e) => (
-        <span className="text-tiny text-[#7A7266] tabular-nums whitespace-nowrap">
+        <span className="text-tiny text-[#8C8173] tabular-nums whitespace-nowrap">
           {fmtDateTime(e.created_at)}
         </span>
       ),
@@ -55,8 +55,8 @@ export default function WorkspaceAuditPage({
       render: (e) =>
         e.actor_email ? (
           <div className="min-w-0">
-            <p className="text-small text-[#2E2A24] truncate">{e.actor_email}</p>
-            {e.actor_role && <p className="text-tiny text-[#A89F90]">{e.actor_role}</p>}
+            <p className="text-small text-[#2F2F2F] truncate">{e.actor_email}</p>
+            {e.actor_role && <p className="text-tiny text-[#B0A698]">{e.actor_role}</p>}
           </div>
         ) : (
           <Badge tone="neutral">Hệ thống</Badge>
@@ -66,21 +66,21 @@ export default function WorkspaceAuditPage({
       key: 'resource',
       header: 'Tài nguyên',
       render: (e) => (
-        <span className="text-small text-[#7A7266] truncate">{e.resource ?? '—'}</span>
+        <span className="text-small text-[#8C8173] truncate">{e.resource ?? '—'}</span>
       ),
     },
     {
       key: 'detail',
       header: 'Chi tiết',
       render: (e) => (
-        <span className="text-small text-[#2E2A24]">{e.detail ?? '—'}</span>
+        <span className="text-small text-[#2F2F2F]">{e.detail ?? '—'}</span>
       ),
     },
     {
       key: 'ip_address',
       header: 'IP',
       render: (e) => (
-        <span className="text-tiny text-[#A89F90] font-mono">{e.ip_address ?? '—'}</span>
+        <span className="text-tiny text-[#B0A698] font-mono">{e.ip_address ?? '—'}</span>
       ),
     },
   ];
@@ -92,7 +92,7 @@ export default function WorkspaceAuditPage({
 
   return (
     <div className="space-y-5">
-      <p className="text-small text-[#7A7266]">
+      <p className="text-small text-[#8C8173]">
         Nhật ký kiểm toán bất biến (K-6). Mỗi quyết định tự động và hành động quản trị
         đều được ghi lại với confidence và alternatives.
       </p>
@@ -124,7 +124,7 @@ export default function WorkspaceAuditPage({
           />
 
           {(canBack || canNext) && (
-            <div className="flex items-center justify-between px-1 text-small text-[#7A7266]">
+            <div className="flex items-center justify-between px-1 text-small text-[#8C8173]">
               <span>Trang {pageNumber}</span>
               <div className="flex gap-2">
                 <Button

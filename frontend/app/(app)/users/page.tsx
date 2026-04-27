@@ -109,8 +109,8 @@ export default function UsersPage() {
       header: "Người dùng",
       render: (row) => (
         <div className="min-w-0">
-          <p className="text-body-strong text-[#2E2A24] truncate">{row.full_name ?? "—"}</p>
-          <p className="text-tiny text-[#A89F90] truncate">{row.email}</p>
+          <p className="text-body-strong text-[#2F2F2F] truncate">{row.full_name ?? "—"}</p>
+          <p className="text-tiny text-[#B0A698] truncate">{row.email}</p>
         </div>
       ),
     },
@@ -121,7 +121,7 @@ export default function UsersPage() {
         const Icon = ROLE_ICON[row.role];
         return (
           <div className="flex items-center gap-2">
-            <Icon className="w-3.5 h-3.5 text-[#A89F90]" />
+            <Icon className="w-3.5 h-3.5 text-[#B0A698]" />
             <select
               value={row.role}
               onChange={(e) =>
@@ -151,7 +151,7 @@ export default function UsersPage() {
       key: "created_at",
       header: "Ngày tạo",
       render: (row) => (
-        <span className="text-tiny text-[#A89F90] tabular-nums">{fmtDateTime(row.created_at)}</span>
+        <span className="text-tiny text-[#B0A698] tabular-nums">{fmtDateTime(row.created_at)}</span>
       ),
     },
     {
@@ -168,7 +168,7 @@ export default function UsersPage() {
             }
             disabled={updateMutation.isPending}
             title={row.is_active ? "Vô hiệu hoá" : "Kích hoạt"}
-            className="p-1.5 rounded-md hover:bg-surface text-[#7A7266] hover:text-brand-500"
+            className="p-1.5 rounded-md hover:bg-surface text-[#8C8173] hover:text-brand-500"
           >
             <Power className="w-4 h-4" />
           </button>
@@ -180,7 +180,7 @@ export default function UsersPage() {
             }}
             disabled={deleteMutation.isPending}
             title="Xoá"
-            className="p-1.5 rounded-md hover:bg-danger-50 text-[#7A7266] hover:text-danger-600"
+            className="p-1.5 rounded-md hover:bg-danger-50 text-[#8C8173] hover:text-danger-600"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -193,8 +193,8 @@ export default function UsersPage() {
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 font-serif text-[#2E2A24]">{t("nav.users")}</h1>
-          <p className="text-small text-[#7A7266] mt-1">
+          <h1 className="text-h1 font-serif text-[#2F2F2F]">{t("nav.users")}</h1>
+          <p className="text-small text-[#8C8173] mt-1">
             Quản lý tài khoản và phân quyền trong workspace.
           </p>
         </div>
@@ -276,7 +276,7 @@ function InviteForm({ isPending, isError, errorMessage, onCancel, onSubmit }: In
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-1 text-small">
-              <span className="text-[#7A7266]">Email</span>
+              <span className="text-[#8C8173]">Email</span>
               <input
                 type="email"
                 required
@@ -286,7 +286,7 @@ function InviteForm({ isPending, isError, errorMessage, onCancel, onSubmit }: In
               />
             </label>
             <label className="space-y-1 text-small">
-              <span className="text-[#7A7266]">Họ tên</span>
+              <span className="text-[#8C8173]">Họ tên</span>
               <input
                 type="text"
                 value={fullName}
@@ -296,7 +296,7 @@ function InviteForm({ isPending, isError, errorMessage, onCancel, onSubmit }: In
             </label>
           </div>
           <label className="block space-y-1 text-small">
-            <span className="text-[#7A7266]">Vai trò</span>
+            <span className="text-[#8C8173]">Vai trò</span>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}

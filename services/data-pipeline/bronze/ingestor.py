@@ -14,9 +14,29 @@ from pathlib import Path
 from typing import Optional
 
 import structlog
+from datetime import datetime, timezone
 from fastapi import UploadFile
 
 log = structlog.get_logger()
+
+
+def _publish_status(run_id: str, status: str, **extra) -> None:
+    """F-NEW2 — fire a status-transition event for any open SSE subscriber.
+
+    Best-effort: lazy-imports the bus so this module stays importable from
+    bare ``import bronze.ingestor`` (test_unit_whitebox path) which can't
+    resolve ``..shared.*``. No-ops when nobody is watching (constant-time)."""
+    try:
+        from ..shared.event_bus import event_bus  # package-style import
+    except ImportError:
+        try:
+            from shared.event_bus import event_bus  # bare-import fallback
+        except ImportError:
+            return  # event bus not available in this context — skip
+    payload = {"run_id": run_id, "status": status,
+               "updated_at": datetime.now(timezone.utc).isoformat()}
+    payload.update(extra)
+    event_bus.publish(run_id, payload)
 
 SUPPORTED_EXTENSIONS = {".xlsx", ".xlsm", ".xlsb", ".xls", ".csv", ".tsv",
                         ".ods", ".zip", ".txt", ".sql"}
@@ -166,6 +186,10 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                 total_rows, detected_lang, len(sheets), uuid.UUID(run_id)
             )
 
+        _publish_status(run_id, "bronze_complete",
+                        row_count_bronze=total_rows,
+                        sheet_count=len(sheets))
+
         from ..shared import kafka_topics
         await kafka_producer.send_event(kafka_topics.PIPELINE_BRONZE_COMPLETE, {
             "run_id": run_id,
@@ -188,6 +212,7 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                 "UPDATE pipeline_runs SET status='failed', error_message=$1 WHERE run_id=$2",
                 str(e), uuid.UUID(run_id)
             )
+        _publish_status(run_id, "failed", error_message=str(e))
 
 
 async def _read_chunked(file: UploadFile, chunk_size: int = 1024 * 1024) -> bytes:

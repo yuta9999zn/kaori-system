@@ -5,10 +5,22 @@ from uuid import UUID
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
+from datetime import datetime, timezone
+
 from ..bronze.column_mapper import map_columns
 from ..shared.db import acquire_for_tenant
+from ..shared.event_bus import event_bus
 
 router = APIRouter()
+
+
+def _publish_status(run_id, status: str) -> None:
+    """F-NEW2 — push status transition to any open SSE subscriber."""
+    event_bus.publish(run_id, {
+        "run_id":     str(run_id),
+        "status":     status,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    })
 
 
 class SchemaRequest(BaseModel):
@@ -105,6 +117,8 @@ async def get_schema(
             req.run_id,
         )
 
+    _publish_status(req.run_id, "schema_review")
+
     return {"run_id": str(req.run_id), "language": run["detected_language"], "sheets": result}
 
 
@@ -145,5 +159,7 @@ async def confirm_schema(
             "UPDATE pipeline_runs SET status='cleaning_pending', updated_at=NOW() WHERE run_id=$1",
             req.run_id,
         )
+
+    _publish_status(req.run_id, "cleaning_pending")
 
     return {"run_id": str(req.run_id), "status": "confirmed"}

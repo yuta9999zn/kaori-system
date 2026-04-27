@@ -1,8 +1,18 @@
 "use client";
 
+/**
+ * F-022 — Pipeline Run History.
+ *
+ * Reads from ``GET /api/v1/pipelines?cursor=&limit=`` (cursor pagination,
+ * envelope ``{data, meta:{cursor, has_more, ...}}``). The previous mock
+ * endpoint ``/api/v1/pipeline/runs`` (page-based) is kept in MSW for the
+ * legacy upload wizard polling but the list page now consumes the real
+ * shape end-to-end.
+ */
+
 import { useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Plus, FileText } from "lucide-react";
 import { api } from "@/lib/api";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -14,68 +24,105 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useT } from "@/lib/i18n/provider";
 import { fmtDateTime } from "@/lib/format";
 
-type RunStatus = "pending" | "processing" | "schema_review" | "cleaning_pending" | "cleaning_done" | "queued" | "running" | "done" | "error";
+// Backend status set (002_pipeline.sql). Kept exhaustive so a typo in the
+// switch below surfaces at compile time once we tighten the type later.
+type RunStatus =
+  | "uploading" | "bronze_complete" | "schema_review"
+  | "cleaning_pending"  // not in 002 CHECK but emitted by routers/schema.py
+  | "silver_complete"
+  | "analyzing" | "analysis_running"  // analysis_running not in 002 CHECK
+  | "analysis_complete" | "failed" | "cancelled"
+  | string;
 
 interface PipelineRun {
-  id: string;
-  original_filename: string;
+  run_id: string;
   status: RunStatus;
-  row_count?: number;
+  filename: string | null;
+  original_size_bytes: number | null;
+  detected_language: string | null;
+  sheet_count: number | null;
+  row_count_bronze: number | null;
+  row_count_silver: number | null;
+  quality_score: number | null;
+  error_message: string | null;
   created_at: string;
+  updated_at: string;
 }
 
-interface PipelineRunsPage {
+interface PipelineListPage {
   data: PipelineRun[];
-  total: number;
-  page: number;
-  limit: number;
+  meta: {
+    cursor:      string | null;
+    limit:       number;
+    count:       number;
+    has_more:    boolean;
+    request_id?: string;
+    trace_id?:   string | null;
+    server_time?: string;
+  };
 }
+
+const PAGE_SIZE = 50;
 
 function statusMeta(s: RunStatus): { tone: BadgeTone; label: string } {
   switch (s) {
-    case "done":             return { tone: "success", label: "Hoàn tất" };
-    case "error":            return { tone: "danger",  label: "Lỗi" };
-    case "running":
-    case "processing":       return { tone: "info",    label: "Đang chạy" };
-    case "schema_review":    return { tone: "warning", label: "Chờ xem xét schema" };
-    case "cleaning_pending": return { tone: "warning", label: "Chờ làm sạch" };
-    case "cleaning_done":
-    case "queued":           return { tone: "info",    label: "Đang xử lý" };
-    default:                 return { tone: "neutral", label: s };
+    case "analysis_complete": return { tone: "success", label: "Hoàn tất" };
+    case "failed":            return { tone: "danger",  label: "Lỗi" };
+    case "cancelled":         return { tone: "neutral", label: "Đã huỷ" };
+    case "uploading":         return { tone: "info",    label: "Đang tải lên" };
+    case "bronze_complete":   return { tone: "info",    label: "Đã ingest" };
+    case "schema_review":     return { tone: "warning", label: "Chờ xem schema" };
+    case "cleaning_pending":  return { tone: "warning", label: "Chờ làm sạch" };
+    case "silver_complete":   return { tone: "info",    label: "Đã làm sạch" };
+    case "analyzing":
+    case "analysis_running":  return { tone: "info",    label: "Đang phân tích" };
+    default:                  return { tone: "neutral", label: String(s) };
   }
 }
 
 export default function PipelineListPage() {
   const t = useT();
-  const [page, setPage] = useState(1);
-  const PAGE_SIZE = 20;
 
-  const { data, isLoading, isError } = useQuery<PipelineRunsPage>({
-    queryKey: ["pipeline-runs", page],
-    queryFn:  () => api(`/api/v1/pipeline/runs?page=${page}&limit=${PAGE_SIZE}`),
-    staleTime: 30_000,
-    placeholderData: (prev) => prev,
-  });
+  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    useInfiniteQuery<PipelineListPage>({
+      queryKey: ["pipelines"],
+      initialPageParam: null as string | null,
+      queryFn: ({ pageParam }) => {
+        const url = pageParam
+          ? `/api/v1/pipelines?limit=${PAGE_SIZE}&cursor=${encodeURIComponent(pageParam as string)}`
+          : `/api/v1/pipelines?limit=${PAGE_SIZE}`;
+        return api(url);
+      },
+      getNextPageParam: (last) => (last.meta.has_more ? last.meta.cursor : undefined),
+      staleTime: 30_000,
+    });
+
+  const rows: PipelineRun[] = (data?.pages ?? []).flatMap((p) => p.data);
 
   const COLUMNS: Column<PipelineRun>[] = [
     {
-      key: "original_filename",
+      key: "filename",
       header: "Tệp dữ liệu",
       render: (row) => (
         <div className="flex items-center gap-2.5 min-w-0">
           <FileText className="w-4 h-4 text-brand-400 shrink-0" strokeWidth={1.5} />
-          <span className="text-body-strong text-[#2E2A24] truncate">{row.original_filename}</span>
+          <span className="text-body-strong text-[#2E2A24] truncate">
+            {row.filename ?? "(không tên)"}
+          </span>
         </div>
       ),
     },
     {
-      key: "row_count",
+      key: "row_count_bronze",
       header: "Số hàng",
-      render: (row) => (
-        <span className="text-small text-[#7A7266] tabular-nums">
-          {row.row_count != null ? row.row_count.toLocaleString("vi-VN") : "—"}
-        </span>
-      ),
+      render: (row) => {
+        const n = row.row_count_silver ?? row.row_count_bronze;
+        return (
+          <span className="text-small text-[#7A7266] tabular-nums">
+            {n != null ? n.toLocaleString("vi-VN") : "—"}
+          </span>
+        );
+      },
     },
     {
       key: "status",
@@ -121,7 +168,7 @@ export default function PipelineListPage() {
         </Card>
       )}
 
-      {!isLoading && !isError && (data?.data ?? []).length === 0 && (
+      {!isLoading && !isError && rows.length === 0 && (
         <EmptyState
           icon={FileText}
           title="Chưa có pipeline nào"
@@ -130,18 +177,30 @@ export default function PipelineListPage() {
         />
       )}
 
-      {!isLoading && !isError && (data?.data ?? []).length > 0 && (
-        <DataTable<PipelineRun>
-          columns={COLUMNS}
-          rows={data?.data ?? []}
-          page={page}
-          pageSize={PAGE_SIZE}
-          total={data?.total ?? 0}
-          onPageChange={setPage}
-          emptyMessage="Chưa có lần chạy nào."
-        />
+      {!isLoading && !isError && rows.length > 0 && (
+        <>
+          <DataTable<PipelineRun>
+            columns={COLUMNS}
+            rows={rows}
+            page={1}
+            pageSize={rows.length}
+            total={rows.length}
+            onPageChange={() => {}}
+            emptyMessage="Chưa có lần chạy nào."
+          />
+          {hasNextPage && (
+            <div className="flex justify-center">
+              <Button
+                variant="outline"
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage ? "Đang tải..." : "Tải thêm"}
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
 }
-

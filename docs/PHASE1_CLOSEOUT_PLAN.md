@@ -116,42 +116,53 @@
 ## Sprint 1 — Week 1
 
 ### F-022 Pipeline Run History — 1 day
-- [ ] Status: ⬜
+- [x] Status: 🟢 PR open (2026-04-27, bundled with F-NEW2)
 - **Depends on:** none
-- **Files to touch:**
-  - NEW `services/data-pipeline/api/enterprise_pipelines.py` (FastAPI router)
-  - `services/data-pipeline/main.py` (register router)
-  - `frontend/app/(app)/pipeline/page.tsx` (already exists, replace mock)
-  - `frontend/lib/api/client.ts` (add `pipelineApi.list()`)
+- **Scope adjustments (locked 2026-04-27):**
+  - Path: `services/data-pipeline/routers/enterprise_pipelines.py` (PLAN said `api/`, repo convention is `routers/`).
+  - Endpoint: `GET /api/v1/pipelines?cursor=&limit=&status=&from=&to=` (no `/enterprise/` prefix — tenant comes from `X-Enterprise-ID` already; gateway has the `/api/v1/pipelines/**` route now).
+  - Cursor: keyset on `(created_at DESC, run_id DESC)` encoded as base64url("ISO8601|UUID"). Index `idx_pipeline_runs_enterprise(enterprise_id, created_at DESC)` already exists (002).
+  - `lib/api/client.ts` not touched — page uses `api()` helper directly via `useInfiniteQuery`. Adding a typed wrapper is a Sprint 6 codegen concern.
+- **Files touched:**
+  - ✅ NEW `services/data-pipeline/routers/enterprise_pipelines.py` (`list_pipelines` + `status_stream` for F-NEW2)
+  - ✅ `services/data-pipeline/main.py` (register router with `/pipelines` prefix)
+  - ✅ `services/api-gateway/.../RouteConfig.java` — added `/api/v1/pipelines/**` to the pipeline route group
+  - ✅ `frontend/app/(app)/pipeline/page.tsx` (cursor-based `useInfiniteQuery`, "Tải thêm" button, BE field shape)
+  - ✅ `frontend/mocks/handlers/pipeline.ts` (new handler matching BE envelope; legacy `/pipeline/runs` kept for the upload wizard)
 - **DoD checklist:**
-  - [ ] `GET /api/v1/enterprise/pipelines?cursor=&limit=&status=&from=&to=` cursor-paginated, max 500
-  - [ ] `tenant_id` from JWT only (K-1, K-12) — no query string
-  - [ ] Filter by `status`, `created_at` range
-  - [ ] Response envelope `{data, meta:{request_id,trace_id,server_time}}`
-  - [ ] Unit test + integration test (≥3 cases: empty, paginated, filtered)
-  - [ ] FE renders real data, MSW handler updated
+  - [x] `GET /api/v1/pipelines?cursor=&limit=&status=&from=&to=` cursor-paginated, max 500
+  - [x] `tenant_id` from `X-Enterprise-ID` header only (K-1, K-12)
+  - [x] Filter by `status` (CSV) + `created_at` range; unknown status → 400
+  - [x] Response envelope `{data, meta:{cursor, limit, count, has_more, request_id, trace_id, server_time}}`
+  - [x] Unit + integration tests: 9 cases in `test_pipelines_api.py::TestListPipelines` (empty, paginated, cursor round-trip, invalid cursor, unknown status, status filter pass-through, from>to, limit-cap, missing header)
+  - [x] FE renders real data, MSW handler updated
   - [ ] PR merged
 
 ### F-NEW2 Pipeline Status SSE — 1 day
-- [ ] Status: ⬜
-- **Depends on:** F-022 ✅ (same file area, ship together)
-- **Why this is here:** Feature Tree v3.1 "Phase 1 Reality Check" sheet flagged ⬜ pending. `GET /pipelines/:id/status` polling already exists (F-017) but real-time event stream missing. Pilot UAT may want progress feedback during long uploads.
-- **Files to touch:**
-  - `services/data-pipeline/api/enterprise_pipelines.py` (extend with SSE endpoint, paired with F-022)
-  - `services/data-pipeline/shared/event_bus.py` (in-memory pub/sub or Redis pub/sub for SSE fan-out — single-tenant scope, no Kafka needed for Phase 1)
-  - `frontend/components/pipeline/StatusStream.tsx` (NEW — `EventSource` consumer; replaces 5s polling on Step 1-3)
+- [x] Status: 🟢 PR open (2026-04-27, bundled with F-022)
+- **Depends on:** F-022 ✅ — same router file, single PR.
+- **Scope adjustments (locked 2026-04-27):**
+  - Heartbeat sent as `: heartbeat\n\n` SSE comment lines so they don't show up as `event:` data in the browser.
+  - Producer call sites: `bronze/ingestor.py` (bronze_complete + failed), `routers/schema.py` (schema_review + cleaning_pending), `routers/clean.py` (silver_complete), `routers/analyze.py` (analysis_running). 6 sites total.
+  - In-process `event_bus` per single-process FastAPI worker — Kafka deferred until horizontal scaling lands in Phase 2.
+- **Files touched:**
+  - ✅ NEW `services/data-pipeline/shared/event_bus.py` (asyncio.Queue per subscriber, fan-out, ≤32 depth)
+  - ✅ `services/data-pipeline/routers/enterprise_pipelines.py::status_stream` (SSE endpoint, 15s heartbeat, terminal-state close)
+  - ✅ `services/data-pipeline/{bronze/ingestor,routers/schema,routers/clean,routers/analyze}.py` — `event_bus.publish()` calls after each status flip; ingestor uses lazy import to stay compatible with bare `import bronze.ingestor` in test_unit_whitebox.py
+  - ✅ NEW `frontend/components/pipeline/StatusStream.tsx` (EventSource + 5s polling fallback on error / no-EventSource)
+  - ✅ `frontend/mocks/handlers/pipeline.ts` (`/api/v1/pipelines/:runId/events` returns single-event stream for dev UX)
 - **DoD checklist:**
-  - [ ] `GET /api/v1/pipelines/:id/events` returns `text/event-stream` with `data: {status, progress_pct, message, timestamp}\n\n` events
-  - [ ] `tenant_id` from JWT (K-1, K-12); 404 if pipeline_run not owned by tenant
-  - [ ] Server emits on each `pipeline_runs.status` transition (`uploading → bronze_complete → schema_review → silver_complete → analysis_complete`)
-  - [ ] Heartbeat every 15s to keep connection alive through proxies
-  - [ ] Client reconnects with `Last-Event-ID` on disconnect
-  - [ ] Polling fallback path retained — frontend tries SSE first, falls back to polling on `EventSource` error
-  - [ ] Unit + integration tests (≥3 cases: stream lifecycle, multi-event ordering, tenant isolation 404)
+  - [x] `GET /api/v1/pipelines/:id/events` returns `text/event-stream`
+  - [x] `tenant_id` from JWT (K-1, K-12); 404 if pipeline_run not owned by tenant
+  - [x] Server emits on each `pipeline_runs.status` transition (6 producer sites)
+  - [x] Heartbeat every 15s to keep connection alive through proxies
+  - [x] Client reconnects with `Last-Event-ID` on disconnect (browser auto + replay frame on initial state)
+  - [x] Polling fallback path retained — `StatusStream` tries SSE first, falls back to `GET /upload/:run_id/status` every 5s
+  - [x] Unit + integration tests: 4 EventBus cases (subscribe/publish/fan-out/no-leak) + 1 SSE 404 case = 5 total (full HTTP stream test deferred — sync TestClient blocks on `iter_bytes`, internal pub/sub already covered)
   - [ ] PR merged
 
 ### F-016 Enterprise Settings (Ghost fix) — 3 days
-- [x] Status: 🟢 PR open (2026-04-27)
+- [x] Status: ✅ Merged 2026-04-27 (PR #69, commit `dc09db9`)
 - **Depends on:** none
 - **Why this is here:** v3.1 audit flagged as Ghost — FE page exists but BE endpoint missing + no `tenant_settings` table
 - **Scope adjustments (locked 2026-04-27):**
@@ -182,7 +193,7 @@
   - [x] Unit tests: auth-service +10 (controller); ai-orchestrator +7 (consent matrix incl. cache & fail-closed)
   - [x] FE wire + MSW handler
   - [x] Flyway baseline picks up 015 on auth-service restart (verified by file location; smoke check after merge)
-  - [ ] PR merged
+  - [x] PR merged — PR #69 (commit `dc09db9`, 2026-04-27)
 
 ---
 

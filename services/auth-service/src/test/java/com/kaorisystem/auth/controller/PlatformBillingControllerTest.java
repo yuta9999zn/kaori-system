@@ -61,12 +61,14 @@ class PlatformBillingControllerTest {
     @Test
     @DisplayName("GET /overview — happy path")
     void overview_happyPath() throws Exception {
+        java.time.Instant now = java.time.Instant.parse("2026-04-27T02:01:23Z");
         given(billingService.getOverview()).willReturn(new Overview(
                 "2026-04", 5,
                 new StatusCounts(2, 1, 1, 1),
                 3500, 8000, 120,
                 10_000_000, 0, 10_000_000,
-                LocalDate.parse("2026-05-01")));
+                LocalDate.parse("2026-05-01"),
+                now, 0L));
 
         mockMvc.perform(get("/api/v1/platform/billing/overview"))
                 .andExpect(status().isOk())
@@ -75,7 +77,9 @@ class PlatformBillingControllerTest {
                 .andExpect(jsonPath("$.data.by_status.normal").value(2))
                 .andExpect(jsonPath("$.data.by_status.overage").value(1))
                 .andExpect(jsonPath("$.data.total_revenue_vnd").value(10_000_000))
-                .andExpect(jsonPath("$.data.next_invoice_date").value("2026-05-01"));
+                .andExpect(jsonPath("$.data.next_invoice_date").value("2026-05-01"))
+                .andExpect(jsonPath("$.data.last_aggregated_at").value(now.toString()))
+                .andExpect(jsonPath("$.data.stale_enterprise_count").value(0));
     }
 
     // -------------------------------------------------------------------------

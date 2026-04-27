@@ -108,6 +108,11 @@ public class PlatformBillingController {
         data.put("total_revenue_vnd",         o.totalRevenueVnd());
         data.put("next_invoice_date",         o.nextInvoiceDate().toString());
 
+        // Sprint 7 PR C — F-031 cron health surface for SUPER_ADMIN.
+        data.put("last_aggregated_at",        o.lastAggregatedAt() == null
+                ? null : o.lastAggregatedAt().toString());
+        data.put("stale_enterprise_count",    o.staleEnterpriseCount());
+
         return ResponseEntity.ok(Map.of("data", data));
     }
 

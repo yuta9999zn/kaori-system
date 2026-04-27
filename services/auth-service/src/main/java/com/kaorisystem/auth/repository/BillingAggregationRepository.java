@@ -53,6 +53,10 @@ public class BillingAggregationRepository {
     // -------------------------------------------------------------------------
 
     public OverviewRow findOverview(Date billingMonth) {
+        // Sprint 7 PR C — also report MAX(last_aggregated_at) and the count
+        // of "stale" enterprises (haven't been re-aggregated in the last
+        // 25h, i.e. F-031 cron missed them at least one cycle). Lets the
+        // SUPER_ADMIN dashboard surface "cron health" without grepping logs.
         String sql = """
             WITH per_ent AS (
                 SELECT
@@ -61,6 +65,7 @@ public class BillingAggregationRepository {
                     COALESCE(b.quota, sp.monthly_quota) AS quota,
                     COALESCE(b.overage_count, 0)    AS overage,
                     sp.price_vnd                    AS base_price,
+                    b.last_aggregated_at            AS last_aggregated_at,
                     %s AS status
                 FROM enterprises e
                 JOIN workspaces w           ON w.workspace_id = e.workspace_id
@@ -79,7 +84,12 @@ public class BillingAggregationRepository {
                 COALESCE(SUM(used),    0)                    AS total_unique_customers,
                 COALESCE(SUM(quota),   0)                    AS total_quota,
                 COALESCE(SUM(overage), 0)                    AS total_overage_units,
-                COALESCE(SUM(base_price), 0)                 AS total_base_amount_vnd
+                COALESCE(SUM(base_price), 0)                 AS total_base_amount_vnd,
+                MAX(last_aggregated_at)                      AS last_aggregated_at,
+                COUNT(*) FILTER (
+                    WHERE last_aggregated_at IS NULL
+                       OR last_aggregated_at < NOW() - INTERVAL '25 hours'
+                )                                            AS stale_count
             FROM per_ent
             """.formatted(STATUS_CASE);
 
@@ -93,7 +103,11 @@ public class BillingAggregationRepository {
                 rs.getLong("total_unique_customers"),
                 rs.getLong("total_quota"),
                 rs.getLong("total_overage_units"),
-                rs.getDouble("total_base_amount_vnd")
+                rs.getDouble("total_base_amount_vnd"),
+                rs.getTimestamp("last_aggregated_at") == null
+                        ? null
+                        : rs.getTimestamp("last_aggregated_at").toInstant(),
+                rs.getLong("stale_count")
         ));
     }
 
@@ -225,7 +239,10 @@ public class BillingAggregationRepository {
         };
     }
 
-    /** Row record returned by {@link #findOverview}. */
+    /** Row record returned by {@link #findOverview}. Sprint 7 PR C added
+     * {@code lastAggregatedAt} (latest cron tick across active enterprises)
+     * and {@code staleCount} (enterprises whose last aggregation is null
+     * or > 25h ago — F-031 cron likely missed them). */
     public record OverviewRow(
             long   enterpriseCount,
             long   normalCount,
@@ -235,6 +252,8 @@ public class BillingAggregationRepository {
             long   totalUniqueCustomers,
             long   totalQuota,
             long   totalOverageUnits,
-            double totalBaseAmountVnd
+            double totalBaseAmountVnd,
+            java.time.Instant lastAggregatedAt,
+            long   staleCount
     ) {}
 }

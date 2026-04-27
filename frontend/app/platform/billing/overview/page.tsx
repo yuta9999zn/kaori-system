@@ -8,12 +8,15 @@ import {
   TrendingUp,
   Users,
   Gauge,
+  Clock,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 import { platformBillingApi, type BillingStatus } from '@/lib/api/platform';
 import { Card, CardContent } from '@/components/ui/card';
 import { KpiCard } from '@/components/ui/kpi-card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fmtInt, fmtVND, fmtVNDShort, fmtDate } from '@/lib/format';
+import { fmtInt, fmtVND, fmtVNDShort, fmtDate, fmtDateTime } from '@/lib/format';
 
 const STATUS_COLOR: Record<BillingStatus, string> = {
   normal:   'bg-success-500',
@@ -139,6 +142,15 @@ export default function PlatformBillingOverviewPage() {
         </CardContent>
       </Card>
 
+      {/* Sprint 7 PR C — F-031 cron health surfacing.
+          stale_enterprise_count > 0 means at least one enterprise's billing
+          row hasn't been touched in >25h → cron likely missed a tick. */}
+      <CronHealthCard
+        lastAggregatedAt={o.last_aggregated_at}
+        staleCount={o.stale_enterprise_count}
+        totalCount={o.enterprise_count}
+      />
+
       <Card>
         <CardContent className="pt-6 space-y-3">
           <h2 className="text-body-strong text-[#2F2F2F]">Chi tiết doanh thu</h2>
@@ -178,5 +190,66 @@ export default function PlatformBillingOverviewPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function CronHealthCard({
+  lastAggregatedAt, staleCount, totalCount,
+}: {
+  lastAggregatedAt: string | null;
+  staleCount: number;
+  totalCount: number;
+}) {
+  // Health classification:
+  //   ok       — at least one row aggregated within the last 25h, 0 stale
+  //   warn     — some stale rows but cron has run today
+  //   critical — no row aggregated yet, or every row is stale (cron down)
+  const recent = lastAggregatedAt
+    ? Date.now() - new Date(lastAggregatedAt).getTime() < 25 * 3600 * 1000
+    : false;
+  const tier: 'ok' | 'warn' | 'critical' =
+    !lastAggregatedAt || (totalCount > 0 && staleCount === totalCount) ? 'critical' :
+    staleCount > 0 || !recent                                          ? 'warn'     :
+    'ok';
+
+  const label = tier === 'ok'
+    ? 'Bình thường'
+    : tier === 'warn'
+      ? 'Cảnh báo — có doanh nghiệp chưa cập nhật'
+      : 'Sự cố — cron có thể đang dừng';
+
+  const Icon = tier === 'ok' ? CheckCircle2 : tier === 'critical' ? XCircle : AlertTriangle;
+  const tone = tier === 'ok'   ? 'text-success-700 bg-success-50 border-success-100'
+             : tier === 'warn' ? 'text-warning-700 bg-warning-50 border-warning-100'
+             :                   'text-danger-700  bg-danger-50  border-danger-100';
+
+  return (
+    <Card>
+      <CardContent className="pt-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-body-strong text-[#2F2F2F]">Sức khoẻ tác vụ tổng hợp (F-031)</h2>
+            <p className="text-tiny text-[#8C8173]">
+              Cron chạy hằng ngày 02:00 ICT — cập nhật <code>last_aggregated_at</code> trên mỗi doanh nghiệp.
+            </p>
+          </div>
+          <Clock className="w-5 h-5 text-[#8C8173]" />
+        </div>
+
+        <div className={`rounded-md-custom border px-4 py-3 flex items-start gap-3 ${tone}`}>
+          <Icon className="w-5 h-5 mt-0.5 shrink-0" />
+          <div className="flex-1 text-small">
+            <p className="font-medium">{label}</p>
+            <p className="opacity-80 mt-0.5">
+              {lastAggregatedAt
+                ? `Lần chạy gần nhất: ${fmtDateTime(lastAggregatedAt)}`
+                : 'Chưa có lần chạy nào trong tháng này.'}
+              {' · '}
+              Doanh nghiệp chưa cập nhật trong 25h: <strong>{fmtInt(staleCount)}</strong>/{fmtInt(totalCount)}.
+            </p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

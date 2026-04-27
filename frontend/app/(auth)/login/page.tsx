@@ -187,12 +187,12 @@ export default function LoginPage() {
         </div>
 
         <p className="mt-8 text-center text-sm text-[var(--color-ink-muted)] animate-fade-in">
-          Chưa có tài khoản?{" "}
+          Đã nhận khoá kích hoạt?{" "}
           <a
-            href="mailto:hello@kaori.io"
+            href="/onboarding"
             className="font-medium text-[var(--color-ink)] hover:text-[var(--color-brand-500)] transition-colors underline-offset-4 hover:underline"
           >
-            Yêu cầu truy cập
+            Kích hoạt workspace
           </a>
         </p>
       </div>

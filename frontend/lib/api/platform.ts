@@ -261,6 +261,9 @@ export interface BillingOverview {
   total_overage_amount_vnd:  number;
   total_revenue_vnd:         number;
   next_invoice_date:         string;
+  /** Sprint 7 PR C — F-031 cron health surfacing. */
+  last_aggregated_at:        string | null;
+  stale_enterprise_count:    number;
 }
 
 export interface EnterpriseBillingSummary {

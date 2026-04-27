@@ -1,9 +1,21 @@
 # Kaori AI — Pilot UAT Runbook
 
-> Version: 1.1 · Phase 1 close-out · 2026-04-27 (post-UI redesign)
+> Version: 1.2 · Pilot-ready (post-Sprint 7) · 2026-04-27
 > Audience: pilot tenant operator + Customer Success driver
 
-This is the 1-pager script the pilot UAT walkthrough follows. Each step references the F-ID it exercises so a failure can be triaged against `BACKLOG.md`. Everything below works against the merged `main` branch (Sprint 0 → Sprint 6 + `chore/platform-ui-redesign`).
+This is the 1-pager script the pilot UAT walkthrough follows. Each step references the F-ID it exercises so a failure can be triaged against `BACKLOG.md`. Everything below works against the merged `main` branch (Sprint 0 → Sprint 7).
+
+## What changed in v1.2 (Sprint 7 — Pilot Polish)
+
+Sprint 7 closed four PRs (#84 → #87) that took the runbook end-to-end inside the product. No more spreadsheets, no more manual SQL, no more silent emails.
+
+- **F-013 Onboarding** — `/onboarding` 2-step page replaces "CS provisions tenant via API + emails the key + creates the user." Now: paste key → set credentials → land on `/dashboard`.
+- **North Star is_actioned toggle** — `/decisions` page has an "Đã xử lý" checkbox on every row, persisted to migration 019's `decision_actions` side table. CS team marks customers in-product (the offline spreadsheet retires).
+- **Email actually sends** — F-007 password-reset and F-015 user-invite now route through `notification-service` (was `JavaMailSender` direct + nothing, respectively).
+- **F-031 cron health card** — `/platform/billing/overview` surfaces `last_aggregated_at` + `stale_enterprise_count` so SUPER_ADMIN can verify the daily 02:00 ICT cron at a glance.
+- **F-012 platform stats endpoint is real** — was MSW-only, now backed by `auth-service` `PlatformController.stats()` aggregating workspaces / users / pipeline runs / Ollama probe.
+- **CSV export no longer leaks JWT** — `/decisions` "Xuất CSV" uses `fetch` + Blob + anchor-click pattern (was `?access_token=<JWT>` in URL, K-7 spirit).
+- **Visual closeness** — `(app)/` enterprise sidebar now matches the platform redesign (cream `#F5F1EA`, KaoriLockup, gold accent bar). Login → Dashboard is one continuous brand surface.
 
 ## UI design notes (v1.1)
 
@@ -24,11 +36,11 @@ P2 (Enterprise users) UI is unchanged for now — anh's templates for those page
 
 Read these to the room **before** starting so expectations match what's actually shipped:
 
-1. **North Star metric — numerator only.** The dashboard surfaces `SUM(revenue_at_risk)` per tenant (F-032 Gold aggregator) but the full North Star
+1. **North Star metric — half-closed.** Sprint 7 PR D added an in-product `is_actioned` toggle on `/decisions` (migration 019 `decision_actions` side table), so CS team can mark which decisions they actioned without leaving the product. The full per-customer formula
    `SUM(revenue_at_risk WHERE churn_risk_label='HIGH' AND is_actioned=true)`
-   requires the **`is_actioned` workflow** that ships in Phase 2 (**F-060**). For pilot UAT, Customer Success tracks which at-risk customers were actioned **offline** (spreadsheet) and we'll add the in-product surface in Phase 2.
+   still requires Phase 2 F-060 to wire `gold_features.is_actioned` into the dashboard tile and replace the side table with the canonical column. The pilot can compute the metric manually by joining `decision_actions` to the relevant Gold rows.
 2. **Pricing source of truth.** Plan quotas + prices shown in the Subscription page come from `CLAUDE.md §10` (PILOT 1M ₫ / ENT BASIC 2M / ENT MID 5M / ENT MAX 8M / ENT ROI 8M+1.5%). These were confirmed canonical 2026-04-27 by product. BRD v3.1 absorbs them on the next revision.
-3. **Email dispatch deferred.** The 80% / 95% billing alerts (F-031) and user-invite emails (F-015) write the right state to the database but do **not** send email yet. Phase 2 wires `notification-service` (F-037).
+3. **Quota alert email — copy not finalised.** Sprint 7 PR B wired `notification-service` for password-reset and user-invite, both of which use template HTML in `services/notification-service/templates/`. The 80% / 95% billing alerts (F-031) write the alert flags to `enterprise_monthly_billing` and the in-app banner renders, but the **email body** for the quota alert template still uses the F-NEW1 generic copy — Phase 2 F-037 finalises tone + per-tier upsell text. (Password-reset and invite emails are pilot-ready.)
 4. **Pilot tenant onboarding step:** during the schema-confirm step (below), map your customer-ID column to the canonical name `customer_external_id`. Without this mapping, the F-032 aggregator will skip the tenant (logged as `gold.aggregate.skip.no_customer_id`). See `docs/specs/MEDALLION_CONTRACT.md` for the canonical Silver schema Gold consumes.
 
 ---
@@ -39,8 +51,9 @@ Read these to the room **before** starting so expectations match what's actually
 |---|---|---|
 | **P1 Platform** (Kaori staff) | `/platform` | A platform-admin row created in `platform_admins` via PR #69+; MFA required for SUPER_ADMIN per F-007 |
 | **P2 Enterprise** (tenant) | `/login` | `test@demo.com` / `password123` |
+| **New tenant onboarding** (pilot CS hand-off, Sprint 7 PR D) | `/onboarding` | Workspace activation key (any `KAORI-XXXX-XXXX` shape in MSW; real key from `/platform/workspaces/[id]/keys` in prod) |
 
-After login, redirect lands on `/dashboard` (P2) or `/platform` (P1).
+After login, redirect lands on `/dashboard` (P2) or `/platform` (P1). After successful onboarding, the new MANAGER lands on `/dashboard` directly — no separate login round-trip.
 
 **What to verify:** JWT in `localStorage.kaori.access_token`; gateway forwards `X-Enterprise-ID` + `X-User-Role` to the right service per `RouteConfig.java`.
 
@@ -61,12 +74,13 @@ After login, redirect lands on `/dashboard` (P2) or `/platform` (P1).
 
 ---
 
-## AI Decision Log (F-029)
+## AI Decision Log (F-029) + manual is_actioned toggle (Sprint 7 PR D)
 
 1. Navigate to `/decisions`.
 2. Verify rows for the run you just completed: `column_map` (Step 2), `cleaning_rule` (Step 3), `template_analysis` (Step 5).
 3. Type in the search box — debounced 300 ms, then re-queries.
-4. Click **"Xuất CSV"** → opens streaming download in a new tab. Open the CSV in Excel and verify Vietnamese diacritics render correctly (the BOM is the test).
+4. Click **"Xuất CSV"** → file downloads via fetch + Blob (no JWT in URL — DevTools Network confirms `Authorization: Bearer` header). Open the CSV in Excel and verify Vietnamese diacritics render correctly (the BOM is the test).
+5. **`is_actioned` toggle (Sprint 7 PR D).** Tick the **"Đã xử lý"** checkbox on any row → POST lands in `decision_actions` (migration 019). Refresh → checkbox state persists. Untick → flag flips back. Notes column reserved for the per-row detail panel landing in Phase 2.
 
 ---
 
@@ -97,7 +111,7 @@ After login, redirect lands on `/dashboard` (P2) or `/platform` (P1).
 
 1. Navigate to `/users`.
 2. Click **"Mời thành viên"** → form opens inline.
-3. Email + full name + role → submit. New user appears in the table with `is_active=true`.
+3. Email + full name + role → submit. New user appears in the table with `is_active=true`. **Sprint 7 PR B:** invite email is now actually sent via `notification-service` (template `invite.html`) — the new user receives a reset link with 1-hour TTL to set their initial password.
 4. Per-row: change role via dropdown → instant PATCH. Toggle status (Power icon) → activate/deactivate. Trash icon → confirm → soft delete (status='deleted').
 5. **Min-MANAGER guard:** demote / deactivate / delete the **only** active MANAGER → 409 banner ("Cannot leave enterprise with zero active MANAGERs").
 
@@ -117,9 +131,10 @@ After login, redirect lands on `/dashboard` (P2) or `/platform` (P1).
 
 | F-ID | Issue | Workaround |
 |---|---|---|
-| F-013 | Onboarding wizard FE not implemented | Provision pilot tenants manually via `POST /api/v1/platform/workspaces` + activate key from `/platform/workspaces/:id/keys` |
+| F-013 | ~~Onboarding wizard FE not implemented~~ | **Closed in Sprint 7 PR D** — `/onboarding` 2-step page is live |
 | F-027 | No `/api/v1/charts/render` server endpoint | By design — chart rendering is client-side via `frontend/components/charts/chart-registry.tsx` (15 chart kinds + FlexibleChart picker) |
-| North Star numerator only | `is_actioned` workflow not in product | Customer Success tracks actioned customers offline until Phase 2 F-060 |
+| North Star half-closed | Per-customer `is_actioned` on `gold_features` not yet wired into the dashboard tile | Sprint 7 PR D added the per-decision toggle on `/decisions` (`decision_actions` table); Phase 2 F-060 lands the per-customer canonical column |
+| F-031 quota alert email copy | Generic F-NEW1 template, not yet brand-finalised | Phase 2 F-037 finalises tone + per-tier upsell text. Password-reset and invite emails are pilot-ready. |
 
 ---
 

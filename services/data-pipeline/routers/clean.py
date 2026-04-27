@@ -9,9 +9,12 @@ import structlog
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
+from datetime import datetime, timezone
+
 from ..silver.rule_catalog import get_applicable_rules, RULE_BY_ID, apply_rules_to_df
 from ..shared.audit import log_decision
 from ..shared.db import acquire_for_tenant
+from ..shared.event_bus import event_bus
 from ..shared.kafka_producer import emit
 
 log = structlog.get_logger()
@@ -239,6 +242,15 @@ async def apply_cleaning_rules(
                WHERE run_id=$2 AND enterprise_id=$3""",
             len(silver_records), run_uuid, enterprise_uuid
         )
+
+    # F-NEW2: notify any open SSE subscriber AFTER the cleaning transaction
+    # commits. Outside the `async with acquire_for_tenant` block by design.
+    event_bus.publish(run_uuid, {
+        "run_id":           str(run_uuid),
+        "status":           "silver_complete",
+        "row_count_silver": len(silver_records),
+        "updated_at":       datetime.now(timezone.utc).isoformat(),
+    })
 
     # K-6 audit: one row per cleaning rule applied. Best-effort — uses
     # its own pool.execute() so the main transaction above already

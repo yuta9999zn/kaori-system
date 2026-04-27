@@ -5,7 +5,10 @@ from uuid import UUID
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
+from datetime import datetime, timezone
+
 from ..shared.db import acquire_for_tenant
+from ..shared.event_bus import event_bus
 from ..shared.kafka_producer import emit
 
 router = APIRouter()
@@ -54,6 +57,14 @@ async def trigger_analysis(
             "UPDATE pipeline_runs SET status='analysis_running', updated_at=NOW() WHERE run_id=$1",
             req.run_id,
         )
+
+    # F-NEW2: notify SSE subscribers after the analysis_run row + status flip
+    # are committed.
+    event_bus.publish(req.run_id, {
+        "run_id":     str(req.run_id),
+        "status":     "analysis_running",
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    })
 
     # Topic constant from kafka_topics (G2). UUID payload fields are
     # converted to str so the JSON serializer in send_event doesn't choke

@@ -56,7 +56,8 @@ public class RouteConfig {
             //   GET /results/{run_id} (reads analysis_results joined by run_id).
             //   They were routed to ai-orchestrator by mistake → 404.
             .route("pipeline", r -> r
-                .path("/api/v1/pipeline/**", "/api/v1/upload/**",
+                .path("/api/v1/pipeline/**", "/api/v1/pipelines/**",
+                      "/api/v1/upload/**",
                       "/api/v1/schema/**",   "/api/v1/clean/**",
                       "/api/v1/analyze/**",  "/api/v1/results/**")
                 .filters(f -> f

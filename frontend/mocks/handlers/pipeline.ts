@@ -87,7 +87,7 @@ export const pipelineHandlers = [
     return HttpResponse.json({ analysis_run_id: "arun_xyz789", status: "queued" });
   }),
 
-  // ── Pipeline runs list ──────────────────────────────────────────────────────
+  // ── Pipeline runs list (legacy page-based — kept for backward compat) ──────
   http.get(`${BASE}/api/v1/pipeline/runs`, async ({ request }) => {
     const url   = new URL(request.url);
     const page  = Number(url.searchParams.get("page")  ?? 1);
@@ -99,6 +99,71 @@ export const pipelineHandlers = [
       total: MOCK_PIPELINE_RUNS.length,
       page,
       limit,
+    });
+  }),
+
+  // ── F-022 — cursor-paginated history matching the BE envelope shape ────────
+  // BE columns: run_id, status, filename, original_size_bytes, mime_type,
+  //             detected_language, sheet_count, row_count_bronze,
+  //             row_count_silver, quality_score, error_message,
+  //             created_at, updated_at.
+  http.get(`${BASE}/api/v1/pipelines`, async ({ request }) => {
+    const url    = new URL(request.url);
+    const limit  = Math.min(Number(url.searchParams.get("limit") ?? 50), 500);
+    const cursor = url.searchParams.get("cursor");
+
+    const all = MOCK_PIPELINE_RUNS.map((r, i) => ({
+      run_id:              `${r.id}-uuid-${String(i).padStart(2, "0")}`,
+      status:              r.status === "done" ? "analysis_complete" :
+                           r.status === "processing" ? "analyzing" :
+                           r.status,
+      filename:            r.original_filename,
+      original_size_bytes: 1024 * 1024 * (i + 1),
+      mime_type:           "text/csv",
+      detected_language:   "vi",
+      sheet_count:         1,
+      row_count_bronze:    r.row_count,
+      row_count_silver:    r.status === "done" ? r.row_count : null,
+      quality_score:       r.status === "done" ? 0.94 : null,
+      error_message:       r.status === "error" ? "Mock error for demo" : null,
+      created_at:          r.created_at,
+      updated_at:          r.created_at,
+    }));
+
+    const startIdx = cursor ? Number(decodeURIComponent(cursor)) : 0;
+    const slice    = all.slice(startIdx, startIdx + limit);
+    const hasMore  = startIdx + limit < all.length;
+
+    await delay(200);
+    return HttpResponse.json({
+      data: slice,
+      meta: {
+        cursor:      hasMore ? String(startIdx + limit) : null,
+        limit,
+        count:       slice.length,
+        has_more:    hasMore,
+        request_id:  crypto.randomUUID(),
+        trace_id:    null,
+        server_time: new Date().toISOString(),
+      },
+    });
+  }),
+
+  // ── F-NEW2 — SSE status stream mock ────────────────────────────────────────
+  // MSW supports streaming via ReadableStream. Emits one event then closes
+  // so dev UX still updates without faking long-lived SSE.
+  http.get(`${BASE}/api/v1/pipelines/:runId/events`, async ({ params }) => {
+    const body = `id: ${crypto.randomUUID()}\nevent: status\n`
+               + `data: ${JSON.stringify({
+                    run_id: params.runId,
+                    status: "analysis_complete",
+                    updated_at: new Date().toISOString(),
+                  })}\n\n`;
+    return new HttpResponse(body, {
+      headers: {
+        "Content-Type":  "text/event-stream",
+        "Cache-Control": "no-cache",
+      },
     });
   }),
 ];

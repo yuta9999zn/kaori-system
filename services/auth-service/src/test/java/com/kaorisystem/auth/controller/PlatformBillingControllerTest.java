@@ -51,6 +51,8 @@ class PlatformBillingControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @MockBean  private PlatformBillingService billingService;
+    /** F-031 — added as a constructor dependency on PlatformBillingController. */
+    @MockBean  private com.kaorisystem.auth.service.BillingAggregationService aggregationService;
 
     // -------------------------------------------------------------------------
     // GET /overview

@@ -200,7 +200,7 @@
 ## Sprint 2 — Week 2
 
 ### F-029 AI Decision Log — 3 days
-- [x] Status: 🟢 PR open (2026-04-27)
+- [x] Status: ✅ Merged 2026-04-27 (PR #72, commit `97801a1`)
 - **Depends on:** Sprint 0.5 P0 #6 (K-6 audit wire-up) ✅ — Decision Log shows column_map, cleaning_rule, template_analysis types from the post-Sprint 0.5 wire-up.
 - **Scope adjustments (locked 2026-04-27):**
   - Path: `services/ai-orchestrator/routers/decisions.py` (PLAN said `api/`, repo convention is `routers/`).
@@ -227,7 +227,7 @@
   - [ ] PR merged
 
 ### F-015 User & Role Management — 2 days
-- [x] Status: 🟢 PR open (2026-04-27)
+- [x] Status: ✅ Merged 2026-04-27 (PR #73, commit `907f03e`)
 - **Depends on:** none
 - **Scope adjustments (locked 2026-04-27):**
   - Endpoint shape: `/api/v1/enterprises/users` (plural — matches FE convention from F-016 + the existing MSW handler).
@@ -258,24 +258,32 @@
 ## Sprint 3 — Week 3
 
 ### F-031 Unique Billing Cron — 3 days
-- [ ] Status: ⬜
+- [x] Status: 🟢 PR open (2026-04-27)
 - **Depends on:** none (but blocks F-030 demo data)
-- **Files to touch:**
-  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/scheduled/BillingAggregationJob.java`
-  - NEW `services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingAggregationService.java`
-  - Reuse `BillingMath` from F-011
-  - Possibly `infrastructure/postgres/migrations/016_billing_alert_flags.sql` if columns missing on `enterprise_monthly_billing`
+- **Scope adjustments (locked 2026-04-27):**
+  - Migration **016** added (`016_billing_alert_flags.sql`) — `alert_80_fired`, `alert_95_fired`, `last_aggregated_at` columns + partial index `idx_emb_alert_active`. PLAN's "if needed" condition fired since 001 schema lacked these columns.
+  - Path: `services/auth-service/.../scheduled/BillingAggregationJob.java` per PLAN; service split into `BillingAggregationService` (transactional core) + `BillingAggregationJob` (`@Scheduled`).
+  - **No `platform_admin_audit_log` row per cron run** — that table's `admin_id` is NOT NULL FK and the cron is a system actor with no admin row. Audit lives on `last_aggregated_at` (per-enterprise) + structured logs (per cron run). PLAN's spec relaxed in commit message.
+  - Added @MockBean `BillingAggregationService` to `WorkspaceControllerIT` (per `auth-service-it-pattern` memory — `NamedParameterJdbcTemplate` autowire would otherwise fail when JPA autoconfig is excluded).
+- **Files touched:**
+  - ✅ NEW `infrastructure/postgres/migrations/016_billing_alert_flags.sql`
+  - ✅ `services/auth-service/.../it/FlywayMigrationIT.java` — bumped 4 hardcodes 15→16 (per memory feedback)
+  - ✅ NEW `services/auth-service/.../service/BillingAggregationService.java` — `aggregate(eid, month)` + `aggregateAll` + `aggregateCurrentMonth`; per-enterprise `REQUIRES_NEW` so one tenant failure doesn't abort the batch
+  - ✅ NEW `services/auth-service/.../scheduled/BillingAggregationJob.java` — `@Scheduled(cron = "0 0 2 * * *", zone = "Asia/Ho_Chi_Minh")`
+  - ✅ `services/auth-service/.../controller/PlatformBillingController.java` — added `POST /platform/billing/aggregate-now` (manual trigger; SUPER_ADMIN gating via existing /platform/** matcher)
+  - ✅ NEW `services/auth-service/.../service/BillingAggregationServiceTest.java` — 7 cases
+  - ✅ `services/auth-service/.../controller/WorkspaceControllerIT.java` — `@MockBean BillingAggregationService`
 - **DoD checklist:**
-  - [ ] `@Scheduled(cron = "0 0 2 * * *", zone = "Asia/Ho_Chi_Minh")` — daily 02:00 ICT
-  - [ ] For each enterprise: `COUNT(DISTINCT customer_external_id)` from silver (current `billing_month`)
-  - [ ] Upsert `enterprise_monthly_billing` (K-11 unit definition)
-  - [ ] Migration 016 if needed: add `alert_80_fired BOOL DEFAULT false`, `alert_95_fired BOOL DEFAULT false`, `last_aggregated_at TIMESTAMPTZ` to `enterprise_monthly_billing`
-  - [ ] When usage crosses 80% threshold: set `alert_80_fired=true` (idempotent — only flip once per billing_month)
-  - [ ] Same logic at 95%
-  - [ ] **No email dispatch** (per scope decision — defer Phase 2)
-  - [ ] Audit row to `platform_admin_audit_log` on each cron run (`event_type='billing.aggregation.run'`)
-  - [ ] Unit test with `@SpringBootTest` time-machine pattern (≥4 cases: under-80, cross-80, cross-95, idempotent flip)
-  - [ ] One-shot trigger endpoint for testing: `POST /api/v1/platform/billing/aggregate-now` (SUPER_ADMIN only)
+  - [x] `@Scheduled(cron = "0 0 2 * * *", zone = "Asia/Ho_Chi_Minh")` — daily 02:00 ICT
+  - [x] For each enterprise: `COUNT(DISTINCT clean_data->>'customer_external_id')` from silver_rows (current `billing_month`); rows missing the field skip via `clean_data ? 'customer_external_id'`
+  - [x] Upsert `enterprise_monthly_billing` (K-11 unit definition); ON CONFLICT keeps existing alert flags (TRUE-only flip)
+  - [x] Migration 016 — `alert_80_fired`, `alert_95_fired`, `last_aggregated_at` + partial index
+  - [x] When usage ≥ 80%: alert_80_fired = old OR true (idempotent)
+  - [x] Same logic at 95%
+  - [x] **No email dispatch** (per scope decision — defer Phase 2 F-037)
+  - [~] Audit row to `platform_admin_audit_log` — replaced with `last_aggregated_at` + structured logs (admin_id NOT NULL constraint blocks system events; PLAN updated)
+  - [x] Unit tests **7 cases** in `BillingAggregationServiceTest` (under-80 / at-80 / at-95 / idempotent / no-quota skip / quota=0 div-zero / batch tolerates per-enterprise failure)
+  - [x] One-shot trigger endpoint `POST /api/v1/platform/billing/aggregate-now` (SUPER_ADMIN gating via existing /platform/** matcher)
   - [ ] PR merged
 
 ### F-030 Subscription & Quota — 4 days (start W3, finish W4)

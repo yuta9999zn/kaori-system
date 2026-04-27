@@ -5,7 +5,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Save, Loader2, AlertCircle, Bot, Globe, Bell } from "lucide-react";
 import { api } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/lib/i18n/provider";
@@ -31,20 +30,27 @@ export default function SettingsPage() {
 
   const settings = data?.data;
   const [consentExternal, setConsentExternal] = useState<boolean | null>(null);
+  const [notifyEmail,     setNotifyEmail]     = useState<boolean | null>(null);
   const effectiveConsent = consentExternal ?? settings?.consent_external_ai ?? false;
+  const effectiveNotify  = notifyEmail     ?? settings?.notification_email   ?? true;
 
   const { mutate: save, isPending: saving, isSuccess: saved, isError: saveError } = useMutation({
     mutationFn: () =>
       api("/api/v1/enterprises/me/settings", {
         method: "PATCH",
-        body: JSON.stringify({ consent_external_ai: effectiveConsent }),
+        body: JSON.stringify({
+          consent_external_ai: effectiveConsent,
+          notification_email:  effectiveNotify,
+        }),
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["enterprise-settings"] });
     },
   });
 
-  const isDirty = consentExternal !== null && consentExternal !== settings?.consent_external_ai;
+  const consentDirty = consentExternal !== null && consentExternal !== settings?.consent_external_ai;
+  const notifyDirty  = notifyEmail     !== null && notifyEmail     !== settings?.notification_email;
+  const isDirty      = consentDirty || notifyDirty;
 
   return (
     <div className="space-y-8 max-w-2xl">
@@ -138,19 +144,40 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Notifications placeholder */}
+          {/* Notifications — Sprint 7 PR B (was placeholder; column has existed
+              in `tenant_settings.notification_email` since migration 015). */}
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <Bell className="w-4 h-4 text-brand-500" strokeWidth={1.75} />
                 <CardTitle>Thông báo</CardTitle>
-                <Badge tone="neutral">Sắp ra mắt</Badge>
               </div>
             </CardHeader>
             <CardContent className="pb-5">
-              <p className="text-small text-[#B0A698]">
-                Cài đặt thông báo email và webhook sẽ khả dụng trong phiên bản tiếp theo.
-              </p>
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                  <p className="text-body-strong text-[#2F2F2F]">Cảnh báo qua email</p>
+                  <p className="text-small text-[#8C8173] mt-0.5">
+                    Gửi email khi sử dụng đạt ngưỡng 80% / 95% quota tháng,
+                    khi pipeline hoàn tất hoặc thất bại, và khi có hoạt động bảo mật quan trọng.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setNotifyEmail(!effectiveNotify)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-brand-300 focus:ring-offset-2 ${
+                    effectiveNotify ? "bg-brand-500" : "bg-[#D4C9BB]"
+                  }`}
+                  role="switch"
+                  aria-checked={effectiveNotify}
+                  aria-label="Bật/tắt cảnh báo email"
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                      effectiveNotify ? "translate-x-5" : "translate-x-0"
+                    }`}
+                  />
+                </button>
+              </div>
             </CardContent>
           </Card>
         </>

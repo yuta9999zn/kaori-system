@@ -94,7 +94,7 @@ class FlywayMigrationIT extends AbstractIntegrationIT {
     // -------------------------------------------------------------------------
 
     @Test
-    @DisplayName("cold path: Flyway applies all 14 migrations on an empty DB and creates expected tables")
+    @DisplayName("cold path: Flyway applies all 15 migrations on an empty DB and creates expected tables")
     void coldBoot_appliesAllMigrations() throws java.sql.SQLException {
         // This test deliberately stands up its OWN Postgres container so we
         // can prove Flyway-by-itself does the right thing. Skip with a clear
@@ -130,14 +130,14 @@ class FlywayMigrationIT extends AbstractIntegrationIT {
             org.flywaydb.core.api.output.MigrateResult result = flyway.migrate();
             assertThat(result.success).isTrue();
             assertThat(result.migrationsExecuted)
-                    .as("all 14 historical migrations must apply on a clean DB")
-                    .isEqualTo(14);
+                    .as("all 15 historical migrations must apply on a clean DB")
+                    .isEqualTo(15);
 
             // Verify the highest applied version. Flyway preserves the
             // file's version string verbatim (`001_init.sql` → "001"), so
             // we parse to int instead of string-comparing — robust to either
-            // zero-padded ("014") or plain ("14") formats.
-            assertThat(Integer.parseInt(result.targetSchemaVersion)).isEqualTo(14);
+            // zero-padded ("015") or plain ("15") formats.
+            assertThat(Integer.parseInt(result.targetSchemaVersion)).isEqualTo(15);
 
             // Spot-check that the schema is actually in place
             try (Connection conn = java.sql.DriverManager.getConnection(
@@ -149,14 +149,14 @@ class FlywayMigrationIT extends AbstractIntegrationIT {
                 assertThat(rs.getBoolean("present")).isTrue();
             }
 
-            // Schema history should have all 14 entries (no baseline row this time)
+            // Schema history should have all 15 entries (no baseline row this time)
             try (Connection conn = java.sql.DriverManager.getConnection(
                             pg.getJdbcUrl(), pg.getUsername(), pg.getPassword());
                  Statement stmt = conn.createStatement();
                  ResultSet rs = stmt.executeQuery(
                          "SELECT COUNT(*) AS c FROM flyway_schema_history WHERE success = true AND type='SQL'")) {
                 rs.next();
-                assertThat(rs.getInt("c")).isEqualTo(14);
+                assertThat(rs.getInt("c")).isEqualTo(15);
             }
         } finally {
             pg.stop();

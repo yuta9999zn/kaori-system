@@ -41,7 +41,10 @@ public class SecurityConfig {
                     .hasAnyRole("SUPER_ADMIN", "ADMIN", "SUPPORT")
 
                 // Enterprise-scoped endpoints — any authenticated tenant role.
+                // /api/v1/enterprises/** (plural) covers /enterprises/me/* used
+                // by F-016 settings; the singular form stays for legacy paths.
                 .requestMatchers("/api/v1/enterprise/**",
+                                 "/api/v1/enterprises/**",
                                  "/api/v1/users/**",
                                  "/api/v1/workspaces/**",
                                  "/api/v1/settings/**")

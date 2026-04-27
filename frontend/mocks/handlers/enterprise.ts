@@ -2,12 +2,20 @@ import { http, HttpResponse, delay } from "msw";
 
 const BASE = "http://localhost:8080";
 
+// Shape mirrors auth-service EnterpriseSettingsController.toJson (F-016).
+// FE settings page reads `consent_external_ai` + the LocalePicker reads
+// `locale`; the rest are forward-compatible fields the BE now exposes.
 const MOCK_SETTINGS = {
+  enterprise_id: "11111111-1111-1111-1111-111111111111",
   enterprise_name: "Công ty TNHH Demo Kaori",
   locale: "vi",
+  theme: "light",
   consent_external_ai: false,
-  external_ai_model: null,
   notification_email: true,
+  branding_logo_url: null,
+  branding_accent_color: null,
+  created_at: "2026-04-01T00:00:00Z",
+  updated_at: "2026-04-27T00:00:00Z",
 };
 
 const MOCK_USERS = [
@@ -27,7 +35,7 @@ export const enterpriseHandlers = [
   http.patch(`${BASE}/api/v1/enterprises/me/settings`, async ({ request }) => {
     const body = await request.json() as Record<string, unknown>;
     await delay(300);
-    Object.assign(MOCK_SETTINGS, body);
+    Object.assign(MOCK_SETTINGS, body, { updated_at: new Date().toISOString() });
     return HttpResponse.json({ data: MOCK_SETTINGS });
   }),
 

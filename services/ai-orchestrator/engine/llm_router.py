@@ -19,14 +19,25 @@ happen inside the gateway — this shim is intentionally dumb.
 
 K-3 invariant preserved: every LLM call still routes through this
 module; nobody in ai-orchestrator imports an LLM SDK directly.
+
+K-4 enforcement (F-016, Phase 1 close-out):
+    Before forwarding ``consent_external=True`` to the gateway, the shim
+    looks up ``tenant_settings.consent_external_ai`` for the calling
+    tenant. If the tenant has not opted in, the call is refused with
+    :class:`ConsentDeniedError` rather than letting the gateway invoke
+    an external provider against the tenant's data. The lookup is cached
+    per-enterprise for 60 seconds to keep hot LLM loops out of the DB.
 """
 from __future__ import annotations
 
 import os
+import time
 from typing import Optional
 
 import httpx
 import structlog
+
+from ..shared.db import acquire_for_tenant
 
 log = structlog.get_logger()
 
@@ -37,6 +48,68 @@ LLM_GATEWAY_URL = os.getenv("LLM_GATEWAY_URL", "http://llm-gateway:8095")
 # directly, so the readiness probe pings the gateway instead — but
 # the constant stays here so the import path remains stable.
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+
+# Background callers without tenant context (rare — overview narrative
+# generation in dev paths) historically pass enterprise_id="". The
+# gateway requires a UUID; we substitute a well-known dev id so the
+# audit row surfaces as a system-level entry. Kept identical to the
+# pre-K-4 behaviour for the no-consent (default) path.
+_DEV_ENTERPRISE_ID = "00000000-0000-0000-0000-000000000001"
+
+# K-4 consent cache: {enterprise_id: (consent_external_ai, expires_monotonic)}.
+# 60s TTL keeps a 100-template analysis run from hammering the DB while
+# being short enough that a MANAGER's settings change takes effect almost
+# immediately.
+_CONSENT_TTL_S = 60.0
+_consent_cache: dict[str, tuple[bool, float]] = {}
+
+
+class ConsentDeniedError(PermissionError):
+    """Raised when a caller requests an external LLM call but the tenant
+    has not enabled ``consent_external_ai`` in tenant_settings (K-4).
+
+    Callers should catch this and surface a user-facing message asking
+    the MANAGER to opt in via the Settings page.
+    """
+
+
+async def _get_tenant_consent_external(enterprise_id: str) -> bool:
+    """Read ``tenant_settings.consent_external_ai`` for the tenant, with
+    a 60s in-process cache. Returns ``False`` (fail closed) on any DB
+    error or missing row — K-4 says default to no external when uncertain.
+    """
+    now = time.monotonic()
+    cached = _consent_cache.get(enterprise_id)
+    if cached and cached[1] > now:
+        return cached[0]
+
+    consent = False
+    try:
+        async with acquire_for_tenant(enterprise_id) as conn:
+            row = await conn.fetchrow(
+                "SELECT consent_external_ai FROM tenant_settings "
+                "WHERE enterprise_id = $1",
+                enterprise_id,
+            )
+        if row is not None:
+            consent = bool(row["consent_external_ai"])
+    except Exception as exc:
+        # Fail closed. K-4 is a privacy invariant — we'd rather refuse a
+        # legitimate external call than leak data on a transient DB blip.
+        log.error("llm_router.consent_lookup_failed",
+                  enterprise_id=enterprise_id, error=str(exc))
+        consent = False
+
+    _consent_cache[enterprise_id] = (consent, now + _CONSENT_TTL_S)
+    return consent
+
+
+def _invalidate_consent_cache(enterprise_id: Optional[str] = None) -> None:
+    """Test hook (and future PATCH-side hook) to drop cached consent."""
+    if enterprise_id is None:
+        _consent_cache.clear()
+    else:
+        _consent_cache.pop(enterprise_id, None)
 
 
 class LLMRouter:
@@ -54,6 +127,23 @@ class LLMRouter:
         max_tokens: int = 2000,
         run_id: Optional[str] = None,
     ) -> str:
+        # K-4 enforcement runs BEFORE we substitute the dev enterprise id,
+        # so a no-tenant background call cannot piggy-back on the dev row's
+        # opt-in to reach an external provider.
+        if consent_external:
+            if not enterprise_id:
+                raise ConsentDeniedError(
+                    "External LLM call requires a tenant context "
+                    "(enterprise_id is empty). K-4 refuses."
+                )
+            tenant_consent = await _get_tenant_consent_external(enterprise_id)
+            if not tenant_consent:
+                raise ConsentDeniedError(
+                    f"Tenant {enterprise_id} has not enabled "
+                    "consent_external_ai. Ask a MANAGER to opt in via "
+                    "the Enterprise Settings page (K-4)."
+                )
+
         body: dict = {
             "task": task,
             "prompt": prompt,
@@ -62,7 +152,7 @@ class LLMRouter:
             # rare background path so the shim doesn't 422 on it —
             # we substitute the well-known dev enterprise id, which
             # makes the audit row surface as a system call.
-            "enterprise_id": enterprise_id or "00000000-0000-0000-0000-000000000001",
+            "enterprise_id": enterprise_id or _DEV_ENTERPRISE_ID,
             "consent_external": consent_external,
             "max_tokens": max_tokens,
         }

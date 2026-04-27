@@ -6,7 +6,12 @@ The shim's only job is to translate the legacy in-process
 call into a POST against the gateway and return the ``completion``
 field. Behavior under failure (gateway down) and signature
 preservation (so existing callers don't break) are the contract.
+
+K-4 enforcement (F-016) is exercised in test_llm_router_consent.py;
+this file's only intersection is the consent_external=True path which
+now requires a DB-backed consent flag — see the helper below.
 """
+from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
@@ -14,6 +19,25 @@ import httpx
 import pytest
 
 from ai_orchestrator.engine import llm_router as shim
+
+
+@pytest.fixture(autouse=True)
+def _clear_consent_cache():
+    shim._invalidate_consent_cache()
+    yield
+    shim._invalidate_consent_cache()
+
+
+def _consent_true_acquire():
+    """Async-CM that yields a fake conn whose tenant_settings row says
+    consent_external_ai=TRUE. Use when a test needs the K-4 check to
+    pass through to the gateway forwarding path."""
+    @asynccontextmanager
+    async def fake(enterprise_id):
+        conn = AsyncMock()
+        conn.fetchrow = AsyncMock(return_value={"consent_external_ai": True})
+        yield conn
+    return fake
 
 
 @pytest.mark.asyncio
@@ -112,7 +136,10 @@ async def test_complete_passes_consent_external_true_when_caller_opts_in():
         captured["json"] = json
         return fake_resp
 
-    with patch("httpx.AsyncClient.post", _fake_post):
+    # consent_external=True now triggers a tenant_settings lookup (K-4).
+    # Stub it to TRUE so the call forwards instead of being refused.
+    with patch.object(shim, "acquire_for_tenant", _consent_true_acquire()), \
+         patch("httpx.AsyncClient.post", _fake_post):
         await shim.llm_router.complete(
             "p", task="t", enterprise_id=str(uuid4()), consent_external=True
         )

@@ -131,6 +131,8 @@ class WorkspaceControllerIT {
     @MockBean private com.kaorisystem.auth.repository.WorkspaceAuditLogRepository          _auditRepo;
     @MockBean private com.kaorisystem.auth.repository.PlatformAdminRepository              _adminRepo;
     @MockBean private com.kaorisystem.auth.repository.PlatformAdminPasswordResetRepository _adminResetRepo;
+    /** F-016 — TenantSettingsService depends on this JPA repo; mock so context loads with JPA excluded. */
+    @MockBean private com.kaorisystem.auth.repository.TenantSettingsRepository             _tenantSettingsRepo;
     /** Mocked so the test doesn't need valid RSA keys (jwt.private-key="" would fail Base64 decode). */
     @MockBean private com.kaorisystem.auth.security.JwtUtil                                _jwtUtil;
     @MockBean private org.springframework.data.redis.core.StringRedisTemplate              _redis;

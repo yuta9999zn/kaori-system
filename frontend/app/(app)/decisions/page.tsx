@@ -8,6 +8,12 @@
  * 300ms before triggering a new query. CSV export hits
  * ``GET /api/v1/decisions/export.csv`` and downloads the streamed file —
  * the BE caps at 10 000 rows and sets ``X-Export-Truncated`` if exceeded.
+ *
+ * Sprint 7 PR A — export uses ``fetch`` + Blob + anchor-click instead of
+ * ``window.open(?access_token=…)``. Smuggling the JWT through a query
+ * string leaks it to referer headers, browser history, and access logs;
+ * the Blob pattern keeps the bearer token in the Authorization header
+ * where it belongs (K-7 spirit).
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -117,6 +123,8 @@ export default function DecisionsPage() {
   const t = useT();
   const [searchInput, setSearchInput] = useState("");
   const debouncedSearch = useDebouncedValue(searchInput.trim(), 300);
+  const [exporting,   setExporting]   = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const queryKey = useMemo(
     () => ["decisions", { q: debouncedSearch }],
@@ -203,17 +211,44 @@ export default function DecisionsPage() {
     },
   ];
 
-  function handleExport() {
+  async function handleExport() {
     const params = new URLSearchParams();
     if (debouncedSearch) params.set("q", debouncedSearch);
-    const token = getAccessToken();
-    // Open in a new tab so the browser handles the streaming download with
-    // the correct filename from Content-Disposition. Authorization header
-    // can't be sent via window.open — fall back to query-string token (the
-    // gateway accepts both).
     const qs = params.toString() ? `?${params.toString()}` : "";
-    const auth = token ? (qs ? `&` : `?`) + `access_token=${encodeURIComponent(token)}` : "";
-    window.open(`${BASE}/api/v1/decisions/export.csv${qs}${auth}`, "_blank");
+    const token = getAccessToken();
+
+    setExportError(null);
+    setExporting(true);
+    try {
+      // Fetch with bearer in the Authorization header (vs. JWT-in-URL),
+      // then Blob → anchor-click to drive the browser download with
+      // Content-Disposition's filename. Caps the held memory at the
+      // BE's EXPORT_MAX_ROWS (~10k rows ≈ a few MB) so this is safe.
+      const resp = await fetch(`${BASE}/api/v1/decisions/export.csv${qs}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      const truncated = resp.headers.get("X-Export-Truncated") === "true";
+      const blob = await resp.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement("a");
+      const today = new Date().toISOString().slice(0, 10);
+      a.href     = url;
+      a.download = `kaori-decisions-${today}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      if (truncated) {
+        setExportError("Đã xuất 10.000 dòng đầu — kết quả bị cắt. Hãy thu hẹp khoảng thời gian hoặc dùng bộ lọc để xuất nốt phần còn lại.");
+      }
+    } catch (e) {
+      setExportError(`Không tải được CSV: ${e instanceof Error ? e.message : "lỗi không rõ"}.`);
+    } finally {
+      setExporting(false);
+    }
   }
 
   return (
@@ -233,12 +268,19 @@ export default function DecisionsPage() {
               {totalKnown.toLocaleString("vi-VN")}{hasNextPage ? "+" : ""} quyết định
             </div>
           )}
-          <Button variant="outline" onClick={handleExport} disabled={isLoading}>
+          <Button variant="outline" onClick={handleExport} disabled={isLoading || exporting}>
             <Download className="w-4 h-4 mr-1.5" />
-            Xuất CSV
+            {exporting ? "Đang xuất..." : "Xuất CSV"}
           </Button>
         </div>
       </div>
+
+      {exportError && (
+        <div className="rounded-md-custom border border-warning-100 bg-warning-50 px-4 py-3 text-small text-warning-700 flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>{exportError}</span>
+        </div>
+      )}
 
       {/* Search */}
       <div className="relative max-w-md">

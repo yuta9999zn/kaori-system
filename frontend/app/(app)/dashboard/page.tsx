@@ -40,15 +40,19 @@ interface StatePayload {
 
 const POLLING_STATES: DashboardState[] = ["first_upload", "pending_review", "analysis_ready"];
 
+// Sprint 7 PR C — canonicalized to the BE DB CHECK constraint (002_pipeline.sql:16-20).
+// FE used to invent its own spellings (`schema_pending`, `analysis_running`,
+// `analysis_done`) which never matched what /pipelines emitted; status filtering
+// + DLQ replay on those keys silently dropped runs.
 const STATUS_LABELS: Record<string, string> = {
   uploading:         "Đang tải lên…",
   processing:        "Đang xử lý file…",
   bronze_complete:   "Đọc dữ liệu xong",
-  schema_pending:    "Chờ xác nhận cột",
+  schema_review:     "Chờ xác nhận cột",
   cleaning_pending:  "Chờ làm sạch dữ liệu",
   silver_complete:   "Dữ liệu sẵn sàng",
-  analysis_running:  "Đang phân tích…",
-  analysis_done:     "Phân tích hoàn tất",
+  analyzing:         "Đang phân tích…",
+  analysis_complete: "Phân tích hoàn tất",
 };
 
 const TEMPLATE_LABELS: Record<string, string> = {
@@ -209,7 +213,7 @@ function ProcessingState({ status }: { status?: string }) {
 }
 
 function PendingReviewState({ runId, status }: { runId?: string | null; status?: string }) {
-  const isSchema = status === "schema_pending";
+  const isSchema = status === "schema_review";
   const href = runId
     ? `/pipeline?run_id=${runId}&step=${isSchema ? "schema" : "clean"}`
     : "/pipeline/new";

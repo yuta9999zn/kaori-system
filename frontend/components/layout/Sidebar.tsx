@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/cn';
 import { api } from '@/lib/api';
 import { useT } from '@/lib/i18n/provider';
+import { KaoriLockup } from '@/components/brand/KaoriLogo';
 import {
   LayoutDashboard, Database, PlayCircle, List, LineChart, Settings, FileText,
   Sparkles, Users, ChevronDown, ChevronRight, BarChart2, GitBranch,
@@ -95,11 +96,24 @@ export default function Sidebar() {
     { href: '/settings',  label: t('nav.settings'),  icon: Settings },
   ];
 
+  // Sprint 7 PR C — visual closeness with the platform redesign:
+  //  * Sidebar bg flipped from `bg-surface` (white) to `var(--color-sidebar)`
+  //    (cream #F5F1EA) so /login → /dashboard is one continuous brand surface
+  //    instead of a sudden cream→white cut.
+  //  * Wordmark replaced with <KaoriLockup tagline="Workspace"> for parity
+  //    with the platform shell's Lockup.
+  //  * Hex colors replaced with the canonical CSS vars (--color-ink,
+  //    --color-ink-muted, --color-subtle) so future palette tweaks need
+  //    one edit in globals.css instead of six greps.
+  //  * Active nav items get the gold accent bar on the left edge that
+  //    the platform sidebar uses, so the active-state pattern is
+  //    recognisable across both portals.
   return (
-    <aside className="w-56 border-r border-subtle bg-surface shrink-0 hidden md:flex flex-col">
-      <div className="px-5 py-5 border-b border-subtle">
+    <aside className="w-60 border-r border-[var(--color-subtle)] shrink-0 hidden md:flex flex-col"
+           style={{ background: 'var(--color-sidebar)' }}>
+      <div className="px-5 h-16 flex items-center border-b border-[var(--color-subtle)]/60 shrink-0">
         <Link href="/dashboard" className="inline-flex items-center">
-          <span className="text-h3 font-serif text-brand-700">Kaori</span>
+          <KaoriLockup tagline="Workspace" />
         </Link>
       </div>
       <nav className="p-3 space-y-1 flex-1 overflow-y-auto">
@@ -125,18 +139,24 @@ function NavGroup({ item, path }: { item: NavItem; path: string }) {
         type="button"
         onClick={() => setManualOpen(!open)}
         className={cn(
-          'w-full flex items-center gap-3 rounded-xl px-3 py-2 text-body transition-colors',
-          parentActive ? 'text-brand-700 font-medium' : 'text-[#2E2A24] hover:bg-muted',
+          'relative w-full flex items-center gap-3 rounded-md-custom px-3 py-2 text-body transition-colors',
+          parentActive
+            ? 'bg-[var(--color-brand-500)]/10 text-[var(--color-ink)] font-medium'
+            : 'text-[var(--color-ink-muted)] hover:bg-canvas hover:text-[var(--color-ink)]',
         )}
       >
-        <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />
+        {parentActive && (
+          <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-md bg-[var(--color-brand-500)]" />
+        )}
+        <Icon className={cn('w-[18px] h-[18px] shrink-0',
+          parentActive && 'text-[var(--color-brand-500)]')} strokeWidth={1.75} />
         <span className="flex-1 text-left">{item.label}</span>
         {open
-          ? <ChevronDown className="w-4 h-4 text-[#A89F90]" />
-          : <ChevronRight className="w-4 h-4 text-[#A89F90]" />}
+          ? <ChevronDown className="w-4 h-4 text-[var(--color-ink-muted)]" />
+          : <ChevronRight className="w-4 h-4 text-[var(--color-ink-muted)]" />}
       </button>
       {open && item.children && (
-        <div className="mt-1 ml-3 pl-3 border-l border-subtle space-y-0.5">
+        <div className="mt-1 ml-3 pl-3 border-l border-[var(--color-subtle)] space-y-0.5">
           {item.children.map((child) => {
             const active = isActive(child, path);
             const ChildIcon = child.icon;
@@ -145,13 +165,14 @@ function NavGroup({ item, path }: { item: NavItem; path: string }) {
                 key={child.href ?? child.label}
                 href={child.href ?? '#'}
                 className={cn(
-                  'flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-small transition-colors',
+                  'flex items-center gap-2.5 rounded-md-custom px-2.5 py-1.5 text-small transition-colors',
                   active
-                    ? 'bg-brand-50 text-brand-700 font-medium'
-                    : 'text-[#7A7266] hover:bg-muted hover:text-[#2E2A24]',
+                    ? 'bg-[var(--color-brand-500)]/10 text-[var(--color-ink)] font-medium'
+                    : 'text-[var(--color-ink-muted)] hover:bg-canvas hover:text-[var(--color-ink)]',
                 )}
               >
-                <ChildIcon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <ChildIcon className={cn('w-4 h-4 shrink-0',
+                  active && 'text-[var(--color-brand-500)]')} strokeWidth={1.75} />
                 <span className="truncate">{child.label}</span>
               </Link>
             );
@@ -169,11 +190,17 @@ function NavLeaf({ item, path }: { item: NavItem; path: string }) {
     <Link
       href={item.href ?? '#'}
       className={cn(
-        'flex items-center gap-3 rounded-xl px-3 py-2 text-body transition-colors',
-        active ? 'bg-brand-50 text-brand-700 font-medium' : 'text-[#2E2A24] hover:bg-muted',
+        'relative flex items-center gap-3 rounded-md-custom px-3 py-2 text-body transition-colors',
+        active
+          ? 'bg-[var(--color-brand-500)]/10 text-[var(--color-ink)] font-medium'
+          : 'text-[var(--color-ink-muted)] hover:bg-canvas hover:text-[var(--color-ink)]',
       )}
     >
-      <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />
+      {active && (
+        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-md bg-[var(--color-brand-500)]" />
+      )}
+      <Icon className={cn('w-[18px] h-[18px] shrink-0',
+        active && 'text-[var(--color-brand-500)]')} strokeWidth={1.75} />
       <span>{item.label}</span>
     </Link>
   );

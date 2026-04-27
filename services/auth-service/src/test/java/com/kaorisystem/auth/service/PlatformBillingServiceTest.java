@@ -167,7 +167,7 @@ class PlatformBillingServiceTest {
     @DisplayName("getOverview — empty rollup returns zeroes (no enterprises)")
     void overview_emptyRollup() {
         given(billingRepo.findOverview(any()))
-                .willReturn(new OverviewRow(0, 0, 0, 0, 0, 0, 0, 0, 0.0));
+                .willReturn(new OverviewRow(0, 0, 0, 0, 0, 0, 0, 0, 0.0, null, 0L));
 
         var o = underTest.getOverview();
         assertThat(o.enterpriseCount()).isZero();

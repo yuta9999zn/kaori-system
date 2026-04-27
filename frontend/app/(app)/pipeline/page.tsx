@@ -12,6 +12,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Plus, FileText } from "lucide-react";
 import { pipelinesApi } from "@/lib/api/pipelines";
@@ -24,13 +25,15 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useT } from "@/lib/i18n/provider";
 import { fmtDateTime } from "@/lib/format";
 
-// Backend status set (002_pipeline.sql). Kept exhaustive so a typo in the
-// switch below surfaces at compile time once we tighten the type later.
+// Backend status set — canonical per 002_pipeline.sql:16-20 CHECK.
+// Sprint 7 PR C: dropped the legacy `analysis_running` alias (FE-only,
+// never matched what the BE emitted). `cleaning_pending` is BE-emitted
+// from routers/schema.py but not in the original CHECK; tracked.
 type RunStatus =
   | "uploading" | "bronze_complete" | "schema_review"
-  | "cleaning_pending"  // not in 002 CHECK but emitted by routers/schema.py
+  | "cleaning_pending"
   | "silver_complete"
-  | "analyzing" | "analysis_running"  // analysis_running not in 002 CHECK
+  | "analyzing"
   | "analysis_complete" | "failed" | "cancelled"
   | string;
 
@@ -74,14 +77,26 @@ function statusMeta(s: RunStatus): { tone: BadgeTone; label: string } {
     case "schema_review":     return { tone: "warning", label: "Chờ xem schema" };
     case "cleaning_pending":  return { tone: "warning", label: "Chờ làm sạch" };
     case "silver_complete":   return { tone: "info",    label: "Đã làm sạch" };
-    case "analyzing":
-    case "analysis_running":  return { tone: "info",    label: "Đang phân tích" };
+    case "analyzing":         return { tone: "info",    label: "Đang phân tích" };
     default:                  return { tone: "neutral", label: String(s) };
   }
 }
 
 export default function PipelineListPage() {
   const t = useT();
+  const router = useRouter();
+
+  // Sprint 7 PR C — row click jumps back into the wizard at the right step
+  // for the run's current status. Reuses the existing `?run_id=&step=`
+  // params the wizard already understands. No new page needed.
+  function navigateToRun(row: PipelineRun) {
+    const step =
+      row.status === "schema_review"   ? "schema"  :
+      row.status === "cleaning_pending"? "clean"   :
+      row.status === "silver_complete" ? "analyze" :
+      "results";
+    router.push(`/pipeline/new?run_id=${row.run_id}&step=${step}`);
+  }
 
   // Sprint 6.5 — PoC for the OpenAPI codegen pipeline. Uses the typed
   // `pipelinesApi.list()` wrapper (lib/api/pipelines.ts), whose query
@@ -189,6 +204,7 @@ export default function PipelineListPage() {
             pageSize={rows.length}
             total={rows.length}
             onPageChange={() => {}}
+            onRowClick={navigateToRun}
             emptyMessage="Chưa có lần chạy nào."
           />
           {hasNextPage && (

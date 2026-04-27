@@ -7,7 +7,7 @@ const DASHBOARD_STATE = {
   state: "results_ready" as const,
   run_id: "run_0001",
   analysis_run_id: "arun_xyz789",
-  pipeline_status: "analysis_done",
+  pipeline_status: "analysis_complete",
   templates_run: ["summary_stats", "time_series"],
   metrics: {
     datasets_processed: 14,

@@ -67,7 +67,9 @@ public class PlatformBillingService {
                 base,
                 overageAmt,
                 base + overageAmt,
-                ym.atDay(1).plusMonths(1)        // next_invoice_date
+                ym.atDay(1).plusMonths(1),        // next_invoice_date
+                p.lastAggregatedAt(),
+                p.staleCount()
         );
     }
 
@@ -274,7 +276,10 @@ public class PlatformBillingService {
             long         totalBaseAmountVnd,
             long         totalOverageAmountVnd,
             long         totalRevenueVnd,
-            LocalDate    nextInvoiceDate
+            LocalDate    nextInvoiceDate,
+            /** Sprint 7 PR C — F-031 cron health surfacing. */
+            Instant      lastAggregatedAt,
+            long         staleEnterpriseCount
     ) {}
 
     public record EnterpriseSummary(

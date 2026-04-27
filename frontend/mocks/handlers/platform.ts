@@ -390,6 +390,10 @@ function buildBillingHandlers() {
           total_overage_amount_vnd: 0,
           total_revenue_vnd:      totalBase,
           next_invoice_date:      nextInvoiceDateISO(),
+          // Sprint 7 PR C — F-031 cron health surfacing. Mock pretends
+          // the cron ran ~2 hours ago and 0 enterprises are stale.
+          last_aggregated_at:     new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+          stale_enterprise_count: 0,
         },
       });
     }),

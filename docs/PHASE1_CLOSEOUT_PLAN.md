@@ -29,17 +29,18 @@
 
 ## Timeline overview
 
-| Sprint | Week | Items | Days | Cumulative |
-|---|---|---|---|---|
-| 0 | Day 0 | Drift cleanup + CLAUDE.md §2 | 0.5 | 0.5 |
-| **0.5** | **W1 D1-2** | **P0 #4 RLS cutover + P0 #6 K-6 audit wire-up** | **2** | **2.5** |
-| 1 | W1 D3-W2 D2 | F-022, **F-NEW2 SSE**, F-016 | 5 | 7.5 |
-| 2 | W2 D3-W3 D2 | F-029, F-015 | 5 | 12.5 |
-| 3 | W3 D3-W4 D2 | F-031, F-030 (start) | 5 | 17.5 |
-| 4 | W4 D3-W5 D2 | F-030 (finish), F-032 (start) | 5 | 22.5 |
-| 5 | W5 D3-W6 D2 | F-032 (finish) | 5 | 27.5 |
-| 6 | W6 D3-5 | Sign-off + DEMO_RUNBOOK + **OpenAPI codegen prep** | 3 | 30.5 |
+| Sprint | Week | Items | Days | Cumulative | Status |
+|---|---|---|---|---|---|
+| 0 | Day 0 | Drift cleanup + CLAUDE.md §2 | 0.5 | 0.5 | ✅ done (PR #65, 2026-04-26) |
+| **0.5** | **W1 D1-2** | **P0 #4 RLS cutover + P0 #6 K-6 audit wire-up** | **2** | **2.5** | ✅ done (PR #66 + #67, 2026-04-26) |
+| 1 | W1 D3-W2 D2 | F-022, **F-NEW2 SSE**, F-016 | 5 | 7.5 | ⬜ next |
+| 2 | W2 D3-W3 D2 | F-029, F-015 | 5 | 12.5 | ⬜ |
+| 3 | W3 D3-W4 D2 | F-031, F-030 (start) | 5 | 17.5 | ⬜ |
+| 4 | W4 D3-W5 D2 | F-030 (finish), F-032 (start) | 5 | 22.5 | ⬜ |
+| 5 | W5 D3-W6 D2 | F-032 (finish) | 5 | 27.5 | ⬜ |
+| 6 | W6 D3-5 | Sign-off + DEMO_RUNBOOK + **OpenAPI codegen prep** | 3 | 30.5 | ⬜ |
 
+**Progress: 2.5 / 31 days (8%) — ahead of schedule (single calendar day for Sprint 0 + 0.5).**
 **Total estimate: 31 working days ≈ 6 weeks. Add 20% buffer = 7-8 weeks.**
 
 **P0 status after Phase 3 hardening (verified 2026-04-26):**
@@ -89,7 +90,7 @@
   - [x] DSN points to `kaori_app` (verified docker-compose.yml)
   - [x] Tests: data-pipeline **252/253 pass** (1 skipped), ai-orchestrator **171/171 pass**
   - [ ] Integration test (cross-tenant SELECT returns 0 with RLS) — deferred to G4c when `BYPASSRLS` is removed; today helper sets the GUC but RLS is bypassed at role level
-  - [ ] PR merged
+  - [x] PR merged — PR #66 (commit `2ca5b3a`, merged 2026-04-26)
 
 ### P0 #6 K-6 audit wire-up — 1 day
 - [x] Status: ✅ Completed 2026-04-26 (`fix/p0-k6-audit-wireup` branch)
@@ -108,7 +109,7 @@
   - [x] Unit test per call site for the helper itself (7 tests in test_audit.py); call sites covered by existing test_api.py routes that mock pool.execute
   - [x] Tests: data-pipeline **259/260 pass** (was 252 before; +7 audit), ai-orchestrator **171/171** (no regression from runner.py audit injections — mocked pool.execute accepts both)
   - [ ] End-to-end smoke (deferred to first real pipeline run after merge): `SELECT decision_type, COUNT(*) FROM decision_audit_log GROUP BY 1` should show ≥3 distinct types: `column_map`, `cleaning_rule`, `template_analysis`
-  - [ ] PR merged
+  - [x] PR merged — PR #67 (commit `7da52ae`, merged 2026-04-26)
 
 ---
 

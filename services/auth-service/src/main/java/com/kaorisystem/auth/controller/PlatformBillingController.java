@@ -1,5 +1,7 @@
 package com.kaorisystem.auth.controller;
 
+import com.kaorisystem.auth.service.BillingAggregationService;
+import com.kaorisystem.auth.service.BillingAggregationService.BatchResult;
 import com.kaorisystem.auth.service.PlatformBillingService;
 import com.kaorisystem.auth.service.PlatformBillingService.EnterpriseNotFoundException;
 import com.kaorisystem.auth.service.PlatformBillingService.EnterpriseSummary;
@@ -18,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -58,7 +61,27 @@ public class PlatformBillingController {
     /** UTF-8 BOM so Excel on Windows opens Vietnamese names without garbling. */
     private static final byte[] UTF8_BOM = { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF };
 
-    private final PlatformBillingService billingService;
+    private final PlatformBillingService     billingService;
+    private final BillingAggregationService  aggregationService;  // F-031
+
+    // =========================================================================
+    // POST /aggregate-now  (F-031 — manual trigger for ops + smoke tests)
+    //
+    // Same code path as the daily 02:00 ICT cron — useful when a tenant
+    // hits a quota wall and ops needs the dashboard to reflect reality
+    // before tomorrow morning. SUPER_ADMIN gating happens at the gateway
+    // (/api/v1/platform/** matcher in SecurityConfig).
+    // =========================================================================
+    @PostMapping("/aggregate-now")
+    public ResponseEntity<?> aggregateNow() {
+        BatchResult r = aggregationService.aggregateCurrentMonth();
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("billing_month",     r.billingMonth().toString());
+        data.put("enterprise_count",  r.enterpriseCount());
+        data.put("success_count",     r.successCount());
+        data.put("failure_count",     r.failureCount());
+        return ResponseEntity.ok(Map.of("data", data));
+    }
 
     // =========================================================================
     // GET /overview

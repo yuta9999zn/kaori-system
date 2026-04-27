@@ -13,6 +13,11 @@ on:
 
 permissions:
   contents: read
+  # gitleaks-action@v2 lists PR commits via the GitHub API to scope the
+  # scan to the diff (avoids re-flagging historical, already-rotated
+  # secrets on every PR). Without this it 403s on
+  # GET /repos/{owner}/{repo}/pulls/{n}/commits.
+  pull-requests: read
 
 concurrency:
   group: gitleaks-${{ github.ref }}

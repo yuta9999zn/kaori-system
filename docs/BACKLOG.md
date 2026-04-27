@@ -54,8 +54,8 @@
 |----|----------|--------|---------|----------|----------|---|--------|
 | F-013 | Enterprise Onboarding — key activation, company setup, invite | P2 2.2 | `/p2/onboarding` | `POST /auth/workspace/activate` `POST /api/v1/enterprise/onboarding` | `tenants`, `users` | v1 | ✅ |
 | F-014 | Enterprise RBAC — MANAGER/OPERATOR/ANALYST/VIEWER | P2 2.0a | — (middleware) | — (JWT + PDP) | `user_roles`, `permissions` | v1 | ✅ |
-| F-015 | User & Role Management — CRUD member, min 1 MANAGER | P2 2.4 | `/p2/users` | `GET POST /api/v1/enterprise/users` `PATCH DELETE /api/v1/enterprise/users/:id` | `users`, `user_roles` | v1 | ⬜ |
-| F-016 | Enterprise Settings — branding, language, AI consent | P2 2.1 | `/p2/settings` | `GET PATCH /api/v1/enterprise/settings` | `tenant_settings` | v1 | ❌ Ghost — FE page exists, no BE controller, no `tenant_settings` table. See `PHASE1_CLOSEOUT_PLAN.md` Sprint 1 |
+| F-015 | User & Role Management — CRUD member, min 1 MANAGER | P2 2.4 | `/p2/users` | `GET POST /api/v1/enterprises/users` `PATCH DELETE /api/v1/enterprises/users/:id` | `enterprise_users` | v1 | ✅ PR #73 (`907f03e`) |
+| F-016 | Enterprise Settings — branding, language, AI consent | P2 2.1 | `/p2/settings` | `GET PATCH /api/v1/enterprises/me/settings` | `tenant_settings` (migration 015) | v1 | ✅ PR #69 (`dc09db9`) — Ghost fixed; K-4 enforced via `engine/llm_router.py` consent cache |
 
 ---
 
@@ -68,7 +68,7 @@
 | F-019 | Step 3 — Cleaning Review (rule suggestions, apply to Silver) | P2 2.5/2.6 | `/p2/pipelines/new` (step 3) | `GET /api/v1/clean/suggestions/:runId` `POST /api/v1/clean/apply` | `silver_rows`, `cleaning_rules_applied` | v1 | ✅ |
 | F-020 | Step 4 — Analysis Config (template selection, external AI consent) | P2 2.6/2.8 | `/p2/pipelines/new` (step 4) | `POST /api/v1/analytics/runs` | `analysis_runs` | v1 | ✅ |
 | F-021 | Step 5 — Results Dashboard (block-based: chart/stats/narrative) | P2 2.6/2.14 | `/p2/pipelines/new` (step 5) | `GET /api/v1/analytics/runs/:id` | `analysis_results` | v1 | ✅ |
-| F-022 | Pipeline Run History — list, filter, re-open | P2 2.6 | `/p2/pipelines` | `GET /api/v1/enterprise/pipelines` | `pipeline_runs` | v1 | ⬜ |
+| F-022 | Pipeline Run History — list, filter, re-open | P2 2.6 | `/p2/pipelines` | `GET /api/v1/pipelines` (cursor) `GET /api/v1/pipelines/:id/events` (SSE — F-NEW2) | `pipeline_runs` | v1 | ✅ PR #71 (`ece444d`) — bundled with F-NEW2 SSE |
 
 ---
 
@@ -89,10 +89,10 @@
 | ID | Function | Module | Screens | Key APIs | Entities | v | Status |
 |----|----------|--------|---------|----------|----------|---|--------|
 | F-028 | Enterprise Dashboard — 5-state machine, KPI cards, quota | P2 2.3 | `/p2/dashboard` | `GET /api/v1/dashboard/state` | `pipeline_runs`, `analysis_runs`, `enterprise_monthly_billing` | v1 | ✅ |
-| F-029 | AI Decision Log — immutable list, filter, CSV export | P2 2.15 | `/p2/decisions` | `GET /api/v1/decisions` | `decision_audit_log` | v1 | ⬜ |
-| F-030 | Subscription & Quota — tab Quota/Plan/Upgrade, forecast, 80%/95% warn | P2 2.19 | `/p2/subscription` | `GET /api/v1/enterprise/subscription` `POST /api/v1/billing/upgrade` | `enterprise_monthly_billing`, `tenant_settings` | v1 | ⬜ |
-| F-031 | Unique Billing Cron — daily aggregate COUNT DISTINCT, upsert, alert | Shared 5.1 | — (cron job) | — (internal) | `enterprise_monthly_billing` | v1 | ⬜ |
-| F-032 | Gold Layer — materialized views, feature engineering, aggregates | Shared 5.7 | — (backend) | — (internal) | `gold_features`, `gold_aggregates` | v1 | ⬜ |
+| F-029 | AI Decision Log — immutable list, filter, CSV export | P2 2.15 | `/p2/decisions` | `GET /api/v1/decisions` `GET /api/v1/decisions/export.csv` (UTF-8 BOM, 10k cap) | `decision_audit_log` | v1 | ✅ PR #72 (`97801a1`) |
+| F-030 | Subscription & Quota — tab Quota/Plan/Upgrade, forecast, 80%/95% warn | P2 2.19 | `/p2/subscription` | `GET /api/v1/enterprises/me/subscription` `POST /api/v1/enterprises/me/subscription/upgrade` | `enterprise_monthly_billing`, `subscription_change_requests` (migration 017) | v1 | ✅ PR #75 (`ca948a3`) — endpoint paths adjusted to avoid `/billing/**` gateway collision |
+| F-031 | Unique Billing Cron — daily aggregate COUNT DISTINCT, upsert, alert | Shared 5.1 | — (cron job) | `POST /api/v1/platform/billing/aggregate-now` (manual trigger) | `enterprise_monthly_billing` (migration 016 added `alert_*_fired` + `last_aggregated_at`) | v1 | ✅ PR #74 (`9b82887`) — daily 02:00 ICT, no email (Phase 2 F-037) |
+| F-032 | Gold Layer — materialized views, feature engineering, aggregates | Shared 5.7 | — (backend) | Kafka consumer on `kaori.pipeline.silver.complete` → `aggregate_for_tenant()` | `gold_features`, `gold_aggregates` (migration 018) | v1 | ✅ PR #80 (`07b58a3`) — minimum scope: `revenue_at_risk` only; `is_actioned` workflow is Phase 2 F-060 |
 
 ---
 
@@ -332,7 +332,7 @@ Cross-checked `archive/phase_1_execution.md` (Apr 25, pre-Batch-2) against curre
 |------|-------------------------|------------------------------|--------|
 | F-010 | ❌ Ghost — "no controller exists" | ✅ Shipped Batch 1 — `PlatformAdminController.java` + 9 frontend routes + tests | False alarm; Apr-25 audit predated Batch 1 ship |
 | F-014 | ❌ Ghost — "JwtAuthFilter never checks role" | ✅ Shipped — `TrustedGatewayAuthFilter` + `SecurityConfig` role matchers + `JwtAuthFilter.PLATFORM_ROLES` | False alarm; Phase 3 fixed the gap |
-| F-016 | ❌ Ghost — "no controller exists" | ❌ **Confirmed Ghost** — no controller, no migration, no service. Status flipped above. | Sprint 1 in PHASE1_CLOSEOUT_PLAN |
+| F-016 | ❌ Ghost — "no controller exists" | ✅ Shipped Sprint 1 (PR #69) — migration 015 + EnterpriseSettingsController + TenantSettings entity/repo/service + K-4 enforcement in `engine/llm_router.py` | Resolved 2026-04-27 |
 | F-027 | ❌ Ghost — "no /api/v1/charts/render handler" | ✅ Shipped — `frontend/components/charts/chart-registry.tsx` defines 15 kinds + FlexibleChart. Render is client-side, not server endpoint (spec interpretation differs) | False alarm; spec interpretation drift, not missing code |
 | F-013 | 🔄 Partial — "endpoint name mismatch (`/auth/workspace/activate` ≠ `/enterprise/onboarding`)" | 🔄 Still partial — both endpoints intended; `/enterprise/onboarding` not impl | Re-evaluate scope: rename, drop one, or impl both |
 

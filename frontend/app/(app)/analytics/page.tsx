@@ -60,8 +60,8 @@ export default function AnalyticsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-h1 font-serif text-[#2E2A24]">{t("analytics.title")}</h1>
-        <p className="text-small text-[#7A7266] mt-1">{t("analytics.subtitle")}</p>
+        <h1 className="text-h1 font-serif text-[#2F2F2F]">{t("analytics.title")}</h1>
+        <p className="text-small text-[#8C8173] mt-1">{t("analytics.subtitle")}</p>
       </div>
 
       {isLoading ? (
@@ -119,11 +119,11 @@ function TemplateCard({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-body-strong text-[#2E2A24]">{label}</p>
+            <p className="text-body-strong text-[#2F2F2F]">{label}</p>
             {run && <Badge tone={tone}>{badgeLabel}</Badge>}
           </div>
           {run ? (
-            <p className="text-tiny text-[#A89F90] mt-1">
+            <p className="text-tiny text-[#B0A698] mt-1">
               {run.status === "running" ? "Đang chạy…" : fmtDateTime(run.created_at)}
             </p>
           ) : (

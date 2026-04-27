@@ -44,7 +44,7 @@ export default function EnterpriseBillingDetailPage({
       <div className="space-y-4">
         <Link
           href="/platform/billing/quota"
-          className="inline-flex items-center gap-1.5 text-small text-[#7A7266] hover:text-[#2E2A24]"
+          className="inline-flex items-center gap-1.5 text-small text-[#8C8173] hover:text-[#2F2F2F]"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Quay lại danh sách
@@ -72,7 +72,7 @@ export default function EnterpriseBillingDetailPage({
     <div className="space-y-6">
       <Link
         href="/platform/billing/quota"
-        className="inline-flex items-center gap-1.5 text-small text-[#7A7266] hover:text-[#2E2A24]"
+        className="inline-flex items-center gap-1.5 text-small text-[#8C8173] hover:text-[#2F2F2F]"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         Quay lại danh sách hạn mức
@@ -84,10 +84,10 @@ export default function EnterpriseBillingDetailPage({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 flex-wrap">
-            <h2 className="text-h2 font-serif text-[#2E2A24]">{s.enterprise_name}</h2>
+            <h2 className="text-h2 font-serif text-[#2F2F2F]">{s.enterprise_name}</h2>
             <Badge tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Badge>
           </div>
-          <p className="text-small text-[#7A7266] mt-1 font-mono">{s.enterprise_id}</p>
+          <p className="text-small text-[#8C8173] mt-1 font-mono">{s.enterprise_id}</p>
           <Link
             href={`/platform/workspaces/${s.workspace_id}`}
             className="mt-2 inline-flex items-center gap-1 text-small text-brand-700 hover:text-brand-900"
@@ -101,11 +101,11 @@ export default function EnterpriseBillingDetailPage({
         <CardContent className="pt-6 space-y-5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-tiny text-[#A89F90]">Sử dụng</p>
-              <p className="text-h1 font-serif text-[#2E2A24] tabular-nums">
-                {fmtInt(s.unique_customers)} <span className="text-h3 text-[#7A7266]">/ {fmtInt(s.quota)}</span>
+              <p className="text-tiny text-[#B0A698]">Sử dụng</p>
+              <p className="text-h1 font-serif text-[#2F2F2F] tabular-nums">
+                {fmtInt(s.unique_customers)} <span className="text-h3 text-[#8C8173]">/ {fmtInt(s.quota)}</span>
               </p>
-              <p className="text-small text-[#7A7266]">
+              <p className="text-small text-[#8C8173]">
                 {fmtPct(usagePct / 100)} hạn mức tháng — Ngưỡng cảnh báo {s.quota_warn_at_pct}%
               </p>
             </div>
@@ -137,23 +137,23 @@ export default function EnterpriseBillingDetailPage({
 
       <Card>
         <CardContent className="pt-6 space-y-3">
-          <h3 className="text-body-strong text-[#2E2A24]">Doanh thu kỳ {s.billing_month}</h3>
+          <h3 className="text-body-strong text-[#2F2F2F]">Doanh thu kỳ {s.billing_month}</h3>
           <dl className="grid grid-cols-1 md:grid-cols-3 gap-4 text-small">
             <div>
-              <dt className="text-tiny text-[#A89F90]">Phí cơ sở</dt>
-              <dd className="text-h3 font-serif text-[#2E2A24] tabular-nums">{fmtVND(s.base_amount_vnd)}</dd>
+              <dt className="text-tiny text-[#B0A698]">Phí cơ sở</dt>
+              <dd className="text-h3 font-serif text-[#2F2F2F] tabular-nums">{fmtVND(s.base_amount_vnd)}</dd>
             </div>
             <div>
-              <dt className="text-tiny text-[#A89F90]">Phí vượt hạn mức</dt>
-              <dd className="text-h3 font-serif text-[#2E2A24] tabular-nums">{fmtVND(s.overage_amount_vnd)}</dd>
+              <dt className="text-tiny text-[#B0A698]">Phí vượt hạn mức</dt>
+              <dd className="text-h3 font-serif text-[#2F2F2F] tabular-nums">{fmtVND(s.overage_amount_vnd)}</dd>
             </div>
             <div>
-              <dt className="text-tiny text-[#A89F90]">Tổng kỳ này</dt>
+              <dt className="text-tiny text-[#B0A698]">Tổng kỳ này</dt>
               <dd className="text-h3 font-serif text-brand-700 tabular-nums">{fmtVND(s.total_amount_vnd)}</dd>
             </div>
             <div>
-              <dt className="text-tiny text-[#A89F90]">Kỳ thanh toán tiếp theo</dt>
-              <dd className="text-body-strong text-[#2E2A24]">{fmtDate(s.next_invoice_date)}</dd>
+              <dt className="text-tiny text-[#B0A698]">Kỳ thanh toán tiếp theo</dt>
+              <dd className="text-body-strong text-[#2F2F2F]">{fmtDate(s.next_invoice_date)}</dd>
             </div>
           </dl>
         </CardContent>

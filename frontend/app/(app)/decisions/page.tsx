@@ -145,7 +145,7 @@ export default function DecisionsPage() {
       key: "decision_type",
       header: "Loại quyết định",
       render: (row) => (
-        <span className="text-body-strong text-[#2E2A24]">
+        <span className="text-body-strong text-[#2F2F2F]">
           {TYPE_LABEL[row.decision_type] ?? row.decision_type}
         </span>
       ),
@@ -154,7 +154,7 @@ export default function DecisionsPage() {
       key: "entity_ref",
       header: "Đối tượng",
       render: (row) => (
-        <span className="text-small text-[#7A7266] max-w-[180px] truncate block"
+        <span className="text-small text-[#8C8173] max-w-[180px] truncate block"
               title={row.entity_ref ?? row.subject ?? undefined}>
           {row.entity_ref ?? row.subject ?? "—"}
         </span>
@@ -198,7 +198,7 @@ export default function DecisionsPage() {
       key: "created_at",
       header: "Thời gian",
       render: (row) => (
-        <span className="text-tiny text-[#A89F90] tabular-nums">{fmtDateTime(row.created_at)}</span>
+        <span className="text-tiny text-[#B0A698] tabular-nums">{fmtDateTime(row.created_at)}</span>
       ),
     },
   ];
@@ -221,14 +221,14 @@ export default function DecisionsPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 font-serif text-[#2E2A24]">Nhật ký quyết định AI</h1>
-          <p className="text-small text-[#7A7266] mt-1">
+          <h1 className="text-h1 font-serif text-[#2F2F2F]">Nhật ký quyết định AI</h1>
+          <p className="text-small text-[#8C8173] mt-1">
             Mọi quyết định tự động đều được ghi lại — K-6 invariant.
           </p>
         </div>
         <div className="flex items-center gap-3">
           {data && (
-            <div className="flex items-center gap-2 text-small text-[#7A7266] bg-surface border border-subtle rounded-xl px-3 py-1.5">
+            <div className="flex items-center gap-2 text-small text-[#8C8173] bg-surface border border-subtle rounded-xl px-3 py-1.5">
               <Brain className="w-4 h-4 text-brand-500" />
               {totalKnown.toLocaleString("vi-VN")}{hasNextPage ? "+" : ""} quyết định
             </div>
@@ -242,7 +242,7 @@ export default function DecisionsPage() {
 
       {/* Search */}
       <div className="relative max-w-md">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#A89F90]" />
+        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#B0A698]" />
         <input
           type="text"
           value={searchInput}

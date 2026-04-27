@@ -115,10 +115,10 @@ export default function WorkspaceKeysPage({
             <KeyRound className="w-4 h-4" strokeWidth={1.5} />
           </div>
           <div className="min-w-0">
-            <p className="text-body-strong text-[#2E2A24] truncate">
+            <p className="text-body-strong text-[#2F2F2F] truncate">
               {k.label || 'Không có nhãn'}
             </p>
-            <p className="text-tiny text-[#A89F90] font-mono truncate">
+            <p className="text-tiny text-[#B0A698] font-mono truncate">
               {maskKey(k.key_id)}
             </p>
           </div>
@@ -138,7 +138,7 @@ export default function WorkspaceKeysPage({
       key: 'created_at',
       header: 'Tạo lúc',
       render: (k) => (
-        <span className="text-small text-[#7A7266] tabular-nums">
+        <span className="text-small text-[#8C8173] tabular-nums">
           {fmtDateTime(k.created_at)}
         </span>
       ),
@@ -147,7 +147,7 @@ export default function WorkspaceKeysPage({
       key: 'revoked_at',
       header: 'Thu hồi lúc',
       render: (k) => (
-        <span className="text-tiny text-[#A89F90] tabular-nums">
+        <span className="text-tiny text-[#B0A698] tabular-nums">
           {k.revoked_at ? fmtDateTime(k.revoked_at) : '—'}
         </span>
       ),
@@ -167,7 +167,7 @@ export default function WorkspaceKeysPage({
             <Trash2 className="w-3.5 h-3.5" />
           </Button>
         ) : (
-          <span className="text-tiny text-[#A89F90]">—</span>
+          <span className="text-tiny text-[#B0A698]">—</span>
         ),
     },
   ];
@@ -178,7 +178,7 @@ export default function WorkspaceKeysPage({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-small text-[#7A7266]">
+        <p className="text-small text-[#8C8173]">
           {keys.length > 0 ? (
             <>
               <strong>{activeCount}</strong> khoá đang hoạt động trên tổng số{' '}
@@ -296,12 +296,12 @@ export default function WorkspaceKeysPage({
                 value={createLabel}
                 onChange={(e) => setCreateLabel(e.target.value)}
               />
-              <p className="text-tiny text-[#A89F90]">
+              <p className="text-tiny text-[#B0A698]">
                 Tối đa 100 ký tự. Chỉ phục vụ mục đích nhận diện.
               </p>
             </div>
 
-            <div className="flex items-start gap-2 text-tiny text-[#7A7266] bg-info-50/50 border border-info-100 rounded-xl px-3 py-2">
+            <div className="flex items-start gap-2 text-tiny text-[#8C8173] bg-info-50/50 border border-info-100 rounded-xl px-3 py-2">
               <ShieldCheck className="w-4 h-4 text-info-600 shrink-0 mt-0.5" />
               <span>
                 Khoá được sinh ngẫu nhiên 160-bit (định dạng <code className="font-mono">KAORI-XXXXXXXX-…</code>) và chỉ lưu hash SHA-256 trên máy chủ.

@@ -51,15 +51,15 @@ export default function InviteAdminPage() {
     <div className="space-y-6 max-w-2xl">
       <Link
         href="/platform/admins"
-        className="inline-flex items-center gap-1.5 text-small text-[#7A7266] hover:text-[#2E2A24]"
+        className="inline-flex items-center gap-1.5 text-small text-[#8C8173] hover:text-[#2F2F2F]"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         Tất cả quản trị viên
       </Link>
 
       <header>
-        <h1 className="text-h1 font-serif text-[#2E2A24]">Mời quản trị viên</h1>
-        <p className="text-small text-[#7A7266] mt-1">
+        <h1 className="text-h1 font-serif text-[#2F2F2F]">Mời quản trị viên</h1>
+        <p className="text-small text-[#8C8173] mt-1">
           Gửi email mời tham gia với quyền quản trị nền tảng.
         </p>
       </header>
@@ -103,7 +103,7 @@ export default function InviteAdminPage() {
             </Select>
           </div>
 
-          <div className="flex items-start gap-2.5 text-small text-[#2E2A24] bg-info-50/50 border border-info-100 rounded-xl px-3 py-2.5">
+          <div className="flex items-start gap-2.5 text-small text-[#2F2F2F] bg-info-50/50 border border-info-100 rounded-xl px-3 py-2.5">
             <RoleIcon className="w-4 h-4 text-info-600 shrink-0 mt-0.5" />
             <span>{ROLE_DESCRIPTIONS[role].description}</span>
           </div>

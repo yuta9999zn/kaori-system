@@ -3,13 +3,16 @@ import { cn } from '@/lib/cn';
 
 export type BadgeTone = 'brand' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
+// Tones mirror template `7Global Sidebar.jsx` Badge variants — boutique
+// muted hues, NOT saturated. Each variant pairs a tinted bg with a deeper
+// text colour for AA contrast on the cream canvas.
 const toneStyles: Record<BadgeTone, string> = {
-  brand:   'bg-brand-50 text-brand-700 border-brand-100',
-  success: 'bg-success-50 text-success-700 border-success-100',
-  warning: 'bg-warning-50 text-warning-700 border-warning-100',
-  danger:  'bg-danger-50 text-danger-700 border-danger-100',
-  info:    'bg-info-50 text-info-700 border-info-100',
-  neutral: 'bg-muted text-[#7A7266] border-subtle',
+  brand:   'bg-brand-50 text-brand-700 border-brand-200/50',
+  success: 'bg-success-50 text-success-700 border-success-100/60',
+  warning: 'bg-warning-50 text-warning-700 border-warning-100/60',
+  danger:  'bg-danger-50 text-danger-700 border-danger-100/60',
+  info:    'bg-info-50 text-info-700 border-info-100/60',
+  neutral: 'bg-canvas text-[#8C8173] border-subtle',
 };
 
 export function Badge({

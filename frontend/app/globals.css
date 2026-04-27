@@ -2,22 +2,28 @@
 
 /**
  * Kaori — Warm Boutique Design System
- * Forked from Kise AI design tokens; brand is domain-agnostic.
- * Primary: warm sand (#B89968)  Background: warm cream (#F5F0E8)
+ *
+ * Source of truth: D:\Kaori Document\frontend template\platform tenant\
+ * (anh's reference templates — see feedback_design_templates memory).
+ *
+ * Palette is intentionally LIGHT + AIRY: muted gold accent on a warm-cream
+ * canvas. Sidebar is a slightly darker cream than the page (NEVER dark
+ * slate — that was the v0 mistake corrected in chore/platform-ui-redesign).
  */
 
 /* ── Runtime-overridable brand variables (ThemeProvider writes here) ── */
 :root {
-  --brand-50:  #FAF3E6;
-  --brand-100: #F0E4CC;
-  --brand-200: #E4D3AE;
-  --brand-300: #D4BC8D;
-  --brand-400: #C9B187;
-  --brand-500: #B89968;
-  --brand-600: #A88858;
-  --brand-700: #8B6F43;
-  --brand-800: #5E4E2A;
-  --brand-900: #3E331D;
+  /* Brand: muted gold (template's #D4B88A as -500) */
+  --brand-50:  #FBF5EA;
+  --brand-100: #F4E5C8;
+  --brand-200: #ECD3A4;
+  --brand-300: #DEC089;
+  --brand-400: #D4B88A;
+  --brand-500: #D4B88A;   /* template --primary-gold */
+  --brand-600: #BFA88C;   /* template --primary-gold-dark (hover) */
+  --brand-700: #9E814D;   /* darker text on gold tint */
+  --brand-800: #7A6438;
+  --brand-900: #4F4126;
 }
 
 @theme inline {
@@ -33,61 +39,74 @@
   --color-brand-800: var(--brand-800);
   --color-brand-900: var(--brand-900);
 
-  /* ── Semantic surface tokens ── */
-  --color-canvas:  #F5F0E8;
-  --color-surface: #FFFFFF;
+  /* ── Semantic surface tokens (template exact hex) ── */
+  --color-canvas:  #FAF7F2;   /* page bg */
+  --color-app:     #FAF7F2;   /* alias */
+  --color-surface: #FFFFFF;   /* card bg */
+  --color-sidebar: #F5F1EA;   /* sidebar bg — NOT dark */
   --color-muted:   #FAF7F2;
-  --color-sand:    #EFE8DD;
-  --color-subtle:  #EAE3D6;
-  --color-app:     #F5F0E8;
+  --color-sand:    #F4EFE6;
+  --color-subtle:  #E9E7E2;   /* template --border-color */
 
-  /* ── Status — success ── */
-  --color-success-50:  #EAF3E6;
-  --color-success-100: #D4E7CD;
-  --color-success-500: #7A9E6E;
-  --color-success-600: #5E8055;
-  --color-success-700: #4E6B45;
+  /* Text tokens */
+  --color-ink:        #2F2F2F;  /* template --text-primary */
+  --color-ink-muted:  #8C8173;  /* template --text-secondary */
 
-  /* ── Status — warning ── */
-  --color-warning-50:  #FBF1DF;
-  --color-warning-100: #F6E2BF;
-  --color-warning-500: #C89A46;
-  --color-warning-600: #AA803A;
-  --color-warning-700: #8A6826;
+  /* ── Status — success (template #8FBFA0) ── */
+  --color-success-50:  #ECF5EF;
+  --color-success-100: #D4E8DA;
+  --color-success-500: #8FBFA0;
+  --color-success-600: #5C856A;   /* deeper text */
+  --color-success-700: #427A5B;
 
-  /* ── Status — danger ── */
-  --color-danger-50:  #F6E4E0;
-  --color-danger-100: #ECC9C2;
-  --color-danger-500: #B5524B;
-  --color-danger-600: #9A443E;
-  --color-danger-700: #7A332E;
+  /* ── Status — warning (template #E6C07B) ── */
+  --color-warning-50:  #FDF6E5;
+  --color-warning-100: #F8E6BB;
+  --color-warning-500: #E6C07B;
+  --color-warning-600: #9E814D;   /* deeper text */
+  --color-warning-700: #7A6231;
 
-  /* ── Status — info ── */
-  --color-info-50:  #ECECF4;
-  --color-info-100: #D6D6E6;
-  --color-info-500: #6A6B8A;
-  --color-info-600: #54556F;
-  --color-info-700: #3E3F55;
+  /* ── Status — danger (template #D97C7C) ── */
+  --color-danger-50:  #FBE9E9;
+  --color-danger-100: #F2C8C8;
+  --color-danger-500: #D97C7C;
+  --color-danger-600: #C26B6B;
+  --color-danger-700: #9B5050;
 
-  /* ── Chart palette ── */
-  --color-chart-1: #B89968;
+  /* ── Status — info (template #A5B4CB) ── */
+  --color-info-50:  #EEF1F6;
+  --color-info-100: #D7DEEA;
+  --color-info-500: #A5B4CB;
+  --color-info-600: #6F7E97;
+  --color-info-700: #515E73;
+
+  /* ── Chart palette (kept Kise spectrum — neutral re: branding) ── */
+  --color-chart-1: #D4B88A;
   --color-chart-2: #D7B5A8;
-  --color-chart-3: #7A9E6E;
+  --color-chart-3: #8FBFA0;
   --color-chart-4: #3B3631;
   --color-chart-5: #E8DCC3;
-  --color-chart-6: #B5524B;
+  --color-chart-6: #D97C7C;
 
-  /* ── Shadows ── */
-  --shadow-xs:   0 1px 2px rgba(60,50,35,0.04);
-  --shadow-sm:   0 2px 4px rgba(60,50,35,0.06);
-  --shadow-card: 0 1px 2px rgba(60,50,35,0.06), 0 2px 8px rgba(60,50,35,0.04);
-  --shadow-lg:   0 8px 24px rgba(60,50,35,0.10);
+  /* ── Shadows (template's soft tier) ── */
+  --shadow-xs:        0 1px 2px rgba(47,47,47,0.04);
+  --shadow-sm:        0 2px 4px rgba(47,47,47,0.04);
+  --shadow-soft-sm:   0 2px 8px -2px rgba(47,47,47,0.04), 0 1px 3px -1px rgba(47,47,47,0.02);
+  --shadow-soft-md:   0 6px 16px -4px rgba(47,47,47,0.06), 0 4px 8px -2px rgba(47,47,47,0.03);
+  --shadow-soft-lg:   0 12px 24px -4px rgba(47,47,47,0.08), 0 8px 12px -4px rgba(47,47,47,0.04);
+  --shadow-card:      0 2px 8px -2px rgba(47,47,47,0.04), 0 1px 3px -1px rgba(47,47,47,0.02);
+  --shadow-lg:        0 12px 24px -4px rgba(47,47,47,0.10);
+
+  /* ── Radii (template) ── */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
 }
 
 /* ── Base styles ── */
 html, body {
-  background: #F5F0E8;
-  color: #2E2A24;
+  background: #FAF7F2;
+  color: #2F2F2F;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-size: 14px;
@@ -114,24 +133,71 @@ html, body {
     font-feature-settings: 'tnum' 1;
   }
 
-  /* Serif heading utility */
+  /* Serif heading utility — Playfair Display per template */
   .font-serif {
-    font-family: var(--font-serif, 'Lora', Georgia, serif);
+    font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
   }
+
+  /* Custom radii utilities matching template's `rounded-*-custom` names */
+  .rounded-sm-custom { border-radius: var(--radius-sm); }
+  .rounded-md-custom { border-radius: var(--radius-md); }
+  .rounded-lg-custom { border-radius: var(--radius-lg); }
+
+  /* Soft shadow utilities matching template */
+  .shadow-soft-sm { box-shadow: var(--shadow-soft-sm); }
+  .shadow-soft-md { box-shadow: var(--shadow-soft-md); }
+  .shadow-soft-lg { box-shadow: var(--shadow-soft-lg); }
+}
+
+/* ── Animations from template ── */
+@keyframes slideUpFade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-slide-up-fade {
+  animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+.animate-slide-in-right {
+  animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Sidebar collapse transition (template) */
+.sidebar-transition {
+  transition: width 0.3s cubic-bezier(0.2, 0, 0, 1), padding 0.3s ease, opacity 0.2s ease;
+}
+
+/* Decorative dot pattern (login page brand panel) */
+.bg-pattern {
+  background-image: radial-gradient(#D4B88A 0.5px, transparent 0.5px);
+  background-size: 24px 24px;
+  opacity: 0.15;
 }
 
 /* ── Focus ring ── */
 :focus-visible {
-  outline: 2px solid #B89968;
+  outline: 2px solid #D4B88A;
   outline-offset: 2px;
   border-radius: 6px;
 }
 
 /* ── Selection ── */
-::selection { background: #F0E4CC; color: #2E2A24; }
+::selection { background: rgba(212, 184, 138, 0.3); color: #2F2F2F; }
 
 /* ── Scrollbar ── */
 ::-webkit-scrollbar          { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track    { background: transparent; }
-::-webkit-scrollbar-thumb    { background: #D9CFBD; border-radius: 8px; border: 2px solid #F5F0E8; }
-::-webkit-scrollbar-thumb:hover { background: #C9B187; }
+::-webkit-scrollbar-thumb    { background: #E9E7E2; border-radius: 8px; border: 2px solid #FAF7F2; }
+::-webkit-scrollbar-thumb:hover { background: #D4B88A; }

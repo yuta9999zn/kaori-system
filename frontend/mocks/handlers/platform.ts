@@ -2,12 +2,16 @@ import { http, HttpResponse, delay } from "msw";
 
 const BASE = "http://localhost:8080";
 
+// Shape mirrors auth-service WorkspaceController.toJson (F-008): cursor
+// pagination + the `workspace_id`/`plan_code`/`industry`/`updated_at` fields
+// the FE table reads. Status enum matches the BE CHECK constraint
+// (active|inactive|suspended); MSW-only "trial" tile flipped to "active".
 const MOCK_WORKSPACES = [
-  { id: "ent_1", name: "Công ty TNHH Demo Kaori",      plan: "STARTER",    status: "active",   user_count: 5,  run_count: 28, created_at: "2025-01-10T08:00:00Z" },
-  { id: "ent_2", name: "Tập đoàn Thương Mại ABC",       plan: "BUSINESS",   status: "active",   user_count: 12, run_count: 94, created_at: "2025-02-01T09:00:00Z" },
-  { id: "ent_3", name: "Chuỗi Bán Lẻ XYZ Việt Nam",    plan: "ENTERPRISE", status: "active",   user_count: 31, run_count: 312, created_at: "2025-02-15T10:00:00Z" },
-  { id: "ent_4", name: "Startup FinTech MNO",           plan: "STARTER",    status: "trial",    user_count: 2,  run_count: 7,  created_at: "2025-04-20T08:00:00Z" },
-  { id: "ent_5", name: "Công ty Logistics PQR",         plan: "BUSINESS",   status: "suspended",user_count: 8,  run_count: 45, created_at: "2025-03-10T11:00:00Z" },
+  { workspace_id: "11111111-1111-1111-1111-100000000001", name: "Công ty TNHH Demo Kaori",      plan_code: "STARTER",    industry: "Retail",     status: "active",    created_at: "2025-01-10T08:00:00Z", updated_at: "2025-01-10T08:00:00Z" },
+  { workspace_id: "11111111-1111-1111-1111-100000000002", name: "Tập đoàn Thương Mại ABC",       plan_code: "BUSINESS",   industry: "Wholesale",  status: "active",    created_at: "2025-02-01T09:00:00Z", updated_at: "2025-02-01T09:00:00Z" },
+  { workspace_id: "11111111-1111-1111-1111-100000000003", name: "Chuỗi Bán Lẻ XYZ Việt Nam",    plan_code: "ENTERPRISE", industry: "Retail",     status: "active",    created_at: "2025-02-15T10:00:00Z", updated_at: "2025-02-15T10:00:00Z" },
+  { workspace_id: "11111111-1111-1111-1111-100000000004", name: "Startup FinTech MNO",           plan_code: "STARTER",    industry: "Fintech",    status: "active",    created_at: "2025-04-20T08:00:00Z", updated_at: "2025-04-20T08:00:00Z" },
+  { workspace_id: "11111111-1111-1111-1111-100000000005", name: "Công ty Logistics PQR",         plan_code: "BUSINESS",   industry: "Logistics",  status: "suspended", created_at: "2025-03-10T11:00:00Z", updated_at: "2025-03-10T11:00:00Z" },
 ];
 
 const MOCK_PLATFORM_ADMINS = [
@@ -26,9 +30,9 @@ interface MockKey {
 }
 
 const MOCK_KEYS: MockKey[] = [
-  { key_id: 'k_seed_1', workspace_id: 'ent_1', label: 'ci-runner',   status: 'active',  created_at: '2025-03-01T08:00:00Z', revoked_at: null },
-  { key_id: 'k_seed_2', workspace_id: 'ent_1', label: 'stg-deploy',  status: 'active',  created_at: '2025-03-05T10:30:00Z', revoked_at: null },
-  { key_id: 'k_seed_3', workspace_id: 'ent_1', label: 'old-dev-key', status: 'revoked', created_at: '2025-01-15T09:00:00Z', revoked_at: '2025-02-20T14:00:00Z' },
+  { key_id: 'k_seed_1', workspace_id: '11111111-1111-1111-1111-100000000001', label: 'ci-runner',   status: 'active',  created_at: '2025-03-01T08:00:00Z', revoked_at: null },
+  { key_id: 'k_seed_2', workspace_id: '11111111-1111-1111-1111-100000000001', label: 'stg-deploy',  status: 'active',  created_at: '2025-03-05T10:30:00Z', revoked_at: null },
+  { key_id: 'k_seed_3', workspace_id: '11111111-1111-1111-1111-100000000001', label: 'old-dev-key', status: 'revoked', created_at: '2025-01-15T09:00:00Z', revoked_at: '2025-02-20T14:00:00Z' },
 ];
 
 function genRawKey(): string {
@@ -53,34 +57,189 @@ const MOCK_PLATFORM_STATS = {
 };
 
 export const platformHandlers = [
+  // F-008 — cursor-paginated, envelope { data, meta:{cursor,total} }.
+  // Cursor is a stringified offset (good enough for MSW mock).
   http.get(`${BASE}/api/v1/platform/workspaces`, async ({ request }) => {
-    const url = new URL(request.url);
-    const page  = Number(url.searchParams.get("page")  ?? 1);
-    const limit = Number(url.searchParams.get("limit") ?? 20);
+    const url    = new URL(request.url);
+    const limit  = Number(url.searchParams.get("limit") ?? 20);
+    const cursor = url.searchParams.get("cursor");
     await delay(250);
-    const start = (page - 1) * limit;
+    const start  = cursor ? Number(cursor) : 0;
+    const slice  = MOCK_WORKSPACES.slice(start, start + limit);
+    const next   = start + limit < MOCK_WORKSPACES.length ? String(start + limit) : null;
     return HttpResponse.json({
-      data:  MOCK_WORKSPACES.slice(start, start + limit),
-      total: MOCK_WORKSPACES.length,
-      page,
-      limit,
+      data: slice,
+      meta: { cursor: next, total: MOCK_WORKSPACES.length },
     });
   }),
 
   http.post(`${BASE}/api/v1/platform/workspaces`, async ({ request }) => {
-    const body = await request.json() as { name: string; plan: string };
+    const body = await request.json() as { name: string; plan_code?: string; plan?: string; industry?: string };
     await delay(400);
+    const now = new Date().toISOString();
     const ws = {
-      id: `ent_${Date.now()}`,
-      name: body.name,
-      plan: body.plan,
-      status: "trial",
-      user_count: 0,
-      run_count: 0,
-      created_at: new Date().toISOString(),
+      workspace_id: `11111111-1111-1111-1111-${String(Date.now()).padStart(12, "0")}`,
+      name:         body.name,
+      plan_code:    body.plan_code ?? body.plan ?? "STARTER",
+      industry:     body.industry ?? "Other",
+      status:       "active",
+      created_at:   now,
+      updated_at:   now,
     };
     MOCK_WORKSPACES.push(ws);
     return HttpResponse.json({ data: ws }, { status: 201 });
+  }),
+
+  // F-008 — workspace detail / update / soft-delete
+  http.get(`${BASE}/api/v1/platform/workspaces/:id`, async ({ params }) => {
+    await delay(150);
+    const ws = MOCK_WORKSPACES.find((w) => w.workspace_id === params.id);
+    if (!ws) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/workspace-not-found", title: "Workspace not found",
+        status: 404, detail: String(params.id),
+      }), { status: 404, headers: { "Content-Type": "application/problem+json" } });
+    }
+    return HttpResponse.json({ data: ws });
+  }),
+
+  http.patch(`${BASE}/api/v1/platform/workspaces/:id`, async ({ params, request }) => {
+    const body = await request.json() as { name?: string; plan_code?: string; status?: string };
+    const ws = MOCK_WORKSPACES.find((w) => w.workspace_id === params.id);
+    if (!ws) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/workspace-not-found", title: "Workspace not found",
+        status: 404, detail: String(params.id),
+      }), { status: 404, headers: { "Content-Type": "application/problem+json" } });
+    }
+    if (body.name)      ws.name = body.name;
+    if (body.plan_code) ws.plan_code = body.plan_code;
+    if (body.status)    ws.status = body.status;
+    ws.updated_at = new Date().toISOString();
+    await delay(180);
+    return HttpResponse.json({ data: ws });
+  }),
+
+  http.delete(`${BASE}/api/v1/platform/workspaces/:id`, async ({ params }) => {
+    const ws = MOCK_WORKSPACES.find((w) => w.workspace_id === params.id);
+    if (!ws) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/workspace-not-found", title: "Workspace not found",
+        status: 404, detail: String(params.id),
+      }), { status: 404, headers: { "Content-Type": "application/problem+json" } });
+    }
+    ws.status = "inactive";
+    ws.updated_at = new Date().toISOString();
+    await delay(180);
+    return HttpResponse.json({ data: { workspace_id: ws.workspace_id, status: ws.status } });
+  }),
+
+  // F-008 — members nested CRUD
+  http.get(`${BASE}/api/v1/platform/workspaces/:id/members`, async ({ params }) => {
+    await delay(180);
+    const wsId = String(params.id);
+    const seed = wsId.slice(-1);  // deterministic per workspace
+    const members = [
+      { user_id: `${wsId}-u1`, email: `manager-${seed}@kaori.io`,  full_name: `Quản lý ${seed}`,    role: "MANAGER",  status: "active", last_login_at: "2026-04-25T08:00:00Z", created_at: "2025-01-15T08:00:00Z" },
+      { user_id: `${wsId}-u2`, email: `analyst-${seed}@kaori.io`,  full_name: `Phân tích ${seed}`,  role: "ANALYST",  status: "active", last_login_at: "2026-04-26T10:00:00Z", created_at: "2025-02-10T08:00:00Z" },
+      { user_id: `${wsId}-u3`, email: `viewer-${seed}@kaori.io`,   full_name: `Xem ${seed}`,        role: "VIEWER",   status: "active", last_login_at: null,                     created_at: "2025-03-05T08:00:00Z" },
+    ];
+    return HttpResponse.json({ data: members });
+  }),
+
+  http.post(`${BASE}/api/v1/platform/workspaces/:id/members`, async ({ params, request }) => {
+    const body = await request.json() as { email: string; role: string };
+    await delay(220);
+    return HttpResponse.json({
+      data: {
+        user_id:       `${params.id}-${Date.now()}`,
+        email:         body.email,
+        full_name:     null,
+        role:          body.role,
+        status:        "pending",
+        last_login_at: null,
+        created_at:    new Date().toISOString(),
+      },
+    }, { status: 201 });
+  }),
+
+  http.patch(`${BASE}/api/v1/platform/workspaces/:id/members/:userId`, async ({ params, request }) => {
+    const body = await request.json() as { role: string };
+    await delay(180);
+    return HttpResponse.json({
+      data: {
+        user_id:       String(params.userId),
+        email:         "stub@kaori.io",
+        full_name:     "Stub",
+        role:          body.role,
+        status:        "active",
+        last_login_at: null,
+        created_at:    "2025-01-01T00:00:00Z",
+      },
+    });
+  }),
+
+  http.delete(`${BASE}/api/v1/platform/workspaces/:id/members/:userId`, async ({ params }) => {
+    await delay(150);
+    return HttpResponse.json({ data: { user_id: String(params.userId) } });
+  }),
+
+  // F-008 / F-011 — workspace billing summary
+  http.get(`${BASE}/api/v1/platform/workspaces/:id/billing`, async ({ params }) => {
+    await delay(180);
+    const wsId = String(params.id);
+    const b = MOCK_BILLING.find((x) => x.workspace_id === wsId);
+    if (!b) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/workspace-not-found", title: "Workspace not found",
+        status: 404, detail: wsId,
+      }), { status: 404, headers: { "Content-Type": "application/problem+json" } });
+    }
+    const status   = classify(b.unique_customers, b.quota, b.overage_units);
+    const overage  = b.overage_units * 1000; // mock overage rate
+    return HttpResponse.json({
+      data: {
+        workspace_id:        b.workspace_id,
+        plan_code:           b.plan_code,
+        billing_month:       currentMonthYM(),
+        unique_customers:    b.unique_customers,
+        quota:               b.quota,
+        overage_units:       b.overage_units,
+        base_amount_vnd:     b.base_amount_vnd,
+        overage_amount_vnd:  overage,
+        total_amount_vnd:    b.base_amount_vnd + overage,
+        quota_warn_at_pct:   80,
+        status,
+        next_invoice_date:   nextInvoiceDateISO(),
+      },
+    });
+  }),
+
+  // F-008 — audit log (cursor-paginated)
+  http.get(`${BASE}/api/v1/platform/workspaces/:id/audit`, async ({ params, request }) => {
+    const url    = new URL(request.url);
+    const limit  = Number(url.searchParams.get("limit") ?? 50);
+    const cursor = url.searchParams.get("cursor");
+    await delay(180);
+    const wsId = String(params.id);
+    const seed = wsId.slice(-3);
+    const allEvents = Array.from({ length: 12 }, (_, i) => ({
+      event_id:    `evt-${seed}-${String(i).padStart(3, "0")}`,
+      event_type:  ["workspace.updated","member.invited","member.role_changed","key.generated","key.revoked","billing.recalculated"][i % 6],
+      actor_email: i % 4 === 0 ? null : "admin@kaori.io",
+      actor_role:  i % 4 === 0 ? null : "ADMIN",
+      resource:    `member-${seed}-${i}`,
+      detail:      `mock event #${i}`,
+      ip_address:  i % 4 === 0 ? null : "203.0.113.45",
+      created_at:  new Date(Date.now() - i * 6 * 60 * 60 * 1000).toISOString(),
+    }));
+    const start = cursor ? Number(cursor) : 0;
+    const slice = allEvents.slice(start, start + limit);
+    const next  = start + limit < allEvents.length ? String(start + limit) : null;
+    return HttpResponse.json({
+      data: slice,
+      meta: { cursor: next, total: allEvents.length },
+    });
   }),
 
   http.get(`${BASE}/api/v1/platform/stats`, async () => {
@@ -171,11 +330,11 @@ const PLAN_PRICE: Record<string, number> = {
   TRIAL: 0, STARTER: 490_000, BUSINESS: 1_490_000, ENTERPRISE: 4_990_000,
 };
 const MOCK_BILLING: BillingFixture[] = [
-  { enterprise_id: 'ent_1', enterprise_name: 'Công ty TNHH Demo Kaori', workspace_id: 'ent_1', plan_code: 'STARTER',    unique_customers:   80, quota:   500, overage_units: 0, base_amount_vnd: PLAN_PRICE.STARTER    },
-  { enterprise_id: 'ent_2', enterprise_name: 'Tập đoàn Thương Mại ABC',  workspace_id: 'ent_2', plan_code: 'BUSINESS',   unique_customers: 1700, quota:  2000, overage_units: 0, base_amount_vnd: PLAN_PRICE.BUSINESS   },
-  { enterprise_id: 'ent_3', enterprise_name: 'Chuỗi Bán Lẻ XYZ Việt Nam',workspace_id: 'ent_3', plan_code: 'ENTERPRISE', unique_customers: 9700, quota: 10000, overage_units: 0, base_amount_vnd: PLAN_PRICE.ENTERPRISE },
-  { enterprise_id: 'ent_4', enterprise_name: 'Startup FinTech MNO',      workspace_id: 'ent_4', plan_code: 'STARTER',    unique_customers:   12, quota:   500, overage_units: 0, base_amount_vnd: PLAN_PRICE.STARTER    },
-  { enterprise_id: 'ent_5', enterprise_name: 'Công ty Logistics PQR',    workspace_id: 'ent_5', plan_code: 'BUSINESS',   unique_customers: 2050, quota:  2000, overage_units: 50, base_amount_vnd: PLAN_PRICE.BUSINESS   },
+  { enterprise_id: '11111111-1111-1111-1111-100000000001', enterprise_name: 'Công ty TNHH Demo Kaori', workspace_id: '11111111-1111-1111-1111-100000000001', plan_code: 'STARTER',    unique_customers:   80, quota:   500, overage_units: 0, base_amount_vnd: PLAN_PRICE.STARTER    },
+  { enterprise_id: '11111111-1111-1111-1111-100000000002', enterprise_name: 'Tập đoàn Thương Mại ABC',  workspace_id: '11111111-1111-1111-1111-100000000002', plan_code: 'BUSINESS',   unique_customers: 1700, quota:  2000, overage_units: 0, base_amount_vnd: PLAN_PRICE.BUSINESS   },
+  { enterprise_id: '11111111-1111-1111-1111-100000000003', enterprise_name: 'Chuỗi Bán Lẻ XYZ Việt Nam',workspace_id: '11111111-1111-1111-1111-100000000003', plan_code: 'ENTERPRISE', unique_customers: 9700, quota: 10000, overage_units: 0, base_amount_vnd: PLAN_PRICE.ENTERPRISE },
+  { enterprise_id: '11111111-1111-1111-1111-100000000004', enterprise_name: 'Startup FinTech MNO',      workspace_id: '11111111-1111-1111-1111-100000000004', plan_code: 'STARTER',    unique_customers:   12, quota:   500, overage_units: 0, base_amount_vnd: PLAN_PRICE.STARTER    },
+  { enterprise_id: '11111111-1111-1111-1111-100000000005', enterprise_name: 'Công ty Logistics PQR',    workspace_id: '11111111-1111-1111-1111-100000000005', plan_code: 'BUSINESS',   unique_customers: 2050, quota:  2000, overage_units: 50, base_amount_vnd: PLAN_PRICE.BUSINESS   },
 ];
 
 function classify(used: number, quota: number, overage: number): 'normal' | 'warn' | 'critical' | 'overage' {

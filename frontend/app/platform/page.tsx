@@ -32,8 +32,8 @@ export default function PlatformDashboardPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-h1 font-serif text-[#2E2A24]">Platform Dashboard</h1>
-        <p className="text-small text-[#7A7266] mt-1">Tổng quan toàn hệ thống Kaori SaaS.</p>
+        <h1 className="text-h1 font-serif text-[#2F2F2F]">Platform Dashboard</h1>
+        <p className="text-small text-[#8C8173] mt-1">Tổng quan toàn hệ thống Kaori SaaS.</p>
       </div>
 
       {isLoading ? (
@@ -78,9 +78,9 @@ export default function PlatformDashboardPage() {
             </CardContent>
           </Card>
 
-          <div className="flex items-center gap-2 text-tiny text-[#A89F90]">
+          <div className="flex items-center gap-2 text-tiny text-[#B0A698]">
             <span>Tổng số runs tất cả thời gian:</span>
-            <span className="font-semibold text-[#7A7266]">{s.total_runs.toLocaleString("vi-VN")}</span>
+            <span className="font-semibold text-[#8C8173]">{s.total_runs.toLocaleString("vi-VN")}</span>
           </div>
         </>
       )}
@@ -100,8 +100,8 @@ function InfraItem({
         <Icon className="w-4 h-4" strokeWidth={1.75} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-small text-[#2E2A24] truncate">{label}</p>
-        <p className="text-tiny text-[#A89F90]">{detail}</p>
+        <p className="text-small text-[#2F2F2F] truncate">{label}</p>
+        <p className="text-tiny text-[#B0A698]">{detail}</p>
       </div>
       <Badge tone={tone}>{status === "ok" ? "OK" : status === "warn" ? "Chú ý" : "Lỗi"}</Badge>
     </div>

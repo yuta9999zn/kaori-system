@@ -6,17 +6,19 @@ import { Loader2 } from 'lucide-react';
 type Variant = 'default' | 'primary' | 'outline' | 'ghost' | 'destructive';
 type Size = 'sm' | 'md' | 'lg';
 
+// Variants per template `5.1Kaori Platform Shell v2.jsx` lines 156-163.
+// Gold buttons use DARK text (not white) — template intent is muted, boutique.
 const variantStyles: Record<Variant, string> = {
-  default:     'bg-brand-500 text-white hover:bg-brand-600 disabled:bg-brand-300',
-  primary:     'bg-brand-500 text-white hover:bg-brand-600 disabled:bg-brand-300',
-  outline:     'bg-transparent border border-subtle text-[#2E2A24] hover:bg-muted',
-  ghost:       'bg-transparent text-[#2E2A24] hover:bg-muted',
-  destructive: 'bg-danger-500 text-white hover:bg-danger-600',
+  default:     'bg-brand-500 text-[#2F2F2F] hover:bg-brand-600 active:scale-[0.98] shadow-soft-sm border border-transparent',
+  primary:     'bg-brand-500 text-[#2F2F2F] hover:bg-brand-600 active:scale-[0.98] shadow-soft-sm border border-transparent',
+  outline:     'bg-white border border-subtle text-[#2F2F2F] hover:bg-canvas active:scale-[0.98] shadow-sm',
+  ghost:       'bg-transparent text-[#8C8173] hover:text-[#2F2F2F] hover:bg-canvas active:scale-[0.98]',
+  destructive: 'bg-danger-500 text-white hover:bg-danger-600 active:scale-[0.98] shadow-soft-sm border border-transparent',
 };
 const sizeStyles: Record<Size, string> = {
-  sm: 'h-8 px-3 text-small gap-1.5',
-  md: 'h-10 px-4 text-body gap-2',
-  lg: 'h-12 px-5 text-body gap-2.5',
+  sm: 'h-8 px-3 text-xs gap-1.5 rounded-sm-custom',
+  md: 'h-10 px-4 text-sm gap-2 rounded-md-custom',
+  lg: 'h-12 px-6 text-base gap-2.5 rounded-md-custom',
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -39,7 +41,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <Comp
         ref={ref}
         className={cn(
-          'inline-flex items-center justify-center rounded-xl font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed',
+          'inline-flex items-center justify-center font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 disabled:opacity-50 disabled:pointer-events-none',
           variantStyles[variant],
           sizeStyles[size],
           className,

@@ -63,15 +63,15 @@ export default function AnalysisTemplatePage({
     <div className="space-y-6">
       {/* Back + title */}
       <div className="flex items-center gap-3">
-        <Link href="/analytics" className="text-[#7A7266] hover:text-[#2E2A24] transition-colors">
+        <Link href="/analytics" className="text-[#8C8173] hover:text-[#2F2F2F] transition-colors">
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
-          <h1 className="text-h2 font-serif text-[#2E2A24]">
+          <h1 className="text-h2 font-serif text-[#2F2F2F]">
             {TEMPLATE_LABEL[template] ?? template}
           </h1>
           {run && (
-            <p className="text-tiny text-[#A89F90] mt-0.5">
+            <p className="text-tiny text-[#B0A698] mt-0.5">
               Lần chạy gần nhất: {fmtDateTime(run.created_at)}
             </p>
           )}
@@ -108,7 +108,7 @@ export default function AnalysisTemplatePage({
         <Card>
           <CardContent className="py-12 flex flex-col items-center gap-3">
             <Loader2 className="w-8 h-8 text-brand-400 animate-spin" />
-            <p className="text-small text-[#7A7266]">Phân tích đang chạy, vui lòng chờ…</p>
+            <p className="text-small text-[#8C8173]">Phân tích đang chạy, vui lòng chờ…</p>
           </CardContent>
         </Card>
       )}
@@ -130,7 +130,7 @@ export default function AnalysisTemplatePage({
       {/* No runs */}
       {!isLoading && !isError && !run && (
         <Card>
-          <CardContent className="py-10 text-center text-small text-[#7A7266]">
+          <CardContent className="py-10 text-center text-small text-[#8C8173]">
             Chưa có lần phân tích nào cho template này.{" "}
             <Link href="/pipeline/new" className="text-brand-600 hover:underline">
               Tạo pipeline mới →
@@ -150,7 +150,7 @@ function ResultBlocks({ payload }: { payload: NonNullable<AnalysisResult["result
     return (
       <Card>
         <CardContent className="pt-6">
-          <p className="text-body text-[#2E2A24] whitespace-pre-wrap leading-relaxed">
+          <p className="text-body text-[#2F2F2F] whitespace-pre-wrap leading-relaxed">
             {payload.narrative}
           </p>
         </CardContent>
@@ -185,8 +185,8 @@ function ResultBlocks({ payload }: { payload: NonNullable<AnalysisResult["result
           return (
             <Card key={i}>
               <CardContent className="pt-5">
-                <p className="text-label text-[#A89F90]">{block.label}</p>
-                <p className="text-kpi font-serif text-[#2E2A24] tabular-nums mt-1">
+                <p className="text-label text-[#B0A698]">{block.label}</p>
+                <p className="text-kpi font-serif text-[#2F2F2F] tabular-nums mt-1">
                   {block.value ?? "—"}
                 </p>
               </CardContent>
@@ -200,7 +200,7 @@ function ResultBlocks({ payload }: { payload: NonNullable<AnalysisResult["result
                 <CardHeader><CardTitle>{block.title}</CardTitle></CardHeader>
               )}
               <CardContent className="pb-6">
-                <p className="text-body text-[#2E2A24] whitespace-pre-wrap leading-relaxed">
+                <p className="text-body text-[#2F2F2F] whitespace-pre-wrap leading-relaxed">
                   {block.body}
                 </p>
               </CardContent>

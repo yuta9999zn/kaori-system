@@ -66,15 +66,15 @@ export default function NewWorkspacePage() {
     <div className="space-y-6 max-w-3xl">
       <Link
         href="/platform/workspaces"
-        className="inline-flex items-center gap-1.5 text-small text-[#7A7266] hover:text-[#2E2A24]"
+        className="inline-flex items-center gap-1.5 text-small text-[#8C8173] hover:text-[#2F2F2F]"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         Tất cả workspaces
       </Link>
 
       <header>
-        <h1 className="text-h1 font-serif text-[#2E2A24]">Tạo workspace mới</h1>
-        <p className="text-small text-[#7A7266] mt-1">
+        <h1 className="text-h1 font-serif text-[#2F2F2F]">Tạo workspace mới</h1>
+        <p className="text-small text-[#8C8173] mt-1">
           Cấp phát môi trường tenant mới cho khách hàng doanh nghiệp.
         </p>
       </header>
@@ -92,7 +92,7 @@ export default function NewWorkspacePage() {
                   'flex items-center gap-2 px-3 py-1.5 rounded-full text-small border',
                   active && 'bg-brand-50 border-brand-200 text-brand-700 font-medium',
                   done   && 'bg-success-50 border-success-100 text-success-700',
-                  !active && !done && 'bg-muted border-subtle text-[#7A7266]',
+                  !active && !done && 'bg-muted border-subtle text-[#8C8173]',
                 )}
               >
                 <Icon className="w-3.5 h-3.5" strokeWidth={2} />
@@ -110,7 +110,7 @@ export default function NewWorkspacePage() {
         <CardContent className="pt-6 space-y-5">
           {step === 1 && (
             <>
-              <h2 className="text-h3 font-serif text-[#2E2A24]">Thông tin chung</h2>
+              <h2 className="text-h3 font-serif text-[#2F2F2F]">Thông tin chung</h2>
               <div className="space-y-1.5">
                 <Label htmlFor="name">Tên workspace</Label>
                 <Input
@@ -122,14 +122,14 @@ export default function NewWorkspacePage() {
                   maxLength={200}
                   autoFocus
                 />
-                <p className="text-tiny text-[#A89F90]">2–200 ký tự. Sẽ hiển thị cho thành viên trong workspace.</p>
+                <p className="text-tiny text-[#B0A698]">2–200 ký tự. Sẽ hiển thị cho thành viên trong workspace.</p>
               </div>
             </>
           )}
 
           {step === 2 && (
             <>
-              <h2 className="text-h3 font-serif text-[#2E2A24]">Gói & ngành</h2>
+              <h2 className="text-h3 font-serif text-[#2F2F2F]">Gói & ngành</h2>
               <div className="space-y-1.5">
                 <Label htmlFor="plan">Mã gói</Label>
                 <Select id="plan" value={planCode} onChange={(e) => setPlanCode(e.target.value)}>
@@ -137,7 +137,7 @@ export default function NewWorkspacePage() {
                     <option key={p.value} value={p.value}>{p.label}</option>
                   ))}
                 </Select>
-                <p className="text-tiny text-[#A89F90]">
+                <p className="text-tiny text-[#B0A698]">
                   Tính cước theo COUNT(DISTINCT customer_external_id) mỗi tháng — K-11.
                 </p>
               </div>
@@ -157,13 +157,13 @@ export default function NewWorkspacePage() {
 
           {step === 3 && (
             <>
-              <h2 className="text-h3 font-serif text-[#2E2A24]">Xác nhận</h2>
+              <h2 className="text-h3 font-serif text-[#2F2F2F]">Xác nhận</h2>
               <div className="space-y-3 rounded-xl border border-subtle bg-muted/30 p-4">
                 <ConfirmRow label="Tên"   value={name} />
                 <ConfirmRow label="Gói"   value={<Badge tone="brand">{planCode}</Badge>} />
                 <ConfirmRow label="Ngành" value={industry || '—'} />
               </div>
-              <p className="text-tiny text-[#7A7266]">
+              <p className="text-tiny text-[#8C8173]">
                 Bạn có thể mời thành viên và cấp khóa API ngay sau khi tạo xong.
               </p>
             </>
@@ -204,8 +204,8 @@ export default function NewWorkspacePage() {
 function ConfirmRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-small text-[#7A7266]">{label}</span>
-      <span className="text-body-strong text-[#2E2A24]">{value}</span>
+      <span className="text-small text-[#8C8173]">{label}</span>
+      <span className="text-body-strong text-[#2F2F2F]">{value}</span>
     </div>
   );
 }

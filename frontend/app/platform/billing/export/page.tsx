@@ -61,8 +61,8 @@ export default function PlatformBillingExportPage() {
               <FileText className="w-5 h-5 text-brand-500" strokeWidth={1.5} />
             </div>
             <div>
-              <h2 className="text-body-strong text-[#2E2A24]">Xuất báo cáo CSV</h2>
-              <p className="text-small text-[#7A7266]">
+              <h2 className="text-body-strong text-[#2F2F2F]">Xuất báo cáo CSV</h2>
+              <p className="text-small text-[#8C8173]">
                 Tải bảng tính chứa tất cả doanh nghiệp, hạn mức, sử dụng và doanh thu trong kỳ chọn.
                 File mã hoá UTF-8 với BOM, mở trực tiếp trong Excel mà không lỗi tiếng Việt.
               </p>
@@ -79,7 +79,7 @@ export default function PlatformBillingExportPage() {
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
               />
-              <p className="text-tiny text-[#A89F90]">Để trống = kỳ hiện tại</p>
+              <p className="text-tiny text-[#B0A698]">Để trống = kỳ hiện tại</p>
             </div>
 
             <div className="space-y-1.5">
@@ -146,8 +146,8 @@ export default function PlatformBillingExportPage() {
       </Card>
 
       <Card>
-        <CardContent className="pt-6 space-y-2 text-small text-[#7A7266]">
-          <p className="text-body-strong text-[#2E2A24]">Cột trong file</p>
+        <CardContent className="pt-6 space-y-2 text-small text-[#8C8173]">
+          <p className="text-body-strong text-[#2F2F2F]">Cột trong file</p>
           <code className="block text-tiny font-mono bg-muted/40 rounded-xl px-3 py-2 overflow-x-auto">
             enterprise_id, enterprise_name, plan_code, billing_month, unique_customers,
             quota, usage_pct, overage_units, base_amount_vnd, overage_amount_vnd,

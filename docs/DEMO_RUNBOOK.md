@@ -1,9 +1,22 @@
 # Kaori AI — Pilot UAT Runbook
 
-> Version: 1.0 · Phase 1 close-out · 2026-04-27
+> Version: 1.1 · Phase 1 close-out · 2026-04-27 (post-UI redesign)
 > Audience: pilot tenant operator + Customer Success driver
 
-This is the 1-pager script the pilot UAT walkthrough follows. Each step references the F-ID it exercises so a failure can be triaged against `BACKLOG.md`. Everything below works against the merged `main` branch (Sprint 0 → Sprint 6).
+This is the 1-pager script the pilot UAT walkthrough follows. Each step references the F-ID it exercises so a failure can be triaged against `BACKLOG.md`. Everything below works against the merged `main` branch (Sprint 0 → Sprint 6 + `chore/platform-ui-redesign`).
+
+## UI design notes (v1.1)
+
+The Platform (P1) + auth pages match anh's reference templates in `D:\Kaori Document\frontend template\platform tenant\`:
+
+- **Light cream canvas** (`#FAF7F2`) + sidebar (`#F5F1EA`) — NOT dark.
+- **Muted gold accent** `#D4B88A`, hover `#BFA88C`. Buttons use **dark text on gold** (boutique intent).
+- **Fonts:** Inter (body) + Playfair Display italic (headings).
+- **Login / forgot / reset** share a split-screen brand panel + form with decorative blur orbs and dot pattern.
+- **Platform sidebar** is collapsible (240px ↔ 72px), grouped (Chính / Quản lý / Hệ thống), with KaoriLogo lockup, user-menu dropdown, and an active accent bar.
+- **Cards / badges / buttons** restyled to soft-shadow + 12px radius per template.
+
+P2 (Enterprise users) UI is unchanged for now — anh's templates for those pages are pending. When they land, run a similar `chore/enterprise-ui-redesign` pass.
 
 ---
 

@@ -99,12 +99,12 @@ export default function PlatformBillingOverviewPage() {
         <CardContent className="pt-6 space-y-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-body-strong text-[#2E2A24]">Phân bố theo trạng thái</h2>
-              <p className="text-tiny text-[#7A7266]">
+              <h2 className="text-body-strong text-[#2F2F2F]">Phân bố theo trạng thái</h2>
+              <p className="text-tiny text-[#8C8173]">
                 Ngưỡng cảnh báo: 80% · Ngưỡng nguy hiểm: 95% · Vượt hạn mức ngay khi có overage.
               </p>
             </div>
-            <Gauge className="w-5 h-5 text-[#7A7266]" />
+            <Gauge className="w-5 h-5 text-[#8C8173]" />
           </div>
 
           {o.enterprise_count > 0 ? (
@@ -127,50 +127,50 @@ export default function PlatformBillingOverviewPage() {
                 {(['normal', 'warn', 'critical', 'overage'] as BillingStatus[]).map((s) => (
                   <div key={s} className="flex items-center gap-2">
                     <span className={`w-2.5 h-2.5 rounded-full ${STATUS_COLOR[s]}`} />
-                    <span className="text-[#2E2A24]">{STATUS_LABEL[s]}</span>
-                    <span className="ml-auto tabular-nums text-[#7A7266]">{fmtInt(o.by_status[s])}</span>
+                    <span className="text-[#2F2F2F]">{STATUS_LABEL[s]}</span>
+                    <span className="ml-auto tabular-nums text-[#8C8173]">{fmtInt(o.by_status[s])}</span>
                   </div>
                 ))}
               </div>
             </>
           ) : (
-            <p className="text-small text-[#7A7266]">Chưa có doanh nghiệp đang hoạt động.</p>
+            <p className="text-small text-[#8C8173]">Chưa có doanh nghiệp đang hoạt động.</p>
           )}
         </CardContent>
       </Card>
 
       <Card>
         <CardContent className="pt-6 space-y-3">
-          <h2 className="text-body-strong text-[#2E2A24]">Chi tiết doanh thu</h2>
+          <h2 className="text-body-strong text-[#2F2F2F]">Chi tiết doanh thu</h2>
           <dl className="grid grid-cols-1 md:grid-cols-3 gap-4 text-small">
             <div>
-              <dt className="text-tiny text-[#A89F90]">Doanh thu cơ sở</dt>
-              <dd className="text-h2 font-serif text-[#2E2A24] tabular-nums">{fmtVND(o.total_base_amount_vnd)}</dd>
+              <dt className="text-tiny text-[#B0A698]">Doanh thu cơ sở</dt>
+              <dd className="text-h2 font-serif text-[#2F2F2F] tabular-nums">{fmtVND(o.total_base_amount_vnd)}</dd>
             </div>
             <div>
-              <dt className="text-tiny text-[#A89F90]">Doanh thu vượt hạn mức</dt>
-              <dd className="text-h2 font-serif text-[#2E2A24] tabular-nums">{fmtVND(o.total_overage_amount_vnd)}</dd>
-              <dd className="text-tiny text-[#A89F90] mt-1">
+              <dt className="text-tiny text-[#B0A698]">Doanh thu vượt hạn mức</dt>
+              <dd className="text-h2 font-serif text-[#2F2F2F] tabular-nums">{fmtVND(o.total_overage_amount_vnd)}</dd>
+              <dd className="text-tiny text-[#B0A698] mt-1">
                 Phụ phí theo đơn giá sẽ áp dụng từ F-059 (hiện tạm tính 0).
               </dd>
             </div>
             <div>
-              <dt className="text-tiny text-[#A89F90]">Tổng doanh thu</dt>
+              <dt className="text-tiny text-[#B0A698]">Tổng doanh thu</dt>
               <dd className="text-h2 font-serif text-brand-700 tabular-nums">{fmtVND(o.total_revenue_vnd)}</dd>
             </div>
             <div>
-              <dt className="text-tiny text-[#A89F90]">Đơn vị vượt hạn mức</dt>
-              <dd className="text-body-strong text-[#2E2A24] tabular-nums">
+              <dt className="text-tiny text-[#B0A698]">Đơn vị vượt hạn mức</dt>
+              <dd className="text-body-strong text-[#2F2F2F] tabular-nums">
                 {fmtInt(o.total_overage_units)}
               </dd>
             </div>
             <div>
-              <dt className="text-tiny text-[#A89F90]">Kỳ thanh toán tiếp theo</dt>
-              <dd className="text-body-strong text-[#2E2A24]">{fmtDate(o.next_invoice_date)}</dd>
+              <dt className="text-tiny text-[#B0A698]">Kỳ thanh toán tiếp theo</dt>
+              <dd className="text-body-strong text-[#2F2F2F]">{fmtDate(o.next_invoice_date)}</dd>
             </div>
             <div>
-              <dt className="text-tiny text-[#A89F90]">Xu hướng</dt>
-              <dd className="text-body-strong text-[#2E2A24] flex items-center gap-1.5">
+              <dt className="text-tiny text-[#B0A698]">Xu hướng</dt>
+              <dd className="text-body-strong text-[#2F2F2F] flex items-center gap-1.5">
                 <TrendingUp className="w-4 h-4 text-success-600" /> Cập nhật theo ngày
               </dd>
             </div>

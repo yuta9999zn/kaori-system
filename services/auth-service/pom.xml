@@ -138,6 +138,18 @@
             <version>${testcontainers.version}</version>
             <scope>test</scope>
         </dependency>
+
+        <!-- Sprint 6.5 — OpenAPI / Swagger UI for FE codegen pipeline.
+             springdoc 2.5.x is the matched version for Spring Boot 3.2.x;
+             auto-configures /v3/api-docs (JSON spec) and /swagger-ui (the
+             interactive doc, dev-only — see SecurityConfig matchers).
+             Used by frontend/scripts/gen-api-types.sh to refresh the
+             committed types under frontend/lib/api/types/. -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>2.5.0</version>
+        </dependency>
     </dependencies>
 
     <build>

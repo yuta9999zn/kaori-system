@@ -33,7 +33,16 @@ public class SecurityConfig {
                 // Public endpoints — gateway forwards without JWT.
                 .requestMatchers("/auth/**",
                                  "/actuator/health",
-                                 "/actuator/info").permitAll()
+                                 "/actuator/info",
+                                 // Sprint 6.5 — OpenAPI / Swagger UI for the FE
+                                 // codegen pipeline. Internal-network only in
+                                 // production (rely on gateway routing + network
+                                 // policy); permitAll so dev workflow is friction-
+                                 // free. Production deployment must NOT expose
+                                 // these via the public ingress.
+                                 "/v3/api-docs/**",
+                                 "/swagger-ui/**",
+                                 "/swagger-ui.html").permitAll()
 
                 // Platform admin endpoints — restricted to staff roles.
                 // SUPER_ADMIN: full power; ADMIN: ops; SUPPORT: read.

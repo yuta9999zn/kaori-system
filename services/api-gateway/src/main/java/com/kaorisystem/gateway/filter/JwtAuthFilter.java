@@ -36,6 +36,9 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private static final List<String> PUBLIC_PATHS = List.of(
             "/auth/login", "/auth/forgot-password", "/auth/reset-password",
             "/auth/platform/login",
+            // Sprint 7 PR D — F-013 onboarding page POSTs to /workspace/activate
+            // with the activation key + initial admin credentials. No JWT yet.
+            "/auth/workspace/activate",
             "/health", "/actuator/health"
     );
 

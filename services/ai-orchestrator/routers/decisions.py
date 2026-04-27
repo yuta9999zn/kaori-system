@@ -30,6 +30,7 @@ from uuid import UUID
 import structlog
 from fastapi import APIRouter, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 
 from ..shared.db import acquire_for_tenant
 
@@ -138,13 +139,23 @@ async def list_decisions(
         from_=from_, to=to, q=q,
     )
 
+    # Sprint 7 PR D — LEFT JOIN decision_actions so the FE can render the
+    # is_actioned checkbox without a second round-trip per row. The action
+    # row may not exist (DEFAULT FALSE semantically); LEFT JOIN keeps the
+    # decision row in the page either way.
     sql = f"""
-        SELECT decision_id, run_id, decision_type, subject, chosen_value,
-               confidence, method, alternatives, uncertainty_flags,
-               reasoning, needs_user_confirm, created_at
-          FROM decision_audit_log
-         WHERE {where}
-         ORDER BY created_at DESC, decision_id DESC
+        SELECT d.decision_id, d.run_id, d.decision_type, d.subject, d.chosen_value,
+               d.confidence, d.method, d.alternatives, d.uncertainty_flags,
+               d.reasoning, d.needs_user_confirm, d.created_at,
+               COALESCE(a.is_actioned, FALSE) AS is_actioned,
+               a.actioned_at,
+               a.actioned_by,
+               a.notes                         AS action_notes
+          FROM decision_audit_log d
+          LEFT JOIN decision_actions a
+                 ON a.decision_id = d.decision_id
+         WHERE {where.replace("enterprise_id", "d.enterprise_id")}
+         ORDER BY d.created_at DESC, d.decision_id DESC
          LIMIT ${len(params) + 1}
     """
     params.append(limit + 1)  # +1 trick to detect has_more
@@ -291,7 +302,12 @@ def _row_to_view(r) -> dict:
     """Project the BE row to the FE-expected shape (matches the existing
     ``frontend/app/(app)/decisions/page.tsx`` ``DecisionAudit`` interface,
     plus the long-form fields the detail panel will eventually need).
+
+    Sprint 7 PR D — also surfaces ``is_actioned`` + ``actioned_at`` from
+    the LEFT JOIN on ``decision_actions``. Rows without an action row
+    project as ``is_actioned=False, actioned_at=None``.
     """
+    actioned_at = r.get("actioned_at") if hasattr(r, "get") else r["actioned_at"] if "actioned_at" in r else None
     return {
         "id":                  str(r["decision_id"]),
         "decision_id":         str(r["decision_id"]),
@@ -308,8 +324,89 @@ def _row_to_view(r) -> dict:
         "run_id":              str(r["run_id"]) if r["run_id"] else None,
         "created_at":          r["created_at"].astimezone(timezone.utc).isoformat()
                                if r["created_at"] else None,
+        "is_actioned":         bool(r["is_actioned"]) if "is_actioned" in r else False,
+        "actioned_at":         actioned_at.astimezone(timezone.utc).isoformat()
+                               if actioned_at else None,
     }
 
 
 def _request_id(request: Request) -> str:
     return request.headers.get("X-Request-ID") or str(uuid.uuid4())
+
+
+# =========================================================================
+# POST /decisions/{id}/action — Sprint 7 PR D
+#
+# Half-closes the North Star "is_actioned" gap. Real per-customer
+# tracking ships in F-060 (Phase 2). For pilot, CS team toggles a
+# checkbox on /decisions and the result is persisted to the side
+# table created in migration 019. UPSERT semantics: same toggle hit
+# twice is a no-op the second time.
+# =========================================================================
+
+class DecisionActionRequest(BaseModel):
+    is_actioned: bool
+    notes: Optional[str] = Field(default=None, max_length=2000)
+
+
+@router.post("/{decision_id}/action")
+async def upsert_decision_action(
+    decision_id: UUID,
+    body:        DecisionActionRequest,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id:       Optional[UUID] = Header(None, alias="X-User-ID"),
+):
+    """Mark / unmark a decision as actioned. Idempotent UPSERT."""
+
+    sql = """
+        INSERT INTO decision_actions (
+            decision_id, enterprise_id, is_actioned, actioned_at,
+            actioned_by, notes
+        ) VALUES ($1, $2, $3, $4, $5, $6)
+        ON CONFLICT (decision_id) DO UPDATE SET
+            is_actioned = EXCLUDED.is_actioned,
+            actioned_at = EXCLUDED.actioned_at,
+            actioned_by = EXCLUDED.actioned_by,
+            notes       = EXCLUDED.notes,
+            updated_at  = NOW()
+        RETURNING decision_id, is_actioned, actioned_at, actioned_by, notes,
+                  updated_at
+    """
+    actioned_at = datetime.now(timezone.utc) if body.is_actioned else None
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        # Defence-in-depth: confirm the decision belongs to this tenant
+        # before writing the side row. RLS on decision_actions enforces
+        # the same predicate at the DB layer; this gives a clean 404
+        # instead of a 500 / silent miss when a foreign decision_id is
+        # POSTed.
+        owner = await conn.fetchval(
+            "SELECT 1 FROM decision_audit_log "
+            "WHERE decision_id = $1 AND enterprise_id = $2",
+            decision_id, x_enterprise_id,
+        )
+        if not owner:
+            raise HTTPException(status_code=404, detail="Decision not found")
+
+        row = await conn.fetchrow(
+            sql, decision_id, x_enterprise_id, body.is_actioned,
+            actioned_at, x_user_id, body.notes,
+        )
+
+    log.info("decision.action.upsert",
+             enterprise_id=str(x_enterprise_id),
+             decision_id=str(decision_id),
+             is_actioned=body.is_actioned,
+             actioned_by=str(x_user_id) if x_user_id else None)
+
+    return {
+        "data": {
+            "decision_id":   str(row["decision_id"]),
+            "is_actioned":   bool(row["is_actioned"]),
+            "actioned_at":   row["actioned_at"].astimezone(timezone.utc).isoformat()
+                             if row["actioned_at"] else None,
+            "actioned_by":   str(row["actioned_by"]) if row["actioned_by"] else None,
+            "notes":         row["notes"],
+            "updated_at":    row["updated_at"].astimezone(timezone.utc).isoformat(),
+        }
+    }

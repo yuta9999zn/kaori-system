@@ -23,6 +23,12 @@ const MOCK_DECISIONS = Array.from({ length: 60 }, (_, i) => ({
   needs_user_confirm:  i % 9 === 0,
   run_id:              `run-${String(((i % 5) + 1)).padStart(4, "0")}-uuid`,
   created_at:          new Date(Date.now() - i * 30 * 60 * 1000).toISOString(),
+  // Sprint 7 PR D — North Star manual toggle. Pretend every 5th row is
+  // already actioned so the dev-mode page renders both states.
+  is_actioned:         i % 5 === 0,
+  actioned_at:         i % 5 === 0
+                          ? new Date(Date.now() - i * 30 * 60 * 1000 + 60_000).toISOString()
+                          : null,
 }));
 
 export const decisionsHandlers = [
@@ -63,6 +69,33 @@ export const decisionsHandlers = [
         request_id:  crypto.randomUUID(),
         trace_id:    null,
         server_time: new Date().toISOString(),
+      },
+    });
+  }),
+
+  // ── Action toggle (Sprint 7 PR D — North Star manual) ─────────────────────
+  http.post(`${BASE}/api/v1/decisions/:id/action`, async ({ params, request }) => {
+    const id   = String(params.id);
+    const body = (await request.json()) as { is_actioned: boolean; notes?: string };
+    const row  = MOCK_DECISIONS.find((d) => d.decision_id === id);
+    if (!row) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/decision-not-found",
+        title: "Decision not found",
+        status: 404,
+        detail: id,
+      }), { status: 404, headers: { "Content-Type": "application/problem+json" } });
+    }
+    row.is_actioned = body.is_actioned;
+    row.actioned_at = body.is_actioned ? new Date().toISOString() : null;
+    await delay(150);
+    return HttpResponse.json({
+      data: {
+        decision_id:  id,
+        is_actioned:  row.is_actioned,
+        actioned_at:  row.actioned_at,
+        notes:        body.notes ?? null,
+        updated_at:   new Date().toISOString(),
       },
     });
   }),

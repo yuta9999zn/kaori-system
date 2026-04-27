@@ -17,7 +17,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Brain, Search, Download } from "lucide-react";
 import { api, getAccessToken } from "@/lib/api";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -49,6 +49,9 @@ interface DecisionAudit {
   alternatives?:       unknown[];
   run_id?:             string | null;
   created_at:          string;
+  /** Sprint 7 PR D — North Star manual toggle. */
+  is_actioned?:        boolean;
+  actioned_at?:        string | null;
 }
 
 interface DecisionListPage {
@@ -148,6 +151,19 @@ export default function DecisionsPage() {
   const rows: DecisionAudit[] = (data?.pages ?? []).flatMap((p) => p.data);
   const totalKnown = rows.length + (hasNextPage ? 1 : 0); // "≥ rows.length"
 
+  // Sprint 7 PR D — North Star manual toggle. POST /decisions/:id/action
+  // upserts the side row (migration 019). Invalidate the list cache on
+  // success so the row's checkbox re-derives from server state.
+  const qc = useQueryClient();
+  const actionMutation = useMutation({
+    mutationFn: ({ id, isActioned }: { id: string; isActioned: boolean }) =>
+      api(`/api/v1/decisions/${id}/action`, {
+        method: "POST",
+        body: JSON.stringify({ is_actioned: isActioned }),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["decisions"] }),
+  });
+
   const COLUMNS: Column<DecisionAudit>[] = [
     {
       key: "decision_type",
@@ -201,6 +217,29 @@ export default function DecisionsPage() {
             <span className="text-small">Tự động</span>
           </div>
         ),
+    },
+    {
+      key: "is_actioned",
+      header: "Đã xử lý",
+      // Sprint 7 PR D — manual toggle. Stops row click bubbling so the
+      // checkbox doesn't trigger a navigate. Optimistic UI not used yet
+      // (mutation is fast enough); we rely on the invalidate→refetch.
+      render: (row) => (
+        <input
+          type="checkbox"
+          aria-label="Đánh dấu quyết định đã được xử lý"
+          checked={!!row.is_actioned}
+          disabled={actionMutation.isPending}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) =>
+            actionMutation.mutate({
+              id: row.decision_id ?? row.id,
+              isActioned: e.target.checked,
+            })
+          }
+          className="w-4 h-4 rounded border-[var(--color-subtle)] text-brand-500 focus:ring-2 focus:ring-brand-300 focus:ring-offset-0 cursor-pointer accent-brand-500"
+        />
+      ),
     },
     {
       key: "created_at",

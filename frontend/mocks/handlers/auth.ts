@@ -52,4 +52,31 @@ export const authHandlers = [
       refreshToken: "mock_refresh_refreshed",
     });
   }),
+
+  // Sprint 7 PR D — F-013 onboarding activation. Accepts any KAORI-formatted
+  // key for dev convenience; rejects "KAORI-INVALID-KEY" so the error path
+  // is testable. Returns the same LoginResponse shape /auth/login uses.
+  http.post(`${BASE}/auth/workspace/activate`, async ({ request }) => {
+    const body = (await request.json()) as {
+      workspaceKey: string; adminEmail: string;
+      adminPassword: string; adminName?: string;
+    };
+    await delay(400);
+    if (body.workspaceKey?.toUpperCase().includes("INVALID")) {
+      return HttpResponse.json(
+        { status: 400, error: "INVALID_KEY", message: "Khoá kích hoạt không hợp lệ hoặc đã được sử dụng." },
+        { status: 400 },
+      );
+    }
+    return HttpResponse.json({
+      userId:         "user_onboard_1",
+      email:          body.adminEmail,
+      fullName:       body.adminName ?? "Admin",
+      role:           "MANAGER",
+      enterpriseId:   "11111111-1111-1111-1111-111111111111",
+      enterpriseName: "Pilot tenant (mock)",
+      accessToken:    "mock_access_onboard",
+      refreshToken:   "mock_refresh_onboard",
+    });
+  }),
 ];

@@ -77,7 +77,8 @@ public class RouteConfig {
             // ---- Insights + Strategy ----
             .route("insights", r -> r
                 .path("/api/v1/insights/**", "/api/v1/strategy/**",
-                      "/api/v1/chat/**",     "/api/v1/ai/**")
+                      "/api/v1/chat/**",     "/api/v1/ai/**",
+                      "/api/v1/decisions/**")  // F-029 — AI Decision Log
                 .filters(f -> f
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))

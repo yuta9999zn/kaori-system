@@ -200,21 +200,30 @@
 ## Sprint 2 — Week 2
 
 ### F-029 AI Decision Log — 3 days
-- [ ] Status: ⬜
-- **Depends on:** Sprint 0.5 P0 #6 (K-6 audit wire-up) — without it, the page will only render schema-confirm rows
-- **Files to touch:**
-  - NEW `services/ai-orchestrator/api/decisions.py` (FastAPI router)
-  - `services/ai-orchestrator/main.py` (register router)
-  - `frontend/app/(app)/decisions/page.tsx` (already exists, replace mock)
-  - `frontend/lib/api/client.ts` (add `decisionsApi.list()`, `decisionsApi.exportCsv()`)
+- [x] Status: 🟢 PR open (2026-04-27)
+- **Depends on:** Sprint 0.5 P0 #6 (K-6 audit wire-up) ✅ — Decision Log shows column_map, cleaning_rule, template_analysis types from the post-Sprint 0.5 wire-up.
+- **Scope adjustments (locked 2026-04-27):**
+  - Path: `services/ai-orchestrator/routers/decisions.py` (PLAN said `api/`, repo convention is `routers/`).
+  - Endpoint kept as `/api/v1/decisions` per PLAN; gateway routes it via the existing insights group (added in this PR).
+  - `lib/api/client.ts` not touched — page uses `api()` helper directly via `useInfiniteQuery`. Wrapper deferred to Sprint 6 OpenAPI codegen.
+  - Filter `type` (matches BE column `decision_type`) instead of `status` since `decision_audit_log` has no status column.
+- **Files touched:**
+  - ✅ NEW `services/ai-orchestrator/routers/decisions.py` (`list_decisions` + `export_decisions_csv`, shared `_build_where`)
+  - ✅ `services/ai-orchestrator/main.py` (register router with `/decisions` prefix)
+  - ✅ `services/api-gateway/.../RouteConfig.java` — added `/api/v1/decisions/**` to insights group
+  - ✅ `services/ai-orchestrator/tests/test_routes.py` — added `/decisions` + `/decisions/export.csv` to `EXPECTED_ORCHESTRATOR_PATHS`
+  - ✅ NEW `services/ai-orchestrator/tests/test_decisions.py` (13 cases — list × 9 + CSV × 4)
+  - ✅ `frontend/app/(app)/decisions/page.tsx` (cursor `useInfiniteQuery`, 300ms debounced search, "Tải thêm" + "Xuất CSV" buttons, type label maps cover real BE types)
+  - ✅ NEW `frontend/mocks/handlers/decisions.ts` (cursor envelope + CSV mock with UTF-8 BOM)
+  - ✅ `frontend/mocks/browser.ts` — register decisions handlers
 - **DoD checklist:**
-  - [ ] `GET /api/v1/decisions?cursor=&limit=&type=&from=&to=&q=` cursor-paginated
-  - [ ] `tenant_id` from JWT (K-1)
-  - [ ] Read-only on `decision_audit_log` (K-2 immutability honored)
-  - [ ] CSV export endpoint `GET /api/v1/decisions/export.csv` — **streaming response**, **UTF-8 BOM** (Vietnamese Excel — same pattern as F-011)
-  - [ ] **Cap export at 10,000 rows/request** + `X-Export-Truncated: true` header when capped (defer async export to Phase 2)
-  - [ ] Unit + integration tests (≥5 cases including CSV BOM byte check)
-  - [ ] FE renders, search debounced 300ms
+  - [x] `GET /api/v1/decisions?cursor=&limit=&type=&from=&to=&q=` cursor-paginated, max 500
+  - [x] `tenant_id` from `X-Enterprise-ID` header only (K-1, K-12)
+  - [x] Read-only on `decision_audit_log` (K-2 immutability honored)
+  - [x] CSV export endpoint `GET /api/v1/decisions/export.csv` — **streaming response**, **UTF-8 BOM** byte-checked in test
+  - [x] **Cap export at 10,000 rows/request** + `X-Export-Truncated: true` header — both verified by test
+  - [x] Unit + integration tests: **13 cases** (9 list + 4 CSV) incl. BOM byte check, truncation flag, exact-cap edge, filter pass-through. Plus 2 routes tests for `/decisions` + `/decisions/export.csv`. ai-orchestrator full suite **193 / 193**.
+  - [x] FE renders, search debounced 300ms (`useDebouncedValue` hook), CSV export via `window.open` for streaming download
   - [ ] PR merged
 
 ### F-015 User & Role Management — 2 days

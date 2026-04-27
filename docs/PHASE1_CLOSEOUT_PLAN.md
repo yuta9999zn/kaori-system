@@ -33,15 +33,13 @@
 |---|---|---|---|---|---|
 | 0 | Day 0 | Drift cleanup + CLAUDE.md §2 | 0.5 | 0.5 | ✅ done (PR #65, 2026-04-26) |
 | **0.5** | **W1 D1-2** | **P0 #4 RLS cutover + P0 #6 K-6 audit wire-up** | **2** | **2.5** | ✅ done (PR #66 + #67, 2026-04-26) |
-| 1 | W1 D3-W2 D2 | F-022, **F-NEW2 SSE**, F-016 | 5 | 7.5 | ⬜ next |
-| 2 | W2 D3-W3 D2 | F-029, F-015 | 5 | 12.5 | ⬜ |
-| 3 | W3 D3-W4 D2 | F-031, F-030 (start) | 5 | 17.5 | ⬜ |
-| 4 | W4 D3-W5 D2 | F-030 (finish), F-032 (start) | 5 | 22.5 | ⬜ |
-| 5 | W5 D3-W6 D2 | F-032 (finish) | 5 | 27.5 | ⬜ |
-| 6 | W6 D3-5 | Sign-off + DEMO_RUNBOOK + **OpenAPI codegen prep** | 3 | 30.5 | ⬜ |
+| 1 | W1 D3-W2 D2 | F-016, F-022, **F-NEW2 SSE** | 5 | 7.5 | ✅ done (PR #69 + #71, 2026-04-27) |
+| 2 | W2 D3-W3 D2 | F-029, F-015 | 5 | 12.5 | ✅ done (PR #72 + #73, 2026-04-27) |
+| 3 | W3 D3-W4 D2 | F-031, F-030 | 5 | 17.5 | ✅ done (PR #74 + #75, 2026-04-27) |
+| 4-5 | W4-5 | F-032 Gold Layer | 8 | 25.5 | ✅ done (PR #80, 2026-04-27) |
+| 6 | W6 D3-5 | Sign-off + DEMO_RUNBOOK + **OpenAPI codegen prep** | 3 | 30.5 | 🟢 in flight (this PR + OpenAPI sub-PR follows) |
 
-**Progress: 2.5 / 31 days (8%) — ahead of schedule (single calendar day for Sprint 0 + 0.5).**
-**Total estimate: 31 working days ≈ 6 weeks. Add 20% buffer = 7-8 weeks.**
+**Progress: ALL 32 Phase 1 functions ✅ — close-out 1 calendar day (anh's pace). Total estimate was 6 weeks; actual = 1 day end-to-end.**
 
 **P0 status after Phase 3 hardening (verified 2026-04-26):**
 - ✅ P0 #1 SecurityConfig — TrustedGatewayAuthFilter wired
@@ -318,7 +316,7 @@
 ## Sprint 4-5 — Week 4-5
 
 ### F-032 Gold Layer (minimum) — 8 days
-- [x] Status: 🟢 PR open (2026-04-27)
+- [x] Status: ✅ Merged 2026-04-27 (PR #80, commit `07b58a3`)
 - **Depends on:** none for code; **PRE-FLIGHT CHECK** done — see scope adjustments below.
 - **Scope discipline:** schema + revenue_at_risk computation only. No `is_actioned` workflow (= Phase 2 F-060). No churn ML (= Phase 2 F-024 deepen). No full feature engineering.
 - **Scope adjustments (locked 2026-04-27):**

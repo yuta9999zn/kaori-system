@@ -304,22 +304,25 @@ See **`docs/BACKLOG.md`** for full sprint-by-sprint breakdown.
 
 | Phase | Functions | Done | Pending |
 |-------|-----------|------|---------|
-| Phase 1 (F-001–F-032) | 32 | 25 ✅ | 7 |
+| Phase 1 (F-001–F-032) | 32 | **32 ✅** | 0 — **CLOSE-OUT COMPLETE 2026-04-27** |
 | Phase 2 (F-033–F-068) | 36 | 0 | 36 🔵 |
 | Phase 3 (F-069–F-092) | 24 | 0 | 24 🟣 |
 
-**Critical Phase 1 gaps (must close before Phase 2 start) — see `docs/PHASE1_CLOSEOUT_PLAN.md` for active tracker:**
-- **F-015** User & Role Management — `/p2/users` page + API (P2 portal, not P1)
-- **F-016** Enterprise Settings — flipped from ✅ to ❌ Ghost on 2026-04-26 audit (FE page exists, no BE controller, no `tenant_settings` migration; K-4 enforcement therefore unbacked)
-- **F-022** Pipeline Run History (`/p2/pipelines` list)
-- **F-029** AI Decision Log (`/p2/decisions` — backend returns 404; depends on Sprint 0.5 P0 #6 audit wire-up to be useful)
-- **F-030** Subscription & Quota — `/p2/subscription` page (P2 portal, not P1)
-- **F-031** Unique Billing Cron (not wired)
-- **F-032** Gold Layer aggregation (`gold/` directory empty)
+**Phase 1 close-out — landed 2026-04-27 (PRs #65 → #80):**
+- **Sprint 0** — drift cleanup (PR #65)
+- **Sprint 0.5** — P0 #4 RLS cutover (PR #66) + P0 #6 K-6 audit wire-up (PR #67) + status tick (PR #68). Both architecture-review P0s now closed.
+- **Sprint 1** — F-016 Enterprise Settings (PR #69, Ghost fixed, K-4 enforced) + gitleaks workflow side-fix (PR #70) + F-022 Pipeline Run History bundled with F-NEW2 SSE status stream (PR #71)
+- **Sprint 2** — F-029 AI Decision Log (PR #72, cursor + CSV BOM + 10k cap) + F-015 User & Role Management (PR #73, min-MANAGER guard)
+- **Sprint 3** — F-031 Unique Billing Cron (PR #74, daily 02:00 ICT, 80%/95% alert flags, no email — Phase 2 F-037) + F-030 Subscription & Quota (PR #75, 3-tab page + alert banner + manual upgrade workflow)
+- **Sprint 4-5** — F-032 Gold Layer (PR #80, migration 018, strict-canonical aggregator, 90d cutoff + 12m ceiling, idempotent upsert, Kafka consumer with DLQ; `is_actioned` workflow reserved for Phase 2 F-060)
+- **Sprint 6** — sign-off: `scripts/audit-ghost-features.py` (0 unallowlisted Ghost), `docs/DEMO_RUNBOOK.md` (pilot UAT script), this status update; release tagged `v1.0-phase1-complete`
 
-**Plus 2 P0 defect remainders from `docs/architecture/ARCHITECTURE_REVIEW.md` §4** (4/6 fixed in Phase 3 hardening; 2 still partial):
-- 🟡 **P0 #4 RLS** — `acquire_for_tenant()` helper exists in `data-pipeline/shared/db.py` but routers still use `get_pool().acquire()` direct (bypasses RLS). DSN still on superuser `kaori`.
-- 🟡 **P0 #6 K-6 audit** — `audit.log_decision()` helper exists in `ai-orchestrator/shared/audit.py` but only `schema.py` writes audit. `clean.py`, `runner.py`, `llm_router.py` have no audit calls → F-029 blast radius.
+**Phase 1 limitations (acknowledged at sign-off, deferred to Phase 2):**
+- **North Star numerator only** — Phase 1 ships `revenue_at_risk` measurement; the full North Star
+  `SUM(revenue_at_risk WHERE churn_risk_label='HIGH' AND is_actioned=true)` requires the **`is_actioned`** workflow that ships in Phase 2 F-060. Customer Success tracks actioned customers offline during pilot.
+- **Email dispatch** — F-031 alerts + F-015 user-invite write the right state but do **not** send email. Phase 2 F-037 wires `notification-service`.
+- **F-013 Onboarding wizard FE** — provisioning happens manually via `POST /api/v1/platform/workspaces` + key activation. Wizard FE is Phase 2.
+- **F-027 chart picker** — render is intentionally client-side (`frontend/components/charts/chart-registry.tsx`); no `/api/v1/charts/render` endpoint by design.
 
 **Recently completed (2026-04-26 — Batch 1):**
 - **F-008** Workspace deep CRUD — added GET-by-id, members CRUD, billing summary, audit log subroutes (auth-service migration 011 adds `workspace_audit_log`).

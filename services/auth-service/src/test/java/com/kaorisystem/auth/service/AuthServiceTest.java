@@ -9,14 +9,12 @@ import com.kaorisystem.auth.security.JwtUtil;
 import com.kaorisystem.auth.service.AuthService.InvalidCredentialsException;
 import com.kaorisystem.auth.service.AuthService.LockoutException;
 import com.kaorisystem.auth.service.PlatformKeyService;
-import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -44,8 +42,10 @@ class AuthServiceTest {
     @Mock private PasswordEncoder              passwordEncoder;
     @Mock private StringRedisTemplate          redis;
     @Mock private ValueOperations<String, String> valueOps;
-    @Mock private JavaMailSender               mailSender;
-    @Mock private MimeMessage                  mimeMessage;
+    /** Sprint 7 PR B — replaces JavaMailSender. Best-effort by contract;
+        we just need the constructor wiring to succeed and forgotPassword
+        to call it once. */
+    @Mock private NotificationClient           notificationClient;
     @Mock private PlatformKeyService           platformKeyService;
     /** 3.1.a optional deps — getIfAvailable() returns null on the default mock,
         which matches the production "no platform-token kind, do nothing" path. */
@@ -513,13 +513,15 @@ class AuthServiceTest {
 
         given(userRepository.findByEmailIgnoreCase("known@kaori.vn"))
                 .willReturn(Optional.of(activeUser()));
-        given(mailSender.createMimeMessage()).willReturn(mimeMessage);
 
         // when
         authService.forgotPassword(req);
 
-        // then
-        then(mailSender).should(times(1)).send(mimeMessage);
+        // then — Sprint 7 PR B: NotificationClient replaces JavaMailSender.
+        // forgotPassword uses user.email (from DB lookup), not request.email,
+        // so the actual recipient is whatever activeUser() returns.
+        then(notificationClient).should(times(1))
+                .sendResetPassword(eq("test@kaori.vn"), anyString(), anyString());
         then(resetTokenRepository).should(times(1)).save(any(PasswordResetToken.class));
     }
 
@@ -535,7 +537,7 @@ class AuthServiceTest {
         // when / then — must NOT throw, must NOT send anything
         assertThatCode(() -> authService.forgotPassword(req))
                 .doesNotThrowAnyException();
-        then(mailSender).shouldHaveNoInteractions();
+        then(notificationClient).shouldHaveNoInteractions();
     }
 
     // =========================================================================

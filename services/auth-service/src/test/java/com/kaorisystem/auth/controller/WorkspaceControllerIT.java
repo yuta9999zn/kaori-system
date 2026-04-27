@@ -140,6 +140,10 @@ class WorkspaceControllerIT {
     @MockBean private com.kaorisystem.auth.repository.SubscriptionChangeRequestRepository  _subscriptionChangeRequestRepo;
     /** Sprint 7 PR A — PlatformStatsService depends on JdbcTemplate (no DataSource in this slice); mock so PlatformStatsController still wires. */
     @MockBean private com.kaorisystem.auth.service.PlatformStatsService                    _platformStatsService;
+    /** Sprint 7 PR B — AuthService + EnterpriseUserService depend on this client; mock so context loads without notification-service running. */
+    @MockBean private com.kaorisystem.auth.service.NotificationClient                      _notificationClient;
+    /** Sprint 7 PR B — EnterpriseUserService.invite() now uses JdbcTemplate to look up enterprise name; mock so context loads with no DataSource. */
+    @MockBean private org.springframework.jdbc.core.JdbcTemplate                           _jdbcTemplate;
     /** Mocked so the test doesn't need valid RSA keys (jwt.private-key="" would fail Base64 decode). */
     @MockBean private com.kaorisystem.auth.security.JwtUtil                                _jwtUtil;
     @MockBean private org.springframework.data.redis.core.StringRedisTemplate              _redis;

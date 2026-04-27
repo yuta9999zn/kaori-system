@@ -1,15 +1,23 @@
 package com.kaorisystem.auth.service;
 
+import com.kaorisystem.auth.model.PasswordResetToken;
 import com.kaorisystem.auth.model.User;
+import com.kaorisystem.auth.repository.PasswordResetTokenRepository;
 import com.kaorisystem.auth.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.util.Base64;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -23,9 +31,13 @@ import java.util.UUID;
  * tenant's last MANAGER could lock everyone out of admin operations.
  *
  * Phase 1 simplifications (tracked, not blockers):
- *   * No invite email — we set a random unusable password and rely on the
- *     existing password-reset flow (F-007). Phase 2 wires
- *     {@code notification-service} to send the reset link automatically.
+ *   * Sprint 7 PR B (2026-04-27) — invite email NOW SHIPS. After we save
+ *     the user with a random unusable password, we mint a password-reset
+ *     token (same plumbing as F-007 forgot-password) and route it through
+ *     {@link NotificationClient} using the {@code invite} template. Send
+ *     is best-effort: a transient SMTP outage won't roll back the
+ *     user-creation transaction; the MANAGER can resend by toggling the
+ *     user inactive→active later.
  *   * No idempotency-key middleware on POST/PATCH/DELETE — auth-service has
  *     no cross-cutting Idempotency service yet (same call as F-016).
  *   * Soft delete writes {@code status='deleted'} instead of adding a
@@ -47,9 +59,20 @@ public class EnterpriseUserService {
     private static final int DEFAULT_PAGE_SIZE = 20;
     private static final int MAX_PAGE_SIZE     = 200;
 
-    private final UserRepository    userRepository;
-    private final PasswordEncoder   passwordEncoder;
-    private final SecureRandom      random = new SecureRandom();
+    private final UserRepository                userRepository;
+    private final PasswordEncoder               passwordEncoder;
+    private final SecureRandom                  random = new SecureRandom();
+    /** Sprint 7 PR B — invite email plumbing (best-effort send). */
+    private final PasswordResetTokenRepository  resetTokenRepository;
+    private final NotificationClient            notificationClient;
+    private final JdbcTemplate                  jdbc;
+
+    @Value("${kaori.frontend-url:http://localhost:3000}")
+    private String frontendUrl;
+
+    /** Same TTL as F-007 forgot-password. Invite is just a reset link in disguise. */
+    @Value("${kaori.password-reset-token-ttl-seconds:3600}")
+    private long resetTokenTtlSeconds;
 
     // =========================================================================
     // List (page-based — small per-tenant cardinality)
@@ -103,9 +126,49 @@ public class EnterpriseUserService {
         u.setPasswordHash(passwordEncoder.encode(newRandomPassword()));
         User saved = userRepository.save(u);
 
+        // Sprint 7 PR B — mint a password-reset token + send the invite
+        // email. Same flow as F-007 forgot-password; the email template
+        // wraps the reset URL in invite-flavoured copy ("X invited you to
+        // join Y"). Send is best-effort so SMTP failures don't roll back
+        // the user-creation transaction.
+        String rawToken = UUID.randomUUID().toString();
+        PasswordResetToken token = new PasswordResetToken();
+        token.setUserId(saved.getUserId());
+        token.setTokenHash(sha256(rawToken));
+        token.setExpiresAt(Instant.now().plusSeconds(resetTokenTtlSeconds));
+        resetTokenRepository.save(token);
+
+        String inviteUrl     = frontendUrl + "/reset-password?token=" + rawToken;
+        String enterpriseName = lookupEnterpriseName(enterpriseId);
+        notificationClient.sendInvite(emailNorm, "Quản trị viên", enterpriseName,
+                                      inviteUrl, role);
+
         log.info("enterprise.user.invited enterprise_id={} user_id={} role={}",
                 enterpriseId, saved.getUserId(), role);
         return toView(saved);
+    }
+
+    /** Best-effort: returns "" so the email template doesn't render an empty bold tag. */
+    private String lookupEnterpriseName(UUID enterpriseId) {
+        try {
+            return jdbc.queryForObject(
+                    "SELECT name FROM enterprises WHERE enterprise_id = ?",
+                    String.class, enterpriseId);
+        } catch (Exception e) {
+            log.debug("enterprise.name.lookup.failed enterprise_id={} err={}",
+                    enterpriseId, e.getMessage());
+            return "";
+        }
+    }
+
+    private static String sha256(String input) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (Exception e) {
+            throw new RuntimeException("SHA-256 failed", e);
+        }
     }
 
     // =========================================================================

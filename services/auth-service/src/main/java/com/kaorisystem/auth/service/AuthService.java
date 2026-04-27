@@ -11,8 +11,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +33,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final StringRedisTemplate redis;
-    private final JavaMailSender mailSender;
+    private final NotificationClient notificationClient;
     private final PlatformKeyService platformKeyService;
     /** Optional — only called when a platform token is being logged out. */
     private final org.springframework.beans.factory.ObjectProvider<com.kaorisystem.auth.repository.AdminSessionRepository> adminSessionRepoProvider;
@@ -297,82 +295,10 @@ public class AuthService {
     // ---- Helpers ----
 
     private void sendResetEmail(String email, String rawToken, String name) {
-        try {
-            String resetUrl = frontendUrl + "/reset-password?token=" + rawToken;
-            String displayName = (name != null && !name.isBlank()) ? name : "bạn";
-
-            String html = """
-                <!DOCTYPE html>
-                <html lang="vi">
-                <head><meta charset="UTF-8"></head>
-                <body style="margin:0;padding:0;background:#f5f5f5;font-family:sans-serif">
-                  <table width="100%%" cellpadding="0" cellspacing="0">
-                    <tr><td align="center" style="padding:40px 0">
-                      <table width="560" cellpadding="0" cellspacing="0"
-                             style="background:#fff;border-radius:12px;overflow:hidden;
-                                    box-shadow:0 2px 8px rgba(0,0,0,.08)">
-                        <!-- Header -->
-                        <tr>
-                          <td style="background:#1d4ed8;padding:28px 40px">
-                            <h1 style="margin:0;color:#fff;font-size:20px;font-weight:700">
-                              Kaori System
-                            </h1>
-                          </td>
-                        </tr>
-                        <!-- Body -->
-                        <tr>
-                          <td style="padding:36px 40px">
-                            <p style="margin:0 0 16px;color:#374151;font-size:16px">
-                              Xin chào <strong>%s</strong>,
-                            </p>
-                            <p style="margin:0 0 24px;color:#6b7280;font-size:14px;line-height:1.6">
-                              Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn.
-                              Nhấn nút bên dưới để tiếp tục. Link có hiệu lực trong <strong>1 giờ</strong>.
-                            </p>
-                            <table cellpadding="0" cellspacing="0">
-                              <tr>
-                                <td style="border-radius:8px;background:#1d4ed8">
-                                  <a href="%s"
-                                     style="display:inline-block;padding:14px 28px;color:#fff;
-                                            font-size:15px;font-weight:600;text-decoration:none">
-                                    Đặt lại mật khẩu →
-                                  </a>
-                                </td>
-                              </tr>
-                            </table>
-                            <p style="margin:24px 0 0;color:#9ca3af;font-size:12px">
-                              Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.
-                              Tài khoản của bạn vẫn an toàn.<br><br>
-                              Link không hoạt động? Sao chép URL sau vào trình duyệt:<br>
-                              <span style="color:#1d4ed8;word-break:break-all">%s</span>
-                            </p>
-                          </td>
-                        </tr>
-                        <!-- Footer -->
-                        <tr>
-                          <td style="background:#f9fafb;padding:20px 40px;
-                                     border-top:1px solid #e5e7eb">
-                            <p style="margin:0;color:#9ca3af;font-size:12px">
-                              © 2026 Kaori System · AI Data Analytics Platform
-                            </p>
-                          </td>
-                        </tr>
-                      </table>
-                    </td></tr>
-                  </table>
-                </body>
-                </html>
-                """.formatted(displayName, resetUrl, resetUrl);
-
-            jakarta.mail.internet.MimeMessage msg = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(msg, false, "UTF-8");
-            helper.setTo(email);
-            helper.setSubject("Kaori — Đặt lại mật khẩu / Reset your password");
-            helper.setText(html, true);
-            mailSender.send(msg);
-        } catch (Exception e) {
-            log.error("Failed to send reset email to {}: {}", email, e.getMessage());
-        }
+        // Sprint 7 PR B — delegate to notification-service. Best-effort:
+        // never throws — preserves anti-enumeration on /forgot-password.
+        String resetUrl = frontendUrl + "/reset-password?token=" + rawToken;
+        notificationClient.sendResetPassword(email, name, resetUrl);
     }
 
     private String sha256(String input) {

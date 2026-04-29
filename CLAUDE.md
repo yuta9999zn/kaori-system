@@ -66,18 +66,22 @@ D:\Kaori System\
 │   ├── README.md                      ← navigation index — read this first ★
 │   ├── BACKLOG.md                     ← canonical 92-function catalog (status truth) ★
 │   ├── PHASE1_CLOSEOUT_PLAN.md        ← active execution tracker (Phase 1 close-out) ★
+│   ├── DEMO_RUNBOOK.md                ← pilot UAT script (anh-driven walkthrough)
+│   ├── adr/                           ← Architecture Decision Records (append-only) ★ — read before changing top-level structure
+│   ├── runbooks/                      ← operational playbooks (kafka lag, redis OOM, llm-gateway down, AI cost overrun)
 │   ├── architecture/                  ← ARCHITECTURE_REVIEW · SCALE_PLAN · TARGET_ARCHITECTURE_1M
-│   ├── specs/                         ← deep-dive contracts (read per-feature)
+│   ├── specs/                         ← deep-dive contracts (read per-feature; e.g., CHAT_TOOL_REGISTRY, MEDALLION_CONTRACT)
 │   ├── tasks/                         ← BACKEND_TASKS_PHASE · FRONTEND_TASKS_PHASE (per-group scope)
 │   ├── archive/                       ← stale phase_*_execution trackers (history only — wrong F-IDs)
 │   ├── product/                       ← BRD/PRD/Feature Tree source docs (.docx, .xlsx)
-│   └── uat/                           ← UAT scripts per feature
-├── services/
+│   ├── uat/                           ← UAT scripts per feature (e.g., CHAT_PANEL.md)
+│   └── api-specs/                     ← committed OpenAPI specs (refresh via scripts/dump_openapi.py)
+├── services/                          ← each service has a service.yaml (owner, tier, SLO, deps)
 │   ├── api-gateway/                   ← Java Spring Cloud Gateway (8080)
 │   ├── auth-service/                  ← Java Spring Boot auth (8091)
 │   ├── data-pipeline/                 ← Python FastAPI (8092)
-│   ├── ai-orchestrator/               ← Python FastAPI LLM/analytics (8093)
-│   ├── llm-gateway/                   ← Python FastAPI LLM gateway (scaffold — Phase 2 target, not yet wired)
+│   ├── ai-orchestrator/               ← Python FastAPI LLM/analytics + Sprint 8 chat tool registry (8093)
+│   ├── llm-gateway/                   ← Python FastAPI LLM gateway (P-1 cutover landed; F-063 features Phase 2)
 │   └── notification-service/          ← Python FastAPI SMTP sender (8094, F-NEW1 — direct HTTP only, alert topic deferred)
 ├── frontend/                          ← Next.js TypeScript (3000)
 │   ├── app/

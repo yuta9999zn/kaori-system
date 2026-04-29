@@ -383,6 +383,7 @@ Cross-checked `archive/phase_1_execution.md` (Apr 25, pre-Batch-2) against curre
 | F-NEW1 | **Phase 1 (shipped, partial)** | Notification Service (port 8094) — SMTP sender. Wired via direct HTTP from auth-service for password reset. Kafka `kaori.alerts.fire` topic deferred Phase 2 with F-037 |
 | F-NEW2 | **Phase 1 (added 2026-04-26)** | Pipeline Status SSE — `GET /api/v1/pipelines/:id/events` real-time `text/event-stream` for upload/schema/cleaning progress. Polling fallback retained. Status: ⬜ Pending — see PHASE1_CLOSEOUT_PLAN.md Sprint 1 |
 | F-NEW3 | ~~**NEW (Phase 1)**~~ → **Deferred to Phase 2 (decided 2026-04-26)** | **Data Explorer** — `/p2/data` (P2 module 2.5). APIs: `GET /api/v1/enterprise/data/{bronze\|silver\|gold}/tables`, `GET /api/v1/enterprise/data/lineage?table_id=`. Pilot UAT does not require raw Bronze/Silver/Gold browsing; pair with F-056 Knowledge Graph for insight value. Status: ⬜ Phase 2 |
+| F-NEW4 | **Phase 1.5 — shipped 2026-04-29 (Sprint 8)** | **Conversational Layer (Chat tool registry)** — `POST /api/v1/chat/{enterprise,platform}/stream` SSE. Right-side ChatPanel drawer mounted on both portal shells. 6 curated tools v0 (3 P2 + 3 P1); AI never writes SQL (K-16 added). Inspired by `congdinh2008/chatbot-ai-mcp-demo`, adapted for multi-tenant Kaori. K-12 / K-15 / K-16 enforced in registry. Standalone MCP server stays a Phase 2 goal. Status: ✅ — see `docs/specs/CHAT_TOOL_REGISTRY.md`, UAT in `docs/uat/CHAT_PANEL.md` |
 | F-025 | **Amend APIs** | Add `GET /api/v1/enterprise/insights/{id}` (insight detail with citations + confidence) |
 | F-027 | **Amend APIs** | Add `GET /api/v1/enterprise/charts/catalog` (chart picker source for screen 2.14/1) |
 | F-087 | **Move phase 3 → 2** | Branding (`/p2/branding`) — v3.1 screen 2.1 tagged Phase 2; should not wait for Phase 3 |
@@ -398,7 +399,7 @@ These items exist in CLAUDE.md / Feature Tree but are **missing from the upstrea
 |-------|---------------------|---------------------------|--------|
 | **Pricing tier SKUs** (PILOT 1M / ENT BASIC 2M / ENT MID 5M / ENT MAX 8M / ENT ROI 8M+1.5%) | CLAUDE.md §10 (canonical, confirmed 2026-04-26 by product) | `docs/product/Kaori_AI_BRD_v3.0.docx` § Pricing Model — currently only defines billing unit, not tier prices | **Promote to BRD v3.1 next revision.** Until then, F-030 Subscription page uses CLAUDE.md §10 as authority |
 | **North Star metric `is_actioned` gate** | CLAUDE.md §1 ("North Star Metric") | TAI_LIEU + BRD only mention "churn risk detection" generically | Phase 1 ships `revenue_at_risk` measurement only; full metric requires Phase 2 F-060. Documented in DEMO_RUNBOOK |
-| **F-NEW1/2/3 introduction** | BACKLOG v3.1 reconciliation only | Feature Tree v3.1 added F-NEW2 to "Phase 1 Reality Check" sheet; PRD/BRD don't mention F-NEW* | When BRD/PRD are next revised, add F-NEW1/F-NEW2 to scope; F-NEW3 added to Phase 2 scope |
+| **F-NEW1/2/3/4 introduction** | BACKLOG v3.1 reconciliation only | Feature Tree v3.1 added F-NEW2 to "Phase 1 Reality Check" sheet; PRD/BRD don't mention F-NEW* | When BRD/PRD are next revised, add F-NEW1/F-NEW2/F-NEW4 (Conversational Layer) to scope; F-NEW3 added to Phase 2 scope |
 
 ### Phase tags reaffirmed (v3.1 API Catalog mis-tags overruled by screen-sheet authority)
 

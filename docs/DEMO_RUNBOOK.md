@@ -1,9 +1,15 @@
 # Kaori AI — Pilot UAT Runbook
 
-> Version: 1.2 · Pilot-ready (post-Sprint 7) · 2026-04-27
+> Version: 1.3 · Pilot-ready (post-Sprint 8) · 2026-04-29
 > Audience: pilot tenant operator + Customer Success driver
 
-This is the 1-pager script the pilot UAT walkthrough follows. Each step references the F-ID it exercises so a failure can be triaged against `BACKLOG.md`. Everything below works against the merged `main` branch (Sprint 0 → Sprint 7).
+This is the 1-pager script the pilot UAT walkthrough follows. Each step references the F-ID it exercises so a failure can be triaged against `BACKLOG.md`. Everything below works against the merged `main` branch (Sprint 0 → Sprint 8).
+
+## What changed in v1.3 (Sprint 8 — Conversational Layer)
+
+Sprint 8 added the right-side **Kaori chat panel** to both portals (P2 Enterprise on every `(app)/*` page; P1 Platform for SUPER_ADMIN/ADMIN/SUPPORT). The panel is curated — six tools v0, AI never writes SQL (new invariant K-16). For the demo: open the floating "Hỏi Kaori" button on `/dashboard`, ask "Top 3 khách hàng đang rủi ro" — assistant invokes `get_top_at_risk_customers`, shows the ToolCallCard, then summarises in Vietnamese. Full UAT script in `docs/uat/CHAT_PANEL.md`.
+
+Pilot caveat: Qwen 2.5 7B (default for the 16 GB laptop posture) sometimes skips tool calling on ambiguous prompts. If a turn returns plain text without a card, re-ask with a more explicit phrasing or escalate to the 14B model on a 32 GB box.
 
 ## What changed in v1.2 (Sprint 7 — Pilot Polish)
 

@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 2.3.0 | **Updated:** 2026-04-26
+> **Version:** 2.4.0 | **Updated:** 2026-04-29
 > **Source docs:** BRD v3.0 · PRD v5.0 · Feature Tree v3.0
 > **Backlog:** `docs/BACKLOG.md` — phases, sprints, 92 functions, status
 
@@ -33,7 +33,8 @@
 | Data Pipeline | Python FastAPI 0.111.0 | 8092 | |
 | AI Orchestrator | Python FastAPI 0.111.0 | 8093 | |
 | Notification Service | Python FastAPI | 8094 | F-NEW1 — SMTP sender; called via direct HTTP from auth-service (no Kafka topic yet) |
-| LLM Gateway | Python FastAPI | 8095 | P-1 cutover — `ai-orchestrator/engine/llm_router.py` HTTP-POSTs every infer to `${LLM_GATEWAY_URL}/v1/infer`. Service runs in `docker-compose.yml`. F-063 (External AI Gateway full feature set: provider keys store, per-provider quota/circuit-breaker, multi-model routing) remains a Phase 2 goal — but the K-3/K-4/K-5 enforcement boundary already sits at this hop |
+| LLM Gateway | Python FastAPI | 8095 | P-1 cutover — `ai-orchestrator/engine/llm_router.py` HTTP-POSTs every infer to `${LLM_GATEWAY_URL}/v1/infer`. Service runs in `docker-compose.yml`. Sprint 8 added `messages` + `tools` + `tool_choice` to `InferRequest` (chat tool-calling path; Ollama `/api/chat` for native Qwen 2.5 tool support). F-063 (External AI Gateway full feature set: provider keys store, per-provider quota/circuit-breaker, multi-model routing) remains a Phase 2 goal — but the K-3/K-4/K-5 enforcement boundary already sits at this hop |
+| Conversational Layer | intra-process (Python, in `ai-orchestrator/chat/`) | — | Sprint 8 (F-NEW4) — `POST /api/v1/chat/{enterprise,platform}/stream` SSE. Curated tool registry (6 tools v0); AI never writes SQL (K-16). Standalone MCP server stays a Phase 2 goal |
 | Frontend | Next.js 16 + TypeScript | 3000 | |
 | PostgreSQL | 15 + pgvector | 5432 | |
 | Redis | 7 | 6379 | |
@@ -119,6 +120,7 @@ D:\Kaori System\
 | K-13 | Idempotency-Key header on all POST mutations (Redis TTL 24h) | Dedup safe retries |
 | K-14 | Error format: RFC 7807 Problem Details (`application/problem+json`) | Consistent error handling |
 | K-15 | MCP tool calls: authz check per tenant_id + audit log every call | Prevent cross-tenant data via MCP |
+| K-16 | Chat tools (Sprint 8 conversational layer) NEVER accept tenant_id / user_id / workspace_id from arguments — JWT only via `ToolContext` | Same spirit as K-12, applied to LLM tool-calling. Registry refuses dispatch if forbidden keys present in `args` |
 
 ---
 
@@ -202,6 +204,11 @@ Rule 3: task='embedding'         → BGE-M3 internal
 Rule 4: task=insight/summarize   → Qwen 14B first, fallback GPT-4o if quality < threshold
 Rule 5: task=complex reasoning   → Claude Sonnet / GPT-4o (after PII masking)
 Rule 6: task=coding/SQL          → Claude Sonnet / GPT-4o
+Rule 7: task=chat.* (Sprint 8)   → Qwen local ALWAYS in v0; chat agent
+                                    passes consent_external=False even
+                                    when tenant has opted in. Phase 2
+                                    decision unlocks external chat with
+                                    a separate `consent_external_chat` flag.
 ```
 
 External calls: PII masking (`<EMAIL_1>`, `<PHONE_1>`, `<NAME_1>`) → Guardrails validation on input+output → unmasking on response.
@@ -322,6 +329,12 @@ See **`docs/BACKLOG.md`** for full sprint-by-sprint breakdown.
 - **Sprint 3** — F-031 Unique Billing Cron (PR #74, daily 02:00 ICT, 80%/95% alert flags, no email — Phase 2 F-037) + F-030 Subscription & Quota (PR #75, 3-tab page + alert banner + manual upgrade workflow)
 - **Sprint 4-5** — F-032 Gold Layer (PR #80, migration 018, strict-canonical aggregator, 90d cutoff + 12m ceiling, idempotent upsert, Kafka consumer with DLQ; `is_actioned` workflow reserved for Phase 2 F-060)
 - **Sprint 6** — sign-off: `scripts/audit-ghost-features.py` (0 unallowlisted Ghost), `docs/DEMO_RUNBOOK.md` (pilot UAT script), this status update; release tagged `v1.0-phase1-complete`
+
+**Sprint 8 — Conversational Layer v0 (landed 2026-04-29, branch `feat/sprint-8-pr-a-chat-backend`):**
+Inspired by `congdinh2008/chatbot-ai-mcp-demo` (MCP tool-calling pattern), adapted to multi-tenant Kaori (RLS-aware, JWT-bound tenant_id, K-15 audit). Three sub-PRs landed back-to-back on one branch:
+- **PR A — Backend tool registry.** New module `services/ai-orchestrator/chat/` (registry · agent · 6 curated tools = 3 P2 + 3 P1). Endpoints `POST /chat/{enterprise,platform}/stream` (SSE). Extended `llm-gateway` `InferRequest`/`InferResponse` with `messages`/`tools`/`tool_calls`/`finish_reason`. Ollama `/api/chat` provider for native Qwen 2.5 tool calling; Anthropic + OpenAI tool format conversion. K-12 + K-16 enforced (registry refuses tenant identifiers in args). K-15 audit row per enterprise tool dispatch. +57 tests, full ai-orchestrator suite at 264/264.
+- **PR B — Frontend ChatPanel.** Right-side drawer (cream + gold), one mount per portal shell (`AppShell` for P2, `platform/layout.tsx` for P1 with role gate `SUPER_ADMIN/ADMIN/SUPPORT`). `useChatStream` hook uses `fetch` + ReadableStream because EventSource is GET-only. ToolCallCard shows ✔/✖ + collapsible args/preview so users can audit what the assistant looked at. MSW handler for both scopes (deterministic 4-event fixtures, no Ollama needed in dev). `tsc --noEmit` + `next build` clean.
+- **PR C — Docs + UAT + backlog.** This entry · §4 K-16 · §8 Rule 7 · `docs/specs/CHAT_TOOL_REGISTRY.md` · `docs/uat/CHAT_PANEL.md` · `docs/BACKLOG.md` F-NEW4 row · `docs/DEMO_RUNBOOK.md` chat demo step.
 
 **Phase 1 limitations after Sprint 7 (still deferred to Phase 2):**
 - **North Star half-closed** — Sprint 7 PR D added the per-decision `is_actioned` toggle on `/decisions` (`decision_actions` side table). The full per-customer formula

@@ -52,7 +52,7 @@
 
 | ID | Function | Module | Screens | Key APIs | Entities | v | Status |
 |----|----------|--------|---------|----------|----------|---|--------|
-| F-013 | Enterprise Onboarding — key activation, company setup, invite | P2 2.2 | `/p2/onboarding` | `POST /auth/workspace/activate` `POST /api/v1/enterprise/onboarding` | `tenants`, `users` | v1 | ✅ |
+| F-013 | Enterprise Onboarding — key activation, company setup, invite | P2 2.2 | Phase 1: `/register` (legacy `/onboarding` redirects); Phase 2: `/p2/onboarding` | `POST /auth/workspace/activate` `POST /api/v1/enterprise/onboarding` | `tenants`, `users` | v1 | ✅ |
 | F-014 | Enterprise RBAC — MANAGER/OPERATOR/ANALYST/VIEWER | P2 2.0a | — (middleware) | — (JWT + PDP) | `user_roles`, `permissions` | v1 | ✅ |
 | F-015 | User & Role Management — CRUD member, min 1 MANAGER | P2 2.4 | `/p2/users` | `GET POST /api/v1/enterprises/users` `PATCH DELETE /api/v1/enterprises/users/:id` | `enterprise_users` | v1 | ✅ PR #73 (`907f03e`) |
 | F-016 | Enterprise Settings — branding, language, AI consent | P2 2.1 | `/p2/settings` | `GET PATCH /api/v1/enterprises/me/settings` | `tenant_settings` (migration 015) | v1 | ✅ PR #69 (`dc09db9`) — Ghost fixed; K-4 enforced via `engine/llm_router.py` consent cache |

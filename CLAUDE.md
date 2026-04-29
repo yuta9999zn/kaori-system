@@ -323,7 +323,7 @@ See **`docs/BACKLOG.md`** for full sprint-by-sprint breakdown.
 - **PR A** (#84) — F-012 Platform Health endpoint (was Ghost, now real `/api/v1/platform/stats`); `/decisions` CSV export uses fetch+Blob (no JWT in URL — K-7 spirit); CLAUDE.md §2 corrected on `llm-gateway` (P-1 cutover landed, port 8095, K-3/K-4/K-5 boundary now sits at this hop).
 - **PR B** (#85) — `notification-service` wired into `AuthService` (password reset) + `EnterpriseUserService.invite` (F-015 invite). Inline `JavaMailSender` HTML retired. Settings page Notifications card flipped from "Sắp ra mắt" placeholder to real `notification_email` toggle (column existed since migration 015 / F-016).
 - **PR C** (#86) — Enterprise `(app)/` shell redesigned to match the platform shell (cream sidebar `#F5F1EA`, KaoriLockup, gold accent bar, hex-hardcoded → CSS vars). `/pipeline` row click → wizard detail (was no-op). Pipeline status terminology canonicalized to BE DB CHECK (`schema_review`/`analyzing`/`analysis_complete` — FE-only `_pending`/`_running`/`_done` aliases retired). `/platform/billing/overview` got an F-031 cron health card (3-tier OK/warn/critical, surfaces `last_aggregated_at` + `stale_enterprise_count`). Login mailto link → `/onboarding`.
-- **PR D** (#87) — North Star manual `is_actioned` toggle on `/decisions` (migration 019 `decision_actions` side table, RLS, FK CASCADE; one row per decision; `POST /api/v1/decisions/{id}/action` UPSERT; checkbox column on FE). F-013 `/onboarding` 2-step page (paste workspace key → admin credentials → land on /dashboard) — closes the manual-provisioning Phase 1 limitation. Gateway `/auth/workspace/activate` added to PUBLIC_PATHS.
+- **PR D** (#87) — North Star manual `is_actioned` toggle on `/decisions` (migration 019 `decision_actions` side table, RLS, FK CASCADE; one row per decision; `POST /api/v1/decisions/{id}/action` UPSERT; checkbox column on FE). F-013 `/register` 2-step page (paste workspace key → admin credentials → land on /dashboard) — closes the manual-provisioning Phase 1 limitation. Originally shipped as `/onboarding`; renamed post-pilot when customers searched for "Đăng ký" rather than "Kích hoạt" (legacy URL redirects). Gateway `/auth/workspace/activate` added to PUBLIC_PATHS.
 
 **Phase 1 close-out — landed 2026-04-27 (PRs #65 → #80):**
 - **Sprint 0** — drift cleanup (PR #65)
@@ -347,7 +347,7 @@ Inspired by `congdinh2008/chatbot-ai-mcp-demo` (MCP tool-calling pattern), adapt
 - **F-027 chart picker** — render is intentionally client-side (`frontend/components/charts/chart-registry.tsx`); no `/api/v1/charts/render` endpoint by design.
 
 **Closed in Sprint 7 (no longer limitations):**
-- ~~F-013 Onboarding wizard FE not implemented~~ → `/onboarding` 2-step page live (PR D / #87).
+- ~~F-013 Onboarding wizard FE not implemented~~ → `/register` 2-step page live (PR D / #87; renamed from `/onboarding` post-pilot, legacy URL redirects).
 - ~~Email dispatch deferred for password-reset + F-015 invite~~ → `notification-service` wired (PR B / #85). Quota alerts still on the deferred list.
 - ~~F-012 Platform Health Dashboard is Ghost~~ → real `/api/v1/platform/stats` endpoint (PR A / #84).
 - ~~CSV export leaks JWT in URL~~ → fetch + Blob pattern (PR A / #84).

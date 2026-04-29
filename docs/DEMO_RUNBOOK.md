@@ -15,7 +15,7 @@ Pilot caveat: Qwen 2.5 7B (default for the 16 GB laptop posture) sometimes skips
 
 Sprint 7 closed four PRs (#84 → #87) that took the runbook end-to-end inside the product. No more spreadsheets, no more manual SQL, no more silent emails.
 
-- **F-013 Onboarding** — `/onboarding` 2-step page replaces "CS provisions tenant via API + emails the key + creates the user." Now: paste key → set credentials → land on `/dashboard`.
+- **F-013 Onboarding** — `/register` 2-step page (renamed from `/onboarding` post-pilot feedback; the old URL still redirects) replaces "CS provisions tenant via API + emails the key + creates the user." Now: paste key → set credentials → land on `/dashboard`.
 - **North Star is_actioned toggle** — `/decisions` page has an "Đã xử lý" checkbox on every row, persisted to migration 019's `decision_actions` side table. CS team marks customers in-product (the offline spreadsheet retires).
 - **Email actually sends** — F-007 password-reset and F-015 user-invite now route through `notification-service` (was `JavaMailSender` direct + nothing, respectively).
 - **F-031 cron health card** — `/platform/billing/overview` surfaces `last_aggregated_at` + `stale_enterprise_count` so SUPER_ADMIN can verify the daily 02:00 ICT cron at a glance.
@@ -57,7 +57,7 @@ Read these to the room **before** starting so expectations match what's actually
 |---|---|---|
 | **P1 Platform** (Kaori staff) | `/platform` | A platform-admin row created in `platform_admins` via PR #69+; MFA required for SUPER_ADMIN per F-007 |
 | **P2 Enterprise** (tenant) | `/login` | `test@demo.com` / `password123` |
-| **New tenant onboarding** (pilot CS hand-off, Sprint 7 PR D) | `/onboarding` | Workspace activation key (any `KAORI-XXXX-XXXX` shape in MSW; real key from `/platform/workspaces/[id]/keys` in prod) |
+| **New tenant registration** (pilot CS hand-off, Sprint 7 PR D / renamed) | `/register` (legacy `/onboarding` redirects here) | Workspace activation key (any `KAORI-XXXX-XXXX` shape in MSW; real key from `/platform/workspaces/[id]/keys` in prod) |
 
 After login, redirect lands on `/dashboard` (P2) or `/platform` (P1). After successful onboarding, the new MANAGER lands on `/dashboard` directly — no separate login round-trip.
 
@@ -137,7 +137,7 @@ After login, redirect lands on `/dashboard` (P2) or `/platform` (P1). After succ
 
 | F-ID | Issue | Workaround |
 |---|---|---|
-| F-013 | ~~Onboarding wizard FE not implemented~~ | **Closed in Sprint 7 PR D** — `/onboarding` 2-step page is live |
+| F-013 | ~~Onboarding wizard FE not implemented~~ | **Closed in Sprint 7 PR D** — `/register` 2-step page (renamed from `/onboarding` post-pilot) is live; old URL redirects |
 | F-027 | No `/api/v1/charts/render` server endpoint | By design — chart rendering is client-side via `frontend/components/charts/chart-registry.tsx` (15 chart kinds + FlexibleChart picker) |
 | North Star half-closed | Per-customer `is_actioned` on `gold_features` not yet wired into the dashboard tile | Sprint 7 PR D added the per-decision toggle on `/decisions` (`decision_actions` table); Phase 2 F-060 lands the per-customer canonical column |
 | F-031 quota alert email copy | Generic F-NEW1 template, not yet brand-finalised | Phase 2 F-037 finalises tone + per-tier upsell text. Password-reset and invite emails are pilot-ready. |

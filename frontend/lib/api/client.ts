@@ -14,25 +14,40 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Auto-refresh on 401
+// Auto-refresh on 401. Platform admin tokens (token_kind=platform) refresh via
+// /auth/platform/refresh and bounce back to /platform/login on failure; enterprise
+// tokens use /auth/refresh and bounce to /login. The kind is stamped at sign-in.
 api.interceptors.response.use(
   (res) => res,
   async (err) => {
     if (err.response?.status === 401) {
-      const refresh = localStorage.getItem("kaori.refresh_token");
+      const refresh  = localStorage.getItem("kaori.refresh_token");
+      const kind     = localStorage.getItem("kaori.token_kind");           // 'platform' | 'enterprise' | null
+      const isAdmin  = kind === "platform";
+      const loginUrl = isAdmin ? "/platform/login" : "/login";
       if (refresh) {
         try {
-          const { data } = await axios.post(`${API_URL}/auth/refresh`, { refreshToken: refresh });
-          localStorage.setItem("kaori.access_token", data.accessToken);
-          localStorage.setItem("kaori.refresh_token", data.refreshToken);
-          err.config.headers.Authorization = `Bearer ${data.accessToken}`;
+          if (isAdmin) {
+            const { data } = await axios.post(`${API_URL}/auth/platform/refresh`,
+              { refresh_token: refresh });
+            const a = data.data ?? data;
+            localStorage.setItem("kaori.access_token",  a.access_token  ?? a.accessToken);
+            localStorage.setItem("kaori.refresh_token", a.refresh_token ?? a.refreshToken);
+            err.config.headers.Authorization = `Bearer ${a.access_token ?? a.accessToken}`;
+          } else {
+            const { data } = await axios.post(`${API_URL}/auth/refresh`,
+              { refreshToken: refresh });
+            localStorage.setItem("kaori.access_token",  data.accessToken);
+            localStorage.setItem("kaori.refresh_token", data.refreshToken);
+            err.config.headers.Authorization = `Bearer ${data.accessToken}`;
+          }
           return axios(err.config);
         } catch {
           localStorage.clear();
-          window.location.href = "/login";
+          window.location.href = loginUrl;
         }
       } else {
-        window.location.href = "/login";
+        window.location.href = loginUrl;
       }
     }
     return Promise.reject(err);
@@ -47,6 +62,12 @@ export const authApi = {
   forgotPassword: (email: string) => api.post("/auth/forgot-password", { email }),
   resetPassword: (token: string, newPassword: string) =>
     api.post("/auth/reset-password", { token, newPassword }),
+  /** Phase 3 Batch 3.1.a — separate platform admin login. Backend returns
+   *  RFC 7807 problem+json on 401/423 (lockout_remaining_seconds in snake
+   *  case) and a {data:{access_token, refresh_token, session_id, admin_id,
+   *  role, mfa_enabled, expires_in_sec}} envelope on success. */
+  platformLogin: (email: string, password: string) =>
+    api.post("/auth/platform/login", { email, password }),
   /** Sprint 7 PR D — F-013 onboarding 2-step page POSTs here. The
    *  endpoint validates the workspace activation key, creates the
    *  initial MANAGER user, and returns a tokens pair (caller can

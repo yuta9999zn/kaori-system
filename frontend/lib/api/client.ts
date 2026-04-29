@@ -7,10 +7,23 @@ export const api = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
-// Attach JWT to every request
+// Attach JWT + Idempotency-Key to every request
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("kaori.access_token");
   if (token) config.headers.Authorization = `Bearer ${token}`;
+
+  // K-13 — gateway IdempotencyFilter rejects POST/PUT/PATCH/DELETE under
+  // /api/v1/** without an Idempotency-Key header (400 RFC 7807). Generate a
+  // fresh UUID per request so every mutation is dedup-keyed; callers that
+  // explicitly want to retry the same logical mutation can override the
+  // header before the request reaches this interceptor.
+  const method = (config.method ?? "get").toLowerCase();
+  const url    = config.url ?? "";
+  const isMutation = ["post", "put", "patch", "delete"].includes(method);
+  const isApiV1    = url.includes("/api/v1/");
+  if (isMutation && isApiV1 && !config.headers["Idempotency-Key"]) {
+    config.headers["Idempotency-Key"] = crypto.randomUUID();
+  }
   return config;
 });
 

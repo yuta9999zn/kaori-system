@@ -184,17 +184,24 @@ export default function LoginPage() {
               {t("auth.login.submit")}
             </Button>
           </form>
-        </div>
 
-        <p className="mt-8 text-center text-sm text-[var(--color-ink-muted)] animate-fade-in">
-          Đã nhận khoá kích hoạt?{" "}
-          <a
-            href="/onboarding"
-            className="font-medium text-[var(--color-ink)] hover:text-[var(--color-brand-500)] transition-colors underline-offset-4 hover:underline"
-          >
-            Kích hoạt workspace
-          </a>
-        </p>
+          {/* New-tenant CTA — promoted out of the footer so customers landing
+              for the first time see the registration path without scrolling.
+              The /register page still asks for the activation key (Kaori is
+              sales-assist, not free-tier self-serve), but the surface area is
+              framed as registration so the language matches user expectation. */}
+          <div className="mt-6 pt-6 border-t border-[var(--color-subtle)]/60">
+            <p className="text-xs text-[var(--color-ink-muted)] text-center mb-3">
+              Doanh nghiệp lần đầu sử dụng Kaori?
+            </p>
+            <Link
+              href="/register"
+              className="block w-full text-center px-4 py-2.5 rounded-md-custom border border-[var(--color-subtle)] text-sm font-medium text-[var(--color-ink)] bg-white hover:bg-canvas hover:border-[var(--color-brand-500)]/40 transition-colors"
+            >
+              Đăng ký doanh nghiệp với khoá kích hoạt
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );

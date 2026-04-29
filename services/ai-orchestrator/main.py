@@ -23,6 +23,7 @@ from .shared.kafka_producer import init_kafka, close_kafka
 from .shared.outbox import OutboxPublisher
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
 from .routers import analytics, strategy, dashboard, health, decisions
+from .chat import router as chat_router
 
 log = structlog.get_logger()
 
@@ -83,3 +84,6 @@ app.include_router(strategy.router,                       tags=["Strategy & AI"]
 app.include_router(dashboard.router,                      tags=["Dashboard & Insights"])
 # F-029 — AI Decision Log (read-only over decision_audit_log).
 app.include_router(decisions.router, prefix="/decisions", tags=["Decisions"])
+# Sprint 8 — Conversational Layer (P2 + P1 chat tool registry).
+# Two endpoints under /chat: /chat/enterprise/stream and /chat/platform/stream.
+app.include_router(chat_router.router, prefix="/chat", tags=["Chat"])

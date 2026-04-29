@@ -6,9 +6,17 @@ Ports the HTTP-call logic that previously lived in
 the only place that talks to an LLM; ai-orchestrator's llm_router has
 been reduced to an HTTP shim against this service.
 
-Dispatch table:
-  method='internal'  → Ollama (qwen2.5:14b by default; model_id
-                        passed through as the Ollama model name)
+Two dispatch modes:
+
+  * ``invoke``    — single-prompt text completion. Phase-1 callers
+                    (schema mapping, cleaning rules, analysis summary)
+                    use this path and never need tools.
+  * ``invoke_chat`` — multi-message chat with optional tool calling.
+                    Sprint 8 chat agent uses this. Returns
+                    ``(content, model_used, tool_calls, finish_reason)``.
+
+Dispatch table (both modes):
+  method='internal'  → Ollama (qwen2.5:14b by default)
   method='external'  → Anthropic if ANTHROPIC_API_KEY is set, else
                         OpenAI if OPENAI_API_KEY is set, else fall
                         back to Ollama with method='internal'.
@@ -19,6 +27,7 @@ methods — see router.py.
 from __future__ import annotations
 
 import os
+from typing import Any
 
 import httpx
 import structlog
@@ -30,6 +39,10 @@ OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 
+
+# ===========================================================================
+# Single-prompt completion (Phase 1 callers, unchanged)
+# ===========================================================================
 
 async def invoke(
     *,
@@ -117,3 +130,210 @@ async def _call_openai(model: str, prompt: str, max_tokens: int) -> str:
         )
         resp.raise_for_status()
         return resp.json()["choices"][0]["message"]["content"]
+
+
+# ===========================================================================
+# Multi-message chat with tool calling (Sprint 8 chat agent)
+# ===========================================================================
+#
+# Three return values for every call:
+#   content        — assistant text. Empty string when finish_reason='tool_calls'.
+#   model_used     — see invoke().
+#   tool_calls     — list of {id?, name, arguments} when the model invoked
+#                    tools, else None.
+#   finish_reason  — 'stop' | 'tool_calls' | 'length'. Used by the agent loop
+#                    to decide whether to recurse on another tool round.
+
+async def invoke_chat(
+    *,
+    model_id: str,
+    method: str,
+    messages: list[dict],
+    tools: list[dict] | None,
+    tool_choice: str | None,
+    max_tokens: int,
+) -> tuple[str, str, list[dict] | None, str]:
+    if method == "external" and EXTERNAL_AI_ENABLED:
+        if model_id.startswith("claude") and ANTHROPIC_API_KEY:
+            return await _chat_anthropic(model_id, messages, tools, max_tokens)
+        if model_id.startswith("gpt") and OPENAI_API_KEY:
+            return await _chat_openai(model_id, messages, tools, tool_choice, max_tokens)
+        log.warning(
+            "llm_gateway.chat.external_fallback_to_internal",
+            requested=model_id,
+        )
+        ollama_model = os.getenv("OLLAMA_MODEL", "qwen2.5:14b")
+        return await _chat_ollama(ollama_model, messages, tools, max_tokens)
+
+    return await _chat_ollama(model_id, messages, tools, max_tokens)
+
+
+async def _chat_ollama(
+    model: str,
+    messages: list[dict],
+    tools: list[dict] | None,
+    max_tokens: int,
+) -> tuple[str, str, list[dict] | None, str]:
+    """Ollama /api/chat endpoint. Qwen 2.5 supports native tool calling
+    here when ``tools`` is non-empty. Returns the unified shape so
+    callers don't need to know which provider answered.
+    """
+    body: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "stream": False,
+        "options": {"num_predict": max_tokens, "temperature": 0.1},
+    }
+    if tools:
+        body["tools"] = tools
+
+    async with httpx.AsyncClient(timeout=180.0) as client:
+        resp = await client.post(f"{OLLAMA_HOST}/api/chat", json=body)
+        resp.raise_for_status()
+        data = resp.json()
+
+    msg = data.get("message", {}) or {}
+    content = msg.get("content", "") or ""
+    raw_calls = msg.get("tool_calls") or []
+
+    # Ollama returns ``[{function: {name, arguments}}]``. Normalise to
+    # ``[{id, name, arguments}]`` — id is a stable hash so the tool
+    # result can reference the request even though Ollama doesn't
+    # mint one. (OpenAI/Anthropic do; we keep the same shape.)
+    tool_calls = None
+    if raw_calls:
+        tool_calls = []
+        for i, c in enumerate(raw_calls):
+            fn = c.get("function") or {}
+            tool_calls.append({
+                "id":        c.get("id") or f"ollama_{i}",
+                "name":      fn.get("name", ""),
+                "arguments": fn.get("arguments") or {},
+            })
+
+    finish_reason = "tool_calls" if tool_calls else "stop"
+    return content, model, tool_calls, finish_reason
+
+
+async def _chat_anthropic(
+    model: str,
+    messages: list[dict],
+    tools: list[dict] | None,
+    max_tokens: int,
+) -> tuple[str, str, list[dict] | None, str]:
+    """Caller must have already redacted PII (K-5)."""
+    # Anthropic system prompt is a top-level field, not a message role.
+    system_parts = [m["content"] for m in messages
+                    if m.get("role") == "system" and m.get("content")]
+    chat_msgs = [
+        {"role": m["role"], "content": m.get("content") or ""}
+        for m in messages if m.get("role") in {"user", "assistant"}
+    ]
+    body: dict[str, Any] = {
+        "model": model,
+        "max_tokens": max_tokens,
+        "messages": chat_msgs,
+    }
+    if system_parts:
+        body["system"] = "\n\n".join(system_parts)
+    if tools:
+        # OpenAI tool shape ⇒ Anthropic tool shape: pull the inner
+        # ``function`` dict and rename ``parameters`` → ``input_schema``.
+        body["tools"] = [
+            {
+                "name":         t["function"]["name"],
+                "description":  t["function"].get("description", ""),
+                "input_schema": t["function"].get("parameters", {}),
+            }
+            for t in tools
+        ]
+
+    async with httpx.AsyncClient(timeout=120.0) as client:
+        resp = await client.post(
+            "https://api.anthropic.com/v1/messages",
+            headers={
+                "x-api-key": ANTHROPIC_API_KEY,
+                "anthropic-version": "2023-06-01",
+                "content-type": "application/json",
+            },
+            json=body,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+
+    blocks = data.get("content", []) or []
+    text_parts = [b.get("text", "") for b in blocks if b.get("type") == "text"]
+    tool_blocks = [b for b in blocks if b.get("type") == "tool_use"]
+
+    tool_calls = None
+    if tool_blocks:
+        tool_calls = [
+            {
+                "id":        b.get("id", ""),
+                "name":      b.get("name", ""),
+                "arguments": b.get("input") or {},
+            }
+            for b in tool_blocks
+        ]
+
+    finish_reason = data.get("stop_reason") or ("tool_calls" if tool_calls else "stop")
+    if finish_reason == "tool_use":
+        finish_reason = "tool_calls"
+    return "".join(text_parts), model, tool_calls, finish_reason
+
+
+async def _chat_openai(
+    model: str,
+    messages: list[dict],
+    tools: list[dict] | None,
+    tool_choice: str | None,
+    max_tokens: int,
+) -> tuple[str, str, list[dict] | None, str]:
+    """Caller must have already redacted PII (K-5)."""
+    import json as _json
+
+    body: dict[str, Any] = {
+        "model":      model,
+        "messages":   messages,
+        "max_tokens": max_tokens,
+        "temperature": 0.1,
+    }
+    if tools:
+        body["tools"] = tools
+        body["tool_choice"] = tool_choice or "auto"
+
+    async with httpx.AsyncClient(timeout=120.0) as client:
+        resp = await client.post(
+            "https://api.openai.com/v1/chat/completions",
+            headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
+            json=body,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+
+    choice = (data.get("choices") or [{}])[0]
+    msg = choice.get("message", {}) or {}
+    content = msg.get("content") or ""
+    raw_calls = msg.get("tool_calls") or []
+
+    tool_calls = None
+    if raw_calls:
+        tool_calls = []
+        for c in raw_calls:
+            fn = c.get("function") or {}
+            args = fn.get("arguments") or {}
+            # OpenAI returns arguments as a JSON string — decode so the
+            # downstream agent doesn't have to know which provider answered.
+            if isinstance(args, str):
+                try:
+                    args = _json.loads(args)
+                except _json.JSONDecodeError:
+                    args = {}
+            tool_calls.append({
+                "id":        c.get("id", ""),
+                "name":      fn.get("name", ""),
+                "arguments": args,
+            })
+
+    finish_reason = choice.get("finish_reason") or ("tool_calls" if tool_calls else "stop")
+    return content, model, tool_calls, finish_reason

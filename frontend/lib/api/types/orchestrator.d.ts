@@ -130,6 +130,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chat/enterprise/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chat Enterprise
+         * @description Enterprise-scoped chat. Tools see ``ctx.enterprise_id`` from the
+         *     gateway-trusted header and run RLS-scoped queries against the
+         *     caller's tenant only.
+         */
+        post: operations["chat_enterprise_chat_enterprise_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/platform/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chat Platform
+         * @description Platform-scoped chat. Cross-tenant queries — gated to platform
+         *     admin roles. The role check happens here AND in the registry, so
+         *     a future endpoint refactor can't accidentally bypass it.
+         */
+        post: operations["chat_platform_chat_platform_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dashboard/state": {
         parameters: {
             query?: never;
@@ -352,6 +396,35 @@ export interface components {
             question: string;
             /** Run Id */
             run_id?: string | null;
+        };
+        /**
+         * ChatRequest
+         * @description A single user message. Stateless v0 — caller passes the visible
+         *     history each turn so the BE doesn't need a `chat_messages` table.
+         *
+         *     Conversation persistence is intentionally deferred to Phase 2
+         *     (F-NEW4). The trade-off is documented in the Sprint 8 plan: cost
+         *     of stateless = the FE has to keep a sessionStorage rolling buffer;
+         *     benefit = no migration, no RLS surface, no PII retention question.
+         */
+        ChatRequest: {
+            /**
+             * History
+             * @description Prior turns the FE wants the assistant to see. Capped at 20 turns to keep prompt size bounded.
+             */
+            history?: components["schemas"]["ChatTurn"][];
+            /** Message */
+            message: string;
+        };
+        /** ChatTurn */
+        ChatTurn: {
+            /** Content */
+            content: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
         };
         /** DecisionActionRequest */
         DecisionActionRequest: {
@@ -597,6 +670,79 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_enterprise_chat_enterprise_stream_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+                "X-User-Role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_platform_chat_platform_stream_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-User-ID"?: string | null;
+                "X-User-Role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

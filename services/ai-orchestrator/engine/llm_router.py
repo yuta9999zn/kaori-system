@@ -173,6 +173,63 @@ class LLMRouter:
         # only the completion text so existing call sites are unchanged.
         return payload.get("completion", "")
 
+    async def chat(
+        self,
+        messages: list[dict],
+        task: str,
+        tools: Optional[list[dict]] = None,
+        tool_choice: Optional[str] = None,
+        consent_external: bool = False,
+        enterprise_id: str = "",
+        max_tokens: int = 1500,
+    ) -> dict:
+        """Multi-message chat with optional tool calling — Sprint 8.
+
+        Returns the raw gateway response dict (``completion``,
+        ``tool_calls``, ``finish_reason``, ``model_used``, ``method``,
+        ``latency_ms``). Callers — currently just chat/agent.py — pick
+        the fields they need; we don't narrow the return type so the
+        agent has access to ``finish_reason`` for loop control.
+
+        Same K-4 consent gate as ``complete``: external chat is
+        refused unless the tenant has explicitly opted in. The
+        Sprint 8 chat agent always passes ``consent_external=False``,
+        so this guard mostly protects future callers.
+        """
+        if consent_external:
+            if not enterprise_id:
+                raise ConsentDeniedError(
+                    "External chat call requires a tenant context. K-4 refuses."
+                )
+            tenant_consent = await _get_tenant_consent_external(enterprise_id)
+            if not tenant_consent:
+                raise ConsentDeniedError(
+                    f"Tenant {enterprise_id} has not enabled consent_external_ai (K-4)."
+                )
+
+        body: dict = {
+            "task": task,
+            "prompt": "",  # required field on the gateway, ignored on chat path
+            "messages": messages,
+            "enterprise_id": enterprise_id or _DEV_ENTERPRISE_ID,
+            "consent_external": consent_external,
+            "max_tokens": max_tokens,
+        }
+        if tools:
+            body["tools"] = tools
+        if tool_choice:
+            body["tool_choice"] = tool_choice
+
+        try:
+            async with httpx.AsyncClient(timeout=180.0) as client:
+                resp = await client.post(f"{LLM_GATEWAY_URL}/v1/infer", json=body)
+                resp.raise_for_status()
+                return resp.json()
+        except httpx.HTTPError as exc:
+            log.error("llm_router.chat_call_failed",
+                      task=task, error=str(exc))
+            raise
+
 
 # Singleton — preserved so existing callers keep working untouched:
 #   from ..engine.llm_router import llm_router

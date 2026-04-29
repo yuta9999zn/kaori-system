@@ -79,6 +79,54 @@
         "title": "AskRequest",
         "type": "object"
       },
+      "ChatRequest": {
+        "description": "A single user message. Stateless v0 — caller passes the visible\nhistory each turn so the BE doesn't need a `chat_messages` table.\n\nConversation persistence is intentionally deferred to Phase 2\n(F-NEW4). The trade-off is documented in the Sprint 8 plan: cost\nof stateless = the FE has to keep a sessionStorage rolling buffer;\nbenefit = no migration, no RLS surface, no PII retention question.",
+        "properties": {
+          "history": {
+            "description": "Prior turns the FE wants the assistant to see. Capped at 20 turns to keep prompt size bounded.",
+            "items": {
+              "$ref": "#/components/schemas/ChatTurn"
+            },
+            "maxItems": 20,
+            "title": "History",
+            "type": "array"
+          },
+          "message": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "ChatRequest",
+        "type": "object"
+      },
+      "ChatTurn": {
+        "properties": {
+          "content": {
+            "maxLength": 4000,
+            "title": "Content",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "ChatTurn",
+        "type": "object"
+      },
       "DecisionActionRequest": {
         "properties": {
           "is_actioned": {
@@ -542,6 +590,163 @@
         "summary": "Billing Summary",
         "tags": [
           "Dashboard & Insights"
+        ]
+      }
+    },
+    "/chat/enterprise/stream": {
+      "post": {
+        "description": "Enterprise-scoped chat. Tools see ``ctx.enterprise_id`` from the\ngateway-trusted header and run RLS-scoped queries against the\ncaller's tenant only.",
+        "operationId": "chat_enterprise_chat_enterprise_stream_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat Enterprise",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/chat/platform/stream": {
+      "post": {
+        "description": "Platform-scoped chat. Cross-tenant queries — gated to platform\nadmin roles. The role check happens here AND in the registry, so\na future endpoint refactor can't accidentally bypass it.",
+        "operationId": "chat_platform_chat_platform_stream_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat Platform",
+        "tags": [
+          "Chat"
         ]
       }
     },

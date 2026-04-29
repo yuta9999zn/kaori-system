@@ -16,6 +16,7 @@ import {
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/lib/auth-store";
 import { KaoriLockup, KaoriLogo } from "@/components/brand/KaoriLogo";
+import { ChatPanel } from "@/components/chat/ChatPanel";
 
 // ── NAVIGATION (template-grouped) ──────────────────────────────────────────
 const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
@@ -234,6 +235,12 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
       <main className="flex-1 min-w-0 overflow-y-auto">
         <div className="p-8">{children}</div>
       </main>
+      {/* Sprint 8 — conversational layer for platform admins. Cross-tenant
+          tools are role-gated server-side; the panel hides for non-admin roles
+          via the role check at the bottom of this component. */}
+      {user?.role && ["SUPER_ADMIN", "ADMIN", "SUPPORT"].includes(user.role) && (
+        <ChatPanel scope="platform" buttonLabel="Hỏi Kaori Ops" />
+      )}
     </div>
   );
 }

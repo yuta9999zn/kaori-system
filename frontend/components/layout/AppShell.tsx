@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 import { Header } from "./Header";
 import { useAuth } from "@/lib/auth-store";
+import { ChatPanel } from "@/components/chat/ChatPanel";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -38,6 +39,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+      {/* Sprint 8 — conversational layer. Drawer floats over the page. */}
+      <ChatPanel scope="enterprise" />
     </div>
   );
 }

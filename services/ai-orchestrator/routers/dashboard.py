@@ -25,9 +25,10 @@ async def dashboard_state(
       no_data → first_upload → pending_review → analysis_ready → results_ready
     """
     async with acquire_for_tenant(x_enterprise_id) as conn:
-        # Check latest pipeline run
+        # Check latest pipeline run. PK is run_id (uuid); the older code
+        # selected "id" which doesn't exist on this table → 500.
         run = await conn.fetchrow("""
-            SELECT id, status, created_at
+            SELECT run_id, status, created_at
             FROM pipeline_runs
             WHERE enterprise_id = $1
             ORDER BY created_at DESC
@@ -38,7 +39,7 @@ async def dashboard_state(
             return {"state": "no_data", "run_id": None}
 
         run_status = run["status"]
-        run_id = str(run["id"])
+        run_id = str(run["run_id"])
 
         if run_status in ("uploading", "processing", "bronze_complete"):
             return {"state": "first_upload", "run_id": run_id, "pipeline_status": run_status}
@@ -143,9 +144,14 @@ async def billing_summary(
 ):
     """Return quota usage for current billing period."""
     async with acquire_for_tenant(x_enterprise_id) as conn:
+        # Schema reality: enterprises has no plan_code column — the plan lives
+        # on workspaces. emb.month is actually emb.billing_month. Joining via
+        # enterprise -> workspace -> subscription_plans, falling back to
+        # 'PILOT' when nothing's been provisioned yet so the FE shell doesn't
+        # break on an empty tenant.
         row = await conn.fetchrow("""
             SELECT
-                emb.month,
+                emb.billing_month AS month,
                 emb.unique_customers,
                 sp.monthly_quota,
                 sp.plan_code,
@@ -154,10 +160,11 @@ async def billing_summary(
                     ELSE ROUND(emb.unique_customers::numeric / sp.monthly_quota * 100, 1)
                 END AS usage_pct
             FROM enterprise_monthly_billing emb
-            JOIN enterprises e ON e.id = emb.enterprise_id
-            JOIN subscription_plans sp ON sp.plan_code = e.plan_code
+            JOIN enterprises e        ON e.enterprise_id = emb.enterprise_id
+            JOIN workspaces   w        ON w.workspace_id  = e.workspace_id
+            JOIN subscription_plans sp ON sp.plan_code    = w.plan_code
             WHERE emb.enterprise_id = $1
-              AND emb.month = DATE_TRUNC('month', NOW())::DATE
+              AND emb.billing_month = DATE_TRUNC('month', NOW())::DATE
             LIMIT 1
         """, x_enterprise_id)
 

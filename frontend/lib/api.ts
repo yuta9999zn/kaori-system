@@ -35,6 +35,20 @@ export async function api<T>(
     typeof window !== 'undefined' ? localStorage.getItem('kaori.access_token') : null;
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
+  // K-13 — gateway IdempotencyFilter rejects POST/PUT/PATCH/DELETE under
+  // /api/v1/** without an Idempotency-Key header (400 RFC 7807). Generate a
+  // fresh UUID per call so every mutation is dedup-keyed; callers that want
+  // to retry the same logical mutation can pass init.headers['Idempotency-Key']
+  // explicitly and we won't overwrite it.
+  const method = (init.method ?? 'GET').toUpperCase();
+  if (
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) &&
+    path.startsWith('/api/v1/') &&
+    !headers.has('Idempotency-Key')
+  ) {
+    headers.set('Idempotency-Key', crypto.randomUUID());
+  }
+
   const res = await fetch(`${BASE}${path}`, { ...init, headers });
   const text = await res.text();
   const json = text ? JSON.parse(text) : null;

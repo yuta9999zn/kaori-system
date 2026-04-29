@@ -64,12 +64,17 @@ app = FastAPI(
     redoc_url=None,
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # Gateway handles CORS; pipeline is internal
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# CORS — disabled; the API gateway handles browser CORS. Adding `*` here
+# made the gateway reflect both `*` and the configured origin in
+# Access-Control-Allow-Origin, which browsers reject ("contains multiple
+# values"). This service is reachable only via the gateway from outside
+# the docker network, so no preflight ever lands here directly.
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=[],
+#     allow_methods=["*"],
+#     allow_headers=["*"],
+# )
 
 Instrumentator().instrument(app).expose(app)
 

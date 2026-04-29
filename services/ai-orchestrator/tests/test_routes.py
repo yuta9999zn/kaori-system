@@ -43,6 +43,9 @@ EXPECTED_ORCHESTRATOR_PATHS = [
     # decisions router (F-029)
     "/decisions",
     "/decisions/export.csv",
+    # chat router (Sprint 8)
+    "/chat/enterprise/stream",
+    "/chat/platform/stream",
     # health
     "/health",
     "/health/ready",

@@ -6,13 +6,50 @@ routing logic, semantic cache, and per-tenant token budget come in
 follow-up work. The shape is forward-compatible: adding ``cache_hit``,
 ``tokens``, etc. now means callers (ai-orchestrator's llm_router
 shim, eventually) don't have to change when those features land.
+
+Sprint 8 additions:
+  - ``messages`` + ``tools`` + ``tool_choice`` on InferRequest, for
+    the chat tool-calling path. Old single-prompt callers keep working
+    untouched (``prompt`` stays the only required text field).
+  - ``tool_calls`` on InferResponse, populated when the LLM decides
+    to invoke a tool instead of answering directly.
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
+
+
+class ChatMessage(BaseModel):
+    """One turn in a multi-message conversation. Mirrors the OpenAI /
+    Anthropic chat format so providers can pass it through with minimal
+    rewriting.
+    """
+
+    role: Literal["system", "user", "assistant", "tool"]
+    content: Optional[str] = None
+    name: Optional[str] = Field(
+        default=None,
+        description="When role='tool', the tool name this message is "
+                    "answering for. Required by OpenAI; ignored by "
+                    "providers that don't need it.",
+        max_length=100,
+    )
+    tool_call_id: Optional[str] = Field(
+        default=None,
+        description="Provider-issued id linking a tool result back to "
+                    "the assistant turn that requested it.",
+        max_length=200,
+    )
+    tool_calls: Optional[list[dict]] = Field(
+        default=None,
+        description="When role='assistant' and the model invoked tools, "
+                    "the raw tool_calls list as the provider returned it. "
+                    "Re-sent to the provider unchanged so the next turn "
+                    "can match tool results to their requests.",
+    )
 
 
 class InferRequest(BaseModel):
@@ -24,7 +61,18 @@ class InferRequest(BaseModel):
         min_length=1,
         max_length=100,
     )
-    prompt: str = Field(..., min_length=1)
+    prompt: str = Field(
+        default="",
+        description="Single-shot prompt text. Either this OR ``messages`` "
+                    "must be non-empty. Kept for back-compat with the "
+                    "Phase-1 callers (analytics/runner, dashboard).",
+    )
+    messages: Optional[list[ChatMessage]] = Field(
+        default=None,
+        description="Multi-turn chat history. When set, takes priority "
+                    "over ``prompt``. Used by the Sprint 8 chat tool "
+                    "loop in ai-orchestrator/chat/.",
+    )
     enterprise_id: UUID = Field(
         ...,
         description="Tenant id. Required for per-tenant token budget "
@@ -45,6 +93,19 @@ class InferRequest(BaseModel):
         default=None,
         description="Optional override for the model_id selected by "
                     "task routing — pass through to a specific model.",
+        max_length=100,
+    )
+    tools: Optional[list[dict]] = Field(
+        default=None,
+        description="OpenAI-format tools array (each item is "
+                    "{type:'function', function:{...}}). Forwarded to "
+                    "providers that support native tool calling "
+                    "(Ollama /api/chat for Qwen 2.5; Anthropic; OpenAI).",
+    )
+    tool_choice: Optional[str] = Field(
+        default=None,
+        description="'auto' (default) | 'none' | tool name. Same "
+                    "semantics as OpenAI. None means provider default.",
         max_length=100,
     )
 
@@ -73,3 +134,17 @@ class InferResponse(BaseModel):
     )
     tokens: TokenUsage
     latency_ms: int
+    tool_calls: Optional[list[dict]] = Field(
+        default=None,
+        description="When the model invoked tools instead of answering "
+                    "directly, the parsed tool_calls list. Each entry: "
+                    "{id?, name, arguments(dict)}. Empty/None means a "
+                    "plain text answer in ``completion``.",
+    )
+    finish_reason: Optional[str] = Field(
+        default=None,
+        description="'stop' | 'tool_calls' | 'length' | 'error'. "
+                    "Helps the chat agent decide whether to loop on "
+                    "another tool round or surface the answer.",
+        max_length=50,
+    )

@@ -6,7 +6,7 @@
  * + `5.1Kaori Platform Shell v2.jsx`. Replaces the v0 dark-slate layout.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -51,6 +51,8 @@ interface NavItem {
   badge?: string;
 }
 
+const PLATFORM_ROLES = ["SUPER_ADMIN", "ADMIN", "SUPPORT"] as const;
+
 export default function PlatformLayout({ children }: { children: React.ReactNode }) {
   const path     = usePathname() ?? "";
   const router   = useRouter();
@@ -58,9 +60,27 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
   const [collapsed,    setCollapsed]    = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
+  // Public path inside the platform tree — render the page on its own,
+  // no sidebar, no auth gate. Anything else under /platform requires a
+  // platform-role session.
+  const isPublicPath = path === "/platform/login";
+
+  const role = user?.role;
+  const hasPlatformRole = !!role
+    && PLATFORM_ROLES.includes(role as (typeof PLATFORM_ROLES)[number]);
+
+  useEffect(() => {
+    if (isPublicPath) return;
+    if (!hasPlatformRole) router.replace("/platform/login");
+  }, [isPublicPath, hasPlatformRole, router]);
+
+  if (isPublicPath) return <>{children}</>;
+  // Avoid flashing the empty sidebar shell before the redirect lands.
+  if (!hasPlatformRole) return null;
+
   function logout() {
     clear();
-    router.push("/login");
+    router.push("/platform/login");
   }
 
   const isActive = (href: string) =>

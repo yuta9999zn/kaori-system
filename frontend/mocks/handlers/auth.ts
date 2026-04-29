@@ -53,6 +53,63 @@ export const authHandlers = [
     });
   }),
 
+  // ── Platform admin auth (Phase 3 Batch 3.1.a) ──────────────────────────
+  // Backend wraps the success body under {data:{...}} and returns RFC 7807
+  // problem+json on 401/423; the FE tolerates both wrapped + flat shapes.
+  http.post(`${BASE}/auth/platform/login`, async ({ request }) => {
+    const body = (await request.json()) as { email: string; password: string };
+    await delay(400);
+    if (body.email === "locked@test.com") {
+      return HttpResponse.json(
+        {
+          type:   "/docs/errors/account-locked",
+          title:  "Account locked",
+          status: 423,
+          detail: "Quá 5 lần thất bại trong 15 phút.",
+          lockout_remaining_seconds: 840,
+        },
+        { status: 423 },
+      );
+    }
+    if (body.email === "error@test.com") {
+      return HttpResponse.json(
+        {
+          type:   "/docs/errors/invalid-credentials",
+          title:  "Invalid credentials",
+          status: 401,
+          detail: "Email hoặc mật khẩu không đúng.",
+        },
+        { status: 401 },
+      );
+    }
+    return HttpResponse.json({
+      data: {
+        access_token:   "mock_admin_access",
+        refresh_token:  "mock_admin_refresh",
+        session_id:     "sess_mock_admin",
+        admin_id:       "admin_1abc",
+        role:           "SUPER_ADMIN",
+        mfa_enabled:    false,
+        expires_in_sec: 1800,
+      },
+    });
+  }),
+
+  http.post(`${BASE}/auth/platform/refresh`, async () => {
+    await delay(200);
+    return HttpResponse.json({
+      data: {
+        access_token:   "mock_admin_access_refreshed",
+        refresh_token:  "mock_admin_refresh_refreshed",
+        session_id:     "sess_mock_admin",
+        admin_id:       "admin_1abc",
+        role:           "SUPER_ADMIN",
+        mfa_enabled:    false,
+        expires_in_sec: 1800,
+      },
+    });
+  }),
+
   // Sprint 7 PR D — F-013 onboarding activation. Accepts any KAORI-formatted
   // key for dev convenience; rejects "KAORI-INVALID-KEY" so the error path
   // is testable. Returns the same LoginResponse shape /auth/login uses.

@@ -53,12 +53,14 @@ public class PlatformAuthController {
             body.put("type",   "/docs/errors/account-locked");
             body.put("title",  "Account locked");
             body.put("status", 423);
+            body.put("code",   com.kaorisystem.auth.common.ErrorCodes.AUTH_LOCKED);
             body.put("detail", e.getMessage());
             body.put("lockout_remaining_seconds", e.getRemainingSeconds());
             return ResponseEntity.status(423).body(body);
         } catch (InvalidCredentialsException e) {
             return problem(401, "/docs/errors/invalid-credentials",
-                    "Invalid credentials", e.getMessage());
+                    "Invalid credentials", e.getMessage(),
+                    com.kaorisystem.auth.common.ErrorCodes.AUTH_INVALID_CREDENTIALS);
         }
     }
 
@@ -68,7 +70,8 @@ public class PlatformAuthController {
             return ResponseEntity.ok(toResponse(authService.refresh(req)));
         } catch (InvalidCredentialsException e) {
             return problem(401, "/docs/errors/invalid-token",
-                    "Invalid token", e.getMessage());
+                    "Invalid token", e.getMessage(),
+                    com.kaorisystem.auth.common.ErrorCodes.AUTH_TOKEN_INVALID);
         }
     }
 
@@ -98,12 +101,17 @@ public class PlatformAuthController {
     }
 
     private static ResponseEntity<Map<String, Object>> problem(
-            int status, String type, String title, String detail) {
-        return ResponseEntity.status(status).body(Map.of(
-                "type",   type,
-                "title",  title,
-                "status", status,
-                "detail", detail
-        ));
+            int status, String type, String title, String detail, String code) {
+        // Phase 2 #1 — every RFC 7807 envelope now carries ``code`` so the
+        // FE maps it to one i18n bundle. LinkedHashMap to keep field order
+        // stable in JSON output (status / code / detail are easier to scan
+        // when log-greppers see them in the same place every time).
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("type",   type);
+        body.put("title",  title);
+        body.put("status", status);
+        body.put("code",   code);
+        body.put("detail", detail);
+        return ResponseEntity.status(status).body(body);
     }
 }

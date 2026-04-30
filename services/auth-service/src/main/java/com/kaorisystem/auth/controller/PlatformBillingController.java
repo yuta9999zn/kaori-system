@@ -95,6 +95,7 @@ public class PlatformBillingController {
             body.put("type",   "/docs/errors/job-already-running");
             body.put("title",  "Aggregation already in progress");
             body.put("status", 409);
+            body.put("code",   com.kaorisystem.auth.common.ErrorCodes.JOB_ALREADY_RUNNING);
             body.put("detail", "billing_aggregation is currently held by another instance "
                             + "or the daily 02:00 ICT cron. Wait for it to finish, then retry.");
             return ResponseEntity.status(409)

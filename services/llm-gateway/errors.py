@@ -14,13 +14,20 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from error_codes import default_code_for, VALIDATION_GENERIC
+
 log = structlog.get_logger()
 
 PROBLEM_JSON = "application/problem+json"
 
 
-def _problem(*, status, title, detail=None, instance=None, type_="about:blank"):
-    body = {"type": type_, "title": title, "status": status}
+def _problem(*, status, title, detail=None, instance=None, type_="about:blank", code=None):
+    body = {
+        "type":   type_,
+        "title":  title,
+        "status": status,
+        "code":   code or default_code_for(status),
+    }
     if detail is not None:
         body["detail"] = detail
     if instance is not None:
@@ -52,6 +59,7 @@ async def _validation_exception_handler(request: Request, exc: RequestValidation
             title="Validation Error",
             detail=str(exc.errors()),
             instance=request.url.path,
+            code=VALIDATION_GENERIC,
         ),
     )
 

@@ -15,6 +15,11 @@ export interface ApiError {
   type?: string;
   /** RFC 7807 detail. Falls back to legacy { message } if absent. */
   detail?: string;
+  /** Phase 2 #1 — canonical machine-readable code (DOMAIN.NAME). The FE
+   *  maps this to an i18n bundle entry; falls back to `message` for
+   *  display when the code isn't recognised. Always emitted by the
+   *  gateway + auth-service + the four Python services. */
+  code?: string;
   /** 3.1.b — present on 423 responses from /security/mfa/verify. */
   lockout_remaining_seconds?: number;
   trace_id?: string;
@@ -69,6 +74,7 @@ export async function api<T>(
       message:   humanMsg,
       type:      json?.type,
       detail:    json?.detail,
+      code:      json?.code,
       lockout_remaining_seconds: json?.lockout_remaining_seconds,
       trace_id:  json?.trace_id,
     };

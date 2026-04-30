@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (42 rows)
+## TABLES (43 rows)
 admin_sessions|TABLE|False|False
 analysis_results_v1|TABLE|True|True
 analysis_results|TABLE|True|True
@@ -26,6 +26,7 @@ etl_run_log|TABLE|True|False
 event_outbox|TABLE|True|False
 gold_aggregates|TABLE|True|True
 gold_features|TABLE|True|True
+job_leases|TABLE|False|False
 llm_models|TABLE|False|False
 llm_task_routing|TABLE|False|False
 mfa_challenges|TABLE|False|False
@@ -46,7 +47,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (392 rows)
+## COLUMNS (402 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -263,6 +264,7 @@ event_outbox|outbox_id|1|uuid||||NO|gen_random_uuid()
 event_outbox|payload|5|jsonb||||NO|
 event_outbox|published_at|7|timestamp with time zone||||YES|
 event_outbox|topic|3|character varying|200|||NO|
+event_outbox|trace_context|10|jsonb||||YES|
 gold_aggregates|computed_at|4|timestamp with time zone||||NO|now()
 gold_aggregates|enterprise_id|1|uuid||||NO|
 gold_aggregates|metric_key|2|text||||NO|
@@ -277,6 +279,15 @@ gold_features|last_purchase_at|4|timestamp with time zone||||YES|
 gold_features|purchase_count|6|integer||32|0|NO|0
 gold_features|revenue_at_risk|3|numeric||14|4|NO|0
 gold_features|total_purchases|5|numeric||14|4|YES|
+job_leases|error|9|text||||YES|
+job_leases|expires_at|5|timestamp with time zone||||NO|
+job_leases|finished_at|8|timestamp with time zone||||YES|
+job_leases|instance_id|3|uuid||||NO|
+job_leases|job_name|2|character varying|100|||NO|
+job_leases|last_heartbeat|6|timestamp with time zone||||NO|now()
+job_leases|lease_id|1|uuid||||NO|gen_random_uuid()
+job_leases|started_at|4|timestamp with time zone||||NO|now()
+job_leases|status|7|character varying|20|||NO|'running'::character varying
 llm_models|cost_per_1k_completion|6|numeric||10|6|YES|
 llm_models|cost_per_1k_prompt|5|numeric||10|6|YES|
 llm_models|created_at|8|timestamp with time zone||||NO|now()
@@ -440,7 +451,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (112 rows)
+## INDEXES (117 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -504,11 +515,16 @@ etl_run_log|idx_etl_run_log_status|CREATE INDEX idx_etl_run_log_status ON public
 event_outbox|event_outbox_pkey|CREATE UNIQUE INDEX event_outbox_pkey ON public.event_outbox USING btree (outbox_id)
 event_outbox|idx_event_outbox_enterprise|CREATE INDEX idx_event_outbox_enterprise ON public.event_outbox USING btree (enterprise_id, created_at DESC)
 event_outbox|idx_event_outbox_pending|CREATE INDEX idx_event_outbox_pending ON public.event_outbox USING btree (created_at) WHERE (published_at IS NULL)
+event_outbox|idx_event_outbox_trace|CREATE INDEX idx_event_outbox_trace ON public.event_outbox USING btree (((trace_context ->> 'traceparent'::text))) WHERE (trace_context IS NOT NULL)
 gold_aggregates|gold_aggregates_pkey|CREATE UNIQUE INDEX gold_aggregates_pkey ON public.gold_aggregates USING btree (enterprise_id, metric_key)
 gold_aggregates|idx_gold_aggregates_recent|CREATE INDEX idx_gold_aggregates_recent ON public.gold_aggregates USING btree (enterprise_id, computed_at DESC)
 gold_features|gold_features_pkey|CREATE UNIQUE INDEX gold_features_pkey ON public.gold_features USING btree (enterprise_id, customer_external_id)
 gold_features|idx_gold_features_at_risk|CREATE INDEX idx_gold_features_at_risk ON public.gold_features USING btree (enterprise_id, revenue_at_risk DESC) WHERE (revenue_at_risk > (0)::numeric)
 gold_features|idx_gold_features_recent|CREATE INDEX idx_gold_features_recent ON public.gold_features USING btree (enterprise_id, computed_at DESC)
+job_leases|idx_job_leases_running_expired|CREATE INDEX idx_job_leases_running_expired ON public.job_leases USING btree (expires_at) WHERE ((status)::text = 'running'::text)
+job_leases|idx_job_leases_started|CREATE INDEX idx_job_leases_started ON public.job_leases USING btree (job_name, started_at DESC)
+job_leases|job_leases_pkey|CREATE UNIQUE INDEX job_leases_pkey ON public.job_leases USING btree (lease_id)
+job_leases|uq_job_leases_one_running|CREATE UNIQUE INDEX uq_job_leases_one_running ON public.job_leases USING btree (job_name) WHERE ((status)::text = 'running'::text)
 llm_models|llm_models_pkey|CREATE UNIQUE INDEX llm_models_pkey ON public.llm_models USING btree (model_id)
 llm_task_routing|llm_task_routing_pkey|CREATE UNIQUE INDEX llm_task_routing_pkey ON public.llm_task_routing USING btree (task_type)
 mfa_challenges|idx_mfa_challenges_active|CREATE INDEX idx_mfa_challenges_active ON public.mfa_challenges USING btree (expires_at) WHERE (used_at IS NULL)
@@ -554,7 +570,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (120 rows)
+## CONSTRAINTS (122 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 analysis_results_analysis_id_fkey|analysis_results_v1|f|FOREIGN KEY (analysis_id) REFERENCES analysis_runs_v1(analysis_id)
@@ -630,6 +646,8 @@ gold_aggregates_enterprise_id_fkey|gold_aggregates|f|FOREIGN KEY (enterprise_id)
 gold_aggregates_pkey|gold_aggregates|p|PRIMARY KEY (enterprise_id, metric_key)
 gold_features_enterprise_id_fkey|gold_features|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 gold_features_pkey|gold_features|p|PRIMARY KEY (enterprise_id, customer_external_id)
+job_leases_pkey|job_leases|p|PRIMARY KEY (lease_id)
+job_leases_status_check|job_leases|c|CHECK (((status)::text = ANY ((ARRAY['running'::character varying, 'done'::character varying, 'orphaned'::character varying, 'failed'::character varying])::text[])))
 llm_models_pkey|llm_models|p|PRIMARY KEY (model_id)
 llm_models_status_check|llm_models|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'deprecated'::character varying, 'disabled'::character varying])::text[])))
 llm_task_routing_default_model_id_fkey|llm_task_routing|f|FOREIGN KEY (default_model_id) REFERENCES llm_models(model_id)

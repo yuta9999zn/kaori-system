@@ -24,6 +24,11 @@ from .shared.db import init_db_pool, close_db_pool
 from .shared.errors import register_problem_handlers
 from .shared.kafka_producer import init_kafka, close_kafka
 from .shared.outbox import OutboxPublisher
+from .shared.tracing import configure_structlog_with_trace, setup_tracing
+
+# Phase 2 #2/#5 — structlog with trace_id/span_id enrichment. MUST run
+# before the first ``structlog.get_logger()`` call.
+configure_structlog_with_trace("kaori-data-pipeline")
 
 log = structlog.get_logger()
 
@@ -63,6 +68,10 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url=None,
 )
+
+# Phase 2 #2/#5 — OpenTelemetry exporter to Tempo + auto-instrument
+# FastAPI/asyncpg/aiokafka/httpx.
+setup_tracing("kaori-data-pipeline", app)
 
 # CORS — disabled; the API gateway handles browser CORS. Adding `*` here
 # made the gateway reflect both `*` and the configured origin in

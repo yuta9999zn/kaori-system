@@ -51,8 +51,30 @@ from uuid import UUID
 
 import asyncpg
 import structlog
+from opentelemetry import trace
 
 log = structlog.get_logger()
+
+
+def _current_trace_context() -> Optional[dict]:
+    """Capture the active span as a W3C traceparent so the consumer
+    on the other side of Kafka can continue the trace.
+
+    Returns ``None`` when no span is active (background callers, tests
+    with tracing off) — the column accepts NULL.
+    """
+    span = trace.get_current_span()
+    ctx = span.get_span_context() if span else None
+    if ctx is None or not ctx.is_valid:
+        return None
+    # W3C: ``version-trace_id-span_id-flags`` (RFC editor's draft).
+    return {
+        "traceparent": "00-{trace_id:032x}-{span_id:016x}-{flags:02x}".format(
+            trace_id=ctx.trace_id,
+            span_id=ctx.span_id,
+            flags=int(ctx.trace_flags) & 0xFF,
+        ),
+    }
 
 
 # ============================================================
@@ -73,16 +95,23 @@ async def enqueue_event(
     the business write.
     """
     eid = enterprise_id if isinstance(enterprise_id, UUID) else UUID(str(enterprise_id))
+    # Phase 2 #2/#5 — store the current trace context with the row so the
+    # OutboxReconciliationJob (auth-service, 02:30 ICT) can include it when
+    # warning about stale rows. The aiokafka producer injects W3C headers
+    # automatically via OTel auto-instrumentation; the DB copy is for
+    # operator visibility (SELECT outbox_id, trace_context->>'traceparent' …).
+    tc = _current_trace_context()
     row = await conn.fetchrow(
         """
-        INSERT INTO event_outbox (enterprise_id, topic, event_type, payload)
-        VALUES ($1, $2, $3, $4::jsonb)
+        INSERT INTO event_outbox (enterprise_id, topic, event_type, payload, trace_context)
+        VALUES ($1, $2, $3, $4::jsonb, $5::jsonb)
         RETURNING outbox_id
         """,
         eid,
         topic,
         event_type,
         json.dumps(payload, default=str),
+        json.dumps(tc) if tc is not None else None,
     )
     return row["outbox_id"]
 

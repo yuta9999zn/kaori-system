@@ -94,12 +94,29 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus,metrics
   endpoint:
     health:
       show-details: never
 
+  # Phase 2 #2/#5 — Spring Boot Micrometer Tracing → OpenTelemetry → Tempo.
+  # 100% sampling for the pilot so we never drop spans during UAT; production
+  # will tune this down (probably to 0.1) once the trace volume justifies it.
+  # OTLP_ENDPOINT defaults to the Tempo container in docker-compose.
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_RATE:1.0}
+    enabled: ${TRACING_ENABLED:true}
+  otlp:
+    tracing:
+      endpoint: ${OTLP_ENDPOINT:http://tempo:4318/v1/traces}
+
 logging:
+  # Phase 2 #5 — include trace_id + span_id in every log line so operators
+  # can pivot from a Tempo span to the matching log row. %X{...} reads the
+  # MDC keys Spring Boot Tracing populates automatically.
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
   level:
     com.kaorisystem: ${LOG_LEVEL:INFO}
     org.springframework.security: WARN

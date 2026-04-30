@@ -7,6 +7,18 @@ pydantic==2.8.2
 structlog==24.4.0
 prometheus-fastapi-instrumentator==7.0.0
 
+# Phase 2 #2/#5 — distributed tracing.
+# OTel SDK + OTLP HTTP exporter ships traces to Tempo. Auto-instrumentation
+# wraps FastAPI, asyncpg, aiokafka, httpx so we don't sprinkle manual
+# `tracer.start_as_current_span(...)` everywhere.
+opentelemetry-api==1.27.0
+opentelemetry-sdk==1.27.0
+opentelemetry-exporter-otlp-proto-http==1.27.0
+opentelemetry-instrumentation-fastapi==0.48b0
+opentelemetry-instrumentation-asyncpg==0.48b0
+opentelemetry-instrumentation-aiokafka==0.48b0
+opentelemetry-instrumentation-httpx==0.48b0
+
 # Analysis engines
 pandas==2.2.2
 numpy==1.26.4

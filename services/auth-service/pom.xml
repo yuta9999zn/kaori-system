@@ -60,6 +60,22 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- Phase 2 #2/#5 — distributed tracing.
+             Micrometer Tracing is the Spring Boot 3 native tracing API.
+             We bridge it to OpenTelemetry so spans hit the OTLP HTTP
+             exporter (Tempo at http://tempo:4318/v1/traces). Spring Boot's
+             autoconfig wires HTTP-server / RestTemplate / WebClient / JDBC
+             instrumentation automatically, plus stamps trace_id + span_id
+             into Logback MDC so every log line carries the correlation. -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-tracing-bridge-otel</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-exporter-otlp</artifactId>
+        </dependency>
+
         <!-- Validation -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

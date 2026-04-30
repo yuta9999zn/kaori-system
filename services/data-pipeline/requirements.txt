@@ -48,3 +48,9 @@ opentelemetry-instrumentation-fastapi==0.49b2
 opentelemetry-instrumentation-asyncpg==0.49b2
 opentelemetry-instrumentation-aiokafka==0.49b2
 opentelemetry-instrumentation-httpx==0.49b2
+
+# Phase 2 #7 (B3 PR #6) — circuit breaker, mirrored from ai-orchestrator
+# so the shared/circuit_breaker.py helper is available to data-pipeline
+# call sites that hit external services (Ollama health probe, etc.).
+pybreaker==1.2.0
+tenacity==8.5.0

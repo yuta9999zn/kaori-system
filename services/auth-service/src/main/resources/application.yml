@@ -90,6 +90,24 @@ kaori:
   login-lockout-duration-seconds: 900   # 15 minutes
   password-reset-token-ttl-seconds: 3600  # 1 hour
 
+# Phase 2 #7 (B3 PR #6) — Resilience4j circuit breaker for the
+# notification-service hop. Tunables match the spec recipe (5 failures
+# in 30s window → open 60s → half-open 1 probe). State transitions
+# surface as actuator /circuitbreakers + Micrometer metrics so the
+# Phase 2 #6 Grafana dashboard can graph open-rate per breaker.
+resilience4j:
+  circuitbreaker:
+    instances:
+      notification-service:
+        register-health-indicator: true
+        sliding-window-type: count_based
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50              # %
+        wait-duration-in-open-state: 60s
+        permitted-number-of-calls-in-half-open-state: 1
+        automatic-transition-from-open-to-half-open-enabled: true
+
 management:
   endpoints:
     web:

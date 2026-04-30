@@ -49,7 +49,7 @@ BEGIN;
 CREATE TABLE IF NOT EXISTS mfa_challenges (
     challenge_id          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     admin_id              UUID         NOT NULL REFERENCES platform_admins(admin_id) ON DELETE CASCADE,
-    challenge_token_hash  CHAR(64)     NOT NULL UNIQUE,
+    challenge_token_hash  VARCHAR(64)  NOT NULL UNIQUE,
     expires_at            TIMESTAMPTZ  NOT NULL,
     used_at               TIMESTAMPTZ,
     attempts              INTEGER      NOT NULL DEFAULT 0,

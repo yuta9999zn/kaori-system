@@ -99,6 +99,26 @@ management:
     health:
       show-details: never
 
+  # Phase 2 #6 (B2 PR #5) — HikariCP pool metrics. Spring Boot publishes
+  # them automatically when actuator + prometheus modules are present;
+  # this stanza makes the contract explicit so future services that
+  # disable metrics by default still pick up pool gauges. Exposed names
+  # on /actuator/prometheus:
+  #   hikaricp_connections_active     (in-use)
+  #   hikaricp_connections_idle       (idle)
+  #   hikaricp_connections_pending    (queue depth)
+  #   hikaricp_connections_max        (pool ceiling)
+  metrics:
+    enable:
+      hikaricp: true
+    distribution:
+      # Latency histograms with explicit buckets — the SLO percentiles
+      # come out cleanly in Grafana without client-side approximation.
+      percentiles-histogram:
+        http.server.requests: true
+      sla:
+        http.server.requests: 50ms,100ms,200ms,500ms,1s,2s
+
   # Phase 2 #2/#5 — Spring Boot Micrometer Tracing → OpenTelemetry → Tempo.
   # 100% sampling for the pilot so we never drop spans during UAT; production
   # will tune this down (probably to 0.1) once the trace volume justifies it.

@@ -15,6 +15,23 @@ permissions:
   contents: read
 
 jobs:
+  # ─── Tenant-filter lint (Phase 2 #9 multi-tenant leak guard) ───
+  # Cheap, stdlib-only Python; runs first so violations surface in
+  # under a minute even when the slower jobs queue.
+  tenant-filter-lint:
+    name: tenant-filter lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run scripts/check-tenant-filter.py
+        run: python scripts/check-tenant-filter.py
+
   # ─── Java: Maven test + package (no push) ──────────────────────
   java:
     name: java / ${{ matrix.service }}

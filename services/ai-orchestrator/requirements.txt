@@ -11,13 +11,13 @@ prometheus-fastapi-instrumentator==7.0.0
 # OTel SDK + OTLP HTTP exporter ships traces to Tempo. Auto-instrumentation
 # wraps FastAPI, asyncpg, aiokafka, httpx so we don't sprinkle manual
 # `tracer.start_as_current_span(...)` everywhere.
-opentelemetry-api==1.27.0
-opentelemetry-sdk==1.27.0
-opentelemetry-exporter-otlp-proto-http==1.27.0
-opentelemetry-instrumentation-fastapi==0.48b0
-opentelemetry-instrumentation-asyncpg==0.48b0
-opentelemetry-instrumentation-aiokafka==0.48b0
-opentelemetry-instrumentation-httpx==0.48b0
+opentelemetry-api==1.28.2
+opentelemetry-sdk==1.28.2
+opentelemetry-exporter-otlp-proto-http==1.28.2
+opentelemetry-instrumentation-fastapi==0.49b2
+opentelemetry-instrumentation-asyncpg==0.49b2
+opentelemetry-instrumentation-aiokafka==0.49b2
+opentelemetry-instrumentation-httpx==0.49b2
 
 # Analysis engines
 pandas==2.2.2

@@ -57,6 +57,19 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private static final long CLOCK_SKEW_SECONDS = 30L;
 
     /**
+     * Phase 2 #1 — canonical machine-readable error codes mirrored from
+     * services/auth-service/.../common/ErrorCodes.java + the four Python
+     * error_codes.py copies. Every short-circuit RFC 7807 response carries
+     * the matching code so the FE can map it to one i18n bundle regardless
+     * of which service authored the failure.
+     */
+    private static final String CODE_MISSING_BEARER   = "AUTH.MISSING_BEARER";
+    private static final String CODE_TOKEN_REVOKED    = "AUTH.TOKEN_REVOKED";
+    private static final String CODE_TOKEN_INVALID    = "AUTH.TOKEN_INVALID";
+    private static final String CODE_FORBIDDEN_ROLE   = "AUTH.FORBIDDEN_ROLE";
+    private static final String CODE_WRONG_TOKEN_KIND = "AUTH.WRONG_TOKEN_KIND";
+
+    /**
      * Headers we inject for downstream services. We strip these from
      * incoming requests first so a malicious client cannot spoof them.
      *
@@ -99,7 +112,8 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
         if (bearer == null || !bearer.startsWith("Bearer ")) {
             return writeProblem(exchange, HttpStatus.UNAUTHORIZED,
                     "/docs/errors/missing-bearer", "Missing bearer token",
-                    "Authorization: Bearer <token> header is required.");
+                    "Authorization: Bearer <token> header is required.",
+                    CODE_MISSING_BEARER);
         }
 
         String token = bearer.substring(7);
@@ -110,7 +124,8 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                     if (Boolean.TRUE.equals(blacklisted)) {
                         return writeProblem(exchange, HttpStatus.UNAUTHORIZED,
                                 "/docs/errors/token-revoked", "Token revoked",
-                                "This token has been signed out. Please sign in again.");
+                                "This token has been signed out. Please sign in again.",
+                                CODE_TOKEN_REVOKED);
                     }
 
                     try {
@@ -129,7 +144,8 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                         if (!"access".equals(claims.get("type"))) {
                             return writeProblem(exchange, HttpStatus.UNAUTHORIZED,
                                     "/docs/errors/wrong-token-type", "Wrong token type",
-                                    "Endpoint requires an access token; got type=" + claims.get("type") + ".");
+                                    "Endpoint requires an access token; got type=" + claims.get("type") + ".",
+                                    CODE_TOKEN_INVALID);
                         }
 
                         String role      = claims.get("role",       String.class);
@@ -147,7 +163,8 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                                 return writeProblem(exchange, HttpStatus.FORBIDDEN,
                                         "/docs/errors/forbidden-role",
                                         "Platform endpoint requires staff role",
-                                        "Allowed roles: SUPER_ADMIN, ADMIN, SUPPORT.");
+                                        "Allowed roles: SUPER_ADMIN, ADMIN, SUPPORT.",
+                                        CODE_FORBIDDEN_ROLE);
                             }
                             // 3.2.b — token_kind=platform required on top of role check.
                             // Closes the case where some future bug issued an enterprise
@@ -162,7 +179,8 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                                         "/docs/errors/wrong-token-kind",
                                         "Wrong token kind for platform endpoint",
                                         "Platform endpoints accept only platform-issued tokens "
-                                              + "(token_kind=platform). Sign in via /auth/platform/login.");
+                                              + "(token_kind=platform). Sign in via /auth/platform/login.",
+                                        CODE_WRONG_TOKEN_KIND);
                             }
                         }
 
@@ -198,7 +216,8 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                         log.debug("JWT validation failed: {}", e.getMessage());
                         return writeProblem(exchange, HttpStatus.UNAUTHORIZED,
                                 "/docs/errors/invalid-token", "Invalid token",
-                                e.getMessage());
+                                e.getMessage(),
+                                CODE_TOKEN_INVALID);
                     }
                 });
     }
@@ -227,16 +246,20 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
      */
     private static Mono<Void> writeProblem(
             ServerWebExchange exchange, HttpStatus status,
-            String type, String title, String detail) {
+            String type, String title, String detail, String code) {
         ServerHttpResponse resp = exchange.getResponse();
         resp.setStatusCode(status);
         resp.getHeaders().setContentType(MediaType.parseMediaType("application/problem+json"));
 
+        // Phase 2 #1 — every short-circuit response now carries a
+        // machine-readable ``code`` (DOMAIN.NAME) so the FE maps it to one
+        // i18n bundle entry. Order matches the canonical envelope shape.
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("type",   type);
-        body.put("title",  title);
-        body.put("status", status.value());
-        body.put("detail", detail);
+        body.put("type",     type);
+        body.put("title",    title);
+        body.put("status",   status.value());
+        body.put("code",     code);
+        body.put("detail",   detail);
         body.put("instance", exchange.getRequest().getPath().value());
 
         byte[] bytes = toJson(body).getBytes(StandardCharsets.UTF_8);

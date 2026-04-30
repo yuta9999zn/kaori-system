@@ -1,10 +1,47 @@
-import axios from "axios";
+import axios, { AxiosError } from "axios";
+import axiosRetry from "axios-retry";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 export const api = axios.create({
   baseURL: API_URL,
   headers: { "Content-Type": "application/json" },
+});
+
+// Phase 2 #11 — retry storm controls.
+//
+// We retry idempotent reads only (GET) and only on transient failures
+// (network errors + 5xx). 4xx is the server explicitly saying "don't retry"
+// (validation, auth, business 409); replaying it just burns rate-limit
+// budget. Mutations (POST/PUT/PATCH/DELETE) are NEVER retried — even though
+// our K-13 Idempotency-Key would make a server-side replay safe, retrying
+// the network layer can re-fire side effects the server already accepted
+// (the response was lost in transit) and double-bills users / sends emails
+// twice.
+//
+// Backoff is exponential with jitter: ~ 200ms, 400ms (each ±50% jitter).
+// Max 2 retries → worst case 600-900ms before a hard failure surfaces.
+// That's tight enough that a slow upstream doesn't compound across many
+// concurrent FE calls but loose enough to absorb a single packet drop.
+axiosRetry(api, {
+  retries: 2,
+  retryCondition: (error: AxiosError) => {
+    const method = (error.config?.method ?? "get").toLowerCase();
+    if (method !== "get") return false;
+    // Network-level failure (no response object) → retryable.
+    if (!error.response) return true;
+    // 5xx only — never replay 4xx (server told us to stop).
+    return error.response.status >= 500 && error.response.status < 600;
+  },
+  retryDelay: (retryCount: number) => {
+    const base = 200 * Math.pow(2, retryCount - 1);          // 200, 400
+    const jitter = base * 0.5 * (Math.random() * 2 - 1);     // ±50%
+    return Math.max(50, base + jitter);
+  },
+  // Don't retry while a refresh is in flight — the response interceptor
+  // below handles 401 by triggering a token refresh; axios-retry firing
+  // on the same response would race it.
+  shouldResetTimeout: true,
 });
 
 // Attach JWT + Idempotency-Key to every request

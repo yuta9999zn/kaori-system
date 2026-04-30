@@ -1,15 +1,18 @@
 """
 Sprint 8 — P1 platform tool unit tests.
 
-Platform tools call ``shared.db.get_pool()`` directly (no
-``acquire_for_tenant`` because they aggregate cross-tenant). We
-patch get_pool to return a fake pool whose ``fetchrow`` / ``fetch``
-return canned rows.
+Migration 024 prep — platform tools now go through
+``shared.db.acquire_cross_tenant()`` (async context manager that opens
+a tx and ``SET LOCAL row_security = off``) instead of bare
+``get_pool().fetchrow(...)``. The tests patch ``acquire_cross_tenant``
+with a fake that yields a stub conn whose ``fetchrow`` / ``fetch``
+return canned rows + capture the SQL + args.
 """
 from __future__ import annotations
 
+import contextlib
 from datetime import date
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 from uuid import UUID
 
 import pytest
@@ -24,11 +27,10 @@ from ai_orchestrator.chat.tools.platform import (
 _CTX = ToolContext(scope="platform", role="ADMIN", user_id="u-1")
 
 
-def _fake_pool(fetchrow_value=None, fetch_value=None, captured: dict | None = None):
-    """Fake pool whose ``fetch`` / ``fetchrow`` return canned data and
-    optionally capture the SQL + args. Returned via a sync mock so
-    ``get_pool().fetchrow(...)`` resolves naturally."""
-    pool = MagicMock()
+def _fake_conn(fetchrow_value=None, fetch_value=None, captured: dict | None = None):
+    """Stub asyncpg connection — ``fetchrow`` / ``fetch`` return canned data
+    and (optionally) record the SQL + args the tool issued."""
+    conn = MagicMock()
 
     async def _fetchrow(sql, *args):
         if captured is not None:
@@ -42,9 +44,22 @@ def _fake_pool(fetchrow_value=None, fetch_value=None, captured: dict | None = No
             captured["args"] = args
         return fetch_value or []
 
-    pool.fetchrow = _fetchrow
-    pool.fetch = _fetch
-    return pool
+    conn.fetchrow = _fetchrow
+    conn.fetch = _fetch
+    return conn
+
+
+def _patch_acquire(conn):
+    """Returns a context manager suitable for ``with ...`` that swaps
+    ``acquire_cross_tenant`` for an async ctxmgr yielding the given
+    stub conn. Equivalent to the previous ``patch(get_pool, return_value=...)``
+    fixture but matches the new ``async with acquire_cross_tenant() as conn``
+    call shape in the tools."""
+    @contextlib.asynccontextmanager
+    async def _ctx():
+        yield conn
+    return patch("ai_orchestrator.chat.tools.platform.acquire_cross_tenant",
+                 lambda: _ctx())
 
 
 # =========================================================================
@@ -53,14 +68,14 @@ def _fake_pool(fetchrow_value=None, fetch_value=None, captured: dict | None = No
 
 @pytest.mark.asyncio
 async def test_get_platform_summary_returns_int_counts():
-    pool = _fake_pool(fetchrow_value={
+    conn = _fake_conn(fetchrow_value={
         "workspaces_active":     7,
         "enterprises_active":    9,
         "users_active":         42,
         "pipeline_runs_total": 250,
         "pipeline_runs_last_7d": 14,
     })
-    with patch("ai_orchestrator.chat.tools.platform.get_pool", return_value=pool):
+    with _patch_acquire(conn):
         out = await GetPlatformSummaryTool().execute({}, _CTX)
     assert out == {
         "workspaces_active":     7,
@@ -78,11 +93,11 @@ async def test_get_platform_summary_returns_int_counts():
 @pytest.mark.asyncio
 async def test_count_recent_signups_default_window():
     captured: dict = {}
-    pool = _fake_pool(
+    conn = _fake_conn(
         fetchrow_value={"new_count": 3, "total_count": 100},
         captured=captured,
     )
-    with patch("ai_orchestrator.chat.tools.platform.get_pool", return_value=pool):
+    with _patch_acquire(conn):
         out = await CountRecentSignupsTool().execute({}, _CTX)
     assert out == {"window_days": 30, "new_signups": 3, "total_active": 100}
     # SQL receives ``days`` as string for the INTERVAL coercion
@@ -113,8 +128,8 @@ async def test_find_workspaces_in_alert_default_threshold_any():
             "alert_95_fired":   True,
         },
     ]
-    pool = _fake_pool(fetch_value=rows)
-    with patch("ai_orchestrator.chat.tools.platform.get_pool", return_value=pool):
+    conn = _fake_conn(fetch_value=rows)
+    with _patch_acquire(conn):
         out = await FindWorkspacesInAlertTool().execute({}, _CTX)
 
     assert out["threshold"] == "any"
@@ -143,8 +158,8 @@ async def test_find_workspaces_in_alert_rejects_unknown_threshold(bad):
 ])
 async def test_find_workspaces_in_alert_sql_filter_per_threshold(threshold, expected_fragment):
     captured: dict = {}
-    pool = _fake_pool(fetch_value=[], captured=captured)
-    with patch("ai_orchestrator.chat.tools.platform.get_pool", return_value=pool):
+    conn = _fake_conn(fetch_value=[], captured=captured)
+    with _patch_acquire(conn):
         await FindWorkspacesInAlertTool().execute({"threshold": threshold}, _CTX)
     assert expected_fragment in captured["sql"]
 
@@ -163,7 +178,7 @@ async def test_find_workspaces_in_alert_handles_zero_quota_safely():
         "alert_80_fired":   True,
         "alert_95_fired":   False,
     }]
-    pool = _fake_pool(fetch_value=rows)
-    with patch("ai_orchestrator.chat.tools.platform.get_pool", return_value=pool):
+    conn = _fake_conn(fetch_value=rows)
+    with _patch_acquire(conn):
         out = await FindWorkspacesInAlertTool().execute({"threshold": "80"}, _CTX)
     assert out["workspaces"][0]["usage_pct"] == 0.0

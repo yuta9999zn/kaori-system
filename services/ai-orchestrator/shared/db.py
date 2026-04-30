@@ -160,3 +160,38 @@ async def tenant_conn(
     """
     async with acquire_for_tenant(x_enterprise_id) as conn:
         yield conn
+
+
+# ---------------------------------------------------------------------------
+# Migration 024 prep — cross-tenant aggregation helper.
+# ---------------------------------------------------------------------------
+
+@contextlib.asynccontextmanager
+async def acquire_cross_tenant() -> AsyncIterator[asyncpg.Connection]:
+    """Yield a connection with ``row_security`` disabled for the current
+    transaction. Use ONLY on documented platform-admin / cross-tenant
+    aggregation paths — the same set of files in
+    ``scripts/check-tenant-filter.py``'s PATH_ALLOWLIST.
+
+    Why this exists: ``acquire_for_tenant`` requires an enterprise_id —
+    fine for a single-tenant query path. The platform admin chat tools
+    (``chat/tools/platform.py``), the platform stats dashboard, and the
+    workspace billing summary all aggregate ACROSS every tenant by design.
+    Once kaori_app loses BYPASSRLS in the cutover migration, those queries
+    would silently filter to zero rows under RLS. ``SET LOCAL row_security
+    = off`` keeps the cross-tenant view working without dropping RLS at
+    the table level (everyone else still gets tenant isolation).
+
+    The toggle expires when the wrapping transaction commits/rolls back,
+    so the connection returns to the pool with the default (on) restored.
+
+    Today (kaori_app still BYPASSRLS=true) this is a no-op — RLS is
+    already short-circuited at the role level, so ``row_security = off``
+    has nothing to do. The call becomes load-bearing the moment the
+    cutover migration ships.
+    """
+    pool = get_pool()
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            await conn.execute("SET LOCAL row_security = off")
+            yield conn

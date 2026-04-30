@@ -39,6 +39,9 @@ class PlatformBillingServiceTest {
 
     @Mock private BillingAggregationRepository billingRepo;
     @Mock private WorkspaceRepository          workspaceRepo;
+    /** Migration 024 prep — service now calls disableForTx() at the top of
+     *  every read method. Mock so the no-op call doesn't NPE. */
+    @Mock private RlsBypassHelper              rlsBypass;
 
     @InjectMocks private PlatformBillingService underTest;
 

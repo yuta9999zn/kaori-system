@@ -148,6 +148,11 @@ class WorkspaceControllerIT {
     /** B3 PR #8 — PlatformAuthService now depends on this JPA repo for the
      *  MFA challenge flow; mock so context loads with JPA excluded. */
     @MockBean private com.kaorisystem.auth.repository.MfaChallengeRepository               _mfaChallengeRepo;
+    /** Migration 024 prep — PlatformBillingService / WorkspaceService /
+     *  PlatformStatsService now depend on this @Component to disable RLS for
+     *  cross-tenant reads. Slice context excludes JdbcTemplate auto-config so
+     *  the helper itself wouldn't construct; mocking it is enough. */
+    @MockBean private com.kaorisystem.auth.service.RlsBypassHelper                         _rlsBypassHelper;
     /** F-030 — SubscriptionService depends on NamedParameterJdbcTemplate + SubscriptionChangeRequestRepository (JPA); mock both so EnterpriseSubscriptionController context loads. */
     @MockBean private com.kaorisystem.auth.service.SubscriptionService                     _subscriptionService;
     @MockBean private com.kaorisystem.auth.repository.SubscriptionChangeRequestRepository  _subscriptionChangeRequestRepo;

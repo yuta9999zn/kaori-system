@@ -40,6 +40,8 @@ public class PlatformBillingService {
 
     private final BillingAggregationRepository billingRepo;
     private final WorkspaceRepository          workspaceRepo;   // for plan_code existence check
+    /** Migration 024 prep — disable RLS for this service's cross-tenant aggregation reads. */
+    private final RlsBypassHelper              rlsBypass;
 
     // =========================================================================
     // /overview
@@ -47,6 +49,12 @@ public class PlatformBillingService {
 
     @Transactional(readOnly = true)
     public Overview getOverview() {
+        // Migration 024 prep — every method on this service aggregates across
+        // every tenant's enterprise_monthly_billing row. Once kaori_app loses
+        // BYPASSRLS, RLS would silently filter the JOIN to zero rows. Flipping
+        // row_security off for this transaction keeps the platform admin view
+        // working without forcing a per-tenant loop.
+        rlsBypass.disableForTx();
         YearMonth ym = currentMonth();
         OverviewRow p = billingRepo.findOverview(toSqlDate(ym));
 
@@ -79,6 +87,7 @@ public class PlatformBillingService {
 
     @Transactional(readOnly = true)
     public EnterpriseSummary getEnterprise(UUID enterpriseId) {
+        rlsBypass.disableForTx();   // platform admin path — see getOverview() for rationale
         YearMonth ym = currentMonth();
         EnterpriseBillingProjection row = billingRepo.findOne(enterpriseId, toSqlDate(ym))
                 .orElseThrow(() -> new EnterpriseNotFoundException(
@@ -93,6 +102,7 @@ public class PlatformBillingService {
     @Transactional(readOnly = true)
     public QuotaPage listQuota(String planFilter, String statusFilter,
                                 String cursor, int limit) {
+        rlsBypass.disableForTx();   // platform admin path — see getOverview() for rationale
         String plan   = normalisePlan(planFilter);     // null on blank
         String status = normaliseStatus(statusFilter); // null on blank
         Cursor c      = Cursor.decode(cursor);
@@ -123,6 +133,7 @@ public class PlatformBillingService {
 
     @Transactional(readOnly = true)
     public ExportResult export(String monthFilter, String planFilter, String statusFilter) {
+        rlsBypass.disableForTx();   // platform admin path — see getOverview() for rationale
         YearMonth ym  = parseMonth(monthFilter);  // throws InvalidMonthException on bad input
         String plan   = normalisePlan(planFilter);
         String status = normaliseStatus(statusFilter);

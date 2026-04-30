@@ -37,6 +37,8 @@ public class WorkspaceService {
 
     private final WorkspaceRepository       workspaceRepository;
     private final WorkspaceAuditLogRepository auditLogRepository;
+    /** Migration 024 prep — disable RLS for cross-tenant platform admin reads. */
+    private final RlsBypassHelper           rlsBypass;
 
     @Transactional(readOnly = true)
     public WorkspaceView get(UUID id) {
@@ -174,6 +176,14 @@ public class WorkspaceService {
     // =========================================================================
     @Transactional(readOnly = true)
     public BillingSummary getBillingSummary(UUID workspaceId) {
+        // Migration 024 prep — platform admin path that reads
+        // enterprise_monthly_billing for the resolved tenant. The query has
+        // an explicit WHERE enterprise_id = :eid, but RLS would still kick
+        // in once kaori_app loses BYPASSRLS because no app.enterprise_id GUC
+        // is set on the platform admin session. Same pattern as
+        // PlatformBillingService — disable row_security for this read-only tx.
+        rlsBypass.disableForTx();
+
         Workspace w = workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new WorkspaceNotFoundException("Workspace not found: " + workspaceId));
 

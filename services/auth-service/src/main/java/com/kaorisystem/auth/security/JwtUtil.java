@@ -105,9 +105,21 @@ public class JwtUtil {
 
     public long getAccessTokenTtlMs()  { return accessTokenTtlMs;  }
 
+    /**
+     * 30 seconds of leeway on iat/exp/nbf — Phase 2 spec, error-handling
+     * group #12 (clock skew). NTP drift between pods + auth-service issuing
+     * a token + gateway validating it can be a few seconds; without leeway,
+     * a freshly-minted token can fail validation on a downstream pod whose
+     * clock is half a second behind. RFC 7519 §4.1.4 explicitly suggests a
+     * "small leeway, usually no more than a few minutes". 30s matches the
+     * TOTP step size already in use by the MFA flow.
+     */
+    private static final long CLOCK_SKEW_SECONDS = 30L;
+
     public Claims validateAndParse(String token) {
         return Jwts.parser()
                 .verifyWith(publicKey)
+                .clockSkewSeconds(CLOCK_SKEW_SECONDS)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

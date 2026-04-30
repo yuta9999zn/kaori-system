@@ -53,6 +53,9 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private static final String PLATFORM_PATH_PREFIX = "/api/v1/platform/";
     private static final String TOKEN_KIND_PLATFORM  = "platform";
 
+    /** Phase 2 #12 (clock skew) — same value as JwtUtil in auth-service. */
+    private static final long CLOCK_SKEW_SECONDS = 30L;
+
     /**
      * Headers we inject for downstream services. We strip these from
      * incoming requests first so a malicious client cannot spoof them.
@@ -111,8 +114,14 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                     }
 
                     try {
+                        // 30s leeway on iat/exp/nbf — Phase 2 error-handling
+                        // group #12 (clock skew). Mirrors JwtUtil in
+                        // auth-service so the gateway and the issuer never
+                        // disagree about freshness on a token that's a few
+                        // seconds either side of NTP drift.
                         Claims claims = Jwts.parser()
                                 .verifyWith(publicKey)
+                                .clockSkewSeconds(CLOCK_SKEW_SECONDS)
                                 .build()
                                 .parseSignedClaims(token)
                                 .getPayload();

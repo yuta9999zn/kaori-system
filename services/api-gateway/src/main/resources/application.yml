@@ -53,12 +53,27 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,info,prometheus,metrics
   endpoint:
     health:
       show-details: never
 
+  # Phase 2 #2/#5 — distributed tracing on the reactive gateway.
+  # The gateway is the trace-creation point for all HTTP traffic into
+  # Kaori; downstream services pick up the W3C ``traceparent`` header
+  # via Spring's WebClient/RestTemplate auto-instrumentation and the
+  # Python services' OTel propagators.
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_RATE:1.0}
+    enabled: ${TRACING_ENABLED:true}
+  otlp:
+    tracing:
+      endpoint: ${OTLP_ENDPOINT:http://tempo:4318/v1/traces}
+
 logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
   level:
     com.kaorisystem: ${LOG_LEVEL:INFO}
     org.springframework.cloud.gateway: WARN

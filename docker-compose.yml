@@ -288,15 +288,34 @@ services:
     ports:
       - "9090:9090"
 
+  # Phase 2 #5 — Tempo single-node tracing backend. Receives OTLP HTTP
+  # spans from every Java + Python service. 24h retention to keep the
+  # pilot footprint small (single-tenant, local FS storage).
+  tempo:
+    image: grafana/tempo:2.5.0
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    volumes:
+      - ./infrastructure/tempo/tempo.yml:/etc/tempo/tempo.yml
+      - tempo_data:/var/tempo
+    ports:
+      - "3200:3200"   # Tempo query API (Grafana datasource)
+      - "4318:4318"   # OTLP HTTP — services post traces here
+      - "4317:4317"   # OTLP gRPC — reserved for Phase 3 services
+
   grafana:
     image: grafana/grafana:latest
     depends_on:
       - prometheus
+      - tempo
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
     volumes:
       - grafana_data:/var/lib/grafana
+      # Phase 2 #5 — auto-load Prometheus + Tempo datasources on boot
+      # so operators don't have to wire them by hand after every fresh
+      # `docker compose up`.
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning
     ports:
       - "3001:3000"
 
@@ -312,5 +331,6 @@ volumes:
   redis_data:
   kafka_data:
   zookeeper_data:
+  tempo_data:
   ollama_data:
   grafana_data:

@@ -8,6 +8,10 @@ from config import get_settings
 from errors import register_problem_handlers
 from models import SendRequest, SendResponse
 from smtp_client import SmtpClient
+from tracing import configure_structlog_with_trace, setup_tracing
+
+# Phase 2 #2/#5 — structlog with trace_id/span_id enrichment.
+configure_structlog_with_trace("kaori-notification-service")
 
 log = structlog.get_logger()
 _client: SmtpClient | None = None
@@ -30,6 +34,10 @@ app = FastAPI(
     redoc_url=None,
     lifespan=lifespan,
 )
+
+# Phase 2 #2/#5 — OpenTelemetry to Tempo. notification-service has no
+# Kafka dep (HTTP only), so we skip the aiokafka instrumentor.
+setup_tracing("kaori-notification-service", app, instrument_kafka=False)
 
 Instrumentator().instrument(app).expose(app)
 

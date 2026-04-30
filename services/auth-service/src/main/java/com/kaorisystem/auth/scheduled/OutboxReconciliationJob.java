@@ -64,7 +64,8 @@ public class OutboxReconciliationJob {
 
     private static final String SCAN_SQL = """
             SELECT outbox_id, enterprise_id, topic, event_type,
-                   created_at, attempts, last_error
+                   created_at, attempts, last_error,
+                   trace_context->>'traceparent' AS traceparent
               FROM event_outbox
              WHERE published_at IS NULL
                AND created_at < NOW() - INTERVAL '%s'
@@ -125,13 +126,14 @@ public class OutboxReconciliationJob {
             }
 
             for (Map<String, Object> row : sample) {
-                log.warn("outbox.recon.stale outbox_id={} enterprise_id={} topic={} event_type={} created_at={} attempts={} last_error={}",
+                log.warn("outbox.recon.stale outbox_id={} enterprise_id={} topic={} event_type={} created_at={} attempts={} traceparent={} last_error={}",
                         row.get("outbox_id"),
                         row.get("enterprise_id"),
                         row.get("topic"),
                         row.get("event_type"),
                         row.get("created_at"),
                         row.get("attempts"),
+                        row.get("traceparent"),
                         row.get("last_error"));
             }
         } catch (RuntimeException e) {

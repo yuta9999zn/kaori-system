@@ -46,6 +46,10 @@ class WorkspaceServiceDeepTest {
 
     @Mock private WorkspaceRepository         workspaceRepository;
     @Mock private WorkspaceAuditLogRepository auditLogRepository;
+    /** Migration 024 prep — getBillingSummary() now flips row_security off
+     *  at the top of the @Transactional method. Mock so the no-op call
+     *  doesn't NPE. */
+    @Mock private RlsBypassHelper             rlsBypass;
 
     @InjectMocks
     private WorkspaceService workspaceService;

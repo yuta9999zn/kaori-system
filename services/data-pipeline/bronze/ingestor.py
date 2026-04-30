@@ -17,6 +17,8 @@ import structlog
 from datetime import datetime, timezone
 from fastapi import UploadFile
 
+from ..shared.db import acquire_for_tenant
+
 log = structlog.get_logger()
 
 
@@ -80,8 +82,11 @@ async def ingest_file(
              size_bytes=len(content),
              sha256=sha256[:16] + "...")
 
-    # K-8: Check idempotency
-    async with db_pool.acquire() as conn:
+    # K-8: Check idempotency. Migration 024 cutover — acquire_for_tenant
+    # sets app.enterprise_id so pipeline_runs RLS resolves under
+    # NOBYPASSRLS. The application-level WHERE enterprise_id stays for
+    # belt-and-suspenders + lint-friendliness.
+    async with acquire_for_tenant(enterprise_id) as conn:
         existing = await conn.fetchval(
             """SELECT run_id FROM pipeline_runs
                WHERE enterprise_id = $1 AND file_sha256 = $2
@@ -137,7 +142,12 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
         sheets = parser.parse(io.BytesIO(content), filename=filename)
 
         total_rows = 0
-        async with db_pool.acquire() as conn:
+        # Migration 024 cutover — INSERTs into bronze_files / bronze_rows
+        # have to satisfy RLS WITH-CHECK under NOBYPASSRLS. acquire_for_tenant
+        # sets app.enterprise_id so the policy resolves. The explicit
+        # enterprise_id column in each INSERT VALUES list also stays —
+        # makes the row tenant-correct independent of the GUC.
+        async with acquire_for_tenant(enterprise_id) as conn:
             for sheet_idx, sheet_data in enumerate(sheets):
                 file_id = str(uuid.uuid4())
                 await conn.execute(
@@ -176,14 +186,21 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                     )
                 total_rows += len(rows)
 
-            # Update run status
+            # Update run status. Migration 024 cutover — bare db_pool.acquire()
+            # in this branch does NOT set app.enterprise_id, so under NOBYPASSRLS
+            # the RLS policy on pipeline_runs would silently update 0 rows when
+            # filtering by run_id alone. Tightening to AND enterprise_id=$5
+            # makes the predicate self-sufficient regardless of whether the
+            # connection has a GUC set; mirrors the exception-handler fix
+            # already in place at line ~213.
             detected_lang = sheets[0].get("language", "unknown") if sheets else "unknown"
             await conn.execute(
                 """UPDATE pipeline_runs
                    SET status = 'bronze_complete', row_count_bronze = $1,
                        detected_language = $2, sheet_count = $3, updated_at = NOW()
-                   WHERE run_id = $4""",
-                total_rows, detected_lang, len(sheets), uuid.UUID(run_id)
+                   WHERE run_id = $4 AND enterprise_id = $5""",
+                total_rows, detected_lang, len(sheets),
+                uuid.UUID(run_id), uuid.UUID(enterprise_id),
             )
 
         _publish_status(run_id, "bronze_complete",
@@ -207,12 +224,21 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
 
     except Exception as e:
         log.error("pipeline.bronze_failed", run_id=run_id, error=str(e))
-        async with db_pool.acquire() as conn:
-            await conn.execute(
-                "UPDATE pipeline_runs SET status='failed', error_message=$1 "
-                "WHERE run_id=$2 AND enterprise_id=$3",
-                str(e), uuid.UUID(run_id), uuid.UUID(enterprise_id),
-            )
+        # Migration 024 cutover — UPDATE on pipeline_runs requires either
+        # the RLS GUC OR a bypass role. acquire_for_tenant gives us the GUC
+        # cleanly. Catch a second failure here so a downstream Postgres
+        # outage doesn't mask the original parser exception (the structlog
+        # error above is already published).
+        try:
+            async with acquire_for_tenant(enterprise_id) as conn:
+                await conn.execute(
+                    "UPDATE pipeline_runs SET status='failed', error_message=$1 "
+                    "WHERE run_id=$2 AND enterprise_id=$3",
+                    str(e), uuid.UUID(run_id), uuid.UUID(enterprise_id),
+                )
+        except Exception as inner:
+            log.error("pipeline.bronze_failed.update_skipped",
+                      run_id=run_id, error=str(inner))
         _publish_status(run_id, "failed", error_message=str(e))
 
 

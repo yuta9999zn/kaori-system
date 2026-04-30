@@ -20,10 +20,10 @@ decision_actions|TABLE|True|True
 decision_audit_log|TABLE|True|True
 decision_outcomes|TABLE|True|True
 enterprise_monthly_billing|TABLE|True|True
-enterprise_users|TABLE|True|True
+enterprise_users|TABLE|False|False
 enterprises|TABLE|False|False
 etl_run_log|TABLE|True|False
-event_outbox|TABLE|True|False
+event_outbox|TABLE|False|False
 gold_aggregates|TABLE|True|True
 gold_features|TABLE|True|True
 job_leases|TABLE|False|False

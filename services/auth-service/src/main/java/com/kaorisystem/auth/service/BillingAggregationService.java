@@ -125,6 +125,18 @@ public class BillingAggregationService {
         LocalDate nextMonth  = monthStart.plusMonths(1);
         Instant   now        = Instant.now();
 
+        // Migration 024 prep — bind the per-tenant RLS GUC so silver_rows
+        // SELECT and enterprise_monthly_billing UPSERT below resolve under
+        // a future NOBYPASSRLS cutover. set_config(..., is_local=true) is
+        // the SQL-level equivalent of SET LOCAL: scoped to this @Transactional
+        // method's transaction, clears on commit/rollback.
+        // No-op while kaori_app still has BYPASSRLS=true (the policies sit
+        // dormant), but load-bearing the moment the cutover migration ships.
+        jdbc.queryForObject(
+                "SELECT set_config('app.enterprise_id', :eid, true)",
+                new MapSqlParameterSource("eid", enterpriseId.toString()),
+                String.class);
+
         Integer quota = jdbc.queryForObject(
                 QUOTA_LOOKUP_SQL,
                 new MapSqlParameterSource("eid", enterpriseId),

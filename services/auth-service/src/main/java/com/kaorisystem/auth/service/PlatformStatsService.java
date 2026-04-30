@@ -35,6 +35,8 @@ public class PlatformStatsService {
     private static final Duration OLLAMA_TIMEOUT = Duration.ofSeconds(2);
 
     private final JdbcTemplate jdbc;
+    /** Migration 024 prep — disable RLS for cross-tenant pipeline_runs aggregation. */
+    private final RlsBypassHelper rlsBypass;
 
     @Value("${ollama.url:http://ollama:11434}")
     private String ollamaUrl;
@@ -52,6 +54,12 @@ public class PlatformStatsService {
 
     @Transactional(readOnly = true)
     public PlatformStats getStats() {
+        // Migration 024 prep — pipeline_runs is RLS-protected. The dashboard
+        // counts every tenant's runs by design (this is the platform-wide
+        // health card). row_security off keeps the cross-tenant COUNT(*)
+        // working once kaori_app loses BYPASSRLS. enterprise_users had RLS
+        // dropped in the same migration so the user count is unaffected.
+        rlsBypass.disableForTx();
         // Single round-trip — five COUNTs as scalar subselects.
         Map<String, Object> row = jdbc.queryForMap("""
             SELECT (SELECT COUNT(*) FROM workspaces)                                              AS total_workspaces,

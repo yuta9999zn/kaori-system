@@ -12,7 +12,7 @@ through cross-tenant data leave a trail (CLAUDE.md K-15 spirit).
 """
 from __future__ import annotations
 
-from ...shared.db import get_pool
+from ...shared.db import acquire_cross_tenant
 from .base import BaseTool, ToolContext
 
 
@@ -35,18 +35,21 @@ class GetPlatformSummaryTool(BaseTool):
     }
 
     async def execute(self, args: dict, ctx: ToolContext) -> dict:
-        pool = get_pool()
-        # One-shot multi-count to avoid five round-trips.
-        row = await pool.fetchrow(
-            """
-            SELECT
-              (SELECT COUNT(*) FROM workspaces                          WHERE status = 'active') AS workspaces_active,
-              (SELECT COUNT(*) FROM enterprises                          WHERE status = 'active') AS enterprises_active,
-              (SELECT COUNT(*) FROM enterprise_users                     WHERE status = 'active') AS users_active,
-              (SELECT COUNT(*) FROM pipeline_runs)                                                AS pipeline_runs_total,
-              (SELECT COUNT(*) FROM pipeline_runs WHERE created_at >= NOW() - INTERVAL '7 days')  AS pipeline_runs_last_7d
-            """
-        )
+        # Migration 024 prep — pipeline_runs is RLS-protected. acquire_cross_tenant
+        # flips row_security=off for this transaction so the platform-admin
+        # COUNT(*) keeps working once kaori_app loses BYPASSRLS.
+        async with acquire_cross_tenant() as conn:
+            # One-shot multi-count to avoid five round-trips.
+            row = await conn.fetchrow(
+                """
+                SELECT
+                  (SELECT COUNT(*) FROM workspaces                          WHERE status = 'active') AS workspaces_active,
+                  (SELECT COUNT(*) FROM enterprises                          WHERE status = 'active') AS enterprises_active,
+                  (SELECT COUNT(*) FROM enterprise_users                     WHERE status = 'active') AS users_active,
+                  (SELECT COUNT(*) FROM pipeline_runs)                                                AS pipeline_runs_total,
+                  (SELECT COUNT(*) FROM pipeline_runs WHERE created_at >= NOW() - INTERVAL '7 days')  AS pipeline_runs_last_7d
+                """
+            )
         return {
             "workspaces_active":      int(row["workspaces_active"]),
             "enterprises_active":     int(row["enterprises_active"]),
@@ -86,17 +89,19 @@ class CountRecentSignupsTool(BaseTool):
         if days < 1 or days > 365:
             raise ValueError("days must be between 1 and 365")
 
-        pool = get_pool()
-        row = await pool.fetchrow(
-            """
-            SELECT
-              COUNT(*) FILTER (WHERE created_at >= NOW() - ($1 || ' days')::INTERVAL) AS new_count,
-              COUNT(*)                                                                AS total_count
-              FROM enterprises
-             WHERE status = 'active'
-            """,
-            str(days),
-        )
+        # enterprises has no RLS today, so acquire_cross_tenant is harmless.
+        # Kept for consistency — every platform-tool path uses the same wrapper.
+        async with acquire_cross_tenant() as conn:
+            row = await conn.fetchrow(
+                """
+                SELECT
+                  COUNT(*) FILTER (WHERE created_at >= NOW() - ($1 || ' days')::INTERVAL) AS new_count,
+                  COUNT(*)                                                                AS total_count
+                  FROM enterprises
+                 WHERE status = 'active'
+                """,
+                str(days),
+            )
         return {
             "window_days":   days,
             "new_signups":   int(row["new_count"]),
@@ -142,20 +147,22 @@ class FindWorkspacesInAlertTool(BaseTool):
         else:
             where = "(b.alert_80_fired = TRUE OR b.alert_95_fired = TRUE)"
 
-        pool = get_pool()
-        rows = await pool.fetch(
-            f"""
-            SELECT b.enterprise_id, e.name AS enterprise_name,
-                   b.billing_month, b.unique_customers, b.quota,
-                   b.alert_80_fired, b.alert_95_fired
-              FROM enterprise_monthly_billing b
-              JOIN enterprises e ON e.enterprise_id = b.enterprise_id
-             WHERE b.billing_month = DATE_TRUNC('month', NOW())::DATE
-               AND {where}
-             ORDER BY b.unique_customers::FLOAT / NULLIF(b.quota, 0) DESC
-             LIMIT 50
-            """
-        )
+        # enterprise_monthly_billing IS RLS-protected — acquire_cross_tenant
+        # turns it off for this read so the platform-admin alert list works.
+        async with acquire_cross_tenant() as conn:
+            rows = await conn.fetch(
+                f"""
+                SELECT b.enterprise_id, e.name AS enterprise_name,
+                       b.billing_month, b.unique_customers, b.quota,
+                       b.alert_80_fired, b.alert_95_fired
+                  FROM enterprise_monthly_billing b
+                  JOIN enterprises e ON e.enterprise_id = b.enterprise_id
+                 WHERE b.billing_month = DATE_TRUNC('month', NOW())::DATE
+                   AND {where}
+                 ORDER BY b.unique_customers::FLOAT / NULLIF(b.quota, 0) DESC
+                 LIMIT 50
+                """
+            )
 
         return {
             "threshold": threshold,

@@ -121,6 +121,14 @@ services:
       RATE_LIMIT_IP_PER_MIN: ${RATE_LIMIT_IP_PER_MIN:-300}
     ports:
       - "8080:8080"
+    # B3 PR #9 — bounded heap (-Xmx400m in Dockerfile) + ~200m non-heap
+    # leaves room for ~768m total. CPU cap of 1.0 lets the gateway burst
+    # but prevents one wedged route from monopolising the host.
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+          cpus: "1.0"
     healthcheck:
       # eclipse-temurin:21-jre-alpine ships nc but not curl/python.
       # /health is proxied to auth-service so a HTTP probe would return
@@ -169,6 +177,14 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
       - "8091:8091"
+    # B3 PR #9 — same memory budget as api-gateway (Spring Boot baseline).
+    # auth-service does more allocation per request (BCrypt, JPA) so we
+    # don't shrink the cap further; lower if pilot host is tight.
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+          cpus: "1.0"
 
   data-pipeline:
     build: ./services/data-pipeline
@@ -194,6 +210,12 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
       - "8092:8092"
+    # B3 PR #9 — 2 uvicorn workers @ ~150-200 MB each + buffer.
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
     healthcheck:
       # python:3.11-slim doesn't ship curl. Same urllib pattern as
       # notification-service. urlopen() raises on non-2xx → exit !=0.
@@ -223,6 +245,13 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
       - "8093:8093"
+    # B3 PR #9 — bigger envelope than data-pipeline because LLM payloads
+    # (chat tools registry, analysis_results JSON) hold more in memory.
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+          cpus: "1.0"
 
   # P-1: centralized LLM dispatch. Real Ollama / Anthropic / OpenAI
   # provider clients live here. ai-orchestrator's llm_router is now
@@ -244,6 +273,12 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
       - "8095:8095"
+    # B3 PR #9 — small footprint (HTTP shim over Ollama / external APIs).
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8095/health')"]
       interval: 30s
@@ -260,6 +295,12 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
     ports:
       - "8094:8094"
+    # B3 PR #9 — smallest of the Python services (SMTP only, no DB pool).
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
     healthcheck:
       # python:3.11-slim doesn't ship curl; urllib avoids the extra
       # apt install. urlopen() raises on non-2xx, which exits non-zero.
@@ -276,6 +317,12 @@ services:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
     ports:
       - "3000:3000"
+    # B3 PR #9 — Next.js production server.
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
 
   # ============================================================
   # Observability (optional, comment out to save resources)

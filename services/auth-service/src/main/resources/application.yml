@@ -117,6 +117,22 @@ management:
     health:
       show-details: never
 
+  # B3 PR #9 — disable the SMTP health probe.
+  #
+  # Spring Boot's auto-configured Mail Health Indicator pings the SMTP host
+  # on every /actuator/health call (and on every Kubernetes liveness probe).
+  # In dev / pilot, SMTP_USER + SMTP_PASSWORD are intentionally blank so
+  # JavaMailSender can't even authenticate — every probe surfaces as DOWN.
+  # That cascades into:
+  #   * /health returning 503 even though every business endpoint is fine
+  #   * Docker healthchecks marking the container unhealthy → cascade restarts
+  #   * Notification flooding the logs with auth failures every 30 s
+  # Notification delivery has its own circuit breaker (resilience4j above)
+  # and audit trail; we don't need /actuator/health to also probe SMTP.
+  health:
+    mail:
+      enabled: false
+
   # Phase 2 #6 (B2 PR #5) — HikariCP pool metrics. Spring Boot publishes
   # them automatically when actuator + prometheus modules are present;
   # this stanza makes the contract explicit so future services that

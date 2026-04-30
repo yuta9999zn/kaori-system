@@ -3,16 +3,19 @@
 /**
  * Platform admin login — separate path/page from the enterprise /login.
  *
- * Backend: POST /auth/platform/login (Phase 3 Batch 3.1.a / PlatformAuthController).
- *   • success → 200 { data: { access_token, refresh_token, session_id,
- *                              admin_id, role, mfa_enabled, expires_in_sec } }
+ * Backend: POST /auth/platform/login (Batch 3.1.a / PlatformAuthController).
+ *   • success (no MFA) → 200 { data: { access_token, refresh_token,
+ *                                       session_id, admin_id, role,
+ *                                       mfa_enabled, mfa_required:false,
+ *                                       expires_in_sec } }
+ *   • B3 PR #8 — MFA required → 200 { data: { mfa_required:true,
+ *                                       mfa_challenge_token,
+ *                                       mfa_challenge_expires_in_sec,
+ *                                       admin_id } } — page stashes the
+ *                                       challenge in sessionStorage and
+ *                                       routes to /platform/login/mfa.
  *   • bad creds → 401 RFC 7807 problem+json
  *   • lockout   → 423 RFC 7807 with `lockout_remaining_seconds`
- *
- * Visual mirrors `/login` (cream split-screen, brand panel left) but the copy
- * makes it explicit this is the platform/operator entrance, not the
- * customer-tenant one — so an enterprise MANAGER who lands here by mistake
- * understands they need /login instead.
  */
 
 import { useState } from "react";
@@ -44,13 +47,39 @@ export default function PlatformLoginPage() {
       const res = await authApi.platformLogin(email, password);
       // backend wraps under {data:{...}}; tolerate either flat or wrapped
       const d = (res.data?.data ?? res.data) as {
-        access_token:  string;
-        refresh_token: string;
-        session_id?:   string;
-        admin_id:      string;
-        role:          Role;
-        mfa_enabled?:  boolean;
+        // Either MFA-required first leg ...
+        mfa_required?:                  boolean;
+        mfa_challenge_token?:           string;
+        mfa_challenge_expires_in_sec?:  number;
+        // ... or a full session.
+        access_token?:  string;
+        refresh_token?: string;
+        session_id?:    string;
+        admin_id:       string;
+        role?:          Role;
+        mfa_enabled?:   boolean;
       };
+
+      // B3 PR #8 — first leg of the 2-step gate. Stash the challenge in
+      // sessionStorage (NOT localStorage — short-lived, must die when the
+      // tab closes) and bounce to the MFA verify page.
+      if (d.mfa_required && d.mfa_challenge_token) {
+        sessionStorage.setItem("kaori.mfa_challenge_token", d.mfa_challenge_token);
+        sessionStorage.setItem("kaori.mfa_challenge_email", email);
+        sessionStorage.setItem(
+          "kaori.mfa_challenge_expires_at",
+          String(Date.now() + (d.mfa_challenge_expires_in_sec ?? 300) * 1000),
+        );
+        router.push("/platform/login/mfa");
+        return;
+      }
+
+      if (!d.access_token || !d.refresh_token || !d.role) {
+        // Defence in depth — server returned an unexpected shape.
+        setError("Phản hồi không hợp lệ từ máy chủ. Vui lòng thử lại.");
+        return;
+      }
+
       setAuth(
         {
           id:         d.admin_id,

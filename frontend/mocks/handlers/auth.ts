@@ -82,6 +82,19 @@ export const authHandlers = [
         { status: 401 },
       );
     }
+    // B3 PR #8 — emulate the MFA-required first leg when the admin email
+    // contains "mfa" (e.g. mfa@test.com). Lets the FE walk through the
+    // 2-step path in MSW dev without an Ollama / DB.
+    if (body.email.toLowerCase().includes("mfa")) {
+      return HttpResponse.json({
+        data: {
+          mfa_required:                  true,
+          mfa_challenge_token:           "mock_mfa_challenge_token",
+          mfa_challenge_expires_in_sec:  300,
+          admin_id:                      "admin_1abc",
+        },
+      });
+    }
     return HttpResponse.json({
       data: {
         access_token:   "mock_admin_access",
@@ -90,6 +103,41 @@ export const authHandlers = [
         admin_id:       "admin_1abc",
         role:           "SUPER_ADMIN",
         mfa_enabled:    false,
+        mfa_required:   false,
+        expires_in_sec: 1800,
+      },
+    });
+  }),
+
+  // B3 PR #8 — second leg of platform 2-step login. Accepts code "000000"
+  // as the dev shortcut (RFC 7807 401 for anything else). Same envelope as
+  // a no-MFA login.
+  http.post(`${BASE}/auth/platform/mfa/verify`, async ({ request }) => {
+    const body = (await request.json()) as {
+      mfaChallengeToken: string; code: string;
+    };
+    await delay(400);
+    if (body.code !== "000000") {
+      return HttpResponse.json(
+        {
+          type:   "/docs/errors/mfa-verify-failed",
+          title:  "MFA verification failed",
+          status: 401,
+          code:   "AUTH.MFA_INVALID_CODE",
+          detail: "Mã xác thực không đúng.",
+        },
+        { status: 401 },
+      );
+    }
+    return HttpResponse.json({
+      data: {
+        access_token:   "mock_admin_access_post_mfa",
+        refresh_token:  "mock_admin_refresh_post_mfa",
+        session_id:     "sess_mock_admin",
+        admin_id:       "admin_1abc",
+        role:           "SUPER_ADMIN",
+        mfa_enabled:    true,
+        mfa_required:   false,
         expires_in_sec: 1800,
       },
     });

@@ -50,6 +50,7 @@ public class JwtUtil {
                 .claim("role", role)
                 .claim("type", "access")
                 .claim("token_kind", "enterprise")
+                .claim("jti", UUID.randomUUID().toString())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + accessTokenTtlMs))
                 .signWith(privateKey)
@@ -83,6 +84,7 @@ public class JwtUtil {
                 .claim("role", role)
                 .claim("type", "access")
                 .claim("token_kind", "platform")
+                .claim("jti", UUID.randomUUID().toString())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + accessTokenTtlMs))
                 .signWith(privateKey)
@@ -99,6 +101,35 @@ public class JwtUtil {
                 .claim("jti", UUID.randomUUID().toString())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + refreshTokenTtlMs))
+                .signWith(privateKey)
+                .compact();
+    }
+
+    /**
+     * B3 PR #8 — short-lived MFA challenge token issued at /auth/platform/login
+     * when {@code admin.mfa_enabled=true}. The 2-step gate exchange this for a
+     * real session at /auth/platform/mfa/verify.
+     *
+     * <p>{@code token_kind=mfa_challenge} so the gateway's PUBLIC_PATHS allow-list
+     * for /auth/platform/mfa/verify is authoritative — no {@code role} claim
+     * is included because the holder hasn't completed login yet. The
+     * {@code challenge_id} claim ties the JWT to the {@code mfa_challenges}
+     * row so the verify path can look up by hash AND cross-check that the
+     * subject matches.
+     *
+     * <p>TTL is short (default 5 minutes via the {@code ttlMs} param) — long
+     * enough for the user to fish their phone out, short enough that a
+     * leaked challenge token is useless within a coffee break.
+     */
+    public String generatePlatformMfaChallengeToken(UUID adminId, UUID challengeId, long ttlMs) {
+        return Jwts.builder()
+                .subject(adminId.toString())
+                .claim("challenge_id", challengeId.toString())
+                .claim("type", "mfa_challenge")
+                .claim("token_kind", "mfa_challenge")
+                .claim("jti", UUID.randomUUID().toString())
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + ttlMs))
                 .signWith(privateKey)
                 .compact();
     }

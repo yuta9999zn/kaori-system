@@ -42,6 +42,9 @@ public final class ErrorCodes {
     public static final String AUTH_MISSING_BEARER      = "AUTH.MISSING_BEARER";
     public static final String AUTH_MFA_REQUIRED        = "AUTH.MFA_REQUIRED";
     public static final String AUTH_MFA_INVALID_CODE    = "AUTH.MFA_INVALID_CODE";
+    public static final String AUTH_MFA_CHALLENGE_INVALID = "AUTH.MFA_CHALLENGE_INVALID";
+    public static final String AUTH_MFA_CHALLENGE_EXPIRED = "AUTH.MFA_CHALLENGE_EXPIRED";
+    public static final String AUTH_TOKEN_REPLAYED      = "AUTH.TOKEN_REPLAYED";
     public static final String AUTH_SESSION_EXPIRED     = "AUTH.SESSION_EXPIRED";
 
     // =========================================================================

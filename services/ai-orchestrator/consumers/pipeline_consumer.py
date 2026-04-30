@@ -26,14 +26,25 @@ _running = True
 
 
 async def start_pipeline_consumer() -> None:
+    # Phase 2 #8 — manual offset commits. The previous setup had
+    # enable_auto_commit=True with auto_offset_reset='latest' which means a
+    # restart between fetch and dispatch silently skipped events: aiokafka
+    # had auto-committed past them, and 'latest' on the next boot started
+    # consuming new arrivals only. Outbox dedupe is helpless against this
+    # because the dedupe row was never written.
+    #
+    # New invariant: the consumer commits the offset ONLY after _dispatch
+    # has finished successfully (mark_processed succeeded OR DuplicateEvent
+    # handled). 'earliest' is now safe to set as default because the dedupe
+    # table guarantees no event runs twice across consumer-group lifetimes.
     consumer = AIOKafkaConsumer(
         kafka_topics.PIPELINE_SILVER_COMPLETE,
         kafka_topics.PIPELINE_ANALYSIS_COMPLETE,
         bootstrap_servers=KAFKA_BOOTSTRAP,
         group_id=CONSUMER_GROUP,
         value_deserializer=lambda b: json.loads(b.decode()),
-        auto_offset_reset="latest",
-        enable_auto_commit=True,
+        auto_offset_reset="earliest",
+        enable_auto_commit=False,
     )
     await consumer.start()
     log.info("orchestrator.consumer.started")
@@ -44,6 +55,12 @@ async def start_pipeline_consumer() -> None:
                 break
             try:
                 await _dispatch(msg.topic, msg.value, msg.key)
+                # Commit only after dispatch succeeded. On dispatch failure
+                # we deliberately DON'T commit — the next poll redelivers
+                # the same message, and mark_processed inside _dispatch
+                # short-circuits with DuplicateEvent if it had already
+                # succeeded on the prior delivery.
+                await consumer.commit()
             except Exception as exc:
                 log.error(
                     "orchestrator.consumer.dispatch_error",
@@ -51,6 +68,7 @@ async def start_pipeline_consumer() -> None:
                     offset=msg.offset,
                     error=str(exc),
                 )
+                # No commit → at-least-once redelivery on next poll.
     finally:
         await consumer.stop()
         log.info("orchestrator.consumer.stopped")

@@ -41,13 +41,20 @@ async def start_gold_consumer() -> None:
     """Run the consumer loop until :func:`stop_gold_consumer` flips the
     stop flag. Designed to be launched via ``asyncio.create_task`` from
     the FastAPI lifespan."""
+    # Phase 2 #8 — manual offset commits. Previously enable_auto_commit=True
+    # with auto_offset_reset='latest' meant a restart mid-batch silently
+    # skipped events because aiokafka had already moved the committed
+    # offset forward. Now we commit ONLY after _dispatch succeeds (or after
+    # a DLQ write completes, since the DLQ is the durable record we use to
+    # retry later — we don't want a DLQ-failed message redelivered forever).
+    # 'earliest' is safe because outbox dedup rejects re-processing.
     consumer = AIOKafkaConsumer(
         kafka_topics.PIPELINE_SILVER_COMPLETE,
         bootstrap_servers=KAFKA_BOOTSTRAP,
         group_id=CONSUMER_GROUP,
         value_deserializer=lambda b: json.loads(b.decode()),
-        auto_offset_reset="latest",
-        enable_auto_commit=True,
+        auto_offset_reset="earliest",
+        enable_auto_commit=False,
     )
     dlq = AIOKafkaProducer(
         bootstrap_servers=KAFKA_BOOTSTRAP,
@@ -62,12 +69,22 @@ async def start_gold_consumer() -> None:
         async for msg in consumer:
             if not _running:
                 break
+            commit = False
             try:
                 await _dispatch(msg.topic, msg.value, msg.key)
+                commit = True
             except Exception as exc:
                 log.error("gold.consumer.dispatch_error",
                           topic=msg.topic, offset=msg.offset, error=str(exc))
-                await _send_dlq(dlq, msg.value, str(exc))
+                # DLQ write determines whether we advance the offset. If
+                # DLQ accepts the failure record, the original message is
+                # safely captured and we move on; if DLQ ALSO fails, we
+                # leave the offset behind so the message reappears next
+                # poll instead of disappearing forever.
+                dlq_ok = await _send_dlq(dlq, msg.value, str(exc))
+                commit = dlq_ok
+            if commit:
+                await consumer.commit()
     finally:
         await consumer.stop()
         await dlq.stop()
@@ -117,14 +134,21 @@ async def _run_aggregate_safely(enterprise_id: str) -> None:
                   enterprise_id=enterprise_id, error=str(exc))
 
 
-async def _send_dlq(producer: AIOKafkaProducer, payload: dict, reason: str) -> None:
+async def _send_dlq(producer: AIOKafkaProducer, payload: dict, reason: str) -> bool:
+    """Forward a failed message to the DLQ topic.
+
+    Returns True on success, False on failure. The caller uses the result
+    to decide whether to advance the consumer offset — a False return keeps
+    the original message in the queue for the next poll attempt instead of
+    losing it after a DLQ outage.
+    """
     try:
         await producer.send_and_wait(DLQ_TOPIC, {
             "original_payload": payload,
             "error_reason":     reason,
             "consumer_group":   CONSUMER_GROUP,
         })
+        return True
     except Exception as exc:
-        # If even the DLQ write fails, log loudly and move on. The
-        # consumer loop must never wedge on infrastructure errors.
         log.error("gold.consumer.dlq_send_failed", error=str(exc))
+        return False

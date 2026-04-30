@@ -21,7 +21,7 @@ from uuid import UUID
 import asyncpg
 import structlog
 from fastapi import Header
-from prometheus_client import Gauge
+from prometheus_client import REGISTRY, Gauge
 
 log = structlog.get_logger()
 
@@ -32,27 +32,43 @@ DATABASE_URL = os.getenv(
     "postgresql://kaori_user:kaori_pass@localhost:5432/kaori",
 )
 
-# Phase 2 #6 (B2 PR #5) — asyncpg pool gauges. asyncpg only exposes
-# pool size + idle count; prometheus_client gauges are sampled by a
-# background task on a 5s tick so /metrics always shows fresh numbers
-# without instrumenting every acquire/release call site. The
-# ``service`` label is hard-coded per-mirror because the gauges live in
-# different processes that scrape Prometheus separately.
-_pool_size_gauge = Gauge(
+
+# Phase 2 #6 (B2 PR #5) — asyncpg pool gauges. Sampled by a background
+# task on a 5s tick so /metrics always shows fresh numbers without
+# instrumenting every acquire/release call site. ``service`` label is
+# hard-coded per-mirror because the gauges live in different processes
+# scraped separately by Prometheus.
+#
+# ``_get_or_register`` is a guard for the rare case where both Python
+# service mirrors (this module + data-pipeline/shared/db.py) get imported
+# into the same Python process — eg. scripts/dump_openapi.py during the
+# CI drift check. prometheus_client raises ValueError on duplicate metric
+# names; in that case we just hand back the already-registered collector
+# instead of crashing.
+def _get_or_register(name: str, doc: str, labelnames):
+    try:
+        return Gauge(name, doc, labelnames=labelnames)
+    except ValueError:
+        # Documented escape hatch — _names_to_collectors is the dict the
+        # registry uses internally for the dedup check we just tripped.
+        return REGISTRY._names_to_collectors[name]
+
+
+_pool_size_gauge = _get_or_register(
     "kaori_db_pool_size",
     "asyncpg pool current size (open connections, idle + busy)",
-    labelnames=["service"],
+    ["service"],
 )
-_pool_idle_gauge = Gauge(
+_pool_idle_gauge = _get_or_register(
     "kaori_db_pool_idle",
     "asyncpg pool idle connections — high steady value = headroom; "
     "low + climbing pending = saturation",
-    labelnames=["service"],
+    ["service"],
 )
-_pool_max_gauge = Gauge(
+_pool_max_gauge = _get_or_register(
     "kaori_db_pool_max",
     "asyncpg pool configured ceiling (max_size constructor arg)",
-    labelnames=["service"],
+    ["service"],
 )
 _SERVICE_LABEL = "ai-orchestrator"
 _sampler_task: asyncio.Task | None = None

@@ -45,32 +45,47 @@ from uuid import UUID
 import asyncpg
 import structlog
 from fastapi import Header
-from prometheus_client import Gauge
+from prometheus_client import REGISTRY, Gauge
 
 log = structlog.get_logger()
 
 _pool: Optional[asyncpg.Pool] = None
+
 
 # Phase 2 #6 (B2 PR #5) — asyncpg pool gauges. Background sampler ticks
 # every 5s so /metrics always shows fresh numbers without instrumenting
 # every acquire/release. Hard-coded ``service`` label per-mirror because
 # the ai-orchestrator + data-pipeline pools live in different processes
 # scraped separately by Prometheus.
-_pool_size_gauge = Gauge(
+#
+# ``_get_or_register`` is a guard for the rare case where both Python
+# service mirrors (this module + ai-orchestrator/shared/db.py) get
+# imported into the same Python process — eg. scripts/dump_openapi.py
+# during the CI drift check. prometheus_client raises ValueError on
+# duplicate metric names; in that case we just hand back the already-
+# registered collector.
+def _get_or_register(name: str, doc: str, labelnames):
+    try:
+        return Gauge(name, doc, labelnames=labelnames)
+    except ValueError:
+        return REGISTRY._names_to_collectors[name]
+
+
+_pool_size_gauge = _get_or_register(
     "kaori_db_pool_size",
     "asyncpg pool current size (open connections, idle + busy)",
-    labelnames=["service"],
+    ["service"],
 )
-_pool_idle_gauge = Gauge(
+_pool_idle_gauge = _get_or_register(
     "kaori_db_pool_idle",
     "asyncpg pool idle connections — high steady value = headroom; "
     "low + climbing pending = saturation",
-    labelnames=["service"],
+    ["service"],
 )
-_pool_max_gauge = Gauge(
+_pool_max_gauge = _get_or_register(
     "kaori_db_pool_max",
     "asyncpg pool configured ceiling (max_size constructor arg)",
-    labelnames=["service"],
+    ["service"],
 )
 _SERVICE_LABEL = "data-pipeline"
 _sampler_task: Optional[asyncio.Task] = None

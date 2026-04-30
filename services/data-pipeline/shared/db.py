@@ -36,6 +36,7 @@ The G4 arch-guards check (in ``.github/workflows/arch-guards.yml``)
 flips to hard-fail only after G4b lands and the DSN no longer points
 at the superuser.
 """
+import asyncio
 import contextlib
 import os
 from typing import AsyncIterator, Optional, Union
@@ -44,20 +45,75 @@ from uuid import UUID
 import asyncpg
 import structlog
 from fastapi import Header
+from prometheus_client import Gauge
 
 log = structlog.get_logger()
 
 _pool: Optional[asyncpg.Pool] = None
 
+# Phase 2 #6 (B2 PR #5) — asyncpg pool gauges. Background sampler ticks
+# every 5s so /metrics always shows fresh numbers without instrumenting
+# every acquire/release. Hard-coded ``service`` label per-mirror because
+# the ai-orchestrator + data-pipeline pools live in different processes
+# scraped separately by Prometheus.
+_pool_size_gauge = Gauge(
+    "kaori_db_pool_size",
+    "asyncpg pool current size (open connections, idle + busy)",
+    labelnames=["service"],
+)
+_pool_idle_gauge = Gauge(
+    "kaori_db_pool_idle",
+    "asyncpg pool idle connections — high steady value = headroom; "
+    "low + climbing pending = saturation",
+    labelnames=["service"],
+)
+_pool_max_gauge = Gauge(
+    "kaori_db_pool_max",
+    "asyncpg pool configured ceiling (max_size constructor arg)",
+    labelnames=["service"],
+)
+_SERVICE_LABEL = "data-pipeline"
+_sampler_task: Optional[asyncio.Task] = None
+_SAMPLE_INTERVAL_S = 5.0
+
+
+async def _sample_pool_metrics() -> None:
+    """Background loop — refresh the gauges every 5 seconds. Cheap
+    because asyncpg keeps the counts in memory; no DB round-trip."""
+    while True:
+        try:
+            if _pool is not None:
+                _pool_size_gauge.labels(_SERVICE_LABEL).set(_pool.get_size())
+                _pool_idle_gauge.labels(_SERVICE_LABEL).set(_pool.get_idle_size())
+                _pool_max_gauge.labels(_SERVICE_LABEL).set(_pool.get_max_size())
+            await asyncio.sleep(_SAMPLE_INTERVAL_S)
+        except asyncio.CancelledError:
+            break
+        except Exception as exc:
+            log.warning("pipeline.db.pool_sampler_error", error=str(exc))
+            await asyncio.sleep(_SAMPLE_INTERVAL_S)
+
 
 async def init_db_pool():
-    global _pool
+    global _pool, _sampler_task
     dsn = os.getenv("DATABASE_URL", "postgresql://kaori:kaori@localhost:5432/kaori")
     _pool = await asyncpg.create_pool(dsn, min_size=2, max_size=10)
+    _pool_max_gauge.labels(_SERVICE_LABEL).set(_pool.get_max_size())
+    _sampler_task = asyncio.create_task(
+        _sample_pool_metrics(), name="db-pool-metrics-sampler"
+    )
     log.info("db.pool.started")
 
 
 async def close_db_pool():
+    global _sampler_task
+    if _sampler_task is not None:
+        _sampler_task.cancel()
+        try:
+            await _sampler_task
+        except (asyncio.CancelledError, Exception):
+            pass
+        _sampler_task = None
     if _pool:
         await _pool.close()
         log.info("db.pool.closed")

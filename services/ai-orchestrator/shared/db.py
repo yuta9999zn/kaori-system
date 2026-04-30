@@ -12,6 +12,7 @@ for the full G4a / G4b reasoning. Briefly:
   infrastructure migrations actually filter by tenant. Nobody calls
   this yet — G4b's job to migrate handlers.
 """
+import asyncio
 import contextlib
 import os
 from typing import AsyncIterator, Union
@@ -20,6 +21,7 @@ from uuid import UUID
 import asyncpg
 import structlog
 from fastapi import Header
+from prometheus_client import Gauge
 
 log = structlog.get_logger()
 
@@ -30,15 +32,70 @@ DATABASE_URL = os.getenv(
     "postgresql://kaori_user:kaori_pass@localhost:5432/kaori",
 )
 
+# Phase 2 #6 (B2 PR #5) — asyncpg pool gauges. asyncpg only exposes
+# pool size + idle count; prometheus_client gauges are sampled by a
+# background task on a 5s tick so /metrics always shows fresh numbers
+# without instrumenting every acquire/release call site. The
+# ``service`` label is hard-coded per-mirror because the gauges live in
+# different processes that scrape Prometheus separately.
+_pool_size_gauge = Gauge(
+    "kaori_db_pool_size",
+    "asyncpg pool current size (open connections, idle + busy)",
+    labelnames=["service"],
+)
+_pool_idle_gauge = Gauge(
+    "kaori_db_pool_idle",
+    "asyncpg pool idle connections — high steady value = headroom; "
+    "low + climbing pending = saturation",
+    labelnames=["service"],
+)
+_pool_max_gauge = Gauge(
+    "kaori_db_pool_max",
+    "asyncpg pool configured ceiling (max_size constructor arg)",
+    labelnames=["service"],
+)
+_SERVICE_LABEL = "ai-orchestrator"
+_sampler_task: asyncio.Task | None = None
+_SAMPLE_INTERVAL_S = 5.0
+
+
+async def _sample_pool_metrics() -> None:
+    """Background loop — refresh the gauges every 5 seconds. Cheap
+    because asyncpg keeps the counts in memory; no DB round-trip."""
+    while True:
+        try:
+            if _pool is not None:
+                _pool_size_gauge.labels(_SERVICE_LABEL).set(_pool.get_size())
+                _pool_idle_gauge.labels(_SERVICE_LABEL).set(_pool.get_idle_size())
+                _pool_max_gauge.labels(_SERVICE_LABEL).set(_pool.get_max_size())
+            await asyncio.sleep(_SAMPLE_INTERVAL_S)
+        except asyncio.CancelledError:
+            break
+        except Exception as exc:
+            # Don't kill the sampler on a transient hiccup — log + retry.
+            log.warning("orchestrator.db.pool_sampler_error", error=str(exc))
+            await asyncio.sleep(_SAMPLE_INTERVAL_S)
+
 
 async def init_db_pool() -> None:
-    global _pool
+    global _pool, _sampler_task
     _pool = await asyncpg.create_pool(DATABASE_URL, min_size=2, max_size=10)
+    _pool_max_gauge.labels(_SERVICE_LABEL).set(_pool.get_max_size())
+    _sampler_task = asyncio.create_task(
+        _sample_pool_metrics(), name="db-pool-metrics-sampler"
+    )
     log.info("orchestrator.db.pool_ready")
 
 
 async def close_db_pool() -> None:
-    global _pool
+    global _pool, _sampler_task
+    if _sampler_task is not None:
+        _sampler_task.cancel()
+        try:
+            await _sampler_task
+        except (asyncio.CancelledError, Exception):
+            pass
+        _sampler_task = None
     if _pool:
         await _pool.close()
         _pool = None

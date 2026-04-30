@@ -285,8 +285,27 @@ services:
     image: prom/prometheus:latest
     volumes:
       - ./infrastructure/prometheus.yml:/etc/prometheus/prometheus.yml
+      # Phase 2 #6 (B2 PR #5) — alert rules. Filename pattern
+      # "*.alerts.yml" matches the rule_files glob in prometheus.yml.
+      - ./infrastructure/prometheus/alerts.yml:/etc/prometheus/alerts.yml
     ports:
       - "9090:9090"
+
+  # Phase 2 #6 (B2 PR #5) — Kafka exporter for Prometheus.
+  # Connects to the broker over the in-cluster network and exposes
+  # JMX + consumer-group lag metrics on /metrics:9308. The pilot
+  # alerts.yml escalates kafka_consumergroup_lag > 500 (warn) /
+  # > 5000 (page).
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:latest
+    command:
+      - "--kafka.server=kafka:9092"
+      - "--web.listen-address=:9308"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "9308:9308"
 
   # Phase 2 #5 — Tempo single-node tracing backend. Receives OTLP HTTP
   # spans from every Java + Python service. 24h retention to keep the
@@ -316,6 +335,10 @@ services:
       # so operators don't have to wire them by hand after every fresh
       # `docker compose up`.
       - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning
+      # Phase 2 #6 — committed dashboard JSON files. The provisioning
+      # config in ./provisioning/dashboards/dashboards.yml points
+      # Grafana at this directory and auto-imports everything in it.
+      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards
     ports:
       - "3001:3000"
 

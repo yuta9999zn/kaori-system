@@ -209,8 +209,9 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
         log.error("pipeline.bronze_failed", run_id=run_id, error=str(e))
         async with db_pool.acquire() as conn:
             await conn.execute(
-                "UPDATE pipeline_runs SET status='failed', error_message=$1 WHERE run_id=$2",
-                str(e), uuid.UUID(run_id)
+                "UPDATE pipeline_runs SET status='failed', error_message=$1 "
+                "WHERE run_id=$2 AND enterprise_id=$3",
+                str(e), uuid.UUID(run_id), uuid.UUID(enterprise_id),
             )
         _publish_status(run_id, "failed", error_message=str(e))
 

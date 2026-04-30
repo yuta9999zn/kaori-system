@@ -5,6 +5,7 @@ import com.kaorisystem.auth.dto.AuthDtos.RefreshRequest;
 import com.kaorisystem.auth.model.AdminSession;
 import com.kaorisystem.auth.model.PlatformAdmin;
 import com.kaorisystem.auth.repository.AdminSessionRepository;
+import com.kaorisystem.auth.repository.MfaChallengeRepository;
 import com.kaorisystem.auth.repository.PlatformAdminRepository;
 import com.kaorisystem.auth.security.JwtUtil;
 import com.kaorisystem.auth.service.AuthService.InvalidCredentialsException;
@@ -42,13 +43,16 @@ import static org.mockito.Mockito.when;
 @DisplayName("PlatformAuthService — login + refresh + lockout")
 class PlatformAuthServiceTest {
 
-    private PlatformAdminRepository adminRepo;
-    private AdminSessionRepository  sessionRepo;
-    private PasswordEncoder         encoder;
-    private StringRedisTemplate     redis;
+    private PlatformAdminRepository  adminRepo;
+    private AdminSessionRepository   sessionRepo;
+    private MfaChallengeRepository   challengeRepo;
+    private PasswordEncoder          encoder;
+    private StringRedisTemplate      redis;
     private ValueOperations<String, String> ops;
-    private SessionValidator        sessionValidator;
-    private PlatformAuthService     underTest;
+    private SessionValidator         sessionValidator;
+    private TotpService              totp;
+    private PlatformAdminAuditService audit;
+    private PlatformAuthService      underTest;
 
     private static JwtUtil jwtUtil;
 
@@ -66,14 +70,23 @@ class PlatformAuthServiceTest {
     void setUp() {
         adminRepo        = mock(PlatformAdminRepository.class);
         sessionRepo      = mock(AdminSessionRepository.class);
+        challengeRepo    = mock(MfaChallengeRepository.class);
         encoder          = mock(PasswordEncoder.class);
         redis            = mock(StringRedisTemplate.class);
         ops              = mock(ValueOperations.class);
         sessionValidator = mock(SessionValidator.class);
+        audit            = mock(PlatformAdminAuditService.class);
         when(redis.opsForValue()).thenReturn(ops);
 
+        // B3 PR #8 — TotpService dependency added for MFA verify flow.
+        // Real instance with the deterministic dev key (no Spring context).
+        totp = new TotpService();
+        ReflectionTestUtils.setField(totp, "mfaKeyB64", "");
+        totp.initKey();
+
         underTest = new PlatformAuthService(
-                adminRepo, sessionRepo, encoder, jwtUtil, redis, sessionValidator);
+                adminRepo, sessionRepo, challengeRepo,
+                encoder, jwtUtil, redis, sessionValidator, totp, audit);
         ReflectionTestUtils.setField(underTest, "lockoutAttempts", 5);
         ReflectionTestUtils.setField(underTest, "lockoutDurationSeconds", 900L);
     }
@@ -221,6 +234,10 @@ class PlatformAuthServiceTest {
                 .thenReturn(SessionValidator.Result.valid());
         when(ops.get("platform_refresh:" + sid)).thenReturn(oldRefresh);
         when(adminRepo.findById(a.getAdminId())).thenReturn(Optional.of(a));
+        // B3 PR #8 — jti SETNX dedup. First use of a refresh JWT returns true
+        // (no prior key); the rotation then writes the new refresh as usual.
+        when(ops.setIfAbsent(anyString(), eq("1"), anyLong(), eq(TimeUnit.MILLISECONDS)))
+                .thenReturn(true);
 
         RefreshRequest req = new RefreshRequest();
         req.setRefreshToken(oldRefresh);

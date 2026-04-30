@@ -36,6 +36,11 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private static final List<String> PUBLIC_PATHS = List.of(
             "/auth/login", "/auth/forgot-password", "/auth/reset-password",
             "/auth/platform/login",
+            // B3 PR #8 — second leg of the platform 2-step login. The caller
+            // presents an mfa_challenge_token, NOT a full session bearer; the
+            // auth-service handles its own validation. Public from the
+            // gateway's perspective.
+            "/auth/platform/mfa/verify",
             // Sprint 7 PR D — F-013 onboarding page POSTs to /workspace/activate
             // with the activation key + initial admin credentials. No JWT yet.
             "/auth/workspace/activate",

@@ -197,6 +197,21 @@ public class AuthService {
             throw new InvalidCredentialsException("Refresh token has been revoked.");
         }
 
+        // B3 PR #8 — burn the presented refresh's jti via Redis SETNX so a
+        // parallel second use of the same refresh token fails. Closes the
+        // race where the equality check above passed twice before the
+        // rotation update below landed (would otherwise mint two valid
+        // session pairs from one refresh).
+        String jti = String.valueOf(claims.get("jti"));
+        if (jti != null && !"null".equals(jti) && !jti.isBlank()) {
+            long ttlMs = Math.max(1L, claims.getExpiration().getTime() - System.currentTimeMillis());
+            Boolean firstUse = redis.opsForValue().setIfAbsent(
+                    "jwt:jti:used:" + jti, "1", ttlMs, TimeUnit.MILLISECONDS);
+            if (Boolean.FALSE.equals(firstUse)) {
+                throw new InvalidCredentialsException("Refresh token has already been used.");
+            }
+        }
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new InvalidCredentialsException("User not found."));
 

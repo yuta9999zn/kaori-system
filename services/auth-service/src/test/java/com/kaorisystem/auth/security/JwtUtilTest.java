@@ -263,4 +263,66 @@ class JwtUtilTest {
                 .as("null must be invalid")
                 .isFalse();
     }
+
+    // -------------------------------------------------------------------------
+    // B3 PR #8 — jti on every token + MFA challenge token
+    // -------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("generateAccessToken: each call has a unique jti claim (B3 PR #8 replay protection)")
+    void generateAccessToken_hasUniqueJti() {
+        Claims a = jwtUtil.validateAndParse(jwtUtil.generateAccessToken(USER_ID, ENTERPRISE_ID, ROLE));
+        Claims b = jwtUtil.validateAndParse(jwtUtil.generateAccessToken(USER_ID, ENTERPRISE_ID, ROLE));
+
+        assertThat(a.get("jti", String.class)).as("access tokens must carry jti").isNotBlank();
+        assertThat(a.get("jti", String.class))
+                .as("two access tokens must have distinct jti values")
+                .isNotEqualTo(b.get("jti", String.class));
+    }
+
+    @Test
+    @DisplayName("generatePlatformAccessToken: jti present and unique across calls")
+    void generatePlatformAccessToken_hasUniqueJti() {
+        UUID sessionA = UUID.randomUUID();
+        UUID sessionB = UUID.randomUUID();
+        Claims a = jwtUtil.validateAndParse(jwtUtil.generatePlatformAccessToken(USER_ID, ROLE, sessionA));
+        Claims b = jwtUtil.validateAndParse(jwtUtil.generatePlatformAccessToken(USER_ID, ROLE, sessionB));
+
+        assertThat(a.get("jti", String.class)).isNotBlank();
+        assertThat(a.get("jti", String.class)).isNotEqualTo(b.get("jti", String.class));
+        assertThat(a.get("token_kind", String.class)).isEqualTo("platform");
+    }
+
+    @Test
+    @DisplayName("generatePlatformMfaChallengeToken: token_kind=mfa_challenge + challenge_id claim")
+    void generatePlatformMfaChallengeToken_carriesChallengeIdClaim() {
+        UUID adminId     = UUID.randomUUID();
+        UUID challengeId = UUID.randomUUID();
+        long ttlMs       = 5L * 60 * 1000;
+
+        String token = jwtUtil.generatePlatformMfaChallengeToken(adminId, challengeId, ttlMs);
+        Claims claims = jwtUtil.validateAndParse(token);
+
+        assertThat(claims.getSubject()).isEqualTo(adminId.toString());
+        assertThat(claims.get("challenge_id", String.class)).isEqualTo(challengeId.toString());
+        assertThat(claims.get("token_kind",   String.class)).isEqualTo("mfa_challenge");
+        assertThat(claims.get("type",         String.class)).isEqualTo("mfa_challenge");
+        assertThat(claims.get("jti",          String.class)).isNotBlank();
+    }
+
+    @Test
+    @DisplayName("generatePlatformMfaChallengeToken: TTL respected within ±2s")
+    void generatePlatformMfaChallengeToken_ttlIsHonoured() {
+        UUID adminId     = UUID.randomUUID();
+        UUID challengeId = UUID.randomUUID();
+        long ttlMs       = 5L * 60 * 1000;     // 5 minutes
+
+        String token = jwtUtil.generatePlatformMfaChallengeToken(adminId, challengeId, ttlMs);
+        Claims claims = jwtUtil.validateAndParse(token);
+
+        long lifetime = claims.getExpiration().getTime() - claims.getIssuedAt().getTime();
+        assertThat(lifetime)
+                .as("challenge token lifetime must be within 2 seconds of the requested TTL")
+                .isBetween(ttlMs - 2000, ttlMs + 2000);
+    }
 }

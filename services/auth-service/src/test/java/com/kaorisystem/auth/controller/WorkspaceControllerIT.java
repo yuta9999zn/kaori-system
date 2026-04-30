@@ -145,6 +145,9 @@ class WorkspaceControllerIT {
      *  orphan sweeper above. Mocking the whole bean keeps the slice context
      *  free of NamedParameterJdbcTemplate wiring. */
     @MockBean private com.kaorisystem.auth.scheduled.OutboxReconciliationJob               _outboxReconciliationJob;
+    /** B3 PR #8 — PlatformAuthService now depends on this JPA repo for the
+     *  MFA challenge flow; mock so context loads with JPA excluded. */
+    @MockBean private com.kaorisystem.auth.repository.MfaChallengeRepository               _mfaChallengeRepo;
     /** F-030 — SubscriptionService depends on NamedParameterJdbcTemplate + SubscriptionChangeRequestRepository (JPA); mock both so EnterpriseSubscriptionController context loads. */
     @MockBean private com.kaorisystem.auth.service.SubscriptionService                     _subscriptionService;
     @MockBean private com.kaorisystem.auth.repository.SubscriptionChangeRequestRepository  _subscriptionChangeRequestRepo;

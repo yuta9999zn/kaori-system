@@ -460,6 +460,10 @@ class AuthServiceTest {
 
         given(valueOps.get("refresh:" + USER_ID)).willReturn(refreshToken);
         given(userRepository.findById(USER_ID)).willReturn(Optional.of(activeUser()));
+        // B3 PR #8 — jti SETNX dedup. First use of a refresh JWT returns
+        // true (no prior key); rotation then proceeds normally.
+        given(valueOps.setIfAbsent(anyString(), eq("1"), anyLong(), eq(TimeUnit.MILLISECONDS)))
+                .willReturn(true);
 
         // when
         LoginResponse resp = authService.refresh(req);

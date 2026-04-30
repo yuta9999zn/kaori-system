@@ -112,12 +112,23 @@ export const authApi = {
   forgotPassword: (email: string) => api.post("/auth/forgot-password", { email }),
   resetPassword: (token: string, newPassword: string) =>
     api.post("/auth/reset-password", { token, newPassword }),
-  /** Phase 3 Batch 3.1.a — separate platform admin login. Backend returns
-   *  RFC 7807 problem+json on 401/423 (lockout_remaining_seconds in snake
-   *  case) and a {data:{access_token, refresh_token, session_id, admin_id,
-   *  role, mfa_enabled, expires_in_sec}} envelope on success. */
+  /** Phase 3 Batch 3.1.a + B3 PR #8 — separate platform admin login.
+   *  Backend returns RFC 7807 problem+json on 401/423 and one of:
+   *    - Full session: {data:{access_token, refresh_token, session_id,
+   *      admin_id, role, mfa_enabled, mfa_required:false, expires_in_sec}}
+   *    - MFA required: {data:{mfa_required:true, mfa_challenge_token,
+   *      mfa_challenge_expires_in_sec, admin_id}} — caller MUST POST the
+   *      challenge to /auth/platform/mfa/verify with the user's TOTP code. */
   platformLogin: (email: string, password: string) =>
     api.post("/auth/platform/login", { email, password }),
+  /** B3 PR #8 — second leg of the 2-step platform login. Accepts the
+   *  challenge token returned by /platform/login + a 6-digit TOTP code.
+   *  Returns the same {data:{access_token, refresh_token, ...}} envelope
+   *  as a no-MFA login. RFC 7807 401 carries one of code=
+   *  AUTH.MFA_INVALID_CODE / AUTH.MFA_CHALLENGE_EXPIRED /
+   *  AUTH.MFA_CHALLENGE_INVALID so the FE can pick the right copy. */
+  platformVerifyMfa: (mfaChallengeToken: string, code: string) =>
+    api.post("/auth/platform/mfa/verify", { mfaChallengeToken, code }),
   /** Sprint 7 PR D — F-013 onboarding 2-step page POSTs here. The
    *  endpoint validates the workspace activation key, creates the
    *  initial MANAGER user, and returns a tokens pair (caller can

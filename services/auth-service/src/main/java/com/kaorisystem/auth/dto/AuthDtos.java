@@ -84,4 +84,17 @@ public class AuthDtos {
         @NotBlank
         private String role;
     }
+
+    /**
+     * B3 PR #8 — second-leg payload of the platform admin 2-step login.
+     * Carries the {@code mfa_challenge_token} returned by /auth/platform/login
+     * + the 6-digit TOTP code from the admin's authenticator.
+     */
+    @Data
+    public static class MfaVerifyRequest {
+        @NotBlank
+        private String mfaChallengeToken;
+        @NotBlank @Size(min = 6, max = 6)
+        private String code;
+    }
 }

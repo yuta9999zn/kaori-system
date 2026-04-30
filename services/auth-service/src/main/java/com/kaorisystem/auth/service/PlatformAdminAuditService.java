@@ -28,11 +28,20 @@ import java.util.UUID;
 @Slf4j
 public class PlatformAdminAuditService {
 
-    public static final String EVT_MFA_INITIATED     = "admin.mfa.initiated";
-    public static final String EVT_MFA_ENABLED       = "admin.mfa.enabled";
-    public static final String EVT_MFA_VERIFIED      = "admin.mfa.verified";
-    public static final String EVT_MFA_VERIFY_FAILED = "admin.mfa.verify_failed";
-    public static final String EVT_SESSION_REVOKED   = "admin.session.revoked";
+    public static final String EVT_MFA_INITIATED        = "admin.mfa.initiated";
+    public static final String EVT_MFA_ENABLED          = "admin.mfa.enabled";
+    public static final String EVT_MFA_VERIFIED         = "admin.mfa.verified";
+    public static final String EVT_MFA_VERIFY_FAILED    = "admin.mfa.verify_failed";
+    public static final String EVT_SESSION_REVOKED      = "admin.session.revoked";
+
+    /** B3 PR #8 — login-time MFA challenge issued (admin entered correct password but mfa_enabled=true). */
+    public static final String EVT_MFA_LOGIN_CHALLENGED = "admin.mfa.login_challenged";
+
+    /** B3 PR #8 — login-time MFA challenge successfully completed (session issued). */
+    public static final String EVT_MFA_LOGIN_VERIFIED   = "admin.mfa.login_verified";
+
+    /** B3 PR #8 — login-time MFA verify failed (invalid code or expired/used challenge). */
+    public static final String EVT_MFA_LOGIN_FAILED     = "admin.mfa.login_failed";
 
     private final PlatformAdminAuditLogRepository repo;
 

@@ -17,7 +17,13 @@ import structlog
 from datetime import datetime, timezone
 from fastapi import UploadFile
 
-from ..shared.db import acquire_for_tenant
+# NB: ``from ..shared.db import acquire_for_tenant`` is intentionally
+# NOT done at module scope. Some unit tests (test_unit_whitebox.py) import
+# names from this file via ``from bronze.ingestor import ...`` — when the
+# top-level package is ``bronze`` (not ``data_pipeline``), the relative
+# parent ``..shared`` resolves outside the package and ImportError fires.
+# Each function that needs the helper imports it lazily inside the body,
+# mirroring the existing pattern for ``..shared.kafka_topics``.
 
 log = structlog.get_logger()
 
@@ -86,6 +92,7 @@ async def ingest_file(
     # sets app.enterprise_id so pipeline_runs RLS resolves under
     # NOBYPASSRLS. The application-level WHERE enterprise_id stays for
     # belt-and-suspenders + lint-friendliness.
+    from ..shared.db import acquire_for_tenant
     async with acquire_for_tenant(enterprise_id) as conn:
         existing = await conn.fetchval(
             """SELECT run_id FROM pipeline_runs
@@ -147,6 +154,7 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
         # sets app.enterprise_id so the policy resolves. The explicit
         # enterprise_id column in each INSERT VALUES list also stays —
         # makes the row tenant-correct independent of the GUC.
+        from ..shared.db import acquire_for_tenant
         async with acquire_for_tenant(enterprise_id) as conn:
             for sheet_idx, sheet_data in enumerate(sheets):
                 file_id = str(uuid.uuid4())
@@ -230,6 +238,7 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
         # outage doesn't mask the original parser exception (the structlog
         # error above is already published).
         try:
+            from ..shared.db import acquire_for_tenant
             async with acquire_for_tenant(enterprise_id) as conn:
                 await conn.execute(
                     "UPDATE pipeline_runs SET status='failed', error_message=$1 "

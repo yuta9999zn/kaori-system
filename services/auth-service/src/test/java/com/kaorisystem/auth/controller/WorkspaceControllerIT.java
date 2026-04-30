@@ -135,6 +135,8 @@ class WorkspaceControllerIT {
     @MockBean private com.kaorisystem.auth.repository.TenantSettingsRepository             _tenantSettingsRepo;
     /** F-031 — BillingAggregationService depends on NamedParameterJdbcTemplate (no DataSource in this slice); mock the whole service so PlatformBillingController still wires. */
     @MockBean private com.kaorisystem.auth.service.BillingAggregationService               _billingAggService;
+    /** B1 PR #1 — JobLeaseService depends on NamedParameterJdbcTemplate; mock so BillingAggregationJob constructor wires. */
+    @MockBean private com.kaorisystem.auth.service.JobLeaseService                         _jobLeaseService;
     /** F-030 — SubscriptionService depends on NamedParameterJdbcTemplate + SubscriptionChangeRequestRepository (JPA); mock both so EnterpriseSubscriptionController context loads. */
     @MockBean private com.kaorisystem.auth.service.SubscriptionService                     _subscriptionService;
     @MockBean private com.kaorisystem.auth.repository.SubscriptionChangeRequestRepository  _subscriptionChangeRequestRepo;

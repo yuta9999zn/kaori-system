@@ -144,9 +144,13 @@ class JwtUtilTest {
     }
 
     @Test
-    @DisplayName("validateAndParse: token with 1ms TTL throws JwtException after expiry")
+    @DisplayName("validateAndParse: token expired beyond the 30s skew window throws JwtException")
     void validateAndParse_expiredToken_throwsJwtException() throws Exception {
-        // given — build a custom JwtUtil with 0-minute access TTL (effectively immediate expiry)
+        // given — build a JwtUtil with NEGATIVE access TTL so generated tokens
+        // are issued already-expired. Phase 2 #12 added 30s of clock-skew
+        // tolerance to validateAndParse; we need expiry well beyond that
+        // window to still trip the rejection. -2 minutes → exp = NOW - 120s,
+        // which is 90s past the skew boundary.
         KeyPairGenerator gen = KeyPairGenerator.getInstance("RSA");
         gen.initialize(2048);
         KeyPair shortLivedPair = gen.generateKeyPair();
@@ -154,17 +158,42 @@ class JwtUtilTest {
         String privB64 = Base64.getEncoder().encodeToString(shortLivedPair.getPrivate().getEncoded());
         String pubB64  = Base64.getEncoder().encodeToString(shortLivedPair.getPublic().getEncoded());
 
-        // Access TTL = 0 minutes → 0ms, effectively expires instantly
-        JwtUtil shortLivedUtil = new JwtUtil(privB64, pubB64, 0L, 7L);
+        JwtUtil shortLivedUtil = new JwtUtil(privB64, pubB64, -2L, 7L);
 
-        // when — generate (the token expires immediately at/before issuance boundary)
         String expiredToken = shortLivedUtil.generateAccessToken(USER_ID, ENTERPRISE_ID, ROLE);
-        Thread.sleep(5); // ensure clock ticks past expiry
 
         // then
         assertThatThrownBy(() -> shortLivedUtil.validateAndParse(expiredToken))
-                .as("Parsing an expired token must throw JwtException")
+                .as("Parsing a token expired beyond the 30s skew window must throw JwtException")
                 .isInstanceOf(JwtException.class);
+    }
+
+    @Test
+    @DisplayName("validateAndParse: token expired within the 30s skew window is still accepted (#12)")
+    void validateAndParse_recentlyExpiredWithinSkew_isAccepted() throws Exception {
+        // Phase 2 #12 — NTP drift tolerance. A token that expired 5 seconds
+        // ago must still validate so a downstream pod with a slightly-behind
+        // clock doesn't reject a freshly-rotated token.
+        KeyPairGenerator gen = KeyPairGenerator.getInstance("RSA");
+        gen.initialize(2048);
+        KeyPair pair = gen.generateKeyPair();
+
+        String privB64 = Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded());
+        String pubB64  = Base64.getEncoder().encodeToString(pair.getPublic().getEncoded());
+
+        // Build a token whose exp is 5 seconds in the past — well inside the
+        // 30s skew window, so validation should still succeed.
+        String tokenExpired5sAgo = io.jsonwebtoken.Jwts.builder()
+                .subject(USER_ID.toString())
+                .claim("role", ROLE)
+                .issuedAt(new java.util.Date(System.currentTimeMillis() - 60_000))
+                .expiration(new java.util.Date(System.currentTimeMillis() - 5_000))
+                .signWith(pair.getPrivate())
+                .compact();
+
+        JwtUtil util = new JwtUtil(privB64, pubB64, 15L, 7L);
+        // Should not throw — the 30s skew lets a 5-seconds-ago expiry through.
+        util.validateAndParse(tokenExpired5sAgo);
     }
 
     @Test

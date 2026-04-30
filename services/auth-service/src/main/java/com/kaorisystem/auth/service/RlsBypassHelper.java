@@ -5,36 +5,39 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Migration 024 prep helper — flip {@code row_security = off} for the
- * current transaction so cross-tenant aggregation queries (platform admin
- * dashboards, billing rollups, workspace billing summary) can read every
- * tenant's rows after {@code kaori_app} loses {@code BYPASSRLS} in a future
- * migration.
+ * Migration 025 cutover helper — set {@code app.is_admin = 'true'} for
+ * the current transaction so cross-tenant aggregation queries (platform
+ * admin dashboards, billing rollups, workspace billing summary) can read
+ * every tenant's rows under {@code NOBYPASSRLS}.
  *
- * <p>Why a session-level toggle instead of dropping RLS on the affected
- * tables: most of the tables we cross-tenant-read on
- * ({@code enterprise_monthly_billing}, {@code silver_rows}) ARE legitimately
- * tenant-scoped — F-016 settings page, the export router, etc. all need RLS
- * to keep MANAGER role queries honest. Disabling RLS per-statement on the
- * known cross-tenant code paths keeps the protection in place everywhere
- * else.
+ * <h3>Why this mechanism</h3>
+ *
+ * Postgres' {@code row_security = off} GUC isn't a bypass — it raises an
+ * error on any query that would be affected by an RLS policy. The only
+ * legitimate ways to read across tenants are (a) a role with
+ * {@code BYPASSRLS} (defeats the cutover) or (b) a permissive RLS
+ * policy that evaluates to true for the caller. We use (b): every
+ * tenant table has an {@code admin_bypass_*} policy that returns true
+ * when {@code app.is_admin = 'true'} is set on the session (see
+ * 025_rls_nobypassrls_cutover.sql). Postgres applies multiple permissive
+ * policies as OR, so a row is visible when EITHER
+ * {@code enterprise_id = app.enterprise_id} (per-tenant) OR
+ * {@code app.is_admin = 'true'} (cross-tenant aggregation).
  *
  * <h3>Caller contract</h3>
  *
  * Must be called from inside a {@code @Transactional} method. The
- * {@code SET LOCAL row_security = off} expires automatically at commit /
- * rollback time, so the connection returns to the pool with the default
- * (on) restored. Calling outside a transaction is a programmer error
- * — Spring will throw a runtime exception about no-active-transaction.
+ * {@code SET LOCAL} expires automatically at commit / rollback time, so
+ * the connection returns to the pool with no lingering session state.
+ * Calling outside a transaction is a programmer error — Spring will
+ * throw a runtime exception about no-active-transaction.
  *
- * <h3>Today vs. after the cutover</h3>
+ * <h3>Use sparingly</h3>
  *
- * While {@code kaori_app} still has {@code BYPASSRLS=true} (set in
- * 008_kaori_app_grants.sql, the current state), this method is a no-op:
- * row_security has no effect because BYPASSRLS short-circuits the policy
- * evaluation entirely. The call is safe to land in this PR and becomes
- * load-bearing the moment a follow-up migration runs
- * {@code ALTER ROLE kaori_app NOBYPASSRLS}.
+ * Only on documented cross-tenant aggregation paths. The PR #7
+ * {@code scripts/check-tenant-filter.py} lint allow-list pins which
+ * files are permitted to skip {@code WHERE enterprise_id} filters; the
+ * same files are the ones that should call this method.
  */
 @Component
 @RequiredArgsConstructor
@@ -43,13 +46,11 @@ public class RlsBypassHelper {
     private final JdbcTemplate jdbc;
 
     /**
-     * Disable Row-Level Security enforcement for the current transaction.
-     * Use sparingly — only on documented cross-tenant aggregation paths.
-     * The PR #7 ``scripts/check-tenant-filter.py`` lint allow-list pins
-     * which files are permitted to skip ``WHERE enterprise_id`` filters;
-     * the same files are the ones that should call this method.
+     * Authorise the current transaction to bypass RLS via the
+     * {@code admin_bypass_*} policies installed in migration 025.
+     * Tx-LOCAL — expires on commit / rollback.
      */
     public void disableForTx() {
-        jdbc.execute("SET LOCAL row_security = off");
+        jdbc.execute("SET LOCAL app.is_admin = 'true'");
     }
 }

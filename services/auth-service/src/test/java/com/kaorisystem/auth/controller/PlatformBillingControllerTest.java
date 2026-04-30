@@ -53,6 +53,10 @@ class PlatformBillingControllerTest {
     @MockBean  private PlatformBillingService billingService;
     /** F-031 — added as a constructor dependency on PlatformBillingController. */
     @MockBean  private com.kaorisystem.auth.service.BillingAggregationService aggregationService;
+    /** B1 PR #2 — POST /aggregate-now wraps aggregationService in a job-lease
+     *  guard so manual ops triggers can't race the 02:00 cron. The controller
+     *  now takes JobLeaseService as a constructor dep. */
+    @MockBean  private com.kaorisystem.auth.service.JobLeaseService leaseService;
 
     // -------------------------------------------------------------------------
     // GET /overview

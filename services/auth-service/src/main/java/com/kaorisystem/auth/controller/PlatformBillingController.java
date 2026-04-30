@@ -63,6 +63,7 @@ public class PlatformBillingController {
 
     private final PlatformBillingService     billingService;
     private final BillingAggregationService  aggregationService;  // F-031
+    private final com.kaorisystem.auth.service.JobLeaseService leaseService;  // B1 PR #2 #8
 
     // =========================================================================
     // POST /aggregate-now  (F-031 — manual trigger for ops + smoke tests)
@@ -71,10 +72,37 @@ public class PlatformBillingController {
     // hits a quota wall and ops needs the dashboard to reflect reality
     // before tomorrow morning. SUPER_ADMIN gating happens at the gateway
     // (/api/v1/platform/** matcher in SecurityConfig).
+    //
+    // Phase 2 #8 — wrapped in the same lease as BillingAggregationJob so
+    // a manual click while the 02:00 cron is mid-run can never double-aggregate.
+    // The lease's partial unique index makes "two runs concurrently" a DB-
+    // enforced impossibility; the loser returns 409 Conflict.
     // =========================================================================
     @PostMapping("/aggregate-now")
     public ResponseEntity<?> aggregateNow() {
-        BatchResult r = aggregationService.aggregateCurrentMonth();
+        java.util.concurrent.atomic.AtomicReference<BatchResult> resultRef =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        com.kaorisystem.auth.service.JobLeaseService.AcquireOutcome outcome =
+                leaseService.runWithLease(
+                        "billing_aggregation",
+                        java.time.Duration.ofHours(1),
+                        () -> resultRef.set(aggregationService.aggregateCurrentMonth()));
+
+        if (outcome == com.kaorisystem.auth.service.JobLeaseService.AcquireOutcome.SKIPPED) {
+            // Cron (or another manual call) is already mid-run. RFC 7807 envelope
+            // so the FE error banner reads consistently with our other 4xx paths.
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("type",   "/docs/errors/job-already-running");
+            body.put("title",  "Aggregation already in progress");
+            body.put("status", 409);
+            body.put("detail", "billing_aggregation is currently held by another instance "
+                            + "or the daily 02:00 ICT cron. Wait for it to finish, then retry.");
+            return ResponseEntity.status(409)
+                    .header("Content-Type", "application/problem+json")
+                    .body(body);
+        }
+
+        BatchResult r = resultRef.get();
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("billing_month",     r.billingMonth().toString());
         data.put("enterprise_count",  r.enterpriseCount());

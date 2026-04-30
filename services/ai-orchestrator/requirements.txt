@@ -19,6 +19,14 @@ opentelemetry-instrumentation-asyncpg==0.49b2
 opentelemetry-instrumentation-aiokafka==0.49b2
 opentelemetry-instrumentation-httpx==0.49b2
 
+# Phase 2 #7 (B3 PR #6) — circuit breaker for outgoing LLM calls.
+# pybreaker is sync internally but the helper in shared/circuit_breaker.py
+# wraps it so async coroutines call through it without blocking the
+# event loop. tenacity supplies jittered exponential backoff for the
+# bounded retry that runs INSIDE the breaker's closed state.
+pybreaker==1.2.0
+tenacity==8.5.0
+
 # Analysis engines
 pandas==2.2.2
 numpy==1.26.4

@@ -49,6 +49,25 @@
             <artifactId>opentelemetry-exporter-otlp</artifactId>
         </dependency>
 
+        <!-- Phase 2 #7 (B3 PR #6) — Resilience4j reactive variant for
+             the gateway. The starter brings autoconfig; resilience4j-reactor
+             gives us Mono/Flux operators so a future PR can wrap downstream
+             forward calls in per-upstream breakers without another
+             dependency churn. Today's PR ships the dependency + the
+             httpclient.response-timeout bound; per-route breaker rules
+             will come in B3 PR #7+ once we have hot-path metrics to
+             calibrate them. -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-reactor</artifactId>
+            <version>2.2.0</version>
+        </dependency>
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-spring-boot3</artifactId>
+            <version>2.2.0</version>
+        </dependency>
+
         <!-- Spring Data Redis Reactive -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

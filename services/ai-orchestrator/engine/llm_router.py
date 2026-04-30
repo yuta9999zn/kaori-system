@@ -37,11 +37,20 @@ from typing import Optional
 import httpx
 import structlog
 
+from ..shared.circuit_breaker import call_with_breaker
 from ..shared.db import acquire_for_tenant
 
 log = structlog.get_logger()
 
 LLM_GATEWAY_URL = os.getenv("LLM_GATEWAY_URL", "http://llm-gateway:8095")
+
+# Phase 2 #7 (B3 PR #6) — bounded timeout. The previous 180-second value
+# was self-DoS material: a flaky upstream stacked 100 concurrent requests
+# that each held a connection for 3 minutes. Real Qwen 2.5 7B local runs
+# finish in <10 seconds; external Anthropic/OpenAI in <30. Override via
+# LLM_TIMEOUT_S env if you genuinely need longer.
+LLM_TIMEOUT_S = float(os.getenv("LLM_TIMEOUT_S", "30.0"))
+_BREAKER_NAME = "llm_gateway"
 
 # Kept exported because routers/health.py reads it for the readiness
 # check. After the cutover the orchestrator no longer talks to Ollama
@@ -159,11 +168,20 @@ class LLMRouter:
         if run_id:
             body["run_id"] = run_id
 
-        try:
-            async with httpx.AsyncClient(timeout=180.0) as client:
+        # Phase 2 #7 — wrap the network hop in a circuit breaker +
+        # bounded retry. The breaker opens after 5 failures in 30s and
+        # blocks new calls for 60s; a flapping gateway stops cascading
+        # into ai-orchestrator's own thread pool. The retry inside the
+        # closed-state attempt absorbs single-packet drops with jittered
+        # exponential backoff (max 3 attempts).
+        async def _call() -> dict:
+            async with httpx.AsyncClient(timeout=LLM_TIMEOUT_S) as client:
                 resp = await client.post(f"{LLM_GATEWAY_URL}/v1/infer", json=body)
                 resp.raise_for_status()
-                payload = resp.json()
+                return resp.json()
+
+        try:
+            payload = await call_with_breaker(_BREAKER_NAME, _call)
         except httpx.HTTPError as exc:
             log.error("llm_router.gateway_call_failed",
                       task=task, error=str(exc))
@@ -220,11 +238,17 @@ class LLMRouter:
         if tool_choice:
             body["tool_choice"] = tool_choice
 
-        try:
-            async with httpx.AsyncClient(timeout=180.0) as client:
+        # Phase 2 #7 — same breaker name as ``complete``: gateway down
+        # affects both paths the same way, and a single failure budget
+        # is what we want.
+        async def _call() -> dict:
+            async with httpx.AsyncClient(timeout=LLM_TIMEOUT_S) as client:
                 resp = await client.post(f"{LLM_GATEWAY_URL}/v1/infer", json=body)
                 resp.raise_for_status()
                 return resp.json()
+
+        try:
+            return await call_with_breaker(_BREAKER_NAME, _call)
         except httpx.HTTPError as exc:
             log.error("llm_router.chat_call_failed",
                       task=task, error=str(exc))

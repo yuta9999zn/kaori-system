@@ -24,6 +24,15 @@ spring:
 
   cloud:
     gateway:
+      # Phase 2 #7 (B3 PR #6) — bounded httpClient timeouts. Previously
+      # unconfigured, which meant a slow upstream could keep the gateway
+      # holding a forwarded connection open until OS-level keepalive
+      # killed it. 30s read + 5s connect lines up with the
+      # LLM_TIMEOUT_S downstream bound and gives the FE an explicit
+      # failure to retry on rather than a hanging spinner.
+      httpclient:
+        connect-timeout: 5000             # ms
+        response-timeout: 30s
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
       globalcors:

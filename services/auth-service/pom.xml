@@ -76,6 +76,24 @@
             <artifactId>opentelemetry-exporter-otlp</artifactId>
         </dependency>
 
+        <!-- Phase 2 #7 (B3 PR #6) — Resilience4j circuit breaker.
+             Wraps NotificationClient.send so a wedged notification-service
+             stops cascading into auth-service's request thread pool. The
+             starter brings autoconfig: a single @CircuitBreaker annotation
+             on the method + a yaml stanza at
+             resilience4j.circuitbreaker.instances.* and we get
+             open/half-open/closed transitions, Micrometer metrics, and
+             actuator /circuitbreakers endpoint for free. -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-spring-boot3</artifactId>
+            <version>2.2.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aop</artifactId>
+        </dependency>
+
         <!-- Validation -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

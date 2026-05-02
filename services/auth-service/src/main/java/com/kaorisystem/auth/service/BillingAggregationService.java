@@ -105,7 +105,19 @@ public class BillingAggregationService {
         SELECT enterprise_id FROM enterprises WHERE status = 'active'
         """;
 
+    /** F-037 — read prior alert flag state BEFORE the upsert so the
+     *  dispatcher can tell "first crossing this month" apart from
+     *  "already fired earlier today". Returns 0 rows on the first
+     *  aggregation of a fresh month, in which case prior flags = false
+     *  by convention. */
+    private static final String PRIOR_FLAGS_SQL = """
+        SELECT alert_80_fired, alert_95_fired
+          FROM enterprise_monthly_billing
+         WHERE enterprise_id = :eid AND billing_month = :month
+        """;
+
     private final NamedParameterJdbcTemplate jdbc;
+    private final BillingAlertService alertService;
 
     // =========================================================================
     // Public API
@@ -162,6 +174,13 @@ public class BillingAggregationService {
         boolean crossed80 = pct >= WARN_PCT;
         boolean crossed95 = pct >= CRITICAL_PCT;
 
+        // F-037 — capture prior alert flags BEFORE the upsert. When the
+        // row doesn't exist yet (first aggregation in a new month),
+        // both flags default to false. The dispatcher uses these to
+        // tell "first crossing" from "already fired this month", which
+        // gates the actual email enqueue.
+        boolean[] priorFlags = readPriorFlags(enterpriseId, monthStart);
+
         jdbc.update(UPSERT_SQL, new MapSqlParameterSource()
                 .addValue("eid",       enterpriseId)
                 .addValue("month",     java.sql.Date.valueOf(monthStart))
@@ -175,9 +194,42 @@ public class BillingAggregationService {
         log.info("billing.aggregate.ok enterprise_id={} month={} used={} quota={} pct={} a80={} a95={}",
                 enterpriseId, monthStart, usedLong, quota, pct, crossed80, crossed95);
 
-        return new AggregateResult(
+        AggregateResult result = new AggregateResult(
                 enterpriseId, monthStart, (int) Math.min(usedLong, Integer.MAX_VALUE),
                 quota, pct, crossed80, crossed95, false, null);
+
+        // F-037 — best-effort dispatch. The alert service catches all of
+        // its own failures (no-recipient, outbox down, etc.) and never
+        // throws back into the aggregation transaction.
+        try {
+            alertService.dispatchOnAggregate(result, priorFlags[0], priorFlags[1]);
+        } catch (RuntimeException e) {
+            // Defensive — should never reach here per the service's own
+            // contract. Log and swallow so the aggregator stays green.
+            log.error("billing.alert.dispatch_failed enterprise_id={} error={}",
+                    enterpriseId, e.getMessage(), e);
+        }
+
+        return result;
+    }
+
+    private boolean[] readPriorFlags(UUID enterpriseId, LocalDate monthStart) {
+        try {
+            Boolean[] flags = jdbc.queryForObject(
+                    PRIOR_FLAGS_SQL,
+                    new MapSqlParameterSource()
+                            .addValue("eid",   enterpriseId)
+                            .addValue("month", java.sql.Date.valueOf(monthStart)),
+                    (rs, n) -> new Boolean[]{
+                            rs.getBoolean("alert_80_fired"),
+                            rs.getBoolean("alert_95_fired")
+                    });
+            if (flags == null) return new boolean[]{false, false};
+            return new boolean[]{flags[0] != null && flags[0], flags[1] != null && flags[1]};
+        } catch (org.springframework.dao.EmptyResultDataAccessException e) {
+            // No row yet — first aggregation for this enterprise/month.
+            return new boolean[]{false, false};
+        }
     }
 
     /**

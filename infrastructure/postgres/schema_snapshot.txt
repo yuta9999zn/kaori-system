@@ -2,8 +2,10 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (46 rows)
+## TABLES (48 rows)
 admin_sessions|TABLE|False|False
+alert_events|TABLE|True|False
+alert_rules|TABLE|True|False
 analysis_results_v1|TABLE|True|True
 analysis_results|TABLE|True|True
 analysis_runs_v1|TABLE|True|True
@@ -50,7 +52,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (437 rows)
+## COLUMNS (462 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -60,6 +62,31 @@ admin_sessions|revoke_reason|9|character varying|40|||YES|
 admin_sessions|revoked_at|8|timestamp with time zone||||YES|
 admin_sessions|session_id|1|uuid||||NO|gen_random_uuid()
 admin_sessions|user_agent|4|character varying|500|||YES|
+alert_events|context|8|jsonb||||NO|'{}'::jsonb
+alert_events|enterprise_id|2|uuid||||NO|
+alert_events|event_id|1|uuid||||NO|gen_random_uuid()
+alert_events|fired_at|11|timestamp with time zone||||NO|now()
+alert_events|metric_type|4|character varying|50|||NO|
+alert_events|metric_value|5|numeric||14|4|NO|
+alert_events|operator|7|character varying|8|||NO|
+alert_events|outbox_id|9|uuid||||YES|
+alert_events|rule_id|3|uuid||||NO|
+alert_events|suppressed|10|boolean||||NO|false
+alert_events|threshold_value|6|numeric||14|4|NO|
+alert_rules|channel|8|character varying|40|||NO|'email'::character varying
+alert_rules|cooldown_seconds|10|integer||32|0|NO|300
+alert_rules|created_at|12|timestamp with time zone||||NO|now()
+alert_rules|deleted_at|14|timestamp with time zone||||YES|
+alert_rules|description|4|text||||YES|
+alert_rules|enterprise_id|2|uuid||||NO|
+alert_rules|is_active|11|boolean||||NO|true
+alert_rules|metric_type|5|character varying|50|||NO|
+alert_rules|name|3|character varying|120|||NO|
+alert_rules|operator|6|character varying|8|||NO|
+alert_rules|rule_id|1|uuid||||NO|gen_random_uuid()
+alert_rules|target_email|9|character varying|320|||YES|
+alert_rules|threshold_value|7|numeric||14|4|NO|
+alert_rules|updated_at|13|timestamp with time zone||||NO|now()
 analysis_results_v1|analysis_id|2|uuid||||NO|
 analysis_results_v1|chart_kind|5|character varying|30|||YES|
 analysis_results_v1|created_at|9|timestamp with time zone||||NO|now()
@@ -489,10 +516,16 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (127 rows)
+## INDEXES (133 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
+alert_events|alert_events_pkey|CREATE UNIQUE INDEX alert_events_pkey ON public.alert_events USING btree (event_id)
+alert_events|idx_alert_events_rule_fired|CREATE INDEX idx_alert_events_rule_fired ON public.alert_events USING btree (rule_id, fired_at DESC) WHERE (suppressed = false)
+alert_events|idx_alert_events_tenant_fired|CREATE INDEX idx_alert_events_tenant_fired ON public.alert_events USING btree (enterprise_id, fired_at DESC)
+alert_rules|alert_rules_pkey|CREATE UNIQUE INDEX alert_rules_pkey ON public.alert_rules USING btree (rule_id)
+alert_rules|idx_alert_rules_tenant_created|CREATE INDEX idx_alert_rules_tenant_created ON public.alert_rules USING btree (enterprise_id, created_at DESC) WHERE (deleted_at IS NULL)
+alert_rules|idx_alert_rules_tenant_metric|CREATE INDEX idx_alert_rules_tenant_metric ON public.alert_rules USING btree (enterprise_id, metric_type) WHERE ((deleted_at IS NULL) AND (is_active = true))
 analysis_results_v1|analysis_results_pkey|CREATE UNIQUE INDEX analysis_results_pkey ON public.analysis_results_v1 USING btree (result_id)
 analysis_results_v1|idx_analysis_results_analysis|CREATE INDEX idx_analysis_results_analysis ON public.analysis_results_v1 USING btree (analysis_id)
 analysis_results_v1|idx_analysis_results_enterprise|CREATE INDEX idx_analysis_results_enterprise ON public.analysis_results_v1 USING btree (enterprise_id, created_at DESC)
@@ -618,9 +651,17 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (132 rows)
+## CONSTRAINTS (140 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
+alert_events_enterprise_id_fkey|alert_events|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+alert_events_pkey|alert_events|p|PRIMARY KEY (event_id)
+alert_rules_channel_check|alert_rules|c|CHECK (((channel)::text = 'email'::text))
+alert_rules_cooldown_seconds_check|alert_rules|c|CHECK ((cooldown_seconds >= 0))
+alert_rules_enterprise_id_fkey|alert_rules|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+alert_rules_metric_type_check|alert_rules|c|CHECK (((metric_type)::text = 'billing_quota_pct'::text))
+alert_rules_operator_check|alert_rules|c|CHECK (((operator)::text = ANY ((ARRAY['gt'::character varying, 'gte'::character varying, 'lt'::character varying, 'lte'::character varying, 'eq'::character varying])::text[])))
+alert_rules_pkey|alert_rules|p|PRIMARY KEY (rule_id)
 analysis_results_analysis_id_fkey|analysis_results_v1|f|FOREIGN KEY (analysis_id) REFERENCES analysis_runs_v1(analysis_id)
 analysis_results_analysis_run_id_fkey|analysis_results|f|FOREIGN KEY (analysis_run_id) REFERENCES analysis_runs(id) ON DELETE CASCADE
 analysis_results_enterprise_id_fkey1|analysis_results|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -752,7 +793,11 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (45 rows)
+## POLICIES (49 rows)
+alert_events|admin_bypass_alert_events|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+alert_events|tenant_alert_events|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+alert_rules|admin_bypass_alert_rules|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+alert_rules|tenant_alert_rules|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 analysis_results|admin_bypass_analysis_results|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 analysis_results|tenant_analysis_results|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 analysis_runs|admin_bypass_analysis_runs|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|

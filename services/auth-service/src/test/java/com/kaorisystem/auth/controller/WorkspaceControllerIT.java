@@ -123,6 +123,25 @@ class WorkspaceControllerIT {
     @MockBean
     private com.kaorisystem.auth.repository.NotificationOutboxRepository _notifOutboxRepo;
 
+    /** F-037 — alert_rules + alert_events repos use NamedParameterJdbcTemplate; mock
+     *  so AlertRuleService + BillingAlertService context loads without a DataSource. */
+    @MockBean
+    private com.kaorisystem.auth.repository.AlertRuleRepository _alertRuleRepo;
+
+    @MockBean
+    private com.kaorisystem.auth.repository.AlertEventRepository _alertEventRepo;
+
+    /** F-037 — BillingAlertService is auto-wired via BillingAggregationService;
+     *  its dependencies (alertEvents/outbox/userRepo/jdbc) are already mocked,
+     *  but mocking the service itself keeps the slice context fast. */
+    @MockBean
+    private com.kaorisystem.auth.service.BillingAlertService _billingAlertService;
+
+    /** F-037 — AlertRuleService backs EnterpriseAlertController; mock so the
+     *  controller's bean wires without pulling in JPA / JDBC at slice time. */
+    @MockBean
+    private com.kaorisystem.auth.service.AlertRuleService _alertRuleService;
+
     // -------------------------------------------------------------------------
     // Stubs for beans the @SpringBootTest context needs but this slice test
     // doesn't exercise. Required because the test excludes JPA/Redis/Mail

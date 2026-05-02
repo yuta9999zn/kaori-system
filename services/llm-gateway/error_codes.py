@@ -83,10 +83,11 @@ PIPELINE_INVALID_STATE    = "PIPELINE.INVALID_STATE"   # eg. confirming schema o
 # ============================================================
 # LLM — gateway / consent / external AI
 # ============================================================
-LLM_CONSENT_DENIED      = "LLM.CONSENT_DENIED"        # K-4
-LLM_GATEWAY_UNAVAILABLE = "LLM.GATEWAY_UNAVAILABLE"
-LLM_TIMEOUT             = "LLM.TIMEOUT"
-LLM_QUOTA_EXCEEDED      = "LLM.QUOTA_EXCEEDED"
+LLM_CONSENT_DENIED       = "LLM.CONSENT_DENIED"        # K-4
+LLM_GATEWAY_UNAVAILABLE  = "LLM.GATEWAY_UNAVAILABLE"
+LLM_TIMEOUT              = "LLM.TIMEOUT"
+LLM_QUOTA_EXCEEDED       = "LLM.QUOTA_EXCEEDED"
+LLM_OUTPUT_VALIDATION_FAILED = "LLM.OUTPUT_VALIDATION_FAILED"  # Issue #3 — even after one repair round
 
 # ============================================================
 # JOB — scheduled jobs / leases (PR #1 + #2 territory)

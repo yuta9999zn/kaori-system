@@ -217,6 +217,13 @@ Rule 7: task=chat.* (Sprint 8)   → Qwen local ALWAYS in v0; chat agent
 
 External calls: PII masking (`<EMAIL_1>`, `<PHONE_1>`, `<NAME_1>`) → Guardrails validation on input+output → unmasking on response.
 
+**Issue #3 — Output validation (optional, opt-in per call).** When `InferRequest.output_schema` is set (JSONSchema 2020-12), the gateway:
+1. Extracts JSON from the model's free-text completion (handles ` ```json ` fences, bare JSON, JSON nested in prose).
+2. Validates against the schema.
+3. **One repair round** on failure: re-prompts with the schema + the validation error + the bad completion, asks for "ONLY JSON". If the second attempt also fails → 502 `LLM.OUTPUT_VALIDATION_FAILED`.
+4. Returns `output_validation: { was_repaired, attempts, parsed_json }` so the caller never has to `json.loads` themselves and the audit row carries `schema_repaired=true|false` for ops metrics.
+Callers without `output_schema` get the legacy raw-string path unchanged.
+
 ---
 
 ## 9. Authorization Model

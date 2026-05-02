@@ -14,3 +14,6 @@ opentelemetry-exporter-otlp-proto-http==1.28.2
 opentelemetry-instrumentation-fastapi==0.49b2
 opentelemetry-instrumentation-asyncpg==0.49b2
 opentelemetry-instrumentation-httpx==0.49b2
+
+# Issue #3 — output_schema validation + one-shot repair on POST /v1/infer.
+jsonschema==4.23.0

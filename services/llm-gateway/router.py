@@ -28,6 +28,7 @@ Deliberately not in this PR (P-1 follow-ups):
 """
 from __future__ import annotations
 
+import json
 import time
 
 import structlog
@@ -35,7 +36,8 @@ from fastapi import APIRouter, HTTPException
 
 from . import audit, pii, providers, routing
 from .db import get_pool
-from .models import InferRequest, InferResponse, TokenUsage
+from .models import InferRequest, InferResponse, OutputValidation, TokenUsage
+from .output_validator import StructuredOutputError, validate_or_repair
 
 log = structlog.get_logger()
 
@@ -114,6 +116,88 @@ async def infer(req: InferRequest) -> InferResponse:
         )
         raise HTTPException(status_code=502, detail="upstream LLM call failed") from exc
 
+    # Issue #3 — when the caller supplied output_schema, validate the
+    # completion. On failure we make ONE repair attempt with an
+    # augmented prompt before giving up. The whole roundtrip happens
+    # transparently to the caller — they get parsed_json + a flag in
+    # output_validation, or a 502 if even the repair fails.
+    output_validation_meta: OutputValidation | None = None
+    if req.output_schema is not None:
+        # Build the retry closure that captures original-call context.
+        # Single-prompt path uses providers.invoke; chat path uses
+        # invoke_chat with the augmented prompt as a fresh user
+        # message so the repair instruction sits at the end of the
+        # conversation history.
+        if has_messages:
+            base_messages = scrubbed_messages
+
+            async def _retry(augmented: str) -> str:
+                msgs = base_messages + [{"role": "user", "content": augmented}]
+                comp, _, _, _ = await providers.invoke_chat(
+                    model_id=model_id,
+                    method=method,
+                    messages=msgs,
+                    tools=None,            # no tools on the repair round
+                    tool_choice=None,
+                    max_tokens=req.max_tokens,
+                )
+                return comp
+        else:
+            async def _retry(augmented: str) -> str:
+                comp, _ = await providers.invoke(
+                    model_id=model_id,
+                    method=method,
+                    prompt=augmented,
+                    max_tokens=req.max_tokens,
+                )
+                return comp
+
+        try:
+            parsed, was_repaired = await validate_or_repair(
+                completion=completion,
+                schema=req.output_schema,
+                original_prompt=(
+                    prompt_for_provider if not has_messages
+                    # Chat path: re-state the last user message as the
+                    # "original" so the augmented prompt is grounded
+                    # in the most recent user request.
+                    else next(
+                        (m["content"] for m in reversed(scrubbed_messages)
+                         if m.get("role") == "user" and m.get("content")),
+                        "",
+                    )
+                ),
+                retry_fn=_retry,
+            )
+        except StructuredOutputError as exc:
+            log.error(
+                "llm_gateway.output_validation_failed",
+                task=req.task,
+                attempts=exc.attempts,
+                last_error=exc.last_error,
+            )
+            # 502 — the upstream model produced a payload we can't use.
+            # The audit row still gets written below with method='external'/
+            # 'internal' as appropriate so ops can spot a model that
+            # repeatedly fails validation on a particular task.
+            raise HTTPException(
+                status_code=502,
+                detail=f"output validation failed after {exc.attempts} attempts: {exc.reason}",
+            ) from exc
+
+        # On the repair round we want the audit log to reflect what
+        # the model finally said — not the bad first attempt. The
+        # validator returns the parsed dict, so we re-serialise to
+        # canonical JSON for the chosen_value column.
+        if was_repaired:
+            completion = json.dumps(parsed, separators=(",", ":"))
+
+        output_validation_meta = OutputValidation(
+            was_repaired=was_repaired,
+            attempts=2 if was_repaired else 1,
+            parsed_json=parsed,
+        )
+
     latency_ms = int((time.monotonic() - started) * 1000)
 
     # Reasoning string captures the salient bits without bloating the
@@ -131,6 +215,15 @@ async def infer(req: InferRequest) -> InferResponse:
         reasoning = (
             f"prompt_chars={len(req.prompt)} response_chars={len(completion)} "
             f"latency_ms={latency_ms}"
+        )
+
+    # Issue #3 — annotate the audit row when validation kicked in.
+    # ``schema_repaired=true`` is greppable in the audit feed when ops
+    # want to spot tasks that disproportionately need a repair round
+    # (signal of an undersized model OR a too-strict schema).
+    if output_validation_meta is not None:
+        reasoning += (
+            f" schema_validated=true schema_repaired={str(output_validation_meta.was_repaired).lower()}"
         )
 
     # K-6: best-effort audit. log_decision logs DB errors and returns
@@ -162,4 +255,5 @@ async def infer(req: InferRequest) -> InferResponse:
         latency_ms=latency_ms,
         tool_calls=tool_calls,
         finish_reason=finish_reason,
+        output_validation=output_validation_meta,
     )

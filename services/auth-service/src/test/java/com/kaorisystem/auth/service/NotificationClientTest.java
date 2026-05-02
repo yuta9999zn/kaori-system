@@ -15,8 +15,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -145,7 +145,10 @@ class NotificationClientTest {
         // signature would have to grow to support both).
         client.sendResetPassword("u@k.io", "U", "http://k.io/r/a");
         verify(outbox).enqueue(any(), anyString(), anyString(), any(), anyString());
-        // Sanity: no other interaction beyond the enqueue.
-        verify(outbox, never()).toString();
+        // The only collaborator is the outbox repo; assert the façade
+        // never reaches for anything else (e.g., a sneaked-in HTTP
+        // client). verifyNoMoreInteractions covers every public method
+        // on the mock — including any future addition.
+        verifyNoMoreInteractions(outbox);
     }
 }

@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (43 rows)
+## TABLES (44 rows)
 admin_sessions|TABLE|False|False
 analysis_results_v1|TABLE|True|True
 analysis_results|TABLE|True|True
@@ -30,6 +30,7 @@ job_leases|TABLE|False|False
 llm_models|TABLE|False|False
 llm_task_routing|TABLE|False|False
 mfa_challenges|TABLE|False|False
+notification_outbox|TABLE|False|False
 password_reset_tokens|TABLE|False|False
 pipeline_runs|TABLE|True|True
 platform_admin_audit_log|TABLE|False|False
@@ -47,7 +48,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (402 rows)
+## COLUMNS (416 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -312,6 +313,20 @@ mfa_challenges|expires_at|4|timestamp with time zone||||NO|
 mfa_challenges|ip_address|7|character varying|64|||YES|
 mfa_challenges|used_at|5|timestamp with time zone||||YES|
 mfa_challenges|user_agent|8|character varying|500|||YES|
+notification_outbox|attempts|7|integer||32|0|NO|0
+notification_outbox|context|5|jsonb||||NO|'{}'::jsonb
+notification_outbox|created_at|12|timestamp with time zone||||NO|now()
+notification_outbox|enterprise_id|2|uuid||||YES|
+notification_outbox|last_attempt_at|10|timestamp with time zone||||YES|
+notification_outbox|last_error|9|text||||YES|
+notification_outbox|max_attempts|8|integer||32|0|NO|5
+notification_outbox|outbox_id|1|uuid||||NO|gen_random_uuid()
+notification_outbox|recipient_email|4|character varying|320|||NO|
+notification_outbox|sent_at|11|timestamp with time zone||||YES|
+notification_outbox|source_ref|14|character varying|200|||YES|
+notification_outbox|status|6|character varying|20|||NO|'pending'::character varying
+notification_outbox|template|3|character varying|50|||NO|
+notification_outbox|trace_context|13|jsonb||||YES|
 password_reset_tokens|created_at|6|timestamp with time zone||||NO|now()
 password_reset_tokens|expires_at|4|timestamp with time zone||||NO|
 password_reset_tokens|token_hash|3|character varying|64|||NO|
@@ -451,7 +466,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (117 rows)
+## INDEXES (121 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -531,6 +546,10 @@ mfa_challenges|idx_mfa_challenges_active|CREATE INDEX idx_mfa_challenges_active 
 mfa_challenges|idx_mfa_challenges_admin_recent|CREATE INDEX idx_mfa_challenges_admin_recent ON public.mfa_challenges USING btree (admin_id, created_at DESC)
 mfa_challenges|mfa_challenges_challenge_token_hash_key|CREATE UNIQUE INDEX mfa_challenges_challenge_token_hash_key ON public.mfa_challenges USING btree (challenge_token_hash)
 mfa_challenges|mfa_challenges_pkey|CREATE UNIQUE INDEX mfa_challenges_pkey ON public.mfa_challenges USING btree (challenge_id)
+notification_outbox|idx_notification_outbox_dead|CREATE INDEX idx_notification_outbox_dead ON public.notification_outbox USING btree (template, created_at DESC) WHERE ((status)::text = 'dead'::text)
+notification_outbox|idx_notification_outbox_enterprise|CREATE INDEX idx_notification_outbox_enterprise ON public.notification_outbox USING btree (enterprise_id, created_at DESC)
+notification_outbox|idx_notification_outbox_pending|CREATE INDEX idx_notification_outbox_pending ON public.notification_outbox USING btree (created_at) WHERE ((status)::text = 'pending'::text)
+notification_outbox|notification_outbox_pkey|CREATE UNIQUE INDEX notification_outbox_pkey ON public.notification_outbox USING btree (outbox_id)
 password_reset_tokens|idx_reset_tokens_expiry|CREATE INDEX idx_reset_tokens_expiry ON public.password_reset_tokens USING btree (expires_at) WHERE (used_at IS NULL)
 password_reset_tokens|idx_reset_tokens_hash|CREATE INDEX idx_reset_tokens_hash ON public.password_reset_tokens USING btree (token_hash)
 password_reset_tokens|password_reset_tokens_pkey|CREATE UNIQUE INDEX password_reset_tokens_pkey ON public.password_reset_tokens USING btree (token_id)
@@ -570,7 +589,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (122 rows)
+## CONSTRAINTS (125 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 analysis_results_analysis_id_fkey|analysis_results_v1|f|FOREIGN KEY (analysis_id) REFERENCES analysis_runs_v1(analysis_id)
@@ -656,6 +675,9 @@ llm_task_routing_pkey|llm_task_routing|p|PRIMARY KEY (task_type)
 mfa_challenges_admin_id_fkey|mfa_challenges|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 mfa_challenges_challenge_token_hash_key|mfa_challenges|u|UNIQUE (challenge_token_hash)
 mfa_challenges_pkey|mfa_challenges|p|PRIMARY KEY (challenge_id)
+notification_outbox_enterprise_id_fkey|notification_outbox|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+notification_outbox_pkey|notification_outbox|p|PRIMARY KEY (outbox_id)
+notification_outbox_status_check|notification_outbox|c|CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'sent'::character varying, 'dead'::character varying])::text[])))
 password_reset_tokens_pkey|password_reset_tokens|p|PRIMARY KEY (token_id)
 password_reset_tokens_token_hash_key|password_reset_tokens|u|UNIQUE (token_hash)
 password_reset_tokens_user_id_fkey|password_reset_tokens|f|FOREIGN KEY (user_id) REFERENCES enterprise_users(user_id)

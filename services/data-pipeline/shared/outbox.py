@@ -93,7 +93,19 @@ async def enqueue_event(
     Caller is responsible for the surrounding ``async with
     conn.transaction():`` so the outbox row commits atomically with
     the business write.
+
+    Issue #4 — payload is validated against the JSON schema at
+    ``infrastructure/kafka/schemas/<topic>.json`` before INSERT. A
+    missing required field or wrong type raises
+    ``InvalidEventError`` from ``shared.event_schema``; the
+    surrounding transaction rolls back and the bug surfaces at the
+    producer site instead of three hops later in a consumer log.
+    Unknown topics raise ``UnknownTopicError`` for the same reason —
+    a typo'd topic constant should fail loud.
     """
+    from .event_schema import validate_event  # local import to keep circular-safe
+    validate_event(topic, payload)
+
     eid = enterprise_id if isinstance(enterprise_id, UUID) else UUID(str(enterprise_id))
     # Phase 2 #2/#5 — store the current trace context with the row so the
     # OutboxReconciliationJob (auth-service, 02:30 ICT) can include it when

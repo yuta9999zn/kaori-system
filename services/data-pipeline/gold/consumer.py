@@ -26,6 +26,7 @@ from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 from .aggregator import aggregate_for_tenant
 from ..shared import kafka_topics
 from ..shared.db import get_pool
+from ..shared.event_schema import raise_or_dlq
 from ..shared.outbox import DuplicateEvent, mark_processed
 
 log = structlog.get_logger()
@@ -71,7 +72,14 @@ async def start_gold_consumer() -> None:
                 break
             commit = False
             try:
-                await _dispatch(msg.topic, msg.value, msg.key)
+                # Issue #4 — schema validation runs first. A bad payload
+                # is sent to ``kaori.dlq.<topic>`` (with the schema error
+                # in headers) and the offset is committed; we skip the
+                # business work but never crash the consumer or burn
+                # CPU re-DLQing the same message on every redelivery.
+                ok = await _validate_or_dlq(msg, dlq)
+                if ok:
+                    await _dispatch(msg.topic, msg.value, msg.key)
                 commit = True
             except Exception as exc:
                 log.error("gold.consumer.dispatch_error",
@@ -89,6 +97,19 @@ async def start_gold_consumer() -> None:
         await consumer.stop()
         await dlq.stop()
         log.info("gold.consumer.stopped")
+
+
+async def _validate_or_dlq(msg, dlq: AIOKafkaProducer) -> bool:
+    """Thin wrapper around ``shared.event_schema.raise_or_dlq`` so the
+    DLQ producer + consumer-group label are owned in one place.
+    Returns True when the payload is valid (continue with dispatch),
+    False when it was DLQ'd (skip dispatch, commit offset)."""
+    return await raise_or_dlq(
+        msg.topic, msg.value, dlq,
+        consumer_group=CONSUMER_GROUP,
+        headers=list(msg.headers or []),
+        key=msg.key,
+    )
 
 
 async def stop_gold_consumer() -> None:

@@ -164,6 +164,21 @@ jobs:
           fi
           echo "G9 PASS — .env is ignored and not tracked."
 
+      # ─── G10: Kafka schema additive-only enforcement (Issue #4) ────
+      # Diffs every infrastructure/kafka/schemas/*.json against the PR
+      # base branch and blocks rename / remove / type-narrow / required-
+      # tightening. New schema files are allowed to declare any required
+      # fields (no consumer to break). See infrastructure/kafka/schemas/README.md.
+      - name: G10 - Kafka contract additive-only (Issue #4)
+        continue-on-error: false      # HARD FAIL — additive is the whole point
+        env:
+          # The script auto-detects origin/main when KAORI_KAFKA_BASE_REF
+          # isn't set, but PRs run in detached-HEAD mode where origin/main
+          # may not be the right base. Pin it explicitly to the PR target.
+          KAORI_KAFKA_BASE_REF: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+        run: |
+          python scripts/check-kafka-contracts.py
+
       # ─── Summary line for PR reviewers ─────────────────────────────
       - name: Summary
         if: always()

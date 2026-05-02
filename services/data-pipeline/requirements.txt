@@ -54,3 +54,6 @@ opentelemetry-instrumentation-httpx==0.49b2
 # call sites that hit external services (Ollama health probe, etc.).
 pybreaker==1.2.0
 tenacity==8.5.0
+
+# Issue #4 — Kafka event schema validation (infrastructure/kafka/schemas/)
+jsonschema==4.23.0

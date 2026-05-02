@@ -108,6 +108,47 @@ class InferRequest(BaseModel):
                     "semantics as OpenAI. None means provider default.",
         max_length=100,
     )
+    output_schema: Optional[dict] = Field(
+        default=None,
+        description="Issue #3 — JSONSchema (Draft 2020-12) for the "
+                    "expected response shape. When set, the gateway "
+                    "extracts JSON from the completion, validates "
+                    "against the schema, and on failure RE-PROMPTS the "
+                    "model ONCE with an augmented prompt that includes "
+                    "the schema + the validation error. If the second "
+                    "attempt also fails, the gateway returns 502 with "
+                    "code LLM.OUTPUT_VALIDATION_FAILED so the caller "
+                    "decides whether to fall back or surface the error. "
+                    "Callers without output_schema get the legacy raw-"
+                    "string completion path unchanged.",
+    )
+
+
+class OutputValidation(BaseModel):
+    """Metadata surfaced to the caller when the gateway validated the
+    completion against ``output_schema``. Absent on the legacy raw-
+    string path."""
+
+    was_repaired: bool = Field(
+        ...,
+        description="True when the first attempt failed validation and "
+                    "the second attempt succeeded. Useful for caller-"
+                    "side metrics ('how often does Qwen need a repair "
+                    "round on schema mapping?').",
+    )
+    attempts: int = Field(
+        ...,
+        ge=1,
+        le=2,
+        description="How many provider calls the gateway made. 1 = "
+                    "first attempt validated; 2 = repair round used.",
+    )
+    parsed_json: dict = Field(
+        ...,
+        description="The validated JSON object. Returning the parsed "
+                    "dict (not a string) saves the caller a json.loads "
+                    "and guarantees the content matches the schema.",
+    )
 
 
 class TokenUsage(BaseModel):
@@ -147,4 +188,13 @@ class InferResponse(BaseModel):
                     "Helps the chat agent decide whether to loop on "
                     "another tool round or surface the answer.",
         max_length=50,
+    )
+    output_validation: Optional[OutputValidation] = Field(
+        default=None,
+        description="Issue #3 — present iff the request supplied "
+                    "``output_schema`` AND the gateway validated the "
+                    "completion against it. ``parsed_json`` saves the "
+                    "caller a json.loads; ``was_repaired`` + "
+                    "``attempts`` are forensic signal for caller-side "
+                    "metrics. Absent when no output_schema was set.",
     )

@@ -10,11 +10,12 @@ import json
 import os
 
 import structlog
-from aiokafka import AIOKafkaConsumer
+from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 
 from ..analytics.runner import run_analysis_for_run
 from ..shared import kafka_topics
 from ..shared.db import acquire_for_tenant, get_pool
+from ..shared.event_schema import raise_or_dlq
 from ..shared.outbox import DuplicateEvent, mark_processed
 
 log = structlog.get_logger()
@@ -46,7 +47,17 @@ async def start_pipeline_consumer() -> None:
         auto_offset_reset="earliest",
         enable_auto_commit=False,
     )
+    # Issue #4 — DLQ producer for payloads that fail schema validation.
+    # Schema-bad messages would otherwise loop forever (handler raises →
+    # no commit → redelivery → same failure). Routing them to
+    # ``kaori.dlq.<topic>`` lets ops replay after the producer is fixed
+    # without losing the message and without holding up the partition.
+    dlq = AIOKafkaProducer(
+        bootstrap_servers=KAFKA_BOOTSTRAP,
+        value_serializer=lambda v: json.dumps(v).encode(),
+    )
     await consumer.start()
+    await dlq.start()
     log.info("orchestrator.consumer.started")
 
     try:
@@ -54,12 +65,23 @@ async def start_pipeline_consumer() -> None:
             if not _running:
                 break
             try:
-                await _dispatch(msg.topic, msg.value, msg.key)
-                # Commit only after dispatch succeeded. On dispatch failure
-                # we deliberately DON'T commit — the next poll redelivers
-                # the same message, and mark_processed inside _dispatch
-                # short-circuits with DuplicateEvent if it had already
-                # succeeded on the prior delivery.
+                # Validate first. On schema failure raise_or_dlq returns
+                # False after writing to the DLQ; we commit the offset and
+                # skip the business work for THIS message. On success it
+                # returns True and we proceed to _dispatch as before.
+                ok = await raise_or_dlq(
+                    msg.topic, msg.value, dlq,
+                    consumer_group=CONSUMER_GROUP,
+                    headers=list(msg.headers or []),
+                    key=msg.key,
+                )
+                if ok:
+                    await _dispatch(msg.topic, msg.value, msg.key)
+                # Commit either way — schema-bad messages are now in the
+                # DLQ, so re-reading them would just re-DLQ them. On the
+                # successful path, commit only after dispatch finished
+                # cleanly (the existing at-least-once guarantee still
+                # applies — mark_processed dedupes on redelivery).
                 await consumer.commit()
             except Exception as exc:
                 log.error(
@@ -71,6 +93,7 @@ async def start_pipeline_consumer() -> None:
                 # No commit → at-least-once redelivery on next poll.
     finally:
         await consumer.stop()
+        await dlq.stop()
         log.info("orchestrator.consumer.stopped")
 
 

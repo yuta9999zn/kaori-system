@@ -34,5 +34,14 @@ async def emit(topic: str, payload: dict) -> None:
     if _producer is None:
         log.warning("orchestrator.kafka.not_ready", topic=topic)
         return
+
+    # Issue #4 — validate against the topic schema. A bad payload
+    # raises InvalidEventError / UnknownTopicError; the calling
+    # handler returns 5xx so the developer sees the bug during dev,
+    # not three hops later in a consumer log. Same contract as the
+    # data-pipeline producer + outbox enqueue path.
+    from .event_schema import validate_event  # local import keeps circular-safe
+    validate_event(topic, payload)
+
     await _producer.send_and_wait(topic, payload)
     log.debug("orchestrator.kafka.emitted", topic=topic)

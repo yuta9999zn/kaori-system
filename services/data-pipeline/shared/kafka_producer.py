@@ -37,6 +37,21 @@ async def send_event(topic: str, payload: dict):
     if _producer is None:
         log.warning("kafka.producer.not_initialized", topic=topic)
         return
+
+    # Issue #4 — schema validation. The two failure shapes are
+    # treated very differently:
+    #
+    #   InvalidEventError / UnknownTopicError  → caller bug. Raise so
+    #     the request handler returns 5xx and the developer notices
+    #     during dev/CI rather than three hops later in a consumer
+    #     log. Consistent with the outbox enqueue path.
+    #
+    #   Kafka send failure (network, broker down) → log and swallow,
+    #     the pipeline keeps running. This is the existing contract;
+    #     the comment below is preserved as the reason it stays.
+    from .event_schema import validate_event  # local import to keep circular-safe
+    validate_event(topic, payload)
+
     try:
         await _producer.send_and_wait(topic, payload)
         log.debug("kafka.event.sent", topic=topic, run_id=payload.get("run_id"))

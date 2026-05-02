@@ -21,6 +21,20 @@ from data_pipeline.shared import outbox
 # enqueue_event — produce side
 # ---------------------------------------------------------------------------
 
+# A reusable payload that matches the kaori.pipeline.upload.received
+# JSON schema. Used by every enqueue_event test below — Issue #4 added
+# validate_event() inside enqueue_event, so a bare {} or fake topic
+# would trip the validator before reaching the SQL we're trying to
+# verify.
+_VALID_UPLOAD_PAYLOAD = {
+    "run_id":        "11111111-1111-1111-1111-111111111111",
+    "enterprise_id": "22222222-2222-2222-2222-222222222222",
+    "filename":      "demo.xlsx",
+    "sha256":        "a" * 64,
+    "size_bytes":    12345,
+}
+
+
 @pytest.mark.asyncio
 async def test_enqueue_event_inserts_with_payload_and_returns_id():
     expected_id = uuid4()
@@ -29,7 +43,8 @@ async def test_enqueue_event_inserts_with_payload_and_returns_id():
 
     eid = uuid4()
     out = await outbox.enqueue_event(
-        conn, eid, "kaori.pipeline.upload.received", "upload.received", {"run_id": "abc"}
+        conn, eid, "kaori.pipeline.upload.received", "upload.received",
+        _VALID_UPLOAD_PAYLOAD,
     )
     assert out == expected_id
     args = conn.fetchrow.await_args.args
@@ -40,7 +55,7 @@ async def test_enqueue_event_inserts_with_payload_and_returns_id():
     assert args[1] == eid
     assert args[2] == "kaori.pipeline.upload.received"
     assert args[3] == "upload.received"
-    assert json.loads(args[4]) == {"run_id": "abc"}
+    assert json.loads(args[4]) == _VALID_UPLOAD_PAYLOAD
 
 
 @pytest.mark.asyncio
@@ -48,10 +63,40 @@ async def test_enqueue_event_accepts_string_uuid():
     conn = AsyncMock()
     conn.fetchrow = AsyncMock(return_value={"outbox_id": uuid4()})
     await outbox.enqueue_event(
-        conn, "11111111-1111-1111-1111-111111111111", "t", "et", {}
+        conn, "11111111-1111-1111-1111-111111111111",
+        "kaori.pipeline.upload.received", "upload.received",
+        _VALID_UPLOAD_PAYLOAD,
     )
     args = conn.fetchrow.await_args.args
     assert args[1] == UUID("11111111-1111-1111-1111-111111111111")
+
+
+@pytest.mark.asyncio
+async def test_enqueue_event_rejects_payload_missing_required_field():
+    """Issue #4 — bad payload at the producer is now caught here, not
+    three hops downstream in a consumer log. The caller's transaction
+    rolls back on the InvalidEventError raise.
+
+    The import path matters: this test uses ``data_pipeline.shared``
+    (matching the rest of the file) so the InvalidEventError class
+    object matches the one ``outbox.py`` raises. Importing via the
+    bare ``shared.event_schema`` would load the same module twice
+    under different qualified names and ``pytest.raises`` would miss
+    the match."""
+    from data_pipeline.shared.event_schema import InvalidEventError
+
+    conn = AsyncMock()
+    bad_payload = dict(_VALID_UPLOAD_PAYLOAD)
+    del bad_payload["sha256"]  # required
+
+    with pytest.raises(InvalidEventError) as exc:
+        await outbox.enqueue_event(
+            conn, uuid4(), "kaori.pipeline.upload.received",
+            "upload.received", bad_payload,
+        )
+    assert "sha256" in exc.value.reason
+    # The SQL never ran — proves we fail-fast BEFORE the INSERT.
+    conn.fetchrow.assert_not_called()
 
 
 # ---------------------------------------------------------------------------

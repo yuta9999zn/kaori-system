@@ -19,3 +19,7 @@ PIPELINE_ANALYSIS_COMPLETE = "kaori.pipeline.analysis.complete"
 
 # K-6 audit stream
 AUDIT_DECISIONS            = "kaori.audit.decisions"
+
+# F-038 Reports — emitted on terminal status (ready / failed). Schema
+# in infrastructure/kafka/schemas/kaori.reports.generated.json.
+REPORTS_GENERATED          = "kaori.reports.generated"

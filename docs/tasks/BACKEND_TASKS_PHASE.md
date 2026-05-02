@@ -308,11 +308,16 @@ Cross-checked v3.1 API Catalog vs. BACKLOG.md (built from v3.0). Findings alread
 
 ### 2.15 Module 2.13 — Reports Management backend (ai-orchestrator)
 
+> **Auto path shipped 2026-05-02 (PR #113).** Endpoints landed under `/api/v1/reports*` (not the spec's `/enterprise/reports/*`) to keep the FE migration window small — templates 47/48 already point at `/api/v1/reports`. Builder + distribution still ⬜.
+
 | Endpoint | Method | Phase | Status | F-ID | Backend tasks |
 |----------|--------|-------|--------|------|---------------|
-| `/api/v1/enterprise/reports/auto` | POST | 2 | ⬜ | F-038 | **BE-EU-220** LLM-generated report from analysis context |
-| `/api/v1/enterprise/reports/builder` | POST | 2 | ⬜ | F-038 | **BE-EU-221** Manual builder save + render |
-| `/api/v1/enterprise/reports/{id}/distribute` | POST | 2 | ⬜ | F-038 | **BE-EU-222** Multi-channel distribution (email/Slack/webhook) + delivery status |
+| `/api/v1/reports/generate` | POST | 2 | ✅ | F-038 | **BE-EU-220** _shipped PR #113_ — 202 + bg worker; uses Issue #3 `output_schema` validation, emits `kaori.reports.generated` (Issue #4), enqueues `notification_outbox` `report-ready` (Issue #6). Single-recipient (`owner_email`) v0; fan-out distribution = follow-up |
+| `/api/v1/reports` | GET | 2 | ✅ | F-038 | **BE-EU-220a** _shipped PR #113_ — cursor-paginated list (`<iso>|<uuid>`), RLS-isolated, content_json omitted |
+| `/api/v1/reports/{id}` | GET | 2 | ✅ | F-038 | **BE-EU-220b** _shipped PR #113_ — full detail incl. validated content_json; cross-tenant returns 404 (RLS) |
+| `/api/v1/reports/builder` | POST | 2 | ⬜ | F-038 | **BE-EU-221** Manual builder save + render — separate PR |
+| `/api/v1/reports/{id}/distribute` | POST | 2 | ⬜ | F-038 | **BE-EU-222** Multi-channel distribution (email/Slack/webhook) + delivery status — depends on F-037 alert dispatcher |
+| `/api/v1/data/gold/datasets` | GET | 2 | ⬜ | (separate) | **BE-EU-220c** Dataset picker for the auto-report form — currently returns 404, FE falls back to MOCK_DATASETS. Belongs to a "data exploration" feature surface, not strictly F-038 |
 
 ### 2.16 Module 2.14 — Charts backend (ai-orchestrator + chart-engine)
 
@@ -641,9 +646,11 @@ Cross-checked v3.1 API Catalog vs. BACKLOG.md (built from v3.0). Findings alread
 | 53 | `/enterprise/risks/{id}/escalate` | POST | 2 | ⬜ | F-039 | ai-orchestrator | EU | BE-EU-215 |
 | 54 | `/enterprise/strategy/okr` | POST | 2 | ⬜ | F-040 | ai-orchestrator | EU | BE-EU-217 |
 | 55 | `/enterprise/strategy/{id}/timeline` | GET | 2 | ⬜ | F-040 | ai-orchestrator | EU | BE-EU-218 |
-| 56 | `/enterprise/reports/auto` | POST | 2 | ⬜ | F-038 | ai-orchestrator | EU | BE-EU-220 |
-| 57 | `/enterprise/reports/builder` | POST | 2 | ⬜ | F-038 | ai-orchestrator | EU | BE-EU-221 |
-| 58 | `/enterprise/reports/{id}/distribute` | POST | 2 | ⬜ | F-038 | ai-orchestrator | EU | BE-EU-222 |
+| 56 | `/reports/generate` (was spec'd as `/enterprise/reports/auto`) | POST | 2 | ✅ | F-038 | ai-orchestrator | EU | BE-EU-220 — _shipped PR #113_ |
+| 56a | `/reports` | GET | 2 | ✅ | F-038 | ai-orchestrator | EU | BE-EU-220a — _shipped PR #113_ |
+| 56b | `/reports/{id}` | GET | 2 | ✅ | F-038 | ai-orchestrator | EU | BE-EU-220b — _shipped PR #113_ |
+| 57 | `/reports/builder` | POST | 2 | ⬜ | F-038 | ai-orchestrator | EU | BE-EU-221 |
+| 58 | `/reports/{id}/distribute` | POST | 2 | ⬜ | F-038 | ai-orchestrator | EU | BE-EU-222 |
 | 59 | `/enterprise/charts/catalog` | GET | 1 | ⬜ | F-027 (NEW) | ai-orchestrator | EU | BE-EU-014 |
 | 60 | `/enterprise/charts/recommend` | POST | 2 | ⬜ | F-027 | ai-orchestrator | EU | BE-EU-223 |
 | 61 | `/enterprise/decisions` | GET | 1 | ❌ | F-029 | ai-orchestrator | EU | BE-EU-015 (P0) |

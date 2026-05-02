@@ -1,5 +1,8 @@
 # Phase 1 Close-Out Plan
 
+> **Status: ✅ CLOSED 2026-04-27** (tag `v1.0-phase1-complete`) — Sprint 7 polish (`v1.1-pilot-ready`, PRs #84-#87) + Sprint 8 conversational layer (F-NEW4, branch `feat/sprint-8-pr-a-chat-backend`) followed.
+> **Active tracker has moved to `docs/PHASE2_PLAN.md`** (created 2026-05-02). This file is preserved for sprint-by-sprint history; do not add new items here.
+>
 > Owner: Nguyen Truong An (solo) · Created 2026-04-26 · Target: ~6 weeks (27 working days + buffer)
 > Source: Audit `2026-04-26` cross-checked against `BACKLOG.md` v1.3 + `CLAUDE.md` v2.3
 

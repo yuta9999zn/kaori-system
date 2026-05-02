@@ -17,6 +17,21 @@
             <p style="margin:0 0 16px;color:#374151;font-size:16px">
               Báo cáo <strong>{{ report_title }}</strong> đã sẵn sàng.
             </p>
+
+            {#-
+              F-038 distribution (migration 029) — when a user manually
+              shares a report, the dispatcher passes ``custom_message``
+              in the context. Rendered above the AI-generated narrative
+              so the human voice leads.
+            -#}
+            {% if custom_message %}
+            <p style="margin:0 0 16px;color:#374151;font-size:14px;line-height:1.6;
+                      padding:16px 20px;background:#fffbeb;border-left:3px solid #d4b88a;border-radius:4px;
+                      white-space:pre-wrap">
+              {{ custom_message }}
+            </p>
+            {% endif %}
+
             {% if narrative %}
             <p style="margin:0 0 24px;color:#4b5563;font-size:14px;line-height:1.6;
                       padding:16px 20px;background:#f9fafb;border-left:3px solid #1d4ed8;border-radius:4px">

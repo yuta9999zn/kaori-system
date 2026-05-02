@@ -217,3 +217,86 @@ def _truncate(text: Optional[str], limit: int = 4000) -> Optional[str]:
     if len(text) <= limit:
         return text
     return text[:limit] + "...[truncated]"
+
+
+# ─── Distributions (F-038 follow-up — migration 029) ──────────────
+
+async def create_distribution(
+    conn: asyncpg.Connection,
+    *,
+    enterprise_id: UUID,
+    report_id: UUID,
+    recipient_email: str,
+    channel: str,
+    outbox_id: Optional[UUID],
+    status: str,
+    custom_message: Optional[str],
+    triggered_by_user: Optional[UUID],
+    last_error: Optional[str],
+) -> UUID:
+    """Insert one row in report_distributions. The caller is expected
+    to have already enqueued the matching notification_outbox row (or
+    captured an enqueue error, in which case ``status='failed'`` and
+    ``outbox_id`` is None)."""
+    row = await conn.fetchrow(
+        """
+        INSERT INTO report_distributions
+            (enterprise_id, report_id, recipient_email, channel,
+             outbox_id, status, custom_message, triggered_by_user,
+             last_error)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        RETURNING distribution_id
+        """,
+        enterprise_id,
+        report_id,
+        recipient_email,
+        channel,
+        outbox_id,
+        status,
+        custom_message,
+        triggered_by_user,
+        _truncate(last_error),
+    )
+    return row["distribution_id"]
+
+
+async def list_distributions(conn: asyncpg.Connection, report_id: UUID) -> list[dict]:
+    """List distributions for a report. Joins notification_outbox so
+    the FE gets the live SMTP state without a second query.
+    Tenant-scoped via RLS GUC on the connection."""
+    rows = await conn.fetch(
+        """
+        SELECT d.distribution_id, d.report_id, d.recipient_email, d.channel,
+               d.outbox_id, d.status AS dispatch_status, d.custom_message,
+               d.triggered_by_user, d.last_error AS dispatch_error,
+               d.created_at,
+               n.status      AS outbox_status,
+               n.attempts    AS outbox_attempts,
+               n.last_error  AS outbox_error,
+               n.sent_at     AS outbox_sent_at
+          FROM report_distributions d
+          LEFT JOIN notification_outbox n ON n.outbox_id = d.outbox_id
+         WHERE d.report_id = $1
+         ORDER BY d.created_at DESC
+        """,
+        report_id,
+    )
+    return [
+        {
+            "distribution_id":   r["distribution_id"],
+            "report_id":         r["report_id"],
+            "recipient_email":   r["recipient_email"],
+            "channel":           r["channel"],
+            "outbox_id":         r["outbox_id"],
+            "dispatch_status":   r["dispatch_status"],
+            "custom_message":    r["custom_message"],
+            "triggered_by_user": r["triggered_by_user"],
+            "dispatch_error":    r["dispatch_error"],
+            "created_at":        r["created_at"],
+            "outbox_status":     r["outbox_status"],
+            "outbox_attempts":   r["outbox_attempts"],
+            "outbox_error":      r["outbox_error"],
+            "outbox_sent_at":    r["outbox_sent_at"],
+        }
+        for r in rows
+    ]

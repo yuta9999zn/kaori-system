@@ -152,6 +152,266 @@
         "title": "DecisionActionRequest",
         "type": "object"
       },
+      "DistributeRequest": {
+        "properties": {
+          "custom_message": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional sender-supplied message rendered above the default copy in the email body.",
+            "title": "Custom Message"
+          },
+          "recipients": {
+            "description": "Email addresses to send this report to. De-duped + trimmed server-side; max 50 per call.",
+            "items": {
+              "format": "email",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Recipients",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recipients"
+        ],
+        "title": "DistributeRequest",
+        "type": "object"
+      },
+      "DistributeResponse": {
+        "properties": {
+          "distributions": {
+            "items": {
+              "$ref": "#/components/schemas/DistributionItem"
+            },
+            "title": "Distributions",
+            "type": "array"
+          },
+          "failure_count": {
+            "title": "Failure Count",
+            "type": "integer"
+          },
+          "recipient_count": {
+            "title": "Recipient Count",
+            "type": "integer"
+          },
+          "report_id": {
+            "format": "uuid",
+            "title": "Report Id",
+            "type": "string"
+          },
+          "success_count": {
+            "title": "Success Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "report_id",
+          "recipient_count",
+          "success_count",
+          "failure_count",
+          "distributions"
+        ],
+        "title": "DistributeResponse",
+        "type": "object"
+      },
+      "DistributionItem": {
+        "properties": {
+          "distribution_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distribution Id"
+          },
+          "outbox_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outbox Id"
+          },
+          "recipient": {
+            "title": "Recipient",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recipient",
+          "status"
+        ],
+        "title": "DistributionItem",
+        "type": "object"
+      },
+      "DistributionListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DistributionRow"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "DistributionListResponse",
+        "type": "object"
+      },
+      "DistributionRow": {
+        "properties": {
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "custom_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Message"
+          },
+          "dispatch_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatch Error"
+          },
+          "dispatch_status": {
+            "title": "Dispatch Status",
+            "type": "string"
+          },
+          "distribution_id": {
+            "format": "uuid",
+            "title": "Distribution Id",
+            "type": "string"
+          },
+          "outbox_attempts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outbox Attempts"
+          },
+          "outbox_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outbox Error"
+          },
+          "outbox_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outbox Id"
+          },
+          "outbox_sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outbox Sent At"
+          },
+          "outbox_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outbox Status"
+          },
+          "recipient_email": {
+            "title": "Recipient Email",
+            "type": "string"
+          },
+          "report_id": {
+            "format": "uuid",
+            "title": "Report Id",
+            "type": "string"
+          },
+          "triggered_by_user": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triggered By User"
+          }
+        },
+        "required": [
+          "distribution_id",
+          "report_id",
+          "recipient_email",
+          "channel",
+          "dispatch_status",
+          "created_at"
+        ],
+        "title": "DistributionRow",
+        "type": "object"
+      },
       "GenerateRequest": {
         "properties": {
           "owner_email": {
@@ -1637,6 +1897,138 @@
           }
         },
         "summary": "Get Report",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/reports/{report_id}/distribute": {
+      "post": {
+        "description": "Manually distribute a ready report to additional recipients.\nReturns 202 + a per-recipient summary. Each recipient gets one\nnotification_outbox row (poller handles SMTP retries) and one\nreport_distributions audit row.\n\nStatus codes:\n  * 404 — report not found / not visible to tenant\n  * 409 — report exists but status != 'ready'\n  * 400 — empty / over-cap recipients",
+        "operationId": "distribute_reports__report_id__distribute_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-user-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistributeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Distribute",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/reports/{report_id}/distributions": {
+      "get": {
+        "description": "List manual distributions for a report, joined with the live\nnotification_outbox state (status / attempts / sent_at). Used by\nthe FE distribution audit drawer.",
+        "operationId": "list_distributions_reports__report_id__distributions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Distributions",
         "tags": [
           "Reports"
         ]

@@ -26,7 +26,12 @@ from uuid import UUID, uuid4
 import pytest
 
 from ai_orchestrator.reports import service
-from ai_orchestrator.reports.service import TemplateNotFoundError
+from ai_orchestrator.reports.service import (
+    InvalidDistributionError,
+    ReportNotFoundError,
+    ReportNotReadyError,
+    TemplateNotFoundError,
+)
 
 
 # ─── Helpers ─────────────────────────────────────────────────────
@@ -362,3 +367,256 @@ async def test_run_report_swallows_unhandled_exception_with_mark_failed_fallback
         await service.run_report(enterprise_id=_ENT_ID, report_id=report_id)
 
     mark_failed.assert_awaited_once()
+
+
+# ─── distribute_report (F-038 follow-up — migration 029) ─────────
+
+def _ready_report_row(report_id):
+    return {
+        "report_id":    report_id,
+        "template_id":  _TEMPLATE_ID,
+        "title":        "Báo cáo demo",
+        "owner_email":  "owner@kaori.io",
+        "status":       "ready",
+        "narrative":    "Doanh thu Q1 vượt 12%",
+        "created_at":   datetime(2026, 5, 2, tzinfo=timezone.utc),
+        "completed_at": datetime(2026, 5, 2, 10, tzinfo=timezone.utc),
+        "last_error":   None,
+        "content_json": _VALID_PARSED,
+    }
+
+
+@pytest.mark.asyncio
+async def test_distribute_report_happy_path_dedups_and_enqueues_per_recipient():
+    """Two distinct recipients → 2 outbox rows + 2 audit rows. The
+    case-insensitive duplicate (Lan@Acme.vn vs lan@acme.vn) is
+    silently merged."""
+    report_id = uuid4()
+    conn = AsyncMock()
+
+    # _enqueue_distribution_outbox does conn.fetchrow on the pool conn;
+    # return synthetic outbox_ids.
+    outbox_ids = [uuid4(), uuid4()]
+    fetchrow_calls: list = []
+
+    async def fake_fetchrow(_sql, *_args):
+        outbox_id = outbox_ids[len(fetchrow_calls)]
+        fetchrow_calls.append(_args)
+        return {"outbox_id": outbox_id}
+
+    conn.fetchrow = AsyncMock(side_effect=fake_fetchrow)
+
+    create_dist_mock = AsyncMock(side_effect=[uuid4(), uuid4()])
+
+    with patch("ai_orchestrator.reports.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.reports.service.get_pool",
+               return_value=_fake_pool(conn)), \
+         patch("ai_orchestrator.reports.service.repository.fetch_report",
+               AsyncMock(return_value=_ready_report_row(report_id))), \
+         patch("ai_orchestrator.reports.service.repository.create_distribution",
+               create_dist_mock):
+
+        result = await service.distribute_report(
+            enterprise_id=_ENT_ID,
+            report_id=report_id,
+            recipients=["lan@acme.vn", "Lan@Acme.vn", "huy@acme.vn"],
+            custom_message="Anh chị xem giùm em ạ",
+        )
+
+    assert result["recipient_count"] == 2     # de-duped
+    assert result["success_count"] == 2
+    assert result["failure_count"] == 0
+    assert len(result["distributions"]) == 2
+    # First-seen casing preserved.
+    assert result["distributions"][0]["recipient"] == "lan@acme.vn"
+    assert result["distributions"][1]["recipient"] == "huy@acme.vn"
+    # Both got outbox_ids.
+    assert all(d["outbox_id"] is not None for d in result["distributions"])
+    assert all(d["status"] == "pending" for d in result["distributions"])
+
+    # 2 outbox INSERTs + 2 audit rows.
+    assert len(fetchrow_calls) == 2
+    assert create_dist_mock.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_distribute_report_404_when_report_not_found():
+    conn = AsyncMock()
+    with patch("ai_orchestrator.reports.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.reports.service.repository.fetch_report",
+               AsyncMock(return_value=None)):
+        with pytest.raises(ReportNotFoundError):
+            await service.distribute_report(
+                enterprise_id=_ENT_ID,
+                report_id=uuid4(),
+                recipients=["a@b.com"],
+            )
+
+
+@pytest.mark.asyncio
+async def test_distribute_report_409_when_status_not_ready():
+    """Distributing a still-running report would send half-baked content;
+    409 short-circuits before any enqueue."""
+    report_id = uuid4()
+    conn = AsyncMock()
+    not_ready = _ready_report_row(report_id) | {"status": "running"}
+
+    with patch("ai_orchestrator.reports.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.reports.service.repository.fetch_report",
+               AsyncMock(return_value=not_ready)):
+        with pytest.raises(ReportNotReadyError):
+            await service.distribute_report(
+                enterprise_id=_ENT_ID,
+                report_id=report_id,
+                recipients=["a@b.com"],
+            )
+
+
+@pytest.mark.asyncio
+async def test_distribute_report_400_when_recipients_empty_or_blank():
+    """Empty list, list of empty strings, list of whitespace — all
+    reduce to no recipients. Surface as 400 so the FE can show a
+    proper validation error."""
+    for bad in [[], ["", "   ", None], [" ", "\t"]]:
+        with pytest.raises(InvalidDistributionError):
+            await service.distribute_report(
+                enterprise_id=_ENT_ID,
+                report_id=uuid4(),
+                recipients=bad,  # type: ignore[arg-type]
+            )
+
+
+@pytest.mark.asyncio
+async def test_distribute_report_400_when_over_recipient_cap():
+    too_many = [f"u{i}@acme.vn" for i in range(60)]  # cap is 50
+    with pytest.raises(InvalidDistributionError):
+        await service.distribute_report(
+            enterprise_id=_ENT_ID,
+            report_id=uuid4(),
+            recipients=too_many,
+        )
+
+
+@pytest.mark.asyncio
+async def test_distribute_report_partial_failure_continues_loop():
+    """First recipient's outbox INSERT raises; second succeeds. Result
+    surfaces both: success_count=1, failure_count=1."""
+    report_id = uuid4()
+    conn = AsyncMock()
+
+    call_count = {"n": 0}
+
+    async def flaky_fetchrow(_sql, *_args):
+        call_count["n"] += 1
+        if call_count["n"] == 1:
+            raise RuntimeError("connection reset by peer")
+        return {"outbox_id": uuid4()}
+
+    conn.fetchrow = AsyncMock(side_effect=flaky_fetchrow)
+
+    with patch("ai_orchestrator.reports.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.reports.service.get_pool",
+               return_value=_fake_pool(conn)), \
+         patch("ai_orchestrator.reports.service.repository.fetch_report",
+               AsyncMock(return_value=_ready_report_row(report_id))), \
+         patch("ai_orchestrator.reports.service.repository.create_distribution",
+               AsyncMock(side_effect=[uuid4(), uuid4()])):
+
+        result = await service.distribute_report(
+            enterprise_id=_ENT_ID,
+            report_id=report_id,
+            recipients=["a@acme.vn", "b@acme.vn"],
+        )
+
+    assert result["recipient_count"] == 2
+    assert result["success_count"] == 1
+    assert result["failure_count"] == 1
+    statuses = [d["status"] for d in result["distributions"]]
+    assert statuses == ["failed", "pending"]
+    # Failed entry has no outbox_id; successful one does.
+    assert result["distributions"][0]["outbox_id"] is None
+    assert result["distributions"][1]["outbox_id"] is not None
+
+
+@pytest.mark.asyncio
+async def test_distribute_report_custom_message_trimmed_to_500_chars():
+    """Long custom messages get clipped before storage so we don't
+    blow past the column limit (2000) and don't render essay-length
+    prefaces in the email."""
+    report_id = uuid4()
+    conn = AsyncMock()
+    conn.fetchrow = AsyncMock(return_value={"outbox_id": uuid4()})
+    create_dist_mock = AsyncMock(return_value=uuid4())
+
+    long_message = "x" * 1000
+
+    with patch("ai_orchestrator.reports.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.reports.service.get_pool",
+               return_value=_fake_pool(conn)), \
+         patch("ai_orchestrator.reports.service.repository.fetch_report",
+               AsyncMock(return_value=_ready_report_row(report_id))), \
+         patch("ai_orchestrator.reports.service.repository.create_distribution",
+               create_dist_mock):
+
+        await service.distribute_report(
+            enterprise_id=_ENT_ID,
+            report_id=report_id,
+            recipients=["one@acme.vn"],
+            custom_message=long_message,
+        )
+
+    create_kwargs = create_dist_mock.await_args.kwargs
+    assert len(create_kwargs["custom_message"]) == 500
+
+
+def test_dedup_emails_handles_blank_and_case():
+    out = service._dedup_emails([
+        "  lan@acme.vn  ",
+        "Lan@Acme.vn",
+        "",
+        None,                    # type: ignore[list-item]
+        "huy@acme.vn",
+        "huy@acme.vn",
+    ])
+    assert out == ["lan@acme.vn", "huy@acme.vn"]
+
+
+# ─── list_distributions ──────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_list_distributions_404_when_report_not_found():
+    conn = AsyncMock()
+    with patch("ai_orchestrator.reports.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.reports.service.repository.fetch_report",
+               AsyncMock(return_value=None)):
+        with pytest.raises(ReportNotFoundError):
+            await service.list_distributions(
+                enterprise_id=_ENT_ID,
+                report_id=uuid4(),
+            )
+
+
+@pytest.mark.asyncio
+async def test_list_distributions_returns_repo_rows():
+    report_id = uuid4()
+    conn = AsyncMock()
+    fake_rows = [
+        {"distribution_id": uuid4(), "recipient_email": "a@b.com"},
+        {"distribution_id": uuid4(), "recipient_email": "c@d.com"},
+    ]
+    with patch("ai_orchestrator.reports.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.reports.service.repository.fetch_report",
+               AsyncMock(return_value=_ready_report_row(report_id))), \
+         patch("ai_orchestrator.reports.service.repository.list_distributions",
+               AsyncMock(return_value=fake_rows)):
+        rows = await service.list_distributions(
+            enterprise_id=_ENT_ID, report_id=report_id,
+        )
+    assert rows == fake_rows

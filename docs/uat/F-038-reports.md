@@ -126,13 +126,65 @@ The 5 P2 templates in `frontend/components/p2/templates/`:
 
 ---
 
+## 4b. Distribution dispatcher (this PR — migration 029)
+
+Manual multi-recipient send for a ready report. Reuses the `report-ready`
+template — pilot can forward a finished monthly summary to a leadership
+list without regenerating.
+
+```bash
+EID=<pilot-enterprise-id>
+RID=<a ready report's report_id>
+
+# 1. Distribute to 2 recipients with a custom intro.
+curl -sX POST -H "X-Enterprise-ID: $EID" -H "X-User-ID: $UID" \
+  -H "Content-Type: application/json" \
+  http://localhost:8080/api/v1/reports/$RID/distribute -d '{
+    "recipients": ["lan@acme.vn", "huy@acme.vn"],
+    "custom_message": "Anh chị xem báo cáo trước cuộc họp 15h nhé."
+  }' | jq
+
+# Expected 202 + summary:
+# { "report_id": "...", "recipient_count": 2, "success_count": 2,
+#   "failure_count": 0, "distributions": [
+#     { "recipient": "lan@acme.vn", "distribution_id": "...", "outbox_id": "...", "status": "pending" },
+#     { "recipient": "huy@acme.vn", "distribution_id": "...", "outbox_id": "...", "status": "pending" }
+#   ]}
+
+# 2. Inspect the audit trail (joined to live notification_outbox state).
+curl -s -H "X-Enterprise-ID: $EID" \
+  http://localhost:8080/api/v1/reports/$RID/distributions | jq
+# Each item carries dispatch_status (frozen at distribute-time) +
+# outbox_status / outbox_attempts / outbox_sent_at (live from the
+# notification-service poller).
+
+# 3. Confirm SMTP delivery (after notification-service poller tick).
+psql -c "SELECT recipient_email, status, attempts, sent_at, last_error
+           FROM notification_outbox
+          WHERE source_ref = 'report:$RID:dist'
+          ORDER BY created_at DESC;"
+```
+
+| Negative test | Expected |
+|---|---|
+| Distribute a `status='running'` report | 409 with detail "only 'ready' reports can be distributed" |
+| Distribute non-existent report (or another tenant's) | 404 with detail "report not found" (RLS makes cross-tenant invisible) |
+| Empty `recipients` list | 400 with detail "at least one recipient is required" |
+| 60 recipients in one call | 400 with detail "recipient list capped at 50" |
+| Same email twice (different casing) | Server de-dupes silently — `recipient_count` = 1 |
+| `custom_message` with 1500 chars | Trimmed to 500 chars in `report_distributions.custom_message` + email body |
+
+---
+
 ## 5. Known limitations (intentional — sign-off acknowledges)
 
 | Limitation | Workaround | Closes when |
 |---|---|---|
-| Single recipient per report (`owner_email` only) | Manually forward email to additional recipients | F-038 follow-up: distribution rules with fan-out |
+| ~~Single recipient per report~~ | ~~Manually forward email~~ | ✅ Closed by distribution dispatcher this PR (50 recipients/call, custom message) |
+| Distribution channels = email only | (channel CHECK constraint blocks others) | v1 follow-up — Slack webhook + generic webhook |
 | No `schedule_cron` runner | Generate manually via `/p2/reports/auto` form per cycle | Small scheduler service (Phase 2 follow-up; F-038 spec line item) |
-| Builder / template-library / distribution screens are still mock-only | Use Auto path only for pilot demo | F-038 follow-up PRs |
+| FE distribution screen (`/p2/reports/distribution`) still mock-only | Use the Auto path + this distribute endpoint via curl/Postman | F-038 follow-up FE PR |
+| Builder / template-library screens are still mock-only | Use Auto path only for pilot demo | F-038 follow-up PRs |
 | Gold dataset picker (`GET /api/v1/data/gold/datasets`) returns 404 in dev | Hub page falls back to MOCK_DATASETS fixtures | Separate "data exploration" feature surface (Phase 2) |
 | Qwen 7B occasionally fails output schema → repair → still fails → `mark_failed` | Re-run; escalate to Qwen 14B if reproducible | Phase 3 — fine-tuning F-074 |
 

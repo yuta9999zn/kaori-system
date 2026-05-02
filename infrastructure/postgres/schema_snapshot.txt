@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (44 rows)
+## TABLES (46 rows)
 admin_sessions|TABLE|False|False
 analysis_results_v1|TABLE|True|True
 analysis_results|TABLE|True|True
@@ -37,6 +37,8 @@ platform_admin_audit_log|TABLE|False|False
 platform_admin_password_resets|TABLE|False|False
 platform_admins|TABLE|False|False
 processed_events|TABLE|False|False
+report_templates|TABLE|True|False
+reports|TABLE|True|False
 silver_rows|TABLE|True|True
 subscription_change_requests|TABLE|True|True
 subscription_plans|TABLE|False|False
@@ -48,7 +50,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (416 rows)
+## COLUMNS (437 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -382,6 +384,27 @@ platform_admins|updated_at|13|timestamp with time zone||||NO|now()
 processed_events|consumer_group|2|character varying|100|||NO|
 processed_events|event_id|1|uuid||||NO|
 processed_events|processed_at|3|timestamp with time zone||||NO|now()
+report_templates|created_at|8|timestamp with time zone||||NO|now()
+report_templates|description|4|text||||YES|
+report_templates|enterprise_id|2|uuid||||YES|
+report_templates|is_built_in|7|boolean||||NO|false
+report_templates|name|3|character varying|120|||NO|
+report_templates|output_schema|6|jsonb||||NO|
+report_templates|system_prompt|5|text||||NO|
+report_templates|template_id|1|uuid||||NO|gen_random_uuid()
+report_templates|updated_at|9|timestamp with time zone||||NO|now()
+reports|completed_at|12|timestamp with time zone||||YES|
+reports|content_json|8|jsonb||||YES|
+reports|created_at|11|timestamp with time zone||||NO|now()
+reports|enterprise_id|2|uuid||||NO|
+reports|last_error|10|text||||YES|
+reports|narrative|9|text||||YES|
+reports|owner_email|6|character varying|320|||NO|
+reports|params|4|jsonb||||NO|'{}'::jsonb
+reports|report_id|1|uuid||||NO|gen_random_uuid()
+reports|status|7|character varying|20|||NO|'queued'::character varying
+reports|template_id|3|uuid||||NO|
+reports|title|5|character varying|200|||NO|
 silver_rows|applied_rules|7|ARRAY||||NO|'{}'::text[]
 silver_rows|bronze_row_id|4|bigint||64|0|NO|
 silver_rows|created_at|9|timestamp with time zone||||NO|now()
@@ -466,7 +489,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (121 rows)
+## INDEXES (127 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -571,6 +594,12 @@ platform_admins|platform_admins_email_key|CREATE UNIQUE INDEX platform_admins_em
 platform_admins|platform_admins_pkey|CREATE UNIQUE INDEX platform_admins_pkey ON public.platform_admins USING btree (admin_id)
 processed_events|idx_processed_events_at|CREATE INDEX idx_processed_events_at ON public.processed_events USING btree (processed_at DESC)
 processed_events|processed_events_pkey|CREATE UNIQUE INDEX processed_events_pkey ON public.processed_events USING btree (event_id, consumer_group)
+report_templates|idx_report_templates_built_in|CREATE INDEX idx_report_templates_built_in ON public.report_templates USING btree (template_id) WHERE (is_built_in = true)
+report_templates|idx_report_templates_tenant|CREATE INDEX idx_report_templates_tenant ON public.report_templates USING btree (enterprise_id, created_at DESC) WHERE (enterprise_id IS NOT NULL)
+report_templates|report_templates_pkey|CREATE UNIQUE INDEX report_templates_pkey ON public.report_templates USING btree (template_id)
+reports|idx_reports_pending|CREATE INDEX idx_reports_pending ON public.reports USING btree (created_at) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]))
+reports|idx_reports_tenant_created|CREATE INDEX idx_reports_tenant_created ON public.reports USING btree (enterprise_id, created_at DESC)
+reports|reports_pkey|CREATE UNIQUE INDEX reports_pkey ON public.reports USING btree (report_id)
 silver_rows|idx_silver_rows_bronze|CREATE INDEX idx_silver_rows_bronze ON public.silver_rows USING btree (bronze_row_id)
 silver_rows|idx_silver_rows_enterprise|CREATE INDEX idx_silver_rows_enterprise ON public.silver_rows USING btree (enterprise_id)
 silver_rows|idx_silver_rows_file|CREATE INDEX idx_silver_rows_file ON public.silver_rows USING btree (file_id)
@@ -589,7 +618,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (125 rows)
+## CONSTRAINTS (132 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 analysis_results_analysis_id_fkey|analysis_results_v1|f|FOREIGN KEY (analysis_id) REFERENCES analysis_runs_v1(analysis_id)
@@ -693,6 +722,13 @@ platform_admins_email_key|platform_admins|u|UNIQUE (email)
 platform_admins_invited_by_fkey|platform_admins|f|FOREIGN KEY (invited_by) REFERENCES platform_admins(admin_id)
 platform_admins_pkey|platform_admins|p|PRIMARY KEY (admin_id)
 processed_events_pkey|processed_events|p|PRIMARY KEY (event_id, consumer_group)
+report_templates_built_in_xor_tenant|report_templates|c|CHECK ((((is_built_in = true) AND (enterprise_id IS NULL)) OR ((is_built_in = false) AND (enterprise_id IS NOT NULL))))
+report_templates_enterprise_id_fkey|report_templates|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+report_templates_pkey|report_templates|p|PRIMARY KEY (template_id)
+reports_enterprise_id_fkey|reports|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+reports_pkey|reports|p|PRIMARY KEY (report_id)
+reports_status_check|reports|c|CHECK (((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying, 'ready'::character varying, 'failed'::character varying])::text[])))
+reports_template_id_fkey|reports|f|FOREIGN KEY (template_id) REFERENCES report_templates(template_id) ON DELETE RESTRICT
 silver_rows_bronze_row_id_fkey|silver_rows|f|FOREIGN KEY (bronze_row_id) REFERENCES bronze_rows(row_id)
 silver_rows_enterprise_id_fkey|silver_rows|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 silver_rows_file_id_fkey|silver_rows|f|FOREIGN KEY (file_id) REFERENCES bronze_files(file_id) ON DELETE CASCADE
@@ -716,7 +752,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (40 rows)
+## POLICIES (45 rows)
 analysis_results|admin_bypass_analysis_results|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 analysis_results|tenant_analysis_results|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 analysis_runs|admin_bypass_analysis_runs|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
@@ -751,6 +787,11 @@ gold_features|tenant_gold_features|PERMISSIVE|['public']|ALL|(enterprise_id = (c
 pipeline_runs|admin_bypass_pipeline_runs|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 pipeline_runs|enterprise_isolation_pipeline_runs|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 pipeline_runs|tenant_pipeline_runs|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+report_templates|admin_bypass_report_templates|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+report_templates|built_in_visible|PERMISSIVE|['public']|ALL|(is_built_in = true)|
+report_templates|tenant_report_templates|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+reports|admin_bypass_reports|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+reports|tenant_reports|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 silver_rows|admin_bypass_silver_rows|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 silver_rows|tenant_silver_rows|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 subscription_change_requests|admin_bypass_subscription_change_requests|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|

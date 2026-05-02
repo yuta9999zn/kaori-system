@@ -37,3 +37,10 @@ scikit-learn==1.5.1
 
 # Issue #4 — Kafka event schema validation (infrastructure/kafka/schemas/)
 jsonschema==4.23.0
+
+# F-038 Reports — Jinja2 used for system_prompt templating
+# ({{enterprise_name}}, {{period}}) before forwarding to llm-gateway.
+jinja2==3.1.4
+# Pydantic EmailStr extras — used for owner_email field on the Reports
+# generate request body. Same package notification-service pulls in.
+email-validator==2.2.0

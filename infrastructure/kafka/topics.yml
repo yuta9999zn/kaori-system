@@ -36,6 +36,16 @@ topics:
     config:
       retention.ms: "86400000"   # 1 day
 
+  # F-038 Reports — ai-orchestrator emits when a report run reaches a
+  # terminal state (status='ready' or 'failed'). Consumers (future):
+  # notification dispatcher fan-out, analytics rollup. Schema in
+  # infrastructure/kafka/schemas/kaori.reports.generated.json.
+  - name: kaori.reports.generated
+    partitions: 3
+    replication_factor: 1
+    config:
+      retention.ms: "604800000"  # 7 days
+
 # Event schemas (documentation — enforced in code)
 # pipeline.upload.received:
 #   { run_id: uuid, enterprise_id: uuid, filename: str, sha256: str, size_bytes: int }

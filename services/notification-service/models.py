@@ -7,6 +7,7 @@ class TemplateType(str, Enum):
     INVITE = "invite"
     RESET_PASSWORD = "reset-password"
     QUOTA_ALERT = "quota-alert"
+    REPORT_READY = "report-ready"  # F-038 — fired by ai-orchestrator after a report run reaches status='ready'
 
 
 class SendRequest(BaseModel):

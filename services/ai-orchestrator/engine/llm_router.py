@@ -191,6 +191,80 @@ class LLMRouter:
         # only the completion text so existing call sites are unchanged.
         return payload.get("completion", "")
 
+    async def complete_structured(
+        self,
+        prompt: str,
+        task: str,
+        output_schema: dict,
+        consent_external: bool = False,
+        enterprise_id: str = "",
+        max_tokens: int = 2000,
+        run_id: Optional[str] = None,
+    ) -> dict:
+        """Single-prompt completion with Issue #3 (PR #112) JSON Schema
+        validation + one-shot repair on the gateway side.
+
+        Returns the validated parsed dict (``output_validation.parsed_json``
+        from the gateway response) — caller never has to ``json.loads`` or
+        worry about ``` ``` `` fences.
+
+        Behaviour:
+          * On gateway 200 — returns the parsed dict.
+          * On gateway 502 (LLM.OUTPUT_VALIDATION_FAILED) — re-raises the
+            ``httpx.HTTPStatusError`` so the caller can decide whether to
+            fall back to a heuristic or surface the failure to the user.
+
+        Same K-4 consent gate as ``complete``. Designed for F-038 Reports
+        (and any future caller that needs structured LLM output).
+        """
+        if consent_external:
+            if not enterprise_id:
+                raise ConsentDeniedError(
+                    "External LLM call requires a tenant context. K-4 refuses."
+                )
+            tenant_consent = await _get_tenant_consent_external(enterprise_id)
+            if not tenant_consent:
+                raise ConsentDeniedError(
+                    f"Tenant {enterprise_id} has not enabled consent_external_ai (K-4)."
+                )
+
+        body: dict = {
+            "task":             task,
+            "prompt":           prompt,
+            "enterprise_id":    enterprise_id or _DEV_ENTERPRISE_ID,
+            "consent_external": consent_external,
+            "max_tokens":       max_tokens,
+            "output_schema":    output_schema,
+        }
+        if run_id:
+            body["run_id"] = run_id
+
+        async def _call() -> dict:
+            async with httpx.AsyncClient(timeout=LLM_TIMEOUT_S) as client:
+                resp = await client.post(f"{LLM_GATEWAY_URL}/v1/infer", json=body)
+                resp.raise_for_status()
+                return resp.json()
+
+        try:
+            payload = await call_with_breaker(_BREAKER_NAME, _call)
+        except httpx.HTTPError as exc:
+            log.error("llm_router.structured_call_failed",
+                      task=task, error=str(exc))
+            raise
+
+        # The gateway response shape is pinned by Issue #3 — when
+        # output_schema is set, output_validation.parsed_json is always
+        # present on a 200. If it's not we raise so the caller doesn't
+        # silently get an empty dict.
+        validation = payload.get("output_validation") or {}
+        parsed = validation.get("parsed_json")
+        if parsed is None:
+            raise RuntimeError(
+                "llm-gateway returned 200 with output_schema set but no "
+                "parsed_json in output_validation — gateway contract drift."
+            )
+        return parsed
+
     async def chat(
         self,
         messages: list[dict],

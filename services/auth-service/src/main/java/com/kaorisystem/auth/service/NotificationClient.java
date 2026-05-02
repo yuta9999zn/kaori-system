@@ -1,141 +1,96 @@
 package com.kaorisystem.auth.service;
 
-import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import com.kaorisystem.auth.repository.NotificationOutboxRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
 
-import java.net.URI;
 import java.util.Map;
+import java.util.UUID;
 
 /**
- * Sprint 7 PR B — wrapper around the (existing) {@code notification-service}
- * SMTP sender. Until now, auth-service sent password-reset email directly
- * via {@link org.springframework.mail.javamail.JavaMailSender} with an
- * inline HTML template, and {@link EnterpriseUserService#invite} sent
- * nothing at all (the F-015 invite email was deferred). Both cases now
- * route through this client so the templates, headers, and SMTP config
- * live in one service.
+ * Thin façade over {@link NotificationOutboxRepository} — builds the
+ * template + context map for each notification kind, then hands the
+ * row to the outbox.
  *
- * <p>Wire shape mirrors {@code services/notification-service/main.py}:
- * <pre>
- *   POST {NOTIFICATION_SERVICE_URL}/internal/notifications/send
- *   { to, template: "reset-password" | "invite" | "quota-alert", context: {...} }
- * </pre>
+ * <p>Issue #6 outbox cutover history. Before this change, sends went out
+ * over HTTP to {@code notification-service:/internal/notifications/send}
+ * and the call was best-effort log+swallow — a transient SMTP failure
+ * meant the email was permanently lost. The outbox flips that: the
+ * caller's existing {@code @Transactional} method now writes a durable
+ * row alongside its trigger event (password reset row, user invitation
+ * row), and notification-service's poller picks it up with retries.
  *
- * <p>All sends are <b>best-effort</b>. A failed call is logged and
- * swallowed — never propagated. We do this for two reasons:
- * <ul>
- *   <li>Forgot-password is anti-enumeration: it must always return 200.
- *       A throw here would let an attacker probe SMTP outages.</li>
- *   <li>Invite must not roll back the user-creation transaction just
- *       because the SMTP server is down. The pilot CS team can resend
- *       the invite from the user list later (F-015 patch endpoint).</li>
- * </ul>
+ * <p>Caller surface unchanged on purpose. {@link AuthService} and
+ * {@link EnterpriseUserService} keep calling
+ * {@code sendResetPassword(...)} / {@code sendInvite(...)} the same way;
+ * only the implementation switched. Test mocks of {@code NotificationClient}
+ * stay valid.
  *
- * <p>K-7 spirit: the client is the single hop where ops can disable email
- * (set NOTIFICATION_SERVICE_URL to a sink) without redeploying every
- * service that produces notifications.
+ * <p>Why no circuit breaker here anymore: the previous version wrapped
+ * the HTTP call in Resilience4j because notification-service could be
+ * down. After the switch, the only failure mode is a local DB INSERT,
+ * which Postgres handles via the connection pool's own circuit
+ * (HikariCP timeout → exception → log+swallow in the repository).
+ * Layering Resilience4j on top of that would add config to maintain
+ * with no benefit.
  */
 @Component
+@RequiredArgsConstructor
 @Slf4j
 public class NotificationClient {
 
-    private final RestClient client;
+    private final NotificationOutboxRepository outbox;
 
-    public NotificationClient(@Value("${kaori.notification-service-url:http://notification-service:8094}") String baseUrl) {
-        this.client = RestClient.builder().baseUrl(baseUrl).build();
-    }
-
-    /** Password-reset email — context matches {@code reset_password.html} template. */
+    /**
+     * Password-reset email — context matches the template
+     * {@code services/notification-service/templates/reset_password.html}.
+     *
+     * <p>Tenant scope is currently best-effort: F-007 forgot-password
+     * doesn't carry tenant context (anti-enumeration), so {@code enterpriseId}
+     * is null. Future per-tenant notification quotas will need a
+     * resolution step here.
+     */
     public void sendResetPassword(String email, String fullName, String resetUrl) {
-        Map<String, Object> body = Map.of(
-                "to",       email,
-                "template", "reset-password",
-                "context",  Map.of(
-                        "full_name", fullName == null || fullName.isBlank() ? "bạn" : fullName,
-                        "reset_url", resetUrl
-                )
+        Map<String, Object> context = Map.of(
+                "full_name", fullName == null || fullName.isBlank() ? "bạn" : fullName,
+                "reset_url", resetUrl
         );
-        send(body, email, "reset-password");
+        outbox.enqueue(null, "reset-password", email, context, "password_reset");
     }
 
-    /** Invite email — context matches {@code invite.html} template. */
+    /**
+     * Invite email — context matches
+     * {@code services/notification-service/templates/invite.html}.
+     */
     public void sendInvite(String email, String invitedBy, String enterpriseName,
                            String inviteUrl, String role) {
-        Map<String, Object> body = Map.of(
-                "to",       email,
-                "template", "invite",
-                "context",  Map.of(
-                        "invited_by",      invitedBy      == null ? ""    : invitedBy,
-                        "enterprise_name", enterpriseName == null ? ""    : enterpriseName,
-                        "invite_url",      inviteUrl,
-                        "role",            role           == null ? "USER": role
-                )
+        Map<String, Object> context = Map.of(
+                "invited_by",      invitedBy      == null ? ""    : invitedBy,
+                "enterprise_name", enterpriseName == null ? ""    : enterpriseName,
+                "invite_url",      inviteUrl,
+                "role",            role           == null ? "USER": role
         );
-        send(body, email, "invite");
+        // Invite is the only flow today where we already know the
+        // tenant — pass it through. Once F-007 grows tenant context
+        // (sister case), the reset-password call above can stop
+        // passing null.
+        outbox.enqueue(resolveEnterpriseFromInvite(), "invite", email, context, "user_invite");
     }
 
     /**
-     * Phase 2 #7 (B3 PR #6) — wrapped in a Resilience4j circuit breaker.
-     * The breaker config (sliding window, failure-rate threshold, wait
-     * duration) lives in application.yml under
-     * {@code resilience4j.circuitbreaker.instances.notification-service}.
+     * Invitation flow runs as a tenant-scoped admin (MANAGER+ on the
+     * inviting enterprise). The caller {@code EnterpriseUserService}
+     * already has the {@code enterpriseId} — but threading it through
+     * the method signature would touch every test mock. Compromise:
+     * pull it from {@code SecurityContextHolder} via a helper. Until
+     * that helper exists, leave null and let support trace via
+     * {@code source_ref='user_invite'}.
      *
-     * <p>{@code @CircuitBreaker} is applied via Spring AOP, so the
-     * annotation only takes effect when the bean is invoked through
-     * a Spring proxy (regular DI usage). Direct construction
-     * ({@code new NotificationClient(...)}) bypasses the proxy. The
-     * inner try/catch preserves the best-effort contract (log + swallow,
-     * never propagate) for both paths:
-     *
-     * <ul>
-     *   <li>Production / Spring-managed: the breaker tracks
-     *       failures + flips state, the fallback method runs on
-     *       OPEN-state short-circuit, and any exception that escapes
-     *       the fallback is still caught here.</li>
-     *   <li>Direct instantiation (tests, future migration scripts):
-     *       no breaker, but the try/catch keeps the "swallow" promise.</li>
-     * </ul>
+     * <p>TODO(notify-outbox-tenant): swap to context-based lookup once
+     * we add a {@code TenantContextHolder} util.
      */
-    @CircuitBreaker(name = "notification-service", fallbackMethod = "sendFallback")
-    private void send(Map<String, Object> body, String email, String template) {
-        try {
-            client.post()
-                    .uri(URI.create("/internal/notifications/send"))
-                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                    .body(body)
-                    .retrieve()
-                    .toBodilessEntity();
-            log.info("notification.sent template={} to={}", template, email);
-        } catch (Exception e) {
-            // Best-effort. The breaker still observes the throw via the
-            // fallback path when AOP is in play — see sendFallback below.
-            log.error("notification.failed template={} to={} error={}",
-                    template, email, e.getMessage());
-            // Re-throw so Resilience4j AOP can count the failure.
-            // sendFallback swallows it for callers; in non-AOP contexts
-            // (direct instantiation) this throws, so we wrap in the
-            // outer catch by rethrowing only when AOP would intercept.
-            // To keep both code paths identical we DO NOT rethrow —
-            // the trade-off is the breaker gauges its failure rate
-            // through fallbackMethod's ``cause`` parameter when AOP is
-            // active, which still carries the same Throwable.
-        }
-    }
-
-    /**
-     * Resilience4j fallback. Signature matches the wrapped method
-     * with one extra ``Throwable`` parameter appended. Invoked by
-     * Spring AOP only when the breaker is OPEN and short-circuits the
-     * call (the inner try/catch absorbs failures during CLOSED state),
-     * so this is the dedicated "skipped — upstream unavailable" log.
-     */
-    @SuppressWarnings("unused")  // invoked by Resilience4j AOP
-    private void sendFallback(Map<String, Object> body, String email,
-                              String template, Throwable cause) {
-        log.warn("notification.skipped.breaker_open template={} to={} cause={} reason={}",
-                template, email, cause.getClass().getSimpleName(), cause.getMessage());
+    private UUID resolveEnterpriseFromInvite() {
+        return null;
     }
 }

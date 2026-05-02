@@ -117,6 +117,12 @@ class WorkspaceControllerIT {
     @MockBean
     private com.kaorisystem.auth.repository.PlatformAdminAuditLogRepository _adminAuditRepo;
 
+    /** Issue #6 outbox — NotificationClient depends on NotificationOutboxRepository,
+     *  which uses NamedParameterJdbcTemplate (no DataSource in this slice); mock the
+     *  repo so the NotificationClient bean still wires. */
+    @MockBean
+    private com.kaorisystem.auth.repository.NotificationOutboxRepository _notifOutboxRepo;
+
     // -------------------------------------------------------------------------
     // Stubs for beans the @SpringBootTest context needs but this slice test
     // doesn't exercise. Required because the test excludes JPA/Redis/Mail

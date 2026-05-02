@@ -293,13 +293,26 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      # Issue #6 outbox — poller reads notification_outbox in the
+      # shared Postgres. Set OUTBOX_POLL_ENABLED=false to fall back to
+      # the legacy direct-HTTP path (callers stop hitting the outbox
+      # writer in auth-service before flipping this off).
+      DATABASE_URL: postgresql://kaori_app:${KAORI_APP_PASSWORD:-kaori_app_password}@postgres:5432/kaori
+      OUTBOX_POLL_ENABLED: ${OUTBOX_POLL_ENABLED:-true}
+      OUTBOX_POLL_INTERVAL_SECONDS: ${OUTBOX_POLL_INTERVAL_SECONDS:-5}
+      OUTBOX_BATCH_SIZE: ${OUTBOX_BATCH_SIZE:-10}
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "8094:8094"
-    # B3 PR #9 — smallest of the Python services (SMTP only, no DB pool).
+    # B3 PR #9 sized this at 256M/0.5 CPU (SMTP only, no DB pool).
+    # Issue #6 added the asyncpg pool (1-3 connections) + the poller
+    # task — bump to 384M to keep headroom for the Jinja render path.
     deploy:
       resources:
         limits:
-          memory: 256M
+          memory: 384M
           cpus: "0.5"
     healthcheck:
       # python:3.11-slim doesn't ship curl; urllib avoids the extra

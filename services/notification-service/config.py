@@ -13,10 +13,22 @@ class Settings(BaseSettings):
     max_retries: int = 3
     retry_wait_seconds: float = 2.0
 
+    # Issue #6 outbox — see services/notification-service/outbox_poller.py
+    # for how these wire together. DATABASE_URL targets the same Postgres
+    # the rest of the platform uses; the poller asks for SELECT/UPDATE on
+    # notification_outbox (no DDL — auth-service's Flyway owns the table).
+    database_url: str = (
+        "postgresql://kaori_app:kaori_app_password@postgres:5432/kaori"
+    )
+    outbox_poll_enabled: bool = True
+    outbox_poll_interval_seconds: float = 5.0
+    outbox_batch_size: int = 10
+
     class Config:
         env_file = ".env"
         env_prefix = ""
-        # Env vars: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, FRONTEND_URL
+        # Env vars: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD,
+        # FRONTEND_URL, DATABASE_URL, OUTBOX_POLL_*
 
 
 @lru_cache

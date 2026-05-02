@@ -94,7 +94,7 @@ class FlywayMigrationIT extends AbstractIntegrationIT {
     // -------------------------------------------------------------------------
 
     @Test
-    @DisplayName("cold path: Flyway applies all 25 migrations on an empty DB and creates expected tables")
+    @DisplayName("cold path: Flyway applies all 26 migrations on an empty DB and creates expected tables")
     void coldBoot_appliesAllMigrations() throws java.sql.SQLException {
         // This test deliberately stands up its OWN Postgres container so we
         // can prove Flyway-by-itself does the right thing. Skip with a clear
@@ -130,14 +130,14 @@ class FlywayMigrationIT extends AbstractIntegrationIT {
             org.flywaydb.core.api.output.MigrateResult result = flyway.migrate();
             assertThat(result.success).isTrue();
             assertThat(result.migrationsExecuted)
-                    .as("all 25 historical migrations must apply on a clean DB")
-                    .isEqualTo(25);
+                    .as("all 26 historical migrations must apply on a clean DB")
+                    .isEqualTo(26);
 
             // Verify the highest applied version. Flyway preserves the
             // file's version string verbatim (`001_init.sql` → "001"), so
             // we parse to int instead of string-comparing — robust to either
             // zero-padded ("025") or plain ("25") formats.
-            assertThat(Integer.parseInt(result.targetSchemaVersion)).isEqualTo(25);
+            assertThat(Integer.parseInt(result.targetSchemaVersion)).isEqualTo(26);
 
             // Spot-check that the schema is actually in place
             try (Connection conn = java.sql.DriverManager.getConnection(
@@ -156,7 +156,7 @@ class FlywayMigrationIT extends AbstractIntegrationIT {
                  ResultSet rs = stmt.executeQuery(
                          "SELECT COUNT(*) AS c FROM flyway_schema_history WHERE success = true AND type='SQL'")) {
                 rs.next();
-                assertThat(rs.getInt("c")).isEqualTo(25);
+                assertThat(rs.getInt("c")).isEqualTo(26);
             }
         } finally {
             pg.stop();

@@ -5,8 +5,10 @@ from fastapi import FastAPI, HTTPException
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from config import get_settings
+from db import close_db_pool, init_db_pool
 from errors import register_problem_handlers
 from models import SendRequest, SendResponse
+from outbox_poller import OutboxPoller
 from smtp_client import SmtpClient
 from tracing import configure_structlog_with_trace, setup_tracing
 
@@ -15,15 +17,32 @@ configure_structlog_with_trace("kaori-notification-service")
 
 log = structlog.get_logger()
 _client: SmtpClient | None = None
+_poller: OutboxPoller | None = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global _client
+    global _client, _poller
     settings = get_settings()
     _client = SmtpClient(settings)
+
+    # Issue #6 outbox — start the poller after the SMTP client + DB
+    # pool are ready. Gated by ``OUTBOX_POLL_ENABLED`` so a one-off
+    # debug deploy can keep the legacy direct-HTTP endpoint alive
+    # without burning DB connections on a poll loop nothing reads.
+    if settings.outbox_poll_enabled:
+        await init_db_pool(settings)
+        _poller = OutboxPoller(settings, _client)
+        _poller.start()
+    else:
+        log.info("outbox.poller.disabled_by_config")
+
     log.info("notification_service.started", smtp_host=settings.smtp_host)
     yield
+
+    if _poller is not None:
+        await _poller.stop()
+        await close_db_pool()
     log.info("notification_service.stopped")
 
 

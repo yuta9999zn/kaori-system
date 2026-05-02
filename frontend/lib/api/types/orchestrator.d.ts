@@ -399,6 +399,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/{report_id}/distribute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Distribute
+         * @description Manually distribute a ready report to additional recipients.
+         *     Returns 202 + a per-recipient summary. Each recipient gets one
+         *     notification_outbox row (poller handles SMTP retries) and one
+         *     report_distributions audit row.
+         *
+         *     Status codes:
+         *       * 404 — report not found / not visible to tenant
+         *       * 409 — report exists but status != 'ready'
+         *       * 400 — empty / over-cap recipients
+         */
+        post: operations["distribute_reports__report_id__distribute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/{report_id}/distributions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Distributions
+         * @description List manual distributions for a report, joined with the live
+         *     notification_outbox state (status / attempts / sent_at). Used by
+         *     the FE distribution audit drawer.
+         */
+        get: operations["list_distributions_reports__report_id__distributions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/strategy/ask": {
         parameters: {
             query?: never;
@@ -497,6 +547,91 @@ export interface components {
             is_actioned: boolean;
             /** Notes */
             notes?: string | null;
+        };
+        /** DistributeRequest */
+        DistributeRequest: {
+            /**
+             * Custom Message
+             * @description Optional sender-supplied message rendered above the default copy in the email body.
+             */
+            custom_message?: string | null;
+            /**
+             * Recipients
+             * @description Email addresses to send this report to. De-duped + trimmed server-side; max 50 per call.
+             */
+            recipients: string[];
+        };
+        /** DistributeResponse */
+        DistributeResponse: {
+            /** Distributions */
+            distributions: components["schemas"]["DistributionItem"][];
+            /** Failure Count */
+            failure_count: number;
+            /** Recipient Count */
+            recipient_count: number;
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /** Success Count */
+            success_count: number;
+        };
+        /** DistributionItem */
+        DistributionItem: {
+            /** Distribution Id */
+            distribution_id?: string | null;
+            /** Outbox Id */
+            outbox_id?: string | null;
+            /** Recipient */
+            recipient: string;
+            /** Status */
+            status: string;
+        };
+        /** DistributionListResponse */
+        DistributionListResponse: {
+            /** Items */
+            items: components["schemas"]["DistributionRow"][];
+        };
+        /** DistributionRow */
+        DistributionRow: {
+            /** Channel */
+            channel: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Custom Message */
+            custom_message?: string | null;
+            /** Dispatch Error */
+            dispatch_error?: string | null;
+            /** Dispatch Status */
+            dispatch_status: string;
+            /**
+             * Distribution Id
+             * Format: uuid
+             */
+            distribution_id: string;
+            /** Outbox Attempts */
+            outbox_attempts?: number | null;
+            /** Outbox Error */
+            outbox_error?: string | null;
+            /** Outbox Id */
+            outbox_id?: string | null;
+            /** Outbox Sent At */
+            outbox_sent_at?: string | null;
+            /** Outbox Status */
+            outbox_status?: string | null;
+            /** Recipient Email */
+            recipient_email: string;
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /** Triggered By User */
+            triggered_by_user?: string | null;
         };
         /** GenerateRequest */
         GenerateRequest: {
@@ -1275,6 +1410,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    distribute_reports__report_id__distribute_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+                "x-user-id"?: string | null;
+            };
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DistributeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistributeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_distributions_reports__report_id__distributions_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistributionListResponse"];
                 };
             };
             /** @description Validation Error */

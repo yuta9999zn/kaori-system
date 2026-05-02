@@ -110,8 +110,8 @@ These don't have F-IDs but block multiple features. Schedule as gaps appear.
 F-033 (analysis tiers) ── F-034 (frameworks)
                        └─ F-036 (decision override) ── F-060 (is_actioned + ROI)
 
-F-037 (alerts) ── outbox ── F-038 (reports) ── distribution (F-038 follow-ups)
-                                            └─ F-047 (P3 studio reports) — Phase 2.3
+F-037 (alerts) ── outbox ── F-038 (reports) ──┬─ ✅ distribution (this PR) ─ scheduler / builder follow-ups
+                                              └─ F-047 (P3 studio reports) — Phase 2.3
 
 F-056 (KG) ── F-058 (blast radius)
 

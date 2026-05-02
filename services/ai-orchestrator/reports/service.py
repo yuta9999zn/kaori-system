@@ -344,8 +344,258 @@ async def _enqueue_notification(
         )
 
 
+# ─── Distribution (F-038 follow-up) ──────────────────────────────
+
+# Cap on recipients per single distribute() call. 50 is well above
+# the realistic "department head + leadership team" use case but low
+# enough to keep an accidental "send to everyone" out of the outbox.
+_MAX_RECIPIENTS = 50
+
+# Custom message above the default copy. Trim to 500 chars before
+# storing/rendering — long text belongs in the report itself.
+_CUSTOM_MESSAGE_CHARS = 500
+
+
+async def distribute_report(
+    *,
+    enterprise_id: str,
+    report_id: UUID,
+    recipients: list[str],
+    custom_message: Optional[str] = None,
+    triggered_by_user: Optional[UUID] = None,
+) -> dict:
+    """Manually distribute a ready report to additional recipients.
+
+    Per recipient, this enqueues one notification_outbox row with the
+    ``report-ready`` template + a report_distributions audit row. The
+    poller in notification-service handles SMTP delivery with retries.
+
+    Best-effort per recipient: if one enqueue raises, the row gets
+    ``status='failed'`` and the loop continues. Total failure (report
+    not ready, no recipients) raises a typed exception the router
+    translates to 4xx.
+
+    Returns a summary dict the router renders as JSON:
+
+        {
+            "report_id": ...,
+            "recipient_count": int,
+            "success_count": int,
+            "failure_count": int,
+            "distributions": [{ recipient, distribution_id, outbox_id, status }]
+        }
+    """
+    deduped = _dedup_emails(recipients)
+    if not deduped:
+        raise InvalidDistributionError("at least one recipient is required")
+    if len(deduped) > _MAX_RECIPIENTS:
+        raise InvalidDistributionError(
+            f"recipient list capped at {_MAX_RECIPIENTS} (got {len(deduped)})"
+        )
+
+    trimmed_message = (
+        (custom_message or "").strip()[:_CUSTOM_MESSAGE_CHARS] or None
+    )
+
+    # Phase 1: load + validate report. Single tenant-scoped tx so RLS
+    # confirms cross-tenant requests get the same 404 as missing rows.
+    async with acquire_for_tenant(enterprise_id) as conn:
+        report = await repository.fetch_report(conn, report_id)
+        if report is None:
+            raise ReportNotFoundError(f"report {report_id} not found")
+        if report["status"] != "ready":
+            raise ReportNotReadyError(
+                f"report {report_id} is in status '{report['status']}', "
+                f"only 'ready' reports can be distributed"
+            )
+
+    # Phase 2: per-recipient enqueue. Outside the load tx so a slow
+    # outbox INSERT doesn't pin the read connection. Each enqueue +
+    # audit row pair runs in its own short tx via the pool.
+    pool = get_pool()
+    frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3000")
+
+    distributions: list[dict] = []
+    success_count = 0
+    failure_count = 0
+
+    for recipient in deduped:
+        outbox_id: Optional[UUID] = None
+        status = "pending"
+        last_error: Optional[str] = None
+        try:
+            outbox_id = await _enqueue_distribution_outbox(
+                pool=pool,
+                enterprise_id=enterprise_id,
+                report_id=report_id,
+                report_title=report["title"],
+                narrative=report.get("narrative"),
+                recipient_email=recipient,
+                custom_message=trimmed_message,
+                frontend_url=frontend_url,
+            )
+            success_count += 1
+        except Exception as exc:
+            # Outbox enqueue can fail if e.g. notification_outbox is
+            # full or DB connection is dead. Record the failure but
+            # keep going — partial success is a useful state.
+            log.error(
+                "reports.distribute.enqueue_failed",
+                report_id=str(report_id),
+                recipient=recipient,
+                error=str(exc),
+            )
+            status = "failed"
+            last_error = str(exc)
+            failure_count += 1
+
+        try:
+            async with acquire_for_tenant(enterprise_id) as conn:
+                distribution_id = await repository.create_distribution(
+                    conn,
+                    enterprise_id=UUID(enterprise_id),
+                    report_id=report_id,
+                    recipient_email=recipient,
+                    channel="email",
+                    outbox_id=outbox_id,
+                    status=status,
+                    custom_message=trimmed_message,
+                    triggered_by_user=triggered_by_user,
+                    last_error=last_error,
+                )
+        except Exception as exc:
+            # Audit row insertion failure is louder than enqueue
+            # failure — losing the record means support can't trace
+            # "why didn't user X get the email". Log + mark this
+            # recipient as failed in the summary even if the outbox
+            # row got through.
+            log.error(
+                "reports.distribute.audit_insert_failed",
+                report_id=str(report_id),
+                recipient=recipient,
+                error=str(exc),
+            )
+            distribution_id = None
+            if status != "failed":
+                # Outbox went through but audit failed — surface the
+                # uncertainty to the caller so they can manually verify.
+                status = "failed"
+                last_error = f"outbox enqueued but audit failed: {exc}"
+                success_count -= 1
+                failure_count += 1
+
+        distributions.append({
+            "recipient":       recipient,
+            "distribution_id": distribution_id,
+            "outbox_id":       outbox_id,
+            "status":          status,
+        })
+
+    log.info(
+        "reports.distribute.done",
+        report_id=str(report_id),
+        recipient_count=len(deduped),
+        success=success_count,
+        failure=failure_count,
+    )
+
+    return {
+        "report_id":       report_id,
+        "recipient_count": len(deduped),
+        "success_count":   success_count,
+        "failure_count":   failure_count,
+        "distributions":   distributions,
+    }
+
+
+async def list_distributions(*, enterprise_id: str, report_id: UUID) -> list[dict]:
+    """List distributions for a report. Validates the report itself is
+    visible to the caller (RLS) before returning the audit rows."""
+    async with acquire_for_tenant(enterprise_id) as conn:
+        report = await repository.fetch_report(conn, report_id)
+        if report is None:
+            raise ReportNotFoundError(f"report {report_id} not found")
+        return await repository.list_distributions(conn, report_id)
+
+
+async def _enqueue_distribution_outbox(
+    *,
+    pool,
+    enterprise_id: str,
+    report_id: UUID,
+    report_title: str,
+    narrative: Optional[str],
+    recipient_email: str,
+    custom_message: Optional[str],
+    frontend_url: str,
+) -> UUID:
+    """Insert a notification_outbox row + return the outbox_id.
+
+    Same shape as ``_enqueue_notification`` for the auto-generate
+    flow, with two extras: ``custom_message`` flows into the
+    template context (rendered above the default copy when present),
+    and ``source_ref`` carries ``dist:`` so support can grep the
+    notification_outbox by distribution intent."""
+    context = {
+        "report_title":   report_title,
+        "report_url":     f"{frontend_url}/p2/reports/{report_id}",
+        "narrative":      narrative or "",
+        "generated_at":   _now().strftime("%H:%M %d/%m/%Y"),
+        "custom_message": custom_message or "",
+    }
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """
+            INSERT INTO notification_outbox
+                (enterprise_id, template, recipient_email, context, source_ref)
+            VALUES ($1, $2, $3, $4::jsonb, $5)
+            RETURNING outbox_id
+            """,
+            UUID(enterprise_id),
+            "report-ready",
+            recipient_email,
+            json.dumps(context),
+            f"report:{report_id}:dist",
+        )
+    return row["outbox_id"]
+
+
+def _dedup_emails(recipients: list[str]) -> list[str]:
+    """Trim, lowercase-compare for dedup, drop empties. Preserves the
+    first-seen casing for friendlier rendering in the FE list."""
+    seen: set[str] = set()
+    out: list[str] = []
+    for raw in recipients or []:
+        if not raw:
+            continue
+        cleaned = raw.strip()
+        if not cleaned:
+            continue
+        key = cleaned.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(cleaned)
+    return out
+
+
 # ─── Errors ──────────────────────────────────────────────────────
 
 class TemplateNotFoundError(Exception):
     """Raised when the requested template_id does not exist or is not
     visible to the calling tenant. Router translates to 404."""
+
+
+class ReportNotFoundError(Exception):
+    """Raised when distribute() / list_distributions() target a report
+    that doesn't exist or isn't visible to the calling tenant."""
+
+
+class ReportNotReadyError(Exception):
+    """Raised when distribute() is called on a non-ready report.
+    Router translates to 409."""
+
+
+class InvalidDistributionError(Exception):
+    """Raised on bad input — empty recipients, over-cap. Router
+    translates to 400."""

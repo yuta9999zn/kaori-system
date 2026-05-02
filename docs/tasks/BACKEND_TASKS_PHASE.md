@@ -316,7 +316,8 @@ Cross-checked v3.1 API Catalog vs. BACKLOG.md (built from v3.0). Findings alread
 | `/api/v1/reports` | GET | 2 | ✅ | F-038 | **BE-EU-220a** _shipped PR #113_ — cursor-paginated list (`<iso>|<uuid>`), RLS-isolated, content_json omitted |
 | `/api/v1/reports/{id}` | GET | 2 | ✅ | F-038 | **BE-EU-220b** _shipped PR #113_ — full detail incl. validated content_json; cross-tenant returns 404 (RLS) |
 | `/api/v1/reports/builder` | POST | 2 | ⬜ | F-038 | **BE-EU-221** Manual builder save + render — separate PR |
-| `/api/v1/reports/{id}/distribute` | POST | 2 | ⬜ | F-038 | **BE-EU-222** Multi-channel distribution (email/Slack/webhook) + delivery status — depends on F-037 alert dispatcher |
+| `/api/v1/reports/{id}/distribute` | POST | 2 | 🟡 | F-038 | **BE-EU-222** _shipped this branch (email channel only)_ — manual multi-recipient send via `report_distributions` (migration 029) + per-recipient `notification_outbox` row. Validates `status='ready'` (409 otherwise); de-dupes recipients case-insensitively; cap 50 per call; `custom_message` (max 500 chars) renders above narrative in template. Slack/webhook channels deferred to v1 follow-up |
+| `/api/v1/reports/{id}/distributions` | GET | 2 | 🟡 | F-038 | **BE-EU-222b** _shipped this branch_ — list distributions joined with live `notification_outbox` state (status, attempts, sent_at) for the FE audit drawer |
 | `/api/v1/data/gold/datasets` | GET | 2 | ⬜ | (separate) | **BE-EU-220c** Dataset picker for the auto-report form — currently returns 404, FE falls back to MOCK_DATASETS. Belongs to a "data exploration" feature surface, not strictly F-038 |
 
 ### 2.16 Module 2.14 — Charts backend (ai-orchestrator + chart-engine)

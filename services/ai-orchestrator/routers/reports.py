@@ -19,7 +19,12 @@ from fastapi import APIRouter, Header, HTTPException, Query
 from pydantic import BaseModel, EmailStr, Field
 
 from ..reports import repository, service
-from ..reports.service import TemplateNotFoundError
+from ..reports.service import (
+    InvalidDistributionError,
+    ReportNotFoundError,
+    ReportNotReadyError,
+    TemplateNotFoundError,
+)
 from ..shared.db import acquire_for_tenant
 
 log = structlog.get_logger()
@@ -176,3 +181,136 @@ async def get_report(
     if row is None:
         raise HTTPException(status_code=404, detail="report not found")
     return ReportDetail(**row)
+
+
+# ─── Distribution (F-038 follow-up — migration 029) ──────────────
+
+class DistributeRequest(BaseModel):
+    recipients: list[EmailStr] = Field(
+        ...,
+        min_length=1,
+        max_length=50,
+        description="Email addresses to send this report to. De-duped + "
+                    "trimmed server-side; max 50 per call.",
+    )
+    custom_message: Optional[str] = Field(
+        default=None,
+        max_length=500,
+        description="Optional sender-supplied message rendered above the "
+                    "default copy in the email body.",
+    )
+
+
+class DistributionItem(BaseModel):
+    recipient:       str
+    distribution_id: Optional[UUID] = None
+    outbox_id:       Optional[UUID] = None
+    status:          str
+
+
+class DistributeResponse(BaseModel):
+    report_id:       UUID
+    recipient_count: int
+    success_count:   int
+    failure_count:   int
+    distributions:   list[DistributionItem]
+
+
+class DistributionRow(BaseModel):
+    distribution_id:    UUID
+    report_id:          UUID
+    recipient_email:    str
+    channel:            str
+    outbox_id:          Optional[UUID] = None
+    dispatch_status:    str
+    custom_message:     Optional[str] = None
+    triggered_by_user:  Optional[UUID] = None
+    dispatch_error:     Optional[str] = None
+    created_at:         datetime
+    # Joined from notification_outbox — None when outbox row is gone
+    # (shouldn't happen in normal ops; here for forensic completeness).
+    outbox_status:      Optional[str] = None
+    outbox_attempts:    Optional[int] = None
+    outbox_error:       Optional[str] = None
+    outbox_sent_at:     Optional[datetime] = None
+
+
+class DistributionListResponse(BaseModel):
+    items: list[DistributionRow]
+
+
+@router.post(
+    "/reports/{report_id}/distribute",
+    response_model=DistributeResponse,
+    status_code=202,
+)
+async def distribute(
+    report_id: UUID,
+    req: DistributeRequest,
+    x_enterprise_id: Annotated[str, Header()],
+    x_user_id: Annotated[Optional[str], Header()] = None,
+):
+    """Manually distribute a ready report to additional recipients.
+    Returns 202 + a per-recipient summary. Each recipient gets one
+    notification_outbox row (poller handles SMTP retries) and one
+    report_distributions audit row.
+
+    Status codes:
+      * 404 — report not found / not visible to tenant
+      * 409 — report exists but status != 'ready'
+      * 400 — empty / over-cap recipients
+    """
+    triggered_by: Optional[UUID] = None
+    if x_user_id:
+        try:
+            triggered_by = UUID(x_user_id)
+        except ValueError:
+            # Header is forwarded by the gateway from JWT; an invalid
+            # value is a config bug, not user input. Log + drop.
+            log.warning("reports.distribute.bad_x_user_id", value=x_user_id)
+
+    try:
+        summary = await service.distribute_report(
+            enterprise_id=x_enterprise_id,
+            report_id=report_id,
+            recipients=[str(r) for r in req.recipients],
+            custom_message=req.custom_message,
+            triggered_by_user=triggered_by,
+        )
+    except ReportNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ReportNotReadyError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except InvalidDistributionError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return DistributeResponse(
+        report_id=summary["report_id"],
+        recipient_count=summary["recipient_count"],
+        success_count=summary["success_count"],
+        failure_count=summary["failure_count"],
+        distributions=[DistributionItem(**d) for d in summary["distributions"]],
+    )
+
+
+@router.get(
+    "/reports/{report_id}/distributions",
+    response_model=DistributionListResponse,
+)
+async def list_distributions(
+    report_id: UUID,
+    x_enterprise_id: Annotated[str, Header()],
+):
+    """List manual distributions for a report, joined with the live
+    notification_outbox state (status / attempts / sent_at). Used by
+    the FE distribution audit drawer."""
+    try:
+        rows = await service.list_distributions(
+            enterprise_id=x_enterprise_id,
+            report_id=report_id,
+        )
+    except ReportNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return DistributionListResponse(
+        items=[DistributionRow(**r) for r in rows],
+    )

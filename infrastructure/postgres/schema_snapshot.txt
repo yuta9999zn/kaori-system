@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (48 rows)
+## TABLES (49 rows)
 admin_sessions|TABLE|False|False
 alert_events|TABLE|True|False
 alert_rules|TABLE|True|False
@@ -39,6 +39,7 @@ platform_admin_audit_log|TABLE|False|False
 platform_admin_password_resets|TABLE|False|False
 platform_admins|TABLE|False|False
 processed_events|TABLE|False|False
+report_distributions|TABLE|True|False
 report_templates|TABLE|True|False
 reports|TABLE|True|False
 silver_rows|TABLE|True|True
@@ -52,7 +53,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (462 rows)
+## COLUMNS (473 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -411,6 +412,17 @@ platform_admins|updated_at|13|timestamp with time zone||||NO|now()
 processed_events|consumer_group|2|character varying|100|||NO|
 processed_events|event_id|1|uuid||||NO|
 processed_events|processed_at|3|timestamp with time zone||||NO|now()
+report_distributions|channel|5|character varying|40|||NO|'email'::character varying
+report_distributions|created_at|11|timestamp with time zone||||NO|now()
+report_distributions|custom_message|8|character varying|2000|||YES|
+report_distributions|distribution_id|1|uuid||||NO|gen_random_uuid()
+report_distributions|enterprise_id|2|uuid||||NO|
+report_distributions|last_error|10|text||||YES|
+report_distributions|outbox_id|6|uuid||||YES|
+report_distributions|recipient_email|4|character varying|320|||NO|
+report_distributions|report_id|3|uuid||||NO|
+report_distributions|status|7|character varying|20|||NO|'pending'::character varying
+report_distributions|triggered_by_user|9|uuid||||YES|
 report_templates|created_at|8|timestamp with time zone||||NO|now()
 report_templates|description|4|text||||YES|
 report_templates|enterprise_id|2|uuid||||YES|
@@ -516,7 +528,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (133 rows)
+## INDEXES (136 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -627,6 +639,9 @@ platform_admins|platform_admins_email_key|CREATE UNIQUE INDEX platform_admins_em
 platform_admins|platform_admins_pkey|CREATE UNIQUE INDEX platform_admins_pkey ON public.platform_admins USING btree (admin_id)
 processed_events|idx_processed_events_at|CREATE INDEX idx_processed_events_at ON public.processed_events USING btree (processed_at DESC)
 processed_events|processed_events_pkey|CREATE UNIQUE INDEX processed_events_pkey ON public.processed_events USING btree (event_id, consumer_group)
+report_distributions|idx_report_distributions_report|CREATE INDEX idx_report_distributions_report ON public.report_distributions USING btree (report_id, created_at DESC)
+report_distributions|idx_report_distributions_tenant|CREATE INDEX idx_report_distributions_tenant ON public.report_distributions USING btree (enterprise_id, created_at DESC)
+report_distributions|report_distributions_pkey|CREATE UNIQUE INDEX report_distributions_pkey ON public.report_distributions USING btree (distribution_id)
 report_templates|idx_report_templates_built_in|CREATE INDEX idx_report_templates_built_in ON public.report_templates USING btree (template_id) WHERE (is_built_in = true)
 report_templates|idx_report_templates_tenant|CREATE INDEX idx_report_templates_tenant ON public.report_templates USING btree (enterprise_id, created_at DESC) WHERE (enterprise_id IS NOT NULL)
 report_templates|report_templates_pkey|CREATE UNIQUE INDEX report_templates_pkey ON public.report_templates USING btree (template_id)
@@ -651,7 +666,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (140 rows)
+## CONSTRAINTS (145 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 alert_events_enterprise_id_fkey|alert_events|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -763,6 +778,11 @@ platform_admins_email_key|platform_admins|u|UNIQUE (email)
 platform_admins_invited_by_fkey|platform_admins|f|FOREIGN KEY (invited_by) REFERENCES platform_admins(admin_id)
 platform_admins_pkey|platform_admins|p|PRIMARY KEY (admin_id)
 processed_events_pkey|processed_events|p|PRIMARY KEY (event_id, consumer_group)
+report_distributions_channel_check|report_distributions|c|CHECK (((channel)::text = 'email'::text))
+report_distributions_enterprise_id_fkey|report_distributions|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+report_distributions_pkey|report_distributions|p|PRIMARY KEY (distribution_id)
+report_distributions_report_id_fkey|report_distributions|f|FOREIGN KEY (report_id) REFERENCES reports(report_id) ON DELETE CASCADE
+report_distributions_status_check|report_distributions|c|CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'sent'::character varying, 'failed'::character varying])::text[])))
 report_templates_built_in_xor_tenant|report_templates|c|CHECK ((((is_built_in = true) AND (enterprise_id IS NULL)) OR ((is_built_in = false) AND (enterprise_id IS NOT NULL))))
 report_templates_enterprise_id_fkey|report_templates|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 report_templates_pkey|report_templates|p|PRIMARY KEY (template_id)
@@ -793,7 +813,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (49 rows)
+## POLICIES (51 rows)
 alert_events|admin_bypass_alert_events|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 alert_events|tenant_alert_events|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 alert_rules|admin_bypass_alert_rules|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
@@ -832,6 +852,8 @@ gold_features|tenant_gold_features|PERMISSIVE|['public']|ALL|(enterprise_id = (c
 pipeline_runs|admin_bypass_pipeline_runs|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 pipeline_runs|enterprise_isolation_pipeline_runs|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 pipeline_runs|tenant_pipeline_runs|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+report_distributions|admin_bypass_report_distributions|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+report_distributions|tenant_report_distributions|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 report_templates|admin_bypass_report_templates|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 report_templates|built_in_visible|PERMISSIVE|['public']|ALL|(is_built_in = true)|
 report_templates|tenant_report_templates|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|

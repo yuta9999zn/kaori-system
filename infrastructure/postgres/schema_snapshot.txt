@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (49 rows)
+## TABLES (50 rows)
 admin_sessions|TABLE|False|False
 alert_events|TABLE|True|False
 alert_rules|TABLE|True|False
@@ -26,6 +26,7 @@ enterprise_users|TABLE|False|False
 enterprises|TABLE|False|False
 etl_run_log|TABLE|True|False
 event_outbox|TABLE|False|False
+framework_runs|TABLE|True|False
 gold_aggregates|TABLE|True|True
 gold_features|TABLE|True|True
 job_leases|TABLE|False|False
@@ -53,7 +54,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (473 rows)
+## COLUMNS (486 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -296,6 +297,19 @@ event_outbox|payload|5|jsonb||||NO|
 event_outbox|published_at|7|timestamp with time zone||||YES|
 event_outbox|topic|3|character varying|200|||NO|
 event_outbox|trace_context|10|jsonb||||YES|
+framework_runs|completed_at|13|timestamp with time zone||||YES|
+framework_runs|consent_external|6|boolean||||NO|false
+framework_runs|content_json|8|jsonb||||YES|
+framework_runs|created_at|12|timestamp with time zone||||NO|now()
+framework_runs|created_by_user|11|uuid||||YES|
+framework_runs|enterprise_id|2|uuid||||NO|
+framework_runs|framework_code|3|character varying|20|||NO|
+framework_runs|last_error|10|text||||YES|
+framework_runs|narrative|9|text||||YES|
+framework_runs|question|4|text||||NO|
+framework_runs|run_id|1|uuid||||NO|gen_random_uuid()
+framework_runs|source_ref|5|character varying|200|||YES|
+framework_runs|status|7|character varying|20|||NO|'queued'::character varying
 gold_aggregates|computed_at|4|timestamp with time zone||||NO|now()
 gold_aggregates|enterprise_id|1|uuid||||NO|
 gold_aggregates|metric_key|2|text||||NO|
@@ -528,7 +542,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (136 rows)
+## INDEXES (139 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -599,6 +613,9 @@ event_outbox|event_outbox_pkey|CREATE UNIQUE INDEX event_outbox_pkey ON public.e
 event_outbox|idx_event_outbox_enterprise|CREATE INDEX idx_event_outbox_enterprise ON public.event_outbox USING btree (enterprise_id, created_at DESC)
 event_outbox|idx_event_outbox_pending|CREATE INDEX idx_event_outbox_pending ON public.event_outbox USING btree (created_at) WHERE (published_at IS NULL)
 event_outbox|idx_event_outbox_trace|CREATE INDEX idx_event_outbox_trace ON public.event_outbox USING btree (((trace_context ->> 'traceparent'::text))) WHERE (trace_context IS NOT NULL)
+framework_runs|framework_runs_pkey|CREATE UNIQUE INDEX framework_runs_pkey ON public.framework_runs USING btree (run_id)
+framework_runs|idx_framework_runs_pending|CREATE INDEX idx_framework_runs_pending ON public.framework_runs USING btree (created_at) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]))
+framework_runs|idx_framework_runs_tenant_created|CREATE INDEX idx_framework_runs_tenant_created ON public.framework_runs USING btree (enterprise_id, created_at DESC)
 gold_aggregates|gold_aggregates_pkey|CREATE UNIQUE INDEX gold_aggregates_pkey ON public.gold_aggregates USING btree (enterprise_id, metric_key)
 gold_aggregates|idx_gold_aggregates_recent|CREATE INDEX idx_gold_aggregates_recent ON public.gold_aggregates USING btree (enterprise_id, computed_at DESC)
 gold_features|gold_features_pkey|CREATE UNIQUE INDEX gold_features_pkey ON public.gold_features USING btree (enterprise_id, customer_external_id)
@@ -666,7 +683,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (145 rows)
+## CONSTRAINTS (149 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 alert_events_enterprise_id_fkey|alert_events|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -746,6 +763,10 @@ etl_run_log_pkey|etl_run_log|p|PRIMARY KEY (log_id)
 etl_run_log_run_id_fkey|etl_run_log|f|FOREIGN KEY (run_id) REFERENCES pipeline_runs(run_id)
 event_outbox_enterprise_id_fkey|event_outbox|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 event_outbox_pkey|event_outbox|p|PRIMARY KEY (outbox_id)
+framework_runs_enterprise_id_fkey|framework_runs|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+framework_runs_framework_code_check|framework_runs|c|CHECK (((framework_code)::text = ANY ((ARRAY['swot'::character varying, '6w'::character varying, '2h'::character varying, 'fishbone'::character varying])::text[])))
+framework_runs_pkey|framework_runs|p|PRIMARY KEY (run_id)
+framework_runs_status_check|framework_runs|c|CHECK (((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying, 'ready'::character varying, 'failed'::character varying])::text[])))
 gold_aggregates_enterprise_id_fkey|gold_aggregates|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 gold_aggregates_pkey|gold_aggregates|p|PRIMARY KEY (enterprise_id, metric_key)
 gold_features_enterprise_id_fkey|gold_features|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -813,7 +834,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (51 rows)
+## POLICIES (53 rows)
 alert_events|admin_bypass_alert_events|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 alert_events|tenant_alert_events|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 alert_rules|admin_bypass_alert_rules|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
@@ -845,6 +866,8 @@ enterprise_users|tenant_enterprise_users|PERMISSIVE|['public']|ALL|(enterprise_i
 etl_run_log|admin_bypass_etl_run_log|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 etl_run_log|tenant_etl_log|PERMISSIVE|['public']|ALL|((enterprise_id IS NULL) OR (enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid))|
 event_outbox|tenant_event_outbox|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+framework_runs|admin_bypass_framework_runs|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+framework_runs|tenant_framework_runs|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 gold_aggregates|admin_bypass_gold_aggregates|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 gold_aggregates|tenant_gold_aggregates|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 gold_features|admin_bypass_gold_features|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|

@@ -352,8 +352,9 @@ Cross-checked v3.1 API Catalog vs. BACKLOG.md (built from v3.0). Findings alread
 
 | Endpoint | Method | Phase | Status | F-ID | Backend tasks |
 |----------|--------|-------|--------|------|---------------|
-| `/api/v1/enterprise/alerts` | POST / GET | 2 | ⬜ | F-037 | **BE-EU-228** Alert rule CRUD; evaluator consumer reads `kaori.alerts.fire` (rate limit 1/5min/rule) |
-| `/api/v1/enterprise/alerts/{id}` | PATCH / DELETE | 2 | ⬜ | F-037 | **BE-EU-229** Update + soft-delete |
+| `/api/v1/enterprises/alerts` | POST / GET | 2 | 🟡 | F-037 | **BE-EU-228** _shipped this branch_ — alert rule CRUD against `alert_rules` (migration 028); MANAGER-only mutations. Evaluator wired only for `metric_type='billing_quota_pct'` via `BillingAlertService`; `kaori.alerts.fire` Kafka consumer + arbitrary-metric evaluator deferred to v1 follow-up. Path uses `enterprises` (plural) to match existing routes |
+| `/api/v1/enterprises/alerts/{id}` | PATCH / DELETE | 2 | 🟡 | F-037 | **BE-EU-229** _shipped this branch_ — partial update via COALESCE; soft-delete sets `deleted_at` + `is_active=false` |
+| `/api/v1/enterprises/alerts/events` | GET | 2 | 🟡 | F-037 | **BE-EU-230** _shipped this branch_ — recent fire history (default 50, max 500) including `suppressed=true` rows for forensics |
 
 ### 2.21 Module 2.19 — Subscription & Quota backend (auth-service + billing-service)
 

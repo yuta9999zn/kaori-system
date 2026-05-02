@@ -39,7 +39,7 @@
                    style="background:#f9fafb;border-radius:8px;padding:16px;margin:0 0 24px">
               <tr>
                 <td style="color:#6b7280;font-size:13px;padding:4px 0">Gói hiện tại</td>
-                <td style="color:#374151;font-size:13px;font-weight:600;text-align:right">{{ plan }}</td>
+                <td style="color:#374151;font-size:13px;font-weight:600;text-align:right">{{ plan_label|default(plan) }}</td>
               </tr>
               <tr>
                 <td style="color:#6b7280;font-size:13px;padding:4px 0">Đã dùng</td>
@@ -47,13 +47,41 @@
               </tr>
             </table>
 
+            {#-
+              F-037 — per-tier upsell text. The dispatcher passes
+              `plan` (CLAUDE.md §10 plan_code: PILOT / ENT_BASIC /
+              ENT_MID / ENT_MAX / ENT_ROI) and `plan_label` (Vietnamese
+              display name). The 95% threshold uses urgent copy
+              regardless of tier; the 80% threshold tunes the
+              recommendation per-tier so a Pilot customer hears "Hãy
+              nâng cấp lên Enterprise Basic" while ENT_MAX hears "Liên
+              hệ team Sales để tối ưu gói".
+            -#}
             {% if usage_pct >= 95 %}
             <p style="margin:0 0 24px;color:#dc2626;font-size:14px;font-weight:600">
               Bạn sắp đạt giới hạn. Nâng cấp ngay để tránh gián đoạn dịch vụ.
+              {% if plan == 'PILOT' %}
+              Gói Pilot không hỗ trợ vượt hạn mức — workspace sẽ tạm khóa khi đầy.
+              {% elif plan == 'ENT_BASIC' %}
+              Gói Enterprise Basic có overage 500.000₫ / 1.000 khách hàng — cân nhắc nâng cấp Mid để giảm chi phí.
+              {% elif plan == 'ENT_MID' %}
+              Gói Enterprise Mid có overage 400.000₫ / 1.000 khách hàng — cân nhắc nâng cấp Max nếu mức dùng tăng đều.
+              {% elif plan == 'ENT_MAX' %}
+              Gói Enterprise Max có overage 250.000₫ / 1.000 khách hàng — liên hệ Sales để bàn về gói ROI khi nhu cầu vượt 10.000 khách/tháng.
+              {% endif %}
             </p>
             {% else %}
             <p style="margin:0 0 24px;color:#6b7280;font-size:14px">
-              Vui lòng theo dõi và cân nhắc nâng cấp trước khi đạt 100% hạn mức.
+              Workspace đã dùng 80% hạn mức. Vui lòng theo dõi và cân nhắc nâng cấp trước khi đạt 100%.
+              {% if plan == 'PILOT' %}
+              Gói Pilot tối đa 500 khách hàng / tháng — bước tiếp theo là Enterprise Basic (1.000 khách / 2.000.000₫).
+              {% elif plan == 'ENT_BASIC' %}
+              Bước tiếp theo: Enterprise Mid — 4.000 khách hàng / 5.000.000₫, overage rẻ hơn.
+              {% elif plan == 'ENT_MID' %}
+              Bước tiếp theo: Enterprise Max — 10.000 khách hàng / 8.000.000₫, phù hợp khi mức dùng ổn định.
+              {% elif plan == 'ENT_MAX' %}
+              Đã ở gói Max — nếu mức dùng vượt 10.000 khách / tháng đều đặn, gói ROI có giá theo doanh thu (cần tối thiểu 3 tháng ENT_MAX).
+              {% endif %}
             </p>
             {% endif %}
 

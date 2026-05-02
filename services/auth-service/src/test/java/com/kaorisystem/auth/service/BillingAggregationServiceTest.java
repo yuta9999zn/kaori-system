@@ -43,14 +43,16 @@ import static org.mockito.Mockito.when;
 class BillingAggregationServiceTest {
 
     private NamedParameterJdbcTemplate jdbc;
+    private BillingAlertService        alertService;
     private BillingAggregationService  service;
     private final UUID      ENT_A = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private final LocalDate MONTH = LocalDate.of(2026, 4, 1);
 
     @BeforeEach
     void setup() {
-        jdbc    = mock(NamedParameterJdbcTemplate.class);
-        service = new BillingAggregationService(jdbc);
+        jdbc         = mock(NamedParameterJdbcTemplate.class);
+        alertService = mock(BillingAlertService.class);
+        service      = new BillingAggregationService(jdbc, alertService);
     }
 
     private void stubQuota(int quota) {

@@ -93,7 +93,7 @@
 | F-028 | Enterprise Dashboard — 5-state machine, KPI cards, quota | P2 2.3 | `/p2/dashboard` | `GET /api/v1/dashboard/state` | `pipeline_runs`, `analysis_runs`, `enterprise_monthly_billing` | v1 | ✅ |
 | F-029 | AI Decision Log — immutable list, filter, CSV export | P2 2.15 | `/p2/decisions` | `GET /api/v1/decisions` `GET /api/v1/decisions/export.csv` (UTF-8 BOM, 10k cap) | `decision_audit_log` | v1 | ✅ PR #72 (`97801a1`) |
 | F-030 | Subscription & Quota — tab Quota/Plan/Upgrade, forecast, 80%/95% warn | P2 2.19 | `/p2/subscription` | `GET /api/v1/enterprises/me/subscription` `POST /api/v1/enterprises/me/subscription/upgrade` | `enterprise_monthly_billing`, `subscription_change_requests` (migration 017) | v1 | ✅ PR #75 (`ca948a3`) — endpoint paths adjusted to avoid `/billing/**` gateway collision |
-| F-031 | Unique Billing Cron — daily aggregate COUNT DISTINCT, upsert, alert | Shared 5.1 | — (cron job) | `POST /api/v1/platform/billing/aggregate-now` (manual trigger) | `enterprise_monthly_billing` (migration 016 added `alert_*_fired` + `last_aggregated_at`) | v1 | ✅ PR #74 (`9b82887`) — daily 02:00 ICT, no email (Phase 2 F-037) |
+| F-031 | Unique Billing Cron — daily aggregate COUNT DISTINCT, upsert, alert | Shared 5.1 | — (cron job) | `POST /api/v1/platform/billing/aggregate-now` (manual trigger) | `enterprise_monthly_billing` (migration 016 added `alert_*_fired` + `last_aggregated_at`) | v1 | ✅ PR #74 (`9b82887`) — daily 02:00 ICT. Email dispatch wired by F-037 (this branch — `BillingAlertService` enqueues `quota-alert` to `notification_outbox` on first 80%/95% crossing per month, cooldown 6h) |
 | F-032 | Gold Layer — materialized views, feature engineering, aggregates | Shared 5.7 | — (backend) | Kafka consumer on `kaori.pipeline.silver.complete` → `aggregate_for_tenant()` | `gold_features`, `gold_aggregates` (migration 018) | v1 | ✅ PR #80 (`07b58a3`) — minimum scope: `revenue_at_risk` only; `is_actioned` workflow is Phase 2 F-060 |
 
 ---
@@ -108,7 +108,7 @@
 | F-034 | Analysis Frameworks — SWOT, 6W/2H, Fishbone, MoM/YoY auto-fill | P2 2.9 | `/p2/frameworks` | `POST /api/v2/enterprise/frameworks/generate` `GET /api/v2/enterprise/frameworks/:id` | `framework_sessions`, `decision_audit_log` | v2 | 🔵 |
 | F-035 | Cohort Retention — monthly retention table, customer cohort | P2 2.8 | `/p2/analysis/cohort` | Called by analysis runs engine | `analysis_results` | v2 | 🔵 |
 | F-036 | Decision Detail & Override — SHAP explain, override, feedback retrain | P2 2.16 | `/p2/decisions/:id` | `GET /api/v2/enterprise/decisions/:id` `POST /api/v2/enterprise/decisions/:id/override` | `decision_audit_log`, `decision_overrides` | v2 | 🔵 |
-| F-037 | Alert Rules — CRUD, multi-channel (email/Slack/webhook), rate limit 1/5min | P2 2.18 | `/p2/alerts` | `GET POST /api/v2/enterprise/alerts` `PATCH DELETE /api/v2/enterprise/alerts/:id` | `alert_rules`, `alert_events` | v2 | 🔵 |
+| F-037 | Alert Rules — CRUD + billing-quota dispatcher (email v0; Slack/webhook deferred), cooldown via alert_events | P2 2.18 | `/p2/alerts` | `GET POST /api/v1/enterprises/alerts` `PATCH DELETE /api/v1/enterprises/alerts/:id` `GET /api/v1/enterprises/alerts/events` | `alert_rules`, `alert_events` (migration 028) | v0 | 🟡 backend landed (this PR) — email-only dispatch, billing-quota implicit defaults via sentinel UUIDs (`80`/`95`); Slack/webhook + arbitrary-metric evaluator deferred to v1 follow-ups; FE `/p2/alerts` page is FE-EU-237 |
 
 ---
 

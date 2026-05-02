@@ -350,7 +350,7 @@ Inspired by `congdinh2008/chatbot-ai-mcp-demo` (MCP tool-calling pattern), adapt
 **Phase 1 limitations after Sprint 7 (still deferred to Phase 2):**
 - **North Star half-closed** — Sprint 7 PR D added the per-decision `is_actioned` toggle on `/decisions` (`decision_actions` side table). The full per-customer formula
   `SUM(revenue_at_risk WHERE churn_risk_label='HIGH' AND is_actioned=true)` still requires F-060 to wire `gold_features.is_actioned` into the dashboard tile and replace the side table with the canonical column.
-- **Quota alert email copy** — Sprint 7 PR B wired `notification-service` for password-reset and invite (template HTML in `notification-service/templates/`). The 80%/95% billing alert email body still uses generic F-NEW1 copy; Phase 2 F-037 finalises tone + per-tier upsell text.
+- ~~**Quota alert email copy**~~ → **Closed by F-037 (`feat/alerts-f037-backend`)** — `BillingAggregationService` now calls `BillingAlertService.dispatchOnAggregate(...)` after each upsert. On first 80%/95% crossing per month (cooldown 6h via `alert_events`), a `quota-alert` row is enqueued in `notification_outbox` with per-tier upsell context. `templates/quota_alert.html` ships per-plan copy (PILOT → ENT_BASIC upsell, ENT_BASIC → MID, MID → MAX, MAX → ROI). Implicit defaults use stable sentinel rule_ids (`...0080`, `...0095`); custom rules go through `/api/v1/enterprises/alerts` CRUD (MANAGER-only). FE `/p2/alerts` page is the next follow-up (FE-EU-237).
 - **F-027 chart picker** — render is intentionally client-side (`frontend/components/charts/chart-registry.tsx`); no `/api/v1/charts/render` endpoint by design.
 
 **Closed in Sprint 7 (no longer limitations):**

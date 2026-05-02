@@ -1,5 +1,7 @@
 # Kaori AI — Product Backlog
-> Version 1.3 | Updated: 2026-04-26 | Source: BRD v3.0 + PRD v5.0 + Feature Tree v3.0
+> Version 1.4 | Updated: 2026-05-02 | Source: BRD v3.0 + PRD v5.0 + Feature Tree v3.0
+>
+> **2026-05-02 changelog:** Phase 2 kicked off. F-038 Reports backend shipped (PR #113); builder/templates/distribution surfaces remain pending. Phase 1 close-out plan archived — see `docs/PHASE2_PLAN.md` for the new tracker.
 
 ## Status Legend
 | Symbol | Meaning |
@@ -114,7 +116,7 @@
 
 | ID | Function | Module | Screens | Key APIs | Entities | v | Status |
 |----|----------|--------|---------|----------|----------|---|--------|
-| F-038 | Reports — auto LLM-generated + builder + template library + distribution | P2 2.13 | `/p2/reports` `/p2/reports/:id` | `GET POST /api/v2/enterprise/reports` `POST /api/v2/enterprise/reports/generate` | `reports`, `report_templates` | v2 | 🔵 |
+| F-038 | Reports — auto LLM-generated + builder + template library + distribution | P2 2.13 | `/p2/reports` `/p2/reports/:id` | `GET /api/v1/reports` (cursor) · `POST /api/v1/reports/generate` (202 + background worker) · `GET /api/v1/reports/{id}` | `reports`, `report_templates` (migration 027); built-in seed `monthly_summary` | v2 | 🔄 **backend ✅ PR #113 (`994ceef`)** — auto-generate path uses Issue #3 `output_schema` validation + Issue #4 `kaori.reports.generated` topic + Issue #6 outbox `report-ready` email. Builder / templates library / distribution still pending. FE wiring of templates 47-reports-hub + 48-report-auto on next PR. |
 | F-039 | Risk Management — heat map, auto-detect from data, risk score, owner, alert | P2 2.11 | `/p2/risks` | `GET POST /api/v2/enterprise/risks` `PATCH /api/v2/enterprise/risks/:id` | `risk_items`, `risk_snapshots` | v2 | 🔵 |
 | F-040 | Strategy Builder — OKR/OGSM canvas, Gantt roadmap, link risk↔action | P2 2.12 | `/p2/strategy` | `GET POST /api/v2/enterprise/strategy` `PATCH /api/v2/enterprise/strategy/:id/okr` | `strategy_plans`, `okr_items`, `risk_items` | v2 | 🔵 |
 | F-041 | Explainability Layer — SHAP top-3 factors, Vietnamese translation, public API | Shared 5.3 | `/p2/decisions/:id` (partial) | `POST /api/v2/shared/explainability/explain` | `decision_audit_log` | v2 | 🔵 |
@@ -309,10 +311,12 @@
 
 | Phase | Total | ✅ Done | 🔄 In Progress | ⬜ / ❌ Pending |
 |-------|-------|---------|----------------|-----------|
-| Phase 1 (F-001–F-032) | 32 | 25 | 0 | 7 (incl. F-016 Ghost) |
-| Phase 2 (F-033–F-068) | 36 | 0 | 0 | 36 |
+| Phase 1 (F-001–F-032) | 32 | **32** ✅ closed 2026-04-27 (tag `v1.0-phase1-complete`) + Sprint 7 polish (`v1.1-pilot-ready`) + Sprint 8 conversational layer (F-NEW4) | 0 | 0 |
+| Phase 2 (F-033–F-068) | 36 | 0 | 1 (F-038 backend) | 35 |
 | Phase 3 (F-069–F-092) | 24 | 0 | 0 | 24 |
-| **Total** | **92** | **25** | **0** | **67** |
+| **Total** | **92** | **32** | **1** | **59** |
+
+**Phase 2 status (2026-05-02):** kickoff. F-038 Reports backend merged via PR #113 — first feature to use the three Phase-1 hardening rails (Issue #3 LLM output validation, Issue #4 Kafka schema registry, Issue #6 notification outbox). FE wiring of templates 47/48 follows on the next PR. See `docs/PHASE2_PLAN.md` for the running tracker.
 
 ### Phase 1 Pending (must complete before Phase 2)
 - **F-015** User & Role Management — `/p2/users` page + API

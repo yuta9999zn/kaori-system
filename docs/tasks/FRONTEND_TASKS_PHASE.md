@@ -524,15 +524,15 @@ F-034 (Frameworks), F-036 (Decision Override), F-038 (Reports), F-057 (Auto-DB),
 
 ### 2.15 Module 2.13 — Reports Management (`/p2/reports`)
 
-> 5 screens. **All Phase 2 · ⬜ Pending** (despite v3.1 catalog mis-tag).
+> 5 screens, all in `frontend/components/p2/templates/` (47..51) since the P2-templates batch shipped 2026-05-01. **Backend `/api/v1/reports*` shipped PR #113 (2026-05-02).** Auto path FE wiring is the next PR; builder/templates/distribution stay ⬜.
 
-| Screen | Route | Tasks |
-|--------|-------|-------|
-| Reports Dashboard | `/p2/reports` | **FE-EU-240** Reports grid · filter by type (auto/manual/scheduled) · status (draft/published/distributed) |
-| Auto Reports Config | `/p2/reports/auto` | **FE-EU-241** Schedule editor (cron) · template picker · recipient list · test-send button |
-| Report Builder | `/p2/reports/builder` | **FE-EU-242** Block-based builder: drag analysis blocks + chart blocks + narrative blocks; save as template |
-| Templates Library | `/p2/reports/templates` | **FE-EU-243** Template grid · "use this template" CTA · clone + edit |
-| Distribution & Export | `/p2/reports/:id/distribution` | **FE-EU-244** Multi-channel sender (email · Slack · webhook · in-app) · delivery status table |
+| Screen | Route | Template file | Tasks |
+|--------|-------|---------------|-------|
+| Reports Hub | `/p2/reports/hub` | 47-reports-hub.tsx | **FE-EU-240** 🔄 — wire `GET /api/v1/reports` (cursor + adapter from BE `ReportListItem` to template `ReportRow` shape: `report_id→id`, `created_at→updated_at`, derive `type` from `template_id == built-in monthly_summary`, status map `queued→scheduled / running→draft / ready→published / failed→failed`). Patch F-053→F-038 banner. Remove `@ts-nocheck` |
+| Auto Reports Config | `/p2/reports/auto` | 48-report-auto.tsx | **FE-EU-241** 🔄 — wire `POST /api/v1/reports/generate` with `{template_id: built-in monthly_summary uuid, title: name, owner_email: recipients[0], params: {goal, cadence, dataset_id, schedule_cron, consent_external}}`. Single recipient v0; fan-out is BE follow-up. Patch F-053→F-038 banner |
+| Report Builder | `/p2/reports/builder` | 49-report-builder.tsx | **FE-EU-242** ⬜ — block-based builder. Patch F-053→F-038 typo only this round; full wiring waits for `POST /api/v1/reports/builder` (BE-EU-221) |
+| Templates Library | `/p2/reports/template` | 50-report-template.tsx | **FE-EU-243** ⬜ — template grid + clone/edit. Patch F-053→F-038 typo only |
+| Distribution & Export | `/p2/reports/distribution` | 51-report-distribution.tsx | **FE-EU-244** ⬜ — multi-channel sender. Patch F-053→F-038 typo only; full wiring waits for BE-EU-222 + F-037 alert dispatcher |
 
 ### 2.16 Module 2.14 — Chart & Visualization Library (`/p2/charts`)
 

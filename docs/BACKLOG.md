@@ -108,7 +108,7 @@
 | F-034 | Analysis Frameworks — SWOT, 6W/2H, Fishbone, MoM/YoY auto-fill | P2 2.9 | `/p2/frameworks` | `POST /api/v2/enterprise/frameworks/generate` `GET /api/v2/enterprise/frameworks/:id` | `framework_sessions`, `decision_audit_log` | v2 | 🔵 |
 | F-035 | Cohort Retention — monthly retention table, customer cohort | P2 2.8 | `/p2/analysis/cohort` | Called by analysis runs engine | `analysis_results` | v2 | 🔵 |
 | F-036 | Decision Detail & Override — SHAP explain, override, feedback retrain | P2 2.16 | `/p2/decisions/:id` | `GET /api/v2/enterprise/decisions/:id` `POST /api/v2/enterprise/decisions/:id/override` | `decision_audit_log`, `decision_overrides` | v2 | 🔵 |
-| F-037 | Alert Rules — CRUD + billing-quota dispatcher (email v0; Slack/webhook deferred), cooldown via alert_events | P2 2.18 | `/p2/alerts` | `GET POST /api/v1/enterprises/alerts` `PATCH DELETE /api/v1/enterprises/alerts/:id` `GET /api/v1/enterprises/alerts/events` | `alert_rules`, `alert_events` (migration 028) | v0 | 🟡 backend landed (this PR) — email-only dispatch, billing-quota implicit defaults via sentinel UUIDs (`80`/`95`); Slack/webhook + arbitrary-metric evaluator deferred to v1 follow-ups; FE `/p2/alerts` page is FE-EU-237 |
+| F-037 | Alert Rules — CRUD + billing-quota dispatcher (email v0; Slack/webhook deferred), cooldown via alert_events | P2 2.18 | `/p2/alerts` | `GET POST /api/v1/enterprises/alerts` `PATCH DELETE /api/v1/enterprises/alerts/:id` `GET /api/v1/enterprises/alerts/events` | `alert_rules`, `alert_events` (migration 028) | v0 | ✅ BE PR #116 + FE this PR — `/p2/alerts` page with 2 tabs (events history + rules CRUD), MSW handlers, MANAGER role gate on mutations. Slack/webhook + arbitrary-metric evaluator deferred to v1 follow-ups |
 
 ---
 

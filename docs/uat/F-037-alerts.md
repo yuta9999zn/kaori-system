@@ -195,3 +195,32 @@ SELECT COUNT(*) FILTER (WHERE alert_95_fired) AS at_critical,
 - [ ] Email arrives in Customer Success inbox with the right per-tier paragraph
 - [ ] Cross-tenant CRUD attempts return 404 (RLS-driven)
 - [ ] CLAUDE.md §14 "Quota alert email copy" limitation marked closed
+
+---
+
+## 8. Frontend walk-through (FE PR follow-up)
+
+`/p2/alerts` page loads with two tabs:
+
+**Tab "Lịch sử"** (default) — recent fire events:
+- 4 KPI tiles: fired in last 7 days · suppressed in last 7 days · total events · latest fire (relative time)
+- Search box + checkbox to toggle suppressed events on/off
+- Table: rule name (resolves sentinel UUIDs to "Hạn mức 80% (mặc định)" / "Hạn mức 95% (mặc định)") · metric · value/threshold (with operator symbol) · timestamp · status badge ("Đã enqueue" green vs "Bị nén" with reason)
+
+**Tab "Quy tắc"** — alert_rules CRUD:
+- Empty state with primary "Tạo quy tắc đầu tiên" button when no custom rules exist (note that implicit defaults still work)
+- Table: name · metric/operator/threshold · target email (or "MANAGER mặc định") · cooldown · active badge · edit/delete actions
+- "+ Tạo quy tắc" header button opens modal editor (same modal handles edit). Slack/webhook + DSL editor are intentionally NOT in the form because BE doesn't support them in v0
+- Delete = soft delete (browser `confirm()` first), row disappears from list but events remain in history
+
+Bottom hint always visible reminds users that 80%/95% defaults fire automatically without needing custom rules.
+
+| Test | Expected |
+|---|---|
+| First load with no custom rules | "Lịch sử" tab shows seeded MSW events (5 rows) — 80% fire, 95% fire, 95% suppressed (cooldown), custom-rule fire, custom-rule suppressed (no_recipient). "Quy tắc" tab shows 2 seeded rules. |
+| Click "+ Tạo quy tắc" → fill form → Lưu | New rule appears at top of rules table, count badge bumps |
+| Click pencil icon on a row → modify threshold → Lưu | Row updates in place |
+| Click trash icon → confirm | Row disappears, count badge decreases |
+| Switch to Lịch sử tab | Renders existing events plus the implicit-default fires labelled correctly |
+| Toggle "Hiện các sự kiện bị nén" off | Suppressed rows hide |
+| Test with `notifyswr` MSW disabled (real BE) | Same UI, real `/api/v1/enterprises/alerts*` data — must include `X-Enterprise-ID` + `X-User-Role: MANAGER` headers via JWT |

@@ -585,12 +585,12 @@ F-034 (Frameworks), F-036 (Decision Override), F-038 (Reports), F-057 (Auto-DB),
 
 ### 2.20 Module 2.18 — Alert Rules (`/p2/alerts`)
 
-> 2 screens. **All Phase 2 · ⬜ Pending.** Rate limit 1/5min per rule.
+> 2 screens. **F-037 v0 — ✅ shipped.** Email channel only this round; Slack/webhook + DSL editor deferred to v1.
 
 | Screen | Route | Tasks |
 |--------|-------|-------|
-| Rules List | `/p2/alerts` | **FE-EU-255** Rules table · channel chips · last fired · status · enable/disable toggle |
-| Rule Editor | `/p2/alerts/new` | **FE-EU-256** Editor: condition (DSL with autocomplete) · channels (email/Slack/webhook) · rate limit · test send button |
+| Rules + History | `/p2/alerts` | **FE-EU-255** _shipped this PR_ — single page with 2 tabs (events history + rules CRUD), KPIs (fires 7d, suppressed 7d, total, latest), MANAGER role-gated mutations, modal editor (no full /new route). MSW handlers in `mocks/handlers/alerts.ts`. F-058 fired-alerts inbox (62-alert.tsx) stays as Phase 2 placeholder for the eventual ack/resolve workflow at a future route |
+| Rule Editor | _modal in `/p2/alerts`_ | **FE-EU-256** _shipped this PR_ — inline modal (Plus button → modal, Pencil icon → edit-modal). Fields: name / description / operator / threshold / target_email / cooldown_seconds / is_active. Slack/webhook + DSL autocomplete + test-send deferred (BE only supports `metric_type=billing_quota_pct` + `channel=email` in v0) |
 
 ### 2.21 Module 2.19 — Subscription & Quota (`/p2/subscription`)
 

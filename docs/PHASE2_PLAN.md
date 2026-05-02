@@ -66,7 +66,7 @@
 | F-034 | Analysis Frameworks (SWOT, 6W/2H, Fishbone, MoM/YoY) — uses Issue #3 output_schema | ⬜ |
 | F-035 | Cohort Retention | ⬜ |
 | F-036 | Decision Detail & Override — write to `decision_overrides`, emit `kaori.feedback.actions` | ⬜ |
-| F-037 | Alert Rules — first user of `notification_outbox` for billing alerts (closes the F-031 quota email TODO from CLAUDE.md §14) | 🟡 backend on `feat/alerts-f037-backend` — migration 028 + `BillingAlertService` dispatcher (email v0 + per-tier upsell template) + `/api/v1/enterprises/alerts` CRUD + 26 new unit tests. Slack/webhook channels + arbitrary-metric evaluator + FE `/p2/alerts` page deferred to v1 follow-ups |
+| F-037 | Alert Rules — first user of `notification_outbox` for billing alerts (closes the F-031 quota email TODO from CLAUDE.md §14) | ✅ BE PR #116 + FE PR #117 — migration 028 + `BillingAlertService` dispatcher + per-tier email + `/api/v1/enterprises/alerts` CRUD + `/p2/alerts` page (events + rules tabs) + MSW handlers. Slack/webhook channels + arbitrary-metric evaluator deferred to v1 follow-ups |
 
 ### Sprint 2.3 — P3 Studio Portal (M7–M8)
 

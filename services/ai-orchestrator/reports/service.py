@@ -199,10 +199,16 @@ async def _build_context_block(conn, report_title: str) -> str:
     truncate or hallucinate around them. analysis_runs.overview JSON
     holds the compressed story already.
     """
+    # K-1 isolation note for the tenant-filter lint:
+    # This SELECT runs inside acquire_for_tenant(enterprise_id) — see the
+    # call site in _run_report_inner — which sets app.enterprise_id on
+    # the connection so RLS scopes the rows to this tenant. Adding a
+    # SQL-level WHERE enterprise_id would be redundant + would hide a
+    # future RLS regression behind belt-and-braces.
     rows = await conn.fetch(
         """
         SELECT id::text AS id, templates, status, completed_at, overview
-          FROM analysis_runs
+          FROM analysis_runs                                       -- tenant-filter-lint: allow (RLS via acquire_for_tenant)
          WHERE status = 'complete'
          ORDER BY completed_at DESC NULLS LAST
          LIMIT $1

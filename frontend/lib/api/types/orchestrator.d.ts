@@ -334,6 +334,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reports
+         * @description Cursor-paginated list of reports for the calling tenant.
+         *     Cursor format: ``<created_at_iso>|<report_id>`` so the next page
+         *     can resume after the last row deterministically.
+         */
+        get: operations["list_reports_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate
+         * @description Queue a report. Returns 202 + the new report_id immediately;
+         *     the actual generation runs as a background asyncio task. Poll the
+         *     GET endpoint until status='ready' or status='failed'.
+         */
+        post: operations["generate_reports_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report
+         * @description Single report including content_json. RLS ensures cross-tenant
+         *     requests return 404 (the row simply isn't visible).
+         */
+        get: operations["get_report_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/strategy/ask": {
         parameters: {
             query?: never;
@@ -433,10 +498,128 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /** GenerateRequest */
+        GenerateRequest: {
+            /**
+             * Owner Email
+             * Format: email
+             * @description Where to send the report-ready notification.
+             */
+            owner_email: string;
+            /**
+             * Params
+             * @description Opaque caller params forwarded to the template's system prompt (period, dataset filter, etc.).
+             */
+            params?: Record<string, never>;
+            /**
+             * Template Id
+             * Format: uuid
+             * @description report_templates.template_id — built-in or per-tenant.
+             */
+            template_id: string;
+            /**
+             * Title
+             * @description User-facing title for the FE list view + email subject.
+             */
+            title: string;
+        };
+        /** GenerateResponse */
+        GenerateResponse: {
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /**
+             * Status
+             * @default queued
+             */
+            status: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * ReportDetail
+         * @description Full shape including the validated content_json. Returned by the
+         *     detail endpoint.
+         */
+        ReportDetail: {
+            /** Completed At */
+            completed_at?: string | null;
+            /** Content Json */
+            content_json?: Record<string, never> | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Error */
+            last_error?: string | null;
+            /** Narrative */
+            narrative?: string | null;
+            /** Owner Email */
+            owner_email: string;
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /** Status */
+            status: string;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * ReportListItem
+         * @description Trimmed shape for the list view — content_json is omitted to
+         *     keep the response under a few KB regardless of report size.
+         */
+        ReportListItem: {
+            /** Completed At */
+            completed_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Error */
+            last_error?: string | null;
+            /** Narrative */
+            narrative?: string | null;
+            /** Owner Email */
+            owner_email: string;
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /** Status */
+            status: string;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Title */
+            title: string;
+        };
+        /** ReportListResponse */
+        ReportListResponse: {
+            /** Items */
+            items: components["schemas"]["ReportListItem"][];
+            /**
+             * Next Cursor
+             * @description Pass back as ``cursor`` query param to fetch the next page. Absent when no more rows.
+             */
+            next_cursor?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -998,6 +1181,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    list_reports_reports_get: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from previous page. */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_reports_generate_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

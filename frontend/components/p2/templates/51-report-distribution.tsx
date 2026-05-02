@@ -2,7 +2,7 @@
 'use client';
 
 // ============================================================================
-// 51. /p2/reports/distribution — Report Distribution & Schedule (F-053 🔵 Phase 2)
+// 51. /p2/reports/distribution — Report Distribution & Schedule (F-038 🔵 Phase 2 — UI mock only)
 // ----------------------------------------------------------------------------
 // Người dùng cấu hình cách phát hành 1 báo cáo:
 //   - Cron schedule (preset hàng ngày/tuần/tháng + custom expression).
@@ -194,7 +194,7 @@ export default function ReportDistributionPage() {
         description={`Báo cáo: "${reportName}" · Cấu hình lịch + người nhận + định dạng.`}
         actions={
           <>
-            <Badge variant="info">Phase 2 · F-053</Badge>
+            <Badge variant="info">Phase 2 · F-038</Badge>
             <a href="/p2/reports">
               <Button variant="tertiary" size="md"><ArrowLeft className="w-4 h-4 mr-2" /> Về danh sách</Button>
             </a>

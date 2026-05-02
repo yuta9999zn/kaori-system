@@ -1,18 +1,16 @@
-// @ts-nocheck — template import; tighten types when wiring to real API
 'use client';
 
 // ============================================================================
-// 47. /p2/reports — Reports Hub (F-053 🔵 Phase 2)
+// 47. /p2/reports — Reports Hub (F-038 🔵 Phase 2)
 // ----------------------------------------------------------------------------
 // Trung tâm báo cáo doanh nghiệp. Người dùng:
 //   - Xem mọi báo cáo (tự động · tuỳ chỉnh · từ mẫu) trong một bảng.
 //   - Lọc theo loại + tìm kiếm theo tên/người tạo.
 //   - Mở Report Builder (file 49) để tạo mới hoặc bấm "Tự động" (file 48).
 //
-// Phase 1 chỉ có Insight + Decision Log + Pipeline result — báo cáo đa-section
-// chính thức bắt đầu ở Phase 2 (F-053). Hub này wire `GET /api/v1/reports`
-// (placeholder); Phase 2 sẽ join với report_runs để hiển thị status
-// generation thật.
+// Wires `GET /api/v1/reports` (PR #113). BE shape `ReportListItem` is mapped
+// to the template's `ReportRow` at fetch time so visual contract stays stable.
+// Builder/templates/distribution screens are still mock-only this round.
 // ============================================================================
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -42,6 +40,43 @@ interface ReportRow {
   updated_at:   string;
   status:       ReportStatus;
   schedule_cron?: string | null;
+}
+
+// BE shape from GET /api/v1/reports (services/ai-orchestrator/routers/reports.py).
+// Kept loose-typed because we adapt to ReportRow before rendering.
+interface BackendReportItem {
+  report_id:    string;
+  template_id:  string;
+  title:        string;
+  owner_email:  string;
+  status:       'queued' | 'running' | 'ready' | 'failed';
+  narrative?:   string | null;
+  created_at:   string;
+  completed_at?: string | null;
+  last_error?:  string | null;
+}
+
+// Stable id of the built-in monthly_summary template seeded by migration 027.
+// Anything else is treated as a custom (per-tenant) template for the type tag.
+const BUILT_IN_MONTHLY_SUMMARY_ID = '00000000-0000-0000-0000-000000000001';
+
+const BE_TO_FE_STATUS: Record<BackendReportItem['status'], ReportStatus> = {
+  queued:  'scheduled',
+  running: 'draft',
+  ready:   'published',
+  failed:  'failed',
+};
+
+function adaptBackendReport(item: BackendReportItem): ReportRow {
+  return {
+    id:          item.report_id,
+    title:       item.title,
+    type:        item.template_id === BUILT_IN_MONTHLY_SUMMARY_ID ? 'auto' : 'custom',
+    format:      'html',          // BE doesn't carry a format; render hint only
+    owner_email: item.owner_email,
+    updated_at:  item.completed_at ?? item.created_at,
+    status:      BE_TO_FE_STATUS[item.status],
+  };
 }
 
 const TYPE_FILTERS: { value: 'all' | ReportType; label: string }[] = [
@@ -98,8 +133,10 @@ export default function ReportsHubPage() {
     let cancelled = false;
     (async () => {
       try {
-        const data = await api<{ items: ReportRow[] }>('/api/v1/reports?limit=200');
-        if (!cancelled) setReports(data.items ?? []);
+        const data = await api<{ items: BackendReportItem[]; next_cursor: string | null }>(
+          '/api/v1/reports?limit=200',
+        );
+        if (!cancelled) setReports((data.items ?? []).map(adaptBackendReport));
       } catch (e: any) {
         if (!cancelled) {
           setProblem(e);
@@ -137,10 +174,10 @@ export default function ReportsHubPage() {
     <AppShell currentPath="/p2/reports">
       <PageHeader
         title="Báo cáo"
-        description="Tạo, lên lịch và chia sẻ báo cáo BI đa-section. Phase 2 (F-053)."
+        description="Tạo, lên lịch và chia sẻ báo cáo BI đa-section. Phase 2 (F-038)."
         actions={
           <>
-            <Badge variant="info">Phase 2 · F-053</Badge>
+            <Badge variant="info">Phase 2 · F-038</Badge>
             <a href="/p2/reports/auto">
               <Button variant="secondary" size="md">
                 <Sparkles className="w-4 h-4 mr-2 text-[var(--primary-gold-dark)]" />
@@ -163,7 +200,7 @@ export default function ReportsHubPage() {
             problem={{
               ...problem,
               title:  'Đang dùng dữ liệu mẫu',
-              detail: `${problem.title}${problem.detail ? ' — ' + problem.detail : ''}. Bảng dưới hiển thị fixture demo cho tới khi /api/v1/reports sẵn sàng (Phase 2).`,
+              detail: `${problem.title}${problem.detail ? ' — ' + problem.detail : ''}. Bảng dưới hiển thị fixture demo — kiểm tra ai-orchestrator (8093) hoặc gateway routing.`,
             }}
           />
         )}

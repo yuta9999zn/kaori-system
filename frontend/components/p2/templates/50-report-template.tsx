@@ -2,7 +2,7 @@
 'use client';
 
 // ============================================================================
-// 50. /p2/reports/templates — Report Templates Catalog (F-053 🔵 Phase 2)
+// 50. /p2/reports/templates — Report Templates Catalog (F-038 🔵 Phase 2 — UI mock only)
 // ----------------------------------------------------------------------------
 // Catalog mẫu báo cáo (built-in từ Kaori + custom của workspace). Người dùng:
 //   - Lọc theo ngành (Bán lẻ · Sản xuất · Tài chính · Dịch vụ · Marketing).
@@ -136,7 +136,7 @@ export default function ReportTemplatesPage() {
         description="Bộ template dựng sẵn theo ngành. Bấm 'Dùng mẫu' để clone vào Builder."
         actions={
           <>
-            <Badge variant="info">Phase 2 · F-053</Badge>
+            <Badge variant="info">Phase 2 · F-038</Badge>
             <a href="/p2/reports">
               <Button variant="tertiary" size="md"><ArrowLeft className="w-4 h-4 mr-2" /> Về danh sách</Button>
             </a>

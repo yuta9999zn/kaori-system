@@ -1,17 +1,21 @@
-// @ts-nocheck — template import; tighten types when wiring to real API
 'use client';
 
 // ============================================================================
-// 48. /p2/reports/auto — Auto Report Configuration (F-053 🔵 Phase 2)
+// 48. /p2/reports/auto — Auto Report Configuration (F-038 🔵 Phase 2)
 // ----------------------------------------------------------------------------
 // Cấu hình báo cáo tự động: chọn Gold dataset, mục tiêu báo cáo, lịch chạy,
 // người nhận → Kaori AI sinh narrative + biểu đồ qua llm_router (K-3 + K-4
-// + K-5). Phase 1 đã có insight đơn lẻ; Phase 2 (F-053) đóng gói thành báo
-// cáo định kỳ + dispatch.
+// + K-5).
 //
-// Wire: `GET /api/v1/data/gold/datasets` (placeholder), `POST /api/v1/reports/auto`
-// (placeholder). Mặc định Qwen 2.5 nội bộ; chỉ flip external khi workspace
-// bật consent_external (K-4).
+// Wires `POST /api/v1/reports/generate` (PR #113) using the built-in
+// monthly_summary template. Goal/cadence/dataset are packed into `params{}`
+// for the template's system prompt (Issue #3 output_schema enforces the
+// kpi_overview/trends/top_risks/recommendations shape). Single recipient v0
+// — fan-out distribution is a follow-up PR.
+//
+// Gold dataset picker still calls `/api/v1/data/gold/datasets` which 404s in
+// dev — it falls back to MOCK_DATASETS. That endpoint belongs to a separate
+// data-exploration feature surface (Phase 2).
 // ============================================================================
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -37,6 +41,9 @@ interface GoldDataset {
   domain: string;
   rows:   number;
 }
+
+// Stable id of the built-in monthly_summary template seeded by migration 027.
+const BUILT_IN_MONTHLY_SUMMARY_ID = '00000000-0000-0000-0000-000000000001';
 
 type ReportGoal = 'performance' | 'trend' | 'segment' | 'executive';
 
@@ -129,20 +136,40 @@ export default function ReportAutoPage() {
     setProblem(null);
     setSuccess(null);
     try {
-      await api('/api/v1/reports/auto', {
-        method: 'POST',
-        body: JSON.stringify({
-          name,
-          dataset_id:        datasetId,
-          goal,
-          cadence,
-          schedule_cron:     cadenceMeta.cron,
-          recipients:        recipientList,
-          consent_external:  allowExternal,
-          run_now:           action === 'run',
-        }),
-      });
-      setSuccess(action === 'run' ? 'Đã lưu cấu hình + đang chạy lần đầu (kiểm tra hộp thư trong 1-2 phút).' : 'Đã lưu cấu hình. Lần chạy đầu tiên sẽ theo lịch đã chọn.');
+      // BE accepts a single owner_email per report (v0). Use the first recipient
+      // and pack the rest into params for the template prompt; fan-out is a
+      // follow-up PR per the F-038 spec (notification dispatcher → multi-channel).
+      const [primaryRecipient, ...additionalRecipients] = recipientList;
+      const resp = await api<{ report_id: string; status: string }>(
+        '/api/v1/reports/generate',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            template_id:  BUILT_IN_MONTHLY_SUMMARY_ID,
+            title:        name,
+            owner_email:  primaryRecipient,
+            params: {
+              goal,
+              cadence,
+              schedule_cron:           cadenceMeta.cron,
+              dataset_id:              datasetId,
+              consent_external:        allowExternal,
+              additional_recipients:   additionalRecipients,
+              triggered_via:           action === 'run' ? 'auto_form_run_now' : 'auto_form_save',
+            },
+          }),
+        },
+      );
+      // 'save' acts identically to 'run' under v0 — no scheduler service exists
+      // yet, so every submission queues one report immediately. Phase 2 follow-up
+      // wires schedule_cron to a runner.
+      setSuccess(
+        `Đã xếp hàng báo cáo (id: ${resp.report_id}). Trạng thái sẽ chuyển ` +
+        `queued → running → ready trong 10–30 giây. Email gửi tới ${primaryRecipient}` +
+        (additionalRecipients.length > 0
+          ? ` (fan-out tới ${additionalRecipients.length} người nhận khác sẽ wire ở PR phân phối kế tiếp).`
+          : '.'),
+      );
     } catch (e: any) {
       setProblem(e);
     } finally {
@@ -154,10 +181,10 @@ export default function ReportAutoPage() {
     <AppShell currentPath="/p2/reports/auto">
       <PageHeader
         title="Báo cáo tự động"
-        description="Cấu hình AI sinh báo cáo định kỳ. Phase 2 (F-053)."
+        description="Cấu hình AI sinh báo cáo định kỳ. Phase 2 (F-038)."
         actions={
           <>
-            <Badge variant="info">Phase 2 · F-053</Badge>
+            <Badge variant="info">Phase 2 · F-038</Badge>
             <a href="/p2/reports">
               <Button variant="tertiary" size="md">
                 <ArrowLeft className="w-4 h-4 mr-2" /> Về danh sách
@@ -173,7 +200,7 @@ export default function ReportAutoPage() {
             problem={{
               ...problem,
               title:  problem.status && problem.status >= 500 ? 'Lỗi máy chủ' : problem.title,
-              detail: `${problem.detail ?? ''} (Hiển thị form preview với fixture demo. Phase 2 sẽ wire endpoint thật.)`.trim(),
+              detail: `${problem.detail ?? ''} (Form vẫn hoạt động — gold dataset picker fallback dùng MOCK_DATASETS; submit sẽ thử lại endpoint thật.)`.trim(),
             }}
           />
         )}

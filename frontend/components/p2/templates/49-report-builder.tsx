@@ -2,16 +2,16 @@
 'use client';
 
 // ============================================================================
-// 49. /p2/reports/builder — Report Builder (F-053 🔵 Phase 2)
+// 49. /p2/reports/builder — Report Builder (F-038 🔵 Phase 2 — UI mock only)
 // ----------------------------------------------------------------------------
 // Editor 2-pane:
 //   - Trái: bộ block (Heading · Text · Chart · Table · KPI · Insight ref) +
 //     danh sách section đang dựng. Mỗi section có order — tăng/giảm bằng nút.
 //   - Phải: preview render. Đổi block ở trái → preview ở phải update ngay.
 //
-// Phase 1 chưa có report builder; Phase 2 (F-053) wire `POST /api/v1/reports`
-// + `POST /api/v1/reports/{id}/save-as-template`. Hiện tại preview render
-// thuần FE (placeholder); Phase 2 server-side render PDF/HTML.
+// Wiring deferred: builder needs `POST /api/v1/reports/builder` (BE-EU-221) +
+// `POST /api/v1/reports/{id}/save-as-template`. Auto-generate path is wired in
+// 48-report-auto.tsx (PR #113). Preview render here is FE-only placeholder.
 // ============================================================================
 
 import React, { useMemo, useState } from 'react';
@@ -151,7 +151,7 @@ export default function ReportBuilderPage() {
         description="Kéo block vào canvas, chỉnh tiêu đề + nội dung, xem preview ngay bên phải."
         actions={
           <>
-            <Badge variant="info">Phase 2 · F-053</Badge>
+            <Badge variant="info">Phase 2 · F-038</Badge>
             <a href="/p2/reports">
               <Button variant="tertiary" size="md"><ArrowLeft className="w-4 h-4 mr-2" /> Huỷ</Button>
             </a>

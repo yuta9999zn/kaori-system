@@ -71,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [data-pipeline, ai-orchestrator, notification-service]
+        service: [data-pipeline, ai-orchestrator, llm-gateway, notification-service]
     defaults:
       run:
         working-directory: services/${{ matrix.service }}

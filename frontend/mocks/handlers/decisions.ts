@@ -8,6 +8,22 @@ const DECISION_TYPES = [
 ];
 const METHODS = ["llm", "fuzzy", "exact", "heuristic", "user_confirmed"];
 
+// F-036 override row shape — matches services/ai-orchestrator/routers/decisions.py
+// _override_to_view().
+interface MockOverride {
+  override_id:           string;
+  decision_id:           string;
+  original_chosen_value: string | null;
+  override_value:        string;
+  reason:                string;
+  overridden_by_user:    string | null;
+  overridden_at:         string | null;
+  revoked_at:            string | null;
+  revoked_by_user:       string | null;
+  revoke_reason:         string | null;
+  is_active:             boolean;
+}
+
 const MOCK_DECISIONS = Array.from({ length: 60 }, (_, i) => ({
   id:                  `dec-${String(i + 1).padStart(4, "0")}-uuid`,
   decision_id:         `dec-${String(i + 1).padStart(4, "0")}-uuid`,
@@ -17,7 +33,7 @@ const MOCK_DECISIONS = Array.from({ length: 60 }, (_, i) => ({
   chosen_value:        ["text", "currency", "date", "phone", "currency", "date"][i % 6],
   confidence:          0.55 + ((i * 13) % 45) / 100,
   method:              METHODS[i % METHODS.length],
-  alternatives:        [],
+  alternatives:        [] as Array<{ title?: string; rejected_reason?: string; confidence?: number; [k: string]: unknown }>,
   uncertainty_flags:   i % 7 === 0 ? ["LOW_CONFIDENCE"] : [],
   reasoning:           `Mock decision #${i + 1} — heuristic match against language dictionary.`,
   needs_user_confirm:  i % 9 === 0,
@@ -30,6 +46,49 @@ const MOCK_DECISIONS = Array.from({ length: 60 }, (_, i) => ({
                           ? new Date(Date.now() - i * 30 * 60 * 1000 + 60_000).toISOString()
                           : null,
 }));
+
+// Hydrate two decisions with rich content so the wired detail page renders
+// non-trivially on first hit. dec-0001 has alternatives + a seeded
+// override; dec-0006 has alternatives only.
+MOCK_DECISIONS[0].alternatives = [
+  { title: "non-churn", rejected_reason: "engagement chỉ -10%, dưới ngưỡng 30%", confidence: 0.42 },
+  { title: "churn-low", rejected_reason: "không đủ feature signal về xu hướng", confidence: 0.28 },
+];
+MOCK_DECISIONS[0].reasoning =
+  "Engagement metric tụt 35% trong 90 ngày + payment history có 1 missed payment Q4. " +
+  "Cross-check với cohort cùng segment cho thấy churn rate trung bình 22%.";
+MOCK_DECISIONS[5].alternatives = [
+  { title: "currency", rejected_reason: "tên cột không match từ điển 'currency'", confidence: 0.55 },
+];
+
+const MOCK_OVERRIDES: MockOverride[] = [
+  {
+    override_id:           "ov-0001-mock-uuid",
+    decision_id:           "dec-0001-uuid",
+    original_chosen_value: MOCK_DECISIONS[0].chosen_value,
+    override_value:        "non-churn",
+    reason:                "Khách VIP vừa ký lại hợp đồng năm — AI chưa thấy event renewal.",
+    overridden_by_user:    "user-0001-uuid",
+    overridden_at:         new Date(Date.now() - 8 * 3600 * 1000).toISOString(),
+    revoked_at:            null,
+    revoked_by_user:       null,
+    revoke_reason:         null,
+    is_active:             true,
+  },
+  {
+    override_id:           "ov-0002-mock-uuid",
+    decision_id:           "dec-0001-uuid",
+    original_chosen_value: MOCK_DECISIONS[0].chosen_value,
+    override_value:        "churn-low",
+    reason:                "Initial guess — typo, sửa lại ở override_id ov-0001.",
+    overridden_by_user:    "user-0001-uuid",
+    overridden_at:         new Date(Date.now() - 9 * 3600 * 1000).toISOString(),
+    revoked_at:            new Date(Date.now() - 8.5 * 3600 * 1000).toISOString(),
+    revoked_by_user:       "user-0001-uuid",
+    revoke_reason:         "Sai giá trị — re-do với non-churn.",
+    is_active:             false,
+  },
+];
 
 export const decisionsHandlers = [
   // ── List (cursor-paginated, F-029) ─────────────────────────────────────────
@@ -96,6 +155,116 @@ export const decisionsHandlers = [
         actioned_at:  row.actioned_at,
         notes:        body.notes ?? null,
         updated_at:   new Date().toISOString(),
+      },
+    });
+  }),
+
+  // ── Detail (F-036) ─────────────────────────────────────────────────────────
+  http.get(`${BASE}/api/v1/decisions/:id`, async ({ params }) => {
+    const id  = String(params.id);
+    const row = MOCK_DECISIONS.find((d) => d.decision_id === id);
+    if (!row) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/decision-not-found",
+        title: "Decision not found", status: 404, detail: id,
+      }), { status: 404, headers: { "Content-Type": "application/problem+json" } });
+    }
+    const overrides = MOCK_OVERRIDES
+      .filter((o) => o.decision_id === id)
+      .sort((a, b) => (b.overridden_at ?? "").localeCompare(a.overridden_at ?? ""));
+
+    await delay(120);
+    return HttpResponse.json({
+      data: { ...row, overrides },
+    });
+  }),
+
+  // ── Create override (F-036) ────────────────────────────────────────────────
+  http.post(`${BASE}/api/v1/decisions/:id/override`, async ({ params, request }) => {
+    const id  = String(params.id);
+    const row = MOCK_DECISIONS.find((d) => d.decision_id === id);
+    if (!row) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/decision-not-found",
+        title: "Decision not found", status: 404, detail: id,
+      }), { status: 404, headers: { "Content-Type": "application/problem+json" } });
+    }
+    const body = (await request.json()) as { override_value?: string; reason?: string };
+    const overrideValue = (body.override_value ?? "").trim();
+    const reason        = (body.reason ?? "").trim();
+    if (!overrideValue || !reason) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/validation", status: 422,
+        title: "Validation error",
+        detail: "override_value and reason are required",
+      }), { status: 422, headers: { "Content-Type": "application/problem+json" } });
+    }
+    if (overrideValue.length > 500 || reason.length > 2000) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/validation", status: 422,
+        title: "Validation error",
+        detail: "override_value ≤ 500 / reason ≤ 2000 chars",
+      }), { status: 422, headers: { "Content-Type": "application/problem+json" } });
+    }
+
+    const ov: MockOverride = {
+      override_id:           `ov-${Date.now()}-mock`,
+      decision_id:           id,
+      original_chosen_value: row.chosen_value,
+      override_value:        overrideValue,
+      reason:                reason,
+      overridden_by_user:    null,
+      overridden_at:         new Date().toISOString(),
+      revoked_at:            null,
+      revoked_by_user:       null,
+      revoke_reason:         null,
+      is_active:             true,
+    };
+    MOCK_OVERRIDES.unshift(ov);
+    await delay(120);
+    return HttpResponse.json({
+      data: {
+        override_id:           ov.override_id,
+        decision_id:           id,
+        original_chosen_value: ov.original_chosen_value,
+        override_value:        ov.override_value,
+        reason:                ov.reason,
+        overridden_by_user:    null,
+        overridden_at:         ov.overridden_at,
+      },
+    }, { status: 201 });
+  }),
+
+  // ── Revoke override (F-036) ────────────────────────────────────────────────
+  http.post(`${BASE}/api/v1/decisions/:id/override/:oid/revoke`, async ({ params, request }) => {
+    const oid    = String(params.oid);
+    const target = MOCK_OVERRIDES.find((o) => o.override_id === oid);
+    if (!target) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/override-not-found",
+        title: "Override not found", status: 404, detail: oid,
+      }), { status: 404, headers: { "Content-Type": "application/problem+json" } });
+    }
+    if (target.revoked_at) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/override-already-revoked",
+        title: "Override already revoked", status: 409,
+        detail: `Override already revoked at ${target.revoked_at}`,
+      }), { status: 409, headers: { "Content-Type": "application/problem+json" } });
+    }
+    const body = (await request.json()) as { reason?: string };
+    target.revoked_at      = new Date().toISOString();
+    target.revoked_by_user = null;
+    target.revoke_reason   = body.reason ?? null;
+    target.is_active       = false;
+    await delay(100);
+    return HttpResponse.json({
+      data: {
+        override_id:     target.override_id,
+        decision_id:     target.decision_id,
+        revoked_at:      target.revoked_at,
+        revoked_by_user: null,
+        revoke_reason:   target.revoke_reason,
       },
     });
   }),

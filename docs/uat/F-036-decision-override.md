@@ -151,7 +151,7 @@ The override_rate_pct column is what F-074 fine-tuning will key off — high val
 
 ---
 
-## 5. Sign-off
+## 5. Sign-off — backend (PR #122)
 
 - [ ] Migration 031 applies cleanly (FlywayMigrationIT cold-boot 31/31)
 - [ ] `pytest tests/test_decisions.py` 23/23 green (was 12, +11 new for F-036)
@@ -163,3 +163,41 @@ The override_rate_pct column is what F-074 fine-tuning will key off — high val
 - [ ] One real override + revoke cycle produces 2 events on `kaori.feedback.actions`
 - [ ] Cross-tenant requests return 404
 - [ ] Already-revoked revoke returns 409 with the first-revoke timestamp
+
+---
+
+## 6. Frontend walk-through (this FE PR)
+
+`/p2/decisions/[id]` is a Next.js dynamic route (the legacy literal
+`/p2/decisions/id` folder coexists for backward compat — never linked
+from any wired template). Existing list / insight / pipeline templates
+already point at `/p2/decisions/<uuid>` so deep-linking just works.
+
+Header card:
+- Subject + decision_type badge + method badge + uncertainty/needs-confirm badges
+- "Đã hành động" badge when is_actioned=true
+- "Đã override" red badge when an active override exists; in that case the chosen_value renders struck-through with the override_value next to it
+- 3 KPI tiles: confidence (Cao/Vừa/Thấp), uncertainty flags, is_actioned toggle (Sprint 7 PR D existing endpoint)
+
+Override section:
+- "Override mới" header button → opens a modal
+- Modal fields: override_value (≤500 chars) + reason (1-2000, fine-tuning copy hint)
+- POST `/api/v1/decisions/{id}/override` → 201 → success banner mentions Kafka
+- History list: each row = active or revoked badge + relative time + user prefix + struck-through original → override_value + reason. Active rows have a "Thu hồi" button → `prompt()` for revoke reason → POST `/.../revoke`
+- 409 on already-revoked surfaces as the standard ErrorBanner
+
+Audit section: decision_id / run_id / method / created_at + K-2 immutability hint.
+
+| FE test | Expected |
+|---|---|
+| First load on `/p2/decisions/dec-0001-uuid` | Header + reasoning + 2 alternatives + 2 overrides (1 active, 1 revoked) |
+| Active override banner | Subject card shows "Đã override" badge + struck-through chosen_value |
+| Submit empty `override_value` | Button disabled (FE-side validation) |
+| Submit empty `reason` | Button disabled |
+| Submit valid override | Banner success + history refreshes (new row at top) + Kafka emit visible in BE logs (real path) |
+| Click "Thu hồi" on active row → cancel prompt | No request fired |
+| Click "Thu hồi" on active row → enter reason | History refreshes; row flips to "Đã thu hồi" badge |
+| Click "Thu hồi" on already-revoked row | Button absent — no-op possible |
+| Visit `/p2/decisions/<missing-uuid>` | ErrorBanner "Không tải được quyết định" — 404 from BE |
+| Toggle `is_actioned` | Existing Sprint 7 PR D /action endpoint (unchanged) |
+| Disable MSW (real BE) | Same UI, real `/api/v1/decisions/{id}` round-trip; Kafka emit confirmable via `kaori-console-consumer --topic kaori.feedback.actions` |

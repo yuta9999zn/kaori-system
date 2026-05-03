@@ -23,3 +23,9 @@ AUDIT_DECISIONS            = "kaori.audit.decisions"
 # F-038 Reports — emitted on terminal status (ready / failed). Schema
 # in infrastructure/kafka/schemas/kaori.reports.generated.json.
 REPORTS_GENERATED          = "kaori.reports.generated"
+
+# F-036 Decision Override — emitted when a domain expert overrides an
+# AI decision (or revokes a prior override). Future Sprint 7 PR D
+# migration will also emit here for the is_actioned toggle. Schema in
+# infrastructure/kafka/schemas/kaori.feedback.actions.json.
+FEEDBACK_ACTIONS           = "kaori.feedback.actions"

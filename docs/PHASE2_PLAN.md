@@ -65,7 +65,7 @@
 | F-033 | Multi-tier Analysis (Intermediate/Advanced tiers, multi-pipeline scope) | ⬜ |
 | F-034 | Analysis Frameworks (SWOT, 6W/2H, Fishbone, MoM/YoY) — uses Issue #3 output_schema | ✅ BE PR #119 + FE this branch — migration 030 + 4 built-in templates Python registry + `/api/v1/frameworks/{generate,list,detail,templates}` + 16 tests + `/p2/frameworks` hub + 4 wired framework pages + MSW. MoM/YoY (calculation) + custom deferred to v1 |
 | F-035 | Cohort Retention | ⬜ |
-| F-036 | Decision Detail & Override — write to `decision_overrides`, emit `kaori.feedback.actions` | ⬜ |
+| F-036 | Decision Detail & Override — write to `decision_overrides`, emit `kaori.feedback.actions` | 🟡 backend this branch — migration 031 + GET /decisions/{id} + POST /decisions/{id}/override + revoke + Kafka emit + 11 unit tests. SHAP explain + FE detail page v1 |
 | F-037 | Alert Rules — first user of `notification_outbox` for billing alerts (closes the F-031 quota email TODO from CLAUDE.md §14) | ✅ BE PR #116 + FE PR #117 — migration 028 + `BillingAlertService` dispatcher + per-tier email + `/api/v1/enterprises/alerts` CRUD + `/p2/alerts` page (events + rules tabs) + MSW handlers. Slack/webhook channels + arbitrary-metric evaluator deferred to v1 follow-ups |
 
 ### Sprint 2.3 — P3 Studio Portal (M7–M8)
@@ -108,7 +108,7 @@ These don't have F-IDs but block multiple features. Schedule as gaps appear.
 
 ```
 F-033 (analysis tiers) ── F-034 (frameworks)
-                       └─ F-036 (decision override) ── F-060 (is_actioned + ROI)
+                       └─ ✅ F-036 (decision override BE) ── F-060 (is_actioned + ROI)
 
 F-037 (alerts) ── outbox ── F-038 (reports) ──┬─ ✅ distribution BE+FE ─ scheduler / builder v1 follow-ups
                                               └─ F-047 (P3 studio reports) — Phase 2.3

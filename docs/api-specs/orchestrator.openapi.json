@@ -635,6 +635,49 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "OverrideRequest": {
+        "properties": {
+          "override_value": {
+            "description": "Human-supplied corrected value the user thinks is right.",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Override Value",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the AI's choice was wrong — feeds F-074 fine-tuning.",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "override_value",
+          "reason"
+        ],
+        "title": "OverrideRequest",
+        "type": "object"
+      },
+      "OverrideRevokeRequest": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional — why the override is being revoked.",
+            "title": "Reason"
+          }
+        },
+        "title": "OverrideRevokeRequest",
+        "type": "object"
+      },
       "ReportDetail": {
         "description": "Full shape including the validated content_json. Returned by the\ndetail endpoint.",
         "properties": {
@@ -1853,6 +1896,58 @@
         ]
       }
     },
+    "/decisions/{decision_id}": {
+      "get": {
+        "description": "Single decision row + action toggle + override history.\n\nRLS scopes the SELECT — cross-tenant requests get the same 404 as\na missing decision_id. The override list is ordered newest-first so\nthe FE can pick ``[0]`` for the currently effective override (with\n``revoked_at IS NULL``).",
+        "operationId": "get_decision_detail_decisions__decision_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Decision Detail",
+        "tags": [
+          "Decisions"
+        ]
+      }
+    },
     "/decisions/{decision_id}/action": {
       "post": {
         "description": "Mark / unmark a decision as actioned. Idempotent UPSERT.",
@@ -1927,6 +2022,174 @@
           }
         },
         "summary": "Upsert Decision Action",
+        "tags": [
+          "Decisions"
+        ]
+      }
+    },
+    "/decisions/{decision_id}/override": {
+      "post": {
+        "description": "Append a new override row + emit kaori.feedback.actions.\n\nAppend-only: an override on a decision that already has overrides\nis fine — the latest non-revoked one is the \"current\" effective\noverride. The audit trail keeps the full history for forensics +\nfine-tuning data exports.",
+        "operationId": "create_override_decisions__decision_id__override_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Override",
+        "tags": [
+          "Decisions"
+        ]
+      }
+    },
+    "/decisions/{decision_id}/override/{override_id}/revoke": {
+      "post": {
+        "description": "Soft-revoke a prior override. The row stays for forensics; the\nFE filters by ``revoked_at IS NULL`` to find the currently\neffective override.\n\nRe-revoking an already-revoked override is a no-op (returns 409)\nrather than overwriting the original revoke metadata — preserves\n\"first revoke wins\" semantics for audit clarity.",
+        "operationId": "revoke_override_decisions__decision_id__override__override_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "override_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Override Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideRevokeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Override",
         "tags": [
           "Decisions"
         ]

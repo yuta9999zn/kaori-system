@@ -341,7 +341,9 @@ Cross-checked v3.1 API Catalog vs. BACKLOG.md (built from v3.0). Findings alread
 
 | Endpoint | Method | Phase | Status | F-ID | Backend tasks |
 |----------|--------|-------|--------|------|---------------|
-| `/api/v1/enterprise/decisions/{id}/override` | POST | 2 | ⬜ | F-036 | **BE-EU-224** Override write to `decision_overrides` + emit `kaori.feedback.actions` for retrain trigger + audit |
+| `/api/v1/decisions/{id}` | GET | 2 | 🟡 | F-036 | **BE-EU-223a** _shipped this branch_ — decision detail with overrides history (latest non-revoked is the effective one). Joins `decision_actions` for the is_actioned flag. RLS scoping → cross-tenant 404. Path is `/api/v1/decisions/...` (matches existing F-029 list endpoint, NOT `/enterprise/decisions/...`) |
+| `/api/v1/decisions/{id}/override` | POST | 2 | 🟡 | F-036 | **BE-EU-224** _shipped this branch_ — append-only override write to `decision_overrides` (migration 031) + emit `kaori.feedback.actions` action='override.created' for F-074 fine-tuning + F-060 ROI rollup. 404 on missing decision; multiple overrides per decision allowed (latest non-revoked wins) |
+| `/api/v1/decisions/{id}/override/{oid}/revoke` | POST | 2 | 🟡 | F-036 | **BE-EU-224b** _shipped this branch_ — soft revoke (sets `revoked_at`/`revoked_by_user`/`revoke_reason`); 409 on already-revoked to preserve first-revoke metadata; emits `kaori.feedback.actions` action='override.revoked' |
 
 ### 2.19 Module 2.17 — Workflow Builder backend (Temporal.io + ai-orchestrator)
 

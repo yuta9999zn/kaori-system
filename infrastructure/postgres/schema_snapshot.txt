@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (50 rows)
+## TABLES (51 rows)
 admin_sessions|TABLE|False|False
 alert_events|TABLE|True|False
 alert_rules|TABLE|True|False
@@ -21,6 +21,7 @@ cleaning_rules_applied|TABLE|True|True
 decision_actions|TABLE|True|True
 decision_audit_log|TABLE|True|True
 decision_outcomes|TABLE|True|True
+decision_overrides|TABLE|True|False
 enterprise_monthly_billing|TABLE|True|True
 enterprise_users|TABLE|False|False
 enterprises|TABLE|False|False
@@ -54,7 +55,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (486 rows)
+## COLUMNS (497 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -248,6 +249,17 @@ decision_outcomes|feedback_at|7|timestamp with time zone||||NO|now()
 decision_outcomes|feedback_by|6|uuid||||YES|
 decision_outcomes|outcome_id|1|uuid||||NO|uuid_generate_v4()
 decision_outcomes|was_correct|4|boolean||||NO|
+decision_overrides|decision_id|3|uuid||||NO|
+decision_overrides|enterprise_id|2|uuid||||NO|
+decision_overrides|original_chosen_value|4|character varying|500|||YES|
+decision_overrides|overridden_at|8|timestamp with time zone||||NO|now()
+decision_overrides|overridden_by_user|7|uuid||||YES|
+decision_overrides|override_id|1|uuid||||NO|gen_random_uuid()
+decision_overrides|override_value|5|character varying|500|||NO|
+decision_overrides|reason|6|text||||NO|
+decision_overrides|revoke_reason|11|text||||YES|
+decision_overrides|revoked_at|9|timestamp with time zone||||YES|
+decision_overrides|revoked_by_user|10|uuid||||YES|
 enterprise_monthly_billing|alert_80_fired|9|boolean||||NO|false
 enterprise_monthly_billing|alert_95_fired|10|boolean||||NO|false
 enterprise_monthly_billing|billing_id|1|uuid||||NO|gen_random_uuid()
@@ -542,7 +554,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (139 rows)
+## INDEXES (143 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -595,6 +607,10 @@ decision_audit_log|idx_decision_audit_type|CREATE INDEX idx_decision_audit_type 
 decision_outcomes|decision_outcomes_pkey|CREATE UNIQUE INDEX decision_outcomes_pkey ON public.decision_outcomes USING btree (outcome_id)
 decision_outcomes|idx_decision_outcomes_decision|CREATE INDEX idx_decision_outcomes_decision ON public.decision_outcomes USING btree (decision_id)
 decision_outcomes|idx_decision_outcomes_enterprise|CREATE INDEX idx_decision_outcomes_enterprise ON public.decision_outcomes USING btree (enterprise_id, feedback_at DESC)
+decision_overrides|decision_overrides_pkey|CREATE UNIQUE INDEX decision_overrides_pkey ON public.decision_overrides USING btree (override_id)
+decision_overrides|idx_decision_overrides_active|CREATE INDEX idx_decision_overrides_active ON public.decision_overrides USING btree (decision_id, overridden_at DESC) WHERE (revoked_at IS NULL)
+decision_overrides|idx_decision_overrides_decision|CREATE INDEX idx_decision_overrides_decision ON public.decision_overrides USING btree (decision_id, overridden_at DESC)
+decision_overrides|idx_decision_overrides_tenant|CREATE INDEX idx_decision_overrides_tenant ON public.decision_overrides USING btree (enterprise_id, overridden_at DESC)
 enterprise_monthly_billing|enterprise_monthly_billing_pkey|CREATE UNIQUE INDEX enterprise_monthly_billing_pkey ON public.enterprise_monthly_billing USING btree (billing_id)
 enterprise_monthly_billing|idx_emb_alert_active|CREATE INDEX idx_emb_alert_active ON public.enterprise_monthly_billing USING btree (enterprise_id, billing_month) WHERE ((alert_80_fired = true) OR (alert_95_fired = true))
 enterprise_monthly_billing|uq_billing_enterprise_month|CREATE UNIQUE INDEX uq_billing_enterprise_month ON public.enterprise_monthly_billing USING btree (enterprise_id, billing_month)
@@ -683,7 +699,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (149 rows)
+## CONSTRAINTS (153 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 alert_events_enterprise_id_fkey|alert_events|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -752,6 +768,10 @@ decision_outcomes_decision_id_fkey|decision_outcomes|f|FOREIGN KEY (decision_id)
 decision_outcomes_enterprise_id_fkey|decision_outcomes|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 decision_outcomes_feedback_by_fkey|decision_outcomes|f|FOREIGN KEY (feedback_by) REFERENCES enterprise_users(user_id) ON DELETE SET NULL
 decision_outcomes_pkey|decision_outcomes|p|PRIMARY KEY (outcome_id)
+decision_overrides_decision_id_fkey|decision_overrides|f|FOREIGN KEY (decision_id) REFERENCES decision_audit_log(decision_id) ON DELETE CASCADE
+decision_overrides_enterprise_id_fkey|decision_overrides|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+decision_overrides_pkey|decision_overrides|p|PRIMARY KEY (override_id)
+decision_overrides_reason_check|decision_overrides|c|CHECK ((length(reason) <= 2000))
 enterprise_monthly_billing_enterprise_id_fkey|enterprise_monthly_billing|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
 enterprise_monthly_billing_pkey|enterprise_monthly_billing|p|PRIMARY KEY (billing_id)
 enterprise_users_enterprise_id_fkey|enterprise_users|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
@@ -834,7 +854,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (53 rows)
+## POLICIES (55 rows)
 alert_events|admin_bypass_alert_events|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 alert_events|tenant_alert_events|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 alert_rules|admin_bypass_alert_rules|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
@@ -860,6 +880,8 @@ decision_audit_log|admin_bypass_decision_audit_log|PERMISSIVE|['public']|ALL|(cu
 decision_audit_log|tenant_decision_audit|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 decision_outcomes|admin_bypass_decision_outcomes|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 decision_outcomes|tenant_decision_outcomes|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+decision_overrides|admin_bypass_decision_overrides|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+decision_overrides|tenant_decision_overrides|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 enterprise_monthly_billing|admin_bypass_enterprise_monthly_billing|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 enterprise_monthly_billing|tenant_billing|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 enterprise_users|tenant_enterprise_users|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|

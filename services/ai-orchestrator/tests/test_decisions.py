@@ -262,3 +262,260 @@ class TestExportDecisionsCsv:
         assert "decision_type = ANY" in sql
         assert "ILIKE" in sql
         assert "%phone%" in args
+
+
+# ===========================================================================
+# F-036 — GET /decisions/{id} + override + revoke
+# ===========================================================================
+
+def _override_row(*, override_id: str, decision_id: str, override_value: str = "non-churn",
+                  reason: str = "VIP customer renewal in progress",
+                  overridden_by: str | None = None,
+                  overridden_at: datetime | None = None,
+                  revoked_at: datetime | None = None,
+                  revoked_by: str | None = None,
+                  revoke_reason: str | None = None,
+                  original_chosen_value: str | None = "churn") -> MagicMock:
+    base = dict(
+        override_id=uuid.UUID(override_id),
+        decision_id=uuid.UUID(decision_id),
+        original_chosen_value=original_chosen_value,
+        override_value=override_value,
+        reason=reason,
+        overridden_by_user=uuid.UUID(overridden_by) if overridden_by else None,
+        overridden_at=overridden_at or datetime(2026, 5, 3, 9, tzinfo=timezone.utc),
+        revoked_at=revoked_at,
+        revoked_by_user=uuid.UUID(revoked_by) if revoked_by else None,
+        revoke_reason=revoke_reason,
+    )
+    rec = MagicMock()
+    rec.__getitem__ = lambda self, k: base[k]
+    rec.get = lambda k, default=None: base.get(k, default)
+    return rec
+
+
+class TestGetDecisionDetail:
+
+    def test_404_when_decision_missing(self, app_client, conn):
+        conn.fetchrow.return_value = None
+        resp = app_client.get(f"/decisions/{DEC_A}", headers=HEADERS)
+        assert resp.status_code == 404
+
+    def test_returns_decision_with_overrides_history(self, app_client, conn):
+        decision_row = _decision_row(DEC_A)
+        # Inject is_actioned + actioned_at + actioned_by + action_notes the
+        # SELECT in the production code joins from decision_actions.
+        decision_row.__getitem__ = lambda self, k: {
+            "decision_id":          uuid.UUID(DEC_A),
+            "run_id":               None,
+            "decision_type":        "churn_risk",
+            "subject":              "customer/CUST-001",
+            "chosen_value":         "churn",
+            "confidence":           0.78,
+            "method":               "ml",
+            "alternatives":         [],
+            "uncertainty_flags":    [],
+            "reasoning":            "low engagement last 90d",
+            "needs_user_confirm":   False,
+            "created_at":           datetime(2026, 5, 3, tzinfo=timezone.utc),
+            "is_actioned":          False,
+            "actioned_at":          None,
+            "actioned_by":          None,
+            "action_notes":         None,
+        }[k]
+        decision_row.get = lambda k, default=None: None
+
+        # Two overrides — one active, one revoked — descending by overridden_at.
+        active = _override_row(
+            override_id="11111111-1111-1111-1111-111111111111",
+            decision_id=DEC_A,
+            override_value="non-churn", reason="VIP renewal",
+            overridden_at=datetime(2026, 5, 3, 11, tzinfo=timezone.utc),
+        )
+        revoked = _override_row(
+            override_id="22222222-2222-2222-2222-222222222222",
+            decision_id=DEC_A,
+            override_value="non-churn", reason="initial typo",
+            overridden_at=datetime(2026, 5, 3, 9, tzinfo=timezone.utc),
+            revoked_at=datetime(2026, 5, 3, 10, tzinfo=timezone.utc),
+            revoke_reason="re-doing with correct reason",
+        )
+
+        conn.fetchrow.return_value = decision_row
+        conn.fetch.return_value = [active, revoked]
+
+        resp = app_client.get(f"/decisions/{DEC_A}", headers=HEADERS)
+        assert resp.status_code == 200, resp.text
+        data = resp.json()["data"]
+        assert data["decision_id"] == DEC_A
+        assert data["confidence"] == 0.78
+        assert len(data["overrides"]) == 2
+        assert data["overrides"][0]["is_active"] is True
+        assert data["overrides"][1]["is_active"] is False
+        assert data["overrides"][1]["revoked_at"] is not None
+
+
+class TestCreateOverride:
+
+    def test_404_when_decision_missing(self, app_client, conn):
+        conn.fetchrow.return_value = None
+        resp = app_client.post(
+            f"/decisions/{DEC_A}/override",
+            headers=HEADERS,
+            json={"override_value": "non-churn", "reason": "VIP"},
+        )
+        assert resp.status_code == 404
+
+    def test_inserts_row_and_emits_kafka(self, app_client, conn):
+        # First fetchrow = decision lookup; second = INSERT RETURNING.
+        ov_id = uuid.UUID("33333333-3333-3333-3333-333333333333")
+        ts = datetime(2026, 5, 3, 12, tzinfo=timezone.utc)
+
+        decision_lookup = MagicMock()
+        decision_lookup.__getitem__ = lambda self, k: {
+            "chosen_value": "churn", "decision_type": "churn_risk",
+        }[k]
+        decision_lookup.get = lambda k, default=None: None
+
+        insert_return = MagicMock()
+        insert_return.__getitem__ = lambda self, k: {
+            "override_id": ov_id, "overridden_at": ts,
+        }[k]
+        insert_return.get = lambda k, default=None: None
+
+        conn.fetchrow.side_effect = [decision_lookup, insert_return]
+
+        with patch("ai_orchestrator.routers.decisions.emit",
+                   new_callable=AsyncMock) as emit_mock:
+            resp = app_client.post(
+                f"/decisions/{DEC_A}/override",
+                headers={**HEADERS, "X-User-ID": "44444444-4444-4444-4444-444444444444"},
+                json={"override_value": "non-churn",
+                      "reason": "Customer just renewed yearly contract"},
+            )
+
+        assert resp.status_code == 201, resp.text
+        body = resp.json()["data"]
+        assert body["override_id"] == str(ov_id)
+        assert body["original_chosen_value"] == "churn"
+        assert body["override_value"] == "non-churn"
+
+        # Kafka emit hit with the right shape.
+        emit_mock.assert_awaited_once()
+        topic, payload = emit_mock.await_args.args
+        assert topic == "kaori.feedback.actions"
+        assert payload["action"] == "override.created"
+        assert payload["decision_id"] == DEC_A
+        assert payload["override_value"] == "non-churn"
+        assert payload["original_value"] == "churn"
+        assert payload["decision_type"] == "churn_risk"
+
+    def test_validation_rejects_empty_reason(self, app_client):
+        resp = app_client.post(
+            f"/decisions/{DEC_A}/override",
+            headers=HEADERS,
+            json={"override_value": "x", "reason": ""},
+        )
+        # Pydantic min_length=1 → 422
+        assert resp.status_code == 422
+
+    def test_validation_rejects_overlong_reason(self, app_client):
+        resp = app_client.post(
+            f"/decisions/{DEC_A}/override",
+            headers=HEADERS,
+            json={"override_value": "x", "reason": "x" * 2001},
+        )
+        assert resp.status_code == 422
+
+    def test_kafka_emit_failure_does_not_break_response(self, app_client, conn):
+        """Best-effort emit — a downed Kafka must not roll back the
+        override row insert."""
+        ov_id = uuid.UUID("55555555-5555-5555-5555-555555555555")
+        ts = datetime(2026, 5, 3, tzinfo=timezone.utc)
+        decision_lookup = MagicMock()
+        decision_lookup.__getitem__ = lambda self, k: {
+            "chosen_value": "churn", "decision_type": "churn_risk",
+        }[k]
+        decision_lookup.get = lambda k, default=None: None
+        insert_return = MagicMock()
+        insert_return.__getitem__ = lambda self, k: {
+            "override_id": ov_id, "overridden_at": ts,
+        }[k]
+        insert_return.get = lambda k, default=None: None
+        conn.fetchrow.side_effect = [decision_lookup, insert_return]
+
+        with patch("ai_orchestrator.routers.decisions.emit",
+                   new_callable=AsyncMock) as emit_mock:
+            emit_mock.side_effect = RuntimeError("kafka down")
+            resp = app_client.post(
+                f"/decisions/{DEC_A}/override",
+                headers=HEADERS,
+                json={"override_value": "x", "reason": "trying"},
+            )
+        # Override insert succeeded; Kafka failure is logged + swallowed.
+        assert resp.status_code == 201
+
+
+class TestRevokeOverride:
+
+    OV_ID = "66666666-6666-6666-6666-666666666666"
+
+    def test_404_when_override_missing(self, app_client, conn):
+        # Update returns None, then existence check returns None.
+        conn.fetchrow.side_effect = [None, None]
+        resp = app_client.post(
+            f"/decisions/{DEC_A}/override/{self.OV_ID}/revoke",
+            headers=HEADERS,
+            json={"reason": "rolling back"},
+        )
+        assert resp.status_code == 404
+
+    def test_409_when_already_revoked(self, app_client, conn):
+        # Update returns None (no rows match revoked_at IS NULL); existence
+        # check returns the row with revoked_at set.
+        existing = MagicMock()
+        existing.__getitem__ = lambda self, k: {
+            "revoked_at": datetime(2026, 5, 3, tzinfo=timezone.utc),
+        }[k]
+        existing.get = lambda k, default=None: None
+        conn.fetchrow.side_effect = [None, existing]
+        resp = app_client.post(
+            f"/decisions/{DEC_A}/override/{self.OV_ID}/revoke",
+            headers=HEADERS, json={"reason": "x"},
+        )
+        assert resp.status_code == 409
+
+    def test_revoke_happy_path_updates_row_and_emits_kafka(self, app_client, conn):
+        ts = datetime(2026, 5, 3, 13, tzinfo=timezone.utc)
+        ov_uuid = uuid.UUID(self.OV_ID)
+        dec_uuid = uuid.UUID(DEC_A)
+        update_row = MagicMock()
+        update_row.__getitem__ = lambda _self, k: {
+            "override_id":      ov_uuid,
+            "decision_id":      dec_uuid,
+            "override_value":   "non-churn",
+            "reason":           "VIP renewal",
+            "revoked_at":       ts,
+            "revoked_by_user":  None,
+            "revoke_reason":    "rolling back — actually churned",
+        }[k]
+        update_row.get = lambda k, default=None: None
+        conn.fetchrow.return_value = update_row
+
+        with patch("ai_orchestrator.routers.decisions.emit",
+                   new_callable=AsyncMock) as emit_mock:
+            resp = app_client.post(
+                f"/decisions/{DEC_A}/override/{self.OV_ID}/revoke",
+                headers=HEADERS,
+                json={"reason": "rolling back — actually churned"},
+            )
+
+        assert resp.status_code == 200, resp.text
+        body = resp.json()["data"]
+        assert body["override_id"] == self.OV_ID
+        assert body["revoked_at"] == ts.isoformat()
+        emit_mock.assert_awaited_once()
+        topic, payload = emit_mock.await_args.args
+        assert topic == "kaori.feedback.actions"
+        assert payload["action"] == "override.revoked"
+        assert payload["override_id"] == self.OV_ID

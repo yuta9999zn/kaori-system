@@ -32,7 +32,9 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from ..shared import kafka_topics
 from ..shared.db import acquire_for_tenant
+from ..shared.kafka_producer import emit
 
 log = structlog.get_logger()
 
@@ -409,4 +411,281 @@ async def upsert_decision_action(
             "notes":         row["notes"],
             "updated_at":    row["updated_at"].astimezone(timezone.utc).isoformat(),
         }
+    }
+
+
+# =========================================================================
+# F-036 — GET /decisions/{id} (detail) + POST /decisions/{id}/override
+#
+# Closes the North Star feedback loop: domain experts disagree with an AI
+# decision → record an explicit override + reason → kaori.feedback.actions
+# Kafka event picks it up for F-074 fine-tuning + F-060 ROI rollup.
+#
+# v0 surface:
+#   GET    /decisions/{id}                    detail with overrides history
+#   POST   /decisions/{id}/override           append override + emit Kafka
+#   POST   /decisions/{id}/override/{oid}/revoke  soft-revoke prior override
+# =========================================================================
+
+class OverrideRequest(BaseModel):
+    override_value: str = Field(
+        ...,
+        min_length=1, max_length=500,
+        description="Human-supplied corrected value the user thinks is right.",
+    )
+    reason: str = Field(
+        ...,
+        min_length=1, max_length=2000,
+        description="Why the AI's choice was wrong — feeds F-074 fine-tuning.",
+    )
+
+
+class OverrideRevokeRequest(BaseModel):
+    reason: Optional[str] = Field(
+        default=None,
+        max_length=2000,
+        description="Optional — why the override is being revoked.",
+    )
+
+
+@router.get("/{decision_id}")
+async def get_decision_detail(
+    decision_id: UUID,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Single decision row + action toggle + override history.
+
+    RLS scopes the SELECT — cross-tenant requests get the same 404 as
+    a missing decision_id. The override list is ordered newest-first so
+    the FE can pick ``[0]`` for the currently effective override (with
+    ``revoked_at IS NULL``)."""
+
+    sql_decision = """
+        SELECT d.decision_id, d.run_id, d.decision_type, d.subject,
+               d.chosen_value, d.confidence, d.method, d.alternatives,
+               d.uncertainty_flags, d.reasoning, d.needs_user_confirm,
+               d.created_at,
+               COALESCE(a.is_actioned, FALSE) AS is_actioned,
+               a.actioned_at, a.actioned_by, a.notes AS action_notes
+          FROM decision_audit_log d
+          LEFT JOIN decision_actions a ON a.decision_id = d.decision_id
+         WHERE d.decision_id = $1
+           AND d.enterprise_id = $2
+    """
+
+    sql_overrides = """
+        SELECT override_id, decision_id, original_chosen_value,
+               override_value, reason, overridden_by_user, overridden_at,
+               revoked_at, revoked_by_user, revoke_reason
+          FROM decision_overrides
+         WHERE decision_id = $1
+         ORDER BY overridden_at DESC
+    """
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(sql_decision, decision_id, x_enterprise_id)
+        if row is None:
+            raise HTTPException(status_code=404, detail="Decision not found")
+        overrides = await conn.fetch(sql_overrides, decision_id)
+
+    return {
+        "data": {
+            **_row_to_view(row),
+            "overrides": [_override_to_view(o) for o in overrides],
+        }
+    }
+
+
+@router.post("/{decision_id}/override", status_code=201)
+async def create_override(
+    decision_id: UUID,
+    body:        OverrideRequest,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id:       Optional[UUID] = Header(None, alias="X-User-ID"),
+):
+    """Append a new override row + emit kaori.feedback.actions.
+
+    Append-only: an override on a decision that already has overrides
+    is fine — the latest non-revoked one is the "current" effective
+    override. The audit trail keeps the full history for forensics +
+    fine-tuning data exports."""
+
+    sql_lookup = """
+        SELECT chosen_value, decision_type
+          FROM decision_audit_log
+         WHERE decision_id = $1 AND enterprise_id = $2
+    """
+
+    sql_insert = """
+        INSERT INTO decision_overrides
+            (enterprise_id, decision_id, original_chosen_value,
+             override_value, reason, overridden_by_user)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING override_id, overridden_at
+    """
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        original = await conn.fetchrow(sql_lookup, decision_id, x_enterprise_id)
+        if original is None:
+            raise HTTPException(status_code=404, detail="Decision not found")
+
+        row = await conn.fetchrow(
+            sql_insert,
+            x_enterprise_id, decision_id, original["chosen_value"],
+            body.override_value, body.reason, x_user_id,
+        )
+
+    occurred_at = row["overridden_at"].astimezone(timezone.utc).isoformat()
+
+    # Best-effort Kafka emit. A relay outage must not roll back the
+    # override row (matches the F-038 reports terminal-event pattern).
+    try:
+        await emit(kafka_topics.FEEDBACK_ACTIONS, {
+            "override_id":    str(row["override_id"]),
+            "decision_id":    str(decision_id),
+            "enterprise_id":  str(x_enterprise_id),
+            "action":         "override.created",
+            "decision_type":  original["decision_type"] or "",
+            "original_value": original["chosen_value"] or "",
+            "override_value": body.override_value,
+            "reason":         body.reason,
+            "user_id":        str(x_user_id) if x_user_id else "",
+            "occurred_at":    occurred_at,
+        })
+    except Exception as exc:
+        log.error(
+            "decision.override.kafka_emit_failed",
+            decision_id=str(decision_id),
+            override_id=str(row["override_id"]),
+            error=str(exc),
+        )
+
+    log.info("decision.override.created",
+             enterprise_id=str(x_enterprise_id),
+             decision_id=str(decision_id),
+             override_id=str(row["override_id"]),
+             user_id=str(x_user_id) if x_user_id else None)
+
+    return {
+        "data": {
+            "override_id":         str(row["override_id"]),
+            "decision_id":         str(decision_id),
+            "original_chosen_value": original["chosen_value"],
+            "override_value":      body.override_value,
+            "reason":              body.reason,
+            "overridden_by_user":  str(x_user_id) if x_user_id else None,
+            "overridden_at":       occurred_at,
+        }
+    }
+
+
+@router.post("/{decision_id}/override/{override_id}/revoke")
+async def revoke_override(
+    decision_id: UUID,
+    override_id: UUID,
+    body:        OverrideRevokeRequest,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id:       Optional[UUID] = Header(None, alias="X-User-ID"),
+):
+    """Soft-revoke a prior override. The row stays for forensics; the
+    FE filters by ``revoked_at IS NULL`` to find the currently
+    effective override.
+
+    Re-revoking an already-revoked override is a no-op (returns 409)
+    rather than overwriting the original revoke metadata — preserves
+    "first revoke wins" semantics for audit clarity."""
+
+    sql_update = """
+        UPDATE decision_overrides
+           SET revoked_at      = NOW(),
+               revoked_by_user = $3,
+               revoke_reason   = $4
+         WHERE override_id   = $1
+           AND decision_id   = $2
+           AND enterprise_id = $5
+           AND revoked_at IS NULL
+        RETURNING override_id, decision_id, override_value, reason,
+                  revoked_at, revoked_by_user, revoke_reason
+    """
+
+    sql_check_exists = """
+        SELECT revoked_at FROM decision_overrides
+         WHERE override_id   = $1
+           AND decision_id   = $2
+           AND enterprise_id = $3
+    """
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(
+            sql_update, override_id, decision_id, x_user_id,
+            body.reason, x_enterprise_id,
+        )
+        if row is None:
+            existing = await conn.fetchrow(
+                sql_check_exists, override_id, decision_id, x_enterprise_id,
+            )
+            if existing is None:
+                raise HTTPException(status_code=404, detail="Override not found")
+            # Existed but already revoked — preserve first-revoke metadata.
+            raise HTTPException(
+                status_code=409,
+                detail="Override already revoked at "
+                       + existing["revoked_at"].astimezone(timezone.utc).isoformat(),
+            )
+
+    revoked_at_iso = row["revoked_at"].astimezone(timezone.utc).isoformat()
+
+    try:
+        await emit(kafka_topics.FEEDBACK_ACTIONS, {
+            "override_id":    str(row["override_id"]),
+            "decision_id":    str(decision_id),
+            "enterprise_id":  str(x_enterprise_id),
+            "action":         "override.revoked",
+            "decision_type":  "",  # not strictly needed on revoke; consumer joins
+            "original_value": "",
+            "override_value": row["override_value"] or "",
+            "reason":         row["revoke_reason"] or "",
+            "user_id":        str(x_user_id) if x_user_id else "",
+            "occurred_at":    revoked_at_iso,
+        })
+    except Exception as exc:
+        log.error(
+            "decision.override.revoke_kafka_emit_failed",
+            decision_id=str(decision_id),
+            override_id=str(override_id),
+            error=str(exc),
+        )
+
+    log.info("decision.override.revoked",
+             enterprise_id=str(x_enterprise_id),
+             decision_id=str(decision_id),
+             override_id=str(override_id),
+             user_id=str(x_user_id) if x_user_id else None)
+
+    return {
+        "data": {
+            "override_id":      str(row["override_id"]),
+            "decision_id":      str(decision_id),
+            "revoked_at":       revoked_at_iso,
+            "revoked_by_user":  str(row["revoked_by_user"]) if row["revoked_by_user"] else None,
+            "revoke_reason":    row["revoke_reason"],
+        }
+    }
+
+
+def _override_to_view(o) -> dict:
+    return {
+        "override_id":           str(o["override_id"]),
+        "decision_id":           str(o["decision_id"]),
+        "original_chosen_value": o["original_chosen_value"],
+        "override_value":        o["override_value"],
+        "reason":                o["reason"],
+        "overridden_by_user":    str(o["overridden_by_user"]) if o["overridden_by_user"] else None,
+        "overridden_at":         o["overridden_at"].astimezone(timezone.utc).isoformat()
+                                 if o["overridden_at"] else None,
+        "revoked_at":            o["revoked_at"].astimezone(timezone.utc).isoformat()
+                                 if o["revoked_at"] else None,
+        "revoked_by_user":       str(o["revoked_by_user"]) if o["revoked_by_user"] else None,
+        "revoke_reason":         o["revoke_reason"],
+        "is_active":             o["revoked_at"] is None,
     }

@@ -239,6 +239,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/decisions/{decision_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Decision Detail
+         * @description Single decision row + action toggle + override history.
+         *
+         *     RLS scopes the SELECT — cross-tenant requests get the same 404 as
+         *     a missing decision_id. The override list is ordered newest-first so
+         *     the FE can pick ``[0]`` for the currently effective override (with
+         *     ``revoked_at IS NULL``).
+         */
+        get: operations["get_decision_detail_decisions__decision_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/decisions/{decision_id}/action": {
         parameters: {
             query?: never;
@@ -253,6 +278,57 @@ export interface paths {
          * @description Mark / unmark a decision as actioned. Idempotent UPSERT.
          */
         post: operations["upsert_decision_action_decisions__decision_id__action_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/decisions/{decision_id}/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Override
+         * @description Append a new override row + emit kaori.feedback.actions.
+         *
+         *     Append-only: an override on a decision that already has overrides
+         *     is fine — the latest non-revoked one is the "current" effective
+         *     override. The audit trail keeps the full history for forensics +
+         *     fine-tuning data exports.
+         */
+        post: operations["create_override_decisions__decision_id__override_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/decisions/{decision_id}/override/{override_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke Override
+         * @description Soft-revoke a prior override. The row stays for forensics; the
+         *     FE filters by ``revoked_at IS NULL`` to find the currently
+         *     effective override.
+         *
+         *     Re-revoking an already-revoked override is a no-op (returns 409)
+         *     rather than overwriting the original revoke metadata — preserves
+         *     "first revoke wins" semantics for audit clarity.
+         */
+        post: operations["revoke_override_decisions__decision_id__override__override_id__revoke_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -796,6 +872,27 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** OverrideRequest */
+        OverrideRequest: {
+            /**
+             * Override Value
+             * @description Human-supplied corrected value the user thinks is right.
+             */
+            override_value: string;
+            /**
+             * Reason
+             * @description Why the AI's choice was wrong — feeds F-074 fine-tuning.
+             */
+            reason: string;
+        };
+        /** OverrideRevokeRequest */
+        OverrideRevokeRequest: {
+            /**
+             * Reason
+             * @description Optional — why the override is being revoked.
+             */
+            reason?: string | null;
         };
         /**
          * ReportDetail
@@ -1399,6 +1496,39 @@ export interface operations {
             };
         };
     };
+    get_decision_detail_decisions__decision_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                decision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     upsert_decision_action_decisions__decision_id__action_post: {
         parameters: {
             query?: never;
@@ -1414,6 +1544,83 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DecisionActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_override_decisions__decision_id__override_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+            };
+            path: {
+                decision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_override_decisions__decision_id__override__override_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+            };
+            path: {
+                decision_id: string;
+                override_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverrideRevokeRequest"];
             };
         };
         responses: {

@@ -128,7 +128,7 @@ SELECT run_id, framework_code, created_at
 
 ---
 
-## 6. Sign-off
+## 6. Sign-off — backend (PR #119)
 
 - [ ] Migration 030 applies cleanly (FlywayMigrationIT cold-boot 30/30)
 - [ ] `pytest tests/test_frameworks_service.py` 16/16 green
@@ -138,3 +138,40 @@ SELECT run_id, framework_code, created_at
 - [ ] One real run per framework returns valid `content_json` matching the schema (validated by Issue #3 layer)
 - [ ] K-4 path: `consent_external=true` from a non-consent tenant fails cleanly with a captured error
 - [ ] Cross-tenant requests return 404
+
+---
+
+## 7. Frontend walk-through (this FE PR)
+
+`/p2/frameworks` hub:
+
+- 2 sections — "Khung sẵn sàng" (4 cards: SWOT / 6W / 2H / Fishbone) + "Sắp ra mắt" (2 dashed cards: MoM/YoY · Custom — link to legacy mock pages).
+- "Lịch sử gần đây" table: 10 most recent runs across all frameworks. Click a row → opens `/p2/frameworks/{code}?run=<id>` so the page polls and renders that run.
+- K-10 banner ("Một câu hỏi = một khung") always visible at the top.
+
+Per-framework page (e.g. `/p2/frameworks/swot`):
+
+- Form: question textarea (3-2000 chars, counter shown) · optional source_ref input · K-4 consent toggle (default OFF, lock icon when local-only, globe icon when external enabled).
+- "Phân tích" → POST `/api/v1/frameworks/generate` → 202 + run_id → URL `?run=<id>` (replace, not push) → page polls every 2s.
+- States: queued / running show a spinner card; failed shows last_error + suggestion to bật AI ngoài; ready renders the framework-specific layout below.
+- "Run mới" button (visible after a run) clears state + URL.
+
+Result rendering per framework:
+
+| Framework | Layout |
+|---|---|
+| SWOT | 4-quadrant grid; each cell shows item text + confidence percentage; summary callout above |
+| 6W | Vertical card with 6 labeled rows (Who · What · When · Where · Why · How) + narrative |
+| 2H | 2-column: How (approach + ordered steps) · How much (large estimate + unit + confidence + assumption bullets) |
+| Fishbone | Problem callout + 2-col category grid (each category with its causes + depth badges: triệu chứng / trực tiếp / gốc rễ) + root cause hypothesis in red callout |
+
+| FE test | Expected |
+|---|---|
+| First load on `/p2/frameworks` | 4 active cards + 2 placeholder cards + 3 seeded MOCK runs (1 SWOT ready, 1 Fishbone ready, 1 6W failed) |
+| Click SWOT card → open `/p2/frameworks/swot` | Empty form, no run loaded |
+| Submit "Đối thủ giảm giá — Q2 thế nào?" with consent OFF | URL becomes `?run=fr_mock_…`, polling shows "Đã xếp hàng" → "Đang phân tích" → "Hoàn thành" with 4-quadrant SWOT (~3s in MSW dev) |
+| Refresh the page mid-run | Polling resumes (URL carries run_id) |
+| Open Lịch sử row "Doanh thu kênh A giảm 20%" | Lands on `/p2/frameworks/fishbone-ishikawa?run=…`, renders fishbone layout immediately |
+| Open Lịch sử row "Tại sao churn vùng APAC tăng?" (failed) | Lands on `/p2/frameworks/6w?run=…`, renders failure card with last_error |
+| Submit empty / 2-char question | "Phân tích" button stays disabled (FE-side validation) |
+| Disable MSW (real BE) | Same UI, real `/api/v1/frameworks/*` data — must include `X-Enterprise-ID` header via JWT |

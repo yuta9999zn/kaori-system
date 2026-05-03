@@ -1,5 +1,5 @@
-import Template from '@/components/p2/templates/42-frameworks-6w';
+import { FrameworkRunPage } from '@/components/p2/templates/f034-frameworks-wired';
 
 export default function Page() {
-  return <Template />;
+  return <FrameworkRunPage code="6w" routeSegment="6w" />;
 }

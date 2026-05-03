@@ -474,17 +474,17 @@ F-034 (Frameworks), F-036 (Decision Override), F-038 (Reports), F-057 (Auto-DB),
 
 ### 2.11 Module 2.9 — Analysis Frameworks (`/p2/frameworks`)
 
-> 7 screens. **All Phase 2 · ⬜ Pending** (despite v3.1 catalog mis-tag).
+> **F-034 v0 — ✅ shipped (4 frameworks).** MoM/YoY + Custom remain ⬜ pending v1 BE.
 
 | Screen | Route | Tasks |
 |--------|-------|-------|
-| Frameworks Gallery | `/p2/frameworks` | **FE-EU-225** Gallery cards (SWOT · 6W · 2H · Fishbone · MoM/YoY · Custom) with description + sample preview |
-| SWOT Canvas | `/p2/frameworks/swot` | **FE-EU-226** 4-quadrant canvas with AI auto-fill per cell · manual edit · export to report |
-| 6W Framework | `/p2/frameworks/6w` | **FE-EU-227** Who/What/When/Where/Why/With → AI fills based on selected dataset |
-| 2H Framework | `/p2/frameworks/2h` | **FE-EU-228** How / How Much canvas |
-| Fishbone Diagram | `/p2/frameworks/fishbone` | **FE-EU-229** Cause-effect diagram editor (`react-flow`) with branch templates |
-| MoM/YoY Analysis | `/p2/frameworks/mom-yoy` | **FE-EU-230** Period-over-period compare with auto-significance test |
-| Custom Framework Builder | `/p2/frameworks/custom` | **FE-EU-231** Block-based builder (drag fields/cells/AI prompts) — Phase 2 stretch |
+| Frameworks Gallery | `/p2/frameworks` | **FE-EU-225** _shipped this PR_ — wired hub: live catalogue from `/templates`, gallery cards for 4 active frameworks + 2 placeholder cards (MoM/YoY + Custom), recent runs table joining all framework codes |
+| SWOT Canvas | `/p2/frameworks/swot` | **FE-EU-226** _shipped this PR_ — generate-and-poll form (question + source_ref + K-4 consent toggle) → 4-quadrant grid (S/W/O/T) with confidence per item + summary callout. Manual edit / "export to report" deferred to v1 |
+| 6W Framework | `/p2/frameworks/6w` | **FE-EU-227** _shipped this PR_ — same form shell, renders 6 fields list (Who/What/When/Where/Why/How) + summary |
+| 2H Framework | `/p2/frameworks/2h` | **FE-EU-228** _shipped this PR_ — How section (approach + 3-7 steps) + How much section (estimate + unit + confidence + assumptions) |
+| Fishbone Diagram | `/p2/frameworks/fishbone-ishikawa` | **FE-EU-229** _shipped this PR_ — categorised list grid with depth badges (triệu chứng / trực tiếp / gốc rễ) + root cause hypothesis callout. Diagram editor (`react-flow`) deferred to v1 — current renderer is sufficient for read-only |
+| MoM/YoY Analysis | `/p2/frameworks/mom-yoy-analysis` | **FE-EU-230** ⬜ — placeholder card on hub; legacy mock template still wired. v1 (calculation feature, not LLM) |
+| Custom Framework Builder | `/p2/frameworks/custom-analyst` | **FE-EU-231** ⬜ — placeholder card on hub; legacy mock template still wired. v1 stretch |
 
 ### 2.12 Module 2.10 — Insights Engine (`/p2/insights`)
 

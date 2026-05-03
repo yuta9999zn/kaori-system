@@ -10,6 +10,7 @@ import { subscriptionHandlers } from "./handlers/subscription";
 import { chatHandlers }         from "./handlers/chat";
 import { reportsHandlers }      from "./handlers/reports";
 import { alertsHandlers }       from "./handlers/alerts";
+import { frameworksHandlers }   from "./handlers/frameworks";
 
 export const worker = setupWorker(
   ...authHandlers,
@@ -23,4 +24,5 @@ export const worker = setupWorker(
   ...chatHandlers,
   ...reportsHandlers,
   ...alertsHandlers,
+  ...frameworksHandlers,
 );

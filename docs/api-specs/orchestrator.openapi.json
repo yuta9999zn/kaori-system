@@ -79,6 +79,103 @@
         "title": "AskRequest",
         "type": "object"
       },
+      "AtRiskCustomerItem": {
+        "properties": {
+          "actioned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actioned At"
+          },
+          "actioned_by_user": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actioned By User"
+          },
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "customer_external_id": {
+            "title": "Customer External Id",
+            "type": "string"
+          },
+          "is_actioned": {
+            "title": "Is Actioned",
+            "type": "boolean"
+          },
+          "last_purchase_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Purchase At"
+          },
+          "purchase_count": {
+            "title": "Purchase Count",
+            "type": "integer"
+          },
+          "revenue_at_risk": {
+            "title": "Revenue At Risk",
+            "type": "number"
+          }
+        },
+        "required": [
+          "customer_external_id",
+          "revenue_at_risk",
+          "purchase_count",
+          "is_actioned",
+          "computed_at"
+        ],
+        "title": "AtRiskCustomerItem",
+        "type": "object"
+      },
+      "AtRiskListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AtRiskCustomerItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AtRiskListResponse",
+        "type": "object"
+      },
       "ChatRequest": {
         "description": "A single user message. Stateless v0 — caller passes the visible\nhistory each turn so the BE doesn't need a `chat_messages` table.\n\nConversation persistence is intentionally deferred to Phase 2\n(F-NEW4). The trade-off is documented in the Sprint 8 plan: cost\nof stateless = the FE has to keep a sessionStorage rolling buffer;\nbenefit = no migration, no RLS surface, no PII retention question.",
         "properties": {
@@ -125,6 +222,80 @@
           "content"
         ],
         "title": "ChatTurn",
+        "type": "object"
+      },
+      "CustomerActionRequest": {
+        "properties": {
+          "is_actioned": {
+            "description": "True flips the row to 'resolved' (counts toward North Star). False reverts (rare — usually only for typos).",
+            "title": "Is Actioned",
+            "type": "boolean"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional context — what action was taken or why the toggle was reverted.",
+            "title": "Notes"
+          }
+        },
+        "required": [
+          "is_actioned"
+        ],
+        "title": "CustomerActionRequest",
+        "type": "object"
+      },
+      "CustomerActionResponse": {
+        "properties": {
+          "actioned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actioned At"
+          },
+          "actioned_by_user": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actioned By User"
+          },
+          "customer_external_id": {
+            "title": "Customer External Id",
+            "type": "string"
+          },
+          "is_actioned": {
+            "title": "Is Actioned",
+            "type": "boolean"
+          },
+          "revenue_at_risk": {
+            "title": "Revenue At Risk",
+            "type": "number"
+          }
+        },
+        "required": [
+          "customer_external_id",
+          "is_actioned",
+          "revenue_at_risk"
+        ],
+        "title": "CustomerActionResponse",
         "type": "object"
       },
       "DecisionActionRequest": {
@@ -635,6 +806,50 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "NorthStarTileResponse": {
+        "description": "Dashboard tile payload — three numbers + a teaser of recently\nresolved customers so the FE can render a sparkline / activity feed\nwithout a second round-trip.",
+        "properties": {
+          "actioned_count": {
+            "title": "Actioned Count",
+            "type": "integer"
+          },
+          "at_risk_count": {
+            "title": "At Risk Count",
+            "type": "integer"
+          },
+          "recent_actions": {
+            "items": {
+              "$ref": "#/components/schemas/RecentActionItem"
+            },
+            "title": "Recent Actions",
+            "type": "array"
+          },
+          "resolution_rate_pct": {
+            "description": "resolved / total_at_risk × 100. 0 when total_at_risk=0.",
+            "title": "Resolution Rate Pct",
+            "type": "number"
+          },
+          "resolved_vnd": {
+            "description": "Canonical North Star number — sum where is_actioned=true. Renders as the headline.",
+            "title": "Resolved Vnd",
+            "type": "number"
+          },
+          "total_at_risk_vnd": {
+            "description": "Sum of revenue_at_risk across all flagged customers, actioned or not.",
+            "title": "Total At Risk Vnd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "total_at_risk_vnd",
+          "resolved_vnd",
+          "resolution_rate_pct",
+          "actioned_count",
+          "at_risk_count"
+        ],
+        "title": "NorthStarTileResponse",
+        "type": "object"
+      },
       "OverrideRequest": {
         "properties": {
           "override_value": {
@@ -676,6 +891,42 @@
           }
         },
         "title": "OverrideRevokeRequest",
+        "type": "object"
+      },
+      "RecentActionItem": {
+        "properties": {
+          "actioned_at": {
+            "format": "date-time",
+            "title": "Actioned At",
+            "type": "string"
+          },
+          "actioned_by_user": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actioned By User"
+          },
+          "customer_external_id": {
+            "title": "Customer External Id",
+            "type": "string"
+          },
+          "revenue_at_risk": {
+            "title": "Revenue At Risk",
+            "type": "number"
+          }
+        },
+        "required": [
+          "customer_external_id",
+          "revenue_at_risk",
+          "actioned_at"
+        ],
+        "title": "RecentActionItem",
         "type": "object"
       },
       "ReportDetail": {
@@ -1604,6 +1855,220 @@
         "summary": "Chat Platform",
         "tags": [
           "Chat"
+        ]
+      }
+    },
+    "/customers/at-risk": {
+      "get": {
+        "description": "Cursor-paginated list of at-risk customers (revenue_at_risk > 0)\nfor the FE to render the action UI. Sorted by revenue_at_risk DESC\nso the highest-impact customers surface first.\n\nCursor format: base64url(``<revenue_at_risk>|<customer_external_id>``).",
+        "operationId": "list_at_risk_customers_customers_at_risk_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Filter — true / false / omitted (all)",
+            "in": "query",
+            "name": "actioned",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter — true / false / omitted (all)",
+              "title": "Actioned"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtRiskListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List At Risk Customers",
+        "tags": [
+          "North Star"
+        ]
+      }
+    },
+    "/customers/{customer_external_id}/action": {
+      "post": {
+        "description": "Mark / unmark a customer's ``is_actioned`` flag on gold_features.\n\nIdempotent: same (customer, is_actioned) hit twice writes the same\nrow state but bumps actioned_at — the FE shows the latest toggle\ntime even if the value didn't change. Kafka emit fires every time\n(including no-op flips) so consumers see the user touched the row.\nBest-effort emit; a Kafka outage doesn't roll back the DB write.",
+        "operationId": "upsert_customer_action_customers__customer_external_id__action_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "customer_external_id",
+            "required": true,
+            "schema": {
+              "title": "Customer External Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerActionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upsert Customer Action",
+        "tags": [
+          "North Star"
+        ]
+      }
+    },
+    "/dashboard/north-star": {
+      "get": {
+        "description": "Three-number tile for the home dashboard.\n\nFormula matches CLAUDE.md §14:\n    SUM(revenue_at_risk WHERE churn_risk_label='HIGH' AND is_actioned=true)\n\nv0 uses ``revenue_at_risk > 0`` as the HIGH proxy (the aggregator\nonly writes non-zero for model-flagged customers; idle customers\nstay at 0). F-051 explicit classifier later narrows to a label\ncolumn.",
+        "operationId": "north_star_tile_dashboard_north_star_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NorthStarTileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "North Star Tile",
+        "tags": [
+          "North Star"
         ]
       }
     },

@@ -174,6 +174,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/customers/at-risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List At Risk Customers
+         * @description Cursor-paginated list of at-risk customers (revenue_at_risk > 0)
+         *     for the FE to render the action UI. Sorted by revenue_at_risk DESC
+         *     so the highest-impact customers surface first.
+         *
+         *     Cursor format: base64url(``<revenue_at_risk>|<customer_external_id>``).
+         */
+        get: operations["list_at_risk_customers_customers_at_risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{customer_external_id}/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upsert Customer Action
+         * @description Mark / unmark a customer's ``is_actioned`` flag on gold_features.
+         *
+         *     Idempotent: same (customer, is_actioned) hit twice writes the same
+         *     row state but bumps actioned_at — the FE shows the latest toggle
+         *     time even if the value didn't change. Kafka emit fires every time
+         *     (including no-op flips) so consumers see the user touched the row.
+         *     Best-effort emit; a Kafka outage doesn't roll back the DB write.
+         */
+        post: operations["upsert_customer_action_customers__customer_external_id__action_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dashboard/north-star": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * North Star Tile
+         * @description Three-number tile for the home dashboard.
+         *
+         *     Formula matches CLAUDE.md §14:
+         *         SUM(revenue_at_risk WHERE churn_risk_label='HIGH' AND is_actioned=true)
+         *
+         *     v0 uses ``revenue_at_risk > 0`` as the HIGH proxy (the aggregator
+         *     only writes non-zero for model-flagged customers; idle customers
+         *     stay at 0). F-051 explicit classifier later narrows to a label
+         *     column.
+         */
+        get: operations["north_star_tile_dashboard_north_star_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dashboard/state": {
         parameters: {
             query?: never;
@@ -674,6 +752,35 @@ export interface components {
             /** Run Id */
             run_id?: string | null;
         };
+        /** AtRiskCustomerItem */
+        AtRiskCustomerItem: {
+            /** Actioned At */
+            actioned_at?: string | null;
+            /** Actioned By User */
+            actioned_by_user?: string | null;
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /** Customer External Id */
+            customer_external_id: string;
+            /** Is Actioned */
+            is_actioned: boolean;
+            /** Last Purchase At */
+            last_purchase_at?: string | null;
+            /** Purchase Count */
+            purchase_count: number;
+            /** Revenue At Risk */
+            revenue_at_risk: number;
+        };
+        /** AtRiskListResponse */
+        AtRiskListResponse: {
+            /** Items */
+            items: components["schemas"]["AtRiskCustomerItem"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /**
          * ChatRequest
          * @description A single user message. Stateless v0 — caller passes the visible
@@ -702,6 +809,32 @@ export interface components {
              * @enum {string}
              */
             role: "user" | "assistant";
+        };
+        /** CustomerActionRequest */
+        CustomerActionRequest: {
+            /**
+             * Is Actioned
+             * @description True flips the row to 'resolved' (counts toward North Star). False reverts (rare — usually only for typos).
+             */
+            is_actioned: boolean;
+            /**
+             * Notes
+             * @description Optional context — what action was taken or why the toggle was reverted.
+             */
+            notes?: string | null;
+        };
+        /** CustomerActionResponse */
+        CustomerActionResponse: {
+            /** Actioned At */
+            actioned_at?: string | null;
+            /** Actioned By User */
+            actioned_by_user?: string | null;
+            /** Customer External Id */
+            customer_external_id: string;
+            /** Is Actioned */
+            is_actioned: boolean;
+            /** Revenue At Risk */
+            revenue_at_risk: number;
         };
         /** DecisionActionRequest */
         DecisionActionRequest: {
@@ -873,6 +1006,35 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * NorthStarTileResponse
+         * @description Dashboard tile payload — three numbers + a teaser of recently
+         *     resolved customers so the FE can render a sparkline / activity feed
+         *     without a second round-trip.
+         */
+        NorthStarTileResponse: {
+            /** Actioned Count */
+            actioned_count: number;
+            /** At Risk Count */
+            at_risk_count: number;
+            /** Recent Actions */
+            recent_actions?: components["schemas"]["RecentActionItem"][];
+            /**
+             * Resolution Rate Pct
+             * @description resolved / total_at_risk × 100. 0 when total_at_risk=0.
+             */
+            resolution_rate_pct: number;
+            /**
+             * Resolved Vnd
+             * @description Canonical North Star number — sum where is_actioned=true. Renders as the headline.
+             */
+            resolved_vnd: number;
+            /**
+             * Total At Risk Vnd
+             * @description Sum of revenue_at_risk across all flagged customers, actioned or not.
+             */
+            total_at_risk_vnd: number;
+        };
         /** OverrideRequest */
         OverrideRequest: {
             /**
@@ -893,6 +1055,20 @@ export interface components {
              * @description Optional — why the override is being revoked.
              */
             reason?: string | null;
+        };
+        /** RecentActionItem */
+        RecentActionItem: {
+            /**
+             * Actioned At
+             * Format: date-time
+             */
+            actioned_at: string;
+            /** Actioned By User */
+            actioned_by_user?: string | null;
+            /** Customer External Id */
+            customer_external_id: string;
+            /** Revenue At Risk */
+            revenue_at_risk: number;
         };
         /**
          * ReportDetail
@@ -1376,6 +1552,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_at_risk_customers_customers_at_risk_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+                /** @description Filter — true / false / omitted (all) */
+                actioned?: boolean | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtRiskListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_customer_action_customers__customer_external_id__action_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+            };
+            path: {
+                customer_external_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerActionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    north_star_tile_dashboard_north_star_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NorthStarTileResponse"];
                 };
             };
             /** @description Validation Error */

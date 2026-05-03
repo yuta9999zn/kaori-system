@@ -21,8 +21,8 @@
     },
     "action": {
       "type": "string",
-      "enum": ["override.created", "override.revoked"],
-      "description": "What kind of feedback fired. Additive — future actions like 'override.actioned' (when Sprint 7 PR D /action toggle migrates to emit here too) extend this enum."
+      "enum": ["override.created", "override.revoked", "customer.actioned", "customer.unactioned"],
+      "description": "What kind of feedback fired. Additive — F-060 added customer.actioned / customer.unactioned for the per-customer is_actioned toggle on gold_features (the canonical North Star column). Future actions extend this enum further."
     },
     "decision_type": {
       "type": "string",

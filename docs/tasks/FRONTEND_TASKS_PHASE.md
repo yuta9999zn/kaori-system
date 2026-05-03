@@ -570,8 +570,8 @@ F-034 (Frameworks), F-036 (Decision Override), F-038 (Reports), F-057 (Auto-DB),
 
 | Screen | Route | Phase | Status | Tasks |
 |--------|-------|-------|--------|-------|
-| Decision Detail Drawer | `/p2/decisions/:id` | 1 | ⬜ | **FE-EU-016** Detail drawer (slide from right): full feature payload · model output · top-3 explainability factors (Vietnamese translation) · alternatives considered · audit trail |
-| Override Form | `/p2/decisions/:id/override` | 2 | ⬜ | **FE-EU-251** Form: new decision · reason (required, min 20 chars) · feedback flag (sends to retrain queue) · audit trail of overrides |
+| Decision Detail Page | `/p2/decisions/[id]` | 1+2 | 🟡 | **FE-EU-016** _shipped this PR (basic surface)_ — wired against BE PR #122: header card (subject + chosen_value + confidence + uncertainty_flags + is_actioned toggle from Sprint 7 PR D), reasoning section, alternatives list (gracefully accepts any-shape jsonb), audit panel (decision_id / run_id / method / created_at). SHAP explainability + Vietnamese translation are deferred to F-041 |
+| Override (inline modal) | `/p2/decisions/[id]` (modal) | 2 | 🟡 | **FE-EU-251** _shipped this PR_ — header "Override mới" button opens a modal (override_value ≤ 500 + reason 1-2000) → POST `/api/v1/decisions/{id}/override` → emits `kaori.feedback.actions`. History list per decision shows active + revoked overrides; "Thu hồi" button on active rows triggers `prompt()` reason → POST `/.../revoke`. Header card displays struck-through original chosen_value when an active override exists |
 
 ### 2.19 Module 2.17 — Workflow Builder (`/p2/workflows`)
 

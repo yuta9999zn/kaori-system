@@ -69,6 +69,61 @@ const MOCK_REPORTS: MockReport[] = [
   },
 ];
 
+// F-038 distribution (PR #118) audit rows joined to notification_outbox.
+// Pre-seeded with one distribution against the first ready report so the
+// "Lịch sử" table renders out of the box.
+interface MockDistribution {
+  distribution_id:    string;
+  report_id:          string;
+  recipient_email:    string;
+  channel:            string;
+  outbox_id:          string | null;
+  dispatch_status:    string;
+  custom_message:     string | null;
+  triggered_by_user:  string | null;
+  dispatch_error:     string | null;
+  created_at:         string;
+  outbox_status:      string | null;
+  outbox_attempts:    number | null;
+  outbox_error:       string | null;
+  outbox_sent_at:     string | null;
+}
+
+const MOCK_DISTRIBUTIONS: MockDistribution[] = [
+  {
+    distribution_id:    "dst_mock_seed_001",
+    report_id:          "rep_mock_001",
+    recipient_email:    "lan@acme.vn",
+    channel:            "email",
+    outbox_id:          "obx_mock_seed_001",
+    dispatch_status:    "sent",
+    custom_message:     "Anh chị xem báo cáo trước cuộc họp 15h chiều nay nhé.",
+    triggered_by_user:  null,
+    dispatch_error:     null,
+    created_at:         new Date(Date.now() - 6 * 3600 * 1000).toISOString(),
+    outbox_status:      "sent",
+    outbox_attempts:    1,
+    outbox_error:       null,
+    outbox_sent_at:     new Date(Date.now() - 6 * 3600 * 1000 + 8_000).toISOString(),
+  },
+  {
+    distribution_id:    "dst_mock_seed_002",
+    report_id:          "rep_mock_001",
+    recipient_email:    "huy@acme.vn",
+    channel:            "email",
+    outbox_id:          "obx_mock_seed_002",
+    dispatch_status:    "sent",
+    custom_message:     "Anh chị xem báo cáo trước cuộc họp 15h chiều nay nhé.",
+    triggered_by_user:  null,
+    dispatch_error:     null,
+    created_at:         new Date(Date.now() - 6 * 3600 * 1000).toISOString(),
+    outbox_status:      "sent",
+    outbox_attempts:    2,
+    outbox_error:       null,
+    outbox_sent_at:     new Date(Date.now() - 6 * 3600 * 1000 + 14_000).toISOString(),
+  },
+];
+
 export const reportsHandlers = [
   // ── List (cursor-paginated, F-038) ──────────────────────────────────────
   http.get(`${BASE}/api/v1/reports`, async ({ request }) => {
@@ -173,5 +228,108 @@ export const reportsHandlers = [
       report_id: newReport.report_id,
       status:    "queued",
     }, { status: 202 });
+  }),
+
+  // ─── Distribute (F-038 follow-up — BE PR #118) ──────────────────────────
+  // Per-recipient outbox enqueue + audit row. Mirrors the BE shape so the
+  // wired UI exercises the real fields without ai-orchestrator running.
+  http.post(`${BASE}/api/v1/reports/:id/distribute`, async ({ params, request }) => {
+    const id  = String(params.id);
+    const row = MOCK_REPORTS.find((r) => r.report_id === id);
+    if (!row) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/report-not-found",
+        title: "Report not found", status: 404, detail: id,
+      }), { status: 404, headers: { "Content-Type": "application/problem+json" } });
+    }
+    if (row.status !== "ready") {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/report-not-ready", status: 409,
+        title: "Report not ready",
+        detail: `report ${id} is in status '${row.status}', only 'ready' reports can be distributed`,
+      }), { status: 409, headers: { "Content-Type": "application/problem+json" } });
+    }
+
+    const body = (await request.json()) as {
+      recipients?:    string[];
+      custom_message?: string;
+    };
+    const recipients = Array.isArray(body.recipients)
+      ? body.recipients.map((r) => (r ?? "").trim()).filter(Boolean)
+      : [];
+    if (recipients.length === 0) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/invalid-request", status: 400,
+        title: "Invalid request",
+        detail: "at least one recipient is required",
+      }), { status: 400, headers: { "Content-Type": "application/problem+json" } });
+    }
+    if (recipients.length > 50) {
+      return new HttpResponse(JSON.stringify({
+        type: "/docs/errors/invalid-request", status: 400,
+        title: "Invalid request",
+        detail: `recipient list capped at 50 (got ${recipients.length})`,
+      }), { status: 400, headers: { "Content-Type": "application/problem+json" } });
+    }
+    // Server-side dedup mirror.
+    const seen = new Set<string>();
+    const unique: string[] = [];
+    for (const r of recipients) {
+      const k = r.toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k); unique.push(r);
+    }
+
+    const now = new Date().toISOString();
+    const trimmed = (body.custom_message ?? "").slice(0, 500) || null;
+    const distributions = unique.map((recipient) => {
+      const distributionId = `dst_mock_${Date.now()}_${recipient.length}_${Math.random().toString(36).slice(2, 6)}`;
+      const outboxId       = `obx_mock_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      MOCK_DISTRIBUTIONS.unshift({
+        distribution_id:    distributionId,
+        report_id:          id,
+        recipient_email:    recipient,
+        channel:            "email",
+        outbox_id:          outboxId,
+        dispatch_status:    "pending",
+        custom_message:     trimmed,
+        triggered_by_user:  null,
+        dispatch_error:     null,
+        created_at:         now,
+        outbox_status:      "pending",
+        outbox_attempts:    0,
+        outbox_error:       null,
+        outbox_sent_at:     null,
+      });
+
+      // Mark as sent after a beat so the history table shows lifecycle in dev.
+      setTimeout(() => {
+        const target = MOCK_DISTRIBUTIONS.find((d) => d.distribution_id === distributionId);
+        if (target) {
+          target.outbox_status   = "sent";
+          target.outbox_attempts = 1;
+          target.outbox_sent_at  = new Date().toISOString();
+        }
+      }, 2500);
+
+      return { recipient, distribution_id: distributionId, outbox_id: outboxId, status: "pending" };
+    });
+
+    await delay(150);
+    return HttpResponse.json({
+      report_id:       id,
+      recipient_count: unique.length,
+      success_count:   unique.length,
+      failure_count:   0,
+      distributions,
+    }, { status: 202 });
+  }),
+
+  // ─── List distributions ─────────────────────────────────────────────────
+  http.get(`${BASE}/api/v1/reports/:id/distributions`, async ({ params }) => {
+    const id = String(params.id);
+    const items = MOCK_DISTRIBUTIONS.filter((d) => d.report_id === id);
+    await delay(80);
+    return HttpResponse.json({ items });
   }),
 ];

@@ -384,9 +384,27 @@ function ReportRowItem({ report: r }: { report: ReportRow }) {
       <td className="px-5 py-4"><Badge variant={meta.variant}>{meta.label}</Badge></td>
       <td className="px-5 py-4 text-right">
         <div className="inline-flex items-center gap-1">
-          <button title="Gửi/chia sẻ" className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--primary-gold-dark)] hover:bg-[var(--bg-app)] rounded-sm-custom transition-colors">
-            <Send className="w-4 h-4" />
-          </button>
+          {/* F-038 distribution (PR #118) — only ready reports can be
+              dispatched, so the share button stays disabled for other states.
+              Status comes from STATUS_META keys (BE → FE adapter), not from
+              the BE shape directly. */}
+          {r.status === 'published' ? (
+            <a
+              href={`/p2/reports/distribution?report=${r.id}`}
+              title="Phát hành / gửi cho người khác"
+              className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--primary-gold-dark)] hover:bg-[var(--bg-app)] rounded-sm-custom transition-colors"
+            >
+              <Send className="w-4 h-4" />
+            </a>
+          ) : (
+            <button
+              title="Chỉ phát hành được khi báo cáo ở trạng thái 'Đã phát hành'"
+              disabled
+              className="p-1.5 text-[var(--text-secondary)]/40 rounded-sm-custom cursor-not-allowed"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          )}
           <button title="Xoá" className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--state-error)] hover:bg-[var(--bg-app)] rounded-sm-custom transition-colors">
             <Trash2 className="w-4 h-4" />
           </button>

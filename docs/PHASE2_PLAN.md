@@ -108,7 +108,7 @@ These don't have F-IDs but block multiple features. Schedule as gaps appear.
 
 ```
 F-033 (analysis tiers) ── F-034 (frameworks)
-                       └─ ✅ F-036 (decision override BE+FE) ── ✅ F-060 (is_actioned canonical + ROI tile BE)
+                       └─ ✅ F-036 (decision override BE+FE) ── ✅ F-060 BE+FE (is_actioned canonical + at-risk page + tile)
 
 F-037 (alerts) ── outbox ── F-038 (reports) ──┬─ ✅ distribution BE+FE ─ scheduler / builder v1 follow-ups
                                               └─ F-047 (P3 studio reports) — Phase 2.3

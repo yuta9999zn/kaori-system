@@ -89,6 +89,13 @@ export const NAV_TREE: NavGroup[] = [
     ],
   },
   {
+    title: 'Khách hàng',
+    icon:  Users,
+    children: [
+      { title: 'Rủi ro & ROI',  path: '/p2/customers/at-risk',  phase: 2 },
+    ],
+  },
+  {
     title: 'Phân tích',
     icon:  FlaskConical,
     children: [

@@ -140,6 +140,41 @@ SELECT customer_external_id, revenue_at_risk, computed_at
 
 ---
 
+## 4b. Frontend walk-through (this FE PR)
+
+`/p2/customers/at-risk` lands with three sections stacked top-down:
+
+**North Star tile (4 KPIs)**:
+- `Doanh thu đã giải quyết` (highlighted gold) — primary North Star number
+- `Tổng doanh thu rủi ro` — denominator
+- `Tỷ lệ giải quyết` — % to 1 decimal
+- `Khách đã xử lý` — count
+
+**Hoạt động gần đây** card — 5 latest actioned customers with revenue + relative time. Hidden when no actions exist.
+
+**Filter bar** — 3 chips: Chưa xử lý (default) · Đã xử lý · Tất cả. Toggling refetches the list with `?actioned=true|false` or unset.
+
+**Customer table** — sorted revenue DESC. Columns: customer_external_id (mono) · revenue · last purchase · order count · status badge · action button.
+- Pending row → primary "Đánh dấu đã xử lý" button → `prompt()` for optional notes → POST → success banner + tile refresh
+- Resolved row → tertiary "Bỏ đánh dấu" button → `confirm()` warning → POST → tile refresh
+- Pagination at bottom: cursor-stack so "Trang trước" works after multiple "Trang sau"
+
+Footer hint reminds users mỗi toggle phát Kafka `kaori.feedback.actions`.
+
+`NorthStarTile` is exported from the template — a follow-up PR can import it into `/dashboard` or `/p2/dashboard/overview` without rewiring.
+
+| FE test | Expected |
+|---|---|
+| First load on `/p2/customers/at-risk` (MSW dev) | Tile shows 8 at-risk total · 3 actioned · resolution_rate ≈ 35.5%; table filtered to "Chưa xử lý" with 5 rows |
+| Click "Đã xử lý" filter | Table shows 3 rows, all with success badge |
+| Click "Đánh dấu đã xử lý" on `CUST-A0001` → fill notes → submit | Success banner; tile resolved jumps; row moves out of "Chưa xử lý" filter |
+| Click "Bỏ đánh dấu" on `CUST-B0042` → confirm | Tile resolved drops; row moves to "Chưa xử lý" |
+| Cancel the prompt | No request fires |
+| Pagination "Trang sau" then "Trang trước" | Returns to original page (cursor stack) |
+| Visit with MSW disabled (real BE, JWT) | Same UI, real /api/v1/customers/at-risk + /dashboard/north-star round-trip |
+
+---
+
 ## 5. Sign-off
 
 - [ ] Migration 032 applies cleanly (FlywayMigrationIT cold-boot 32/32)

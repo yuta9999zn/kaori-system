@@ -11,6 +11,7 @@ import { chatHandlers }         from "./handlers/chat";
 import { reportsHandlers }      from "./handlers/reports";
 import { alertsHandlers }       from "./handlers/alerts";
 import { frameworksHandlers }   from "./handlers/frameworks";
+import { northStarHandlers }    from "./handlers/north_star";
 
 export const worker = setupWorker(
   ...authHandlers,
@@ -25,4 +26,5 @@ export const worker = setupWorker(
   ...reportsHandlers,
   ...alertsHandlers,
   ...frameworksHandlers,
+  ...northStarHandlers,
 );

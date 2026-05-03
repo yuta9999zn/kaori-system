@@ -176,6 +176,40 @@ psql -c "SELECT recipient_email, status, attempts, sent_at, last_error
 
 ---
 
+## 4c. Frontend walk-through (distribution FE — this PR)
+
+`/p2/reports/distribution` covers two states:
+
+**No `?report=` querystring** — picker mode:
+- Search input + table of all `status='ready'` reports
+- Row click → URL push with `?report=<id>` → switches to distribute mode
+
+**With `?report=<id>`** — distribute mode:
+- "Đổi báo cáo" link top-left → goes back to picker
+- Report context card (title / owner / completion time / narrative + green `ready` badge). When status ≠ ready, yellow warn card explains BE will reject (409)
+- Form: recipients textarea (split by `,` or newline · live dedup count + cap warning ≥ 50) · custom_message ≤ 500 chars (counter live)
+- "Gửi ngay" → POST `/distribute` → success banner ("Đã enqueue N email") + history refresh. Failures surface as RFC 7807 problem
+- "Lịch sử phát hành" table joins with `notification_outbox` for live SMTP state. Each row: recipient · custom_message · SMTP badge (Đã gửi / Đang chờ / Thất bại) · time
+- Bottom hint reminds channel=email only · cron + role-groups + Slack/webhook are v1
+
+`/p2/reports` hub Send icon:
+- For published (ready) rows → deep-links to `/p2/reports/distribution?report=<id>`
+- For other statuses → disabled with tooltip "Chỉ phát hành được khi báo cáo ở trạng thái 'Đã phát hành'"
+
+| FE test | Expected |
+|---|---|
+| First load no querystring | Picker shows MSW MOCK_REPORTS filtered to ready (1 seeded row) |
+| Click picker row | URL becomes `?report=rep_mock_001`, distribute panel renders with seeded 2-row history |
+| Submit empty recipients | Button stays disabled |
+| Type "lan@acme.vn, Lan@Acme.VN, huy@acme.vn" | Counter "2 email duy nhất sau khi gộp trùng" (case-insensitive) |
+| 51 distinct emails | Counter goes red "vượt giới hạn 50"; button disabled |
+| Submit 2 recipients with custom message | Success banner, form clears, history refreshes with 2 new rows pending → sent (~2.5s MSW lifecycle) |
+| Click hub Send icon on ready row | Deep-links to distribution with `?report=` set |
+| Click hub Send icon on running/failed row | Disabled, tooltip explains |
+| Disable MSW (real BE) | Same UI, real `/api/v1/reports/{id}/distribute` round-trip |
+
+---
+
 ## 5. Known limitations (intentional — sign-off acknowledges)
 
 | Limitation | Workaround | Closes when |
@@ -183,7 +217,7 @@ psql -c "SELECT recipient_email, status, attempts, sent_at, last_error
 | ~~Single recipient per report~~ | ~~Manually forward email~~ | ✅ Closed by distribution dispatcher this PR (50 recipients/call, custom message) |
 | Distribution channels = email only | (channel CHECK constraint blocks others) | v1 follow-up — Slack webhook + generic webhook |
 | No `schedule_cron` runner | Generate manually via `/p2/reports/auto` form per cycle | Small scheduler service (Phase 2 follow-up; F-038 spec line item) |
-| FE distribution screen (`/p2/reports/distribution`) still mock-only | Use the Auto path + this distribute endpoint via curl/Postman | F-038 follow-up FE PR |
+| ~~FE distribution screen mock-only~~ | ~~Use Auto path + curl/Postman~~ | ✅ Closed by FE this PR — `/p2/reports/distribution?report=<id>` wired |
 | Builder / template-library screens are still mock-only | Use Auto path only for pilot demo | F-038 follow-up PRs |
 | Gold dataset picker (`GET /api/v1/data/gold/datasets`) returns 404 in dev | Hub page falls back to MOCK_DATASETS fixtures | Separate "data exploration" feature surface (Phase 2) |
 | Qwen 7B occasionally fails output schema → repair → still fails → `mark_failed` | Re-run; escalate to Qwen 14B if reproducible | Phase 3 — fine-tuning F-074 |

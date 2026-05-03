@@ -532,7 +532,7 @@ F-034 (Frameworks), F-036 (Decision Override), F-038 (Reports), F-057 (Auto-DB),
 | Auto Reports Config | `/p2/reports/auto` | 48-report-auto.tsx | **FE-EU-241** 🔄 — wire `POST /api/v1/reports/generate` with `{template_id: built-in monthly_summary uuid, title: name, owner_email: recipients[0], params: {goal, cadence, dataset_id, schedule_cron, consent_external}}`. Single recipient v0; fan-out is BE follow-up. Patch F-053→F-038 banner |
 | Report Builder | `/p2/reports/builder` | 49-report-builder.tsx | **FE-EU-242** ⬜ — block-based builder. Patch F-053→F-038 typo only this round; full wiring waits for `POST /api/v1/reports/builder` (BE-EU-221) |
 | Templates Library | `/p2/reports/template` | 50-report-template.tsx | **FE-EU-243** ⬜ — template grid + clone/edit. Patch F-053→F-038 typo only |
-| Distribution & Export | `/p2/reports/distribution` | 51-report-distribution.tsx | **FE-EU-244** ⬜ — multi-channel sender. Patch F-053→F-038 typo only; full wiring waits for BE-EU-222 + F-037 alert dispatcher |
+| Distribution & Export | `/p2/reports/distribution` | 51b-report-distribution-wired.tsx | **FE-EU-244** _shipped this PR_ — wired one-shot manual distribute against BE PR #118: `?report=<id>` querystring picker fallback + recipients textarea (FE dedup mirror, ≤50 cap mirror) + custom_message ≤500 chars + Send Now + history table joined to `notification_outbox` (live SMTP status / attempts / sent_at). Hub Send icon deep-links here for `published` reports only. Slack/webhook + cron + role-groups deferred to v1 (legacy 51-report-distribution.tsx kept in components/ as placeholder) |
 
 ### 2.16 Module 2.14 — Chart & Visualization Library (`/p2/charts`)
 

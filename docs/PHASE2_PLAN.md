@@ -54,7 +54,7 @@
 | F-ID | Title | Backend | Frontend | UAT | Notes |
 |---|---|---|---|---|---|
 | **F-038** | Reports — auto LLM-generated | ✅ PR #113 (`994ceef`) — `POST /api/v1/reports/generate` (202 + bg worker), `GET /api/v1/reports`, `GET /api/v1/reports/{id}`, migration 027, built-in `monthly_summary` template, `kaori.reports.generated` event, `report-ready` outbox email | 🟡 — wiring of templates 47-reports-hub + 48-report-auto on next PR | 🟡 — `docs/uat/F-038-reports.md` | Builder (49) / Templates library (50) / Distribution (51) screens deferred to follow-up PRs once auto-path is proven in pilot |
-| F-039 | Risk Management | ⬜ | ⬜ | ⬜ | Heat map, auto-detect from data — needs Issue #3 for SHAP-ish risk score JSON |
+| F-039 | Risk Management | 🟡 BE this branch | ⬜ | ⬜ | Migration 033 + CRUD endpoints + auto-computed score/severity via DB trigger + 16 unit tests. Auto-detect from data + risk_snapshots history + alert wiring deferred to v1 |
 | F-040 | Strategy Builder | ⬜ | ⬜ | ⬜ | OKR/OGSM canvas; complex FE — split into 2-3 sub-PRs |
 | F-041 | Explainability Layer | ⬜ | ⬜ | ⬜ | SHAP top-3 factors — Vietnamese narrative through llm-router |
 

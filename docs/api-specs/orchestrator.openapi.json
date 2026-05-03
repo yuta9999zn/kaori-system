@@ -412,58 +412,214 @@
         "title": "DistributionRow",
         "type": "object"
       },
-      "GenerateRequest": {
+      "FrameworkRunDetail": {
         "properties": {
-          "owner_email": {
-            "description": "Where to send the report-ready notification.",
-            "format": "email",
-            "title": "Owner Email",
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "consent_external": {
+            "title": "Consent External",
+            "type": "boolean"
+          },
+          "content_json": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Json"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
             "type": "string"
           },
-          "params": {
-            "description": "Opaque caller params forwarded to the template's system prompt (period, dataset filter, etc.).",
-            "title": "Params",
-            "type": "object"
+          "framework_code": {
+            "title": "Framework Code",
+            "type": "string"
           },
-          "template_id": {
-            "description": "report_templates.template_id — built-in or per-tenant.",
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "narrative": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrative"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "run_id": {
             "format": "uuid",
-            "title": "Template Id",
+            "title": "Run Id",
             "type": "string"
           },
-          "title": {
-            "description": "User-facing title for the FE list view + email subject.",
-            "maxLength": 200,
-            "minLength": 3,
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "template_id",
-          "title",
-          "owner_email"
-        ],
-        "title": "GenerateRequest",
-        "type": "object"
-      },
-      "GenerateResponse": {
-        "properties": {
-          "report_id": {
-            "format": "uuid",
-            "title": "Report Id",
-            "type": "string"
+          "source_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ref"
           },
           "status": {
-            "default": "queued",
             "title": "Status",
             "type": "string"
           }
         },
         "required": [
-          "report_id"
+          "run_id",
+          "framework_code",
+          "question",
+          "consent_external",
+          "status",
+          "created_at"
         ],
-        "title": "GenerateResponse",
+        "title": "FrameworkRunDetail",
+        "type": "object"
+      },
+      "FrameworkRunListItem": {
+        "description": "List shape — content_json omitted to keep responses small.",
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "consent_external": {
+            "title": "Consent External",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "framework_code": {
+            "title": "Framework Code",
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "narrative": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrative"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "source_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ref"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "framework_code",
+          "question",
+          "consent_external",
+          "status",
+          "created_at"
+        ],
+        "title": "FrameworkRunListItem",
+        "type": "object"
+      },
+      "FrameworkRunListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FrameworkRunListItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass back as ``cursor`` query param to fetch the next page.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "FrameworkRunListResponse",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -670,6 +826,45 @@
         "title": "ReportListResponse",
         "type": "object"
       },
+      "TemplateCatalogueItem": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description"
+        ],
+        "title": "TemplateCatalogueItem",
+        "type": "object"
+      },
+      "TemplateCatalogueResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateCatalogueItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "TemplateCatalogueResponse",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -701,6 +896,120 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "ai_orchestrator__routers__frameworks__GenerateRequest": {
+        "properties": {
+          "consent_external": {
+            "default": false,
+            "description": "K-4 — must be explicit per call. Default OFF (Qwen local).",
+            "title": "Consent External",
+            "type": "boolean"
+          },
+          "framework_code": {
+            "description": "Built-in framework code: swot / 6w / 2h / fishbone.",
+            "title": "Framework Code",
+            "type": "string"
+          },
+          "question": {
+            "description": "The question / hypothesis the framework should structure.",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Question",
+            "type": "string"
+          },
+          "source_ref": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional pointer into the data layer (gold feature id, analysis_run id, dataset name) for the prompt to ground on.",
+            "title": "Source Ref"
+          }
+        },
+        "required": [
+          "framework_code",
+          "question"
+        ],
+        "title": "GenerateRequest",
+        "type": "object"
+      },
+      "ai_orchestrator__routers__frameworks__GenerateResponse": {
+        "properties": {
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "default": "queued",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "title": "GenerateResponse",
+        "type": "object"
+      },
+      "ai_orchestrator__routers__reports__GenerateRequest": {
+        "properties": {
+          "owner_email": {
+            "description": "Where to send the report-ready notification.",
+            "format": "email",
+            "title": "Owner Email",
+            "type": "string"
+          },
+          "params": {
+            "description": "Opaque caller params forwarded to the template's system prompt (period, dataset filter, etc.).",
+            "title": "Params",
+            "type": "object"
+          },
+          "template_id": {
+            "description": "report_templates.template_id — built-in or per-tenant.",
+            "format": "uuid",
+            "title": "Template Id",
+            "type": "string"
+          },
+          "title": {
+            "description": "User-facing title for the FE list view + email subject.",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template_id",
+          "title",
+          "owner_email"
+        ],
+        "title": "GenerateRequest",
+        "type": "object"
+      },
+      "ai_orchestrator__routers__reports__GenerateResponse": {
+        "properties": {
+          "report_id": {
+            "format": "uuid",
+            "title": "Report Id",
+            "type": "string"
+          },
+          "status": {
+            "default": "queued",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "report_id"
+        ],
+        "title": "GenerateResponse",
         "type": "object"
       }
     }
@@ -1623,6 +1932,223 @@
         ]
       }
     },
+    "/frameworks": {
+      "get": {
+        "description": "Cursor-paginated list of framework runs for the calling tenant.\nCursor format: ``<created_at_iso>|<run_id>``.",
+        "operationId": "list_runs_frameworks_get",
+        "parameters": [
+          {
+            "description": "Opaque cursor from previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque cursor from previous page.",
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FrameworkRunListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Runs",
+        "tags": [
+          "Frameworks"
+        ]
+      }
+    },
+    "/frameworks/generate": {
+      "post": {
+        "description": "Queue a framework run. Returns 202 + ``run_id``; the actual\nLLM call runs in a background asyncio task. Poll the GET endpoint\nuntil status='ready' or 'failed'.",
+        "operationId": "generate_frameworks_generate_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-user-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ai_orchestrator__routers__frameworks__GenerateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ai_orchestrator__routers__frameworks__GenerateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generate",
+        "tags": [
+          "Frameworks"
+        ]
+      }
+    },
+    "/frameworks/templates": {
+      "get": {
+        "description": "Static catalogue of built-in frameworks. Used by the FE hub\npage (file 40-frameworks.tsx) to render the gallery without\nduplicating the registry on the client side.",
+        "operationId": "list_templates_endpoint_frameworks_templates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateCatalogueResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Templates Endpoint",
+        "tags": [
+          "Frameworks"
+        ]
+      }
+    },
+    "/frameworks/{run_id}": {
+      "get": {
+        "description": "Single framework run including content_json. RLS ensures\ncross-tenant requests get 404.",
+        "operationId": "get_run_frameworks__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FrameworkRunDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Run",
+        "tags": [
+          "Frameworks"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",
@@ -1815,7 +2341,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenerateRequest"
+                "$ref": "#/components/schemas/ai_orchestrator__routers__reports__GenerateRequest"
               }
             }
           },
@@ -1826,7 +2352,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenerateResponse"
+                  "$ref": "#/components/schemas/ai_orchestrator__routers__reports__GenerateResponse"
                 }
               }
             },

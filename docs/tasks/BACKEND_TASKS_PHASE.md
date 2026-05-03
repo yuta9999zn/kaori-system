@@ -275,9 +275,11 @@ Cross-checked v3.1 API Catalog vs. BACKLOG.md (built from v3.0). Findings alread
 
 | Endpoint | Method | Phase | Status | F-ID | Backend tasks |
 |----------|--------|-------|--------|------|---------------|
-| `/api/v1/enterprise/frameworks/swot/generate` | POST | 2 | ⬜ | F-034 | **BE-EU-210** SWOT generator using LLM router + analysis_results context |
-| `/api/v1/enterprise/frameworks/{6w\|2h\|fishbone\|mom-yoy}/generate` | POST | 2 | ⬜ | F-034 | **BE-EU-211** Per-framework generator endpoints (one per type) |
-| `/api/v1/enterprise/frameworks/custom` | POST | 2 | ⬜ | F-034 | **BE-EU-212** Custom framework runner (JSON-spec driven) |
+| `/api/v1/frameworks/generate` | POST | 2 | 🟡 | F-034 | **BE-EU-210** _shipped this branch_ — single endpoint with `framework_code` discriminator (swot/6w/2h/fishbone). Validates code against the Python registry (templates.py); 400 on unknown. Issue #3 `output_schema` validation per framework. K-4 `consent_external` per call. 202 + run_id; LLM call runs as `asyncio.create_task` — poll GET endpoint. Path is flat `/api/v1/frameworks/...` (not `/enterprise/frameworks/...`) to match the F-038 reports convention while /v2 routing stabilises |
+| `/api/v1/frameworks/{run_id}` | GET | 2 | 🟡 | F-034 | **BE-EU-211** _shipped this branch_ — single run with `content_json`. Cross-tenant returns 404 (RLS) |
+| `/api/v1/frameworks` | GET | 2 | 🟡 | F-034 | **BE-EU-211b** _shipped this branch_ — cursor-paginated list (`<created_at>\|<run_id>` cursor; same shape as reports) |
+| `/api/v1/frameworks/templates` | GET | 2 | 🟡 | F-034 | **BE-EU-211c** _shipped this branch_ — static catalogue of built-ins for the FE hub gallery |
+| `/api/v1/frameworks/custom` | POST | 2 | ⬜ | F-034 | **BE-EU-212** Custom framework runner (JSON-spec driven) — deferred to v1 follow-up |
 
 ### 2.12 Module 2.10 — Insights Engine backend (ai-orchestrator)
 

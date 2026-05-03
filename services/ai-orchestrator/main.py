@@ -23,7 +23,7 @@ from .shared.kafka_producer import init_kafka, close_kafka
 from .shared.outbox import OutboxPublisher
 from .shared.tracing import configure_structlog_with_trace, setup_tracing
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, health, decisions, reports
+from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks
 from .chat import router as chat_router
 
 # Phase 2 #2/#5 — structlog with trace_id/span_id enrichment. MUST run
@@ -107,3 +107,7 @@ app.include_router(chat_router.router, prefix="/chat", tags=["Chat"])
 # F-038 — Reports (auto LLM-generated, structured output via Issue #3).
 # Three endpoints under /reports: POST /generate, GET /, GET /{id}.
 app.include_router(reports.router, tags=["Reports"])
+# F-034 — Analysis Frameworks (SWOT / 6W / 2H / Fishbone). Uses the
+# same Issue #3 output_schema layer as reports; built-in templates
+# live in services/ai-orchestrator/frameworks/templates.py.
+app.include_router(frameworks.router, tags=["Frameworks"])

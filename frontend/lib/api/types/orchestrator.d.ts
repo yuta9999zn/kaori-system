@@ -259,6 +259,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/frameworks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Runs
+         * @description Cursor-paginated list of framework runs for the calling tenant.
+         *     Cursor format: ``<created_at_iso>|<run_id>``.
+         */
+        get: operations["list_runs_frameworks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/frameworks/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate
+         * @description Queue a framework run. Returns 202 + ``run_id``; the actual
+         *     LLM call runs in a background asyncio task. Poll the GET endpoint
+         *     until status='ready' or 'failed'.
+         */
+        post: operations["generate_frameworks_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/frameworks/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Templates Endpoint
+         * @description Static catalogue of built-in frameworks. Used by the FE hub
+         *     page (file 40-frameworks.tsx) to render the gallery without
+         *     duplicating the registry on the client side.
+         */
+        get: operations["list_templates_endpoint_frameworks_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/frameworks/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Run
+         * @description Single framework run including content_json. RLS ensures
+         *     cross-tenant requests get 404.
+         */
+        get: operations["get_run_frameworks__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -633,43 +719,78 @@ export interface components {
             /** Triggered By User */
             triggered_by_user?: string | null;
         };
-        /** GenerateRequest */
-        GenerateRequest: {
+        /** FrameworkRunDetail */
+        FrameworkRunDetail: {
+            /** Completed At */
+            completed_at?: string | null;
+            /** Consent External */
+            consent_external: boolean;
+            /** Content Json */
+            content_json?: Record<string, never> | null;
             /**
-             * Owner Email
-             * Format: email
-             * @description Where to send the report-ready notification.
+             * Created At
+             * Format: date-time
              */
-            owner_email: string;
+            created_at: string;
+            /** Framework Code */
+            framework_code: string;
+            /** Last Error */
+            last_error?: string | null;
+            /** Narrative */
+            narrative?: string | null;
+            /** Question */
+            question: string;
             /**
-             * Params
-             * @description Opaque caller params forwarded to the template's system prompt (period, dataset filter, etc.).
-             */
-            params?: Record<string, never>;
-            /**
-             * Template Id
-             * Format: uuid
-             * @description report_templates.template_id — built-in or per-tenant.
-             */
-            template_id: string;
-            /**
-             * Title
-             * @description User-facing title for the FE list view + email subject.
-             */
-            title: string;
-        };
-        /** GenerateResponse */
-        GenerateResponse: {
-            /**
-             * Report Id
+             * Run Id
              * Format: uuid
              */
-            report_id: string;
-            /**
-             * Status
-             * @default queued
-             */
+            run_id: string;
+            /** Source Ref */
+            source_ref?: string | null;
+            /** Status */
             status: string;
+        };
+        /**
+         * FrameworkRunListItem
+         * @description List shape — content_json omitted to keep responses small.
+         */
+        FrameworkRunListItem: {
+            /** Completed At */
+            completed_at?: string | null;
+            /** Consent External */
+            consent_external: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Framework Code */
+            framework_code: string;
+            /** Last Error */
+            last_error?: string | null;
+            /** Narrative */
+            narrative?: string | null;
+            /** Question */
+            question: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Source Ref */
+            source_ref?: string | null;
+            /** Status */
+            status: string;
+        };
+        /** FrameworkRunListResponse */
+        FrameworkRunListResponse: {
+            /** Items */
+            items: components["schemas"]["FrameworkRunListItem"][];
+            /**
+             * Next Cursor
+             * @description Pass back as ``cursor`` query param to fetch the next page.
+             */
+            next_cursor?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -756,6 +877,20 @@ export interface components {
              */
             next_cursor?: string | null;
         };
+        /** TemplateCatalogueItem */
+        TemplateCatalogueItem: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+        };
+        /** TemplateCatalogueResponse */
+        TemplateCatalogueResponse: {
+            /** Items */
+            items: components["schemas"]["TemplateCatalogueItem"][];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -764,6 +899,81 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** GenerateRequest */
+        ai_orchestrator__routers__frameworks__GenerateRequest: {
+            /**
+             * Consent External
+             * @description K-4 — must be explicit per call. Default OFF (Qwen local).
+             * @default false
+             */
+            consent_external: boolean;
+            /**
+             * Framework Code
+             * @description Built-in framework code: swot / 6w / 2h / fishbone.
+             */
+            framework_code: string;
+            /**
+             * Question
+             * @description The question / hypothesis the framework should structure.
+             */
+            question: string;
+            /**
+             * Source Ref
+             * @description Optional pointer into the data layer (gold feature id, analysis_run id, dataset name) for the prompt to ground on.
+             */
+            source_ref?: string | null;
+        };
+        /** GenerateResponse */
+        ai_orchestrator__routers__frameworks__GenerateResponse: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Status
+             * @default queued
+             */
+            status: string;
+        };
+        /** GenerateRequest */
+        ai_orchestrator__routers__reports__GenerateRequest: {
+            /**
+             * Owner Email
+             * Format: email
+             * @description Where to send the report-ready notification.
+             */
+            owner_email: string;
+            /**
+             * Params
+             * @description Opaque caller params forwarded to the template's system prompt (period, dataset filter, etc.).
+             */
+            params?: Record<string, never>;
+            /**
+             * Template Id
+             * Format: uuid
+             * @description report_templates.template_id — built-in or per-tenant.
+             */
+            template_id: string;
+            /**
+             * Title
+             * @description User-facing title for the FE list view + email subject.
+             */
+            title: string;
+        };
+        /** GenerateResponse */
+        ai_orchestrator__routers__reports__GenerateResponse: {
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /**
+             * Status
+             * @default queued
+             */
+            status: string;
         };
     };
     responses: never;
@@ -1227,6 +1437,130 @@ export interface operations {
             };
         };
     };
+    list_runs_frameworks_get: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from previous page. */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkRunListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_frameworks_generate_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+                "x-user-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ai_orchestrator__routers__frameworks__GenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ai_orchestrator__routers__frameworks__GenerateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_endpoint_frameworks_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateCatalogueResponse"];
+                };
+            };
+        };
+    };
+    get_run_frameworks__run_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkRunDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -1366,7 +1700,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GenerateRequest"];
+                "application/json": components["schemas"]["ai_orchestrator__routers__reports__GenerateRequest"];
             };
         };
         responses: {
@@ -1376,7 +1710,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GenerateResponse"];
+                    "application/json": components["schemas"]["ai_orchestrator__routers__reports__GenerateResponse"];
                 };
             };
             /** @description Validation Error */

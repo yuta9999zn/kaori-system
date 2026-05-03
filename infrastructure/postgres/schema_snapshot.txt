@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (51 rows)
+## TABLES (52 rows)
 admin_sessions|TABLE|False|False
 alert_events|TABLE|True|False
 alert_rules|TABLE|True|False
@@ -44,6 +44,7 @@ processed_events|TABLE|False|False
 report_distributions|TABLE|True|False
 report_templates|TABLE|True|False
 reports|TABLE|True|False
+risk_items|TABLE|True|False
 silver_rows|TABLE|True|True
 subscription_change_requests|TABLE|True|True
 subscription_plans|TABLE|False|False
@@ -55,7 +56,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (498 rows)
+## COLUMNS (516 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -471,6 +472,24 @@ reports|report_id|1|uuid||||NO|gen_random_uuid()
 reports|status|7|character varying|20|||NO|'queued'::character varying
 reports|template_id|3|uuid||||NO|
 reports|title|5|character varying|200|||NO|
+risk_items|created_at|16|timestamp with time zone||||NO|now()
+risk_items|created_by_user|15|uuid||||YES|
+risk_items|deleted_at|18|timestamp with time zone||||YES|
+risk_items|description|4|text||||YES|
+risk_items|due_date|13|date||||YES|
+risk_items|enterprise_id|2|uuid||||NO|
+risk_items|impact|6|smallint||16|0|NO|
+risk_items|likelihood|5|smallint||16|0|NO|
+risk_items|mitigation_plan|10|text||||YES|
+risk_items|mitigation_progress|11|smallint||16|0|NO|0
+risk_items|owner_user_id|12|uuid||||YES|
+risk_items|risk_id|1|uuid||||NO|gen_random_uuid()
+risk_items|score|7|smallint||16|0|NO|0
+risk_items|severity|8|character varying|10|||NO|'low'::character varying
+risk_items|source|14|character varying|20|||NO|'manual'::character varying
+risk_items|status|9|character varying|20|||NO|'open'::character varying
+risk_items|title|3|character varying|200|||NO|
+risk_items|updated_at|17|timestamp with time zone||||NO|now()
 silver_rows|applied_rules|7|ARRAY||||NO|'{}'::text[]
 silver_rows|bronze_row_id|4|bigint||64|0|NO|
 silver_rows|created_at|9|timestamp with time zone||||NO|now()
@@ -555,7 +574,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (144 rows)
+## INDEXES (148 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -683,6 +702,10 @@ report_templates|report_templates_pkey|CREATE UNIQUE INDEX report_templates_pkey
 reports|idx_reports_pending|CREATE INDEX idx_reports_pending ON public.reports USING btree (created_at) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]))
 reports|idx_reports_tenant_created|CREATE INDEX idx_reports_tenant_created ON public.reports USING btree (enterprise_id, created_at DESC)
 reports|reports_pkey|CREATE UNIQUE INDEX reports_pkey ON public.reports USING btree (report_id)
+risk_items|idx_risk_items_owner_open|CREATE INDEX idx_risk_items_owner_open ON public.risk_items USING btree (enterprise_id, owner_user_id, status) WHERE ((deleted_at IS NULL) AND ((status)::text <> 'closed'::text))
+risk_items|idx_risk_items_severity_open|CREATE INDEX idx_risk_items_severity_open ON public.risk_items USING btree (enterprise_id, severity) WHERE ((deleted_at IS NULL) AND ((status)::text <> 'closed'::text))
+risk_items|idx_risk_items_tenant_score|CREATE INDEX idx_risk_items_tenant_score ON public.risk_items USING btree (enterprise_id, score DESC, risk_id DESC) WHERE (deleted_at IS NULL)
+risk_items|risk_items_pkey|CREATE UNIQUE INDEX risk_items_pkey ON public.risk_items USING btree (risk_id)
 silver_rows|idx_silver_rows_bronze|CREATE INDEX idx_silver_rows_bronze ON public.silver_rows USING btree (bronze_row_id)
 silver_rows|idx_silver_rows_enterprise|CREATE INDEX idx_silver_rows_enterprise ON public.silver_rows USING btree (enterprise_id)
 silver_rows|idx_silver_rows_file|CREATE INDEX idx_silver_rows_file ON public.silver_rows USING btree (file_id)
@@ -701,7 +724,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (153 rows)
+## CONSTRAINTS (163 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 alert_events_enterprise_id_fkey|alert_events|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -833,6 +856,16 @@ reports_enterprise_id_fkey|reports|f|FOREIGN KEY (enterprise_id) REFERENCES ente
 reports_pkey|reports|p|PRIMARY KEY (report_id)
 reports_status_check|reports|c|CHECK (((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying, 'ready'::character varying, 'failed'::character varying])::text[])))
 reports_template_id_fkey|reports|f|FOREIGN KEY (template_id) REFERENCES report_templates(template_id) ON DELETE RESTRICT
+risk_items_enterprise_id_fkey|risk_items|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+risk_items_impact_check|risk_items|c|CHECK (((impact >= 1) AND (impact <= 5)))
+risk_items_likelihood_check|risk_items|c|CHECK (((likelihood >= 1) AND (likelihood <= 5)))
+risk_items_mitigation_progress_check|risk_items|c|CHECK (((mitigation_progress >= 0) AND (mitigation_progress <= 100)))
+risk_items_owner_user_id_fkey|risk_items|f|FOREIGN KEY (owner_user_id) REFERENCES enterprise_users(user_id) ON DELETE SET NULL
+risk_items_pkey|risk_items|p|PRIMARY KEY (risk_id)
+risk_items_score_check|risk_items|c|CHECK (((score >= 0) AND (score <= 25)))
+risk_items_severity_check|risk_items|c|CHECK (((severity)::text = ANY ((ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'critical'::character varying])::text[])))
+risk_items_source_check|risk_items|c|CHECK (((source)::text = ANY ((ARRAY['manual'::character varying, 'auto'::character varying])::text[])))
+risk_items_status_check|risk_items|c|CHECK (((status)::text = ANY ((ARRAY['open'::character varying, 'mitigating'::character varying, 'closed'::character varying])::text[])))
 silver_rows_bronze_row_id_fkey|silver_rows|f|FOREIGN KEY (bronze_row_id) REFERENCES bronze_rows(row_id)
 silver_rows_enterprise_id_fkey|silver_rows|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 silver_rows_file_id_fkey|silver_rows|f|FOREIGN KEY (file_id) REFERENCES bronze_files(file_id) ON DELETE CASCADE
@@ -856,7 +889,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (55 rows)
+## POLICIES (57 rows)
 alert_events|admin_bypass_alert_events|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 alert_events|tenant_alert_events|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 alert_rules|admin_bypass_alert_rules|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
@@ -906,6 +939,8 @@ report_templates|built_in_visible|PERMISSIVE|['public']|ALL|(is_built_in = true)
 report_templates|tenant_report_templates|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 reports|admin_bypass_reports|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 reports|tenant_reports|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+risk_items|admin_bypass_risk_items|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+risk_items|tenant_risk_items|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 silver_rows|admin_bypass_silver_rows|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 silver_rows|tenant_silver_rows|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 subscription_change_requests|admin_bypass_subscription_change_requests|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|

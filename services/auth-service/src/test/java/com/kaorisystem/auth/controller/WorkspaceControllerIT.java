@@ -142,6 +142,16 @@ class WorkspaceControllerIT {
     @MockBean
     private com.kaorisystem.auth.service.AlertRuleService _alertRuleService;
 
+    /** F-039 — RiskItemRepository uses NamedParameterJdbcTemplate; mock so
+     *  RiskItemService context loads without a DataSource at slice time. */
+    @MockBean
+    private com.kaorisystem.auth.repository.RiskItemRepository _riskItemRepo;
+
+    /** F-039 — RiskItemService backs EnterpriseRiskController; mock so the
+     *  controller bean wires cleanly at slice time. */
+    @MockBean
+    private com.kaorisystem.auth.service.RiskItemService _riskItemService;
+
     // -------------------------------------------------------------------------
     // Stubs for beans the @SpringBootTest context needs but this slice test
     // doesn't exercise. Required because the test excludes JPA/Redis/Mail

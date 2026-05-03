@@ -55,7 +55,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (497 rows)
+## COLUMNS (498 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -327,6 +327,7 @@ gold_aggregates|enterprise_id|1|uuid||||NO|
 gold_aggregates|metric_key|2|text||||NO|
 gold_aggregates|metric_value|3|numeric||14|4|NO|
 gold_features|actioned_at|9|timestamp with time zone||||YES|
+gold_features|actioned_by_user|11|uuid||||YES|
 gold_features|avg_purchase_value|7|numeric||14|4|YES|
 gold_features|computed_at|10|timestamp with time zone||||NO|now()
 gold_features|customer_external_id|2|text||||NO|
@@ -554,7 +555,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (143 rows)
+## INDEXES (144 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -635,6 +636,7 @@ framework_runs|idx_framework_runs_tenant_created|CREATE INDEX idx_framework_runs
 gold_aggregates|gold_aggregates_pkey|CREATE UNIQUE INDEX gold_aggregates_pkey ON public.gold_aggregates USING btree (enterprise_id, metric_key)
 gold_aggregates|idx_gold_aggregates_recent|CREATE INDEX idx_gold_aggregates_recent ON public.gold_aggregates USING btree (enterprise_id, computed_at DESC)
 gold_features|gold_features_pkey|CREATE UNIQUE INDEX gold_features_pkey ON public.gold_features USING btree (enterprise_id, customer_external_id)
+gold_features|idx_gold_features_actioned|CREATE INDEX idx_gold_features_actioned ON public.gold_features USING btree (enterprise_id, actioned_at DESC) WHERE (is_actioned = true)
 gold_features|idx_gold_features_at_risk|CREATE INDEX idx_gold_features_at_risk ON public.gold_features USING btree (enterprise_id, revenue_at_risk DESC) WHERE (revenue_at_risk > (0)::numeric)
 gold_features|idx_gold_features_recent|CREATE INDEX idx_gold_features_recent ON public.gold_features USING btree (enterprise_id, computed_at DESC)
 job_leases|idx_job_leases_running_expired|CREATE INDEX idx_job_leases_running_expired ON public.job_leases USING btree (expires_at) WHERE ((status)::text = 'running'::text)

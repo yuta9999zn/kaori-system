@@ -98,7 +98,7 @@ These don't have F-IDs but block multiple features. Schedule as gaps appear.
 |---|---|---|
 | `/api/v2/{portal}/...` URL migration | When ≥ 60% of Phase 2 endpoints ship | One PR + gateway redirect for old `/api/v1/...` paths. Do NOT do it per-feature |
 | Quota alert email copy (F-031 limitation) | F-037 ships | F-NEW1 generic copy → per-tier upsell text. CLAUDE.md §14 limitation closes |
-| North Star tile (F-031 / F-060 limitation) | F-060 ships | Replaces Sprint 7 PR D `decision_actions` side-table workflow with `gold_features.is_actioned` canonical |
+| ~~North Star tile (F-031 / F-060 limitation)~~ | ✅ Closed by F-060 BE this branch — `GET /api/v1/dashboard/north-star` reads canonical `gold_features.is_actioned` directly. Sprint 7 PR D's side table stays for the per-decision toggle on `/decisions` (different surface) | — |
 | Phase 2 dependencies (Triton, vLLM, Temporal.io, Neo4j) | When first feature needs them | Follow `docker-compose.yml` extension pattern; ADR per new service |
 | Audit feed UI at `/platform/security/audit` | Phase 1 deferred | Repo + service ready since Batch 2; FE consumer left to do |
 
@@ -108,7 +108,7 @@ These don't have F-IDs but block multiple features. Schedule as gaps appear.
 
 ```
 F-033 (analysis tiers) ── F-034 (frameworks)
-                       └─ ✅ F-036 (decision override BE+FE) ── F-060 (is_actioned + ROI)
+                       └─ ✅ F-036 (decision override BE+FE) ── ✅ F-060 (is_actioned canonical + ROI tile BE)
 
 F-037 (alerts) ── outbox ── F-038 (reports) ──┬─ ✅ distribution BE+FE ─ scheduler / builder v1 follow-ups
                                               └─ F-047 (P3 studio reports) — Phase 2.3

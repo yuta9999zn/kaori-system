@@ -23,7 +23,7 @@ from .shared.kafka_producer import init_kafka, close_kafka
 from .shared.outbox import OutboxPublisher
 from .shared.tracing import configure_structlog_with_trace, setup_tracing
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks
+from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star
 from .chat import router as chat_router
 
 # Phase 2 #2/#5 — structlog with trace_id/span_id enrichment. MUST run
@@ -111,3 +111,7 @@ app.include_router(reports.router, tags=["Reports"])
 # same Issue #3 output_schema layer as reports; built-in templates
 # live in services/ai-orchestrator/frameworks/templates.py.
 app.include_router(frameworks.router, tags=["Frameworks"])
+# F-060 — North Star tile + per-customer is_actioned toggle. Reads
+# the canonical column on gold_features (migration 018 pre-baked it
+# + migration 032 added the audit user). Closes CLAUDE.md §14.
+app.include_router(north_star.router, tags=["North Star"])

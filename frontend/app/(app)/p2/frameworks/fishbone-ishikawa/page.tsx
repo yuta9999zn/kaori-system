@@ -1,5 +1,5 @@
-import Template from '@/components/p2/templates/44-frameworks-fishbone-ishikawa';
+import { FrameworkRunPage } from '@/components/p2/templates/f034-frameworks-wired';
 
 export default function Page() {
-  return <Template />;
+  return <FrameworkRunPage code="fishbone" routeSegment="fishbone-ishikawa" />;
 }

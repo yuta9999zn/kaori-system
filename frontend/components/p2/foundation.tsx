@@ -104,6 +104,16 @@ export function newIdempotencyKey(): string {
  * - Auto adds Idempotency-Key on POST/PATCH/DELETE (K-13)
  * - Throws ProblemDetails on non-2xx (K-14)
  */
+// Same env var as frontend/lib/api.ts — when MSW dev mode is on this
+// is irrelevant (the worker intercepts before fetch hits the network),
+// but the moment NEXT_PUBLIC_DISABLE_MSW=1 is set the absolute origin
+// is what routes the request to the api-gateway on :8080 instead of
+// looping back to the Next.js dev server on :3000 (which 404s every
+// /api/v1/* request).
+const API_BASE =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_URL) ||
+  'http://localhost:8080';
+
 export async function api<T = any>(
   path: string,
   init: RequestInit = {},
@@ -115,15 +125,25 @@ export async function api<T = any>(
     ...((init.headers as any) ?? {}),
   };
 
+  // Two token storage keys exist in the codebase:
+  //   * 'kaori_jwt'           — older P2 templates set this on login.
+  //   * 'kaori.access_token'  — what frontend/lib/auth-store.ts writes.
+  // Read both so a session minted by either path authenticates here.
   const token =
-    typeof window !== 'undefined' ? window.localStorage.getItem('kaori_jwt') : null;
+    typeof window !== 'undefined'
+      ? (window.localStorage.getItem('kaori_jwt') ??
+         window.localStorage.getItem('kaori.access_token'))
+      : null;
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
   if (method !== 'GET' && method !== 'HEAD') {
     headers['Idempotency-Key'] = headers['Idempotency-Key'] ?? newIdempotencyKey();
   }
 
-  const res = await fetch(path, { ...init, headers });
+  // Prepend API_BASE for relative paths (starts with '/'). Absolute
+  // URLs pass through unchanged.
+  const url = path.startsWith('/') ? `${API_BASE}${path}` : path;
+  const res = await fetch(url, { ...init, headers });
   if (!res.ok) {
     const problem = await parseProblemDetails(res);
     throw problem;

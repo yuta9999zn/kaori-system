@@ -150,8 +150,42 @@ const MOCK_GOLD_SOURCES = [
 const MOCK_BASIC_TEMPLATES = [
   { id: "summary_stats", name: "Thống kê tổng hợp",     description: "Mean, median, distribution của các trường số chính." },
   { id: "rfm_churn",     name: "RFM + Churn",            description: "Phân khúc khách hàng theo Recency / Frequency / Monetary, dự đoán churn." },
+  { id: "cohort",        name: "Cohort Retention",        description: "Bảng giữ chân khách hàng theo tháng — heatmap cohort × tháng tuổi (M0/M1/M2/...). Cần cột customer_id + ngày giao dịch." },
   { id: "anomaly",       name: "Phát hiện bất thường",   description: "IQR + isolation forest cho các điểm dữ liệu lệch." },
   { id: "time_series",   name: "Time series + forecast", description: "Phân rã trend / season + dự báo 3 kỳ tiếp theo." },
+];
+
+// F-035 Cohort heatmap fixture — used when basic run includes the
+// `cohort` template. Mirrors what services/ai-orchestrator/analytics/
+// engines/statistical.py:_cohort produces (two ChartBlocks: heatmap +
+// stats_card). The chart-registry RHeatmap renderer reads
+// rows[].cohort + rows[].period + rows[].retention via meta.
+const MOCK_COHORT_RETENTION = [
+  { cohort: "2026-01", period: 0, retention: 1.0  }, { cohort: "2026-01", period: 1, retention: 0.62 },
+  { cohort: "2026-01", period: 2, retention: 0.48 }, { cohort: "2026-01", period: 3, retention: 0.41 },
+  { cohort: "2026-02", period: 0, retention: 1.0  }, { cohort: "2026-02", period: 1, retention: 0.68 },
+  { cohort: "2026-02", period: 2, retention: 0.55 }, { cohort: "2026-02", period: 3, retention: 0.49 },
+  { cohort: "2026-03", period: 0, retention: 1.0  }, { cohort: "2026-03", period: 1, retention: 0.71 },
+  { cohort: "2026-03", period: 2, retention: 0.6  },
+  { cohort: "2026-04", period: 0, retention: 1.0  }, { cohort: "2026-04", period: 1, retention: 0.74 },
+];
+
+const MOCK_COHORT_BLOCKS = [
+  {
+    id:            "cohort_heatmap",
+    type:          "chart",
+    title:         "Cohort Retention",
+    data_shape:    "scatter_2d",
+    default_chart: "heatmap",
+    data:          MOCK_COHORT_RETENTION,
+    meta:          { x_axis: "period", y_axis: "cohort", value: "retention" },
+  },
+  {
+    id:    "cohort_summary",
+    type:  "stats_card",
+    title: "Tổng kết Cohort",
+    data:  { cohorts_analysed: 4, avg_month1_retention: 0.69 },
+  },
 ];
 
 function problem(status: number, type: string, title: string, detail: string) {
@@ -410,9 +444,19 @@ function kickWorker(run: MockRun) {
         summary:   `Mock kết quả tier=${run.tier} framework=${run.framework} cho câu hỏi: "${run.question}".`,
       };
       run.narrative = `Mock kết quả tier=${run.tier} framework=${run.framework}.`;
+    } else if (run.templates.includes("cohort")) {
+      // F-035: cohort runs carry the heatmap + stats_card blocks so the
+      // result page can render the matrix. Mirrors the engine output
+      // shape from analytics/engines/statistical.py:_cohort.
+      run.overview = {
+        summary:   "Cohort Retention đã chạy — average M1 retention 69% trên 4 cohort tháng đầu năm.",
+        blocks:    MOCK_COHORT_BLOCKS,
+        templates: run.templates,
+      };
+      run.narrative = "M1 retention trung bình ~69%; cohort tháng 4 mạnh nhất (74%). Ưu tiên pattern onboarding của cohort tháng 4 cho các tháng tiếp.";
     } else {
       run.overview = {
-        summary: `Mock basic run — ${run.templates.length} template chạy trên pipeline ${run.pipeline_run_id}.`,
+        summary:   `Mock basic run — ${run.templates.length} template chạy trên pipeline ${run.pipeline_run_id}.`,
         templates: run.templates,
       };
       run.narrative = `Mock basic run — ${run.templates.length} template.`;

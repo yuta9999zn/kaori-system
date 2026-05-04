@@ -29,6 +29,7 @@ import {
 
 import { Button, Badge, ErrorBanner, cn, api, type ProblemDetails } from '@/components/p2/foundation';
 import { AppShell, PageHeader } from '@/components/p2/shell';
+import FlexibleChart from '@/components/charts/FlexibleChart';
 
 type Tier   = 'basic' | 'intermediate' | 'advanced';
 type Status = 'queued' | 'running' | 'done' | 'error';
@@ -262,6 +263,7 @@ export default function AnalysisRunDetailPage() {
                   : run.framework === '6w' ? <ListView c={run.overview} keys={['who','what','when','where','why','how','summary']} />
                   : run.framework === '2h' ? <TwoHView c={run.overview} />
                   : run.framework === 'fishbone' ? <FishboneView c={run.overview} />
+                  : Array.isArray(run.overview?.blocks) ? <BlocksView blocks={run.overview.blocks} summary={run.overview?.summary} />
                   : <pre className="text-xs bg-[var(--bg-app)]/40 p-3 rounded-md-custom overflow-auto">{JSON.stringify(run.overview, null, 2)}</pre>}
               </div>
             )}
@@ -412,6 +414,45 @@ function FishboneView({ c }: { c: any }) {
         </p>
       )}
     </div>
+  );
+}
+
+// ─── Block list view (basic tier — multi-template ChartBlock[]) ──
+
+function BlocksView({ blocks, summary }: { blocks: any[]; summary?: string }) {
+  return (
+    <div className="space-y-4">
+      {summary && (
+        <p className="text-sm text-[var(--text-primary)] leading-relaxed">{summary}</p>
+      )}
+      {blocks.map((b, i) => (
+        <div key={b.id ?? i} className="space-y-2">
+          {b.title && <p className="font-serif text-sm text-[var(--text-primary)]">{b.title}</p>}
+          {b.type === 'chart' && b.data_shape ? (
+            <FlexibleChart block={b} />
+          ) : b.type === 'stats_card' ? (
+            <StatsCard data={b.data ?? {}} />
+          ) : (
+            <pre className="text-xs bg-[var(--bg-app)]/40 p-3 rounded-md-custom overflow-auto">{JSON.stringify(b, null, 2)}</pre>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StatsCard({ data }: { data: Record<string, unknown> }) {
+  const entries = Object.entries(data);
+  if (entries.length === 0) return null;
+  return (
+    <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      {entries.map(([k, v]) => (
+        <div key={k} className="p-3 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)]/60">
+          <dt className="text-[10px] font-medium text-[var(--text-secondary)] uppercase tracking-wider">{k.replace(/_/g, ' ')}</dt>
+          <dd className="font-serif text-base text-[var(--text-primary)] mt-0.5">{v == null ? '—' : String(v)}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

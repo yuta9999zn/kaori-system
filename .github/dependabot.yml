@@ -24,6 +24,12 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(auth)"
+    # springdoc 3.x requires Spring Boot 3.5+ — we are on 3.2.5. The
+    # 2.5.0 -> 3.0.3 PR (#130) failed CI with EndpointCondition errors
+    # in actuator. Stay on springdoc 2.x until we bump Spring Boot.
+    ignore:
+      - dependency-name: "org.springdoc:*"
+        update-types: ["version-update:semver-major"]
     groups:
       spring:
         patterns: ["org.springframework*", "io.spring.*"]

@@ -66,7 +66,39 @@ export default function PipelineManager() {
   const [statusFilter, setStatusFilter] = useState<PipelineStatus | 'all'>('all');
   const [sseConnected, setSseConnected] = useState(false);
 
-  // Initial + cursor-based load
+  // Map BE pipeline_runs row shape → FE PipelineRun. The BE returns
+  // run_id/filename/row_count_bronze/created_at/etc. while this template
+  // declared id/name/rows/current_step/etc. Without the bridge the
+  // table renders undefined for every column.
+  function mapBeRow(r: any): PipelineRun {
+    const status = (r.status ?? 'schema_review') as PipelineStatus;
+    const stepByStatus: Record<string, 1 | 2 | 3 | 4 | 5> = {
+      uploading:         1,
+      bronze_complete:   1,
+      schema_review:     2,
+      silver_complete:   3,
+      analyzing:         4,
+      analysis_complete: 5,
+      failed:            1,
+      cancelled:         1,
+    };
+    return {
+      id:           String(r.run_id ?? r.id ?? ''),
+      name:         String(r.filename ?? r.name ?? '(unnamed)'),
+      template_id:  String(r.template_id ?? '—'),
+      current_step: stepByStatus[r.status] ?? 1,
+      status,
+      progress_pct: status === 'analyzing' ? 50 : status === 'analysis_complete' ? 100 : 0,
+      rows:         Number(r.row_count_silver ?? r.row_count_bronze ?? r.rows ?? 0),
+      size_bytes:   Number(r.original_size_bytes ?? r.size_bytes ?? 0),
+      created_at:   r.created_at,
+      updated_at:   r.updated_at ?? r.created_at,
+      owner_email:  r.owner_email ?? r.uploaded_by ?? '—',
+      error: r.error_message ? { title: 'Lỗi', detail: r.error_message } : undefined,
+    };
+  }
+
+  // Initial + cursor-based load. BE envelope is `{ data, meta:{cursor,...} }`.
   async function load(reset = false) {
     setLoading(true);
     setProblem(null);
@@ -74,10 +106,12 @@ export default function PipelineManager() {
       const path = reset
         ? '/api/v1/pipelines?limit=50'
         : `/api/v1/pipelines?limit=50&cursor=${encodeURIComponent(cursor ?? '')}`;
-      const res = await api<{ data: PipelineRun[]; next_cursor: string | null }>(path);
-      setRuns((prev) => reset ? res.data : [...prev, ...(res.data ?? [])]);
-      setCursor(res.next_cursor ?? null);
-      setHasMore(!!res.next_cursor);
+      const res = await api<{ data: any[]; meta?: { cursor: string | null } }>(path);
+      const rows = (res.data ?? []).map(mapBeRow);
+      setRuns((prev) => reset ? rows : [...prev, ...rows]);
+      const next = res.meta?.cursor ?? null;
+      setCursor(next);
+      setHasMore(!!next);
     } catch (err: any) {
       setProblem(err);
     } finally {

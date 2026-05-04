@@ -17,7 +17,10 @@ from prometheus_fastapi_instrumentator import Instrumentator
 sys.path.insert(0, "/app")
 
 from .gold.consumer import start_gold_consumer, stop_gold_consumer
-from .routers import upload, schema, clean, analyze, results, health, enterprise_pipelines
+from .routers import (
+    upload, schema, clean, analyze, results, health,
+    enterprise_pipelines, data_explorer,
+)
 from .shared import db as db_module
 from .shared import kafka_producer as kp
 from .shared.db import init_db_pool, close_db_pool
@@ -99,3 +102,5 @@ app.include_router(analyze.router, prefix="/analyze", tags=["Gold — Analysis"]
 app.include_router(results.router, prefix="/results", tags=["Results"])
 # F-022 + F-NEW2 — pipeline run history + SSE status stream.
 app.include_router(enterprise_pipelines.router, prefix="/pipelines", tags=["Pipelines"])
+# F-NEW3 — Data Explorer hub overview (Phase 2).
+app.include_router(data_explorer.router, prefix="/data", tags=["Data Explorer"])

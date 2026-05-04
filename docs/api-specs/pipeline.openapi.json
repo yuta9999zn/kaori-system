@@ -375,6 +375,51 @@
         ]
       }
     },
+    "/data/explorer": {
+      "get": {
+        "description": "One-shot snapshot for the /p2/data hub.\n\nEach layer block is a single small SQL — bronze + silver + gold all\nuse indexed enterprise_id columns. The recent-activity strip shares\nthe pipeline_runs index. Total cost is well under the 50ms p95\nbudget for a hub page.",
+        "operationId": "get_explorer_snapshot_data_explorer_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Get Explorer Snapshot Data Explorer Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Explorer Snapshot",
+        "tags": [
+          "Data Explorer"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",

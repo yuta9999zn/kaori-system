@@ -22,6 +22,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   HardDrive, ArrowLeft, Eye, Loader2, ChevronLeft, ChevronRight,
   CheckCircle2, AlertCircle, Activity, X as XIcon, Download, Database,
+  Link2,
 } from 'lucide-react';
 
 import {
@@ -29,6 +30,7 @@ import {
   type ProblemDetails,
 } from '@/components/p2/foundation';
 import { AppShell, PageHeader } from '@/components/p2/shell';
+import LineageModal from '@/components/p2/templates/fnew3v1-lineage-modal';
 
 // ============================================================================
 // Types — mirror BE data_explorer.py response
@@ -107,6 +109,7 @@ export default function BronzeDrillDownPage() {
   const [nextCursor, setNextCursor]     = useState<string | null>(null);
   const [cursorStack, setCursorStack]   = useState<string[]>([]);
   const [selected, setSelected]         = useState<BronzeFile | null>(null);
+  const [lineageFor, setLineageFor]     = useState<string | null>(null);
 
   async function loadList(cursor: string | null = null) {
     setLoading(true);
@@ -191,7 +194,12 @@ export default function BronzeDrillDownPage() {
                   </td></tr>
                 ) : (
                   files.map((f) => (
-                    <BronzeFileRow key={f.file_id} file={f} onView={() => setSelected(f)} />
+                    <BronzeFileRow
+                      key={f.file_id}
+                      file={f}
+                      onView={() => setSelected(f)}
+                      onLineage={() => setLineageFor(f.file_id)}
+                    />
                   ))
                 )}
               </tbody>
@@ -233,6 +241,10 @@ export default function BronzeDrillDownPage() {
       {selected && (
         <SampleModal file={selected} onClose={() => setSelected(null)} />
       )}
+
+      {lineageFor && (
+        <LineageModal fileId={lineageFor} onClose={() => setLineageFor(null)} />
+      )}
     </AppShell>
   );
 }
@@ -241,7 +253,9 @@ export default function BronzeDrillDownPage() {
 // Sub-components
 // ============================================================================
 
-function BronzeFileRow({ file: f, onView }: { file: BronzeFile; onView: () => void }) {
+function BronzeFileRow({
+  file: f, onView, onLineage,
+}: { file: BronzeFile; onView: () => void; onLineage: () => void }) {
   const variant = STATUS_VARIANT[f.run_status] ?? 'default';
   const label   = STATUS_LABEL[f.run_status]   ?? f.run_status;
   const ingested = formatRelative(f.created_at);
@@ -268,9 +282,14 @@ function BronzeFileRow({ file: f, onView }: { file: BronzeFile; onView: () => vo
       </td>
       <td className="px-5 py-4 text-xs text-[var(--text-secondary)]">{ingested}</td>
       <td className="px-5 py-4 text-right">
-        <Button variant="tertiary" size="sm" onClick={onView}>
-          <Eye className="w-3.5 h-3.5 mr-1.5" /> Xem
-        </Button>
+        <div className="inline-flex items-center gap-1">
+          <Button variant="tertiary" size="sm" onClick={onLineage} title="Truy theo file qua các lớp">
+            <Link2 className="w-3.5 h-3.5" />
+          </Button>
+          <Button variant="tertiary" size="sm" onClick={onView}>
+            <Eye className="w-3.5 h-3.5 mr-1.5" /> Xem
+          </Button>
+        </div>
       </td>
     </tr>
   );

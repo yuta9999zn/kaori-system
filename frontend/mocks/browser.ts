@@ -13,6 +13,7 @@ import { alertsHandlers }       from "./handlers/alerts";
 import { frameworksHandlers }   from "./handlers/frameworks";
 import { northStarHandlers }    from "./handlers/north_star";
 import { risksHandlers }        from "./handlers/risks";
+import { dataExplorerHandlers } from "./handlers/data_explorer";
 
 export const worker = setupWorker(
   ...authHandlers,
@@ -29,4 +30,5 @@ export const worker = setupWorker(
   ...frameworksHandlers,
   ...northStarHandlers,
   ...risksHandlers,
+  ...dataExplorerHandlers,
 );

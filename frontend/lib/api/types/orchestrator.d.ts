@@ -54,9 +54,13 @@ export interface paths {
         };
         /**
          * List Cross Workspaces
-         * @description Workspaces the calling user has ≥ ANALYST role in. PR A returns
-         *     just the calling workspace as a single-item list — full multi-
-         *     workspace lookup ships in PR B with the advanced tier engine.
+         * @description Workspaces the calling user can include in a cross-cohort.
+         *
+         *     PR B "lite" honours the Phase 1 model — one user belongs to exactly
+         *     one enterprise — so this returns a single-item list with the user's
+         *     real role from the JWT claims. When `user_workspace_memberships`
+         *     lands (PR D), this query expands to walk every membership the user
+         *     has ANALYST+ on.
          */
         get: operations["list_cross_workspaces_analysis_cross_workspaces_get"];
         put?: never;
@@ -76,9 +80,10 @@ export interface paths {
         };
         /**
          * Get External Quota
-         * @description Monthly external-AI call quota. PR A returns a placeholder so
-         *     the FE can render — real accounting wires in PR B alongside the
-         *     advanced tier (which is the only consumer of this quota).
+         * @description Real external-AI call quota for the current month — counts
+         *     every ``decision_audit_log`` row tagged ``llm_provider != qwen-internal``
+         *     since the first of the month. Limit is hardcoded to 100 in PR B
+         *     (Phase 1 plans table doesn't carry the field yet — F-067 wires it).
          */
         get: operations["get_external_quota_analysis_quota_external_ai_get"];
         put?: never;
@@ -130,6 +135,29 @@ export interface paths {
         get: operations["get_run_analysis_runs__run_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analysis/runs/{run_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Run Endpoint
+         * @description Approve a pending advanced-tier run. MANAGER role required —
+         *     the JWT enforcement at the gateway already restricts the path,
+         *     but we double-check here so a misconfigured filter can't slip
+         *     a non-MANAGER through to a privacy-sensitive dispatch.
+         */
+        post: operations["approve_run_endpoint_analysis_runs__run_id__approve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1298,6 +1326,8 @@ export interface components {
             templates?: string[] | null;
             /** Tier */
             tier: string;
+            /** Workspace Ids */
+            workspace_ids?: string[] | null;
         };
         /** RunCreateResponse */
         RunCreateResponse: {
@@ -1650,6 +1680,8 @@ export interface operations {
             query?: never;
             header: {
                 "x-enterprise-id": string;
+                "x-user-id"?: string | null;
+                "x-role"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -1784,6 +1816,41 @@ export interface operations {
             query?: never;
             header: {
                 "x-enterprise-id": string;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_run_endpoint_analysis_runs__run_id__approve_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+                "x-user-id": string;
+                "x-role"?: string | null;
             };
             path: {
                 run_id: string;

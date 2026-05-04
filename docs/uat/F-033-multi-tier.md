@@ -1,6 +1,6 @@
-# UAT — F-033 Multi-tier Analysis (PR A — basic + intermediate)
+# UAT — F-033 Multi-tier Analysis (PR A + PR B — all 3 tiers + approval)
 
-> **Function:** F-033 — Multi-tier Analysis. PR A ships **basic** + **intermediate** tiers; advanced tier + cross-workspace + approval queue deferred to PR B; FE wiring of templates 35/36/37/38 deferred to PR C.
+> **Function:** F-033 — Multi-tier Analysis. PR A shipped basic + intermediate; PR B (this branch) wires advanced tier with external AI dispatch + per-run approval queue + real quota tracking. Multi-workspace memberships still deferred to PR D.
 > **Portal:** P2 Enterprise
 > **Roles allowed:** any P2 role can list/read; create allowed for all roles in PR A (MANAGER role gate on advanced tier ships with PR B).
 > **Service:** ai-orchestrator (`/api/v1/analysis/*`) + llm-gateway (Issue #3 path)
@@ -99,12 +99,38 @@ POST /analysis/runs (tier=intermediate, framework=swot, source_ids=[...])
 | 9 | Try other 3 frameworks (`6w`, `2h`, `fishbone`) | each completes with the framework's specific output schema |
 | 10 | Inspect Kafka `kaori.analysis.tier.started`: payload | `tier: intermediate, scope: multi, framework: swot` |
 
-### SCN-4 — Advanced tier 501 gate (PR A explicit)
+### SCN-4 — Advanced tier (PR B end-to-end)
+
+#### SCN-4a — Tenant has NOT opted in (approval required)
 
 | Step | Action | Expected |
 |------|--------|----------|
-| 1 | `POST /api/v1/analysis/runs` body `{tier: "advanced", framework: "swot", question: "x", consent_external: true, source_ids: [...]}` | **501 RFC 7807** — `detail: "tier='advanced' lands in F-033 PR B (cross-workspace + external AI consent + approval queue)."` |
-| 2 | No row written: `SELECT COUNT(*) FROM analysis_runs WHERE tier='advanced';` | 0 |
+| 1 | Confirm tenant flag: `SELECT consent_external_ai FROM tenant_settings WHERE enterprise_id=$1;` | `false` (default) |
+| 2 | `POST /api/v1/analysis/runs` body `{tier:"advanced", framework:"swot", question:"...", source_ids:[2 items], consent_external:true}` | **202** with `{"run_id": "<uuid>", "tier": "advanced", "status": "awaiting_approval"}` |
+| 3 | `GET /api/v1/analysis/runs/{id}` immediately | `status='queued'`, `requires_approval=true`, `approved_at=null` |
+| 4 | Wait 30s | Status STILL `queued`, no `started_at` — dispatcher correctly short-circuited |
+| 5 | Hit `POST /api/v1/analysis/runs/{id}/approve` with `X-Role: VIEWER` | **403** RFC 7807 — `Only MANAGER can approve advanced runs` |
+| 6 | Hit `/approve` with `X-Role: MANAGER` + `X-User-Id: <uuid>` | **200** with full RunDetail; `approved_by` + `approved_at` populated |
+| 7 | Wait 10-30s, re-`GET` | `status='done'`, `overview` populated, `narrative` set |
+| 8 | Inspect `decision_audit_log` | row `decision_type='analysis.advanced.approved'` (audit row from approve flow) + row `decision_type='analysis.advanced'` `llm_provider='external'` (dispatch row) |
+
+#### SCN-4b — Tenant HAS opted in (direct dispatch)
+
+| Step | Action | Expected |
+|------|--------|----------|
+| 1 | Set tenant flag: `UPDATE tenant_settings SET consent_external_ai=true WHERE enterprise_id=$1;` | row updated |
+| 2 | POST advanced run with same body | 202 with `status='queued'` (NOT `awaiting_approval`) |
+| 3 | `requires_approval` in detail | `false` |
+| 4 | Wait 10-30s | Status moves `queued → running → done` without manual approve |
+| 5 | Quota counter check: `GET /api/v1/analysis/quota/external-ai` | `external_calls_used` increments by ≥1 (counts the row we just dispatched) |
+
+#### SCN-4c — Validation gates
+
+| Step | Action | Expected |
+|------|--------|----------|
+| 1 | `POST /analysis/runs` advanced with `consent_external: false` | 400 — `tier='advanced' requires consent_external=true (K-4)` |
+| 2 | Cross-workspaces endpoint with `X-Role: VIEWER` | 200 + 1 item but `can_include=false` (FE blocks the checkbox) |
+| 3 | Cross-workspaces with `X-Role: MANAGER` or `ANALYST` | 200 + 1 item with `can_include=true` |
 
 ### SCN-5 — List + cursor pagination
 
@@ -156,9 +182,9 @@ POST /analysis/runs (tier=intermediate, framework=swot, source_ids=[...])
 
 ## 4. Known gaps (deferred to PR B / PR C)
 
-- **Advanced tier engine** — cross-workspace JOIN, external AI dispatch (K-4 PII mask), approval queue (`POST /runs/{id}/approve`), `requires_approval` based on tenant `privacy_mode='strict'`. Schema columns are already in migration 036 — PR B is service-layer only.
-- **Real `cross-workspaces` lookup** — query `enterprise_users` for the calling user's `≥ANALYST` workspaces. Today returns just the calling workspace.
-- **Real `quota/external-ai` accounting** — count external LLM calls per `enterprise_id` per current month from `decision_audit_log` or `llm_request_logs`. Today returns hardcoded `0/100`.
+- ~~**Advanced tier engine**~~ → **Closed by PR B** — `queue_advanced` / `run_advanced` dispatch via llm_router with `consent_external=true` (PII mask K-5 happens at the gateway). `requires_approval` derived from `tenant_settings.consent_external_ai` flag (workspace-level opt-in). `POST /runs/{id}/approve` with MANAGER role gate.
+- **Multi-workspace memberships** — Phase 1 `enterprise_users` schema is `UNIQUE(enterprise_id, email)` so 1 user belongs to exactly 1 enterprise. Cross-workspaces endpoint returns just the calling workspace until PR D ships a `user_workspace_memberships` join table.
+- ~~**Real `quota/external-ai` accounting**~~ → **Closed by PR B** — counts `decision_audit_log` rows with `llm_provider != 'qwen-internal'` since the first of the calendar month. Limit hardcoded to 100 until F-067 wires per-plan quotas.
 - ~~**FE wiring (templates 35/36/37/38)**~~ → **Closed by PR C** — hub renders recent runs from `/api/v1/analysis/runs`; basic + intermediate forms POST live; advanced form surfaces the 501 BE response as an RFC-7807 banner; new `/p2/analysis/runs/[id]` result page polls until terminal and renders SWOT/6W/2H/Fishbone shapes (basic tier falls back to JSON tree). MSW handlers added so dev mode works without llm-gateway.
 - **Issue #3 `was_repaired` audit flag** — `analysis_runs.output_schema_repaired` column exists but stays NULL in PR A because `llm_router.complete_structured` doesn't surface the gateway's repair flag through its return signature. PR B can promote the flag if pilot needs the audit channel.
 

@@ -99,6 +99,128 @@ async def queue_basic(
     return run_id
 
 
+async def queue_advanced(
+    *,
+    enterprise_id: str,
+    framework: str,
+    question: str,
+    source_ids: list[dict],
+    workspace_ids: Optional[list[str]],
+    consent_external: bool,
+    created_by_user: Optional[UUID],
+) -> dict:
+    """Insert a queued advanced-tier row + decide approval gate.
+
+    K-4 invariant — refuse if consent_external is false. The DB CHECK
+    catches it too, but the service layer surfaces the friendly 400
+    instead of letting Postgres raise a generic constraint error.
+
+    Approval policy (PR B "lite"):
+      requires_approval = NOT tenant_settings.consent_external_ai
+
+    Workspaces: PR B today only honours the calling workspace
+    (Phase 1 model is one user = one enterprise). The list is stored
+    so PR D — when multi-workspace memberships ship — can flip the
+    cross-cohort engine on without a migration.
+
+    Returns ``{run_id, requires_approval}`` so the router can shape
+    the 202 response with the actual approval state.
+    """
+    if not consent_external:
+        raise InvalidRequestError(
+            "tier='advanced' requires consent_external=true (K-4)"
+        )
+    if framework not in framework_templates.ALLOWED_CODES:
+        raise InvalidRequestError(
+            f"unknown framework '{framework}' "
+            f"(allowed: {sorted(framework_templates.ALLOWED_CODES)})"
+        )
+    if not question or not question.strip():
+        raise InvalidRequestError("question is required for tier=advanced")
+    if len(question) > 2000:
+        raise InvalidRequestError("question must be ≤ 2000 characters")
+    if not isinstance(source_ids, list) or not (2 <= len(source_ids) <= 5):
+        raise InvalidRequestError("source_ids must contain 2 to 5 items")
+
+    cleaned: list[dict] = []
+    for s in source_ids:
+        if not isinstance(s, dict):
+            raise InvalidRequestError("source_ids items must be objects")
+        layer = s.get("layer")
+        ident = s.get("id") or s.get("feature")
+        if layer not in {"silver", "gold"}:
+            raise InvalidRequestError("source_ids[].layer must be 'silver' or 'gold'")
+        if not ident:
+            raise InvalidRequestError("source_ids[] missing id/feature")
+        cleaned.append({"layer": layer, "id": str(ident), "label": s.get("label")})
+
+    # Workspace ids — PR B accepts the list but degenerates to the
+    # current workspace. UUID parse is best-effort; non-UUIDs (the
+    # FE placeholder "ws_current") are dropped silently.
+    parsed_workspaces: list[UUID] = []
+    for w in (workspace_ids or []):
+        try:
+            parsed_workspaces.append(UUID(str(w)))
+        except (ValueError, TypeError):
+            continue
+
+    async with acquire_for_tenant(enterprise_id) as conn:
+        tenant_consent = await repository.fetch_tenant_consent(
+            conn, UUID(enterprise_id),
+        )
+        # Strict mode = tenant has NOT opted in to external AI at the
+        # tenant-settings level. Each advanced run still needs MANAGER
+        # blessing in that case. When the tenant has opted in,
+        # individual advanced runs go straight to the dispatcher.
+        requires_approval = not tenant_consent
+
+        run_id = await repository.create_advanced_run(
+            conn,
+            enterprise_id=UUID(enterprise_id),
+            framework=framework,
+            question=question.strip(),
+            source_ids=cleaned,
+            workspace_ids=parsed_workspaces,
+            requires_approval=requires_approval,
+            created_by_user=created_by_user,
+        )
+
+    await _emit_started(
+        run_id=run_id, enterprise_id=enterprise_id,
+        tier="advanced", scope="cross", framework=framework,
+    )
+    return {"run_id": run_id, "requires_approval": requires_approval}
+
+
+async def approve(
+    *,
+    enterprise_id: str,
+    run_id: UUID,
+    approver_user_id: UUID,
+) -> bool:
+    """Flip approved_by + approved_at on a pending advanced run, then
+    spawn the background dispatcher. Returns True on success, False
+    when the row didn't exist OR wasn't pending. K-15 audit row
+    written by log_decision."""
+    async with acquire_for_tenant(enterprise_id) as conn:
+        result = await repository.approve_run(
+            conn, run_id, approver_user_id=approver_user_id,
+        )
+    if result is None:
+        return False
+
+    await log_decision(
+        decision_type="analysis.advanced.approved",
+        enterprise_id=enterprise_id,
+        subject=str(run_id),
+        chosen_value="approved",
+        method="manual",
+        reasoning=f"approved_by={approver_user_id}",
+        run_id=str(run_id),
+    )
+    return True
+
+
 async def queue_intermediate(
     *,
     enterprise_id: str,
@@ -291,6 +413,113 @@ async def _run_intermediate_inner(*, enterprise_id: str, run_id: UUID) -> None:
             f"framework={framework} "
             f"source_count={len(run['source_ids'] or [])} "
             f"schema_repaired={repaired}"
+        ),
+        run_id=str(run_id),
+    )
+
+    await _emit_completed(run_id=run_id, enterprise_id=enterprise_id, status="done")
+
+
+async def run_advanced(*, enterprise_id: str, run_id: UUID) -> None:
+    """Background dispatcher for advanced tier. Same shape as
+    run_intermediate but flips ``consent_external=true`` so the
+    llm-gateway uses the external provider path (Claude / GPT-4o)
+    after PII masking (K-5).
+
+    If ``requires_approval=true`` and ``approved_at IS NULL`` we
+    short-circuit — the row stays in 'queued' until the approve
+    endpoint flips it. Re-call this function after approval.
+    """
+    try:
+        await _run_advanced_inner(enterprise_id=enterprise_id, run_id=run_id)
+    except Exception as exc:
+        log.exception(
+            "multi_tier.advanced.crashed",
+            run_id=str(run_id), error=str(exc),
+        )
+        try:
+            async with acquire_for_tenant(enterprise_id) as conn:
+                await repository.mark_error(conn, run_id, str(exc))
+            await _emit_completed(
+                run_id=run_id, enterprise_id=enterprise_id, status="error",
+            )
+        except Exception as inner:
+            log.error(
+                "multi_tier.advanced.mark_error_crashed",
+                run_id=str(run_id), error=str(inner),
+            )
+
+
+async def _run_advanced_inner(*, enterprise_id: str, run_id: UUID) -> None:
+    async with acquire_for_tenant(enterprise_id) as conn:
+        run = await repository.fetch_run(conn, run_id)
+        if run is None:
+            log.warning("multi_tier.advanced.row_missing", run_id=str(run_id))
+            return
+
+        # Approval gate — short-circuit when the row is awaiting blessing.
+        if run["requires_approval"] and run["approved_at"] is None:
+            log.info(
+                "multi_tier.advanced.awaiting_approval",
+                run_id=str(run_id),
+            )
+            return
+
+        await repository.mark_running(conn, run_id)
+
+    framework = run["framework"]
+    template = framework_templates.get_template(framework)
+    if template is None:
+        async with acquire_for_tenant(enterprise_id) as conn:
+            await repository.mark_error(conn, run_id, "framework code no longer registered")
+        await _emit_completed(run_id=run_id, enterprise_id=enterprise_id, status="error")
+        return
+
+    source_ref = _format_sources(run["source_ids"] or [])
+    rendered = Template(template["system_prompt"]).render(
+        question=run["question"],
+        source_ref=source_ref,
+    )
+
+    parsed: dict
+    try:
+        parsed = await llm_router.complete_structured(
+            prompt=rendered,
+            task=f"multi_tier.advanced.{framework}",
+            output_schema=template["output_schema"],
+            enterprise_id=enterprise_id,
+            consent_external=True,  # advanced ALWAYS goes external (K-4 already enforced at queue)
+            max_tokens=2500,
+        )
+    except Exception as exc:
+        async with acquire_for_tenant(enterprise_id) as conn:
+            await repository.mark_error(conn, run_id, str(exc))
+        await _emit_completed(run_id=run_id, enterprise_id=enterprise_id, status="error")
+        return
+
+    narrative = framework_templates.extract_narrative(framework, parsed)
+
+    async with acquire_for_tenant(enterprise_id) as conn:
+        await repository.mark_done(
+            conn, run_id,
+            overview=parsed,
+            narrative=narrative,
+            output_schema_repaired=None,
+        )
+
+    # K-6 audit — explicit `external` provider so cost rollups + the
+    # quota counter pick this row up.
+    await log_decision(
+        decision_type="analysis.advanced",
+        enterprise_id=enterprise_id,
+        subject=str(run_id),
+        chosen_value=framework,
+        method="llm",
+        llm_provider="external",
+        reasoning=(
+            f"framework={framework} "
+            f"workspace_count={len(run['workspace_ids'] or [])} "
+            f"source_count={len(run['source_ids'] or [])}"
         ),
         run_id=str(run_id),
     )

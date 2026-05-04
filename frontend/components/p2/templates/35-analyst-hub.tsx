@@ -221,7 +221,6 @@ export default function AnalystHubPage() {
 }
 
 function TierCard({ tier: t, scope }: { tier: TierDef; scope: Scope }) {
-  const isAdvanced = t.code === 'advanced';
   return (
     <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] shadow-soft-sm flex flex-col overflow-hidden">
       <div className="px-5 py-4 border-b border-[var(--border-color)]/60 bg-[var(--bg-app)]/30">
@@ -230,14 +229,11 @@ function TierCard({ tier: t, scope }: { tier: TierDef; scope: Scope }) {
             <h3 className="font-serif text-base text-[var(--text-primary)]">{t.title}</h3>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">{t.tagline}</p>
           </div>
-          <div className="flex flex-col items-end gap-1">
-            <Badge variant={t.consent_external_default ? 'warning' : 'success'}>
-              {t.consent_external_default
-                ? <><Globe className="w-3 h-3 mr-1 inline" /> Có thể gọi AI ngoài</>
-                : <><Lock className="w-3 h-3 mr-1 inline" /> Qwen nội bộ</>}
-            </Badge>
-            {isAdvanced && <Badge variant="default">PR B</Badge>}
-          </div>
+          <Badge variant={t.consent_external_default ? 'warning' : 'success'}>
+            {t.consent_external_default
+              ? <><Globe className="w-3 h-3 mr-1 inline" /> Có thể gọi AI ngoài</>
+              : <><Lock className="w-3 h-3 mr-1 inline" /> Qwen nội bộ</>}
+          </Badge>
         </div>
       </div>
       <div className="p-5 flex-1">
@@ -257,8 +253,7 @@ function TierCard({ tier: t, scope }: { tier: TierDef; scope: Scope }) {
         <Button
           onClick={() => (window.location.href = `${t.href}?scope=${scope}`)}
           className="w-full"
-          variant={isAdvanced ? 'secondary' : 'primary'}
-          title={isAdvanced ? 'Form mở được; dispatch sẽ trả 501 cho đến khi PR B ship' : undefined}
+          variant="primary"
         >
           Mở tier {t.title}
           <ArrowRight className="w-4 h-4 ml-2" />

@@ -6,7 +6,16 @@ const BASE = "http://localhost:8080";
 // pagination + the `workspace_id`/`plan_code`/`industry`/`updated_at` fields
 // the FE table reads. Status enum matches the BE CHECK constraint
 // (active|inactive|suspended); MSW-only "trial" tile flipped to "active".
+// Olist Store — pilot UAT seed (mirrors scripts/seed-pilot-olist.py).
+// Same UUID + name as the Postgres seed so the two paths converge:
+// MSW dev mode renders this row immediately; full-stack mode (BE +
+// disabled MSW) reads it from the live Postgres seed.
+export const OLIST_WORKSPACE_ID = "00000000-0000-0000-0001-000000011577";
+export const OLIST_ENTERPRISE_ID = "00000000-0000-0000-0002-000000011577";
+export const OLIST_USER_ID = "00000000-0000-0000-0003-000000011577";
+
 const MOCK_WORKSPACES = [
+  { workspace_id: OLIST_WORKSPACE_ID,                      name: "Olist Store",                    plan_code: "BUSINESS",   industry: "E-commerce / Marketplace", status: "active",    created_at: "2026-05-04T16:00:00Z", updated_at: "2026-05-04T16:00:00Z" },
   { workspace_id: "11111111-1111-1111-1111-100000000001", name: "Công ty TNHH Demo Kaori",      plan_code: "STARTER",    industry: "Retail",     status: "active",    created_at: "2025-01-10T08:00:00Z", updated_at: "2025-01-10T08:00:00Z" },
   { workspace_id: "11111111-1111-1111-1111-100000000002", name: "Tập đoàn Thương Mại ABC",       plan_code: "BUSINESS",   industry: "Wholesale",  status: "active",    created_at: "2025-02-01T09:00:00Z", updated_at: "2025-02-01T09:00:00Z" },
   { workspace_id: "11111111-1111-1111-1111-100000000003", name: "Chuỗi Bán Lẻ XYZ Việt Nam",    plan_code: "ENTERPRISE", industry: "Retail",     status: "active",    created_at: "2025-02-15T10:00:00Z", updated_at: "2025-02-15T10:00:00Z" },
@@ -46,10 +55,10 @@ function genRawKey(): string {
 }
 
 const MOCK_PLATFORM_STATS = {
-  total_workspaces:  5,
-  active_workspaces: 3,
-  total_users:       58,
-  total_runs:        486,
+  total_workspaces:  6,
+  active_workspaces: 4,
+  total_users:       59,
+  total_runs:        490,
   runs_today:        14,
   ollama_online:     true,
   kafka_lag:         0,
@@ -138,6 +147,19 @@ export const platformHandlers = [
   http.get(`${BASE}/api/v1/platform/workspaces/:id/members`, async ({ params }) => {
     await delay(180);
     const wsId = String(params.id);
+
+    // Olist Store seed — single MANAGER cs@olist.local mirrors the
+    // Postgres seed.
+    if (wsId === OLIST_WORKSPACE_ID) {
+      return HttpResponse.json({
+        data: [
+          { user_id: OLIST_USER_ID, email: "cs@olist.local", full_name: "Olist Customer Success",
+            role: "MANAGER", status: "active",
+            last_login_at: "2026-05-04T10:00:00Z", created_at: "2026-05-04T16:00:00Z" },
+        ],
+      });
+    }
+
     const seed = wsId.slice(-1);  // deterministic per workspace
     const members = [
       { user_id: `${wsId}-u1`, email: `manager-${seed}@kaori.io`,  full_name: `Quản lý ${seed}`,    role: "MANAGER",  status: "active", last_login_at: "2026-04-25T08:00:00Z", created_at: "2025-01-15T08:00:00Z" },

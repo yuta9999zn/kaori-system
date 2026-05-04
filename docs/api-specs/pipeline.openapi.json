@@ -648,6 +648,60 @@
         ]
       }
     },
+    "/data/lineage": {
+      "get": {
+        "description": "Trace one bronze file through Silver and Gold.\n\nBronze: file + parent run metadata (always present if 404 doesn't fire).\nSilver: aggregate of silver_rows for this file + applied_rules\n         top-3 (null when the file has never been cleaned).\nGold:   best-effort COUNT DISTINCT customer_external_id seen in\n         this file's silver clean_data → how many gold_features\n         rows this file contributes to. Null when the silver\n         clean_data doesn't carry the canonical customer key\n         (per MEDALLION_CONTRACT.md the tenant must onboard with\n         that mapping; older pipelines may not have it).",
+        "operationId": "get_lineage_data_lineage_get",
+        "parameters": [
+          {
+            "description": "bronze_files.file_id to trace",
+            "in": "query",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "description": "bronze_files.file_id to trace",
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Lineage",
+        "tags": [
+          "Data Explorer"
+        ]
+      }
+    },
     "/data/silver/datasets": {
       "get": {
         "description": "List silver datasets (group of silver_rows per file) for the tenant.\n\nEach row aggregates ``silver_rows`` and joins ``bronze_files`` +\n``pipeline_runs`` so the FE shows the cleaned-rows count alongside\nthe source filename and the average quality score.",

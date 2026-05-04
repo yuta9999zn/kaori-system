@@ -734,3 +734,189 @@ def _serialise_gold_customer(row) -> dict:
         "actioned_at":          _iso(row["actioned_at"]),
         "computed_at":          _iso(row["computed_at"]),
     }
+
+
+# =========================================================================
+# F-NEW3 v1 — Lineage (final follow-up — closes the v1 surface)
+# =========================================================================
+
+# Customer-id key the gold aggregator looks up in silver_rows.clean_data.
+# Matches docs/specs/MEDALLION_CONTRACT.md + the fall-through default
+# in the F-032 aggregator. The lineage endpoint uses the same key when
+# counting "how many distinct customer_external_id values does this
+# bronze file's silver layer contribute to gold".
+GOLD_CUSTOMER_ID_KEY = "customer_external_id"
+
+
+@router.get("/lineage")
+async def get_lineage(
+    request: Request,
+    file_id: UUID = Query(..., description="bronze_files.file_id to trace"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Trace one bronze file through Silver and Gold.
+
+    Bronze: file + parent run metadata (always present if 404 doesn't fire).
+    Silver: aggregate of silver_rows for this file + applied_rules
+             top-3 (null when the file has never been cleaned).
+    Gold:   best-effort COUNT DISTINCT customer_external_id seen in
+             this file's silver clean_data → how many gold_features
+             rows this file contributes to. Null when the silver
+             clean_data doesn't carry the canonical customer key
+             (per MEDALLION_CONTRACT.md the tenant must onboard with
+             that mapping; older pipelines may not have it).
+    """
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        # ---- Bronze (also enforces tenancy) ----------------------------
+        bronze_row = await conn.fetchrow(
+            """
+            SELECT bf.file_id, bf.run_id, bf.sheet_name, bf.sheet_index,
+                   bf.detected_purpose, bf.detected_language,
+                   bf.row_count, bf.col_count, bf.file_format,
+                   bf.created_at,
+                   pr.filename       AS source_filename,
+                   pr.status         AS run_status,
+                   pr.uploaded_by    AS uploaded_by,
+                   pr.row_count_bronze,
+                   pr.row_count_silver,
+                   pr.quality_score  AS run_quality_score
+              FROM bronze_files bf
+              JOIN pipeline_runs pr ON pr.run_id = bf.run_id
+             WHERE bf.file_id = $1
+               AND bf.enterprise_id = $2
+            """,
+            file_id, x_enterprise_id,
+        )
+        if bronze_row is None:
+            raise HTTPException(status_code=404, detail=f"Bronze file not found: {file_id}")
+
+        # ---- Silver (null when no cleaned rows yet) -------------------
+        silver_row = await conn.fetchrow(
+            """
+            SELECT COUNT(*)            AS row_count,
+                   AVG(quality_score)   AS quality_avg,
+                   MIN(created_at)      AS first_processed_at,
+                   MAX(created_at)      AS last_processed_at
+              FROM silver_rows
+             WHERE file_id = $1
+               AND enterprise_id = $2
+            """,
+            file_id, x_enterprise_id,
+        )
+        silver_row_count = int(silver_row["row_count"] or 0)
+
+        applied_rules: list[dict] = []
+        gold_block: Optional[dict] = None
+        if silver_row_count > 0:
+            rule_rows = await conn.fetch(
+                """
+                SELECT rule_id, rule_category,
+                       SUM(rows_affected)::BIGINT AS affected_total
+                  FROM cleaning_rules_applied
+                 WHERE file_id = $1
+                   AND enterprise_id = $2
+                 GROUP BY rule_id, rule_category
+                 ORDER BY affected_total DESC
+                 LIMIT 5
+                """,
+                file_id, x_enterprise_id,
+            )
+            applied_rules = [{
+                "rule_id":       r["rule_id"],
+                "rule_category": r["rule_category"],
+                "rows_affected": int(r["affected_total"]),
+            } for r in rule_rows]
+
+            # ---- Gold (best-effort customer link via JSONB key) -------
+            #
+            # Two-step lookup so we can distinguish "key not present in
+            # this file's clean_data" (gold = null) from "key present
+            # but no matching gold row" (gold.linked_customer_count = 0).
+            link_row = await conn.fetchrow(
+                """
+                SELECT
+                    COUNT(*) FILTER (
+                        WHERE clean_data ? $3
+                    ) AS rows_with_key,
+                    COUNT(DISTINCT clean_data ->> $3) FILTER (
+                        WHERE clean_data ? $3
+                    ) AS distinct_customers
+                  FROM silver_rows
+                 WHERE file_id = $1
+                   AND enterprise_id = $2
+                """,
+                file_id, x_enterprise_id, GOLD_CUSTOMER_ID_KEY,
+            )
+            rows_with_key = int(link_row["rows_with_key"] or 0)
+            if rows_with_key > 0:
+                # Cross-check against actual gold_features so we count
+                # customers that survived to the per-tenant rollup, not
+                # just IDs that appeared in the raw upload.
+                gold_count_row = await conn.fetchrow(
+                    """
+                    SELECT COUNT(*) AS c
+                      FROM gold_features gf
+                     WHERE gf.enterprise_id = $1
+                       AND gf.customer_external_id IN (
+                          SELECT DISTINCT clean_data ->> $3
+                            FROM silver_rows
+                           WHERE file_id = $2
+                             AND enterprise_id = $1
+                             AND clean_data ? $3
+                       )
+                    """,
+                    x_enterprise_id, file_id, GOLD_CUSTOMER_ID_KEY,
+                )
+                gold_block = {
+                    "linked_customer_count": int(gold_count_row["c"] or 0),
+                    "silver_rows_with_key":  rows_with_key,
+                    "distinct_ids_in_silver": int(link_row["distinct_customers"] or 0),
+                    "customer_id_key":       GOLD_CUSTOMER_ID_KEY,
+                }
+            # else: clean_data doesn't carry the canonical key → gold_block stays None
+
+    # ---- Assemble response ----
+    silver_quality = silver_row["quality_avg"]
+    silver_quality_pct = (round(float(silver_quality) * 100, 1)
+                          if silver_quality is not None else 0.0)
+
+    bronze_block = {
+        "file_id":           str(bronze_row["file_id"]),
+        "run_id":            str(bronze_row["run_id"]),
+        "source_filename":   bronze_row["source_filename"],
+        "run_status":        bronze_row["run_status"],
+        "uploaded_by":       str(bronze_row["uploaded_by"]) if bronze_row["uploaded_by"] else None,
+        "sheet_name":        bronze_row["sheet_name"],
+        "sheet_index":       int(bronze_row["sheet_index"] or 0),
+        "detected_purpose":  bronze_row["detected_purpose"],
+        "detected_language": bronze_row["detected_language"],
+        "row_count":         int(bronze_row["row_count"] or 0),
+        "col_count":         int(bronze_row["col_count"] or 0),
+        "file_format":       bronze_row["file_format"],
+        "ingested_at":       _iso(bronze_row["created_at"]),
+        "run_row_count_bronze": int(bronze_row["row_count_bronze"] or 0)
+                                  if bronze_row["row_count_bronze"] is not None else None,
+        "run_row_count_silver": int(bronze_row["row_count_silver"] or 0)
+                                  if bronze_row["row_count_silver"] is not None else None,
+        "run_quality_score":    float(bronze_row["run_quality_score"])
+                                  if bronze_row["run_quality_score"] is not None else None,
+    }
+
+    if silver_row_count == 0:
+        silver_block = None
+    else:
+        silver_block = {
+            "row_count":          silver_row_count,
+            "quality_avg_pct":    silver_quality_pct,
+            "first_processed_at": _iso(silver_row["first_processed_at"]),
+            "last_processed_at":  _iso(silver_row["last_processed_at"]),
+            "applied_rules_top":  applied_rules,
+        }
+
+    return {
+        "data": {
+            "bronze": bronze_block,
+            "silver": silver_block,
+            "gold":   gold_block,
+        }
+    }

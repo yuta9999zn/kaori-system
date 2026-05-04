@@ -2,7 +2,7 @@
 
 > **Created:** 2026-05-04 · **Last updated:** 2026-05-04 (F-033 PR A+B+C+D — all 3 tiers + approval workflow live)
 > **Goal:** Bao quát mọi màn hình + endpoint hiện đã ship để (a) anh tự smoke-test cuối phiên, (b) feed cho claude edge audit edge cases.
-> **Scope:** Phase 1 (32 functions ✅) + Phase 2 đã ship (F-033 ✅ all tiers, F-034, F-035, F-036, F-037, F-038, F-039, F-040, F-060, F-NEW3) + Sprint 8 ChatPanel + Đường A pipeline routes (PR #161).
+> **Scope:** Phase 1 (32 functions ✅) + Phase 2 Sprint 2.1+2.2 đã ship (F-033 ✅, F-034, F-035, F-036, F-037, F-038, F-039, F-040, F-041 ✅ this PR, F-060, F-NEW3) + Sprint 8 ChatPanel + Đường A pipeline routes (PR #161).
 > **Out of scope:** Phase 2 chưa ship (F-033, F-035, F-041, F-042..F-068) · Phase 3 (F-069..F-092).
 >
 > **Per-feature deep-dive UAT files** (chi tiết hơn, có pre-flight DB queries + Kafka inspect):
@@ -245,6 +245,19 @@ Service URLs: `:3000` FE · `:8080` Gateway · `:8082` Swagger · `:8085` Kafka 
 | 3.05.d | Heatmap colors | Inspect | Gradient từ đỏ (low retention) → xanh (high); period 0 luôn = 100% (đỉnh xanh) |
 | 3.05.e | Wizard alternative `/p2/pipelines/{id}/step-4-analyze` | Multi-select template | "Cohort Retention" eligible chỉ khi pipeline có cột customer_id + date + ≥100 rows |
 | 3.05.f | Engine validation: pipeline thiếu customer column | Submit | Run errors out với "Cần cột customer_id và date cho Cohort." (RFC 7807 surface trên detail page) |
+
+### 3.07 F-041 Explainability (this PR — closes Sprint 2.1)
+
+| # | Surface | Action | Expected |
+|---|---|---|---|
+| 3.07.a | `/p2/decisions/[id]` | Mở 1 decision | Section "Vì sao Kaori quyết định thế?" hiển thị giữa "Lý do AI chọn" và "Lựa chọn thay thế" với button "Tạo giải thích" |
+| 3.07.b | Click "Tạo giải thích" | `POST /api/v1/explainability/explain` body `{decision_id, consent_external:false}` | 200 sau ~1-15s; render top-3 yếu tố (direction icon + weight % + evidence) + narrative + confidence_explanation footer |
+| 3.07.c | DB audit | `SELECT decision_type, subject FROM decision_audit_log ORDER BY created_at DESC LIMIT 1` | row `decision_type='explainability.explain', subject=<decision_id>` |
+| 3.07.d | Click "Tạo lại" | New POST | 200; top_factors có thể khác chút (LLM temperature) — đó là OK, second-opinion feature |
+| 3.07.e | Cross-tenant: enterprise B POST với A's decision_id | 404 RFC 7807 — `Decision not found` (RLS prunes; không leak existence) |
+| 3.07.f | LLM gateway down hoặc Issue #3 repair fail | 502 RFC 7807 | `LLM gave up explaining this decision: …`; FE hiện ErrorBanner; button stay available cho retry |
+| 3.07.g | Validation: POST không có decision_id | 422 | pydantic — `field required` |
+| 3.07.h | K-4: POST với `consent_external:true` khi tenant chưa opt-in | 403 từ llm_router | `Tenant has not enabled consent_external_ai (K-4)` |
 
 ### 3.1 F-034 Analysis Frameworks (BE PR #119 + FE)
 

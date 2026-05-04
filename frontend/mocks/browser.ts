@@ -16,6 +16,7 @@ import { risksHandlers }        from "./handlers/risks";
 import { dataExplorerHandlers } from "./handlers/data_explorer";
 import { strategyHandlers }     from "./handlers/strategy";
 import { multiTierHandlers }    from "./handlers/multi_tier";
+import { explainabilityHandlers } from "./handlers/explainability";
 
 export const worker = setupWorker(
   ...authHandlers,
@@ -35,4 +36,5 @@ export const worker = setupWorker(
   ...dataExplorerHandlers,
   ...strategyHandlers,
   ...multiTierHandlers,
+  ...explainabilityHandlers,
 );

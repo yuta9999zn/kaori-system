@@ -62,7 +62,7 @@
 
 | F-ID | Title | Status |
 |---|---|---|
-| F-033 | Multi-tier Analysis (Intermediate/Advanced tiers, multi-pipeline scope) | ⬜ |
+| F-033 | Multi-tier Analysis (Intermediate/Advanced tiers, multi-pipeline scope) | 🔄 BE PR A this branch — migration 036 (extend analysis_runs) + `multi_tier/` package (repository + service) + `routers/multi_tier.py` (5 endpoints under `/api/v1/analysis/*`) + Kafka schemas `kaori.analysis.tier.{started,completed}` + 28 tests. Basic tier delegates to wizard runner; intermediate tier reuses F-034 framework templates with multi-source label context via Issue #3 `output_schema`. **Advanced tier (PR B)** + **FE wiring of templates 35-38 (PR C)** still ⬜ |
 | F-034 | Analysis Frameworks (SWOT, 6W/2H, Fishbone, MoM/YoY) — uses Issue #3 output_schema | ✅ BE PR #119 + FE this branch — migration 030 + 4 built-in templates Python registry + `/api/v1/frameworks/{generate,list,detail,templates}` + 16 tests + `/p2/frameworks` hub + 4 wired framework pages + MSW. MoM/YoY (calculation) + custom deferred to v1 |
 | F-035 | Cohort Retention | ⬜ |
 | F-036 | Decision Detail & Override — write to `decision_overrides`, emit `kaori.feedback.actions` | ✅ BE PR #122 + FE this branch — migration 031 + endpoints + Kafka emit + 11 BE tests + wired `/p2/decisions/[id]` page with override modal + revoke flow + is_actioned toggle + MSW handlers. SHAP explain (F-041) deferred to v1 |

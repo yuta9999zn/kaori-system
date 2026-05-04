@@ -85,6 +85,10 @@ class RouteConfigTest {
             "health",
             "pipeline",
             "analytics",
+            // F-033 — multi-tier analysis, mounted at /api/v1/analysis/**
+            // (different prefix from /analytics so the legacy wizard runner
+            // endpoint stays untouched).
+            "multi-tier-analysis",
             "insights",
             "dashboard-billing",
             "users",

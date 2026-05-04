@@ -29,3 +29,12 @@ REPORTS_GENERATED          = "kaori.reports.generated"
 # migration will also emit here for the is_actioned toggle. Schema in
 # infrastructure/kafka/schemas/kaori.feedback.actions.json.
 FEEDBACK_ACTIONS           = "kaori.feedback.actions"
+
+# F-033 Multi-tier Analysis — fired when a tier run starts (queued
+# row inserted) and completes (status terminal). Two topics let
+# consumers subscribe to either the start signal (e.g., kicks off a
+# tier-quota check) or the completion signal (e.g., notification fan-
+# out, ops rollup) without re-deriving the lifecycle. Schemas at
+# infrastructure/kafka/schemas/kaori.analysis.tier.{started,completed}.json.
+ANALYSIS_TIER_STARTED      = "kaori.analysis.tier.started"
+ANALYSIS_TIER_COMPLETED    = "kaori.analysis.tier.completed"

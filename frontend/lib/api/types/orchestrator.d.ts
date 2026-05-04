@@ -45,6 +45,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/analysis/cross-workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Cross Workspaces
+         * @description Workspaces the calling user has ≥ ANALYST role in. PR A returns
+         *     just the calling workspace as a single-item list — full multi-
+         *     workspace lookup ships in PR B with the advanced tier engine.
+         */
+        get: operations["list_cross_workspaces_analysis_cross_workspaces_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analysis/quota/external-ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get External Quota
+         * @description Monthly external-AI call quota. PR A returns a placeholder so
+         *     the FE can render — real accounting wires in PR B alongside the
+         *     advanced tier (which is the only consumer of this quota).
+         */
+        get: operations["get_external_quota_analysis_quota_external_ai_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analysis/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Runs
+         * @description Cursor-paginated list. Cursor format: ``<created_at_iso>|<run_id>``.
+         */
+        get: operations["list_runs_analysis_runs_get"];
+        put?: never;
+        /**
+         * Create Run
+         * @description Queue a tier run + spawn the background dispatcher. Returns 202
+         *     + run_id; the FE polls the GET endpoint until status='done' or
+         *     'error'.
+         */
+        post: operations["create_run_analysis_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analysis/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Run
+         * @description Single tier run including overview / templates / config. RLS
+         *     ensures cross-tenant requests get 404.
+         */
+        get: operations["get_run_analysis_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analysis/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sources
+         * @description Picker catalogue for the intermediate tier left pane. Layer
+         *     filter is FE-driven so users can scope to silver or gold only.
+         */
+        get: operations["list_sources_analysis_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/analytics/runs": {
         parameters: {
             query?: never;
@@ -928,6 +1040,18 @@ export interface components {
             /** Triggered By User */
             triggered_by_user?: string | null;
         };
+        /** ExternalQuotaResponse */
+        ExternalQuotaResponse: {
+            /** External Calls Limit */
+            external_calls_limit: number;
+            /** External Calls Used */
+            external_calls_used: number;
+            /**
+             * Period
+             * @description Billing period this quota covers, e.g. '2026-05'.
+             */
+            period: string;
+        };
         /** FrameworkRunDetail */
         FrameworkRunDetail: {
             /** Completed At */
@@ -1150,6 +1274,186 @@ export interface components {
              */
             next_cursor?: string | null;
         };
+        /**
+         * RunCreateRequest
+         * @description Tier-aware union shape — service layer validates per tier.
+         */
+        RunCreateRequest: {
+            /** Config */
+            config?: Record<string, never> | null;
+            /**
+             * Consent External
+             * @default false
+             */
+            consent_external: boolean;
+            /** Framework */
+            framework?: string | null;
+            /** Pipeline Run Id */
+            pipeline_run_id?: string | null;
+            /** Question */
+            question?: string | null;
+            /** Source Ids */
+            source_ids?: components["schemas"]["SourceRef"][] | null;
+            /** Templates */
+            templates?: string[] | null;
+            /** Tier */
+            tier: string;
+        };
+        /** RunCreateResponse */
+        RunCreateResponse: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Status
+             * @default queued
+             */
+            status: string;
+            /** Tier */
+            tier: string;
+        };
+        /** RunDetail */
+        RunDetail: {
+            /** Approved At */
+            approved_at?: string | null;
+            /** Approved By */
+            approved_by?: string | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /**
+             * Config
+             * @default {}
+             */
+            config: Record<string, never>;
+            /** Consent External */
+            consent_external: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By User */
+            created_by_user?: string | null;
+            /** Framework */
+            framework?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Narrative */
+            narrative?: string | null;
+            /** Output Schema Repaired */
+            output_schema_repaired?: boolean | null;
+            /** Overview */
+            overview?: Record<string, never> | null;
+            /** Pipeline Run Id */
+            pipeline_run_id?: string | null;
+            /** Question */
+            question?: string | null;
+            /**
+             * Requires Approval
+             * @default false
+             */
+            requires_approval: boolean;
+            /** Scope */
+            scope: string;
+            /** Source Ids */
+            source_ids?: Record<string, never>[] | null;
+            /** Started At */
+            started_at?: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Templates
+             * @default []
+             */
+            templates: string[];
+            /** Tier */
+            tier: string;
+            /**
+             * Workspace Ids
+             * @default []
+             */
+            workspace_ids: string[];
+        };
+        /** RunListItem */
+        RunListItem: {
+            /** Completed At */
+            completed_at?: string | null;
+            /** Consent External */
+            consent_external: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By User */
+            created_by_user?: string | null;
+            /** Framework */
+            framework?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Narrative */
+            narrative?: string | null;
+            /** Pipeline Run Id */
+            pipeline_run_id?: string | null;
+            /** Question */
+            question?: string | null;
+            /** Scope */
+            scope: string;
+            /** Source Ids */
+            source_ids?: Record<string, never>[] | null;
+            /** Started At */
+            started_at?: string | null;
+            /** Status */
+            status: string;
+            /** Tier */
+            tier: string;
+        };
+        /** RunListResponse */
+        RunListResponse: {
+            /** Items */
+            items: components["schemas"]["RunListItem"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** SourceItem */
+        SourceItem: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Layer */
+            layer: string;
+            /**
+             * Row Count
+             * @default 0
+             */
+            row_count: number;
+        };
+        /**
+         * SourceRef
+         * @description One entry in `source_ids` for intermediate tier.
+         */
+        SourceRef: {
+            /** Id */
+            id: string;
+            /** Label */
+            label?: string | null;
+            /** Layer */
+            layer: string;
+        };
+        /** SourcesResponse */
+        SourcesResponse: {
+            /** Items */
+            items: components["schemas"]["SourceItem"][];
+        };
         /** TemplateCatalogueItem */
         TemplateCatalogueItem: {
             /** Code */
@@ -1172,6 +1476,22 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** WorkspaceItem */
+        WorkspaceItem: {
+            /** Can Include */
+            can_include: boolean;
+            /** Id */
+            id: string;
+            /** Member Role */
+            member_role: string;
+            /** Name */
+            name: string;
+        };
+        /** WorkspacesResponse */
+        WorkspacesResponse: {
+            /** Items */
+            items: components["schemas"]["WorkspaceItem"][];
         };
         /** GenerateRequest */
         ai_orchestrator__routers__frameworks__GenerateRequest: {
@@ -1312,6 +1632,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cross_workspaces_analysis_cross_workspaces_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspacesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_external_quota_analysis_quota_external_ai_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalQuotaResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_analysis_runs_get: {
+        parameters: {
+            query?: {
+                tier?: string | null;
+                /** @description Opaque cursor from previous page. */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_run_analysis_runs_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+                "x-user-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunCreateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_analysis_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sources_analysis_sources_get: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated layers — silver, gold, or both. Default: silver,gold. */
+                layer?: string;
+            };
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcesResponse"];
                 };
             };
             /** @description Validation Error */

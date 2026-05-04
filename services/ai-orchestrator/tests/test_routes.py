@@ -46,6 +46,12 @@ EXPECTED_ORCHESTRATOR_PATHS = [
     # chat router (Sprint 8)
     "/chat/enterprise/stream",
     "/chat/platform/stream",
+    # multi-tier analysis router (F-033 PR A)
+    "/analysis/sources",
+    "/analysis/cross-workspaces",
+    "/analysis/quota/external-ai",
+    "/analysis/runs",
+    "/analysis/runs/{run_id}",
     # health
     "/health",
     "/health/ready",

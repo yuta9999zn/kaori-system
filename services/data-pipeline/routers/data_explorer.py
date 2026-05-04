@@ -32,12 +32,13 @@ filter is also enforced at the row level (Sprint 0.5 cutover).
 """
 from __future__ import annotations
 
+import base64
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, Header, Request
+from fastapi import APIRouter, Header, HTTPException, Path, Query, Request
 
 from ..shared.db import acquire_for_tenant
 
@@ -219,4 +220,191 @@ def _serialise_recent(row) -> dict:
         "action": action,
         "at":     _iso(row["updated_at"]),
         "status": status,
+    }
+
+
+# =========================================================================
+# F-NEW3 v1 — Bronze drill-down
+# =========================================================================
+
+# Cursor for /data/bronze/files keyset on (created_at DESC, file_id DESC).
+# Same pattern as enterprise_pipelines.py.
+def _encode_cursor(created_at: datetime, file_id: UUID) -> str:
+    raw = f"{created_at.astimezone(timezone.utc).isoformat()}|{file_id}"
+    return base64.urlsafe_b64encode(raw.encode("utf-8")).decode("ascii").rstrip("=")
+
+
+def _decode_cursor(cursor: str) -> tuple[datetime, UUID]:
+    pad = "=" * (-len(cursor) % 4)
+    try:
+        decoded = base64.urlsafe_b64decode((cursor + pad).encode("ascii")).decode("utf-8")
+        ts_str, id_str = decoded.split("|", 1)
+        return datetime.fromisoformat(ts_str), UUID(id_str)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid cursor: {exc}")
+
+
+# Pagination defaults — small for the drill-down table (analysts scroll
+# rather than scan thousands of files at once). MAX_LIMIT keeps the FE
+# from accidentally pulling the whole tenant in one shot.
+BRONZE_FILES_DEFAULT_LIMIT = 50
+BRONZE_FILES_MAX_LIMIT     = 500
+
+# Sample data (raw_data JSONB) is heavier than file metadata — clamp the
+# preview to a sane window so the response stays under 1 MB even for
+# wide CSVs.
+BRONZE_SAMPLE_DEFAULT_LIMIT = 50
+BRONZE_SAMPLE_MAX_LIMIT     = 200
+
+
+@router.get("/bronze/files")
+async def list_bronze_files(
+    request: Request,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    cursor: Optional[str] = Query(None,
+        description="Opaque cursor from prior meta.cursor"),
+    limit:  int = Query(BRONZE_FILES_DEFAULT_LIMIT,
+                        ge=1, le=BRONZE_FILES_MAX_LIMIT),
+):
+    """List bronze files for the calling tenant, newest first.
+
+    Each row joins ``bronze_files`` (per-sheet metadata) with the parent
+    ``pipeline_runs`` (the upload that produced it) so the FE can show
+    "X.csv → Sheet1 (1,200 rows)" without a second round-trip.
+    """
+    where_parts = ["bf.enterprise_id = $1"]
+    params: list = [x_enterprise_id]
+
+    if cursor:
+        cursor_ts, cursor_id = _decode_cursor(cursor)
+        # Tuple keyset: rows strictly older than the cursor row, breaking
+        # ties on file_id. Same pattern as enterprise_pipelines.list.
+        where_parts.append(
+            f"(bf.created_at, bf.file_id) < (${len(params) + 1}, ${len(params) + 2})"
+        )
+        params.extend([cursor_ts, cursor_id])
+
+    sql = f"""
+        SELECT bf.file_id, bf.run_id, bf.sheet_name, bf.sheet_index,
+               bf.detected_purpose, bf.detected_language,
+               bf.row_count, bf.col_count, bf.file_format,
+               bf.created_at,
+               pr.filename AS source_filename,
+               pr.status   AS run_status
+          FROM bronze_files bf
+          JOIN pipeline_runs pr ON pr.run_id = bf.run_id
+         WHERE {' AND '.join(where_parts)}
+         ORDER BY bf.created_at DESC, bf.file_id DESC
+         LIMIT ${len(params) + 1}
+    """
+    # Fetch limit+1 so we know whether a next page exists without COUNT.
+    params.append(limit + 1)
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        rows = await conn.fetch(sql, *params)
+
+    has_more  = len(rows) > limit
+    page_rows = rows[:limit]
+
+    next_cursor: Optional[str] = None
+    if has_more and page_rows:
+        last = page_rows[-1]
+        next_cursor = _encode_cursor(last["created_at"], last["file_id"])
+
+    return {
+        "data": [_serialise_bronze_file(r) for r in page_rows],
+        "meta": {
+            "cursor":   next_cursor,
+            "limit":    limit,
+            "count":    len(page_rows),
+            "has_more": has_more,
+        },
+    }
+
+
+@router.get("/bronze/files/{file_id}/sample")
+async def sample_bronze_file(
+    request: Request,
+    file_id: UUID = Path(..., description="bronze_files.file_id"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    limit: int = Query(BRONZE_SAMPLE_DEFAULT_LIMIT,
+                       ge=1, le=BRONZE_SAMPLE_MAX_LIMIT),
+):
+    """Sample N rows from a bronze file (default 50, max 200).
+
+    K-2 — bronze_rows is append-only and contains the raw upload as
+    JSONB. We return the first ``limit`` rows ordered by ``row_index``;
+    the FE renders them as a table where columns are inferred from the
+    JSON keys of the first row.
+    """
+    # Tenant guard first — 404 the request before we look up rows so
+    # we don't leak existence of files in other tenants.
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        meta = await conn.fetchrow(
+            """
+            SELECT bf.file_id, bf.sheet_name, bf.row_count, bf.col_count,
+                   bf.file_format, bf.created_at,
+                   pr.filename AS source_filename
+              FROM bronze_files bf
+              JOIN pipeline_runs pr ON pr.run_id = bf.run_id
+             WHERE bf.file_id = $1
+               AND bf.enterprise_id = $2
+            """,
+            file_id, x_enterprise_id,
+        )
+        if meta is None:
+            raise HTTPException(status_code=404, detail=f"Bronze file not found: {file_id}")
+
+        rows = await conn.fetch(
+            """
+            SELECT row_index, raw_data, row_hash, created_at
+              FROM bronze_rows
+             WHERE file_id = $1
+               AND enterprise_id = $2
+             ORDER BY row_index
+             LIMIT $3
+            """,
+            file_id, x_enterprise_id, limit,
+        )
+
+    return {
+        "data": {
+            "file": {
+                "file_id":         str(meta["file_id"]),
+                "sheet_name":      meta["sheet_name"],
+                "row_count":       int(meta["row_count"] or 0),
+                "col_count":       int(meta["col_count"] or 0),
+                "file_format":     meta["file_format"],
+                "source_filename": meta["source_filename"],
+                "created_at":      _iso(meta["created_at"]),
+            },
+            "rows": [_serialise_bronze_row(r) for r in rows],
+            "limit": limit,
+        }
+    }
+
+
+def _serialise_bronze_file(row) -> dict:
+    return {
+        "file_id":           str(row["file_id"]),
+        "run_id":            str(row["run_id"]),
+        "source_filename":   row["source_filename"],
+        "run_status":        row["run_status"],
+        "sheet_name":        row["sheet_name"],
+        "sheet_index":       int(row["sheet_index"] or 0),
+        "detected_purpose":  row["detected_purpose"],
+        "detected_language": row["detected_language"],
+        "row_count":         int(row["row_count"] or 0),
+        "col_count":         int(row["col_count"] or 0),
+        "file_format":       row["file_format"],
+        "created_at":        _iso(row["created_at"]),
+    }
+
+
+def _serialise_bronze_row(row) -> dict:
+    """asyncpg returns JSONB columns as Python dicts already."""
+    return {
+        "row_index":  int(row["row_index"]),
+        "raw_data":   row["raw_data"],
+        "row_hash":   row["row_hash"],
+        "created_at": _iso(row["created_at"]),
     }

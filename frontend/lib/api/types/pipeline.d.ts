@@ -74,6 +74,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/data/bronze/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Bronze Files
+         * @description List bronze files for the calling tenant, newest first.
+         *
+         *     Each row joins ``bronze_files`` (per-sheet metadata) with the parent
+         *     ``pipeline_runs`` (the upload that produced it) so the FE can show
+         *     "X.csv → Sheet1 (1,200 rows)" without a second round-trip.
+         */
+        get: operations["list_bronze_files_data_bronze_files_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data/bronze/files/{file_id}/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sample Bronze File
+         * @description Sample N rows from a bronze file (default 50, max 200).
+         *
+         *     K-2 — bronze_rows is append-only and contains the raw upload as
+         *     JSONB. We return the first ``limit`` rows ordered by ``row_index``;
+         *     the FE renders them as a table where columns are inferred from the
+         *     JSON keys of the first row.
+         */
+        get: operations["sample_bronze_file_data_bronze_files__file_id__sample_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/data/explorer": {
         parameters: {
             query?: never;
@@ -492,6 +541,77 @@ export interface operations {
                 "application/json": components["schemas"]["CleanSuggestRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_bronze_files_data_bronze_files_get: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from prior meta.cursor */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sample_bronze_file_data_bronze_files__file_id__sample_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                /** @description bronze_files.file_id */
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

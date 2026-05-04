@@ -375,6 +375,144 @@
         ]
       }
     },
+    "/data/bronze/files": {
+      "get": {
+        "description": "List bronze files for the calling tenant, newest first.\n\nEach row joins ``bronze_files`` (per-sheet metadata) with the parent\n``pipeline_runs`` (the upload that produced it) so the FE can show\n\"X.csv → Sheet1 (1,200 rows)\" without a second round-trip.",
+        "operationId": "list_bronze_files_data_bronze_files_get",
+        "parameters": [
+          {
+            "description": "Opaque cursor from prior meta.cursor",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque cursor from prior meta.cursor",
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Bronze Files",
+        "tags": [
+          "Data Explorer"
+        ]
+      }
+    },
+    "/data/bronze/files/{file_id}/sample": {
+      "get": {
+        "description": "Sample N rows from a bronze file (default 50, max 200).\n\nK-2 — bronze_rows is append-only and contains the raw upload as\nJSONB. We return the first ``limit`` rows ordered by ``row_index``;\nthe FE renders them as a table where columns are inferred from the\nJSON keys of the first row.",
+        "operationId": "sample_bronze_file_data_bronze_files__file_id__sample_get",
+        "parameters": [
+          {
+            "description": "bronze_files.file_id",
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "description": "bronze_files.file_id",
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sample Bronze File",
+        "tags": [
+          "Data Explorer"
+        ]
+      }
+    },
     "/data/explorer": {
       "get": {
         "description": "One-shot snapshot for the /p2/data hub.\n\nEach layer block is a single small SQL — bronze + silver + gold all\nuse indexed enterprise_id columns. The recent-activity strip shares\nthe pipeline_runs index. Total cost is well under the 50ms p95\nbudget for a hub page.",

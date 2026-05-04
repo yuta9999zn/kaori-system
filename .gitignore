@@ -71,6 +71,7 @@ dirs\ created/
 echo/
 *.local
 tmp/
+.tmp/
 tmp-*/
 scratch/
 

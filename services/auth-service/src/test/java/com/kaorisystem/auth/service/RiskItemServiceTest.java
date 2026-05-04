@@ -52,7 +52,7 @@ class RiskItemServiceTest {
     private RiskItemRow stubRow() {
         return new RiskItemRow(
                 RISK, ENT,
-                "Tồn kho phụ kiện cao", "120 ngày tồn kho",
+                "Tồn kho phụ kiện cao", "120 ngày tồn kho", "operational",
                 3, 4, 12, "high", "open",
                 "Thanh lý 30% tháng 5", 25,
                 USER, LocalDate.of(2026, 6, 30), "manual", USER,
@@ -61,7 +61,7 @@ class RiskItemServiceTest {
 
     private CreateRequest validCreate() {
         return new CreateRequest(
-                "Tồn kho phụ kiện cao", "120 ngày tồn kho",
+                "Tồn kho phụ kiện cao", "120 ngày tồn kho", "operational",
                 3, 4, "open",
                 "Thanh lý 30% tháng 5", 25,
                 USER, LocalDate.of(2026, 6, 30));
@@ -87,7 +87,7 @@ class RiskItemServiceTest {
     @DisplayName("create with blank title → InvalidRiskItemException")
     void create_blankTitle() {
         CreateRequest req = new CreateRequest(
-                "  ", null, 3, 3, "open", null, null, null, null);
+                "  ", null, null, 3, 3, "open", null, null, null, null);
         assertThatThrownBy(() -> svc.create(ENT, USER, req))
                 .isInstanceOf(InvalidRiskItemException.class)
                 .hasMessageContaining("title");
@@ -97,7 +97,7 @@ class RiskItemServiceTest {
     @DisplayName("create with likelihood=0 → InvalidRiskItemException")
     void create_likelihoodTooLow() {
         CreateRequest req = new CreateRequest(
-                "x", null, 0, 3, "open", null, null, null, null);
+                "x", null, null, 0, 3, "open", null, null, null, null);
         assertThatThrownBy(() -> svc.create(ENT, USER, req))
                 .isInstanceOf(InvalidRiskItemException.class)
                 .hasMessageContaining("likelihood");
@@ -107,7 +107,7 @@ class RiskItemServiceTest {
     @DisplayName("create with impact=6 → InvalidRiskItemException")
     void create_impactTooHigh() {
         CreateRequest req = new CreateRequest(
-                "x", null, 3, 6, "open", null, null, null, null);
+                "x", null, null, 3, 6, "open", null, null, null, null);
         assertThatThrownBy(() -> svc.create(ENT, USER, req))
                 .isInstanceOf(InvalidRiskItemException.class)
                 .hasMessageContaining("impact");
@@ -117,7 +117,7 @@ class RiskItemServiceTest {
     @DisplayName("create with unknown status → InvalidRiskItemException")
     void create_invalidStatus() {
         CreateRequest req = new CreateRequest(
-                "x", null, 3, 3, "WIP", null, null, null, null);
+                "x", null, null, 3, 3, "WIP", null, null, null, null);
         assertThatThrownBy(() -> svc.create(ENT, USER, req))
                 .isInstanceOf(InvalidRiskItemException.class)
                 .hasMessageContaining("status");
@@ -127,7 +127,7 @@ class RiskItemServiceTest {
     @DisplayName("create with mitigation_progress=150 → InvalidRiskItemException")
     void create_progressOver100() {
         CreateRequest req = new CreateRequest(
-                "x", null, 3, 3, "open", null, 150, null, null);
+                "x", null, null, 3, 3, "open", null, 150, null, null);
         assertThatThrownBy(() -> svc.create(ENT, USER, req))
                 .isInstanceOf(InvalidRiskItemException.class)
                 .hasMessageContaining("mitigation_progress");
@@ -144,7 +144,7 @@ class RiskItemServiceTest {
                 .thenReturn(Optional.of(stubRow()));
 
         UpdateRequest req = new UpdateRequest(
-                null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
         assertThatThrownBy(() -> svc.update(ENT, RISK, req))
                 .isInstanceOf(EmptyUpdateException.class);
     }
@@ -157,7 +157,7 @@ class RiskItemServiceTest {
         when(repo.update(eq(RISK), eq(ENT), any())).thenReturn(1);
 
         UpdateRequest req = new UpdateRequest(
-                null, null, 5, null, null, null, null, null, null);
+                null, null, null, 5, null, null, null, null, null, null);
         RiskItemRow result = svc.update(ENT, RISK, req);
         assertThat(result).isNotNull();
         verify(repo, times(1)).update(eq(RISK), eq(ENT), any());
@@ -170,7 +170,7 @@ class RiskItemServiceTest {
                 .thenReturn(Optional.empty());
 
         UpdateRequest req = new UpdateRequest(
-                null, null, 5, null, null, null, null, null, null);
+                null, null, null, 5, null, null, null, null, null, null);
         assertThatThrownBy(() -> svc.update(ENT, RISK, req))
                 .isInstanceOf(RiskItemNotFoundException.class);
         verify(repo, never()).update(any(), any(), any());
@@ -184,7 +184,7 @@ class RiskItemServiceTest {
         when(repo.update(eq(RISK), eq(ENT), any())).thenReturn(1);
 
         UpdateRequest req = new UpdateRequest(
-                null, null, null, null, "closed", null, null, null, null);
+                null, null, null, null, null, "closed", null, null, null, null);
         svc.update(ENT, RISK, req);
         verify(repo, times(1)).update(eq(RISK), eq(ENT), any());
     }
@@ -221,11 +221,11 @@ class RiskItemServiceTest {
     @Test
     @DisplayName("list clamps page+limit and forwards to repo")
     void list_clamps() {
-        when(repo.countByEnterprise(eq(ENT), eq(null), eq(null))).thenReturn(7L);
-        when(repo.findByEnterprise(eq(ENT), eq(null), eq(null), anyInt(), anyInt()))
+        when(repo.countByEnterprise(eq(ENT), eq(null), eq(null), eq(null))).thenReturn(7L);
+        when(repo.findByEnterprise(eq(ENT), eq(null), eq(null), eq(null), anyInt(), anyInt()))
                 .thenReturn(List.of(stubRow(), stubRow()));
 
-        RiskItemService.RiskItemPage p = svc.list(ENT, null, null, 0, 5000);
+        RiskItemService.RiskItemPage p = svc.list(ENT, null, null, null, 0, 5000);
         assertThat(p.page()).isEqualTo(1);            // clamped from 0
         assertThat(p.limit()).isEqualTo(200);          // clamped from 5000
         assertThat(p.items()).hasSize(2);
@@ -235,14 +235,14 @@ class RiskItemServiceTest {
     @Test
     @DisplayName("list rejects unknown status filter")
     void list_invalidStatus() {
-        assertThatThrownBy(() -> svc.list(ENT, "WIP", null, 1, 20))
+        assertThatThrownBy(() -> svc.list(ENT, "WIP", null, null, 1, 20))
                 .isInstanceOf(InvalidRiskItemException.class);
     }
 
     @Test
     @DisplayName("list rejects unknown severity filter")
     void list_invalidSeverity() {
-        assertThatThrownBy(() -> svc.list(ENT, null, "extreme", 1, 20))
+        assertThatThrownBy(() -> svc.list(ENT, null, "extreme", null, 1, 20))
                 .isInstanceOf(InvalidRiskItemException.class);
     }
 
@@ -256,5 +256,100 @@ class RiskItemServiceTest {
         var rollup = svc.severityRollup(ENT);
         assertThat(rollup).hasSize(2);
         assertThat(rollup.get(0).count()).isEqualTo(2L);
+    }
+
+    // -------------------------------------------------------------------------
+    // CATEGORY (migration 034 follow-up)
+    // -------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("create with valid category → row inserted")
+    void create_validCategory() {
+        when(repo.insert(any())).thenReturn(RISK);
+        when(repo.findByIdAndEnterprise(eq(RISK), eq(ENT)))
+                .thenReturn(Optional.of(stubRow()));
+
+        CreateRequest req = new CreateRequest(
+                "x", null, "financial", 3, 3, "open", null, null, null, null);
+        RiskItemRow result = svc.create(ENT, USER, req);
+        assertThat(result).isNotNull();
+        verify(repo, times(1)).insert(any());
+    }
+
+    @Test
+    @DisplayName("create with unknown category → InvalidRiskItemException")
+    void create_invalidCategory() {
+        CreateRequest req = new CreateRequest(
+                "x", null, "weather", 3, 3, "open", null, null, null, null);
+        assertThatThrownBy(() -> svc.create(ENT, USER, req))
+                .isInstanceOf(InvalidRiskItemException.class)
+                .hasMessageContaining("category");
+        verify(repo, never()).insert(any());
+    }
+
+    @Test
+    @DisplayName("create with null category → defaults to 'operational'")
+    void create_nullCategoryDefaults() {
+        when(repo.insert(any())).thenReturn(RISK);
+        when(repo.findByIdAndEnterprise(eq(RISK), eq(ENT)))
+                .thenReturn(Optional.of(stubRow()));
+
+        org.mockito.ArgumentCaptor<RiskItemRow> captor =
+                org.mockito.ArgumentCaptor.forClass(RiskItemRow.class);
+
+        CreateRequest req = new CreateRequest(
+                "x", null, null, 3, 3, "open", null, null, null, null);
+        svc.create(ENT, USER, req);
+
+        verify(repo).insert(captor.capture());
+        assertThat(captor.getValue().category()).isEqualTo("operational");
+    }
+
+    @Test
+    @DisplayName("update changing category → forwarded to repo")
+    void update_validCategoryChange() {
+        when(repo.findByIdAndEnterprise(eq(RISK), eq(ENT)))
+                .thenReturn(Optional.of(stubRow()));
+        when(repo.update(eq(RISK), eq(ENT), any())).thenReturn(1);
+
+        UpdateRequest req = new UpdateRequest(
+                null, null, "regulatory", null, null, null, null, null, null, null);
+        svc.update(ENT, RISK, req);
+        verify(repo, times(1)).update(eq(RISK), eq(ENT), any());
+    }
+
+    @Test
+    @DisplayName("update with unknown category → InvalidRiskItemException")
+    void update_invalidCategory() {
+        when(repo.findByIdAndEnterprise(eq(RISK), eq(ENT)))
+                .thenReturn(Optional.of(stubRow()));
+
+        UpdateRequest req = new UpdateRequest(
+                null, null, "vũ trụ", null, null, null, null, null, null, null);
+        assertThatThrownBy(() -> svc.update(ENT, RISK, req))
+                .isInstanceOf(InvalidRiskItemException.class)
+                .hasMessageContaining("category");
+        verify(repo, never()).update(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("list with category filter → forwarded to repo")
+    void list_filterByCategory() {
+        when(repo.countByEnterprise(eq(ENT), eq(null), eq(null), eq("technical")))
+                .thenReturn(3L);
+        when(repo.findByEnterprise(eq(ENT), eq(null), eq(null), eq("technical"), anyInt(), anyInt()))
+                .thenReturn(List.of(stubRow()));
+
+        RiskItemService.RiskItemPage p = svc.list(ENT, null, null, "technical", 1, 20);
+        assertThat(p.total()).isEqualTo(3L);
+        assertThat(p.items()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("list rejects unknown category filter")
+    void list_invalidCategory() {
+        assertThatThrownBy(() -> svc.list(ENT, null, null, "weather", 1, 20))
+                .isInstanceOf(InvalidRiskItemException.class)
+                .hasMessageContaining("category");
     }
 }

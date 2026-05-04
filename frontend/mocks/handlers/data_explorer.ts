@@ -297,4 +297,179 @@ export const dataExplorerHandlers = [
       },
     });
   }),
+
+  // ── Silver datasets list ────────────────────────────────────────────────
+  // Synthesise a silver dataset for each non-failed bronze file. Cleaned
+  // row count = bronze rows minus a small drop_rate to mimic the
+  // "removed empty rows" cleaning step.
+  http.get(`${BASE}/api/v1/data/silver/datasets`, async ({ request }) => {
+    const url   = new URL(request.url);
+    const limit = Math.max(1, Math.min(500, Number(url.searchParams.get("limit") ?? 50)));
+    const cursor = url.searchParams.get("cursor");
+
+    let datasets = BRONZE_FILES
+      .filter((f) => f.run_status !== "failed" && f.run_status !== "uploading")
+      .map((f) => ({
+        file_id:            f.file_id,
+        source_filename:    f.source_filename,
+        sheet_name:         f.sheet_name,
+        run_status:         f.run_status,
+        row_count:          Math.round(f.row_count * 0.97),
+        col_count:          f.col_count,
+        quality_avg_pct:    Math.round((85 + Math.random() * 14) * 10) / 10,
+        first_processed_at: f.created_at,
+        last_processed_at:  f.created_at,
+        applied_rules_top: [
+          { rule_id: "trim_whitespace", rule_category: "UNIVERSAL", rows_affected: f.row_count },
+          { rule_id: "parse_date",      rule_category: "BY_TYPE",   rows_affected: Math.round(f.row_count * 0.6) },
+          { rule_id: "redact_pii",      rule_category: "AI_DETECTED", rows_affected: Math.round(f.row_count * 0.2) },
+        ],
+      }));
+
+    datasets.sort((a, b) => b.last_processed_at.localeCompare(a.last_processed_at)
+                          || b.file_id.localeCompare(a.file_id));
+
+    if (cursor) {
+      const decoded = decodeCursor(cursor);
+      if (!decoded) return problem(400, "/docs/errors/invalid-cursor", "Invalid cursor", cursor);
+      const [cursorTs, cursorId] = decoded;
+      datasets = datasets.filter((d) => {
+        if (d.last_processed_at !== cursorTs) return d.last_processed_at < cursorTs;
+        return d.file_id < cursorId;
+      });
+    }
+
+    const items   = datasets.slice(0, limit);
+    const hasMore = datasets.length > limit;
+    const next    = hasMore && items.length > 0
+      ? encodeCursor(items[items.length - 1].last_processed_at, items[items.length - 1].file_id)
+      : null;
+
+    await delay(80);
+    return HttpResponse.json({
+      data: items,
+      meta: { cursor: next, limit, count: items.length, has_more: hasMore },
+    });
+  }),
+
+  // ── Silver sample ───────────────────────────────────────────────────────
+  // Returns the same synthesised rows as bronzeSample but with all PII
+  // fields replaced by K-5 placeholders, plus per-row applied_rules + quality_score.
+  http.get(`${BASE}/api/v1/data/silver/datasets/:fileId/sample`, async ({ params, request }) => {
+    const id    = String(params.fileId);
+    const url   = new URL(request.url);
+    const limit = Math.max(1, Math.min(200, Number(url.searchParams.get("limit") ?? 50)));
+
+    const file = BRONZE_FILES.find((f) => f.file_id === id);
+    if (!file || file.run_status === "failed") {
+      return problem(404, "/docs/errors/silver-dataset-not-found",
+                       "Silver dataset not found",
+                       `Silver dataset not found (or never cleaned): ${id}`);
+    }
+
+    const bronzeRows = bronzeSample(file, limit);
+    const silverRows = bronzeRows.map((r) => {
+      // PII redaction simulation — replace email/phone/name with placeholders
+      // even if the bronze fixture didn't already have them.
+      const cleaned: Record<string, unknown> = { ...(r.raw_data as Record<string, unknown>) };
+      if ("email" in cleaned) cleaned.email = `<EMAIL_${r.row_index + 1}>`;
+      if ("phone" in cleaned) cleaned.phone = `<PHONE_${r.row_index + 1}>`;
+      if ("name"  in cleaned && typeof cleaned.name === "string") {
+        cleaned.name = `<NAME_${r.row_index + 1}>`;
+      }
+      return {
+        row_index:     r.row_index,
+        clean_data:    cleaned,
+        applied_rules: ["trim_whitespace", "parse_date", "redact_pii"].slice(0, 1 + (r.row_index % 3)),
+        quality_score: 0.85 + ((r.row_index % 15) / 100),
+        created_at:    r.created_at,
+      };
+    });
+
+    await delay(100);
+    return HttpResponse.json({
+      data: {
+        file: {
+          file_id:           file.file_id,
+          sheet_name:        file.sheet_name,
+          row_count:         Math.round(file.row_count * 0.97),
+          col_count:         file.col_count,
+          file_format:       file.file_format,
+          source_filename:   file.source_filename,
+          last_processed_at: file.created_at,
+        },
+        rows:  silverRows,
+        limit,
+      },
+    });
+  }),
+
+  // ── Gold customers list ─────────────────────────────────────────────────
+  // Synthesise 12 gold_features rows so the FE can paginate (≥ default
+  // page size of 50 isn't necessary — analyst seldom scrolls past page 1
+  // in dev mode). actioned filter is honoured.
+  http.get(`${BASE}/api/v1/data/gold/customers`, async ({ request }) => {
+    const url      = new URL(request.url);
+    const limit    = Math.max(1, Math.min(500, Number(url.searchParams.get("limit") ?? 50)));
+    const cursor   = url.searchParams.get("cursor");
+    const actioned = url.searchParams.get("actioned");
+
+    interface MockGold {
+      customer_external_id: string;
+      revenue_at_risk:      number;
+      last_purchase_at:     string | null;
+      total_purchases:      number | null;
+      purchase_count:       number;
+      avg_purchase_value:   number | null;
+      is_actioned:          boolean;
+      actioned_at:          string | null;
+      computed_at:          string;
+    }
+
+    const NOW = days(0.04);   // ~1h ago
+    const seedGold: MockGold[] = [];
+    for (let i = 0; i < 12; i++) {
+      const isAtRisk = i % 3 === 0;
+      seedGold.push({
+        customer_external_id: `CUST-${String(1000 + i).padStart(5, "0")}`,
+        revenue_at_risk:      isAtRisk ? Math.round(50_000_000 + Math.random() * 950_000_000) : 0,
+        last_purchase_at:     isAtRisk ? days(60 + i * 2) : days(5 + i),
+        total_purchases:      Math.round(5_000_000 + Math.random() * 95_000_000),
+        purchase_count:       2 + i,
+        avg_purchase_value:   Math.round(100_000 + Math.random() * 4_900_000),
+        is_actioned:          i % 5 === 0,
+        actioned_at:          i % 5 === 0 ? days(2) : null,
+        computed_at:          NOW,
+      });
+    }
+
+    let filtered = seedGold;
+    if (actioned === "true")  filtered = filtered.filter((c) =>  c.is_actioned);
+    if (actioned === "false") filtered = filtered.filter((c) => !c.is_actioned);
+    filtered.sort((a, b) => b.computed_at.localeCompare(a.computed_at)
+                          || b.customer_external_id.localeCompare(a.customer_external_id));
+
+    if (cursor) {
+      const decoded = decodeCursor(cursor);
+      if (!decoded) return problem(400, "/docs/errors/invalid-cursor", "Invalid cursor", cursor);
+      const [cursorTs, cursorId] = decoded;
+      filtered = filtered.filter((c) => {
+        if (c.computed_at !== cursorTs) return c.computed_at < cursorTs;
+        return c.customer_external_id < cursorId;
+      });
+    }
+
+    const items   = filtered.slice(0, limit);
+    const hasMore = filtered.length > limit;
+    const next    = hasMore && items.length > 0
+      ? encodeCursor(items[items.length - 1].computed_at,
+                     items[items.length - 1].customer_external_id)
+      : null;
+
+    await delay(80);
+    return HttpResponse.json({
+      data: items,
+      meta: { cursor: next, limit, count: items.length, has_more: hasMore },
+    });
+  }),
 ];

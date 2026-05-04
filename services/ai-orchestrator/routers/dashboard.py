@@ -41,16 +41,19 @@ async def dashboard_state(
         run_status = run["status"]
         run_id = str(run["run_id"])
 
-        if run_status in ("uploading", "processing", "bronze_complete"):
+        # Status enum canonical names per migration 002 + Sprint 7 PR C:
+        # uploading | bronze_complete | schema_review | silver_complete
+        # | analyzing | analysis_complete | failed | cancelled.
+        if run_status in ("uploading", "bronze_complete"):
             return {"state": "first_upload", "run_id": run_id, "pipeline_status": run_status}
 
-        if run_status in ("schema_pending", "cleaning_pending"):
+        if run_status == "schema_review":
             return {"state": "pending_review", "run_id": run_id, "pipeline_status": run_status}
 
         if run_status == "silver_complete":
             return {"state": "analysis_ready", "run_id": run_id}
 
-        if run_status in ("analysis_running", "analysis_done"):
+        if run_status in ("analyzing", "analysis_complete"):
             # Get analysis results summary
             analysis = await conn.fetchrow("""
                 SELECT id, templates, status, overview, completed_at

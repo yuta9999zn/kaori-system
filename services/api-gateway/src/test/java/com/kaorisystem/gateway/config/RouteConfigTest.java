@@ -85,6 +85,10 @@ class RouteConfigTest {
             "health",
             "pipeline",
             "analytics",
+            // F-060 — customer at-risk list/action endpoints on
+            // ai-orchestrator north_star.py. Mounted at /api/v1/customers/**
+            // so /p2/customers/at-risk has a BE to talk to.
+            "customers",
             // F-033 — multi-tier analysis, mounted at /api/v1/analysis/**
             // (different prefix from /analytics so the legacy wizard runner
             // endpoint stays untouched).

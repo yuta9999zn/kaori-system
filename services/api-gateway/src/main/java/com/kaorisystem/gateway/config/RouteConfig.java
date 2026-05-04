@@ -77,6 +77,17 @@ public class RouteConfig {
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))
 
+            // ---- Customer at-risk list (F-060) ----
+            // ai-orchestrator north_star.py serves /customers/at-risk (cursor
+            // list of revenue_at_risk > 0 customers) and POST /customers/{id}/action
+            // (toggle is_actioned + Kafka emit). Without this route, the FE
+            // /p2/customers/at-risk page 404s on the BE side.
+            .route("customers", r -> r
+                .path("/api/v1/customers/**")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
             // ---- Multi-tier Analysis (F-033) ----
             // /api/v1/analysis/** — different prefix from /analytics/** so the
             // legacy wizard runner endpoint stays untouched. Both ultimately

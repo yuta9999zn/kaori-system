@@ -56,7 +56,7 @@
 | **F-038** | Reports — auto LLM-generated | ✅ PR #113 (`994ceef`) — `POST /api/v1/reports/generate` (202 + bg worker), `GET /api/v1/reports`, `GET /api/v1/reports/{id}`, migration 027, built-in `monthly_summary` template, `kaori.reports.generated` event, `report-ready` outbox email | 🟡 — wiring of templates 47-reports-hub + 48-report-auto on next PR | 🟡 — `docs/uat/F-038-reports.md` | Builder (49) / Templates library (50) / Distribution (51) screens deferred to follow-up PRs once auto-path is proven in pilot |
 | F-039 | Risk Management | 🟡 BE this branch | ⬜ | ⬜ | Migration 033 + CRUD endpoints + auto-computed score/severity via DB trigger + 16 unit tests. Auto-detect from data + risk_snapshots history + alert wiring deferred to v1 |
 | F-040 | Strategy Builder | ⬜ | ⬜ | ⬜ | OKR/OGSM canvas; complex FE — split into 2-3 sub-PRs |
-| F-041 | Explainability Layer | ⬜ | ⬜ | ⬜ | SHAP top-3 factors — Vietnamese narrative through llm-router |
+| F-041 | Explainability Layer | ✅ this branch — `services/ai-orchestrator/explainability/` (templates + service + router) + gateway route + 7 BE tests | ✅ this branch — lazy section in `/p2/decisions/[id]` with top-3 factor rows + weight bars + narrative + confidence_explanation + MSW handler | ✅ `docs/uat/F-041-explainability.md` (6 SCN) | "Lite" — LLM-derived top factors from audit row, not real SHAP (model registry F-073). Response shape compatible with future SHAP swap |
 
 ### Sprint 2.1 — Multi-tier Analysis + Frameworks (M5–M6) — **next after F-038 FE wiring**
 

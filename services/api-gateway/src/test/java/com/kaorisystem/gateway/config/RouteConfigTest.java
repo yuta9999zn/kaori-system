@@ -89,6 +89,8 @@ class RouteConfigTest {
             // (different prefix from /analytics so the legacy wizard runner
             // endpoint stays untouched).
             "multi-tier-analysis",
+            // F-041 — explainability layer at /api/v1/explainability/**.
+            "explainability",
             "insights",
             "dashboard-billing",
             "users",

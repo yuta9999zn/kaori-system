@@ -583,6 +583,59 @@
         "title": "DistributionRow",
         "type": "object"
       },
+      "ExplainRequest": {
+        "properties": {
+          "consent_external": {
+            "default": false,
+            "description": "K-4 — opt in to external LLM (Claude / GPT-4o) for this call. Default Qwen local.",
+            "title": "Consent External",
+            "type": "boolean"
+          },
+          "decision_id": {
+            "description": "decision_audit_log.decision_id to explain.",
+            "format": "uuid",
+            "title": "Decision Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision_id"
+        ],
+        "title": "ExplainRequest",
+        "type": "object"
+      },
+      "ExplainResponse": {
+        "properties": {
+          "confidence_explanation": {
+            "title": "Confidence Explanation",
+            "type": "string"
+          },
+          "decision_id": {
+            "format": "uuid",
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "narrative": {
+            "title": "Narrative",
+            "type": "string"
+          },
+          "top_factors": {
+            "items": {
+              "$ref": "#/components/schemas/TopFactor"
+            },
+            "title": "Top Factors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "decision_id",
+          "top_factors",
+          "narrative",
+          "confidence_explanation"
+        ],
+        "title": "ExplainResponse",
+        "type": "object"
+      },
       "ExternalQuotaResponse": {
         "properties": {
           "external_calls_limit": {
@@ -1764,6 +1817,35 @@
           "items"
         ],
         "title": "TemplateCatalogueResponse",
+        "type": "object"
+      },
+      "TopFactor": {
+        "properties": {
+          "direction": {
+            "pattern": "^(positive|negative|neutral)$",
+            "title": "Direction",
+            "type": "string"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "factor_name": {
+            "title": "Factor Name",
+            "type": "string"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "factor_name",
+          "direction",
+          "weight",
+          "evidence"
+        ],
+        "title": "TopFactor",
         "type": "object"
       },
       "ValidationError": {
@@ -3769,6 +3851,58 @@
         "summary": "Revoke Override",
         "tags": [
           "Decisions"
+        ]
+      }
+    },
+    "/explainability/explain": {
+      "post": {
+        "operationId": "explain_endpoint_explainability_explain_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Explain Endpoint",
+        "tags": [
+          "Explainability"
         ]
       }
     },

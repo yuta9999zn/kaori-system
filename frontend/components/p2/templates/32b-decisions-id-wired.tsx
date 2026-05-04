@@ -22,6 +22,7 @@ import {
   ChevronLeft, Gavel, ShieldCheck, AlertTriangle, CheckCircle2,
   CheckSquare, Square, Loader2, FileText, Activity,
   Sparkles, RotateCcw, Plus, X, Save, Lock,
+  Brain, TrendingUp, TrendingDown, Minus, Lightbulb,
 } from 'lucide-react';
 
 import {
@@ -194,6 +195,8 @@ export default function DecisionDetailWiredPage({ decisionId }: { decisionId: st
                 </p>
               </Section>
             )}
+
+            <ExplainabilitySection decisionId={decisionId} />
 
             <AlternativesSection alternatives={d.alternatives} />
 
@@ -687,4 +690,128 @@ function formatRelative(iso: string | null): string {
   if (diff < 86_400_000)     return `${Math.round(diff / 3_600_000)} giờ trước`;
   if (diff < 7 * 86_400_000) return `${Math.round(diff / 86_400_000)} ngày trước`;
   return new Date(iso).toLocaleDateString('vi-VN');
+}
+
+// ============================================================================
+// F-041 — Explainability section (lazy POST + render)
+// ============================================================================
+
+interface ExplainTopFactor {
+  factor_name: string;
+  direction:   'positive' | 'negative' | 'neutral';
+  weight:      number;
+  evidence:    string;
+}
+
+interface ExplainResp {
+  decision_id:            string;
+  top_factors:            ExplainTopFactor[];
+  narrative:              string;
+  confidence_explanation: string;
+}
+
+function ExplainabilitySection({ decisionId }: { decisionId: string }) {
+  const [data, setData]       = useState<ExplainResp | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [problem, setProblem] = useState<ProblemDetails | null>(null);
+
+  async function generate() {
+    setLoading(true);
+    setProblem(null);
+    try {
+      const r = await api<ExplainResp>('/api/v1/explainability/explain', {
+        method: 'POST',
+        body: JSON.stringify({ decision_id: decisionId, consent_external: false }),
+      });
+      setData(r);
+    } catch (err: any) {
+      setProblem(err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] p-5 shadow-soft-sm">
+      <div className="flex items-center justify-between mb-3 gap-3">
+        <div className="flex items-center gap-2">
+          <Brain className="w-4 h-4 text-[var(--primary-gold-dark)]" />
+          <h3 className="font-serif text-sm text-[var(--text-primary)]">Vì sao Kaori quyết định thế?</h3>
+          <Badge variant="info">F-041</Badge>
+        </div>
+        {!data && (
+          <Button onClick={generate} disabled={loading} isLoading={loading} size="sm">
+            <Sparkles className="w-3.5 h-3.5 mr-1" />
+            {loading ? 'Đang phân tích...' : 'Tạo giải thích'}
+          </Button>
+        )}
+        {data && (
+          <Button onClick={generate} disabled={loading} isLoading={loading} variant="tertiary" size="sm">
+            <RotateCcw className="w-3.5 h-3.5 mr-1" />
+            Tạo lại
+          </Button>
+        )}
+      </div>
+
+      {problem && <ErrorBanner problem={problem} />}
+
+      {!data && !problem && !loading && (
+        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+          Kaori sẽ đọc nhật ký quyết định, sinh top-3 yếu tố ảnh hưởng + 1 đoạn giải thích bằng tiếng Việt qua llm_router (Qwen nội bộ, không gọi AI ngoài).
+          <br />
+          <span className="font-mono text-[10px]">Lưu ý: đây là giải thích dựa trên nhật ký — không phải SHAP value thực thụ. SHAP yêu cầu lưu model object (Phase 3 / F-073).</span>
+        </p>
+      )}
+
+      {data && (
+        <div className="space-y-4">
+          <p className="text-sm text-[var(--text-primary)] leading-relaxed">{data.narrative}</p>
+
+          <div className="space-y-2">
+            <p className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-medium">Top yếu tố</p>
+            {data.top_factors.map((f, i) => (
+              <ExplainFactorRow key={i} factor={f} />
+            ))}
+          </div>
+
+          <div className="flex items-start gap-2 p-3 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)] text-xs text-[var(--text-secondary)]">
+            <Lightbulb className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" />
+            <p><span className="font-medium text-[var(--text-primary)]">Confidence: </span>{data.confidence_explanation}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ExplainFactorRow({ factor }: { factor: ExplainTopFactor }) {
+  const Icon = factor.direction === 'positive' ? TrendingUp
+    : factor.direction === 'negative' ? TrendingDown
+    : Minus;
+  const tone = factor.direction === 'positive' ? 'text-[var(--state-success)]'
+    : factor.direction === 'negative' ? 'text-[var(--state-error)]'
+    : 'text-[var(--text-secondary)]';
+  const weightPct = Math.round(factor.weight * 100);
+  return (
+    <div className="flex items-start gap-3 p-3 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)]/60">
+      <Icon className={cn('w-4 h-4 shrink-0 mt-0.5', tone)} />
+      <div className="flex-1 min-w-0">
+        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+          <p className="text-sm font-medium text-[var(--text-primary)]">{factor.factor_name}</p>
+          <span className="text-[10px] font-mono text-[var(--text-secondary)]">trọng số {weightPct}%</span>
+        </div>
+        <p className="text-xs text-[var(--text-secondary)] mt-1 leading-snug">{factor.evidence}</p>
+        <div className="mt-1.5 h-1 w-full rounded-full bg-[var(--border-color)]/40 overflow-hidden">
+          <div
+            className={cn('h-full rounded-full',
+              factor.direction === 'positive' ? 'bg-[var(--state-success)]'
+              : factor.direction === 'negative' ? 'bg-[var(--state-error)]'
+              : 'bg-[var(--text-secondary)]/60',
+            )}
+            style={{ width: `${weightPct}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  );
 }

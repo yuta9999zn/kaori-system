@@ -23,7 +23,7 @@ from .shared.kafka_producer import init_kafka, close_kafka
 from .shared.outbox import OutboxPublisher
 from .shared.tracing import configure_structlog_with_trace, setup_tracing
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier
+from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability
 from .chat import router as chat_router
 
 # Phase 2 #2/#5 — structlog with trace_id/span_id enrichment. MUST run
@@ -121,3 +121,7 @@ app.include_router(north_star.router, tags=["North Star"])
 # prefix, different table-write strategy, same underlying analysis_runs
 # table (post-migration 036).
 app.include_router(multi_tier.router, tags=["Multi-tier Analysis"])
+# F-041 — Explainability (top-3 factors + Vietnamese narrative for any
+# decision_audit_log row). LLM-derived from the audit fields — no
+# real SHAP today (model-object persistence is Phase 3 work).
+app.include_router(explainability.router, tags=["Explainability"])

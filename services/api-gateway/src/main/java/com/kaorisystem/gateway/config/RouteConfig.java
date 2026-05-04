@@ -87,6 +87,15 @@ public class RouteConfig {
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))
 
+            // ---- Explainability (F-041) ----
+            // POST /api/v1/explainability/explain — LLM-derived top-3
+            // factors + Vietnamese narrative for any decision_audit_log row.
+            .route("explainability", r -> r
+                .path("/api/v1/explainability/**")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
             // ---- Insights + Strategy ----
             .route("insights", r -> r
                 .path("/api/v1/insights/**", "/api/v1/strategy/**",

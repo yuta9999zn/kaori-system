@@ -53,6 +53,8 @@ EXPECTED_ORCHESTRATOR_PATHS = [
     "/analysis/runs",
     "/analysis/runs/{run_id}",
     "/analysis/runs/{run_id}/approve",
+    # explainability (F-041)
+    "/explainability/explain",
     # health
     "/health",
     "/health/ready",

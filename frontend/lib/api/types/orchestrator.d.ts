@@ -553,6 +553,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/explainability/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Explain Endpoint */
+        post: operations["explain_endpoint_explainability_explain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/frameworks": {
         parameters: {
             query?: never;
@@ -1068,6 +1085,35 @@ export interface components {
             /** Triggered By User */
             triggered_by_user?: string | null;
         };
+        /** ExplainRequest */
+        ExplainRequest: {
+            /**
+             * Consent External
+             * @description K-4 — opt in to external LLM (Claude / GPT-4o) for this call. Default Qwen local.
+             * @default false
+             */
+            consent_external: boolean;
+            /**
+             * Decision Id
+             * Format: uuid
+             * @description decision_audit_log.decision_id to explain.
+             */
+            decision_id: string;
+        };
+        /** ExplainResponse */
+        ExplainResponse: {
+            /** Confidence Explanation */
+            confidence_explanation: string;
+            /**
+             * Decision Id
+             * Format: uuid
+             */
+            decision_id: string;
+            /** Narrative */
+            narrative: string;
+            /** Top Factors */
+            top_factors: components["schemas"]["TopFactor"][];
+        };
         /** ExternalQuotaResponse */
         ExternalQuotaResponse: {
             /** External Calls Limit */
@@ -1497,6 +1543,17 @@ export interface components {
         TemplateCatalogueResponse: {
             /** Items */
             items: components["schemas"]["TemplateCatalogueItem"][];
+        };
+        /** TopFactor */
+        TopFactor: {
+            /** Direction */
+            direction: string;
+            /** Evidence */
+            evidence: string;
+            /** Factor Name */
+            factor_name: string;
+            /** Weight */
+            weight: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -2500,6 +2557,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_endpoint_explainability_explain_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainResponse"];
                 };
             };
             /** @description Validation Error */

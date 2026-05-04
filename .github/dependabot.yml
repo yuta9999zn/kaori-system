@@ -27,6 +27,8 @@ updates:
     groups:
       spring:
         patterns: ["org.springframework*", "io.spring.*"]
+      resilience4j:
+        patterns: ["io.github.resilience4j:*"]
       security:
         applies-to: security-updates
         patterns: ["*"]
@@ -42,6 +44,8 @@ updates:
     groups:
       spring:
         patterns: ["org.springframework*", "io.spring.*"]
+      resilience4j:
+        patterns: ["io.github.resilience4j:*"]
       security:
         applies-to: security-updates
         patterns: ["*"]

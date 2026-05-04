@@ -358,7 +358,7 @@ def load_file(cur, csv_name: str, rows_subset: list[dict]) -> None:
     run_id  = uuid.uuid4()
     file_id = uuid.uuid4()
 
-    print(f"      → {csv_name:<40s}  {len(rows_subset):>5d} rows  "
+    print(f"      -> {csv_name:<40s}  {len(rows_subset):>5d} rows  "
           f"purpose={spec['purpose']}")
 
     cur.execute(
@@ -660,7 +660,7 @@ def reset_olist(cur) -> None:
     """Drop the Olist artefacts so a fresh run is reproducible. Keeps
     the platform admin / workspace / enterprise / user (those upsert
     cleanly)."""
-    print("[--reset] Wiping prior Olist seed artefacts (safe — keeps identity rows)")
+    print("[--reset] Wiping prior Olist seed artefacts (safe - keeps identity rows)")
 
     cur.execute(
         "DELETE FROM gold_features WHERE enterprise_id = %s",
@@ -686,7 +686,7 @@ def main():
                         help="Wipe prior Olist artefacts before seeding")
     args = parser.parse_args()
 
-    print(f"Pilot seed — Olist Brazilian E-commerce")
+    print(f"Pilot seed - Olist Brazilian E-commerce")
     print(f"DATABASE_URL: {DATABASE_URL.split('@')[-1]}")  # don't log creds
     print()
 
@@ -702,7 +702,7 @@ def main():
             seed_audit(cur)
         conn.commit()
         print()
-        print("[5/5] DONE — login credentials")
+        print("[5/5] DONE - login credentials")
         print("      Platform (P1):    " + PLATFORM_ADMIN_EMAIL + "  /  " + PLATFORM_ADMIN_PASSWORD)
         print("      Enterprise (P2):  " + ENT_USER_EMAIL + "  /  " + ENT_USER_PASSWORD)
         print(f"      Workspace:        {WORKSPACE_NAME}")

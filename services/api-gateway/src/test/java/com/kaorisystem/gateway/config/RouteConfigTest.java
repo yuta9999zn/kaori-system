@@ -125,6 +125,16 @@ class RouteConfigTest {
     }
 
     @Test
+    @DisplayName("F-NEW3 — /api/v1/data/** routes to data-pipeline")
+    void dataExplorerGoesToDataPipeline() {
+        // F-NEW3 hub overview lives in data-pipeline (routers/data_explorer.py).
+        // Future drill-down endpoints under /data/** will sit here too — the
+        // pipeline route uses /api/v1/data/** so adding new sub-paths needs
+        // no further routing change.
+        assertResolvesTo("/api/v1/data/explorer",          PIPE_URL);
+    }
+
+    @Test
     @DisplayName("analytics dashboards land on ai-orchestrator")
     void analyticsPathsGoToOrchestrator() {
         assertResolvesTo("/api/v1/analytics/templates",    ORCH_URL);

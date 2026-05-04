@@ -59,7 +59,10 @@ public class RouteConfig {
                 .path("/api/v1/pipeline/**", "/api/v1/pipelines/**",
                       "/api/v1/upload/**",
                       "/api/v1/schema/**",   "/api/v1/clean/**",
-                      "/api/v1/analyze/**",  "/api/v1/results/**")
+                      "/api/v1/analyze/**",  "/api/v1/results/**",
+                      // F-NEW3 — Data Explorer hub overview at /data/explorer
+                      // (and future /data/** drill-down endpoints).
+                      "/api/v1/data/**")
                 .filters(f -> f
                     .stripPrefix(0)
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))

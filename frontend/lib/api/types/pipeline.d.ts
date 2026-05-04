@@ -74,6 +74,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/data/explorer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Explorer Snapshot
+         * @description One-shot snapshot for the /p2/data hub.
+         *
+         *     Each layer block is a single small SQL — bronze + silver + gold all
+         *     use indexed enterprise_id columns. The recent-activity strip shares
+         *     the pipeline_runs index. Total cost is well under the 50ms p95
+         *     budget for a hub page.
+         */
+        get: operations["get_explorer_snapshot_data_explorer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -475,6 +500,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_explorer_snapshot_data_explorer_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
                 };
             };
             /** @description Validation Error */

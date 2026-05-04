@@ -2,9 +2,14 @@
 'use client';
 
 // ============================================================================
-// 37. /p2/analysis/intermediate — Intermediate Analysis (F-033 🔵 Phase 2)
+// 37. /p2/analysis/intermediate — Intermediate Analysis (F-033 PR A wired)
 // ----------------------------------------------------------------------------
-// JOIN nhiều bảng Silver/Gold cùng workspace + áp 1 framework. Phase 2 only.
+// 2-5 silver/gold sources + 1 framework. Qwen nội bộ (PR A always sends
+// consent_external=false; PR B unlocks the toggle). MoM/YoY frameworks
+// are deferred — calculation, not LLM, so they don't fit this surface.
+//
+// Endpoint: POST /api/v1/analysis/runs
+//   body: { tier: 'intermediate', framework, question, source_ids: [{layer, id}], consent_external }
 // ============================================================================
 
 import React, { useEffect, useState } from 'react';
@@ -16,21 +21,29 @@ import {
 import { Button, Badge, ErrorBanner, cn, api, type ProblemDetails } from '@/components/p2/foundation';
 import { AppShell, PageHeader } from '@/components/p2/shell';
 
-type Framework = 'SWOT' | '6W' | '2H' | 'Fishbone' | 'MoM' | 'YoY';
+type Framework = 'swot' | '6w' | '2h' | 'fishbone';
 
-interface Source { id: string; label: string; layer: 'silver' | 'gold'; }
+interface Source { id: string; label: string; layer: 'silver' | 'gold'; row_count?: number; }
 
-const FRAMEWORKS: Framework[] = ['SWOT', '6W', '2H', 'Fishbone', 'MoM', 'YoY'];
+const FRAMEWORKS: Array<{ code: Framework; label: string }> = [
+  { code: 'swot',     label: 'SWOT' },
+  { code: '6w',       label: '6W' },
+  { code: '2h',       label: '2H' },
+  { code: 'fishbone', label: 'Fishbone' },
+];
+
+type CreateResp = { run_id: string; tier: string; status: string };
 
 export default function AnalystIntermediatePage() {
   const [available, setAvailable] = useState<Source[]>([]);
   const [picked,    setPicked]    = useState<Source[]>([]);
-  const [framework, setFramework] = useState<Framework>('SWOT');
+  const [framework, setFramework] = useState<Framework>('swot');
   const [question,  setQuestion]  = useState('');
   const [problem,   setProblem]   = useState<ProblemDetails | null>(null);
+  const [creating,  setCreating]  = useState(false);
 
   useEffect(() => {
-    api<{ items: Source[] }>('/api/v2/enterprise/analysis/sources?layer=silver,gold')
+    api<{ items: Source[] }>('/api/v1/analysis/sources?layer=silver,gold')
       .then((r) => setAvailable(r.items))
       .catch((err) => setProblem(err));
   }, []);
@@ -44,14 +57,37 @@ export default function AnalystIntermediatePage() {
     setPicked(picked.filter((p) => p.id !== id));
   }
 
+  async function handleRun() {
+    setProblem(null);
+    setCreating(true);
+    try {
+      const res = await api<CreateResp>('/api/v1/analysis/runs', {
+        method: 'POST',
+        body: JSON.stringify({
+          tier:             'intermediate',
+          framework,
+          question:         question.trim(),
+          source_ids:       picked.map((p) => ({ layer: p.layer, id: p.id, label: p.label })),
+          consent_external: false,
+        }),
+      });
+      window.location.href = `/p2/analysis/runs/${res.run_id}`;
+    } catch (err: any) {
+      setProblem(err);
+      setCreating(false);
+    }
+  }
+
+  const canRun = picked.length >= 2 && picked.length <= 5 && question.trim().length > 0 && !creating;
+
   return (
     <AppShell currentPath="/p2/analysis/intermediate">
       <PageHeader
         title="Phân tích trung cấp"
-        description="JOIN 2-5 bảng Silver/Gold trong workspace + áp dụng 1 khung phân tích."
+        description="2-5 nguồn Silver/Gold + 1 khung phân tích."
         actions={
           <>
-            <Badge variant="info">Phase 2 · F-033</Badge>
+            <Badge variant="info">F-033 · Intermediate</Badge>
             <Button variant="tertiary" onClick={() => (window.location.href = '/p2/analysis')}>
               <ChevronLeft className="w-4 h-4 mr-1" />
               Hub
@@ -70,7 +106,7 @@ export default function AnalystIntermediatePage() {
             </div>
             <div>
               <h3 className="font-serif text-base text-[var(--text-primary)]">Trung cấp</h3>
-              <p className="text-xs text-[var(--text-secondary)]">Multi-source · 1 framework</p>
+              <p className="text-xs text-[var(--text-secondary)]">Multi-source · 1 framework · Qwen nội bộ</p>
             </div>
           </div>
           <Badge variant="success"><Lock className="w-3 h-3 mr-1 inline" />Qwen nội bộ</Badge>
@@ -90,7 +126,7 @@ export default function AnalystIntermediatePage() {
                 const isPicked = !!picked.find((p) => p.id === s.id);
                 return (
                   <button
-                    key={s.id}
+                    key={`${s.layer}-${s.id}`}
                     type="button"
                     onClick={() => isPicked ? unpick(s.id) : pick(s)}
                     disabled={!isPicked && picked.length >= 5}
@@ -108,6 +144,9 @@ export default function AnalystIntermediatePage() {
                       </div>
                       <Badge variant={s.layer === 'gold' ? 'current' : 'default'}>{s.layer.toUpperCase()}</Badge>
                     </div>
+                    {typeof s.row_count === 'number' && s.row_count > 0 && (
+                      <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 ml-5">{s.row_count.toLocaleString('vi-VN')} hàng</p>
+                    )}
                   </button>
                 );
               })}
@@ -126,12 +165,13 @@ export default function AnalystIntermediatePage() {
             </div>
             <div className="p-3 space-y-1.5 min-h-[120px]">
               {picked.length === 0 ? (
-                <p className="text-sm text-[var(--text-secondary)] text-center py-6">Chọn ít nhất 2 nguồn để JOIN</p>
+                <p className="text-sm text-[var(--text-secondary)] text-center py-6">Chọn ít nhất 2 nguồn để chạy phân tích</p>
               ) : picked.map((s) => (
-                <div key={s.id} className="flex items-center justify-between p-2 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)]/40">
+                <div key={`${s.layer}-${s.id}`} className="flex items-center justify-between p-2 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)]/40">
                   <div className="flex items-center gap-2">
                     <Database className="w-3.5 h-3.5 text-[var(--primary-gold-dark)]" />
                     <span className="text-sm text-[var(--text-primary)]">{s.label}</span>
+                    <Badge variant={s.layer === 'gold' ? 'current' : 'default'}>{s.layer.toUpperCase()}</Badge>
                   </div>
                   <button onClick={() => unpick(s.id)} className="text-[var(--text-secondary)] hover:text-[var(--state-error)]" aria-label="Xoá">
                     <X className="w-3.5 h-3.5" />
@@ -143,20 +183,20 @@ export default function AnalystIntermediatePage() {
             <div className="px-4 py-3 border-t border-[var(--border-color)]/60 space-y-3">
               <div>
                 <label className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">Khung (chọn 1 — K-10)</label>
-                <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                <div className="mt-1.5 grid grid-cols-4 gap-1.5">
                   {FRAMEWORKS.map((f) => (
                     <button
-                      key={f}
+                      key={f.code}
                       type="button"
-                      onClick={() => setFramework(f)}
+                      onClick={() => setFramework(f.code)}
                       className={cn(
                         'px-2 py-1.5 text-xs font-medium rounded-sm-custom border transition-colors',
-                        framework === f
+                        framework === f.code
                           ? 'border-[var(--primary-gold)] bg-[var(--primary-gold)]/10 text-[var(--primary-gold-dark)]'
                           : 'border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                       )}
                     >
-                      {f}
+                      {f.label}
                     </button>
                   ))}
                 </div>
@@ -173,7 +213,7 @@ export default function AnalystIntermediatePage() {
                 />
               </div>
 
-              <Button disabled title="Phase 2 — Sắp ra mắt" className="w-full">
+              <Button onClick={handleRun} disabled={!canRun} isLoading={creating} className="w-full">
                 <Sparkles className="w-4 h-4 mr-2" />
                 Chạy phân tích trung cấp
                 <ArrowRight className="w-4 h-4 ml-2" />
@@ -185,8 +225,7 @@ export default function AnalystIntermediatePage() {
         <div className="flex items-start gap-2 p-3 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)] text-xs text-[var(--text-secondary)]">
           <ShieldCheck className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" />
           <p>
-            <span className="font-medium text-[var(--text-primary)]">K-10:</span> mỗi câu hỏi chỉ chạy được 1 khung. Để chạy nhiều khung trên cùng câu hỏi, hãy dispatch
-            multiple analysis runs từ <a href="/p2/insights/generate" className="text-[var(--primary-gold-dark)] underline">Insight Generator</a>.
+            <span className="font-medium text-[var(--text-primary)]">K-10:</span> mỗi câu hỏi chỉ chạy được 1 khung. Để chạy nhiều khung trên cùng câu hỏi, dispatch lại từ <a href="/p2/frameworks" className="text-[var(--primary-gold-dark)] underline">trang Frameworks</a>.
           </p>
         </div>
       </div>

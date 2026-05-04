@@ -159,7 +159,7 @@ POST /analysis/runs (tier=intermediate, framework=swot, source_ids=[...])
 - **Advanced tier engine** — cross-workspace JOIN, external AI dispatch (K-4 PII mask), approval queue (`POST /runs/{id}/approve`), `requires_approval` based on tenant `privacy_mode='strict'`. Schema columns are already in migration 036 — PR B is service-layer only.
 - **Real `cross-workspaces` lookup** — query `enterprise_users` for the calling user's `≥ANALYST` workspaces. Today returns just the calling workspace.
 - **Real `quota/external-ai` accounting** — count external LLM calls per `enterprise_id` per current month from `decision_audit_log` or `llm_request_logs`. Today returns hardcoded `0/100`.
-- **FE wiring (templates 35/36/37/38)** — currently mounted at `/p2/analysis/*` but with `disabled` Run buttons + "Phase 2 — Sắp ra mắt" placeholder. PR C swaps in the live endpoints + adds `/p2/analysis/runs/[id]` result page + MSW handlers.
+- ~~**FE wiring (templates 35/36/37/38)**~~ → **Closed by PR C** — hub renders recent runs from `/api/v1/analysis/runs`; basic + intermediate forms POST live; advanced form surfaces the 501 BE response as an RFC-7807 banner; new `/p2/analysis/runs/[id]` result page polls until terminal and renders SWOT/6W/2H/Fishbone shapes (basic tier falls back to JSON tree). MSW handlers added so dev mode works without llm-gateway.
 - **Issue #3 `was_repaired` audit flag** — `analysis_runs.output_schema_repaired` column exists but stays NULL in PR A because `llm_router.complete_structured` doesn't surface the gateway's repair flag through its return signature. PR B can promote the flag if pilot needs the audit channel.
 
 ---

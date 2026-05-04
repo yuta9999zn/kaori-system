@@ -65,6 +65,13 @@ interface UploadItem {
 const ACCEPT = '.csv,.xlsx,.xls,.parquet,.json';
 const MAX_BYTES = 500 * 1024 * 1024; // 500 MB
 
+// API gateway base — must be absolute so XHR routes to the gateway
+// (or to MSW intercepting on the same origin in dev mode). Relative
+// "/api/v1/..." would resolve to http://localhost:3000 (Next.js dev
+// server) which has no /api/v1 route → 404 for both real-BE and MSW
+// dev mode. Mirrors the axios client in lib/api/client.ts.
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+
 let _seq = 0;
 const nextId = () => `up_${++_seq}_${Date.now().toString(36)}`;
 
@@ -187,7 +194,7 @@ export default function PipelineStep1Upload() {
         resolve();
       };
 
-      xhr.open('POST', '/api/v1/upload');
+      xhr.open('POST', `${API_BASE}/api/v1/upload`);
       const tok = window.localStorage.getItem('kaori_jwt');
       if (tok) xhr.setRequestHeader('Authorization', `Bearer ${tok}`);
       // Per-file Idempotency-Key — anchored on sha256 when we have it

@@ -57,6 +57,14 @@ public class AuthService {
 
     // ---- Login ----
 
+    /**
+     * Login flow needs an active transaction because {@link UserRepository#updateLastLogin}
+     * is a {@code @Modifying} JPA query — Spring requires an open tx for it to commit.
+     * MSW dev mode never hit this path so the missing annotation went unnoticed; first
+     * real BE login (pilot UAT seed PR, 2026-05-04) surfaced
+     * {@code TransactionRequiredException}.
+     */
+    @Transactional
     public LoginResponse login(LoginRequest req) {
         String lockoutKey = "lockout:" + req.getEmail().toLowerCase();
         String countKey = "login_attempts:" + req.getEmail().toLowerCase();

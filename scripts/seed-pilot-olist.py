@@ -88,9 +88,41 @@ except ImportError:
 REPO_ROOT       = Path(__file__).resolve().parent.parent
 OLIST_DIR       = REPO_ROOT / "infrastructure" / "seed" / "olist"
 
-DATABASE_URL    = os.environ.get(
+
+def _load_env_file() -> None:
+    """Tiny .env parser — reads `KEY=VALUE` lines from repo root .env
+    into os.environ if not already set. Avoids the python-dotenv
+    dependency for a one-shot seed script."""
+    env_path = REPO_ROOT / ".env"
+    if not env_path.exists():
+        return
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = val
+
+
+_load_env_file()
+
+# Connect as the superuser `kaori` so RLS is bypassed during seeding —
+# we write rows for a tenant whose `app.enterprise_id` GUC is not set
+# on this connection, so the kaori_app role (NOBYPASSRLS post-migration
+# 025) would block them. Superuser path is the right choice for a
+# one-off seed; no production code should ever run this script.
+#
+# Override with DATABASE_URL env var if needed (full control), else
+# we build the URL from POSTGRES_PASSWORD in .env.
+_default_pw = os.environ.get("POSTGRES_PASSWORD", "kaori_dev_password")
+DATABASE_URL = os.environ.get(
     "DATABASE_URL",
-    "postgresql://kaori_app:kaori_dev_password@localhost:5432/kaori",
+    f"postgresql://kaori:{_default_pw}@localhost:5432/kaori",
 )
 
 # Stable IDs so re-runs upsert. The 011577 suffix is a visual marker

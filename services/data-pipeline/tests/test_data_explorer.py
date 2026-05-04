@@ -251,3 +251,139 @@ class TestHeaderValidation:
         _wire_responses(conn)
         r = app_client.get("/data/explorer", headers={"X-Enterprise-ID": "not-a-uuid"})
         assert r.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# F-NEW3 v1 — Bronze drill-down
+# ---------------------------------------------------------------------------
+
+FILE_ID = "11111111-1111-1111-1111-111111111111"
+RUN_ID  = "22222222-2222-2222-2222-222222222222"
+
+
+def _bronze_file(file_id=FILE_ID, run_id=RUN_ID,
+                 sheet_name="Sheet1", row_count=1200,
+                 source_filename="sales-q1.csv",
+                 created_at=None):
+    return _row(
+        file_id=file_id,
+        run_id=run_id,
+        sheet_name=sheet_name,
+        sheet_index=0,
+        detected_purpose="orders",
+        detected_language="vi",
+        row_count=row_count,
+        col_count=8,
+        file_format="csv",
+        created_at=created_at or datetime(2026, 5, 1, 10, tzinfo=timezone.utc),
+        source_filename=source_filename,
+        run_status="bronze_complete",
+    )
+
+
+def _bronze_data_row(row_index=0, raw_data=None, row_hash="abc123"):
+    return _row(
+        row_index=row_index,
+        raw_data=raw_data or {"customer": "Alice", "amount": 1000},
+        row_hash=row_hash,
+        created_at=datetime(2026, 5, 1, 10, tzinfo=timezone.utc),
+    )
+
+
+class TestListBronzeFiles:
+
+    def test_empty_tenant_returns_data_meta(self, app_client, conn):
+        conn.fetch.return_value = []
+        r = app_client.get("/data/bronze/files", headers=HEADERS_A)
+        assert r.status_code == 200
+        body = r.json()
+        assert body["data"] == []
+        assert body["meta"]["count"] == 0
+        assert body["meta"]["has_more"] is False
+        assert body["meta"]["cursor"] is None
+        assert body["meta"]["limit"] == 50  # default
+
+    def test_populated_returns_serialised_rows(self, app_client, conn):
+        conn.fetch.return_value = [
+            _bronze_file(file_id=FILE_ID, source_filename="a.csv"),
+            _bronze_file(file_id="33333333-3333-3333-3333-333333333333",
+                         source_filename="b.csv"),
+        ]
+        r = app_client.get("/data/bronze/files", headers=HEADERS_A)
+        body = r.json()
+        assert len(body["data"]) == 2
+        first = body["data"][0]
+        assert first["file_id"]         == FILE_ID
+        assert first["source_filename"] == "a.csv"
+        assert first["sheet_name"]      == "Sheet1"
+        assert first["row_count"]       == 1200
+        assert first["run_status"]      == "bronze_complete"
+
+    def test_has_more_when_returned_exceeds_limit(self, app_client, conn):
+        # Endpoint fetches limit+1 to detect next page; mock returns 6
+        # rows for limit=5 — last row should be cut off and has_more=true.
+        conn.fetch.return_value = [_bronze_file() for _ in range(6)]
+        r = app_client.get("/data/bronze/files?limit=5", headers=HEADERS_A)
+        body = r.json()
+        assert body["meta"]["count"]    == 5
+        assert body["meta"]["has_more"] is True
+        assert body["meta"]["cursor"] is not None
+
+    def test_limit_clamp_at_max(self, app_client, conn):
+        # FastAPI Query(le=500) should reject limit=9999 with 422.
+        r = app_client.get("/data/bronze/files?limit=9999", headers=HEADERS_A)
+        assert r.status_code == 422
+
+    def test_invalid_cursor_returns_400(self, app_client, conn):
+        r = app_client.get("/data/bronze/files?cursor=not-base64",
+                           headers=HEADERS_A)
+        assert r.status_code == 400
+
+    def test_missing_enterprise_header_returns_422(self, app_client, conn):
+        r = app_client.get("/data/bronze/files")
+        assert r.status_code == 422
+
+
+class TestSampleBronzeFile:
+
+    def test_returns_file_meta_plus_rows(self, app_client, conn):
+        # First fetchrow → file metadata; then fetch → rows.
+        conn.fetchrow.side_effect = [_bronze_file()]
+        conn.fetch.return_value = [
+            _bronze_data_row(row_index=0,
+                             raw_data={"name": "Alice", "amount": 1000}),
+            _bronze_data_row(row_index=1,
+                             raw_data={"name": "Bob",   "amount": 2500}),
+        ]
+        r = app_client.get(f"/data/bronze/files/{FILE_ID}/sample",
+                           headers=HEADERS_A)
+        assert r.status_code == 200
+        body = r.json()
+        assert body["data"]["file"]["file_id"]         == FILE_ID
+        assert body["data"]["file"]["source_filename"] == "sales-q1.csv"
+        assert body["data"]["file"]["row_count"]       == 1200
+        assert len(body["data"]["rows"]) == 2
+        assert body["data"]["rows"][0]["raw_data"]["name"] == "Alice"
+        assert body["data"]["limit"] == 50
+
+    def test_file_not_in_tenant_returns_404(self, app_client, conn):
+        # fetchrow returns None for the metadata lookup → 404 RFC 7807.
+        conn.fetchrow.side_effect = [None]
+        r = app_client.get(f"/data/bronze/files/{FILE_ID}/sample",
+                           headers=HEADERS_A)
+        assert r.status_code == 404
+
+    def test_sample_limit_clamp(self, app_client, conn):
+        r = app_client.get(f"/data/bronze/files/{FILE_ID}/sample?limit=9999",
+                           headers=HEADERS_A)
+        assert r.status_code == 422
+
+    def test_missing_enterprise_header_returns_422(self, app_client, conn):
+        r = app_client.get(f"/data/bronze/files/{FILE_ID}/sample")
+        assert r.status_code == 422
+
+    def test_malformed_file_id_returns_422(self, app_client, conn):
+        # FastAPI Path(UUID) rejects non-UUID strings before our handler runs.
+        r = app_client.get("/data/bronze/files/not-a-uuid/sample",
+                           headers=HEADERS_A)
+        assert r.status_code == 422

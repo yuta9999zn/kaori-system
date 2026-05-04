@@ -2,7 +2,7 @@
 
 > **Created:** 2026-05-04 · **Last updated:** 2026-05-04 (F-033 PR A+B+C+D — all 3 tiers + approval workflow live)
 > **Goal:** Bao quát mọi màn hình + endpoint hiện đã ship để (a) anh tự smoke-test cuối phiên, (b) feed cho claude edge audit edge cases.
-> **Scope:** Phase 1 (32 functions ✅) + Phase 2 đã ship (F-033 ✅ all tiers, F-034, F-036, F-037, F-038, F-039, F-040, F-060, F-NEW3) + Sprint 8 ChatPanel + Đường A pipeline routes (PR #161).
+> **Scope:** Phase 1 (32 functions ✅) + Phase 2 đã ship (F-033 ✅ all tiers, F-034, F-035, F-036, F-037, F-038, F-039, F-040, F-060, F-NEW3) + Sprint 8 ChatPanel + Đường A pipeline routes (PR #161).
 > **Out of scope:** Phase 2 chưa ship (F-033, F-035, F-041, F-042..F-068) · Phase 3 (F-069..F-092).
 >
 > **Per-feature deep-dive UAT files** (chi tiết hơn, có pre-flight DB queries + Kafka inspect):
@@ -234,6 +234,17 @@ Service URLs: `:3000` FE · `:8080` Gateway · `:8082` Swagger · `:8085` Kafka 
 | 3.0.p | DB CHECK: tier='intermediate' + framework=NULL | Reject | `analysis_runs_intermediate_framework_check` (K-10) |
 | 3.0.q | Audit advanced done | K-6 | `decision_audit_log` 2 rows: `analysis.advanced.approved` (manual method) + `analysis.advanced` (llm_provider='external') |
 | 3.0.r | Kafka `kaori.analysis.tier.{started,completed}` | Events | started fired on queue + completed on terminal |
+
+### 3.05 F-035 Cohort Retention (Phase 1 engine + Phase 2 surfacing)
+
+| # | Surface | Action | Expected |
+|---|---|---|---|
+| 3.05.a | `/p2/analysis/basic` template list | Open page | "Cohort Retention" hiển thị giữa list 5 templates — không bị disable |
+| 3.05.b | Pick pipeline + tick "Cohort Retention" only → submit | POST tier=basic templates=["cohort"] | 202; redirect `/p2/analysis/runs/{id}` |
+| 3.05.c | Wait result | Status done | Detail page: 1 heatmap (rows = cohort tháng, cols = M0/M1/M2/M3) + 1 stats card (cohorts_analysed, avg_month1_retention) |
+| 3.05.d | Heatmap colors | Inspect | Gradient từ đỏ (low retention) → xanh (high); period 0 luôn = 100% (đỉnh xanh) |
+| 3.05.e | Wizard alternative `/p2/pipelines/{id}/step-4-analyze` | Multi-select template | "Cohort Retention" eligible chỉ khi pipeline có cột customer_id + date + ≥100 rows |
+| 3.05.f | Engine validation: pipeline thiếu customer column | Submit | Run errors out với "Cần cột customer_id và date cho Cohort." (RFC 7807 surface trên detail page) |
 
 ### 3.1 F-034 Analysis Frameworks (BE PR #119 + FE)
 

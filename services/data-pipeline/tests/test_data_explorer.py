@@ -617,3 +617,121 @@ class TestListGoldCustomers:
     def test_missing_enterprise_header_returns_422(self, app_client, conn):
         r = app_client.get("/data/gold/customers")
         assert r.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# F-NEW3 v1 — Lineage
+# ---------------------------------------------------------------------------
+
+UPLOADER = "11111111-2222-3333-4444-555555555555"
+
+
+def _bronze_lineage_row():
+    """Bronze row with the extra pipeline_runs columns the lineage SQL adds."""
+    return _row(
+        file_id=FILE_ID,
+        run_id=RUN_ID,
+        source_filename="sales-q1.csv",
+        run_status="analysis_complete",
+        uploaded_by=UPLOADER,
+        sheet_name=None,
+        sheet_index=0,
+        detected_purpose="orders",
+        detected_language="vi",
+        row_count=1200,
+        col_count=8,
+        file_format="csv",
+        created_at=datetime(2026, 5, 1, 10, tzinfo=timezone.utc),
+        row_count_bronze=1200,
+        row_count_silver=1180,
+        run_quality_score=0.93,
+    )
+
+
+def _silver_aggregate(row_count=1180, quality_avg=0.93):
+    return _row(
+        row_count=row_count,
+        quality_avg=quality_avg,
+        first_processed_at=datetime(2026, 4, 28, 10, tzinfo=timezone.utc),
+        last_processed_at=datetime(2026, 5, 1, 14, tzinfo=timezone.utc),
+    )
+
+
+def _link_row(rows_with_key=1180, distinct_customers=320):
+    return _row(rows_with_key=rows_with_key, distinct_customers=distinct_customers)
+
+
+def _count_row(c=300):
+    return _row(c=c)
+
+
+class TestLineage:
+
+    def test_file_not_in_tenant_returns_404(self, app_client, conn):
+        # First fetchrow (bronze metadata + tenant guard) returns None.
+        conn.fetchrow.side_effect = [None]
+        r = app_client.get(f"/data/lineage?file_id={FILE_ID}", headers=HEADERS_A)
+        assert r.status_code == 404
+
+    def test_bronze_only_silver_null(self, app_client, conn):
+        # Bronze present, silver aggregate returns row_count=0.
+        conn.fetchrow.side_effect = [
+            _bronze_lineage_row(),
+            _silver_aggregate(row_count=0, quality_avg=None),
+        ]
+        r = app_client.get(f"/data/lineage?file_id={FILE_ID}", headers=HEADERS_A)
+        assert r.status_code == 200
+        body = r.json()["data"]
+        assert body["bronze"]["file_id"] == FILE_ID
+        assert body["bronze"]["uploaded_by"] == UPLOADER
+        assert body["silver"] is None
+        assert body["gold"]   is None
+
+    def test_silver_present_but_no_customer_key(self, app_client, conn):
+        # Bronze + silver count > 0, but link_row says clean_data has no
+        # customer_external_id key (rows_with_key = 0) → gold null.
+        conn.fetchrow.side_effect = [
+            _bronze_lineage_row(),
+            _silver_aggregate(),
+            _link_row(rows_with_key=0, distinct_customers=0),
+        ]
+        conn.fetch.return_value = []   # applied_rules query
+        r = app_client.get(f"/data/lineage?file_id={FILE_ID}", headers=HEADERS_A)
+        body = r.json()["data"]
+        assert body["silver"] is not None
+        assert body["silver"]["row_count"]       == 1180
+        assert body["silver"]["quality_avg_pct"] == 93.0
+        assert body["gold"] is None
+
+    def test_full_chain_with_gold_link(self, app_client, conn):
+        # Bronze + silver + customer key present + gold has matching rows.
+        conn.fetchrow.side_effect = [
+            _bronze_lineage_row(),
+            _silver_aggregate(),
+            _link_row(rows_with_key=1180, distinct_customers=320),
+            _count_row(c=300),     # 300 of those customers actually in gold_features
+        ]
+        conn.fetch.return_value = [
+            _row(rule_id="trim_whitespace", rule_category="UNIVERSAL",
+                 affected_total=1200),
+            _row(rule_id="parse_date",      rule_category="BY_TYPE",
+                 affected_total=900),
+        ]
+        r = app_client.get(f"/data/lineage?file_id={FILE_ID}", headers=HEADERS_A)
+        body = r.json()["data"]
+        assert body["silver"]["applied_rules_top"][0]["rule_id"]       == "trim_whitespace"
+        assert body["silver"]["applied_rules_top"][0]["rows_affected"] == 1200
+        assert body["gold"] is not None
+        assert body["gold"]["linked_customer_count"]   == 300
+        assert body["gold"]["distinct_ids_in_silver"]  == 320
+        assert body["gold"]["silver_rows_with_key"]    == 1180
+        assert body["gold"]["customer_id_key"]         == "customer_external_id"
+
+    def test_missing_file_id_query_returns_422(self, app_client, conn):
+        # FastAPI Query(..., required) rejects missing param.
+        r = app_client.get("/data/lineage", headers=HEADERS_A)
+        assert r.status_code == 422
+
+    def test_missing_enterprise_header_returns_422(self, app_client, conn):
+        r = app_client.get(f"/data/lineage?file_id={FILE_ID}")
+        assert r.status_code == 422

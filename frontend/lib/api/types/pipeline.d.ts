@@ -173,6 +173,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/data/lineage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Lineage
+         * @description Trace one bronze file through Silver and Gold.
+         *
+         *     Bronze: file + parent run metadata (always present if 404 doesn't fire).
+         *     Silver: aggregate of silver_rows for this file + applied_rules
+         *              top-3 (null when the file has never been cleaned).
+         *     Gold:   best-effort COUNT DISTINCT customer_external_id seen in
+         *              this file's silver clean_data → how many gold_features
+         *              rows this file contributes to. Null when the silver
+         *              clean_data doesn't carry the canonical customer key
+         *              (per MEDALLION_CONTRACT.md the tenant must onboard with
+         *              that mapping; older pipelines may not have it).
+         */
+        get: operations["get_lineage_data_lineage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/data/silver/datasets": {
         parameters: {
             query?: never;
@@ -745,6 +775,40 @@ export interface operations {
                 limit?: number;
                 /** @description Filter to is_actioned=true|false; omit for all rows */
                 actioned?: boolean | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lineage_data_lineage_get: {
+        parameters: {
+            query: {
+                /** @description bronze_files.file_id to trace */
+                file_id: string;
             };
             header: {
                 "X-Enterprise-ID": string;

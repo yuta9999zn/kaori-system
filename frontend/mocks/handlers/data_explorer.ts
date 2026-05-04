@@ -404,6 +404,74 @@ export const dataExplorerHandlers = [
     });
   }),
 
+  // ── Lineage trace ───────────────────────────────────────────────────────
+  // Synthesise a 3-layer chain for any known bronze fixture file. Gold
+  // link is null for "broken-encoding" + "inventory" (no customer key);
+  // present for everything else.
+  http.get(`${BASE}/api/v1/data/lineage`, async ({ request }) => {
+    const url     = new URL(request.url);
+    const fileId  = url.searchParams.get("file_id");
+    if (!fileId) {
+      return problem(422, "/docs/errors/missing-file-id",
+                       "file_id required", "file_id query param is required");
+    }
+
+    const file = BRONZE_FILES.find((f) => f.file_id === fileId);
+    if (!file) {
+      return problem(404, "/docs/errors/bronze-file-not-found",
+                       "Bronze file not found", `Bronze file not found: ${fileId}`);
+    }
+
+    const isFailed       = file.run_status === "failed";
+    const hasCustomerKey = file.detected_purpose === "customers"
+                        || file.detected_purpose === "orders";
+
+    const silver = isFailed ? null : {
+      row_count:           Math.round(file.row_count * 0.97),
+      quality_avg_pct:     Math.round((85 + Math.random() * 14) * 10) / 10,
+      first_processed_at:  file.created_at,
+      last_processed_at:   file.created_at,
+      applied_rules_top: [
+        { rule_id: "trim_whitespace", rule_category: "UNIVERSAL",   rows_affected: file.row_count },
+        { rule_id: "parse_date",      rule_category: "BY_TYPE",     rows_affected: Math.round(file.row_count * 0.6) },
+        { rule_id: "redact_pii",      rule_category: "AI_DETECTED", rows_affected: Math.round(file.row_count * 0.2) },
+      ],
+    };
+
+    const gold = (isFailed || !hasCustomerKey) ? null : {
+      linked_customer_count:    Math.round(file.row_count * 0.04),
+      silver_rows_with_key:     Math.round(file.row_count * 0.97),
+      distinct_ids_in_silver:   Math.round(file.row_count * 0.05),
+      customer_id_key:          "customer_external_id",
+    };
+
+    await delay(80);
+    return HttpResponse.json({
+      data: {
+        bronze: {
+          file_id:           file.file_id,
+          run_id:            file.run_id,
+          source_filename:   file.source_filename,
+          run_status:        file.run_status,
+          uploaded_by:       "user-mock-001",
+          sheet_name:        file.sheet_name,
+          sheet_index:       file.sheet_index,
+          detected_purpose:  file.detected_purpose,
+          detected_language: file.detected_language,
+          row_count:         file.row_count,
+          col_count:         file.col_count,
+          file_format:       file.file_format,
+          ingested_at:       file.created_at,
+          run_row_count_bronze: file.row_count,
+          run_row_count_silver: silver?.row_count ?? null,
+          run_quality_score:    silver ? silver.quality_avg_pct / 100 : null,
+        },
+        silver,
+        gold,
+      },
+    });
+  }),
+
   // ── Gold customers list ─────────────────────────────────────────────────
   // Synthesise 12 gold_features rows so the FE can paginate (≥ default
   // page size of 50 isn't necessary — analyst seldom scrolls past page 1

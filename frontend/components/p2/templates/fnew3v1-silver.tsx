@@ -22,7 +22,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Layers, ArrowLeft, Eye, Loader2, ChevronLeft, ChevronRight,
-  X as XIcon, Download, Database, Sparkles,
+  X as XIcon, Download, Database, Sparkles, Link2,
 } from 'lucide-react';
 
 import {
@@ -30,6 +30,7 @@ import {
   type ProblemDetails,
 } from '@/components/p2/foundation';
 import { AppShell, PageHeader } from '@/components/p2/shell';
+import LineageModal from '@/components/p2/templates/fnew3v1-lineage-modal';
 
 // ============================================================================
 // Types
@@ -92,6 +93,7 @@ export default function SilverDrillDownPage() {
   const [nextCursor, setNextCursor]   = useState<string | null>(null);
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [selected, setSelected]       = useState<SilverDataset | null>(null);
+  const [lineageFor, setLineageFor]   = useState<string | null>(null);
 
   async function loadList(cursor: string | null = null) {
     setLoading(true);
@@ -173,7 +175,12 @@ export default function SilverDrillDownPage() {
                   </td></tr>
                 ) : (
                   datasets.map((d) => (
-                    <SilverDatasetRow key={d.file_id} dataset={d} onView={() => setSelected(d)} />
+                    <SilverDatasetRow
+                      key={d.file_id}
+                      dataset={d}
+                      onView={() => setSelected(d)}
+                      onLineage={() => setLineageFor(d.file_id)}
+                    />
                   ))
                 )}
               </tbody>
@@ -214,6 +221,10 @@ export default function SilverDrillDownPage() {
       {selected && (
         <SilverSampleModal dataset={selected} onClose={() => setSelected(null)} />
       )}
+
+      {lineageFor && (
+        <LineageModal fileId={lineageFor} onClose={() => setLineageFor(null)} />
+      )}
     </AppShell>
   );
 }
@@ -222,7 +233,9 @@ export default function SilverDrillDownPage() {
 // Sub-components
 // ============================================================================
 
-function SilverDatasetRow({ dataset: d, onView }: { dataset: SilverDataset; onView: () => void }) {
+function SilverDatasetRow({
+  dataset: d, onView, onLineage,
+}: { dataset: SilverDataset; onView: () => void; onLineage: () => void }) {
   const ingested = formatRelative(d.last_processed_at);
   const qualityVariant: 'success' | 'warning' | 'error' =
     d.quality_avg_pct >= 90 ? 'success'
@@ -275,9 +288,14 @@ function SilverDatasetRow({ dataset: d, onView }: { dataset: SilverDataset; onVi
       </td>
       <td className="px-5 py-4 text-xs text-[var(--text-secondary)]">{ingested}</td>
       <td className="px-5 py-4 text-right">
-        <Button variant="tertiary" size="sm" onClick={onView}>
-          <Eye className="w-3.5 h-3.5 mr-1.5" /> Xem
-        </Button>
+        <div className="inline-flex items-center gap-1">
+          <Button variant="tertiary" size="sm" onClick={onLineage} title="Truy theo file qua các lớp">
+            <Link2 className="w-3.5 h-3.5" />
+          </Button>
+          <Button variant="tertiary" size="sm" onClick={onView}>
+            <Eye className="w-3.5 h-3.5 mr-1.5" /> Xem
+          </Button>
+        </div>
       </td>
     </tr>
   );

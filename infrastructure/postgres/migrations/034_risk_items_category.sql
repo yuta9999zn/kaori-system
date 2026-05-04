@@ -24,6 +24,15 @@
 -- explicitly — service-layer validation rejects unknown values before
 -- the CHECK fires.
 --
+-- Idempotency
+-- ===========
+-- ``ADD COLUMN IF NOT EXISTS`` keeps this safe to re-run on databases
+-- where another path (e.g. the IT Postgres docker-entrypoint-initdb.d
+-- pre-load) already applied it once before Flyway claims the migration
+-- in flyway_schema_history. Postgres 9.6+ supports the IF NOT EXISTS
+-- form for ALTER TABLE ADD COLUMN; the inline CHECK is part of the
+-- column definition so it's only added when the column is.
+--
 -- Reversibility
 -- =============
 --   ALTER TABLE risk_items DROP COLUMN category;
@@ -32,7 +41,7 @@
 BEGIN;
 
 ALTER TABLE risk_items
-    ADD COLUMN category VARCHAR(20) NOT NULL DEFAULT 'operational'
+    ADD COLUMN IF NOT EXISTS category VARCHAR(20) NOT NULL DEFAULT 'operational'
         CHECK (category IN (
             'operational',
             'financial',

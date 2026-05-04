@@ -1,9 +1,25 @@
 # Kaori AI — Pilot UAT Runbook
 
-> Version: 1.3 · Pilot-ready (post-Sprint 8) · 2026-04-29
+> Version: 1.4 · Phase 2 Sprint 2.1 close-out · 2026-05-04
 > Audience: pilot tenant operator + Customer Success driver
 
-This is the 1-pager script the pilot UAT walkthrough follows. Each step references the F-ID it exercises so a failure can be triaged against `BACKLOG.md`. Everything below works against the merged `main` branch (Sprint 0 → Sprint 8).
+This is the 1-pager script the pilot UAT walkthrough follows. Each step references the F-ID it exercises so a failure can be triaged against `BACKLOG.md`. Everything below works against the merged `main` branch (Phase 1 + Sprint 7 + Sprint 8 + Phase 2 Sprint 2.1+2.2).
+
+## What changed in v1.4 (Phase 2 Sprint 2.1 + 2.2 close-out)
+
+10 of the 36 Phase-2 functions ship in this batch. The pilot now has multi-tier analysis, frameworks, decision override + explainability, alert rules, auto-reports, risk management, OKR strategy, and the customer at-risk dashboard — all wired end-to-end.
+
+- **Multi-tier Analysis (F-033)** — `/p2/analysis` hub with 3 tiers: Basic (1 pipeline + N templates, Qwen), Intermediate (2-5 silver/gold sources + 1 framework, Qwen), Advanced (cohort + Claude/GPT-4o after PII mask, MANAGER approval gate when tenant hasn't opted in). Each run lives at `/p2/analysis/runs/[id]` with framework-aware result rendering.
+- **Frameworks (F-034)** — `/p2/frameworks` hub + 4 wired pages (SWOT / 6W / 2H / Fishbone-Ishikawa). Each generates structured output via Issue #3 schema validation; history accessible.
+- **Cohort Retention (F-035)** — pick "Cohort Retention" template inside `/p2/analysis/basic` for retention heatmap (cohort × M0/M1/M2/...). Engine shipped Phase 1; Sprint 2.1 surfaced it through the multi-tier picker.
+- **Decision Override + Explainability (F-036 + F-041)** — `/p2/decisions/[id]` page has both: an Override section to register expert disagreement (Kafka emit to `kaori.feedback.actions` for retrain) and an Explainability section ("Vì sao Kaori quyết định thế?") that lazily generates top-3 factors + Vietnamese narrative + confidence explanation from the audit row. Honest framing — labelled as explanation-from-audit, not real SHAP (model-object persistence is Phase 3).
+- **Alert Rules (F-037)** — `/p2/alerts` two tabs (Events + Rules). Quota crossings (≥80% / ≥95%) auto-fire emails through `notification_outbox` with per-tier upsell copy. MANAGER-only mutations.
+- **Auto Reports (F-038)** — `/p2/reports/hub` lists generated reports; `/p2/reports/auto` form fires `POST /api/v1/reports/generate` with the built-in monthly-summary template. Distribution form at `/p2/reports/distribution` fans out via outbox. Builder + template library still pending.
+- **Risk Management (F-039)** — `/p2/risks` hub: 5×5 heat map + auto-computed severity. Add/edit risks at `/p2/risks/[riskId]`. CSV export with UTF-8 BOM at `/p2/risks/export`.
+- **Strategy OKR (F-040)** — `/p2/strategy` hub + `/p2/strategy/okr` Objective/Key Results editor.
+- **Customer At-Risk (F-060)** — `/p2/customers/at-risk` bundles North Star tile + filterable customer table + per-row "Đã xử lý" toggle. Closes the half-shut Phase 1 North Star metric.
+
+For the pilot demo: open `/p2/analysis`, run an Intermediate SWOT against 2 silver datasets, then go to `/p2/decisions/[id]` and hit "Tạo giải thích" — the Vietnamese narrative is the headline moment for non-technical viewers.
 
 ## What changed in v1.3 (Sprint 8 — Conversational Layer)
 

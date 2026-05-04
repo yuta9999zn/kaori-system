@@ -411,9 +411,13 @@ def _silver_dataset(file_id=FILE_ID, source_filename="sales-q1.csv",
 
 def _silver_data_row(row_index=0, clean_data=None,
                      applied_rules=None, quality_score=0.95):
+    # Migration 006 renamed silver_rows.clean_data → row_data. Tests
+    # still use `clean_data` as the kwarg name (mirrors the JSON key
+    # FE callers expect) but the underlying mock row carries it under
+    # `row_data` so the SELECT in routers/data_explorer.py finds it.
     return _row(
         row_index=row_index,
-        clean_data=clean_data or {"customer": "Alice", "amount": 1000},
+        row_data=clean_data or {"customer": "Alice", "amount": 1000},
         applied_rules=list(applied_rules or ["trim_whitespace", "parse_date"]),
         quality_score=quality_score,
         created_at=datetime(2026, 5, 1, 10, tzinfo=timezone.utc),

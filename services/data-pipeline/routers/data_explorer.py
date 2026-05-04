@@ -574,7 +574,7 @@ async def sample_silver_dataset(
 
         rows = await conn.fetch(
             """
-            SELECT row_index, clean_data, applied_rules,
+            SELECT row_index, row_data, applied_rules,
                    quality_score, created_at
               FROM silver_rows
              WHERE file_id = $1
@@ -622,7 +622,10 @@ def _serialise_silver_dataset(row, rules_by_file: dict) -> dict:
 def _serialise_silver_row(row) -> dict:
     return {
         "row_index":     int(row["row_index"]),
-        "clean_data":    row["clean_data"],
+        # FE expects `clean_data` for backwards-compat with the
+        # pre-migration-006 column name. Migration 006 renamed
+        # silver_rows.clean_data → row_data; the FE shape stays.
+        "clean_data":    row["row_data"],
         "applied_rules": list(row["applied_rules"] or []),
         "quality_score": float(row["quality_score"]) if row["quality_score"] is not None else None,
         "created_at":    _iso(row["created_at"]),

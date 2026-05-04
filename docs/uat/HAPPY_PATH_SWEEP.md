@@ -1,8 +1,8 @@
 # UAT — Happy Path Sweep (toàn bộ surface đã ship)
 
-> **Created:** 2026-05-04
+> **Created:** 2026-05-04 · **Last updated:** 2026-05-04 (added F-033 PR A backend section 3.0)
 > **Goal:** Bao quát mọi màn hình + endpoint hiện đã ship để (a) anh tự smoke-test cuối phiên, (b) feed cho claude edge audit edge cases.
-> **Scope:** Phase 1 (32 functions ✅) + Phase 2 đã ship (F-034, F-036, F-037, F-038, F-039, F-040, F-060, F-NEW3) + Sprint 8 ChatPanel + Đường A pipeline routes (PR #161).
+> **Scope:** Phase 1 (32 functions ✅) + Phase 2 đã ship (F-033 PR A backend, F-034, F-036, F-037, F-038, F-039, F-040, F-060, F-NEW3) + Sprint 8 ChatPanel + Đường A pipeline routes (PR #161).
 > **Out of scope:** Phase 2 chưa ship (F-033, F-035, F-041, F-042..F-068) · Phase 3 (F-069..F-092).
 >
 > **Per-feature deep-dive UAT files** (chi tiết hơn, có pre-flight DB queries + Kafka inspect):
@@ -211,6 +211,26 @@ Service URLs: `:3000` FE · `:8080` Gateway · `:8082` Swagger · `:8085` Kafka 
 ---
 
 ## 3. P2 Enterprise — Phase 2 đã ship
+
+### 3.0 F-033 Multi-tier Analysis (BE PR A this branch — basic + intermediate; advanced + FE deferred to PR B/C)
+
+| # | Surface | Action | Expected |
+|---|---|---|---|
+| 3.0.a | `GET /api/v1/analysis/sources?layer=silver,gold` | Picker catalogue | 200 + `items[]` mixed silver runs + gold features (RLS-scoped) |
+| 3.0.b | `GET /api/v1/analysis/cross-workspaces` | PR A placeholder | 200 + 1 item = current workspace; PR B sẽ wire real lookup |
+| 3.0.c | `GET /api/v1/analysis/quota/external-ai` | PR A placeholder | 200 với `{used:0, limit:100, period:"YYYY-MM"}` |
+| 3.0.d | `POST /api/v1/analysis/runs` body `{tier:"basic", pipeline_run_id, templates:[...]}` | Start basic run | 202 + `run_id`; delegates to wizard runner; `kaori.analysis.tier.started` emit |
+| 3.0.e | `POST /api/v1/analysis/runs` body `{tier:"intermediate", framework:"swot", question, source_ids:[2-5 items]}` | Start intermediate run | 202; sau 10-30s `GET runs/{id}` → `status=done`, `overview` có SWOT 4-quadrant + summary, `narrative` filled |
+| 3.0.f | `POST /analysis/runs` body `{tier:"advanced", ...}` | PR A 501 gate | 501 RFC 7807 — `tier='advanced' lands in F-033 PR B` |
+| 3.0.g | `GET /api/v1/analysis/runs?tier=intermediate&limit=10` | List + tier filter | Cursor-paginated; only intermediate rows |
+| 3.0.h | `GET /api/v1/analysis/runs/{id}` | Detail | Full row incl. `overview`, `templates`, `config`, `narrative`, `output_schema_repaired` |
+| 3.0.i | Cross-tenant `GET /analysis/runs/{other tenant id}` | 404 (RLS) | Row invisible — 404 falls out of SELECT |
+| 3.0.j | DB: bad payload tier='advanced' + consent_external=false (direct INSERT) | CHECK rejects | `analysis_runs_advanced_consent_check` violation (K-4 invariant) |
+| 3.0.k | DB: tier='intermediate' + framework=NULL (direct INSERT) | CHECK rejects | `analysis_runs_intermediate_framework_check` violation (K-10) |
+| 3.0.l | Validation errors via API | Friendly RFC 7807 | empty templates, source_ids size ≠ 2-5, unknown framework code, empty question all return 400 |
+| 3.0.m | Audit log after intermediate run | K-6 | `decision_audit_log` row `decision_type='analysis.intermediate'`, `method='llm'`, `llm_provider='qwen-internal'` (consent default off) |
+| 3.0.n | Kafka `kaori.analysis.tier.completed` after run | Terminal event | 1 message `{status:"done"}` (or `error` on failure path) |
+| 3.0.o | FE `/p2/analysis/*` templates 35-38 | Vẫn `disabled` | "Phase 2 — Sắp ra mắt" — wire ở PR C |
 
 ### 3.1 F-034 Analysis Frameworks (BE PR #119 + FE)
 

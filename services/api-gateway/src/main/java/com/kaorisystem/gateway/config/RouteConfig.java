@@ -77,6 +77,16 @@ public class RouteConfig {
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))
 
+            // ---- Multi-tier Analysis (F-033) ----
+            // /api/v1/analysis/** — different prefix from /analytics/** so the
+            // legacy wizard runner endpoint stays untouched. Both ultimately
+            // land on the same `analysis_runs` table after migration 036.
+            .route("multi-tier-analysis", r -> r
+                .path("/api/v1/analysis/**")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
             // ---- Insights + Strategy ----
             .route("insights", r -> r
                 .path("/api/v1/insights/**", "/api/v1/strategy/**",

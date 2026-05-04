@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (52 rows)
+## TABLES (54 rows)
 admin_sessions|TABLE|False|False
 alert_events|TABLE|True|False
 alert_rules|TABLE|True|False
@@ -35,6 +35,8 @@ llm_models|TABLE|False|False
 llm_task_routing|TABLE|False|False
 mfa_challenges|TABLE|False|False
 notification_outbox|TABLE|False|False
+okr_key_results|TABLE|True|False
+okr_objectives|TABLE|True|False
 password_reset_tokens|TABLE|False|False
 pipeline_runs|TABLE|True|True
 platform_admin_audit_log|TABLE|False|False
@@ -56,7 +58,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (517 rows)
+## COLUMNS (537 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -385,6 +387,26 @@ notification_outbox|source_ref|14|character varying|200|||YES|
 notification_outbox|status|6|character varying|20|||NO|'pending'::character varying
 notification_outbox|template|3|character varying|50|||NO|
 notification_outbox|trace_context|13|jsonb||||YES|
+okr_key_results|created_at|9|timestamp with time zone||||NO|now()
+okr_key_results|current_value|7|numeric||14|4|NO|0
+okr_key_results|display_order|8|integer||32|0|NO|0
+okr_key_results|enterprise_id|3|uuid||||NO|
+okr_key_results|kr_id|1|uuid||||NO|gen_random_uuid()
+okr_key_results|objective_id|2|uuid||||NO|
+okr_key_results|target|6|numeric||14|4|NO|
+okr_key_results|title|4|character varying|200|||NO|
+okr_key_results|unit|5|character varying|40|||NO|''::character varying
+okr_key_results|updated_at|10|timestamp with time zone||||NO|now()
+okr_objectives|created_at|8|timestamp with time zone||||NO|now()
+okr_objectives|created_by_user|7|uuid||||YES|
+okr_objectives|deleted_at|10|timestamp with time zone||||YES|
+okr_objectives|enterprise_id|2|uuid||||NO|
+okr_objectives|objective_id|1|uuid||||NO|gen_random_uuid()
+okr_objectives|owner_user_id|5|uuid||||YES|
+okr_objectives|quarter|3|character varying|8|||NO|
+okr_objectives|status|6|character varying|12|||NO|'on_track'::character varying
+okr_objectives|title|4|character varying|200|||NO|
+okr_objectives|updated_at|9|timestamp with time zone||||NO|now()
 password_reset_tokens|created_at|6|timestamp with time zone||||NO|now()
 password_reset_tokens|expires_at|4|timestamp with time zone||||NO|
 password_reset_tokens|token_hash|3|character varying|64|||NO|
@@ -575,7 +597,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (149 rows)
+## INDEXES (156 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -673,6 +695,13 @@ notification_outbox|idx_notification_outbox_dead|CREATE INDEX idx_notification_o
 notification_outbox|idx_notification_outbox_enterprise|CREATE INDEX idx_notification_outbox_enterprise ON public.notification_outbox USING btree (enterprise_id, created_at DESC)
 notification_outbox|idx_notification_outbox_pending|CREATE INDEX idx_notification_outbox_pending ON public.notification_outbox USING btree (created_at) WHERE ((status)::text = 'pending'::text)
 notification_outbox|notification_outbox_pkey|CREATE UNIQUE INDEX notification_outbox_pkey ON public.notification_outbox USING btree (outbox_id)
+okr_key_results|idx_okr_key_results_enterprise|CREATE INDEX idx_okr_key_results_enterprise ON public.okr_key_results USING btree (enterprise_id)
+okr_key_results|idx_okr_key_results_objective|CREATE INDEX idx_okr_key_results_objective ON public.okr_key_results USING btree (objective_id, display_order)
+okr_key_results|okr_key_results_pkey|CREATE UNIQUE INDEX okr_key_results_pkey ON public.okr_key_results USING btree (kr_id)
+okr_objectives|idx_okr_objectives_owner|CREATE INDEX idx_okr_objectives_owner ON public.okr_objectives USING btree (enterprise_id, owner_user_id, quarter) WHERE (deleted_at IS NULL)
+okr_objectives|idx_okr_objectives_status|CREATE INDEX idx_okr_objectives_status ON public.okr_objectives USING btree (enterprise_id, quarter, status) WHERE (deleted_at IS NULL)
+okr_objectives|idx_okr_objectives_tenant_quarter|CREATE INDEX idx_okr_objectives_tenant_quarter ON public.okr_objectives USING btree (enterprise_id, quarter, status DESC, objective_id DESC) WHERE (deleted_at IS NULL)
+okr_objectives|okr_objectives_pkey|CREATE UNIQUE INDEX okr_objectives_pkey ON public.okr_objectives USING btree (objective_id)
 password_reset_tokens|idx_reset_tokens_expiry|CREATE INDEX idx_reset_tokens_expiry ON public.password_reset_tokens USING btree (expires_at) WHERE (used_at IS NULL)
 password_reset_tokens|idx_reset_tokens_hash|CREATE INDEX idx_reset_tokens_hash ON public.password_reset_tokens USING btree (token_hash)
 password_reset_tokens|password_reset_tokens_pkey|CREATE UNIQUE INDEX password_reset_tokens_pkey ON public.password_reset_tokens USING btree (token_id)
@@ -726,7 +755,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (164 rows)
+## CONSTRAINTS (174 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 alert_events_enterprise_id_fkey|alert_events|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -831,6 +860,16 @@ mfa_challenges_pkey|mfa_challenges|p|PRIMARY KEY (challenge_id)
 notification_outbox_enterprise_id_fkey|notification_outbox|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 notification_outbox_pkey|notification_outbox|p|PRIMARY KEY (outbox_id)
 notification_outbox_status_check|notification_outbox|c|CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'sent'::character varying, 'dead'::character varying])::text[])))
+okr_key_results_current_value_check|okr_key_results|c|CHECK ((current_value >= (0)::numeric))
+okr_key_results_enterprise_id_fkey|okr_key_results|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+okr_key_results_objective_id_fkey|okr_key_results|f|FOREIGN KEY (objective_id) REFERENCES okr_objectives(objective_id) ON DELETE CASCADE
+okr_key_results_pkey|okr_key_results|p|PRIMARY KEY (kr_id)
+okr_key_results_target_check|okr_key_results|c|CHECK ((target > (0)::numeric))
+okr_objectives_enterprise_id_fkey|okr_objectives|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+okr_objectives_owner_user_id_fkey|okr_objectives|f|FOREIGN KEY (owner_user_id) REFERENCES enterprise_users(user_id) ON DELETE SET NULL
+okr_objectives_pkey|okr_objectives|p|PRIMARY KEY (objective_id)
+okr_objectives_quarter_check|okr_objectives|c|CHECK (((quarter)::text ~ '^Q[1-4] \d{4}$'::text))
+okr_objectives_status_check|okr_objectives|c|CHECK (((status)::text = ANY ((ARRAY['on_track'::character varying, 'at_risk'::character varying, 'off_track'::character varying])::text[])))
 password_reset_tokens_pkey|password_reset_tokens|p|PRIMARY KEY (token_id)
 password_reset_tokens_token_hash_key|password_reset_tokens|u|UNIQUE (token_hash)
 password_reset_tokens_user_id_fkey|password_reset_tokens|f|FOREIGN KEY (user_id) REFERENCES enterprise_users(user_id)
@@ -892,7 +931,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (57 rows)
+## POLICIES (61 rows)
 alert_events|admin_bypass_alert_events|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 alert_events|tenant_alert_events|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 alert_rules|admin_bypass_alert_rules|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
@@ -932,6 +971,10 @@ gold_aggregates|admin_bypass_gold_aggregates|PERMISSIVE|['public']|ALL|(current_
 gold_aggregates|tenant_gold_aggregates|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 gold_features|admin_bypass_gold_features|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 gold_features|tenant_gold_features|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+okr_key_results|admin_bypass_okr_key_results|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+okr_key_results|tenant_okr_key_results|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+okr_objectives|admin_bypass_okr_objectives|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+okr_objectives|tenant_okr_objectives|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 pipeline_runs|admin_bypass_pipeline_runs|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 pipeline_runs|enterprise_isolation_pipeline_runs|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 pipeline_runs|tenant_pipeline_runs|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|

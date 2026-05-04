@@ -1231,6 +1231,21 @@
             "pattern": "^(basic|intermediate|advanced)$",
             "title": "Tier",
             "type": "string"
+          },
+          "workspace_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Ids"
           }
         },
         "required": [
@@ -2061,7 +2076,7 @@
     },
     "/analysis/cross-workspaces": {
       "get": {
-        "description": "Workspaces the calling user has ≥ ANALYST role in. PR A returns\njust the calling workspace as a single-item list — full multi-\nworkspace lookup ships in PR B with the advanced tier engine.",
+        "description": "Workspaces the calling user can include in a cross-cohort.\n\nPR B \"lite\" honours the Phase 1 model — one user belongs to exactly\none enterprise — so this returns a single-item list with the user's\nreal role from the JWT claims. When `user_workspace_memberships`\nlands (PR D), this query expands to walk every membership the user\nhas ANALYST+ on.",
         "operationId": "list_cross_workspaces_analysis_cross_workspaces_get",
         "parameters": [
           {
@@ -2071,6 +2086,38 @@
             "schema": {
               "title": "X-Enterprise-Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-user-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Role"
             }
           }
         ],
@@ -2104,7 +2151,7 @@
     },
     "/analysis/quota/external-ai": {
       "get": {
-        "description": "Monthly external-AI call quota. PR A returns a placeholder so\nthe FE can render — real accounting wires in PR B alongside the\nadvanced tier (which is the only consumer of this quota).",
+        "description": "Real external-AI call quota for the current month — counts\nevery ``decision_audit_log`` row tagged ``llm_provider != qwen-internal``\nsince the first of the month. Limit is hardcoded to 100 in PR B\n(Phase 1 plans table doesn't carry the field yet — F-067 wires it).",
         "operationId": "get_external_quota_analysis_quota_external_ai_get",
         "parameters": [
           {
@@ -2350,6 +2397,84 @@
           }
         },
         "summary": "Get Run",
+        "tags": [
+          "Multi-tier Analysis"
+        ]
+      }
+    },
+    "/analysis/runs/{run_id}/approve": {
+      "post": {
+        "description": "Approve a pending advanced-tier run. MANAGER role required —\nthe JWT enforcement at the gateway already restricts the path,\nbut we double-check here so a misconfigured filter can't slip\na non-MANAGER through to a privacy-sensitive dispatch.",
+        "operationId": "approve_run_endpoint_analysis_runs__run_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-user-id",
+            "required": true,
+            "schema": {
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Run Endpoint",
         "tags": [
           "Multi-tier Analysis"
         ]

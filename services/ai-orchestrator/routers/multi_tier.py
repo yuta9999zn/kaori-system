@@ -1,19 +1,20 @@
 """
-F-033 Multi-tier Analysis — HTTP surface (PR A).
+F-033 Multi-tier Analysis — HTTP surface (PR A + PR B).
 
 Endpoints (default /api/v1 prefix per PHASE2_PLAN §1 decision #2):
 
     GET  /api/v1/analysis/sources?layer=silver,gold       picker catalogue
-    GET  /api/v1/analysis/cross-workspaces                 PR B placeholder
-    GET  /api/v1/analysis/quota/external-ai                PR B placeholder
+    GET  /api/v1/analysis/cross-workspaces                 user's reachable workspaces
+    GET  /api/v1/analysis/quota/external-ai                external-LLM month-to-date count
     POST /api/v1/analysis/runs                              start a tier run
+    POST /api/v1/analysis/runs/{run_id}/approve            MANAGER approves a pending advanced run
     GET  /api/v1/analysis/runs                              cursor list
     GET  /api/v1/analysis/runs/{run_id}                     full detail
 
 Same JWT-trusted X-Enterprise-ID header pattern as F-034 frameworks
-(K-12 — never accept tenant via query string). PR B will add
-``POST /api/v1/analysis/runs/{run_id}/approve`` for the strict-mode
-approval queue.
+(K-12 — never accept tenant via query string). The /approve endpoint
+also enforces X-Role=MANAGER as a defence-in-depth check on top of the
+gateway-side filter.
 """
 from __future__ import annotations
 
@@ -83,9 +84,14 @@ class RunCreateRequest(BaseModel):
     templates:       Optional[list[str]] = None
     config:          Optional[dict] = None
 
-    # Intermediate-only fields
-    framework:   Optional[str] = Field(default=None, pattern="^(swot|6w|2h|fishbone)$")
-    source_ids:  Optional[list[SourceRef]] = None
+    # Intermediate + advanced fields
+    framework:    Optional[str] = Field(default=None, pattern="^(swot|6w|2h|fishbone)$")
+    source_ids:   Optional[list[SourceRef]] = None
+
+    # Advanced-only — list of workspace UUIDs the cohort should span.
+    # PR B "lite" only honours the calling workspace; PR D (when multi-
+    # workspace memberships ship) reads this list for real.
+    workspace_ids: Optional[list[UUID]] = None
 
 
 class RunCreateResponse(BaseModel):
@@ -157,16 +163,24 @@ async def list_sources(
 @router.get("/analysis/cross-workspaces", response_model=WorkspacesResponse)
 async def list_cross_workspaces(
     x_enterprise_id: Annotated[str, Header()],
+    x_user_id: Annotated[Optional[str], Header()] = None,
+    x_role:    Annotated[Optional[str], Header()] = None,
 ):
-    """Workspaces the calling user has ≥ ANALYST role in. PR A returns
-    just the calling workspace as a single-item list — full multi-
-    workspace lookup ships in PR B with the advanced tier engine."""
+    """Workspaces the calling user can include in a cross-cohort.
+
+    PR B "lite" honours the Phase 1 model — one user belongs to exactly
+    one enterprise — so this returns a single-item list with the user's
+    real role from the JWT claims. When `user_workspace_memberships`
+    lands (PR D), this query expands to walk every membership the user
+    has ANALYST+ on.
+    """
+    role = (x_role or "VIEWER").upper()
     return WorkspacesResponse(items=[
         WorkspaceItem(
             id=x_enterprise_id,
             name="(workspace hiện tại)",
-            can_include=True,
-            member_role="MANAGER",
+            can_include=role in {"MANAGER", "ANALYST"},
+            member_role=role,
         ),
     ])
 
@@ -175,16 +189,78 @@ async def list_cross_workspaces(
 async def get_external_quota(
     x_enterprise_id: Annotated[str, Header()],
 ):
-    """Monthly external-AI call quota. PR A returns a placeholder so
-    the FE can render — real accounting wires in PR B alongside the
-    advanced tier (which is the only consumer of this quota)."""
+    """Real external-AI call quota for the current month — counts
+    every ``decision_audit_log`` row tagged ``llm_provider != qwen-internal``
+    since the first of the month. Limit is hardcoded to 100 in PR B
+    (Phase 1 plans table doesn't carry the field yet — F-067 wires it).
+    """
     today = datetime.utcnow()
+    period_start = datetime(today.year, today.month, 1)
     period = f"{today.year:04d}-{today.month:02d}"
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        used = await repository.fetch_external_ai_usage(
+            conn,
+            enterprise_id=UUID(x_enterprise_id),
+            period_start=period_start,
+        )
+
     return ExternalQuotaResponse(
-        external_calls_used=0,
+        external_calls_used=used,
         external_calls_limit=100,
         period=period,
     )
+
+
+@router.post(
+    "/analysis/runs/{run_id}/approve",
+    response_model=RunDetail,
+)
+async def approve_run_endpoint(
+    run_id: UUID,
+    x_enterprise_id: Annotated[str, Header()],
+    x_user_id: Annotated[str, Header()],
+    x_role:    Annotated[Optional[str], Header()] = None,
+):
+    """Approve a pending advanced-tier run. MANAGER role required —
+    the JWT enforcement at the gateway already restricts the path,
+    but we double-check here so a misconfigured filter can't slip
+    a non-MANAGER through to a privacy-sensitive dispatch."""
+    if (x_role or "").upper() != "MANAGER":
+        raise HTTPException(
+            status_code=403,
+            detail="Only MANAGER can approve advanced runs",
+        )
+
+    try:
+        approver = UUID(x_user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid X-User-Id") from exc
+
+    flipped = await service.approve(
+        enterprise_id=x_enterprise_id,
+        run_id=run_id,
+        approver_user_id=approver,
+    )
+    if not flipped:
+        # Either the row doesn't exist for this tenant (RLS prunes it)
+        # OR it's not in pending-approval state. We can't tell from the
+        # caller's POV — the security-correct answer is 404 in both
+        # cases (don't leak existence of out-of-state rows).
+        raise HTTPException(status_code=404, detail="Run not found or already actioned")
+
+    # Spawn dispatcher — approval flipped the gate.
+    asyncio.create_task(
+        service.run_advanced(enterprise_id=x_enterprise_id, run_id=run_id),
+        name=f"multi-tier-advanced-approved-{run_id}",
+    )
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await repository.fetch_run(conn, run_id)
+    if row is None:
+        # Should never happen — we just approved it.
+        raise HTTPException(status_code=500, detail="Run vanished after approval")
+    return RunDetail(**row)
 
 
 @router.post(
@@ -207,16 +283,55 @@ async def create_run(
         except ValueError:
             log.warning("multi_tier.create.bad_x_user_id", value=x_user_id)
 
-    if req.tier == "advanced":
-        # PR B wires advanced — the schema accepts it so the validator
-        # error message is helpful, but we 501 here rather than insert
-        # an unrunnable row.
-        raise HTTPException(
-            status_code=501,
-            detail="tier='advanced' lands in F-033 PR B (cross-workspace + external AI consent + approval queue).",
-        )
-
     try:
+        if req.tier == "advanced":
+            if not req.framework:
+                raise HTTPException(
+                    status_code=400,
+                    detail="framework is required for tier='advanced'",
+                )
+            if not req.question:
+                raise HTTPException(
+                    status_code=400,
+                    detail="question is required for tier='advanced'",
+                )
+            if not req.source_ids or len(req.source_ids) < 2:
+                raise HTTPException(
+                    status_code=400,
+                    detail="source_ids must contain at least 2 sources for tier='advanced'",
+                )
+            if not req.consent_external:
+                raise HTTPException(
+                    status_code=400,
+                    detail="tier='advanced' requires consent_external=true (K-4)",
+                )
+            queue_result = await service.queue_advanced(
+                enterprise_id=x_enterprise_id,
+                framework=req.framework,
+                question=req.question,
+                source_ids=[s.model_dump() for s in req.source_ids],
+                workspace_ids=[str(w) for w in (req.workspace_ids or [])],
+                consent_external=req.consent_external,
+                created_by_user=triggered_by,
+            )
+            run_id = queue_result["run_id"]
+            requires_approval = queue_result["requires_approval"]
+
+            # When approval is required, the dispatcher would short-
+            # circuit anyway — but kicking the task is cheap and lets
+            # the caller see a `running` flip if approval comes in
+            # while the task is still pending.
+            if not requires_approval:
+                asyncio.create_task(
+                    service.run_advanced(enterprise_id=x_enterprise_id, run_id=run_id),
+                    name=f"multi-tier-advanced-{run_id}",
+                )
+            return RunCreateResponse(
+                run_id=run_id,
+                tier="advanced",
+                status="awaiting_approval" if requires_approval else "queued",
+            )
+
         if req.tier == "basic":
             if req.pipeline_run_id is None:
                 raise HTTPException(

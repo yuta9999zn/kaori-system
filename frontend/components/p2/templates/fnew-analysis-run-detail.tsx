@@ -46,6 +46,10 @@ interface RunDetail {
   narrative:        string | null;
   templates:        string[];
   config:           Record<string, unknown>;
+  workspace_ids:    string[];
+  requires_approval: boolean;
+  approved_by:      string | null;
+  approved_at:      string | null;
   overview:         any;
   output_schema_repaired: boolean | null;
   started_at:       string | null;
@@ -72,7 +76,17 @@ export default function AnalysisRunDetailPage() {
   const [run, setRun]         = useState<RunDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
+  const [approving, setApproving] = useState(false);
   const pollRef = useRef<number | null>(null);
+
+  // Pending approval = advanced row that requires approval and hasn't
+  // been approved yet. We hold polling in this state because the BE
+  // dispatcher won't progress without /approve being hit.
+  const isPendingApproval = !!run
+    && run.tier === 'advanced'
+    && run.requires_approval
+    && run.approved_at === null
+    && run.status === 'queued';
 
   async function load() {
     if (!runId) return;
@@ -86,15 +100,32 @@ export default function AnalysisRunDetailPage() {
     }
   }
 
+  async function handleApprove() {
+    setProblem(null);
+    setApproving(true);
+    try {
+      const r = await api<RunDetail>(`/api/v1/analysis/runs/${runId}/approve`, {
+        method: 'POST',
+      });
+      setRun(r);
+    } catch (err: any) {
+      setProblem(err);
+    } finally {
+      setApproving(false);
+    }
+  }
+
   useEffect(() => {
     load();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId]);
 
-  // Poll while non-terminal. Stop once status is done|error.
+  // Poll while non-terminal AND not waiting for human approval. Stop
+  // once status is done|error or the approval gate is up.
   useEffect(() => {
     if (!run) return;
-    if (run.status === 'done' || run.status === 'error') {
+    const stop = run.status === 'done' || run.status === 'error' || isPendingApproval;
+    if (stop) {
       if (pollRef.current) { window.clearInterval(pollRef.current); pollRef.current = null; }
       return;
     }
@@ -102,7 +133,7 @@ export default function AnalysisRunDetailPage() {
     pollRef.current = window.setInterval(() => { load(); }, 2000);
     return () => { if (pollRef.current) { window.clearInterval(pollRef.current); pollRef.current = null; } };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run?.status]);
+  }, [run?.status, isPendingApproval]);
 
   return (
     <AppShell currentPath={`/p2/analysis/runs/${runId}`}>
@@ -181,6 +212,32 @@ export default function AnalysisRunDetailPage() {
                 </div>
               )}
             </div>
+
+            {/* Approval gate */}
+            {isPendingApproval && (
+              <div className="bg-[var(--state-warning)]/10 rounded-lg-custom border border-[var(--state-warning)]/30 p-5 shadow-soft-sm">
+                <p className="font-serif text-sm text-[var(--text-primary)] mb-2">
+                  Đang chờ MANAGER duyệt
+                </p>
+                <p className="text-xs text-[#9E814D] mb-3 leading-relaxed">
+                  Workspace của bạn chưa bật <span className="font-mono">consent_external_ai</span> ở Settings, nên mỗi lần dispatch advanced cần MANAGER duyệt từng run riêng. Một MANAGER có thể bấm nút bên dưới để cho phép dispatch.
+                </p>
+                <Button onClick={handleApprove} disabled={approving} isLoading={approving} variant="primary">
+                  <CheckCircle2 className="w-4 h-4 mr-2" />
+                  Duyệt + dispatch
+                </Button>
+                <p className="text-[11px] text-[var(--text-secondary)] mt-2">
+                  (BE 403 nếu vai trò bạn không phải MANAGER.)
+                </p>
+              </div>
+            )}
+            {run.tier === 'advanced' && run.approved_at && (
+              <div className="text-xs text-[var(--text-secondary)] flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--state-success)]" />
+                Duyệt lúc <span className="font-mono">{formatTime(run.approved_at)}</span>
+                {run.approved_by && <> · bởi <span className="font-mono">{run.approved_by.slice(0, 8)}…</span></>}
+              </div>
+            )}
 
             {/* Narrative */}
             {run.narrative && (

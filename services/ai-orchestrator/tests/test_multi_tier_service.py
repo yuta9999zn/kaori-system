@@ -364,3 +364,257 @@ def test_format_sources_handles_silver_and_gold():
 
 def test_format_sources_empty_returns_placeholder():
     assert service._format_sources([]) == "(không có nguồn)"
+
+
+# ─── queue_advanced (PR B) ──────────────────────────────────────
+
+
+def _advanced_row(run_id: UUID, **overrides) -> dict:
+    base = _intermediate_row(run_id)
+    base.update({
+        "tier":              "advanced",
+        "scope":             "cross",
+        "consent_external":  True,
+        "requires_approval": True,
+        "approved_by":       None,
+        "approved_at":       None,
+    })
+    base.update(overrides)
+    return base
+
+
+@pytest.mark.asyncio
+async def test_queue_advanced_strict_tenant_requires_approval():
+    conn = AsyncMock()
+    new_id = uuid4()
+    sources = [
+        {"layer": "silver", "id": "ds-1"},
+        {"layer": "gold",   "id": "rar"},
+    ]
+    with patch("ai_orchestrator.multi_tier.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.multi_tier.service.repository.fetch_tenant_consent",
+               AsyncMock(return_value=False)), \
+         patch("ai_orchestrator.multi_tier.service.repository.create_advanced_run",
+               AsyncMock(return_value=new_id)) as create_mock, \
+         patch("ai_orchestrator.multi_tier.service.emit", AsyncMock()):
+        out = await service.queue_advanced(
+            enterprise_id=_ENT_ID,
+            framework="swot",
+            question="Cohort SMB Q1/Q2 churn?",
+            source_ids=sources,
+            workspace_ids=None,
+            consent_external=True,
+            created_by_user=None,
+        )
+    assert out["run_id"] == new_id
+    assert out["requires_approval"] is True
+    create_mock.assert_awaited_once()
+    # requires_approval must be passed True to the repository
+    assert create_mock.await_args.kwargs["requires_approval"] is True
+
+
+@pytest.mark.asyncio
+async def test_queue_advanced_consenting_tenant_skips_approval():
+    conn = AsyncMock()
+    new_id = uuid4()
+    sources = [
+        {"layer": "silver", "id": "ds-1"},
+        {"layer": "gold",   "id": "rar"},
+    ]
+    with patch("ai_orchestrator.multi_tier.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.multi_tier.service.repository.fetch_tenant_consent",
+               AsyncMock(return_value=True)), \
+         patch("ai_orchestrator.multi_tier.service.repository.create_advanced_run",
+               AsyncMock(return_value=new_id)) as create_mock, \
+         patch("ai_orchestrator.multi_tier.service.emit", AsyncMock()):
+        out = await service.queue_advanced(
+            enterprise_id=_ENT_ID,
+            framework="swot",
+            question="x",
+            source_ids=sources,
+            workspace_ids=None,
+            consent_external=True,
+            created_by_user=None,
+        )
+    assert out["requires_approval"] is False
+    assert create_mock.await_args.kwargs["requires_approval"] is False
+
+
+@pytest.mark.asyncio
+async def test_queue_advanced_no_consent_rejected():
+    """Service-layer K-4 guard — DB CHECK catches it too but the
+    user-facing 400 is friendlier than a constraint error."""
+    sources = [
+        {"layer": "silver", "id": "ds-1"},
+        {"layer": "gold",   "id": "rar"},
+    ]
+    with pytest.raises(service.InvalidRequestError, match="consent_external=true"):
+        await service.queue_advanced(
+            enterprise_id=_ENT_ID,
+            framework="swot",
+            question="x",
+            source_ids=sources,
+            workspace_ids=None,
+            consent_external=False,
+            created_by_user=None,
+        )
+
+
+@pytest.mark.asyncio
+async def test_queue_advanced_unknown_framework_rejected():
+    sources = [
+        {"layer": "silver", "id": "ds-1"},
+        {"layer": "gold",   "id": "rar"},
+    ]
+    with pytest.raises(service.InvalidRequestError, match="unknown framework"):
+        await service.queue_advanced(
+            enterprise_id=_ENT_ID,
+            framework="5why",
+            question="x",
+            source_ids=sources,
+            workspace_ids=None,
+            consent_external=True,
+            created_by_user=None,
+        )
+
+
+# ─── approve ─────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_approve_pending_run_flips_and_audits():
+    conn = AsyncMock()
+    run_id = uuid4()
+    approver = uuid4()
+    with patch("ai_orchestrator.multi_tier.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.multi_tier.service.repository.approve_run",
+               AsyncMock(return_value={"id": run_id, "status": "queued"})) as approve_mock, \
+         patch("ai_orchestrator.multi_tier.service.log_decision",
+               AsyncMock()) as audit_mock:
+        ok = await service.approve(
+            enterprise_id=_ENT_ID,
+            run_id=run_id,
+            approver_user_id=approver,
+        )
+    assert ok is True
+    approve_mock.assert_awaited_once()
+    audit_mock.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_approve_missing_or_already_approved_returns_false():
+    conn = AsyncMock()
+    run_id = uuid4()
+    with patch("ai_orchestrator.multi_tier.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.multi_tier.service.repository.approve_run",
+               AsyncMock(return_value=None)), \
+         patch("ai_orchestrator.multi_tier.service.log_decision",
+               AsyncMock()) as audit_mock:
+        ok = await service.approve(
+            enterprise_id=_ENT_ID,
+            run_id=run_id,
+            approver_user_id=uuid4(),
+        )
+    assert ok is False
+    audit_mock.assert_not_awaited()
+
+
+# ─── run_advanced ───────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_run_advanced_short_circuits_when_pending_approval():
+    conn = AsyncMock()
+    run_id = uuid4()
+    pending_row = _advanced_row(run_id, requires_approval=True, approved_at=None)
+    with patch("ai_orchestrator.multi_tier.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.multi_tier.service.repository.fetch_run",
+               AsyncMock(return_value=pending_row)), \
+         patch("ai_orchestrator.multi_tier.service.repository.mark_running",
+               AsyncMock()) as running_mock, \
+         patch("ai_orchestrator.multi_tier.service.llm_router") as router_mock, \
+         patch("ai_orchestrator.multi_tier.service.emit", AsyncMock()):
+        router_mock.complete_structured = AsyncMock()
+        await service.run_advanced(enterprise_id=_ENT_ID, run_id=run_id)
+
+    running_mock.assert_not_awaited()
+    router_mock.complete_structured.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_run_advanced_dispatches_when_consenting_tenant():
+    conn = AsyncMock()
+    run_id = uuid4()
+    parsed = {
+        "strengths":     {"items": [{"text": "S1", "confidence": 0.8}, {"text": "S2", "confidence": 0.7}]},
+        "weaknesses":    {"items": [{"text": "W1", "confidence": 0.5}, {"text": "W2", "confidence": 0.4}]},
+        "opportunities": {"items": [{"text": "O1", "confidence": 0.7}, {"text": "O2", "confidence": 0.6}]},
+        "threats":       {"items": [{"text": "T1", "confidence": 0.5}, {"text": "T2", "confidence": 0.4}]},
+        "summary":       "Strategy summary.",
+    }
+    consenting_row = _advanced_row(
+        run_id,
+        requires_approval=False, approved_at=None,
+    )
+    with patch("ai_orchestrator.multi_tier.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.multi_tier.service.repository.fetch_run",
+               AsyncMock(return_value=consenting_row)), \
+         patch("ai_orchestrator.multi_tier.service.repository.mark_running",
+               AsyncMock()) as running_mock, \
+         patch("ai_orchestrator.multi_tier.service.repository.mark_done",
+               AsyncMock()) as done_mock, \
+         patch("ai_orchestrator.multi_tier.service.llm_router") as router_mock, \
+         patch("ai_orchestrator.multi_tier.service.log_decision", AsyncMock()) as audit_mock, \
+         patch("ai_orchestrator.multi_tier.service.emit", AsyncMock()):
+        router_mock.complete_structured = AsyncMock(return_value=parsed)
+        await service.run_advanced(enterprise_id=_ENT_ID, run_id=run_id)
+
+    running_mock.assert_awaited_once()
+    done_mock.assert_awaited_once()
+    # llm_router must be called with consent_external=True
+    router_mock.complete_structured.assert_awaited_once()
+    assert router_mock.complete_structured.await_args.kwargs["consent_external"] is True
+    # audit row tagged llm_provider='external'
+    audit_mock.assert_awaited_once()
+    assert audit_mock.await_args.kwargs["llm_provider"] == "external"
+
+
+@pytest.mark.asyncio
+async def test_run_advanced_dispatches_after_approval():
+    conn = AsyncMock()
+    run_id = uuid4()
+    approved_row = _advanced_row(
+        run_id,
+        requires_approval=True,
+        approved_by=uuid4(),
+        approved_at=datetime(2026, 5, 4, tzinfo=timezone.utc),
+    )
+    parsed = {
+        "strengths":     {"items": [{"text": "x", "confidence": 0.8}, {"text": "y", "confidence": 0.7}]},
+        "weaknesses":    {"items": [{"text": "x", "confidence": 0.5}, {"text": "y", "confidence": 0.4}]},
+        "opportunities": {"items": [{"text": "x", "confidence": 0.7}, {"text": "y", "confidence": 0.6}]},
+        "threats":       {"items": [{"text": "x", "confidence": 0.5}, {"text": "y", "confidence": 0.4}]},
+        "summary":       "ok",
+    }
+    with patch("ai_orchestrator.multi_tier.service.acquire_for_tenant",
+               side_effect=_fake_acquire(conn)), \
+         patch("ai_orchestrator.multi_tier.service.repository.fetch_run",
+               AsyncMock(return_value=approved_row)), \
+         patch("ai_orchestrator.multi_tier.service.repository.mark_running",
+               AsyncMock()) as running_mock, \
+         patch("ai_orchestrator.multi_tier.service.repository.mark_done",
+               AsyncMock()) as done_mock, \
+         patch("ai_orchestrator.multi_tier.service.llm_router") as router_mock, \
+         patch("ai_orchestrator.multi_tier.service.log_decision", AsyncMock()), \
+         patch("ai_orchestrator.multi_tier.service.emit", AsyncMock()):
+        router_mock.complete_structured = AsyncMock(return_value=parsed)
+        await service.run_advanced(enterprise_id=_ENT_ID, run_id=run_id)
+
+    running_mock.assert_awaited_once()
+    done_mock.assert_awaited_once()

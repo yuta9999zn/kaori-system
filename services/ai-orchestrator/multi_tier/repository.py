@@ -61,6 +61,118 @@ async def create_basic_run(
     return row["id"]
 
 
+async def create_advanced_run(
+    conn: asyncpg.Connection,
+    *,
+    enterprise_id: UUID,
+    framework: str,
+    question: str,
+    source_ids: list[dict],
+    workspace_ids: list[UUID],
+    requires_approval: bool,
+    created_by_user: Optional[UUID],
+) -> UUID:
+    """Insert a queued advanced-tier row.
+
+    Advanced ALWAYS sets consent_external=true (DB CHECK enforces K-4).
+    `requires_approval` decided by the service from tenant settings —
+    when true, the dispatcher in service.py will short-circuit and wait
+    for ``approve_run`` to flip ``approved_at``."""
+    initial_status = "queued"  # service decides whether to dispatch
+    row = await conn.fetchrow(
+        """
+        INSERT INTO analysis_runs                       -- tenant-filter-lint: allow (RLS via acquire_for_tenant)
+            (enterprise_id, templates, config,
+             tier, scope, framework, question, source_ids,
+             workspace_ids, consent_external,
+             requires_approval, created_by_user, status)
+        VALUES ($1, ARRAY[]::TEXT[], '{}'::jsonb,
+                'advanced', 'cross', $2, $3, $4::jsonb,
+                $5, TRUE,
+                $6, $7, $8)
+        RETURNING id
+        """,
+        enterprise_id,
+        framework,
+        question,
+        json.dumps(source_ids),
+        workspace_ids,
+        requires_approval,
+        created_by_user,
+        initial_status,
+    )
+    return row["id"]
+
+
+async def approve_run(
+    conn: asyncpg.Connection,
+    run_id: UUID,
+    *,
+    approver_user_id: UUID,
+) -> Optional[dict]:
+    """Flip the approval columns for a pending advanced run. Returns
+    the post-approval row, or None when the row didn't exist / wasn't
+    pending. Idempotent re-approval is rejected at the SQL level (the
+    WHERE clause excludes already-approved rows)."""
+    row = await conn.fetchrow(
+        """
+        UPDATE analysis_runs                            -- tenant-filter-lint: allow (RLS via acquire_for_tenant)
+           SET approved_by = $2, approved_at = NOW()
+         WHERE id = $1
+           AND tier = 'advanced'
+           AND requires_approval = TRUE
+           AND approved_at IS NULL
+        RETURNING id, status
+        """,
+        run_id,
+        approver_user_id,
+    )
+    if row is None:
+        return None
+    return dict(row)
+
+
+async def fetch_tenant_consent(
+    conn: asyncpg.Connection,
+    enterprise_id: UUID,
+) -> bool:
+    """Return tenant_settings.consent_external_ai for the calling
+    tenant. Defaults to FALSE when the row is absent (tenant hasn't
+    visited Settings yet)."""
+    val = await conn.fetchval(
+        """
+        SELECT consent_external_ai
+          FROM tenant_settings                          -- tenant-filter-lint: allow (RLS via acquire_for_tenant)
+         WHERE enterprise_id = $1
+        """,
+        enterprise_id,
+    )
+    return bool(val)
+
+
+async def fetch_external_ai_usage(
+    conn: asyncpg.Connection,
+    *,
+    enterprise_id: UUID,
+    period_start: datetime,
+) -> int:
+    """Count external-LLM completions billed to this tenant in the
+    current month. Reads decision_audit_log because every llm-gateway
+    call writes an audit row (K-3) tagged with the provider; the
+    `external` rows are the ones we charge against the quota."""
+    val = await conn.fetchval(
+        """
+        SELECT COUNT(*)
+          FROM decision_audit_log                       -- tenant-filter-lint: allow (RLS via acquire_for_tenant)
+         WHERE created_at >= $1
+           AND llm_provider IS NOT NULL
+           AND llm_provider <> 'qwen-internal'
+        """,
+        period_start,
+    )
+    return int(val or 0)
+
+
 async def create_intermediate_run(
     conn: asyncpg.Connection,
     *,

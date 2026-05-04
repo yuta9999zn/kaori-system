@@ -263,16 +263,30 @@ export const multiTierHandlers = [
       consent_external?: boolean;
     };
 
-    if (body.tier === "advanced") {
-      return problem(501, "/docs/errors/not-implemented", "Tier not implemented",
-        "tier='advanced' lands in F-033 PR B (cross-workspace + external AI consent + approval queue).");
-    }
-    if (body.tier !== "basic" && body.tier !== "intermediate") {
+    if (body.tier !== "basic" && body.tier !== "intermediate" && body.tier !== "advanced") {
       return problem(400, "/docs/errors/invalid-request", "Invalid request",
-        `tier must be 'basic' or 'intermediate' (got '${body.tier}')`);
+        `tier must be 'basic', 'intermediate', or 'advanced' (got '${body.tier}')`);
     }
 
-    if (body.tier === "basic") {
+    if (body.tier === "advanced") {
+      if (!body.consent_external) {
+        return problem(400, "/docs/errors/invalid-request", "Invalid request",
+          "tier='advanced' requires consent_external=true (K-4)");
+      }
+      if (!body.framework) {
+        return problem(400, "/docs/errors/invalid-request", "Invalid request",
+          "framework is required for tier='advanced'");
+      }
+      const q = (body.question ?? "").trim();
+      if (!q) {
+        return problem(400, "/docs/errors/invalid-request", "Invalid request",
+          "question is required for tier='advanced'");
+      }
+      if (!body.source_ids || body.source_ids.length < 2 || body.source_ids.length > 5) {
+        return problem(400, "/docs/errors/invalid-request", "Invalid request",
+          "source_ids must contain 2 to 5 items for tier='advanced'");
+      }
+    } else if (body.tier === "basic") {
       if (!body.pipeline_run_id) {
         return problem(400, "/docs/errors/invalid-request", "Invalid request",
           "pipeline_run_id is required for tier='basic'");
@@ -306,21 +320,27 @@ export const multiTierHandlers = [
       }
     }
 
+    // Mock tenant flag — flip to `true` to simulate workspace having
+    // already opted in to external AI at the tenant level (no per-run
+    // approval needed). Default `false` so reviewers can see the gate.
+    const tenantConsent = (globalThis as any).__kaoriMockTenantConsent === true;
+    const requiresApproval = body.tier === "advanced" && !tenantConsent;
+
     const newRun: MockRun = {
       id:                `an_mock_${Date.now()}`,
       pipeline_run_id:   body.tier === "basic" ? body.pipeline_run_id! : null,
       tier:              body.tier,
-      scope:             body.tier === "basic" ? "single" : "multi",
-      framework:         body.tier === "intermediate" ? body.framework! : null,
+      scope:             body.tier === "basic" ? "single" : body.tier === "intermediate" ? "multi" : "cross",
+      framework:         body.tier !== "basic" ? body.framework ?? null : null,
       question:          body.question?.trim() ?? null,
-      source_ids:        body.tier === "intermediate" ? body.source_ids ?? null : null,
+      source_ids:        body.tier !== "basic" ? body.source_ids ?? null : null,
       consent_external:  !!body.consent_external,
       status:            "queued",
       narrative:         null,
       templates:         body.tier === "basic" ? body.templates ?? [] : [],
       config:            body.tier === "basic" ? (body.config ?? {}) : {},
-      workspace_ids:     [],
-      requires_approval: false,
+      workspace_ids:     body.tier === "advanced" ? ((body as any).workspace_ids ?? []) : [],
+      requires_approval: requiresApproval,
       approved_by:       null,
       approved_at:       null,
       overview:          null,
@@ -332,36 +352,70 @@ export const multiTierHandlers = [
     };
     MOCK_RUNS.unshift(newRun);
 
-    // Simulate worker — running after ~600ms, done after ~3s.
-    setTimeout(() => { newRun.status = "running"; newRun.started_at = new Date().toISOString(); }, 600);
-    setTimeout(() => {
-      newRun.status       = "done";
-      newRun.completed_at = new Date().toISOString();
-      if (newRun.tier === "intermediate" && newRun.framework === "swot") {
-        newRun.overview  = MOCK_SWOT_CONTENT;
-        newRun.narrative = MOCK_SWOT_CONTENT.summary;
-      } else if (newRun.tier === "intermediate") {
-        // Stubbed minimal payload for non-SWOT frameworks — keeps result
-        // page from rendering a blank screen in dev.
-        newRun.overview = {
-          framework: newRun.framework,
-          summary:   `Mock kết quả tier=${newRun.tier} framework=${newRun.framework} cho câu hỏi: "${newRun.question}".`,
-        };
-        newRun.narrative = `Mock kết quả tier=${newRun.tier} framework=${newRun.framework}.`;
-      } else {
-        // basic
-        newRun.overview = {
-          summary: `Mock basic run — ${newRun.templates.length} template chạy trên pipeline ${newRun.pipeline_run_id}.`,
-          templates: newRun.templates,
-        };
-        newRun.narrative = `Mock basic run — ${newRun.templates.length} template.`;
-      }
-    }, 3000);
+    // Simulate worker — only kick off if the run isn't waiting for
+    // approval. The approve endpoint below restarts the timers.
+    if (!requiresApproval) {
+      kickWorker(newRun);
+    }
 
     await delay(120);
     return HttpResponse.json(
-      { run_id: newRun.id, tier: newRun.tier, status: "queued" },
+      {
+        run_id: newRun.id,
+        tier:   newRun.tier,
+        status: requiresApproval ? "awaiting_approval" : "queued",
+      },
       { status: 202 },
     );
   }),
+
+  // ── Approve advanced run (PR B) ────────────────────────────────
+  http.post(`${BASE}/api/v1/analysis/runs/:id/approve`, async ({ params, request }) => {
+    const id = String(params.id);
+    const row = MOCK_RUNS.find((r) => r.id === id);
+    if (!row) return problem(404, "/docs/errors/run-not-found", "Run not found", id);
+
+    // BE enforces X-Role=MANAGER. MSW dev mode trusts the caller —
+    // pilots can flip __kaoriMockRole=VIEWER in DevTools to test the 403.
+    const role = (globalThis as any).__kaoriMockRole;
+    if (role && role !== "MANAGER") {
+      return problem(403, "/docs/errors/forbidden", "Forbidden",
+        "Only MANAGER can approve advanced runs");
+    }
+    if (row.tier !== "advanced" || !row.requires_approval || row.approved_at) {
+      return problem(404, "/docs/errors/run-not-found", "Not pending",
+        "Run not found or already actioned");
+    }
+
+    row.approved_by = "11111111-1111-1111-1111-111111111111";
+    row.approved_at = new Date().toISOString();
+    kickWorker(row);
+    await delay(80);
+    return HttpResponse.json(row);
+  }),
 ];
+
+function kickWorker(run: MockRun) {
+  // running after ~600ms, done after ~3s.
+  setTimeout(() => { run.status = "running"; run.started_at = new Date().toISOString(); }, 600);
+  setTimeout(() => {
+    run.status       = "done";
+    run.completed_at = new Date().toISOString();
+    if (run.tier !== "basic" && run.framework === "swot") {
+      run.overview  = MOCK_SWOT_CONTENT;
+      run.narrative = MOCK_SWOT_CONTENT.summary;
+    } else if (run.tier !== "basic") {
+      run.overview = {
+        framework: run.framework,
+        summary:   `Mock kết quả tier=${run.tier} framework=${run.framework} cho câu hỏi: "${run.question}".`,
+      };
+      run.narrative = `Mock kết quả tier=${run.tier} framework=${run.framework}.`;
+    } else {
+      run.overview = {
+        summary: `Mock basic run — ${run.templates.length} template chạy trên pipeline ${run.pipeline_run_id}.`,
+        templates: run.templates,
+      };
+      run.narrative = `Mock basic run — ${run.templates.length} template.`;
+    }
+  }, 3000);
+}

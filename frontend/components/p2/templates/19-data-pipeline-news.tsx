@@ -7,23 +7,23 @@
 // Decision page before the user enters the wizard:
 //   - Choose data source (upload / connect existing dataset / template)
 //   - See the 5 steps + estimated time + what they'll need
-//   - "Bắt đầu" → POST /api/v1/pipelines (creates a run shell) → redirect
-//                 to /p2/pipelines/{id}/step-1-upload
+//   - "Bắt đầu" → /p2/pipelines/new/upload?source=<kind>
 //
-// Note: backend handles the SHA-256 dedup at upload time (Step 1) — this
-// page is purely informational + source picker.
+// No backend call here. The pipeline_run row is created by POST /api/v1/upload
+// (bronze/ingestor.py auto-allocates run_id) — there is no separate
+// `POST /api/v1/pipelines` shell-create endpoint. Source picker is FE-only;
+// passed via query string so step-1 can branch without losing state on refresh.
 // ============================================================================
 
 import React, { useState } from 'react';
 import {
-  UploadCloud, Database, Sparkles, ArrowRight, FileSpreadsheet,
-  ShieldCheck, Clock, Layers, BarChart2, Lightbulb, Check,
+  UploadCloud, ArrowRight, FileSpreadsheet,
+  ShieldCheck, Clock, Layers, BarChart2, Lightbulb, Check, Sparkles,
 } from 'lucide-react';
 
 import {
-  Button, ErrorBanner,
-  api, cn,
-  type ProblemDetails,
+  Button,
+  cn,
 } from '@/components/p2/foundation';
 import { AppShell, PageHeader } from '@/components/p2/shell';
 
@@ -68,23 +68,11 @@ const STEPS = [
 export default function PipelineNew() {
   const [source,  setSource]  = useState<SourceKind>('upload');
   const [name,    setName]    = useState('');
-  const [problem, setProblem] = useState<ProblemDetails | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
 
-  async function handleStart() {
-    setIsCreating(true);
-    setProblem(null);
-    try {
-      const res = await api<{ id: string }>('/api/v1/pipelines', {
-        method: 'POST',
-        body: JSON.stringify({ name: name || 'Pipeline mới', source }),
-      });
-      // Hand off to step 1 of the wizard
-      window.location.href = `/p2/pipelines/${res.id}/step-1-upload`;
-    } catch (err: any) {
-      setProblem(err);
-      setIsCreating(false);
-    }
+  function handleStart() {
+    const params = new URLSearchParams({ source });
+    if (name.trim()) params.set('name', name.trim());
+    window.location.href = `/p2/pipelines/new/upload?${params.toString()}`;
   }
 
   return (
@@ -95,8 +83,6 @@ export default function PipelineNew() {
       />
 
       <div className="px-6 lg:px-8 py-8 max-w-[960px] mx-auto space-y-6">
-        <ErrorBanner problem={problem} />
-
         {/* Source picker */}
         <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] p-6 shadow-soft-sm">
           <h2 className="font-serif text-lg text-[var(--text-primary)] mb-4">Nguồn dữ liệu</h2>
@@ -196,7 +182,7 @@ export default function PipelineNew() {
           <Button variant="secondary" onClick={() => (window.location.href = '/p2/pipelines')}>
             Huỷ
           </Button>
-          <Button onClick={handleStart} isLoading={isCreating}>
+          <Button onClick={handleStart}>
             Bắt đầu
             <ArrowRight className="w-4 h-4 ml-2" />
           </Button>

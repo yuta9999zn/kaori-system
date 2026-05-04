@@ -2,18 +2,20 @@
 'use client';
 
 // ============================================================================
-// 20. /p2/pipelines/{id}/step-1-upload — Step 1 Upload File (F-017)
+// 20. /p2/pipelines/new/upload — Step 1 Upload File (F-017)
 // ----------------------------------------------------------------------------
 // Drag-drop or click-to-browse. Compute SHA-256 client-side (Web Crypto API)
 // before upload to give an immediate dedup hint (K-8). Backend recomputes the
 // hash and checks `bronze_files` — on hit returns 200 with `is_duplicate=true`
 // and the existing bronze_file_id; on miss creates a new bronze record.
 //
+// No pipelineId in the URL: pipeline_runs row doesn't exist yet. Backend
+// (bronze/ingestor.py) auto-allocates run_id on POST /api/v1/upload and
+// returns it. We then route per-file to /p2/pipelines/{run_id}/step-2-columns.
+//
 // Multi-file (2026-05-04 fix): user can pick / drop several files at once;
-// each file is uploaded sequentially and gets its own bronze_file_id. The
-// BE endpoint (POST /api/v1/upload) accepts one file per request, so we
-// loop client-side rather than touch the BE schema. Each file becomes its
-// own pipeline_run — same audit + idempotency story as single-file uploads.
+// each file is uploaded sequentially and gets its own pipeline_run_id. The
+// BE endpoint accepts one file per request, so we loop client-side.
 //
 // Idempotency-Key auto-attached per file (K-13).
 // Status enum after upload: schema_review (next: step-2-columns).
@@ -76,8 +78,6 @@ let _seq = 0;
 const nextId = () => `up_${++_seq}_${Date.now().toString(36)}`;
 
 export default function PipelineStep1Upload() {
-  const pipelineId = window.location.pathname.match(/\/pipelines\/([^\/?]+)/)?.[1] ?? '';
-
   const [items, setItems]       = useState<UploadItem[]>([]);
   const [running, setRunning]   = useState(false);   // a sequential upload pass is in flight
   const [problem, setProblem]   = useState<ProblemDetails | null>(null);
@@ -155,7 +155,6 @@ export default function PipelineStep1Upload() {
     return new Promise((resolve) => {
       const fd = new FormData();
       fd.append('file', item.file);
-      fd.append('pipeline_run_id', pipelineId);
       if (item.sha256) fd.append('sha256_hint', item.sha256);
 
       const xhr = new XMLHttpRequest();
@@ -197,11 +196,11 @@ export default function PipelineStep1Upload() {
       xhr.open('POST', `${API_BASE}/api/v1/upload`);
       const tok = window.localStorage.getItem('kaori_jwt');
       if (tok) xhr.setRequestHeader('Authorization', `Bearer ${tok}`);
-      // Per-file Idempotency-Key — anchored on sha256 when we have it
-      // (so a retry of the same file is dedup-safe), else on item.id.
+      // Per-file Idempotency-Key — sha256 if computed (retry of same file is
+      // dedup-safe), else item.id. No pipelineId yet — upload allocates one.
       const idem = item.sha256
-        ? `upload-${pipelineId}-${item.sha256}`
-        : `upload-${pipelineId}-${item.id}`;
+        ? `upload-${item.sha256}`
+        : `upload-${item.id}`;
       xhr.setRequestHeader('Idempotency-Key', idem);
 
       patchItem(item.id, { status: 'uploading', progress: 0, problem: undefined });
@@ -242,14 +241,16 @@ export default function PipelineStep1Upload() {
   const advance = items.find((i) => i.status === 'success' || i.status === 'duplicate');
 
   return (
-    <AppShell currentPath={`/p2/pipelines/${pipelineId}/step-1-upload`}>
+    <AppShell currentPath="/p2/pipelines/new/upload">
       <PageHeader
         title="Upload file"
         description="Bước 1 / 5 — tải một hoặc nhiều file dữ liệu gốc để bắt đầu pipeline."
       />
 
       <div className="px-6 lg:px-8 py-6 max-w-[900px] mx-auto space-y-6">
-        <WizardStepper current={1} pipelineId={pipelineId} />
+        {/* No pipelineId at step 1 — backend allocates run_id on upload.
+            Stepper shows step 1 active; previous-step links are inert here. */}
+        <WizardStepper current={1} pipelineId="" />
 
         {problem && <ErrorBanner problem={problem} />}
 
@@ -318,7 +319,6 @@ export default function PipelineStep1Upload() {
                 <UploadRow
                   key={it.id}
                   item={it}
-                  pipelineId={pipelineId}
                   onRemove={() => removeItem(it.id)}
                   removable={!running && it.status !== 'uploading'}
                 />
@@ -335,7 +335,7 @@ export default function PipelineStep1Upload() {
             <Button
               onClick={() => (window.location.href =
                 advance.result?.next_step_path ||
-                `/p2/pipelines/${pipelineId}/step-2-columns`)}
+                `/p2/pipelines/${advance.result?.pipeline_run_id}/step-2-columns`)}
             >
               Sang Bước 2 — Cột
               <ChevronRight className="w-4 h-4 ml-2" />
@@ -361,10 +361,9 @@ export default function PipelineStep1Upload() {
 // ============================================================================
 
 function UploadRow({
-  item: it, pipelineId, onRemove, removable,
+  item: it, onRemove, removable,
 }: {
   item: UploadItem;
-  pipelineId: string;
   onRemove: () => void;
   removable: boolean;
 }) {
@@ -408,7 +407,7 @@ function UploadRow({
           <p className="text-[11px] text-[#5C856A]">
             ✓ {it.result.detected_format.toUpperCase()} · {it.result.rows.toLocaleString('vi-VN')} hàng ·{' '}
             <a
-              href={it.result.next_step_path || `/p2/pipelines/${pipelineId}/step-2-columns`}
+              href={it.result.next_step_path || `/p2/pipelines/${it.result.pipeline_run_id}/step-2-columns`}
               className="text-[var(--primary-gold-dark)] hover:underline"
             >
               sang bước 2 →

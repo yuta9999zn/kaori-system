@@ -117,7 +117,7 @@ export default function DataExplorerPage() {
               <RefreshCw className={cn('w-4 h-4 mr-2', loading && 'animate-spin')} />
               Làm mới
             </Button>
-            <a href="/p2/data/pipeline-step-1-upload-file">
+            <a href="/p2/pipelines/new">
               <Button variant="primary" size="md"><Plus className="w-4 h-4 mr-2" /> Tải dữ liệu</Button>
             </a>
           </>
@@ -202,7 +202,7 @@ export default function DataExplorerPage() {
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-serif text-base text-[var(--text-primary)]">Hoạt động gần đây</h3>
                 <a
-                  href="/p2/data/pipeline-manager"
+                  href="/p2/pipelines"
                   className="text-xs text-[var(--primary-gold-dark)] hover:underline flex items-center gap-1"
                 >
                   Xem pipeline đầy đủ <ArrowRight className="w-3.5 h-3.5" />
@@ -248,7 +248,7 @@ export default function DataExplorerPage() {
               <p>
                 Drill-down xem từng dòng raw + lineage là Phase 2 v1 follow-up.
                 Hôm nay xem chi tiết qua{' '}
-                <a href="/p2/data/pipeline-manager" className="text-[var(--primary-gold-dark)] hover:underline">trang pipeline</a>.
+                <a href="/p2/pipelines" className="text-[var(--primary-gold-dark)] hover:underline">trang pipeline</a>.
               </p>
             </div>
           </>

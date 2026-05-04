@@ -21,6 +21,7 @@
 // ============================================================================
 
 import React, { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import {
   ChevronLeft, ShieldCheck, AlertTriangle, Lock, Globe,
   Sparkles, BarChart3, X, Check, Zap,
@@ -53,7 +54,8 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 export default function PipelineStep4Analyze() {
-  const pipelineId = window.location.pathname.match(/\/pipelines\/([^\/?]+)/)?.[1] ?? '';
+  const params = useParams<{ id: string }>();
+  const pipelineId = params?.id ?? '';
 
   const [templates,  setTemplates]  = useState<AnalysisTemplate[]>([]);
   const [selected,   setSelected]   = useState<Set<string>>(new Set());

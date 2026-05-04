@@ -187,7 +187,7 @@ export default function BronzeDrillDownPage() {
                     <Database className="w-10 h-10 mx-auto text-[var(--text-secondary)]/40 mb-3" />
                     <p className="text-sm text-[var(--text-secondary)]">
                       Chưa có file Bronze nào — tải file đầu tiên qua{' '}
-                      <a href="/p2/data/pipeline-step-1-upload-file" className="text-[var(--primary-gold-dark)] hover:underline">
+                      <a href="/p2/pipelines/new" className="text-[var(--primary-gold-dark)] hover:underline">
                         Pipeline → Upload
                       </a>.
                     </p>

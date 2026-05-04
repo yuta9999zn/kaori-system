@@ -18,6 +18,7 @@
 // ============================================================================
 
 import React, { useState, useEffect } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
 import {
   ChevronLeft, Sparkles, Download, Share2, Lightbulb, AlertCircle,
   CheckCircle2, BarChart2, LineChart, PieChart, ScatterChart,
@@ -56,8 +57,10 @@ interface AnalysisRun {
 }
 
 export default function PipelineStep5Results() {
-  const pipelineId = window.location.pathname.match(/\/pipelines\/([^\/?]+)/)?.[1] ?? '';
-  const runId = new URLSearchParams(window.location.search).get('run_id') ?? pipelineId;
+  const params = useParams<{ id: string }>();
+  const search = useSearchParams();
+  const pipelineId = params?.id ?? '';
+  const runId = search?.get('run_id') ?? pipelineId;
 
   const [run,     setRun]     = useState<AnalysisRun | null>(null);
   const [loading, setLoading] = useState(true);

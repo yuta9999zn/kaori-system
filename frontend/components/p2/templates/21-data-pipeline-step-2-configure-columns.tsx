@@ -17,6 +17,7 @@
 // ============================================================================
 
 import React, { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import {
   CheckCircle2, AlertCircle, ChevronLeft, ChevronRight, ShieldCheck,
   Sparkles, Brain, Type, Hash, Calendar, ToggleLeft, Mail,
@@ -59,7 +60,8 @@ const SOURCE_BADGE: Record<SourceKind, { variant: any; label: string }> = {
 const TYPE_OPTIONS: ColumnType[] = ['string', 'integer', 'numeric', 'date', 'boolean', 'email', 'phone', 'currency'];
 
 export default function PipelineStep2Columns() {
-  const pipelineId = window.location.pathname.match(/\/pipelines\/([^\/?]+)/)?.[1] ?? '';
+  const params = useParams<{ id: string }>();
+  const pipelineId = params?.id ?? '';
 
   const [mappings, setMappings] = useState<ColumnMapping[]>([]);
   const [loading,  setLoading]  = useState(true);

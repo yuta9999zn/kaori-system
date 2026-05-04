@@ -18,6 +18,7 @@
 // ============================================================================
 
 import React, { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import {
   ChevronLeft, ChevronRight, ShieldCheck, AlertCircle, Brain, Eraser,
   Layers, Sparkles, Filter,
@@ -53,7 +54,8 @@ const CATEGORY_META: Record<Category, { label: string; icon: any; desc: string }
 };
 
 export default function PipelineStep3Clean() {
-  const pipelineId = window.location.pathname.match(/\/pipelines\/([^\/?]+)/)?.[1] ?? '';
+  const params = useParams<{ id: string }>();
+  const pipelineId = params?.id ?? '';
 
   const [rules,    setRules]    = useState<CleaningRule[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());

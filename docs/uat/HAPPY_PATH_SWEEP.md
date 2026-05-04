@@ -212,25 +212,25 @@ Service URLs: `:3000` FE · `:8080` Gateway · `:8082` Swagger · `:8085` Kafka 
 
 ## 3. P2 Enterprise — Phase 2 đã ship
 
-### 3.0 F-033 Multi-tier Analysis (BE PR A this branch — basic + intermediate; advanced + FE deferred to PR B/C)
+### 3.0 F-033 Multi-tier Analysis (BE PR A merged + FE PR C this branch — basic + intermediate end-to-end; advanced engine still PR B)
 
 | # | Surface | Action | Expected |
 |---|---|---|---|
-| 3.0.a | `GET /api/v1/analysis/sources?layer=silver,gold` | Picker catalogue | 200 + `items[]` mixed silver runs + gold features (RLS-scoped) |
-| 3.0.b | `GET /api/v1/analysis/cross-workspaces` | PR A placeholder | 200 + 1 item = current workspace; PR B sẽ wire real lookup |
-| 3.0.c | `GET /api/v1/analysis/quota/external-ai` | PR A placeholder | 200 với `{used:0, limit:100, period:"YYYY-MM"}` |
-| 3.0.d | `POST /api/v1/analysis/runs` body `{tier:"basic", pipeline_run_id, templates:[...]}` | Start basic run | 202 + `run_id`; delegates to wizard runner; `kaori.analysis.tier.started` emit |
-| 3.0.e | `POST /api/v1/analysis/runs` body `{tier:"intermediate", framework:"swot", question, source_ids:[2-5 items]}` | Start intermediate run | 202; sau 10-30s `GET runs/{id}` → `status=done`, `overview` có SWOT 4-quadrant + summary, `narrative` filled |
-| 3.0.f | `POST /analysis/runs` body `{tier:"advanced", ...}` | PR A 501 gate | 501 RFC 7807 — `tier='advanced' lands in F-033 PR B` |
-| 3.0.g | `GET /api/v1/analysis/runs?tier=intermediate&limit=10` | List + tier filter | Cursor-paginated; only intermediate rows |
-| 3.0.h | `GET /api/v1/analysis/runs/{id}` | Detail | Full row incl. `overview`, `templates`, `config`, `narrative`, `output_schema_repaired` |
-| 3.0.i | Cross-tenant `GET /analysis/runs/{other tenant id}` | 404 (RLS) | Row invisible — 404 falls out of SELECT |
-| 3.0.j | DB: bad payload tier='advanced' + consent_external=false (direct INSERT) | CHECK rejects | `analysis_runs_advanced_consent_check` violation (K-4 invariant) |
-| 3.0.k | DB: tier='intermediate' + framework=NULL (direct INSERT) | CHECK rejects | `analysis_runs_intermediate_framework_check` violation (K-10) |
-| 3.0.l | Validation errors via API | Friendly RFC 7807 | empty templates, source_ids size ≠ 2-5, unknown framework code, empty question all return 400 |
-| 3.0.m | Audit log after intermediate run | K-6 | `decision_audit_log` row `decision_type='analysis.intermediate'`, `method='llm'`, `llm_provider='qwen-internal'` (consent default off) |
-| 3.0.n | Kafka `kaori.analysis.tier.completed` after run | Terminal event | 1 message `{status:"done"}` (or `error` on failure path) |
-| 3.0.o | FE `/p2/analysis/*` templates 35-38 | Vẫn `disabled` | "Phase 2 — Sắp ra mắt" — wire ở PR C |
+| 3.0.a | `/p2/analysis` | Hub | 3 tier cards + scope picker + recent-runs section (≥1 row from MSW seed). "PR B" badge trên Advanced card |
+| 3.0.b | Click "Mở tier Cơ bản" → `/p2/analysis/basic` | Form | Pipeline picker từ `/api/v1/pipelines`; template list multi-select; question textarea; Run button enable khi pick ≥1 template |
+| 3.0.c | Submit basic run | `POST /api/v1/analysis/runs` tier=basic | 202; redirect `/p2/analysis/runs/{id}`; status queued → running → done sau ~3s (MSW); detail render basic overview |
+| 3.0.d | Click "Mở tier Trung cấp" → `/p2/analysis/intermediate` | Form | `GET /api/v1/analysis/sources` populates left pane (silver + gold mixed); pick 2-5 sources; framework toggle (SWOT/6W/2H/Fishbone); question required |
+| 3.0.e | Submit intermediate run với SWOT | `POST /analysis/runs` tier=intermediate | 202; result page render đầy đủ SWOT 4 quadrant + summary; narrative = summary string |
+| 3.0.f | Try 1 source only | Validation | Run button disabled (FE) hoặc 400 RFC 7807 (BE) — `at least 2 sources` |
+| 3.0.g | Click "Mở tier Nâng cao" → `/p2/analysis/advanced` | Form | Cross-workspaces list + quota strip render; "PR B" info banner ở giữa; Dispatch button vẫn enable (sẽ gửi 501) |
+| 3.0.h | Click Dispatch trên Advanced | 501 surfacing | RFC 7807 banner: `tier='advanced' lands in F-033 PR B (cross-workspace + external AI consent + approval queue)` |
+| 3.0.i | Result page `/p2/analysis/runs/[id]` | Mở | Header (tier + framework + status badge + consent badge + schema-repair badge nếu có); polls 2s khi non-terminal; renders SWOT/6W/2H/Fishbone shapes; basic tier raw JSON fallback |
+| 3.0.j | Result page polling | Open `runs/[id]` của 1 run mới | Status auto-update queued → running → done không cần refresh |
+| 3.0.k | Cross-tenant `GET /api/v1/analysis/runs/{other tenant id}` | 404 (RLS) | Row invisible — 404 falls out of SELECT (BE) |
+| 3.0.l | DB invariant: tier='advanced' + consent_external=false (direct INSERT) | CHECK rejects | `analysis_runs_advanced_consent_check` violation (K-4) |
+| 3.0.m | DB: tier='intermediate' + framework=NULL | CHECK rejects | `analysis_runs_intermediate_framework_check` (K-10) |
+| 3.0.n | Audit log sau intermediate done | K-6 | `decision_audit_log` row `decision_type='analysis.intermediate'`, `method='llm'`, `llm_provider='qwen-internal'` |
+| 3.0.o | Kafka `kaori.analysis.tier.completed` | Terminal event | 1 message `{status:"done"}` |
 
 ### 3.1 F-034 Analysis Frameworks (BE PR #119 + FE)
 

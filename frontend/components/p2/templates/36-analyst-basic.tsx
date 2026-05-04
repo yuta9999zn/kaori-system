@@ -2,60 +2,106 @@
 'use client';
 
 // ============================================================================
-// 36. /p2/analysis/basic — Basic Analysis (F-033 🔵 Phase 2)
+// 36. /p2/analysis/basic — Basic Analysis (F-033 PR A wired)
 // ----------------------------------------------------------------------------
-// 1 pipeline + 1 template + Qwen nội bộ → narrative + chart + 3 khuyến nghị.
-// Phase 1 alternative: dùng Pipeline Wizard step-4 để chạy template tương tự.
+// 1 pipeline + 1+ template + Qwen nội bộ → narrative + chart + 3 khuyến nghị.
 //
-// Endpoint khi F-033 ship: POST /api/v2/enterprise/analysis/run
-//   body: { tier: 'basic', source_id, template_id, question }
+// Endpoint:  POST /api/v1/analysis/runs
+//   body: { tier: 'basic', pipeline_run_id, templates: [...], question?, consent_external? }
+//
+// Templates list comes from the legacy /api/v2/enterprise/analysis/templates
+// route (still served via MSW pending the BE catalogue endpoint). The
+// pipeline picker uses the F-022 cursor envelope {data, meta}.
 // ============================================================================
 
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   ChevronLeft, FlaskConical, Lightbulb, ShieldCheck, Lock, ArrowRight,
-  Database, Layers, Sparkles,
+  Database, Layers, Sparkles, CheckCircle2,
 } from 'lucide-react';
 
 import { Button, Badge, ErrorBanner, cn, api, type ProblemDetails } from '@/components/p2/foundation';
 import { AppShell, PageHeader } from '@/components/p2/shell';
 
-interface PipelineRun  { id: string; title: string; finished_at: string; }
+interface PipelineRun  { id: string; title: string; finished_at?: string; }
 interface Template     { id: string; name: string; description: string; }
 
-export default function AnalystBasicPage() {
-  const params    = new URLSearchParams(window.location.search);
-  const initialScope = (params.get('scope') ?? 'single') as 'single' | 'multi' | 'cross';
+type CreateResp = { run_id: string; tier: string; status: string };
 
-  const [pipelines, setPipelines] = useState<PipelineRun[]>([]);
-  const [templates, setTemplates] = useState<Template[]>([]);
+export default function AnalystBasicPage() {
+  const search = useSearchParams();
+  const initialScope = (search?.get('scope') ?? 'single') as 'single' | 'multi' | 'cross';
+
+  const [pipelines,  setPipelines]  = useState<PipelineRun[]>([]);
+  const [templates,  setTemplates]  = useState<Template[]>([]);
   const [pipelineId, setPipelineId] = useState<string>('');
-  const [templateId, setTemplateId] = useState<string>('');
-  const [question, setQuestion]   = useState('');
-  const [problem, setProblem]     = useState<ProblemDetails | null>(null);
+  const [picked,     setPicked]     = useState<Set<string>>(new Set());
+  const [question,   setQuestion]   = useState('');
+  const [problem,    setProblem]    = useState<ProblemDetails | null>(null);
+  const [creating,   setCreating]   = useState(false);
 
   useEffect(() => {
     Promise.all([
-      api<{ items: PipelineRun[] }>('/api/v1/pipelines?status=analysis_complete&limit=20'),
+      // F-022 cursor envelope: {data: [...], meta: {...}}
+      api<{ data?: any[]; items?: any[] }>('/api/v1/pipelines?limit=20'),
       api<{ items: Template[] }>('/api/v2/enterprise/analysis/templates?tier=basic'),
     ])
       .then(([p, t]) => {
-        setPipelines(p.items);
+        const rows = (p.data || p.items || []).map((r: any) => ({
+          id:    r.run_id || r.id,
+          title: r.filename || r.title || r.run_id,
+          finished_at: r.created_at || r.finished_at,
+        }));
+        const completed = rows.filter((r: any) =>
+          !r.status || r.status === 'analysis_complete' || r.id);
+        setPipelines(completed);
         setTemplates(t.items);
-        if (p.items[0]) setPipelineId(p.items[0].id);
-        if (t.items[0]) setTemplateId(t.items[0].id);
+        if (completed[0]) setPipelineId(completed[0].id);
+        if (t.items[0]) setPicked(new Set([t.items[0].id]));
       })
       .catch((err) => setProblem(err));
   }, []);
+
+  function togglePicked(id: string) {
+    setPicked((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+  }
+
+  async function handleRun() {
+    setProblem(null);
+    setCreating(true);
+    try {
+      const res = await api<CreateResp>('/api/v1/analysis/runs', {
+        method: 'POST',
+        body: JSON.stringify({
+          tier:             'basic',
+          pipeline_run_id:  pipelineId,
+          templates:        Array.from(picked),
+          question:         question.trim() || null,
+          consent_external: false,
+        }),
+      });
+      window.location.href = `/p2/analysis/runs/${res.run_id}`;
+    } catch (err: any) {
+      setProblem(err);
+      setCreating(false);
+    }
+  }
+
+  const canRun = pipelineId && picked.size > 0 && !creating;
 
   return (
     <AppShell currentPath="/p2/analysis/basic">
       <PageHeader
         title="Phân tích cơ bản"
-        description="1 pipeline · 1 template · Qwen nội bộ. Phù hợp câu hỏi nhanh."
+        description="1 pipeline · template + Qwen nội bộ. Phù hợp câu hỏi nhanh."
         actions={
           <>
-            <Badge variant="info">Phase 2 · F-033</Badge>
+            <Badge variant="info">F-033 · Basic</Badge>
             <Button variant="tertiary" onClick={() => (window.location.href = '/p2/analysis')}>
               <ChevronLeft className="w-4 h-4 mr-1" />
               Hub
@@ -97,34 +143,47 @@ export default function AnalystBasicPage() {
                 onChange={(e) => setPipelineId(e.target.value)}
                 className="w-full pl-9 pr-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
               >
-                {pipelines.length === 0 && <option value="">— Chưa có pipeline đã chạy xong —</option>}
+                {pipelines.length === 0 && <option value="">— Chưa có pipeline —</option>}
                 {pipelines.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
               </select>
             </div>
           </div>
 
           <div>
-            <label className="text-sm font-medium text-[var(--text-primary)]">Template phân tích</label>
-            <div className="relative mt-1">
-              <Layers className="w-4 h-4 text-[var(--text-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
-              <select
-                value={templateId}
-                onChange={(e) => setTemplateId(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
-              >
-                {templates.length === 0 && <option value="">— Chưa có template —</option>}
-                {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
+            <label className="text-sm font-medium text-[var(--text-primary)]">Template phân tích (chọn ≥ 1)</label>
+            <div className="mt-2 space-y-1.5">
+              {templates.length === 0 && (
+                <p className="text-sm text-[var(--text-secondary)]">— Chưa có template —</p>
+              )}
+              {templates.map((t) => {
+                const sel = picked.has(t.id);
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => togglePicked(t.id)}
+                    className={cn(
+                      'w-full text-left flex items-start gap-3 p-3 rounded-md-custom border transition-all',
+                      sel
+                        ? 'border-[var(--primary-gold)] bg-[var(--primary-gold)]/5'
+                        : 'border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--primary-gold)]/40 hover:bg-[var(--bg-app)]/40',
+                    )}
+                  >
+                    {sel
+                      ? <CheckCircle2 className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" />
+                      : <Layers className="w-4 h-4 text-[var(--text-secondary)] shrink-0 mt-0.5" />}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-[var(--text-primary)]">{t.name}</p>
+                      <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-snug">{t.description}</p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-            {templateId && (
-              <p className="text-xs text-[var(--text-secondary)] mt-1.5 leading-relaxed">
-                {templates.find((t) => t.id === templateId)?.description}
-              </p>
-            )}
           </div>
 
           <div>
-            <label className="text-sm font-medium text-[var(--text-primary)]">Câu hỏi cụ thể</label>
+            <label className="text-sm font-medium text-[var(--text-primary)]">Câu hỏi cụ thể (tuỳ chọn)</label>
             <textarea
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
@@ -134,11 +193,7 @@ export default function AnalystBasicPage() {
             />
           </div>
 
-          <Button
-            disabled
-            title="Phase 2 — Sắp ra mắt"
-            className="w-full"
-          >
+          <Button onClick={handleRun} disabled={!canRun} isLoading={creating} className="w-full">
             <Sparkles className="w-4 h-4 mr-2" />
             Chạy phân tích cơ bản
             <ArrowRight className="w-4 h-4 ml-2" />
@@ -150,8 +205,8 @@ export default function AnalystBasicPage() {
           <p className="font-serif text-sm text-[var(--text-primary)] mb-3">Kết quả sẽ gồm</p>
           <ul className="space-y-1.5 text-sm">
             <li className="flex items-start gap-2"><Lightbulb className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" /><span className="text-[var(--text-primary)]">Narrative tóm tắt 3-5 câu</span></li>
-            <li className="flex items-start gap-2"><Lightbulb className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" /><span className="text-[var(--text-primary)]">1 chart minh hoạ</span></li>
-            <li className="flex items-start gap-2"><Lightbulb className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" /><span className="text-[var(--text-primary)]">3 khuyến nghị hành động (có thể chuyển thành quyết định)</span></li>
+            <li className="flex items-start gap-2"><Lightbulb className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" /><span className="text-[var(--text-primary)]">Chart minh hoạ + bảng KPI từ các template đã chọn</span></li>
+            <li className="flex items-start gap-2"><Lightbulb className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" /><span className="text-[var(--text-primary)]">Khuyến nghị hành động (có thể chuyển thành Decision)</span></li>
           </ul>
         </div>
 
@@ -159,7 +214,7 @@ export default function AnalystBasicPage() {
         <div className="flex items-start gap-2 p-3 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)] text-xs text-[var(--text-secondary)]">
           <ShieldCheck className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" />
           <p>
-            Phase 1 đã có <a href="/p2/pipelines/new" className="text-[var(--primary-gold-dark)] underline">Pipeline Wizard</a> + <span className="font-medium text-[var(--text-primary)]">ChatPanel</span> (Sprint 8) cho luồng tương tự — anh có thể dùng ngay.
+            Pipeline Wizard step-4 (<a href="/p2/pipelines" className="text-[var(--primary-gold-dark)] underline">/p2/pipelines</a>) chạy cùng template engine — Basic tier ở đây mở thêm khả năng dispatch nhanh không cần đi qua wizard.
           </p>
         </div>
       </div>

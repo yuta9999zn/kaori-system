@@ -2,28 +2,27 @@
 'use client';
 
 // ============================================================================
-// 35. /p2/analysis — Multi-tier Analysis Hub (F-033 🔵 Phase 2)
+// 35. /p2/analysis — Multi-tier Analysis Hub (F-033 PR A wired — basic + intermediate)
 // ----------------------------------------------------------------------------
-// Phase 2 — 3 tiers + scope selector. Phase 1 chat tool registry (Sprint 8)
-// already gives a glimpse of "ask Kaori a business question" UX; this
-// module formalises it into:
-//   - Basic         (single pipeline, single template, narrative answer)
-//   - Intermediate  (multi-pipeline join, framework + chart)
-//   - Advanced      (cross-workspace cohort, K-3 + K-4 external AI gated)
-// + Scope toggle    (single-pipeline / multi-pipeline / cross-pipeline)
+// 3 tiers + scope selector + recent-runs section sourced from
+// GET /api/v1/analysis/runs.
 //
-// Hub itself is Phase 1-friendly: shows the 3 tier cards + scope explainer,
-// disables run buttons (anchored on /p2/analysis/{tier}). When F-033 lands
-// the run buttons turn live without refactor.
+//   - Basic         (single pipeline, N templates, Qwen narrative)
+//   - Intermediate  (2-5 silver/gold sources, 1 framework, Qwen)
+//   - Advanced      (PR B — cross-workspace cohort, K-4 external AI,
+//                    MANAGER approval queue when privacy=strict)
+//
+// PR A's hub turns the basic + intermediate tile buttons live; advanced
+// stays linkable but with a "PR B" badge so users know what's gated.
 // ============================================================================
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   FlaskConical, Sparkles, Layers, Network, Globe, Lock,
-  ArrowRight, ShieldCheck, CheckCircle2, AlertTriangle,
+  ArrowRight, ShieldCheck, CheckCircle2, AlertTriangle, Activity, Clock,
 } from 'lucide-react';
 
-import { Button, Badge, cn } from '@/components/p2/foundation';
+import { Button, Badge, ErrorBanner, cn, api, type ProblemDetails } from '@/components/p2/foundation';
 import { AppShell, PageHeader } from '@/components/p2/shell';
 
 type Tier  = 'basic' | 'intermediate' | 'advanced';
@@ -87,31 +86,38 @@ const SCOPES: Array<{ code: Scope; title: string; description: string; icon: any
   { code: 'cross',  title: 'Cross workspace',  description: 'Bao trùm các workspace bạn có quyền', icon: Globe },
 ];
 
+interface RecentRun {
+  id:               string;
+  tier:             Tier;
+  scope:            Scope;
+  framework:        string | null;
+  question:         string | null;
+  status:           'queued' | 'running' | 'done' | 'error';
+  narrative:        string | null;
+  created_at:       string;
+}
+
 export default function AnalystHubPage() {
   const [scope, setScope] = useState<Scope>('single');
+  const [recent, setRecent] = useState<RecentRun[]>([]);
+  const [problem, setProblem] = useState<ProblemDetails | null>(null);
+
+  useEffect(() => {
+    api<{ items: RecentRun[] }>('/api/v1/analysis/runs?limit=10')
+      .then((r) => setRecent(r.items))
+      .catch((err) => setProblem(err));
+  }, []);
 
   return (
     <AppShell currentPath="/p2/analysis">
       <PageHeader
         title="Phân tích"
         description="3 tier × 3 scope. Chọn tier theo độ phức tạp câu hỏi, scope theo phạm vi dữ liệu."
-        actions={<Badge variant="info">Phase 2 · F-033</Badge>}
+        actions={<Badge variant="info">F-033</Badge>}
       />
 
       <div className="px-6 lg:px-8 py-6 max-w-[1200px] mx-auto space-y-6">
-        {/* Phase 2 banner */}
-        <div className="bg-[var(--primary-gold)]/8 rounded-lg-custom border border-[var(--primary-gold)]/30 p-5 shadow-soft-sm">
-          <div className="flex items-start gap-3">
-            <Sparkles className="w-5 h-5 text-[var(--primary-gold-dark)] shrink-0 mt-1" />
-            <div className="flex-1">
-              <h2 className="font-serif text-lg text-[var(--text-primary)]">Sắp ra mắt — Multi-tier Analysis</h2>
-              <p className="text-sm text-[var(--text-secondary)] mt-1 leading-relaxed">
-                Phase 2 sẽ mở 3 tier phân tích trên cùng UI này. Hôm nay anh có thể vào <span className="font-medium text-[var(--text-primary)]">Pipeline Wizard</span> hoặc
-                <span className="font-medium text-[var(--text-primary)]"> ChatPanel</span> (Sprint 8) để chạy phân tích đơn giản.
-              </p>
-            </div>
-          </div>
-        </div>
+        <ErrorBanner problem={problem} />
 
         {/* Scope picker */}
         <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] p-4 shadow-soft-sm">
@@ -157,6 +163,50 @@ export default function AnalystHubPage() {
           {TIERS.map((t) => <TierCard key={t.code} tier={t} scope={scope} />)}
         </div>
 
+        {/* Recent runs */}
+        <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] shadow-soft-sm overflow-hidden">
+          <div className="px-5 py-3 border-b border-[var(--border-color)]/60 flex items-center justify-between">
+            <h3 className="font-serif text-base text-[var(--text-primary)]">Lần chạy gần đây</h3>
+            <Badge variant="default">{recent.length}</Badge>
+          </div>
+          {recent.length === 0 ? (
+            <p className="px-5 py-8 text-sm text-[var(--text-secondary)] text-center">
+              Chưa có lần phân tích nào — chọn tier ở trên để bắt đầu.
+            </p>
+          ) : (
+            <ul className="divide-y divide-[var(--border-color)]/50">
+              {recent.map((r) => (
+                <li key={r.id}>
+                  <a
+                    href={`/p2/analysis/runs/${r.id}`}
+                    className="flex items-start gap-3 px-5 py-3 hover:bg-[var(--bg-app)]/40 transition-colors"
+                  >
+                    <RecentStatusIcon status={r.status} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-baseline gap-2 flex-wrap">
+                        <Badge variant={r.tier === 'advanced' ? 'warning' : r.tier === 'intermediate' ? 'info' : 'default'}>
+                          {r.tier}
+                        </Badge>
+                        {r.framework && <Badge variant="current">{r.framework.toUpperCase()}</Badge>}
+                        <p className="text-sm font-medium text-[var(--text-primary)] truncate">
+                          {r.question || '(không có câu hỏi)'}
+                        </p>
+                      </div>
+                      {r.narrative && (
+                        <p className="text-xs text-[var(--text-secondary)] mt-1 line-clamp-2">{r.narrative}</p>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-[var(--text-secondary)] shrink-0 flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {formatRelative(r.created_at)}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
         {/* Footer note */}
         <div className="flex items-start gap-2 p-3 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)] text-xs text-[var(--text-secondary)]">
           <ShieldCheck className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" />
@@ -171,6 +221,7 @@ export default function AnalystHubPage() {
 }
 
 function TierCard({ tier: t, scope }: { tier: TierDef; scope: Scope }) {
+  const isAdvanced = t.code === 'advanced';
   return (
     <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] shadow-soft-sm flex flex-col overflow-hidden">
       <div className="px-5 py-4 border-b border-[var(--border-color)]/60 bg-[var(--bg-app)]/30">
@@ -179,11 +230,14 @@ function TierCard({ tier: t, scope }: { tier: TierDef; scope: Scope }) {
             <h3 className="font-serif text-base text-[var(--text-primary)]">{t.title}</h3>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">{t.tagline}</p>
           </div>
-          <Badge variant={t.consent_external_default ? 'warning' : 'success'}>
-            {t.consent_external_default
-              ? <><Globe className="w-3 h-3 mr-1 inline" /> Có thể gọi AI ngoài</>
-              : <><Lock className="w-3 h-3 mr-1 inline" /> Qwen nội bộ</>}
-          </Badge>
+          <div className="flex flex-col items-end gap-1">
+            <Badge variant={t.consent_external_default ? 'warning' : 'success'}>
+              {t.consent_external_default
+                ? <><Globe className="w-3 h-3 mr-1 inline" /> Có thể gọi AI ngoài</>
+                : <><Lock className="w-3 h-3 mr-1 inline" /> Qwen nội bộ</>}
+            </Badge>
+            {isAdvanced && <Badge variant="default">PR B</Badge>}
+          </div>
         </div>
       </div>
       <div className="p-5 flex-1">
@@ -203,9 +257,8 @@ function TierCard({ tier: t, scope }: { tier: TierDef; scope: Scope }) {
         <Button
           onClick={() => (window.location.href = `${t.href}?scope=${scope}`)}
           className="w-full"
-          variant="secondary"
-          disabled
-          title="Phase 2 — Sắp ra mắt"
+          variant={isAdvanced ? 'secondary' : 'primary'}
+          title={isAdvanced ? 'Form mở được; dispatch sẽ trả 501 cho đến khi PR B ship' : undefined}
         >
           Mở tier {t.title}
           <ArrowRight className="w-4 h-4 ml-2" />
@@ -213,4 +266,28 @@ function TierCard({ tier: t, scope }: { tier: TierDef; scope: Scope }) {
       </div>
     </div>
   );
+}
+
+function RecentStatusIcon({ status }: { status: RecentRun['status'] }) {
+  const cfg = ({
+    queued:  { className: 'text-[var(--text-secondary)]',         label: 'Q' },
+    running: { className: 'text-[var(--state-warning)] animate-pulse', label: 'R' },
+    done:    { className: 'text-[var(--state-success)]',          label: '✓' },
+    error:   { className: 'text-[var(--state-error)]',            label: '!' },
+  } as const)[status];
+  return (
+    <span className={cn('w-5 h-5 rounded-full border flex items-center justify-center text-[10px] shrink-0 mt-0.5', cfg.className)}>
+      {status === 'running' ? <Activity className="w-3 h-3" /> : cfg.label}
+    </span>
+  );
+}
+
+function formatRelative(iso: string): string {
+  const diff = Date.now() - +new Date(iso);
+  if (Number.isNaN(diff))    return iso;
+  if (diff < 60_000)         return 'vừa xong';
+  if (diff < 3_600_000)      return `${Math.round(diff / 60_000)} phút`;
+  if (diff < 86_400_000)     return `${Math.round(diff / 3_600_000)} giờ`;
+  if (diff < 7 * 86_400_000) return `${Math.round(diff / 86_400_000)} ngày`;
+  return new Date(iso).toLocaleDateString('vi-VN');
 }

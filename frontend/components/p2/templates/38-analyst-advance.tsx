@@ -2,10 +2,14 @@
 'use client';
 
 // ============================================================================
-// 38. /p2/analysis/advanced — Advanced Analysis (F-033 🔵 Phase 2)
+// 38. /p2/analysis/advanced — Advanced Analysis (F-033 PR A — surface only)
 // ----------------------------------------------------------------------------
 // Cohort cross-workspace + AI bên ngoài (consent K-4) + MANAGER approval gate.
-// Phase 2 only — UI scaffold.
+//
+// PR A status: BE returns 501 if a body is POSTed at tier='advanced'. The FE
+// renders the form so users can see the shape that ships in PR B, but the
+// run button surfaces the 501 response as an explanatory banner instead of
+// pretending the call works.
 // ============================================================================
 
 import React, { useEffect, useState } from 'react';
@@ -34,8 +38,11 @@ export default function AnalystAdvancedPage() {
 
   useEffect(() => {
     Promise.all([
-      api<{ items: Workspace[] }>('/api/v2/enterprise/analysis/cross-workspaces'),
-      api<Quota>('/api/v2/enterprise/quota/external-ai'),
+      api<{ items: Workspace[] }>('/api/v1/analysis/cross-workspaces'),
+      api<Quota>('/api/v1/analysis/quota/external-ai').then((r) => ({
+        external_calls_used:  r.external_calls_used,
+        external_calls_limit: r.external_calls_limit,
+      })),
     ])
       .then(([w, q]) => {
         setWorkspaces(w.items);
@@ -43,6 +50,27 @@ export default function AnalystAdvancedPage() {
       })
       .catch((err) => setProblem(err));
   }, []);
+
+  async function handleDispatch() {
+    setProblem(null);
+    try {
+      // PR A returns 501 here on purpose. We surface that as the
+      // RFC-7807 banner so the user understands the gap.
+      await api('/api/v1/analysis/runs', {
+        method: 'POST',
+        body: JSON.stringify({
+          tier:             'advanced',
+          framework:        'swot',
+          question:         question.trim() || 'placeholder',
+          source_ids:       [{ layer: 'gold', id: 'placeholder' }],
+          consent_external: true,
+          workspace_ids:    Array.from(includes),
+        }),
+      });
+    } catch (err: any) {
+      setProblem(err);
+    }
+  }
 
   function toggle(id: string) {
     setIncludes((s) => {
@@ -180,9 +208,16 @@ export default function AnalystAdvancedPage() {
             />
           </div>
 
-          <Button disabled title="Phase 2 — Sắp ra mắt" className="w-full">
+          <div className="flex items-start gap-2 p-3 rounded-md-custom bg-[var(--state-info)]/10 border border-[var(--state-info)]/30 text-xs text-[#52647D]">
+            <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+            <p>
+              <span className="font-medium">F-033 PR B</span> sẽ wire engine cross-workspace + dispatch tới Claude/GPT-4o (sau PII mask K-5) + approval queue. Hiện tại button bên dưới sẽ trả 501 RFC 7807 banner — đó là gate có chủ ý của PR A.
+            </p>
+          </div>
+
+          <Button onClick={handleDispatch} className="w-full">
             <Sparkles className="w-4 h-4 mr-2" />
-            Dispatch (chờ duyệt nếu cần)
+            Dispatch (sẽ trả 501 — PR A gate)
             <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
         </div>

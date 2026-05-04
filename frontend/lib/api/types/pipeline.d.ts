@@ -148,6 +148,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/data/gold/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Gold Customers
+         * @description List gold_features for the tenant — analyst browse view.
+         *
+         *     Note this is the *all customers* version. /api/v1/customers/at-risk
+         *     (F-060) is the focused HIGH-risk slice with extra revenue tile +
+         *     action toggle; this endpoint is for "show me everything in gold"
+         *     so analysts can validate the aggregator output.
+         */
+        get: operations["list_gold_customers_data_gold_customers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data/silver/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Silver Datasets
+         * @description List silver datasets (group of silver_rows per file) for the tenant.
+         *
+         *     Each row aggregates ``silver_rows`` and joins ``bronze_files`` +
+         *     ``pipeline_runs`` so the FE shows the cleaned-rows count alongside
+         *     the source filename and the average quality score.
+         */
+        get: operations["list_silver_datasets_data_silver_datasets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data/silver/datasets/{file_id}/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sample Silver Dataset
+         * @description Sample N cleaned rows from a silver dataset (default 50, max 200).
+         *
+         *     K-5 — silver_rows.clean_data already has PII redacted by the
+         *     cleaning pipeline. We never re-mask here; the source of truth is
+         *     what the cleaning step wrote.
+         */
+        get: operations["sample_silver_dataset_data_silver_datasets__file_id__sample_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -651,6 +724,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_gold_customers_data_gold_customers_get: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from prior meta.cursor */
+                cursor?: string | null;
+                limit?: number;
+                /** @description Filter to is_actioned=true|false; omit for all rows */
+                actioned?: boolean | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_silver_datasets_data_silver_datasets_get: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from prior meta.cursor */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sample_silver_dataset_data_silver_datasets__file_id__sample_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                /** @description silver dataset = silver_rows.file_id */
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

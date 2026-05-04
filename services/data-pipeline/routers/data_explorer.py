@@ -408,3 +408,329 @@ def _serialise_bronze_row(row) -> dict:
         "row_hash":   row["row_hash"],
         "created_at": _iso(row["created_at"]),
     }
+
+
+# =========================================================================
+# F-NEW3 v1 — Silver drill-down
+# =========================================================================
+
+# Silver "datasets" are silver_rows grouped by file_id — a dataset is the
+# cleaned counterpart of a bronze file. Cursor keys on the dataset's
+# last_processed_at (latest cleaning event), since silver_rows.created_at
+# is the per-row insert time.
+
+SILVER_DATASETS_DEFAULT_LIMIT = 50
+SILVER_DATASETS_MAX_LIMIT     = 500
+SILVER_SAMPLE_DEFAULT_LIMIT   = 50
+SILVER_SAMPLE_MAX_LIMIT       = 200
+
+
+def _encode_silver_cursor(last_processed_at: datetime, file_id: UUID) -> str:
+    raw = f"{last_processed_at.astimezone(timezone.utc).isoformat()}|{file_id}"
+    return base64.urlsafe_b64encode(raw.encode("utf-8")).decode("ascii").rstrip("=")
+
+
+def _decode_silver_cursor(cursor: str) -> tuple[datetime, UUID]:
+    # Same wire format as the bronze cursor — split out so the keyset
+    # column name is documented at the call site.
+    return _decode_cursor(cursor)
+
+
+@router.get("/silver/datasets")
+async def list_silver_datasets(
+    request: Request,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    cursor: Optional[str] = Query(None,
+        description="Opaque cursor from prior meta.cursor"),
+    limit:  int = Query(SILVER_DATASETS_DEFAULT_LIMIT,
+                        ge=1, le=SILVER_DATASETS_MAX_LIMIT),
+):
+    """List silver datasets (group of silver_rows per file) for the tenant.
+
+    Each row aggregates ``silver_rows`` and joins ``bronze_files`` +
+    ``pipeline_runs`` so the FE shows the cleaned-rows count alongside
+    the source filename and the average quality score.
+    """
+    where_parts = ["sr.enterprise_id = $1"]
+    params: list = [x_enterprise_id]
+
+    # Cursor compares against MAX(created_at) per file_id — done in the
+    # outer HAVING because silver_rows itself is ungrouped.
+    cursor_filter = ""
+    if cursor:
+        cursor_ts, cursor_id = _decode_silver_cursor(cursor)
+        cursor_filter = (
+            f" HAVING (MAX(sr.created_at), sr.file_id) "
+            f"< (${len(params) + 1}, ${len(params) + 2})"
+        )
+        params.extend([cursor_ts, cursor_id])
+
+    sql = f"""
+        SELECT sr.file_id,
+               COUNT(*)                      AS row_count,
+               AVG(sr.quality_score)          AS quality_avg,
+               MIN(sr.created_at)             AS first_processed_at,
+               MAX(sr.created_at)             AS last_processed_at,
+               bf.col_count                   AS col_count,
+               bf.sheet_name                  AS sheet_name,
+               pr.filename                    AS source_filename,
+               pr.status                      AS run_status
+          FROM silver_rows sr
+          JOIN bronze_files bf  ON bf.file_id = sr.file_id
+          JOIN pipeline_runs pr ON pr.run_id  = bf.run_id
+         WHERE {' AND '.join(where_parts)}
+         GROUP BY sr.file_id, bf.col_count, bf.sheet_name,
+                  pr.filename, pr.status
+         {cursor_filter}
+         ORDER BY MAX(sr.created_at) DESC, sr.file_id DESC
+         LIMIT ${len(params) + 1}
+    """
+    params.append(limit + 1)
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        rows = await conn.fetch(sql, *params)
+
+        # Top 5 applied rule_ids per file in this page — one round-trip
+        # for the whole page. Skipped when the page is empty.
+        rules_by_file: dict[str, list[dict]] = {}
+        if rows:
+            file_ids = [r["file_id"] for r in rows[:limit]]
+            rule_rows = await conn.fetch(
+                """
+                SELECT file_id, rule_id, rule_category,
+                       SUM(rows_affected)::BIGINT AS affected_total
+                  FROM cleaning_rules_applied
+                 WHERE enterprise_id = $1
+                   AND file_id = ANY($2::uuid[])
+                 GROUP BY file_id, rule_id, rule_category
+                 ORDER BY affected_total DESC
+                """,
+                x_enterprise_id, file_ids,
+            )
+            for rr in rule_rows:
+                key = str(rr["file_id"])
+                rules_by_file.setdefault(key, [])
+                if len(rules_by_file[key]) < 5:
+                    rules_by_file[key].append({
+                        "rule_id":         rr["rule_id"],
+                        "rule_category":   rr["rule_category"],
+                        "rows_affected":   int(rr["affected_total"]),
+                    })
+
+    has_more  = len(rows) > limit
+    page_rows = rows[:limit]
+
+    next_cursor: Optional[str] = None
+    if has_more and page_rows:
+        last = page_rows[-1]
+        next_cursor = _encode_silver_cursor(last["last_processed_at"], last["file_id"])
+
+    return {
+        "data": [_serialise_silver_dataset(r, rules_by_file) for r in page_rows],
+        "meta": {
+            "cursor":   next_cursor,
+            "limit":    limit,
+            "count":    len(page_rows),
+            "has_more": has_more,
+        },
+    }
+
+
+@router.get("/silver/datasets/{file_id}/sample")
+async def sample_silver_dataset(
+    request: Request,
+    file_id: UUID = Path(..., description="silver dataset = silver_rows.file_id"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    limit: int = Query(SILVER_SAMPLE_DEFAULT_LIMIT,
+                       ge=1, le=SILVER_SAMPLE_MAX_LIMIT),
+):
+    """Sample N cleaned rows from a silver dataset (default 50, max 200).
+
+    K-5 — silver_rows.clean_data already has PII redacted by the
+    cleaning pipeline. We never re-mask here; the source of truth is
+    what the cleaning step wrote.
+    """
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        meta = await conn.fetchrow(
+            """
+            SELECT bf.file_id, bf.sheet_name, bf.col_count, bf.file_format,
+                   pr.filename AS source_filename,
+                   (SELECT COUNT(*) FROM silver_rows sr
+                     WHERE sr.file_id = bf.file_id
+                       AND sr.enterprise_id = $2) AS row_count,
+                   (SELECT MAX(created_at) FROM silver_rows sr
+                     WHERE sr.file_id = bf.file_id
+                       AND sr.enterprise_id = $2) AS last_processed_at
+              FROM bronze_files bf
+              JOIN pipeline_runs pr ON pr.run_id = bf.run_id
+             WHERE bf.file_id = $1
+               AND bf.enterprise_id = $2
+            """,
+            file_id, x_enterprise_id,
+        )
+        if meta is None or (meta["row_count"] or 0) == 0:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Silver dataset not found (or never cleaned): {file_id}")
+
+        rows = await conn.fetch(
+            """
+            SELECT row_index, clean_data, applied_rules,
+                   quality_score, created_at
+              FROM silver_rows
+             WHERE file_id = $1
+               AND enterprise_id = $2
+             ORDER BY row_index
+             LIMIT $3
+            """,
+            file_id, x_enterprise_id, limit,
+        )
+
+    return {
+        "data": {
+            "file": {
+                "file_id":           str(meta["file_id"]),
+                "sheet_name":        meta["sheet_name"],
+                "row_count":         int(meta["row_count"] or 0),
+                "col_count":         int(meta["col_count"] or 0),
+                "file_format":       meta["file_format"],
+                "source_filename":   meta["source_filename"],
+                "last_processed_at": _iso(meta["last_processed_at"]),
+            },
+            "rows":  [_serialise_silver_row(r) for r in rows],
+            "limit": limit,
+        }
+    }
+
+
+def _serialise_silver_dataset(row, rules_by_file: dict) -> dict:
+    quality = row["quality_avg"]
+    quality_pct = round(float(quality) * 100, 1) if quality is not None else 0.0
+    return {
+        "file_id":             str(row["file_id"]),
+        "source_filename":     row["source_filename"],
+        "sheet_name":          row["sheet_name"],
+        "run_status":          row["run_status"],
+        "row_count":           int(row["row_count"] or 0),
+        "col_count":           int(row["col_count"] or 0),
+        "quality_avg_pct":     quality_pct,
+        "first_processed_at":  _iso(row["first_processed_at"]),
+        "last_processed_at":   _iso(row["last_processed_at"]),
+        "applied_rules_top":   rules_by_file.get(str(row["file_id"]), []),
+    }
+
+
+def _serialise_silver_row(row) -> dict:
+    return {
+        "row_index":     int(row["row_index"]),
+        "clean_data":    row["clean_data"],
+        "applied_rules": list(row["applied_rules"] or []),
+        "quality_score": float(row["quality_score"]) if row["quality_score"] is not None else None,
+        "created_at":    _iso(row["created_at"]),
+    }
+
+
+# =========================================================================
+# F-NEW3 v1 — Gold drill-down
+# =========================================================================
+
+# gold_features is per (enterprise_id, customer_external_id). The
+# /customers/at-risk endpoint already exposes the HIGH-risk slice
+# filtered to is_actioned=false; this endpoint is the analyst-facing
+# "browse all features regardless of risk" view.
+
+GOLD_CUSTOMERS_DEFAULT_LIMIT = 50
+GOLD_CUSTOMERS_MAX_LIMIT     = 500
+
+
+def _encode_gold_cursor(computed_at: datetime, customer_external_id: str) -> str:
+    raw = f"{computed_at.astimezone(timezone.utc).isoformat()}|{customer_external_id}"
+    return base64.urlsafe_b64encode(raw.encode("utf-8")).decode("ascii").rstrip("=")
+
+
+def _decode_gold_cursor(cursor: str) -> tuple[datetime, str]:
+    pad = "=" * (-len(cursor) % 4)
+    try:
+        decoded = base64.urlsafe_b64decode((cursor + pad).encode("ascii")).decode("utf-8")
+        ts_str, ext_id = decoded.split("|", 1)
+        return datetime.fromisoformat(ts_str), ext_id
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid cursor: {exc}")
+
+
+@router.get("/gold/customers")
+async def list_gold_customers(
+    request: Request,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    cursor: Optional[str] = Query(None,
+        description="Opaque cursor from prior meta.cursor"),
+    limit:  int = Query(GOLD_CUSTOMERS_DEFAULT_LIMIT,
+                        ge=1, le=GOLD_CUSTOMERS_MAX_LIMIT),
+    actioned: Optional[bool] = Query(None,
+        description="Filter to is_actioned=true|false; omit for all rows"),
+):
+    """List gold_features for the tenant — analyst browse view.
+
+    Note this is the *all customers* version. /api/v1/customers/at-risk
+    (F-060) is the focused HIGH-risk slice with extra revenue tile +
+    action toggle; this endpoint is for "show me everything in gold"
+    so analysts can validate the aggregator output.
+    """
+    where_parts = ["enterprise_id = $1"]
+    params: list = [x_enterprise_id]
+
+    if cursor:
+        cursor_ts, cursor_id = _decode_gold_cursor(cursor)
+        where_parts.append(
+            f"(computed_at, customer_external_id) "
+            f"< (${len(params) + 1}, ${len(params) + 2})"
+        )
+        params.extend([cursor_ts, cursor_id])
+
+    if actioned is not None:
+        where_parts.append(f"is_actioned = ${len(params) + 1}")
+        params.append(actioned)
+
+    sql = f"""
+        SELECT customer_external_id, revenue_at_risk, last_purchase_at,
+               total_purchases, purchase_count, avg_purchase_value,
+               is_actioned, actioned_at, computed_at
+          FROM gold_features
+         WHERE {' AND '.join(where_parts)}
+         ORDER BY computed_at DESC, customer_external_id DESC
+         LIMIT ${len(params) + 1}
+    """
+    params.append(limit + 1)
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        rows = await conn.fetch(sql, *params)
+
+    has_more  = len(rows) > limit
+    page_rows = rows[:limit]
+
+    next_cursor: Optional[str] = None
+    if has_more and page_rows:
+        last = page_rows[-1]
+        next_cursor = _encode_gold_cursor(last["computed_at"], last["customer_external_id"])
+
+    return {
+        "data": [_serialise_gold_customer(r) for r in page_rows],
+        "meta": {
+            "cursor":   next_cursor,
+            "limit":    limit,
+            "count":    len(page_rows),
+            "has_more": has_more,
+        },
+    }
+
+
+def _serialise_gold_customer(row) -> dict:
+    return {
+        "customer_external_id": row["customer_external_id"],
+        "revenue_at_risk":      float(row["revenue_at_risk"] or 0),
+        "last_purchase_at":     _iso(row["last_purchase_at"]),
+        "total_purchases":      float(row["total_purchases"]) if row["total_purchases"] is not None else None,
+        "purchase_count":       int(row["purchase_count"] or 0),
+        "avg_purchase_value":   float(row["avg_purchase_value"]) if row["avg_purchase_value"] is not None else None,
+        "is_actioned":          bool(row["is_actioned"]),
+        "actioned_at":          _iso(row["actioned_at"]),
+        "computed_at":          _iso(row["computed_at"]),
+    }

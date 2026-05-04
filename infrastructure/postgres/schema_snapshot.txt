@@ -56,7 +56,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (516 rows)
+## COLUMNS (517 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -472,6 +472,7 @@ reports|report_id|1|uuid||||NO|gen_random_uuid()
 reports|status|7|character varying|20|||NO|'queued'::character varying
 reports|template_id|3|uuid||||NO|
 reports|title|5|character varying|200|||NO|
+risk_items|category|19|character varying|20|||NO|'operational'::character varying
 risk_items|created_at|16|timestamp with time zone||||NO|now()
 risk_items|created_by_user|15|uuid||||YES|
 risk_items|deleted_at|18|timestamp with time zone||||YES|
@@ -574,7 +575,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (148 rows)
+## INDEXES (149 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -702,6 +703,7 @@ report_templates|report_templates_pkey|CREATE UNIQUE INDEX report_templates_pkey
 reports|idx_reports_pending|CREATE INDEX idx_reports_pending ON public.reports USING btree (created_at) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]))
 reports|idx_reports_tenant_created|CREATE INDEX idx_reports_tenant_created ON public.reports USING btree (enterprise_id, created_at DESC)
 reports|reports_pkey|CREATE UNIQUE INDEX reports_pkey ON public.reports USING btree (report_id)
+risk_items|idx_risk_items_category|CREATE INDEX idx_risk_items_category ON public.risk_items USING btree (enterprise_id, category) WHERE (deleted_at IS NULL)
 risk_items|idx_risk_items_owner_open|CREATE INDEX idx_risk_items_owner_open ON public.risk_items USING btree (enterprise_id, owner_user_id, status) WHERE ((deleted_at IS NULL) AND ((status)::text <> 'closed'::text))
 risk_items|idx_risk_items_severity_open|CREATE INDEX idx_risk_items_severity_open ON public.risk_items USING btree (enterprise_id, severity) WHERE ((deleted_at IS NULL) AND ((status)::text <> 'closed'::text))
 risk_items|idx_risk_items_tenant_score|CREATE INDEX idx_risk_items_tenant_score ON public.risk_items USING btree (enterprise_id, score DESC, risk_id DESC) WHERE (deleted_at IS NULL)
@@ -724,7 +726,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (163 rows)
+## CONSTRAINTS (164 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 alert_events_enterprise_id_fkey|alert_events|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -856,6 +858,7 @@ reports_enterprise_id_fkey|reports|f|FOREIGN KEY (enterprise_id) REFERENCES ente
 reports_pkey|reports|p|PRIMARY KEY (report_id)
 reports_status_check|reports|c|CHECK (((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying, 'ready'::character varying, 'failed'::character varying])::text[])))
 reports_template_id_fkey|reports|f|FOREIGN KEY (template_id) REFERENCES report_templates(template_id) ON DELETE RESTRICT
+risk_items_category_check|risk_items|c|CHECK (((category)::text = ANY ((ARRAY['operational'::character varying, 'financial'::character varying, 'regulatory'::character varying, 'reputational'::character varying, 'strategic'::character varying, 'technical'::character varying])::text[])))
 risk_items_enterprise_id_fkey|risk_items|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 risk_items_impact_check|risk_items|c|CHECK (((impact >= 1) AND (impact <= 5)))
 risk_items_likelihood_check|risk_items|c|CHECK (((likelihood >= 1) AND (likelihood <= 5)))

@@ -26,7 +26,7 @@ import java.util.UUID;
  * F-039 — Enterprise Risk Register CRUD.
  *
  * <pre>
- *   GET    /api/v1/enterprises/risks?page=&limit=&status=&severity=  any role
+ *   GET    /api/v1/enterprises/risks?page=&limit=&status=&severity=&category=  any role
  *   GET    /api/v1/enterprises/risks/severity-rollup                 any role (heat map header tile)
  *   GET    /api/v1/enterprises/risks/{riskId}                        any role
  *   POST   /api/v1/enterprises/risks                                 MANAGER only
@@ -58,13 +58,14 @@ public class EnterpriseRiskController {
             @RequestParam(value = "page",     required = false, defaultValue = "1")  int page,
             @RequestParam(value = "limit",    required = false, defaultValue = "20") int limit,
             @RequestParam(value = "status",   required = false) String status,
-            @RequestParam(value = "severity", required = false) String severity) {
+            @RequestParam(value = "severity", required = false) String severity,
+            @RequestParam(value = "category", required = false) String category) {
 
         UUID enterpriseId = parseUuid(enterpriseHeader);
         if (enterpriseId == null) return missingEnterpriseHeader();
 
         try {
-            RiskItemPage p = riskService.list(enterpriseId, status, severity, page, limit);
+            RiskItemPage p = riskService.list(enterpriseId, status, severity, category, page, limit);
             Map<String, Object> meta = new LinkedHashMap<>();
             meta.put("total", p.total());
             meta.put("page",  p.page());
@@ -151,6 +152,7 @@ public class EnterpriseRiskController {
             RiskItemRow created = riskService.create(enterpriseId, actorId, new CreateRequest(
                     body.getTitle(),
                     body.getDescription(),
+                    body.getCategory(),
                     body.getLikelihood(),
                     body.getImpact(),
                     body.getStatus(),
@@ -187,6 +189,7 @@ public class EnterpriseRiskController {
             RiskItemRow updated = riskService.update(enterpriseId, riskId, new UpdateRequest(
                     body.getTitle(),
                     body.getDescription(),
+                    body.getCategory(),
                     body.getLikelihood(),
                     body.getImpact(),
                     body.getStatus(),
@@ -287,6 +290,7 @@ public class EnterpriseRiskController {
         m.put("risk_id",             r.riskId());
         m.put("title",               r.title());
         m.put("description",         r.description());
+        m.put("category",            r.category());
         m.put("likelihood",          r.likelihood());
         m.put("impact",              r.impact());
         m.put("score",               r.score());
@@ -311,6 +315,7 @@ public class EnterpriseRiskController {
     public static class CreateRequestBody {
         private String  title;
         private String  description;
+        private String  category;
         private Integer likelihood;
         private Integer impact;
         private String  status;
@@ -328,6 +333,7 @@ public class EnterpriseRiskController {
     public static class UpdateRequestBody {
         private String  title;
         private String  description;
+        private String  category;
         private Integer likelihood;
         private Integer impact;
         private String  status;

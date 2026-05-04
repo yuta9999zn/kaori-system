@@ -31,6 +31,10 @@ public class RiskItemService {
 
     public static final Set<String> ALLOWED_STATUS = Set.of("open", "mitigating", "closed");
     public static final Set<String> ALLOWED_SEVERITY = Set.of("low", "medium", "high", "critical");
+    public static final Set<String> ALLOWED_CATEGORY = Set.of(
+            "operational", "financial", "regulatory",
+            "reputational", "strategic", "technical");
+    public static final String DEFAULT_CATEGORY = "operational";
 
     private static final int LIKELIHOOD_MIN = 1;
     private static final int LIKELIHOOD_MAX = 5;
@@ -46,7 +50,7 @@ public class RiskItemService {
     // -------------------------------------------------------------------------
 
     public RiskItemPage list(
-            UUID enterpriseId, String status, String severity,
+            UUID enterpriseId, String status, String severity, String category,
             int page, int limit) {
         int safePage  = Math.max(1, page);
         int safeLimit = Math.max(1, Math.min(limit, 200));
@@ -58,10 +62,13 @@ public class RiskItemService {
         if (severity != null && !severity.isBlank()) {
             validateSeverity(severity);
         }
+        if (category != null && !category.isBlank()) {
+            validateCategory(category);
+        }
 
-        long total = repo.countByEnterprise(enterpriseId, status, severity);
+        long total = repo.countByEnterprise(enterpriseId, status, severity, category);
         List<RiskItemRow> items = repo.findByEnterprise(
-                enterpriseId, status, severity, safeLimit, offset);
+                enterpriseId, status, severity, category, safeLimit, offset);
         return new RiskItemPage(items, total, safePage, safeLimit);
     }
 
@@ -79,6 +86,7 @@ public class RiskItemService {
         validateTitle(req.title());
         validateLikelihoodImpact(req.likelihood(), req.impact());
         if (req.status() != null) validateStatus(req.status());
+        if (req.category() != null) validateCategory(req.category());
         if (req.mitigationProgress() != null) validateProgress(req.mitigationProgress());
 
         RiskItemRow row = new RiskItemRow(
@@ -86,6 +94,7 @@ public class RiskItemService {
                 enterpriseId,
                 req.title().trim(),
                 req.description() == null ? null : req.description().trim(),
+                req.category() == null ? DEFAULT_CATEGORY : req.category(),
                 req.likelihood(),
                 req.impact(),
                 0,                    // score — recomputed by trigger
@@ -114,6 +123,7 @@ public class RiskItemService {
             throw new EmptyUpdateException("at least one field must be provided");
         }
         if (req.title() != null) validateTitle(req.title());
+        if (req.category() != null) validateCategory(req.category());
         if (req.likelihood() != null) validateLikelihood(req.likelihood());
         if (req.impact() != null) validateImpact(req.impact());
         if (req.status() != null) validateStatus(req.status());
@@ -122,6 +132,7 @@ public class RiskItemService {
         int rows = repo.update(riskId, enterpriseId, new RiskItemPatch(
                 req.title(),
                 req.description(),
+                req.category(),
                 req.likelihood(),
                 req.impact(),
                 req.status(),
@@ -193,6 +204,13 @@ public class RiskItemService {
         }
     }
 
+    private static void validateCategory(String category) {
+        if (!ALLOWED_CATEGORY.contains(category)) {
+            throw new InvalidRiskItemException(
+                    "category must be one of " + ALLOWED_CATEGORY);
+        }
+    }
+
     private static void validateProgress(int progress) {
         if (progress < PROGRESS_MIN || progress > PROGRESS_MAX) {
             throw new InvalidRiskItemException(
@@ -207,6 +225,7 @@ public class RiskItemService {
     public record CreateRequest(
             String     title,
             String     description,
+            String     category,
             Integer    likelihood,
             Integer    impact,
             String     status,
@@ -219,6 +238,7 @@ public class RiskItemService {
     public record UpdateRequest(
             String     title,
             String     description,
+            String     category,
             Integer    likelihood,
             Integer    impact,
             String     status,
@@ -228,7 +248,7 @@ public class RiskItemService {
             LocalDate  dueDate
     ) {
         boolean isEmpty() {
-            return title == null && description == null
+            return title == null && description == null && category == null
                 && likelihood == null && impact == null
                 && status == null && mitigationPlan == null
                 && mitigationProgress == null && ownerUserId == null

@@ -39,12 +39,12 @@ public class RiskItemRepository {
         UUID riskId = row.riskId() != null ? row.riskId() : UUID.randomUUID();
         String sql = """
             INSERT INTO risk_items
-                (risk_id, enterprise_id, title, description,
+                (risk_id, enterprise_id, title, description, category,
                  likelihood, impact, status,
                  mitigation_plan, mitigation_progress,
                  owner_user_id, due_date, source, created_by_user)
             VALUES
-                (:riskId, :eid, :title, :description,
+                (:riskId, :eid, :title, :description, :category,
                  :likelihood, :impact, :status,
                  :mitigationPlan, :mitigationProgress,
                  :ownerUserId, :dueDate, :source, :createdByUser)
@@ -54,6 +54,7 @@ public class RiskItemRepository {
                 .addValue("eid",                row.enterpriseId())
                 .addValue("title",              row.title())
                 .addValue("description",        row.description())
+                .addValue("category",           row.category())
                 .addValue("likelihood",         row.likelihood())
                 .addValue("impact",             row.impact())
                 .addValue("status",             row.status())
@@ -71,9 +72,10 @@ public class RiskItemRepository {
             UUID enterpriseId,
             String statusFilter,
             String severityFilter,
+            String categoryFilter,
             int limit, int offset) {
         StringBuilder sql = new StringBuilder("""
-            SELECT risk_id, enterprise_id, title, description,
+            SELECT risk_id, enterprise_id, title, description, category,
                    likelihood, impact, score, severity, status,
                    mitigation_plan, mitigation_progress,
                    owner_user_id, due_date, source, created_by_user,
@@ -92,6 +94,10 @@ public class RiskItemRepository {
             sql.append(" AND severity = :severity");
             p.addValue("severity", severityFilter);
         }
+        if (categoryFilter != null && !categoryFilter.isBlank()) {
+            sql.append(" AND category = :category");
+            p.addValue("category", categoryFilter);
+        }
         sql.append("""
               ORDER BY score DESC, risk_id DESC
               LIMIT :lim OFFSET :off
@@ -101,7 +107,8 @@ public class RiskItemRepository {
     }
 
     public long countByEnterprise(
-            UUID enterpriseId, String statusFilter, String severityFilter) {
+            UUID enterpriseId, String statusFilter, String severityFilter,
+            String categoryFilter) {
         StringBuilder sql = new StringBuilder("""
             SELECT COUNT(*) FROM risk_items
              WHERE enterprise_id = :eid
@@ -116,6 +123,10 @@ public class RiskItemRepository {
         if (severityFilter != null && !severityFilter.isBlank()) {
             sql.append(" AND severity = :severity");
             p.addValue("severity", severityFilter);
+        }
+        if (categoryFilter != null && !categoryFilter.isBlank()) {
+            sql.append(" AND category = :category");
+            p.addValue("category", categoryFilter);
         }
         Long c = jdbc.queryForObject(sql.toString(), p, Long.class);
         return c == null ? 0L : c;
@@ -141,7 +152,7 @@ public class RiskItemRepository {
 
     public Optional<RiskItemRow> findByIdAndEnterprise(UUID riskId, UUID enterpriseId) {
         String sql = """
-            SELECT risk_id, enterprise_id, title, description,
+            SELECT risk_id, enterprise_id, title, description, category,
                    likelihood, impact, score, severity, status,
                    mitigation_plan, mitigation_progress,
                    owner_user_id, due_date, source, created_by_user,
@@ -169,6 +180,7 @@ public class RiskItemRepository {
             UPDATE risk_items SET
                 title               = COALESCE(:title, title),
                 description         = COALESCE(:description, description),
+                category            = COALESCE(:category, category),
                 likelihood          = COALESCE(:likelihood, likelihood),
                 impact              = COALESCE(:impact, impact),
                 status              = COALESCE(:status, status),
@@ -185,6 +197,7 @@ public class RiskItemRepository {
                 .addValue("eid",                enterpriseId)
                 .addValue("title",              patch.title())
                 .addValue("description",        patch.description())
+                .addValue("category",           patch.category())
                 .addValue("likelihood",         patch.likelihood())
                 .addValue("impact",             patch.impact())
                 .addValue("status",             patch.status())
@@ -219,6 +232,7 @@ public class RiskItemRepository {
                 rs.getObject("enterprise_id", UUID.class),
                 rs.getString("title"),
                 rs.getString("description"),
+                rs.getString("category"),
                 rs.getInt("likelihood"),
                 rs.getInt("impact"),
                 rs.getInt("score"),
@@ -240,6 +254,7 @@ public class RiskItemRepository {
             UUID      enterpriseId,
             String    title,
             String    description,
+            String    category,
             int       likelihood,
             int       impact,
             int       score,
@@ -258,6 +273,7 @@ public class RiskItemRepository {
     public record RiskItemPatch(
             String    title,
             String    description,
+            String    category,
             Integer   likelihood,
             Integer   impact,
             String    status,

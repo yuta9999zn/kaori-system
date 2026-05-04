@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 2.4.0 | **Updated:** 2026-04-29
+> **Version:** 2.5.0 | **Updated:** 2026-05-04
 > **Source docs:** BRD v3.0 · PRD v5.0 · Feature Tree v3.0
 > **Backlog:** `docs/BACKLOG.md` — phases, sprints, 92 functions, status
 
@@ -323,7 +323,7 @@ See **`docs/BACKLOG.md`** for full sprint-by-sprint breakdown.
 | Phase | Functions | Done | Pending |
 |-------|-----------|------|---------|
 | Phase 1 (F-001–F-032) | 32 | **32 ✅** | 0 — **CLOSE-OUT COMPLETE 2026-04-27** + Sprint 7 polish (PRs #84–#87) |
-| Phase 2 (F-033–F-068) | 36 | 0 | 36 🔵 |
+| Phase 2 (F-033–F-068) | 36 | **10 ✅** (F-033 · F-034 · F-035 · F-036 · F-037 · F-038 · F-039 · F-040 · F-041 · F-060) | 26 🔵 — Sprint 2.3 P3 Studio · Sprint 2.4 P4 Personal · Sprint 2.5 KG/AutoDB · Sprint 2.6 ROI/Agent/Guardrails/ExtAI · Sprint 2.7 ABAC/Workflow/SSO |
 | Phase 3 (F-069–F-092) | 24 | 0 | 24 🟣 |
 
 **Sprint 7 — Pilot Polish (landed 2026-04-27, PRs #84 → #87, tagged `v1.1-pilot-ready`):**
@@ -340,6 +340,35 @@ See **`docs/BACKLOG.md`** for full sprint-by-sprint breakdown.
 - **Sprint 3** — F-031 Unique Billing Cron (PR #74, daily 02:00 ICT, 80%/95% alert flags, no email — Phase 2 F-037) + F-030 Subscription & Quota (PR #75, 3-tab page + alert banner + manual upgrade workflow)
 - **Sprint 4-5** — F-032 Gold Layer (PR #80, migration 018, strict-canonical aggregator, 90d cutoff + 12m ceiling, idempotent upsert, Kafka consumer with DLQ; `is_actioned` workflow reserved for Phase 2 F-060)
 - **Sprint 6** — sign-off: `scripts/audit-ghost-features.py` (0 unallowlisted Ghost), `docs/DEMO_RUNBOOK.md` (pilot UAT script), this status update; release tagged `v1.0-phase1-complete`
+
+**Phase 2 Sprint 2.1 close-out — landed 2026-05-04 (5 features):**
+
+Phase 2 Sprint 2.1 ("Multi-tier Analysis + Frameworks") + Sprint 2.2 ("Reports + Risk + Strategy") closed end-to-end. 10 of the 36 Phase-2 functions ship. Migrations 028 → 036 added; 14 new Kafka topic schemas; ai-orchestrator pytest suite at 381/381 (was 207 before Phase 2).
+
+| F-ID | Feature | Status | Highlights |
+|---|---|---|---|
+| F-033 | Multi-tier Analysis | ✅ PR A + B + C + D | Migration 036 extends `analysis_runs` (tier/scope/framework/source_ids/workspace_ids/consent_external/approval cols). 5 endpoints `/api/v1/analysis/*` + `POST .../runs/{id}/approve` (MANAGER role gate). Basic delegates to wizard runner; intermediate uses F-034 framework templates with multi-source label context; advanced dispatches to llm-gateway external path with `requires_approval` gated on `tenant_settings.consent_external_ai`. Real external-AI quota counter from `decision_audit_log`. Multi-workspace memberships deferred to PR D when `enterprise_users.UNIQUE(enterprise_id, email)` can be relaxed. |
+| F-034 | Analysis Frameworks (SWOT / 6W / 2H / Fishbone) | ✅ | Migration 030 + Python registry + `/api/v1/frameworks/{generate,list,detail,templates}` + Issue #3 output_schema validation + 4 wired FE pages. |
+| F-035 | Cohort Retention | ✅ | Engine + RHeatmap chart + 8 unit tests already shipped Phase 1; Phase 2 surfaced via F-033 basic-tier picker + MSW heatmap fixture + UAT script. No dedicated FE page (basic-tier picker covers it). |
+| F-036 | Decision Override | ✅ | Migration 031 + `/decisions/{id}/override[/{oid}/revoke]` + Kafka emit `kaori.feedback.actions` + wired `/p2/decisions/[id]` detail page. |
+| F-037 | Alert Rules | ✅ | Migration 028 + `BillingAlertService` quota dispatcher + `notification_outbox` integration + `/p2/alerts` page (events + rules tabs, MANAGER role gate). |
+| F-038 | Reports (auto-generate) | ✅ + Distribution | Migration 027 + 029 + `POST /reports/generate` (202 + bg worker via Issue #3) + `kaori.reports.generated` Kafka + `report-ready` outbox email + distribution recipients form. Builder + template library still pending. |
+| F-039 | Risk Management | ✅ | Migration 033 + 034 (category enum) + auto-computed score (likelihood × impact) + severity tier via DB trigger + 5×5 heat map FE. Auto-detect from data deferred. |
+| F-040 | Strategy Builder OKR | ✅ | Migration 035 + `/p2/strategy/okr` editor (Objective + Key Results tree). Gantt timeline view + review-meeting templates pending. |
+| F-041 | Explainability Layer | ✅ | `services/ai-orchestrator/explainability/` + `POST /api/v1/explainability/explain` via Issue #3 output_schema (top_factors[] direction/weight/evidence + narrative + confidence_explanation) + lazy section in `/p2/decisions/[id]` page. **"Lite" framing**: explanation grounded in audit-row fields, NOT real SHAP. Model-object persistence (real SHAP) deferred to F-073 once F-046 model registry ships; response shape is forward-compatible. |
+| F-060 | is_actioned Workflow / Customer At-Risk | ✅ | Migration 032 + `/p2/customers/at-risk` page bundles North Star tile + filterable table + per-row toggle. Closes CLAUDE.md §14 North Star limitation end-to-end. |
+
+**Hardening rails fully amortised** (originated late Phase 1, used by every Phase-2 feature above):
+- **Issue #3 output_schema validation** — F-034, F-038, F-041 all use `llm_router.complete_structured(output_schema=…)` with one-shot repair on the gateway side.
+- **Issue #4 Kafka schema registry** — `kaori.feedback.actions` (F-036), `kaori.reports.generated` (F-038), `kaori.analysis.tier.{started,completed}` (F-033) all validate before producing.
+- **Issue #6 notification_outbox** — `report-ready` (F-038), `quota-alert` (F-037) all enqueue + dispatch through the same outbox dispatcher.
+- **RLS NOBYPASSRLS cutover** — every new repository module relies on `acquire_for_tenant` GUC; `# tenant-filter-lint: allow` annotations document the RLS path.
+
+**Sprint 2.1 limitations (intentionally deferred, tracked):**
+- **F-033 multi-workspace memberships (PR D follow-up)** — Phase 1 `enterprise_users` is `UNIQUE(enterprise_id, email)`. Adding `user_workspace_memberships` join table lets one user span multiple workspaces; cross-workspace cohort engine then reads it. Deferred until pilot tenant explicitly requests cross-workspace analytics.
+- **F-041 real SHAP** — needs persisted fitted model objects + the feature row that was scored. Phase 3 work alongside F-046 model registry / F-073 finetune. Endpoint shape is compatible with the swap.
+- **F-038 builder + template library + scheduler** — auto-generate path proven; pilot can request bespoke shapes per report. Schedule in Sprint 2.6 if customer feedback warrants.
+- **F-039 auto-detect risks from data** — manual CRUD wired; auto-detection from anomaly engine deferred to Sprint 2.5 alongside knowledge graph.
 
 **Sprint 8 — Conversational Layer v0 (landed 2026-04-29, branch `feat/sprint-8-pr-a-chat-backend`):**
 Inspired by `congdinh2008/chatbot-ai-mcp-demo` (MCP tool-calling pattern), adapted to multi-tenant Kaori (RLS-aware, JWT-bound tenant_id, K-15 audit). Three sub-PRs landed back-to-back on one branch:

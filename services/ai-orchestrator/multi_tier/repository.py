@@ -96,7 +96,7 @@ async def create_intermediate_run(
 
 async def mark_running(conn: asyncpg.Connection, run_id: UUID) -> None:
     await conn.execute(
-        "UPDATE analysis_runs SET status='running', started_at=NOW() WHERE id=$1",
+        "UPDATE analysis_runs SET status='running', started_at=NOW() WHERE id=$1  -- tenant-filter-lint: allow (RLS via acquire_for_tenant)",
         run_id,
     )
 
@@ -115,7 +115,7 @@ async def mark_done(
     and the Issue #3 repair flag into ``output_schema_repaired``."""
     await conn.execute(
         """
-        UPDATE analysis_runs
+        UPDATE analysis_runs                            -- tenant-filter-lint: allow (RLS via acquire_for_tenant)
            SET status='done',
                completed_at=NOW(),
                overview=$2::jsonb,
@@ -133,7 +133,7 @@ async def mark_done(
 async def mark_error(conn: asyncpg.Connection, run_id: UUID, error: str) -> None:
     await conn.execute(
         """
-        UPDATE analysis_runs
+        UPDATE analysis_runs                            -- tenant-filter-lint: allow (RLS via acquire_for_tenant)
            SET status='error', completed_at=NOW(),
                overview=jsonb_build_object('error', $2::text)
          WHERE id=$1
@@ -157,7 +157,7 @@ async def fetch_run(conn: asyncpg.Connection, run_id: UUID) -> Optional[dict]:
                requires_approval, approved_by, approved_at,
                status, overview, narrative, output_schema_repaired,
                started_at, completed_at, created_by_user, created_at
-          FROM analysis_runs
+          FROM analysis_runs                            -- tenant-filter-lint: allow (RLS via acquire_for_tenant)
          WHERE id = $1
         """,
         run_id,
@@ -182,7 +182,7 @@ async def list_runs(
                framework, question, source_ids,
                consent_external, status, narrative,
                started_at, completed_at, created_by_user, created_at
-          FROM analysis_runs
+          FROM analysis_runs                            -- tenant-filter-lint: allow (RLS via acquire_for_tenant)
     """
 
     params: list = []
@@ -215,14 +215,14 @@ async def list_runs(
 
 
 async def list_silver_sources(conn: asyncpg.Connection) -> list[dict]:
-    """Distinct (run_id, filename) pairs from pipeline_runs that have
-    silver_rows for the calling tenant. Only completed runs (RLS filters
-    enterprise scope automatically). Returns lightweight metadata —
-    intermediate-tier picker uses these as its left-pane list."""
+    """Distinct (run_id, filename) pairs that have silver_rows for the
+    calling tenant. Only completed runs — RLS filters enterprise scope
+    automatically. Returns lightweight metadata; intermediate-tier picker
+    uses these as its left-pane list."""
     rows = await conn.fetch(
         """
         SELECT pr.run_id, pr.filename, pr.row_count_silver
-          FROM pipeline_runs pr
+          FROM pipeline_runs pr                         -- tenant-filter-lint: allow (RLS via acquire_for_tenant)
          WHERE pr.status IN ('analysis_complete', 'silver_complete', 'analyzing')
            AND pr.row_count_silver > 0
          ORDER BY pr.created_at DESC
@@ -247,7 +247,7 @@ async def list_gold_sources(conn: asyncpg.Connection) -> list[dict]:
     rows = await conn.fetch(
         """
         SELECT feature_name, COUNT(*) AS row_count
-          FROM gold_features
+          FROM gold_features                            -- tenant-filter-lint: allow (RLS via acquire_for_tenant)
          WHERE feature_value IS NOT NULL
          GROUP BY feature_name
          ORDER BY row_count DESC

@@ -58,7 +58,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (537 rows)
+## COLUMNS (550 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -122,16 +122,29 @@ analysis_runs_v1|run_id|2|uuid||||NO|
 analysis_runs_v1|started_at|9|timestamp with time zone||||YES|
 analysis_runs_v1|status|6|character varying|20|||NO|'pending'::character varying
 analysis_runs_v1|template|4|character varying|50|||NO|
+analysis_runs|approved_at|20|timestamp with time zone||||YES|
+analysis_runs|approved_by|19|uuid||||YES|
 analysis_runs|completed_at|9|timestamp with time zone||||YES|
 analysis_runs|config|5|jsonb||||NO|'{}'::jsonb
+analysis_runs|consent_external|17|boolean||||NO|false
 analysis_runs|created_at|10|timestamp with time zone||||NO|now()
+analysis_runs|created_by_user|23|uuid||||YES|
 analysis_runs|enterprise_id|2|uuid||||NO|
+analysis_runs|framework|14|character varying|20|||YES|
 analysis_runs|id|1|uuid||||NO|uuid_generate_v4()
+analysis_runs|narrative|22|text||||YES|
+analysis_runs|output_schema_repaired|21|boolean||||YES|
 analysis_runs|overview|7|jsonb||||YES|
-analysis_runs|run_id|3|uuid||||NO|
+analysis_runs|question|13|text||||YES|
+analysis_runs|requires_approval|18|boolean||||NO|false
+analysis_runs|run_id|3|uuid||||YES|
+analysis_runs|scope|12|character varying|20|||NO|'single'::character varying
+analysis_runs|source_ids|15|jsonb||||YES|
 analysis_runs|started_at|8|timestamp with time zone||||YES|
 analysis_runs|status|6|character varying|20|||NO|'queued'::character varying
 analysis_runs|templates|4|ARRAY||||NO|
+analysis_runs|tier|11|character varying|20|||NO|'basic'::character varying
+analysis_runs|workspace_ids|16|ARRAY||||YES|
 api_request_log_2026_04|duration_ms|8|integer||32|0|YES|
 api_request_log_2026_04|enterprise_id|2|uuid||||YES|
 api_request_log_2026_04|ip_address|11|inet||||YES|
@@ -597,7 +610,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (156 rows)
+## INDEXES (158 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -616,7 +629,9 @@ analysis_runs_v1|analysis_runs_pkey|CREATE UNIQUE INDEX analysis_runs_pkey ON pu
 analysis_runs_v1|idx_analysis_runs_enterprise|CREATE INDEX idx_analysis_runs_enterprise ON public.analysis_runs_v1 USING btree (enterprise_id, created_at DESC)
 analysis_runs_v1|idx_analysis_runs_run|CREATE INDEX idx_analysis_runs_run ON public.analysis_runs_v1 USING btree (run_id)
 analysis_runs|analysis_runs_pkey1|CREATE UNIQUE INDEX analysis_runs_pkey1 ON public.analysis_runs USING btree (id)
+analysis_runs|idx_analysis_runs_pending_approval|CREATE INDEX idx_analysis_runs_pending_approval ON public.analysis_runs USING btree (enterprise_id, created_at) WHERE ((requires_approval = true) AND (approved_at IS NULL))
 analysis_runs|idx_analysis_runs_pending|CREATE INDEX idx_analysis_runs_pending ON public.analysis_runs USING btree (status, run_id) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]))
+analysis_runs|idx_analysis_runs_tier_created|CREATE INDEX idx_analysis_runs_tier_created ON public.analysis_runs USING btree (enterprise_id, tier, created_at DESC)
 api_request_log_2026_04|api_request_log_2026_04_enterprise_id_logged_at_idx|CREATE INDEX api_request_log_2026_04_enterprise_id_logged_at_idx ON public.api_request_log_2026_04 USING btree (enterprise_id, logged_at DESC)
 api_request_log_2026_04|api_request_log_2026_04_pkey|CREATE UNIQUE INDEX api_request_log_2026_04_pkey ON public.api_request_log_2026_04 USING btree (request_id, logged_at)
 api_request_log_2026_04|api_request_log_2026_04_trace_id_idx|CREATE INDEX api_request_log_2026_04_trace_id_idx ON public.api_request_log_2026_04 USING btree (trace_id)
@@ -755,7 +770,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (174 rows)
+## CONSTRAINTS (180 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 alert_events_enterprise_id_fkey|alert_events|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -773,13 +788,19 @@ analysis_results_enterprise_id_fkey|analysis_results_v1|f|FOREIGN KEY (enterpris
 analysis_results_pkey1|analysis_results|p|PRIMARY KEY (id)
 analysis_results_pkey|analysis_results_v1|p|PRIMARY KEY (result_id)
 analysis_results_status_check|analysis_results|c|CHECK (((status)::text = ANY ((ARRAY['running'::character varying, 'done'::character varying, 'error'::character varying])::text[])))
+analysis_runs_advanced_consent_check|analysis_runs|c|CHECK ((((tier)::text <> 'advanced'::text) OR (consent_external = true)))
 analysis_runs_enterprise_id_fkey1|analysis_runs|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 analysis_runs_enterprise_id_fkey|analysis_runs_v1|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
+analysis_runs_framework_check|analysis_runs|c|CHECK (((framework IS NULL) OR ((framework)::text = ANY ((ARRAY['swot'::character varying, '6w'::character varying, '2h'::character varying, 'fishbone'::character varying])::text[]))))
+analysis_runs_intermediate_framework_check|analysis_runs|c|CHECK ((((tier)::text <> 'intermediate'::text) OR (framework IS NOT NULL)))
 analysis_runs_pkey1|analysis_runs|p|PRIMARY KEY (id)
 analysis_runs_pkey|analysis_runs_v1|p|PRIMARY KEY (analysis_id)
 analysis_runs_run_id_fkey1|analysis_runs|f|FOREIGN KEY (run_id) REFERENCES pipeline_runs(run_id) ON DELETE CASCADE
 analysis_runs_run_id_fkey|analysis_runs_v1|f|FOREIGN KEY (run_id) REFERENCES pipeline_runs(run_id)
+analysis_runs_scope_check|analysis_runs|c|CHECK (((scope)::text = ANY ((ARRAY['single'::character varying, 'multi'::character varying, 'cross'::character varying])::text[])))
 analysis_runs_status_check|analysis_runs|c|CHECK (((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying, 'done'::character varying, 'error'::character varying])::text[])))
+analysis_runs_tier_anchor_check|analysis_runs|c|CHECK (((((tier)::text = 'basic'::text) AND (run_id IS NOT NULL)) OR (((tier)::text = 'intermediate'::text) AND (source_ids IS NOT NULL) AND ((jsonb_array_length(source_ids) >= 2) AND (jsonb_array_length(source_ids) <= 5))) OR ((tier)::text = 'advanced'::text)))
+analysis_runs_tier_check|analysis_runs|c|CHECK (((tier)::text = ANY ((ARRAY['basic'::character varying, 'intermediate'::character varying, 'advanced'::character varying])::text[])))
 api_request_log_2026_04_pkey|api_request_log_2026_04|p|PRIMARY KEY (request_id, logged_at)
 api_request_log_2026_05_pkey|api_request_log_2026_05|p|PRIMARY KEY (request_id, logged_at)
 api_request_log_2026_06_pkey|api_request_log_2026_06|p|PRIMARY KEY (request_id, logged_at)

@@ -846,6 +846,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shared/agents/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Session
+         * @description Start a new agent session for ``body.workflow_id``.
+         *
+         *     Validates the workflow + input shape, then drives the
+         *     planner/executor/critic loop synchronously. Returns
+         *     SessionResponse with the full transcript when the loop terminates
+         *     (completed | failed | escalated).
+         */
+        post: operations["start_session_shared_agents_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shared/agents/workflows/{workflow_id}/invoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invoke Workflow
+         * @description Same orchestrator, workflow_id pinned by the URL.
+         *
+         *     Body's ``workflow_id`` field is ignored — the path always wins.
+         *     This makes the URL the source of truth for which workflow ran,
+         *     which is what audit / dashboards expect.
+         */
+        post: operations["invoke_workflow_shared_agents_workflows__workflow_id__invoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/strategy/ask": {
         parameters: {
             query?: never;
@@ -966,6 +1015,33 @@ export interface components {
              * @enum {string}
              */
             role: "user" | "assistant";
+        };
+        /**
+         * CriticVerdict
+         * @description Output of the critic LLM after it reviews the executor transcript.
+         *
+         *     ``action`` is the routing decision. The orchestrator dispatches:
+         *         accept    → status=completed
+         *         replan    → loop back to planner (until MAX_REPLAN)
+         *         escalate  → status=escalated (surface to human)
+         *
+         *     ``reason`` is the critic's narrative — what it judged and why. It
+         *     must be present (non-empty) regardless of the action so the
+         *     transcript explains the verdict.
+         */
+        CriticVerdict: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "accept" | "replan" | "escalate";
+            /**
+             * Issues
+             * @description Specific issues spotted (each ≤ 200 chars).
+             */
+            issues?: string[];
+            /** Reason */
+            reason: string;
         };
         /** CustomerActionRequest */
         CustomerActionRequest: {
@@ -1254,6 +1330,48 @@ export interface components {
              */
             reason?: string | null;
         };
+        /**
+         * Plan
+         * @description Planner output. The orchestrator hands this to the executor
+         *     verbatim — no re-ordering, no per-step re-prompting.
+         *
+         *     ``rationale`` is the planner's overall narrative ("I chose to fetch
+         *     customer details first so I can personalise the draft email"). It
+         *     does NOT influence execution but reads well in the transcript.
+         */
+        Plan: {
+            /**
+             * Rationale
+             * @default
+             */
+            rationale: string;
+            /** Steps */
+            steps: components["schemas"]["PlanStep"][];
+        };
+        /**
+         * PlanStep
+         * @description One executable step in the plan.
+         *
+         *     ``tool_name`` must match a tool in the chat registry (the same
+         *     registry the chat agent uses). ``args`` is the JSON arg payload
+         *     the LLM produced; the executor still strips forbidden keys (K-12 /
+         *     K-16) before dispatch.
+         *
+         *     ``rationale`` is the planner's per-step justification. Surfaced in
+         *     the transcript so a human auditor can see WHY the planner picked
+         *     each step, not just what it did.
+         */
+        PlanStep: {
+            /** Args */
+            args?: Record<string, never>;
+            /**
+             * Rationale
+             * @default
+             */
+            rationale: string;
+            /** Tool Name */
+            tool_name: string;
+        };
         /** RecentActionItem */
         RecentActionItem: {
             /**
@@ -1499,6 +1617,76 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /**
+         * SessionRequest
+         * @description POST /api/v1/shared/agents/sessions body.
+         *
+         *     ``input`` shape varies per workflow — validated against the
+         *     workflow's input_schema (workflows.py) at the orchestrator layer
+         *     rather than at the FastAPI surface, because the validator needs
+         *     access to the registry. Letting the wrong shape through here would
+         *     just bounce off the orchestrator with a 400.
+         */
+        SessionRequest: {
+            /**
+             * Dry Run
+             * @description When TRUE (default), action tools record what they WOULD have done but skip side-effects. Set FALSE to actually fire emails, mark customers, etc. Requires Idempotency-Key header at the router layer when FALSE.
+             * @default true
+             */
+            dry_run: boolean;
+            /**
+             * Input
+             * @description Workflow-specific input. See docs/specs/AGENT_FRAMEWORK.md.
+             */
+            input?: Record<string, never>;
+            /**
+             * Workflow Id
+             * @description ID of a built-in workflow. v0: 'insight-to-action'. Tenant-defined workflows are not supported.
+             */
+            workflow_id: string;
+        };
+        /**
+         * SessionResponse
+         * @description POST /api/v1/shared/agents/sessions response body.
+         *
+         *     A snapshot of the session at the moment the orchestrator finished.
+         *     Status is one of the terminal values (completed | failed | escalated)
+         *     OR a transient one if the caller polled mid-run (planning |
+         *     executing | critiquing — only relevant for follow-up GET endpoint
+         *     that we don't ship in PR1).
+         */
+        SessionResponse: {
+            critic_verdict?: components["schemas"]["CriticVerdict"] | null;
+            /** Dry Run */
+            dry_run: boolean;
+            /** Error Message */
+            error_message?: string | null;
+            plan?: components["schemas"]["Plan"] | null;
+            /**
+             * Replan Count
+             * @default 0
+             */
+            replan_count: number;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planning" | "executing" | "critiquing" | "completed" | "failed" | "escalated";
+            /**
+             * Tokens Used
+             * @default 0
+             */
+            tokens_used: number;
+            /** Transcripts */
+            transcripts?: components["schemas"]["TranscriptEntry"][];
+            /** Workflow Id */
+            workflow_id: string;
+        };
         /** SourceItem */
         SourceItem: {
             /** Id */
@@ -1554,6 +1742,37 @@ export interface components {
             factor_name: string;
             /** Weight */
             weight: number;
+        };
+        /**
+         * TranscriptEntry
+         * @description Snapshot of one ``agent_transcripts`` row, as returned by the API.
+         *
+         *     Persistence row has more fields (latency_ms, llm_tokens, ...);
+         *     those are shipped over the wire only when the caller asks for
+         *     them via a follow-up detail endpoint. Keeping the response slim
+         *     by default.
+         */
+        TranscriptEntry: {
+            /**
+             * Reasoning
+             * @default
+             */
+            reasoning: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "planner" | "executor" | "critic";
+            /** Step Index */
+            step_index: number;
+            /** Tool Args */
+            tool_args?: Record<string, never> | null;
+            /** Tool Name */
+            tool_name?: string | null;
+            /** Tool Ok */
+            tool_ok?: boolean | null;
+            /** Tool Result */
+            tool_result?: unknown | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -2983,6 +3202,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DistributionListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_session_shared_agents_sessions_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+                "X-User-Role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invoke_workflow_shared_agents_workflows__workflow_id__invoke_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+                "X-User-Role"?: string | null;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
                 };
             };
             /** @description Validation Error */

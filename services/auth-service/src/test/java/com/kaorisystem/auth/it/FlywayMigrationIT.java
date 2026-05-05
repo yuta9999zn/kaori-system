@@ -4,14 +4,19 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 import javax.sql.DataSource;
+import java.io.IOException;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,9 +32,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  *   <li><b>Cold path</b> (standalone, fresh TC container): runs Flyway from
  *       scratch with {@code baselineOnMigrate=false} against an empty Postgres,
- *       verifies all 14 historical migrations apply cleanly, and that the
- *       resulting schema contains the load-bearing tables. This is the
- *       "migration runs on clean DB" verification the spec asked for.</li>
+ *       verifies every migration file under {@code classpath:db/migration}
+ *       applies cleanly, and that the resulting schema contains the
+ *       load-bearing tables. The expected migration count is derived from
+ *       the classpath at test time, so adding a new migration file
+ *       auto-updates the assertion. This is the "migration runs on clean DB"
+ *       verification the spec asked for.</li>
  * </ol>
  */
 @DisplayName("Flyway 3.2.a — schema history baseline + cold-boot")
@@ -93,9 +101,33 @@ class FlywayMigrationIT extends AbstractIntegrationIT {
     // Cold path — Flyway runs all migrations on a brand-new Postgres
     // -------------------------------------------------------------------------
 
+    /** Number of `*.sql` files on the classpath under `db/migration/`. Single
+     * source of truth for cold-boot count assertions — bumps automatically
+     * each time a new migration file lands, so tests don't need a hand-edit. */
+    private static int classpathMigrationCount() throws IOException {
+        return new PathMatchingResourcePatternResolver()
+                .getResources("classpath:db/migration/*.sql").length;
+    }
+
+    /** Highest numeric prefix among migration files (e.g. `037_foo.sql` → 37).
+     * Used to verify Flyway's `targetSchemaVersion` matches the latest file
+     * on disk, without hard-coding the version. */
+    private static int highestMigrationVersion() throws IOException {
+        Resource[] files = new PathMatchingResourcePatternResolver()
+                .getResources("classpath:db/migration/*.sql");
+        return Arrays.stream(files)
+                .map(Resource::getFilename)
+                .filter(Objects::nonNull)
+                .map(name -> name.split("_", 2)[0])
+                .mapToInt(Integer::parseInt)
+                .max()
+                .orElseThrow(() -> new IllegalStateException(
+                        "No migration files found on classpath:db/migration"));
+    }
+
     @Test
-    @DisplayName("cold path: Flyway applies all 36 migrations on an empty DB and creates expected tables")
-    void coldBoot_appliesAllMigrations() throws java.sql.SQLException {
+    @DisplayName("cold path: Flyway applies every classpath migration on an empty DB and creates expected tables")
+    void coldBoot_appliesAllMigrations() throws java.sql.SQLException, IOException {
         // This test deliberately stands up its OWN Postgres container so we
         // can prove Flyway-by-itself does the right thing. Skip with a clear
         // message when Docker / Testcontainers isn't available — same shape
@@ -127,17 +159,20 @@ class FlywayMigrationIT extends AbstractIntegrationIT {
                     .cleanDisabled(true)
                     .load();
 
+            int expectedCount = classpathMigrationCount();
+            int expectedTopVersion = highestMigrationVersion();
+
             org.flywaydb.core.api.output.MigrateResult result = flyway.migrate();
             assertThat(result.success).isTrue();
             assertThat(result.migrationsExecuted)
-                    .as("all 36 historical migrations must apply on a clean DB")
-                    .isEqualTo(36);
+                    .as("every migration file under classpath:db/migration must apply on a clean DB")
+                    .isEqualTo(expectedCount);
 
             // Verify the highest applied version. Flyway preserves the
             // file's version string verbatim (`001_init.sql` → "001"), so
             // we parse to int instead of string-comparing — robust to either
             // zero-padded ("025") or plain ("25") formats.
-            assertThat(Integer.parseInt(result.targetSchemaVersion)).isEqualTo(36);
+            assertThat(Integer.parseInt(result.targetSchemaVersion)).isEqualTo(expectedTopVersion);
 
             // Spot-check that the schema is actually in place
             try (Connection conn = java.sql.DriverManager.getConnection(
@@ -149,14 +184,14 @@ class FlywayMigrationIT extends AbstractIntegrationIT {
                 assertThat(rs.getBoolean("present")).isTrue();
             }
 
-            // Schema history should have all 36 entries (no baseline row this time)
+            // Schema history should record every migration file (no baseline row this time)
             try (Connection conn = java.sql.DriverManager.getConnection(
                             pg.getJdbcUrl(), pg.getUsername(), pg.getPassword());
                  Statement stmt = conn.createStatement();
                  ResultSet rs = stmt.executeQuery(
                          "SELECT COUNT(*) AS c FROM flyway_schema_history WHERE success = true AND type='SQL'")) {
                 rs.next();
-                assertThat(rs.getInt("c")).isEqualTo(36);
+                assertThat(rs.getInt("c")).isEqualTo(expectedCount);
             }
         } finally {
             pg.stop();

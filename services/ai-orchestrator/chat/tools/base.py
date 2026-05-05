@@ -26,12 +26,19 @@ class ToolContext(BaseModel):
     For the platform scope ``enterprise_id`` is None (cross-tenant
     queries). For the enterprise scope ``role`` is one of MANAGER /
     OPERATOR / ANALYST / VIEWER (CLAUDE.md §9).
+
+    ``dry_run`` is consumed only by F-061 action tools (see
+    services/ai-orchestrator/agents/tools/actions.py). Chat tools are
+    read-only and ignore it. Default False so the existing chat path
+    behaves identically; the orchestrator flips it TRUE when starting
+    an agent session whose caller asked for a dry run.
     """
 
     scope: Literal["enterprise", "platform"]
     enterprise_id: Optional[str] = None
     user_id: Optional[str] = None
     role: Optional[str] = None
+    dry_run: bool = False
 
 
 class BaseTool:

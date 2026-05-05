@@ -58,7 +58,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (550 rows)
+## COLUMNS (551 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -254,6 +254,7 @@ decision_audit_log|decision_type|4|character varying|50|||NO|
 decision_audit_log|enterprise_id|2|uuid||||NO|
 decision_audit_log|llm_provider|11|character varying|30|||YES|
 decision_audit_log|method|8|character varying|50|||YES|
+decision_audit_log|needs_user_confirm|14|boolean||||NO|false
 decision_audit_log|reasoning|12|text||||YES|
 decision_audit_log|run_id|3|uuid||||YES|
 decision_audit_log|subject|5|text||||NO|

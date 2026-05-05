@@ -323,7 +323,7 @@ See **`docs/BACKLOG.md`** for full sprint-by-sprint breakdown.
 | Phase | Functions | Done | Pending |
 |-------|-----------|------|---------|
 | Phase 1 (F-001–F-032) | 32 | **32 ✅** | 0 — **CLOSE-OUT COMPLETE 2026-04-27** + Sprint 7 polish (PRs #84–#87) |
-| Phase 2 (F-033–F-068) | 36 | **10 ✅** (F-033 · F-034 · F-035 · F-036 · F-037 · F-038 · F-039 · F-040 · F-041 · F-060) | 26 🔵 — Sprint 2.3 P3 Studio · Sprint 2.4 P4 Personal · Sprint 2.5 KG/AutoDB · Sprint 2.6 ROI/Agent/Guardrails/ExtAI · Sprint 2.7 ABAC/Workflow/SSO |
+| Phase 2 (F-033–F-068) | 36 | **11 ✅** (F-033 · F-034 · F-035 · F-036 · F-037 · F-038 · F-039 · F-040 · F-041 · F-060 · F-061) | 25 🔵 — Sprint 2.3 P3 Studio · Sprint 2.4 P4 Personal · Sprint 2.5 KG/AutoDB · Sprint 2.6 ROI/Guardrails/ExtAI (F-061 ✅) · Sprint 2.7 ABAC/Workflow/SSO |
 | Phase 3 (F-069–F-092) | 24 | 0 | 24 🟣 |
 
 **Sprint 7 — Pilot Polish (landed 2026-04-27, PRs #84 → #87, tagged `v1.1-pilot-ready`):**

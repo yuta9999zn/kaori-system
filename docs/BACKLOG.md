@@ -167,7 +167,7 @@
 |----|----------|--------|---------|----------|----------|---|--------|
 | F-059 | ROI Hybrid Billing — cron monthly, 1.5% revenue saved, cap 20M VND | Shared 5.9 | `/p2/billing/roi` | `GET /api/v2/billing/roi-report` | `enterprise_monthly_billing`, `roi_billing_events` | v2 | 🔵 |
 | F-060 | is_actioned Workflow — North Star Metric, mark actioned, audit trail | P2 2.10 | `/p2/customers/at-risk` (this FE) · `/p2/dashboard` (tile follow-up) | `POST /api/v1/customers/{external_id}/action` · `GET /api/v1/dashboard/north-star` · `GET /api/v1/customers/at-risk` | `gold_features` (migration 018 pre-baked is_actioned + actioned_at; migration 032 added actioned_by_user) · `kaori.feedback.actions` Kafka topic (extended enum) | v2 | ✅ BE PR #124 + FE this PR — canonical column on gold_features, `/p2/customers/at-risk` page combining North Star tile (4 KPIs + recent activity) + cursor-paginated customer table with per-row toggle (prompt for notes / confirm for revert) + nav entry "Khách hàng → Rủi ro & ROI". **Closes CLAUDE.md §14 North Star limitation end-to-end.** Dashboard-page tile embed (reuses exported `NorthStarTile`) deferred to /p2/dashboard FE refactor |
-| F-061 | Agent Framework — MS AF Planner/Executor/Critic, insight-to-action workflow | Shared 5.6b | `/p2/workflows` (partial) | `POST /api/v2/shared/agents/run` | `agent_sessions`, `agent_transcripts` | v2 | 🔵 |
+| F-061 | Agent Framework — Planner/Executor/Critic, insight-to-action workflow | Shared 5.6b | (FE follow-up) | `POST /api/v1/shared/agents/sessions` · `POST /api/v1/shared/agents/workflows/{id}/invoke` | `agent_sessions`, `agent_transcripts` (migration 038) | v2 | ✅ BE PR _pending_ — custom Python P/E/C (BRD T11 deferred — MS AF can swap later if pilot needs it). 1 workflow `insight-to-action` end-to-end + 2 action tools (`draft_followup_email`, `mark_customer_for_review`) gated by `dry_run` (default ON). 27 unit tests, ai-orchestrator suite at 408/408. **Defer:** 2 other workflows (data-quality-check, retention-campaign-draft), FE `/p2/workflows`, streaming SSE, human-in-loop queue (M11), P3 Studio surface (Phase 3), per-minute Redis rate limit. See `docs/specs/AGENT_FRAMEWORK.md` |
 | F-062 | Guardrails Validation — PII, jailbreak, hallucination, custom validators | Shared 5.6a | — (middleware) | — (internal layer) | `guardrail_violations` | v2 | 🔵 |
 | F-063 | External AI Gateway — OpenAI/Claude/Gemini/Azure, fallback, cost tracking | Shared 5.6 | `/p1/llm` (P1 config) | `POST /api/v2/shared/llm/external/generate` | `llm_request_logs` | v2 | 🔵 |
 
@@ -312,7 +312,7 @@
 | Phase | Total | ✅ Done | 🔄 In Progress | ⬜ / ❌ Pending |
 |-------|-------|---------|----------------|-----------|
 | Phase 1 (F-001–F-032) | 32 | **32** ✅ closed 2026-04-27 (tag `v1.0-phase1-complete`) + Sprint 7 polish (`v1.1-pilot-ready`) + Sprint 8 conversational layer (F-NEW4) | 0 | 0 |
-| Phase 2 (F-033–F-068) | 36 | 0 | 1 (F-038 backend) | 35 |
+| Phase 2 (F-033–F-068) | 36 | 11 (F-033/034/035/036/037/038/039/040/041/060/061) | 0 | 25 |
 | Phase 3 (F-069–F-092) | 24 | 0 | 0 | 24 |
 | **Total** | **92** | **32** | **1** | **59** |
 

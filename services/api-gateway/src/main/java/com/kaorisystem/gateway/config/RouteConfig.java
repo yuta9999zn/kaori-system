@@ -107,6 +107,19 @@ public class RouteConfig {
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))
 
+            // ---- Shared services bucket (F-061 agents + future shared/) ----
+            // POST /api/v1/shared/agents/sessions               (F-061 BE-SH-210)
+            // POST /api/v1/shared/agents/workflows/{id}/invoke  (F-061 BE-SH-211)
+            // The /shared/** path is the BACKEND_TASKS_PHASE.md convention for
+            // cross-portal services that don't fit /enterprise or /platform.
+            // ai-orchestrator is the current owner; F-062 guardrails service
+            // and F-063 external AI gateway will land under the same prefix.
+            .route("shared", r -> r
+                .path("/api/v1/shared/**")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
             // ---- Insights + Strategy ----
             .route("insights", r -> r
                 .path("/api/v1/insights/**", "/api/v1/strategy/**",

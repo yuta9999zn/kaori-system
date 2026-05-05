@@ -95,6 +95,10 @@ class RouteConfigTest {
             "multi-tier-analysis",
             // F-041 — explainability layer at /api/v1/explainability/**.
             "explainability",
+            // F-061 — shared services bucket. /api/v1/shared/agents/* now;
+            // F-062 guardrails + F-063 external-AI gateway will share this
+            // catchall.
+            "shared",
             "insights",
             "dashboard-billing",
             "users",
@@ -160,6 +164,16 @@ class RouteConfigTest {
         // 404 at the gateway. Regression guard.
         assertResolvesTo("/api/v1/dashboard/state",        ORCH_URL);
         assertResolvesTo("/api/v1/billing/summary",        ORCH_URL);
+    }
+
+    @Test
+    @DisplayName("F-061 — /api/v1/shared/agents/** routes to ai-orchestrator")
+    void sharedAgentsGoToOrchestrator() {
+        // Both endpoint variants should land on ai-orchestrator.
+        // F-062 guardrails + F-063 external-AI gateway will reuse this
+        // route — adding new /shared/* sub-paths needs no further config.
+        assertResolvesTo("/api/v1/shared/agents/sessions",                          ORCH_URL);
+        assertResolvesTo("/api/v1/shared/agents/workflows/insight-to-action/invoke", ORCH_URL);
     }
 
     @Test

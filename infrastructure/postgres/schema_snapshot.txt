@@ -2,8 +2,10 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (54 rows)
+## TABLES (56 rows)
 admin_sessions|TABLE|False|False
+agent_sessions|TABLE|True|False
+agent_transcripts|TABLE|True|False
 alert_events|TABLE|True|False
 alert_rules|TABLE|True|False
 analysis_results_v1|TABLE|True|True
@@ -58,7 +60,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (551 rows)
+## COLUMNS (579 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -68,6 +70,34 @@ admin_sessions|revoke_reason|9|character varying|40|||YES|
 admin_sessions|revoked_at|8|timestamp with time zone||||YES|
 admin_sessions|session_id|1|uuid||||NO|gen_random_uuid()
 admin_sessions|user_agent|4|character varying|500|||YES|
+agent_sessions|actor_user_id|12|uuid||||YES|
+agent_sessions|completed_at|15|timestamp with time zone||||YES|
+agent_sessions|created_at|13|timestamp with time zone||||NO|now()
+agent_sessions|critic_verdict|7|jsonb||||YES|
+agent_sessions|dry_run|8|boolean||||NO|true
+agent_sessions|enterprise_id|2|uuid||||NO|
+agent_sessions|error_message|11|text||||YES|
+agent_sessions|input|4|jsonb||||NO|'{}'::jsonb
+agent_sessions|plan|6|jsonb||||YES|
+agent_sessions|replan_count|9|smallint||16|0|NO|0
+agent_sessions|session_id|1|uuid||||NO|gen_random_uuid()
+agent_sessions|status|5|character varying|20|||NO|'planning'::character varying
+agent_sessions|tokens_used|10|integer||32|0|NO|0
+agent_sessions|updated_at|14|timestamp with time zone||||NO|now()
+agent_sessions|workflow_id|3|character varying|50|||NO|
+agent_transcripts|created_at|13|timestamp with time zone||||NO|now()
+agent_transcripts|enterprise_id|3|uuid||||NO|
+agent_transcripts|latency_ms|11|integer||32|0|NO|0
+agent_transcripts|llm_tokens|10|integer||32|0|NO|0
+agent_transcripts|reasoning|12|text||||YES|
+agent_transcripts|role|5|character varying|20|||NO|
+agent_transcripts|session_id|2|uuid||||NO|
+agent_transcripts|step_index|4|smallint||16|0|NO|
+agent_transcripts|tool_args|7|jsonb||||YES|
+agent_transcripts|tool_name|6|character varying|100|||YES|
+agent_transcripts|tool_ok|9|boolean||||YES|
+agent_transcripts|tool_result|8|jsonb||||YES|
+agent_transcripts|transcript_id|1|uuid||||NO|gen_random_uuid()
 alert_events|context|8|jsonb||||NO|'{}'::jsonb
 alert_events|enterprise_id|2|uuid||||NO|
 alert_events|event_id|1|uuid||||NO|gen_random_uuid()
@@ -611,10 +641,16 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (158 rows)
+## INDEXES (164 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
+agent_sessions|agent_sessions_pkey|CREATE UNIQUE INDEX agent_sessions_pkey ON public.agent_sessions USING btree (session_id)
+agent_sessions|idx_agent_sessions_escalated|CREATE INDEX idx_agent_sessions_escalated ON public.agent_sessions USING btree (enterprise_id, created_at DESC) WHERE ((status)::text = 'escalated'::text)
+agent_sessions|idx_agent_sessions_tenant_status|CREATE INDEX idx_agent_sessions_tenant_status ON public.agent_sessions USING btree (enterprise_id, status, created_at DESC)
+agent_transcripts|agent_transcripts_pkey|CREATE UNIQUE INDEX agent_transcripts_pkey ON public.agent_transcripts USING btree (transcript_id)
+agent_transcripts|idx_agent_transcripts_session|CREATE INDEX idx_agent_transcripts_session ON public.agent_transcripts USING btree (session_id, step_index)
+agent_transcripts|uq_agent_transcript_step|CREATE UNIQUE INDEX uq_agent_transcript_step ON public.agent_transcripts USING btree (session_id, step_index)
 alert_events|alert_events_pkey|CREATE UNIQUE INDEX alert_events_pkey ON public.alert_events USING btree (event_id)
 alert_events|idx_alert_events_rule_fired|CREATE INDEX idx_alert_events_rule_fired ON public.alert_events USING btree (rule_id, fired_at DESC) WHERE (suppressed = false)
 alert_events|idx_alert_events_tenant_fired|CREATE INDEX idx_alert_events_tenant_fired ON public.alert_events USING btree (enterprise_id, fired_at DESC)
@@ -771,9 +807,18 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (180 rows)
+## CONSTRAINTS (190 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
+agent_sessions_enterprise_id_fkey|agent_sessions|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+agent_sessions_pkey|agent_sessions|p|PRIMARY KEY (session_id)
+agent_sessions_replan_count_check|agent_sessions|c|CHECK (((replan_count >= 0) AND (replan_count <= 5)))
+agent_sessions_status_check|agent_sessions|c|CHECK (((status)::text = ANY ((ARRAY['planning'::character varying, 'executing'::character varying, 'critiquing'::character varying, 'completed'::character varying, 'failed'::character varying, 'escalated'::character varying])::text[])))
+agent_transcripts_enterprise_id_fkey|agent_transcripts|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+agent_transcripts_pkey|agent_transcripts|p|PRIMARY KEY (transcript_id)
+agent_transcripts_role_check|agent_transcripts|c|CHECK (((role)::text = ANY ((ARRAY['planner'::character varying, 'executor'::character varying, 'critic'::character varying])::text[])))
+agent_transcripts_session_id_fkey|agent_transcripts|f|FOREIGN KEY (session_id) REFERENCES agent_sessions(session_id) ON DELETE CASCADE
+agent_transcripts_step_index_check|agent_transcripts|c|CHECK ((step_index >= 0))
 alert_events_enterprise_id_fkey|alert_events|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 alert_events_pkey|alert_events|p|PRIMARY KEY (event_id)
 alert_rules_channel_check|alert_rules|c|CHECK (((channel)::text = 'email'::text))
@@ -942,6 +987,7 @@ subscription_change_requests_requested_plan_fkey|subscription_change_requests|f|
 subscription_plans_pkey|subscription_plans|p|PRIMARY KEY (plan_code)
 tenant_settings_enterprise_id_fkey|tenant_settings|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 tenant_settings_pkey|tenant_settings|p|PRIMARY KEY (enterprise_id)
+uq_agent_transcript_step|agent_transcripts|u|UNIQUE (session_id, step_index)
 uq_billing_enterprise_month|enterprise_monthly_billing|u|UNIQUE (enterprise_id, billing_month)
 uq_canonical_file_col|canonical_schemas|u|UNIQUE (file_id, source_column)
 uq_user_email_enterprise|enterprise_users|u|UNIQUE (enterprise_id, email)
@@ -953,7 +999,11 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (61 rows)
+## POLICIES (65 rows)
+agent_sessions|admin_bypass_agent_sessions|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+agent_sessions|tenant_agent_sessions|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+agent_transcripts|admin_bypass_agent_transcripts|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+agent_transcripts|tenant_agent_transcripts|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 alert_events|admin_bypass_alert_events|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 alert_events|tenant_alert_events|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 alert_rules|admin_bypass_alert_rules|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|

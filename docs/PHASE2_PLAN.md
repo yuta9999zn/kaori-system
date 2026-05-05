@@ -82,7 +82,13 @@ F-056..F-058 — Neo4j (or pgvector fallback), AI-driven schema generation, impa
 
 ### Sprint 2.6 — ROI Hybrid Billing + Agent Framework (M9–M10)
 
-F-059..F-063 — North Star metric closure (F-060 wires `is_actioned` from the Sprint 7 side table into `gold_features`), Agent Framework, Guardrails, External AI Gateway full features.
+| F-ID | Title | Status |
+|---|---|---|
+| F-059 | ROI Hybrid Billing — cron monthly, 1.5% revenue saved, cap 20M VND | 🔵 |
+| F-060 | is_actioned Workflow / North Star tile | ✅ shipped Sprint 2.1 close-out |
+| F-061 | Agent Framework — Planner/Executor/Critic loop | ✅ BE PR _pending_ (this branch). Custom Python P/E/C (BRD T11 punted — MS AF swap-in path preserved). 1 workflow `insight-to-action` + 2 action tools gated by `dry_run` (default ON). 27 unit tests added (ai-orchestrator 381 → 408). **Defer:** 2 other workflows, FE `/p2/workflows`, streaming SSE, human-in-loop queue, P3 Studio surface |
+| F-062 | Guardrails Validation — PII, jailbreak, hallucination | 🔵 |
+| F-063 | External AI Gateway — full feature set | 🔵 |
 
 ### Sprint 2.7 — Advanced AuthZ + Workflow Builder + Pilot Conversion (M10)
 

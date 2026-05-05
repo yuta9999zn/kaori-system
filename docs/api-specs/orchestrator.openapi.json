@@ -224,6 +224,41 @@
         "title": "ChatTurn",
         "type": "object"
       },
+      "CriticVerdict": {
+        "description": "Output of the critic LLM after it reviews the executor transcript.\n\n``action`` is the routing decision. The orchestrator dispatches:\n    accept    → status=completed\n    replan    → loop back to planner (until MAX_REPLAN)\n    escalate  → status=escalated (surface to human)\n\n``reason`` is the critic's narrative — what it judged and why. It\nmust be present (non-empty) regardless of the action so the\ntranscript explains the verdict.",
+        "properties": {
+          "action": {
+            "enum": [
+              "accept",
+              "replan",
+              "escalate"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "issues": {
+            "description": "Specific issues spotted (each ≤ 200 chars).",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Issues",
+            "type": "array"
+          },
+          "reason": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "reason"
+        ],
+        "title": "CriticVerdict",
+        "type": "object"
+      },
       "CustomerActionRequest": {
         "properties": {
           "is_actioned": {
@@ -970,6 +1005,56 @@
         "title": "OverrideRevokeRequest",
         "type": "object"
       },
+      "Plan": {
+        "description": "Planner output. The orchestrator hands this to the executor\nverbatim — no re-ordering, no per-step re-prompting.\n\n``rationale`` is the planner's overall narrative (\"I chose to fetch\ncustomer details first so I can personalise the draft email\"). It\ndoes NOT influence execution but reads well in the transcript.",
+        "properties": {
+          "rationale": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Rationale",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStep"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps"
+        ],
+        "title": "Plan",
+        "type": "object"
+      },
+      "PlanStep": {
+        "description": "One executable step in the plan.\n\n``tool_name`` must match a tool in the chat registry (the same\nregistry the chat agent uses). ``args`` is the JSON arg payload\nthe LLM produced; the executor still strips forbidden keys (K-12 /\nK-16) before dispatch.\n\n``rationale`` is the planner's per-step justification. Surfaced in\nthe transcript so a human auditor can see WHY the planner picked\neach step, not just what it did.",
+        "properties": {
+          "args": {
+            "title": "Args",
+            "type": "object"
+          },
+          "rationale": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Rationale",
+            "type": "string"
+          },
+          "tool_name": {
+            "minLength": 1,
+            "title": "Tool Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool_name"
+        ],
+        "title": "PlanStep",
+        "type": "object"
+      },
       "RecentActionItem": {
         "properties": {
           "actioned_at": {
@@ -1701,6 +1786,120 @@
         "title": "RunListResponse",
         "type": "object"
       },
+      "SessionRequest": {
+        "description": "POST /api/v1/shared/agents/sessions body.\n\n``input`` shape varies per workflow — validated against the\nworkflow's input_schema (workflows.py) at the orchestrator layer\nrather than at the FastAPI surface, because the validator needs\naccess to the registry. Letting the wrong shape through here would\njust bounce off the orchestrator with a 400.",
+        "properties": {
+          "dry_run": {
+            "default": true,
+            "description": "When TRUE (default), action tools record what they WOULD have done but skip side-effects. Set FALSE to actually fire emails, mark customers, etc. Requires Idempotency-Key header at the router layer when FALSE.",
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "input": {
+            "description": "Workflow-specific input. See docs/specs/AGENT_FRAMEWORK.md.",
+            "title": "Input",
+            "type": "object"
+          },
+          "workflow_id": {
+            "description": "ID of a built-in workflow. v0: 'insight-to-action'. Tenant-defined workflows are not supported.",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id"
+        ],
+        "title": "SessionRequest",
+        "type": "object"
+      },
+      "SessionResponse": {
+        "description": "POST /api/v1/shared/agents/sessions response body.\n\nA snapshot of the session at the moment the orchestrator finished.\nStatus is one of the terminal values (completed | failed | escalated)\nOR a transient one if the caller polled mid-run (planning |\nexecuting | critiquing — only relevant for follow-up GET endpoint\nthat we don't ship in PR1).",
+        "properties": {
+          "critic_verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CriticVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Plan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replan_count": {
+            "default": 0,
+            "title": "Replan Count",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "planning",
+              "executing",
+              "critiquing",
+              "completed",
+              "failed",
+              "escalated"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tokens_used": {
+            "default": 0,
+            "title": "Tokens Used",
+            "type": "integer"
+          },
+          "transcripts": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptEntry"
+            },
+            "title": "Transcripts",
+            "type": "array"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "workflow_id",
+          "status",
+          "dry_run"
+        ],
+        "title": "SessionResponse",
+        "type": "object"
+      },
       "SourceItem": {
         "properties": {
           "id": {
@@ -1846,6 +2045,77 @@
           "evidence"
         ],
         "title": "TopFactor",
+        "type": "object"
+      },
+      "TranscriptEntry": {
+        "description": "Snapshot of one ``agent_transcripts`` row, as returned by the API.\n\nPersistence row has more fields (latency_ms, llm_tokens, ...);\nthose are shipped over the wire only when the caller asks for\nthem via a follow-up detail endpoint. Keeping the response slim\nby default.",
+        "properties": {
+          "reasoning": {
+            "default": "",
+            "title": "Reasoning",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "planner",
+              "executor",
+              "critic"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "step_index": {
+            "title": "Step Index",
+            "type": "integer"
+          },
+          "tool_args": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Args"
+          },
+          "tool_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Name"
+          },
+          "tool_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Ok"
+          },
+          "tool_result": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Result"
+          }
+        },
+        "required": [
+          "step_index",
+          "role"
+        ],
+        "title": "TranscriptEntry",
         "type": "object"
       },
       "ValidationError": {
@@ -4531,6 +4801,189 @@
         "summary": "List Distributions",
         "tags": [
           "Reports"
+        ]
+      }
+    },
+    "/shared/agents/sessions": {
+      "post": {
+        "description": "Start a new agent session for ``body.workflow_id``.\n\nValidates the workflow + input shape, then drives the\nplanner/executor/critic loop synchronously. Returns\nSessionResponse with the full transcript when the loop terminates\n(completed | failed | escalated).",
+        "operationId": "start_session_shared_agents_sessions_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Session",
+        "tags": [
+          "Agents",
+          "Agents"
+        ]
+      }
+    },
+    "/shared/agents/workflows/{workflow_id}/invoke": {
+      "post": {
+        "description": "Same orchestrator, workflow_id pinned by the URL.\n\nBody's ``workflow_id`` field is ignored — the path always wins.\nThis makes the URL the source of truth for which workflow ran,\nwhich is what audit / dashboards expect.",
+        "operationId": "invoke_workflow_shared_agents_workflows__workflow_id__invoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "maxLength": 50,
+              "minLength": 1,
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Invoke Workflow",
+        "tags": [
+          "Agents",
+          "Agents"
         ]
       }
     },

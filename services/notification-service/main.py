@@ -7,6 +7,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from config import get_settings
 from db import close_db_pool, init_db_pool
 from errors import register_problem_handlers
+from log_context import LogContextMiddleware
 from models import SendRequest, SendResponse
 from outbox_poller import OutboxPoller
 from smtp_client import SmtpClient
@@ -57,6 +58,12 @@ app = FastAPI(
 # Phase 2 #2/#5 — OpenTelemetry to Tempo. notification-service has no
 # Kafka dep (HTTP only), so we skip the aiokafka instrumentor.
 setup_tracing("kaori-notification-service", app, instrument_kafka=False)
+
+# P1-S1 (OBS-012 / K-19) — bind gateway-trusted X-* headers into structlog
+# scope so every log line carries tenant_id / user_id / role / session_id.
+# notification-service receives internal HTTP from auth-service with X-*
+# forwarded by gateway, so middleware applies same way.
+app.add_middleware(LogContextMiddleware)
 
 Instrumentator().instrument(app).expose(app)
 

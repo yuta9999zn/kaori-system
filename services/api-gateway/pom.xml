@@ -49,6 +49,17 @@
             <artifactId>opentelemetry-exporter-otlp</artifactId>
         </dependency>
 
+        <!-- P1-S1 (OBS-012) — JSON structured logging via logstash-logback-encoder.
+             Activated by logback-spring.xml when SPRING_PROFILES_ACTIVE includes 'json'.
+             Reactive Gateway logs go through Reactor Netty; the encoder still attaches
+             traceId + spanId from the reactor-tracing MDC propagation Micrometer wires up.
+             tenant_id MDC propagation across reactor pipeline scheduled for P1-S2. -->
+        <dependency>
+            <groupId>net.logstash.logback</groupId>
+            <artifactId>logstash-logback-encoder</artifactId>
+            <version>7.4</version>
+        </dependency>
+
         <!-- Phase 2 #7 (B3 PR #6) — Resilience4j reactive variant for
              the gateway. The starter brings autoconfig; resilience4j-reactor
              gives us Mono/Flux operators so a future PR can wrap downstream

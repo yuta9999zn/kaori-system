@@ -144,20 +144,41 @@ def trace_id_processor(_logger: Any, _name: str, event_dict: dict) -> dict:
     return event_dict
 
 
+def _make_service_name_processor(service_name: str):
+    """Closure factory — returns a processor that stamps every log line
+    with ``service.name``. K-19 (OBS-012) requires every log/span carry
+    service identity so Loki/Jaeger queries can pivot by service.
+
+    Key uses dot-separated form to match OTel resource attribute
+    convention; Loki + LogQL handle dotted keys fine.
+    """
+    def processor(_logger: Any, _name: str, event_dict: dict) -> dict:
+        event_dict.setdefault("service.name", service_name)
+        return event_dict
+    return processor
+
+
 def configure_structlog_with_trace(service_name: str) -> None:
     """Set up a structlog pipeline that emits one JSON line per log
-    record with ``trace_id`` and ``span_id`` populated whenever a span
-    is active.
+    record with ``trace_id``, ``span_id``, and ``service.name``
+    populated.
 
     Idempotent — safe to call from main.py module scope. Services that
     already had a ``structlog.configure(...)`` call from before this PR
     can drop it in favour of this helper; the merge_contextvars +
     add_log_level + TimeStamper + format_exc_info processor chain
-    matches what the old default emitted, plus the new trace_id step.
+    matches what the old default emitted, plus the new trace_id +
+    service_name steps.
+
+    P1-S1 (OBS-012) — service.name added so Loki can filter logs per
+    service; tenant_id / user_id / request_id are bound at request time
+    via :mod:`shared.log_context` middleware (merge_contextvars picks
+    them up).
     """
     structlog.configure(
         processors=[
             structlog.contextvars.merge_contextvars,
+            _make_service_name_processor(service_name),
             structlog.processors.add_log_level,
             structlog.processors.TimeStamper(fmt="iso"),
             structlog.processors.StackInfoRenderer(),

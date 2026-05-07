@@ -679,4 +679,131 @@ class AuthServiceTest {
                 .isInstanceOf(InvalidCredentialsException.class)
                 .hasMessageContaining("Invalid or revoked workspace key");
     }
+
+    // =========================================================================
+    // P1-S1 (P2-M20-007) — first-login force-change-password flow
+    // =========================================================================
+
+    @Test
+    @DisplayName("login: must_change_password=true on user surfaces in LoginResponse")
+    void login_invitedUser_surfacesMustChangePassword() {
+        LoginRequest req = new LoginRequest();
+        req.setEmail("invited@kaori.vn");
+        req.setPassword("temp-pass");
+
+        User u = activeUser();
+        u.setEmail("invited@kaori.vn");
+        u.setMustChangePassword(true);
+
+        given(valueOps.get("lockout:invited@kaori.vn")).willReturn(null);
+        given(userRepository.findByEmailIgnoreCase("invited@kaori.vn"))
+                .willReturn(Optional.of(u));
+        given(passwordEncoder.matches("temp-pass", "$hashed$")).willReturn(true);
+
+        LoginResponse resp = authService.login(req);
+
+        assertThat(resp.getMustChangePassword()).isTrue();
+    }
+
+    @Test
+    @DisplayName("login: must_change_password=null/false on user emits FALSE (never null)")
+    void login_normalUser_mustChangePasswordIsFalse() {
+        LoginRequest req = new LoginRequest();
+        req.setEmail("test@kaori.vn");
+        req.setPassword("correct-password");
+
+        User u = activeUser();
+        u.setMustChangePassword(null);  // legacy users from before migration 039
+
+        given(valueOps.get("lockout:test@kaori.vn")).willReturn(null);
+        given(userRepository.findByEmailIgnoreCase("test@kaori.vn"))
+                .willReturn(Optional.of(u));
+        given(passwordEncoder.matches("correct-password", "$hashed$")).willReturn(true);
+
+        LoginResponse resp = authService.login(req);
+
+        // Defensive default: never serialise null. FE expects boolean, not absence.
+        assertThat(resp.getMustChangePassword()).isFalse();
+    }
+
+    @Test
+    @DisplayName("resetPassword: clears must_change_password (closes invite loop)")
+    void resetPassword_clearsMustChangePassword() {
+        ResetPasswordRequest req = new ResetPasswordRequest();
+        req.setToken("invite-token");
+        req.setNewPassword("FinalP@ss1");
+
+        PasswordResetToken prt = new PasswordResetToken();
+        prt.setTokenId(UUID.randomUUID());
+        prt.setUserId(USER_ID);
+        prt.setExpiresAt(Instant.now().plusSeconds(3600));
+
+        User invited = activeUser();
+        invited.setMustChangePassword(true);
+
+        given(resetTokenRepository.findByTokenHashAndUsedAtIsNullAndExpiresAtAfter(
+                anyString(), any(Instant.class)))
+                .willReturn(Optional.of(prt));
+        given(userRepository.findById(USER_ID)).willReturn(Optional.of(invited));
+        given(passwordEncoder.encode("FinalP@ss1")).willReturn("$finalHash$");
+
+        authService.resetPassword(req);
+
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        then(userRepository).should().save(userCaptor.capture());
+        assertThat(userCaptor.getValue().getMustChangePassword()).isFalse();
+    }
+
+    @Test
+    @DisplayName("changeOwnPassword: valid current password rotates hash and clears must_change_password")
+    void changeOwnPassword_validCurrent_rotates() {
+        User u = activeUser();
+        u.setMustChangePassword(true);
+        u.setPasswordHash("$current$");
+
+        given(userRepository.findById(USER_ID)).willReturn(Optional.of(u));
+        given(passwordEncoder.matches("current", "$current$")).willReturn(true);
+        given(passwordEncoder.encode("New@Pass1")).willReturn("$newHash$");
+
+        authService.changeOwnPassword(USER_ID, "current", "New@Pass1");
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        then(userRepository).should().save(captor.capture());
+        assertThat(captor.getValue().getPasswordHash()).isEqualTo("$newHash$");
+        assertThat(captor.getValue().getMustChangePassword()).isFalse();
+        // Refresh tokens for this user must be wiped so other devices re-auth.
+        then(redis).should().delete("refresh:" + USER_ID);
+    }
+
+    @Test
+    @DisplayName("changeOwnPassword: wrong current password throws InvalidCredentials and never persists")
+    void changeOwnPassword_wrongCurrent_throws() {
+        User u = activeUser();
+        u.setPasswordHash("$current$");
+
+        given(userRepository.findById(USER_ID)).willReturn(Optional.of(u));
+        given(passwordEncoder.matches("wrong", "$current$")).willReturn(false);
+
+        assertThatThrownBy(() ->
+                authService.changeOwnPassword(USER_ID, "wrong", "New@Pass1"))
+                .isInstanceOf(InvalidCredentialsException.class)
+                .hasMessageContaining("Current password is incorrect");
+
+        then(userRepository).should(never()).save(any());
+        then(redis).should(never()).delete(anyString());
+    }
+
+    @Test
+    @DisplayName("changeOwnPassword: unknown user throws InvalidCredentials")
+    void changeOwnPassword_unknownUser_throws() {
+        UUID ghost = UUID.randomUUID();
+        given(userRepository.findById(ghost)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() ->
+                authService.changeOwnPassword(ghost, "anything", "New@Pass1"))
+                .isInstanceOf(InvalidCredentialsException.class)
+                .hasMessageContaining("User not found");
+
+        then(userRepository).should(never()).save(any());
+    }
 }

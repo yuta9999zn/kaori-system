@@ -22,6 +22,27 @@ public class AuthDtos {
         private String role;
         private String enterpriseId;
         private String userId;
+        /**
+         * P1-S1 (P2-M20-007) — TRUE means the user was invited and has not
+         * yet changed their initial password. FE should route to a forced-
+         * change screen before showing the regular dashboard. Cleared
+         * after the first successful password change.
+         */
+        private Boolean mustChangePassword;
+    }
+
+    /**
+     * P1-S1 (P2-M20-007) — payload for the logged-in change-password flow.
+     * Different from {@link ResetPasswordRequest} which uses a one-shot
+     * email token; this one re-verifies the user's CURRENT password to
+     * guard against session-hijack-then-rotate attacks.
+     */
+    @Data
+    public static class ChangePasswordRequest {
+        @NotBlank
+        private String currentPassword;
+        @NotBlank @Size(min = 8, max = 100)
+        private String newPassword;
     }
 
     @Data

@@ -1,6 +1,7 @@
 # `infrastructure/k8s/` — Kubernetes manifests (P15-S9 onwards)
 
-> **Status:** skeleton folder. **Sprint P15-S9** (Phase 1.5 Sprint 9) deploys to FPT Cloud.
+> **Status:** D1 scaffolding landed 2026-05-08 (kaori-services umbrella chart + Kustomize overlays). Cluster deploy pending FPT Cloud commercial contract activation.
+> **Sprint:** P15-S9 (Phase 1.5 Sprint 9) — see `docs/sprint/P15-S9_PLAN.md` D1.
 > **Decision:** ADR-0016 (FPT/Viettel VN hosting); ADR-0010 (modular monolith Phase 1 — K8s onboard Phase 1.5 to avoid pilot disruption).
 
 ## Why deferred to Phase 1.5
@@ -66,3 +67,14 @@ OTel Collector DaemonSet trên mỗi node. Jaeger / Prometheus / Loki / Grafana 
 - `docs/strategic/SAD_SKELETON_V2.md` Phần 5.1 + Phần 39-40
 - `docs/BACKLOG_V4.md` P15-S9 (K8s deploy)
 - Memory `project_pilot_deployment.md` (laptop pilot Option C — không touch Phase 1)
+
+## D1 progress (2026-05-08)
+
+- [x] `helm-charts/kaori-services/` umbrella chart — Chart.yaml, values.yaml, 4 templates, _helpers.tpl, README
+- [x] `kustomize/base/kustomization.yaml` placeholder
+- [x] `kustomize/overlays/{dev,staging,production}/kustomization.yaml`
+- [ ] Per-chart smoke test `helm lint` + `helm template` (deferred until helm CLI installed locally)
+- [ ] Sub-charts for kaori-infra (Postgres/Redis/Kafka), Vault, Temporal, ClickHouse, OTel stack — D2/D3/D8 of P15-S9
+- [ ] ArgoCD app-of-apps wiring — later
+
+See `helm-charts/kaori-services/README.md` for chart-specific docs and acceptance checklist.

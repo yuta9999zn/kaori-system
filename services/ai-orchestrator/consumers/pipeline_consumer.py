@@ -12,7 +12,7 @@ import os
 import structlog
 from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 
-from ..analytics.runner import run_analysis_for_run
+from ..reasoning.legacy_analytics.runner import run_analysis_for_run
 from ..shared import kafka_topics
 from ..shared.db import acquire_for_tenant, get_pool
 from ..shared.event_schema import raise_or_dlq

@@ -5,8 +5,8 @@ from typing import Annotated
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
-from ..analytics.template_registry import get_eligible_templates
-from ..analytics.runner import run_analysis_for_run
+from ..reasoning.legacy_analytics.template_registry import get_eligible_templates
+from ..reasoning.legacy_analytics.runner import run_analysis_for_run
 from ..shared.db import acquire_for_tenant
 
 router = APIRouter()

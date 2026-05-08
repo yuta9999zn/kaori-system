@@ -9,13 +9,13 @@ import time
 import pandas as pd
 import structlog
 
-from ..analytics.template_registry import get_eligible_templates
-from ..analytics.engines.statistical import StatisticalEngine
-from ..analytics.engines.ml import MLEngine
-from ..engine.llm_router import llm_router
-from ..shared.audit import log_decision
-from ..shared.db import get_pool
-from ..shared.kafka_producer import emit
+from .template_registry import get_eligible_templates
+from .engines.statistical import StatisticalEngine
+from .engines.ml import MLEngine
+from ...engine.llm_router import llm_router
+from ...shared.audit import log_decision
+from ...shared.db import get_pool
+from ...shared.kafka_producer import emit
 
 log = structlog.get_logger()
 
@@ -76,7 +76,7 @@ async def run_analysis_for_run(
         WHERE id = $3
     """, final_status, json.dumps(overview) if overview else None, analysis_run_id)
 
-    from ..shared import kafka_topics
+    from ...shared import kafka_topics
     await emit(kafka_topics.PIPELINE_ANALYSIS_COMPLETE, {
         "run_id": run_id,
         "analysis_run_id": analysis_run_id,
@@ -148,7 +148,7 @@ async def _execute_template(
     enterprise_id: str,
 ) -> dict:
     """Route template_id to correct engine and return blocks payload."""
-    from ..analytics.template_registry import TEMPLATE_REGISTRY
+    from .template_registry import TEMPLATE_REGISTRY
 
     template = next((t for t in TEMPLATE_REGISTRY if t.template_id == template_id), None)
     if template is None:

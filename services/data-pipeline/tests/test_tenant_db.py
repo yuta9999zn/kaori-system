@@ -177,3 +177,57 @@ async def test_tenant_conn_forwards_header_to_acquire(mock_pool, mock_conn):
 
     args = mock_conn.execute.await_args.args
     assert args[1] == str(eid)
+
+
+# ---------------------------------------------------------------------------
+# P1-MTNT-001 — log_cross_tenant_attempt helper (mirror of ai-orchestrator)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def mock_pool_for_audit(mock_conn) -> MagicMock:
+    @asynccontextmanager
+    async def _acquire():
+        yield mock_conn
+
+    pool = MagicMock()
+    pool.acquire = _acquire
+    mock_conn.fetchrow = AsyncMock(return_value={"id": 99})
+    return pool
+
+
+@pytest.mark.asyncio
+async def test_log_cross_tenant_attempt_calls_postgres_function(mock_pool_for_audit, mock_conn):
+    guc = uuid4()
+    row = uuid4()
+    with patch("data_pipeline.shared.db.get_pool", return_value=mock_pool_for_audit):
+        result = await db.log_cross_tenant_attempt(
+            guc_tenant=guc,
+            row_tenant=row,
+            operation="UPDATE",
+            table_name="public.silver_pipeline_rows",
+            pk_value="row-7",
+            reason="rls_reject",
+            detail="row level security",
+        )
+
+    assert result == 99
+    sql, *args = mock_conn.fetchrow.await_args.args
+    assert "log_rls_attempt" in sql
+    assert args[0] == str(guc)
+    assert args[1] == str(row)
+    assert args[2] == "UPDATE"
+    assert args[3] == "public.silver_pipeline_rows"
+
+
+@pytest.mark.asyncio
+async def test_log_cross_tenant_attempt_swallows_audit_failure(mock_pool_for_audit, mock_conn):
+    mock_conn.fetchrow = AsyncMock(side_effect=RuntimeError("network down"))
+
+    with patch("data_pipeline.shared.db.get_pool", return_value=mock_pool_for_audit):
+        result = await db.log_cross_tenant_attempt(
+            operation="DELETE",
+            table_name="public.bronze_files",
+        )
+
+    assert result is None

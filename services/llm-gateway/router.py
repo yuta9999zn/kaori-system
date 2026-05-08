@@ -33,6 +33,7 @@ import time
 
 import structlog
 from fastapi import APIRouter, HTTPException
+from prometheus_client import Counter
 
 from . import audit, pii, providers, routing
 from .db import get_pool
@@ -42,6 +43,82 @@ from .output_validator import StructuredOutputError, validate_or_repair
 log = structlog.get_logger()
 
 router = APIRouter()
+
+
+# OBS-008 (P1-S5) — per-call + per-token metrics, scraped by Prometheus.
+# Labels chosen for fan-out ratio: provider × model × tenant_id × status.
+# tenant_id label cardinality bounded by tenant count (~hundreds Phase 1,
+# scales to thousands Phase 2 — Prometheus handles fine; if we need to
+# trim later, drop tenant_id from kaori_ai_tokens_total only and keep
+# kaori_ai_calls_total per-tenant for budget alerts).
+#
+# Defensive registration — multi-worker uvicorn boots more than one
+# process and the metrics module gets re-imported. Counter constructor
+# raises ValueError("Duplicated timeseries") on second registration in
+# the same process; the try/except hand-back makes the module idempotent
+# under tests + reload.
+def _register_counter(name: str, doc: str, labelnames):
+    try:
+        return Counter(name, doc, labelnames=labelnames)
+    except ValueError:
+        from prometheus_client import REGISTRY
+        for collector in list(REGISTRY._names_to_collectors.values()):  # type: ignore[attr-defined]
+            if getattr(collector, "_name", None) == name:
+                return collector
+        raise
+
+
+AI_CALLS_TOTAL = _register_counter(
+    "kaori_ai_calls_total",
+    "P1-S5 OBS-008 — total LLM dispatch calls. Labels: provider (anthropic/"
+    "openai/ollama), model (model_used returned by router), tenant_id, "
+    "status (success/validation_failed/upstream_error).",
+    labelnames=("provider", "model", "tenant_id", "status"),
+)
+
+AI_TOKENS_TOTAL = _register_counter(
+    "kaori_ai_tokens_total",
+    "P1-S5 OBS-008 — character count proxy for token usage (Phase 1 — real "
+    "token counts come Phase 1.5 with provider-side billing API). "
+    "Labels: provider, model, tenant_id, direction (input/output).",
+    labelnames=("provider", "model", "tenant_id", "direction"),
+)
+
+
+def _emit_call_metric(*, provider: str, model: str, tenant_id: str, status: str) -> None:
+    """Single point of metric increment so test fixtures can patch
+    one function instead of every callsite."""
+    AI_CALLS_TOTAL.labels(
+        provider=provider, model=model, tenant_id=tenant_id, status=status,
+    ).inc()
+
+
+def _emit_token_metric(
+    *, provider: str, model: str, tenant_id: str,
+    input_chars: int, output_chars: int,
+) -> None:
+    AI_TOKENS_TOTAL.labels(
+        provider=provider, model=model, tenant_id=tenant_id, direction="input",
+    ).inc(input_chars)
+    AI_TOKENS_TOTAL.labels(
+        provider=provider, model=model, tenant_id=tenant_id, direction="output",
+    ).inc(output_chars)
+
+
+def _provider_label(method: str, model_used: str) -> str:
+    """Map (method, model_used) → metric provider label.
+
+    method='internal' always = ollama. method='external' splits by model
+    naming convention (claude-* → anthropic, gpt-* → openai, default
+    'external' if we add a vendor we don't recognise yet).
+    """
+    if method == "internal":
+        return "ollama"
+    if model_used.startswith("claude"):
+        return "anthropic"
+    if model_used.startswith(("gpt", "o1", "o3")):
+        return "openai"
+    return "external"
 
 
 @router.post("/v1/infer", response_model=InferResponse)
@@ -56,16 +133,34 @@ async def infer(req: InferRequest) -> InferResponse:
     if not has_messages and not (req.prompt or "").strip():
         raise HTTPException(status_code=422, detail="prompt or messages required")
 
-    try:
-        model_id, method = await routing.resolve_model(
-            pool,
-            task=req.task,
-            consent_external=req.consent_external,
-            model_hint=req.model_hint,
-        )
-    except Exception as exc:
-        log.error("llm_gateway.routing_failed", task=req.task, error=str(exc))
-        raise HTTPException(status_code=500, detail="routing failed") from exc
+    # K-20 (P1-LLM-004) — workflow-pinned model wins over task routing.
+    # Validates pinned_model + pinned_version come together (not one without
+    # the other) so the audit row always carries both. The router picks
+    # method based on model name prefix (Phase 1 simple heuristic; Phase
+    # 1.5 wires model→method explicit registry).
+    if req.pinned_model is not None or req.pinned_version is not None:
+        if req.pinned_model is None or req.pinned_version is None:
+            raise HTTPException(
+                status_code=422,
+                detail="K-20: pinned_model and pinned_version must both be set, or both null.",
+            )
+        model_id = req.pinned_model
+        # External vendors by prefix; everything else is internal Ollama.
+        if model_id.startswith(("claude-", "gpt-", "o1-", "o3-")):
+            method = "external"
+        else:
+            method = "internal"
+    else:
+        try:
+            model_id, method = await routing.resolve_model(
+                pool,
+                task=req.task,
+                consent_external=req.consent_external,
+                model_hint=req.model_hint,
+            )
+        except Exception as exc:
+            log.error("llm_gateway.routing_failed", task=req.task, error=str(exc))
+            raise HTTPException(status_code=500, detail="routing failed") from exc
 
     # K-5: PII never crosses the public-internet boundary.
     if has_messages:
@@ -113,6 +208,14 @@ async def infer(req: InferRequest) -> InferResponse:
             model=model_id,
             method=method,
             error=str(exc),
+        )
+        # OBS-008 — record upstream failure before raising so dashboards
+        # see the call count even when no completion came back.
+        _emit_call_metric(
+            provider=_provider_label(method, model_id),
+            model=model_id,
+            tenant_id=str(req.enterprise_id),
+            status="upstream_error",
         )
         raise HTTPException(status_code=502, detail="upstream LLM call failed") from exc
 
@@ -176,6 +279,14 @@ async def infer(req: InferRequest) -> InferResponse:
                 attempts=exc.attempts,
                 last_error=exc.last_error,
             )
+            # OBS-008 — distinct status so dashboards can chart
+            # "schema validation failures" separately from upstream errors.
+            _emit_call_metric(
+                provider=_provider_label(method, model_id),
+                model=model_id,
+                tenant_id=str(req.enterprise_id),
+                status="validation_failed",
+            )
             # 502 — the upstream model produced a payload we can't use.
             # The audit row still gets written below with method='external'/
             # 'internal' as appropriate so ops can spot a model that
@@ -226,6 +337,34 @@ async def infer(req: InferRequest) -> InferResponse:
             f" schema_validated=true schema_repaired={str(output_validation_meta.was_repaired).lower()}"
         )
 
+    # OBS-008 (P1-S5) — successful call + token usage. Counter increments
+    # are O(1) and don't go through I/O, so emitting here (after the audit
+    # block) is fine even on the hot path.
+    input_chars = (
+        sum(len(m.content or "") for m in (req.messages or []))
+        if has_messages else len(req.prompt)
+    )
+    _emit_call_metric(
+        provider=_provider_label(method, model_used),
+        model=model_used,
+        tenant_id=str(req.enterprise_id),
+        status="success",
+    )
+    _emit_token_metric(
+        provider=_provider_label(method, model_used),
+        model=model_used,
+        tenant_id=str(req.enterprise_id),
+        input_chars=input_chars,
+        output_chars=len(completion),
+    )
+
+    # K-6 + K-20: audit row carries pinned model+version when set so
+    # downstream regression analysis can correlate output quality with
+    # the exact model build that produced it.
+    pinned_suffix = ""
+    if req.pinned_model is not None:
+        pinned_suffix = f" pinned={req.pinned_model}@{req.pinned_version}"
+
     # K-6: best-effort audit. log_decision logs DB errors and returns
     # without raising — primary path must not fail on audit miss.
     await audit.log_decision(
@@ -237,7 +376,7 @@ async def infer(req: InferRequest) -> InferResponse:
         chosen_value=completion,
         method=method,
         llm_provider=model_used,
-        reasoning=reasoning,
+        reasoning=reasoning + pinned_suffix,
     )
 
     return InferResponse(

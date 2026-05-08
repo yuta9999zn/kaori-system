@@ -62,8 +62,8 @@ def patched(conn):
     """Patch acquire_for_tenant on the aggregator module + its consumer
     helper imports so every DB call routes through the mock conn."""
     tenant_ctx = _make_tenant_ctx_factory(conn)
-    with patch("data_pipeline.gold.aggregator.acquire_for_tenant", tenant_ctx):
-        import data_pipeline.gold.aggregator as agg  # noqa: PLC0415
+    with patch("data_pipeline.data_plane.gold.aggregator.acquire_for_tenant", tenant_ctx):
+        import data_pipeline.data_plane.gold.aggregator as agg  # noqa: PLC0415
         yield agg
 
 

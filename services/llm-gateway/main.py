@@ -24,6 +24,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from .db import init_db_pool, close_db_pool
 from .errors import register_problem_handlers
+from .log_context import LogContextMiddleware
 from .router import router as v1_router
 from .tracing import configure_structlog_with_trace, setup_tracing
 
@@ -54,6 +55,10 @@ app = FastAPI(
 # Phase 2 #2/#5 — OpenTelemetry to Tempo. llm-gateway has no Kafka in
 # the dependency tree, so we skip the aiokafka instrumentor.
 setup_tracing("kaori-llm-gateway", app, instrument_kafka=False)
+
+# P1-S1 (OBS-012 / K-19) — bind gateway-trusted X-* headers into structlog
+# scope so every log line carries tenant_id / user_id / role / session_id.
+app.add_middleware(LogContextMiddleware)
 
 Instrumentator().instrument(app).expose(app)
 

@@ -163,6 +163,98 @@ async def tenant_conn(
 
 
 # ---------------------------------------------------------------------------
+# P1-MTNT-001 — cross-tenant access attempt audit helpers.
+#
+# RLS rejects mismatched INSERT/UPDATE with Postgres SQLSTATE 42501
+# (insufficient_privilege). asyncpg surfaces these as
+# ``asyncpg.exceptions.InsufficientPrivilegeError``. Catching the
+# exception at the application layer lets us write a row to
+# ``cross_tenant_attempts`` (migration 040) before re-raising, so ops
+# can see frequency + which table + which tenant attempted what.
+#
+# Usage::
+#
+#     try:
+#         async with acquire_for_tenant(tenant_a) as conn:
+#             await conn.execute("INSERT INTO foo ... ", ..., tenant_b)
+#     except asyncpg.exceptions.InsufficientPrivilegeError as exc:
+#         await log_cross_tenant_attempt(
+#             guc_tenant=tenant_a,
+#             row_tenant=tenant_b,
+#             operation="INSERT",
+#             table_name="public.foo",
+#             reason="rls_reject",
+#             detail=str(exc),
+#         )
+#         raise
+#
+# We use a fresh non-tenant-scoped connection for the audit write so the
+# log row lands even if the original transaction is doomed. The audit
+# table is intentionally NOT under RLS (see migration 040 comment), so
+# the runtime kaori_app role can INSERT into it without a GUC.
+# ---------------------------------------------------------------------------
+
+async def log_cross_tenant_attempt(
+    *,
+    guc_tenant: Union[str, UUID, None] = None,
+    row_tenant: Union[str, UUID, None] = None,
+    operation: str,
+    table_name: str,
+    pk_value: str | None = None,
+    reason: str = "rls_reject",
+    detail: str | None = None,
+    ip_address: str | None = None,
+) -> int | None:
+    """Insert a row into ``cross_tenant_attempts`` and return the id.
+
+    Best-effort: any error during the audit write is swallowed (a
+    failing audit log must never mask the original RLS rejection that
+    triggered it). Failures emit a warn log so SREs notice silent gaps.
+
+    Returns the inserted id on success, ``None`` on swallowed failure.
+    """
+    try:
+        pool = get_pool()
+        async with pool.acquire() as conn:
+            row = await conn.fetchrow(
+                "SELECT log_rls_attempt($1, $2, $3, $4, $5, $6, $7, $8) AS id",
+                _coerce_uuid(guc_tenant),
+                _coerce_uuid(row_tenant),
+                operation,
+                table_name,
+                pk_value,
+                reason,
+                detail,
+                ip_address,
+            )
+            return int(row["id"]) if row else None
+    except Exception as exc:  # noqa: BLE001 — see docstring
+        log.warning(
+            "cross_tenant.audit.write_failed",
+            err=str(exc),
+            operation=operation,
+            table_name=table_name,
+            guc_tenant=str(guc_tenant) if guc_tenant else None,
+            row_tenant=str(row_tenant) if row_tenant else None,
+        )
+        return None
+
+
+def _coerce_uuid(value: Union[str, UUID, None]) -> str | None:
+    """Normalise UUID-like inputs to canonical string form for asyncpg.
+
+    asyncpg accepts UUID objects directly but mixed types in the same
+    callsite are easy to fumble — this helper flattens str/UUID/None to
+    a string asyncpg can bind cleanly.
+    """
+    if value is None:
+        return None
+    if isinstance(value, UUID):
+        return str(value)
+    return str(UUID(value))
+
+
+# ---------------------------------------------------------------------------
 # Migration 024 prep — cross-tenant aggregation helper.
 # ---------------------------------------------------------------------------
 

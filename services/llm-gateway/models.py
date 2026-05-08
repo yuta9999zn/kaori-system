@@ -95,6 +95,27 @@ class InferRequest(BaseModel):
                     "task routing — pass through to a specific model.",
         max_length=100,
     )
+    pinned_model: Optional[str] = Field(
+        default=None,
+        description="K-20 (P1-LLM-004) — workflow-pinned model id, e.g. "
+                    "'qwen2.5:14b' or 'claude-sonnet-4-6'. When set, the "
+                    "router uses EXACTLY this model and ignores task "
+                    "routing rules. Together with ``pinned_version`` this "
+                    "is the workflow-as-code LLM stability contract: "
+                    "vendor publishes a new version, but the workflow "
+                    "stays on the previously-tested one until anh bumps "
+                    "it explicitly. Audit row records both pinned values.",
+        max_length=100,
+    )
+    pinned_version: Optional[str] = Field(
+        default=None,
+        description="K-20 (P1-LLM-004) — vendor-side version stamp tied "
+                    "to ``pinned_model``. Free-form string (vendor "
+                    "convention varies: ISO date '2026-01-01', semver "
+                    "'4.6.2', commit-ish 'q4_K_M'). Required when "
+                    "``pinned_model`` is set; either both or neither.",
+        max_length=64,
+    )
     tools: Optional[list[dict]] = Field(
         default=None,
         description="OpenAI-format tools array (each item is "

@@ -36,7 +36,7 @@ from uuid import UUID
 import structlog
 from jinja2 import Template
 
-from ..analytics.runner import run_analysis_for_run
+from ..reasoning.legacy_analytics.runner import run_analysis_for_run
 from ..engine.llm_router import llm_router
 from ..frameworks import templates as framework_templates
 from ..shared.audit import log_decision

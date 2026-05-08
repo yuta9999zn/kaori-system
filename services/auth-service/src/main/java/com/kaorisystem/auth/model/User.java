@@ -41,6 +41,17 @@ public class User {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    /**
+     * P1-S1 (P2-M20-007) — first-login force-change-password flag.
+     * Set TRUE when {@code EnterpriseUserService.invite()} creates the row;
+     * flipped to FALSE on first successful password change (either via
+     * {@code /auth/reset-password} email-token flow, or via the
+     * logged-in {@code /auth/users/me/change-password} endpoint).
+     * Migration: {@code 039_must_change_password.sql}.
+     */
+    @Column(name = "must_change_password", nullable = false)
+    private Boolean mustChangePassword = false;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

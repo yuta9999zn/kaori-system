@@ -80,6 +80,43 @@ public class AuthController {
         }
     }
 
+    /**
+     * P1-S1 (P2-M20-007) — logged-in change-password flow. Re-verifies
+     * the caller's current password before rotating to the new one and
+     * clears the {@code must_change_password} flag (closing the invite
+     * loop for users who skipped the email-token reset path).
+     *
+     * <p>Caller is identified by the {@code X-User-ID} header that the
+     * gateway forwards from the validated JWT (K-7 / K-12 — never trust
+     * a user_id from the request body).
+     *
+     * <p>Returns 204 on success (FE keeps the existing JWT — only the
+     * password hash changed; refresh tokens are invalidated downstream
+     * via Redis so other sessions must re-auth).
+     */
+    @PostMapping("/users/me/change-password")
+    public ResponseEntity<?> changeOwnPassword(
+            @Valid @RequestBody ChangePasswordRequest req,
+            @RequestHeader(value = "X-User-ID", required = false) String userIdHeader) {
+        if (userIdHeader == null || userIdHeader.isBlank()) {
+            return ResponseEntity.status(401)
+                    .body(new ErrorResponse(401, "UNAUTHENTICATED",
+                            "Missing X-User-ID — request did not pass the gateway."));
+        }
+        try {
+            java.util.UUID userId = java.util.UUID.fromString(userIdHeader);
+            authService.changeOwnPassword(userId, req.getCurrentPassword(), req.getNewPassword());
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(400)
+                    .body(new ErrorResponse(400, "INVALID_USER_ID",
+                            "X-User-ID must be a valid UUID."));
+        } catch (InvalidCredentialsException e) {
+            return ResponseEntity.status(400)
+                    .body(new ErrorResponse(400, "INVALID_PASSWORD", e.getMessage()));
+        }
+    }
+
     @GetMapping("/health")
     public ResponseEntity<String> health() {
         return ResponseEntity.ok("OK");

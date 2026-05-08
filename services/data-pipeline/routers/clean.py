@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from datetime import datetime, timezone
 
-from ..silver.rule_catalog import get_applicable_rules, RULE_BY_ID, apply_rules_to_df
+from ..data_plane.silver.rule_catalog import get_applicable_rules, RULE_BY_ID, apply_rules_to_df
 from ..shared.audit import log_decision
 from ..shared.db import acquire_for_tenant
 from ..shared.event_bus import event_bus

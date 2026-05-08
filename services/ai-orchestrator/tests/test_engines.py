@@ -33,9 +33,9 @@ _SERVICE_ROOT = Path(__file__).resolve().parents[1]  # …/services/ai-orchestra
 if str(_SERVICE_ROOT) not in sys.path:
     sys.path.insert(0, str(_SERVICE_ROOT))
 
-from analytics.engines.statistical import StatisticalEngine  # noqa: E402
-from analytics.engines.ml import MLEngine  # noqa: E402
-from analytics.template_registry import (  # noqa: E402
+from reasoning.legacy_analytics.engines.statistical import StatisticalEngine  # noqa: E402
+from reasoning.legacy_analytics.engines.ml import MLEngine  # noqa: E402
+from reasoning.legacy_analytics.template_registry import (  # noqa: E402
     AnalysisTemplate,
     TEMPLATE_REGISTRY,
     get_eligible_templates,

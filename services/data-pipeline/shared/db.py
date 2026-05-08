@@ -209,3 +209,60 @@ async def tenant_conn(
     """
     async with acquire_for_tenant(x_enterprise_id) as conn:
         yield conn
+
+
+# ---------------------------------------------------------------------------
+# P1-MTNT-001 — cross-tenant access attempt audit helpers.
+# Mirror of services/ai-orchestrator/shared/db.py log_cross_tenant_attempt.
+# Kept synchronised — see that module's docstring.
+# ---------------------------------------------------------------------------
+
+async def log_cross_tenant_attempt(
+    *,
+    guc_tenant: Union[str, UUID, None] = None,
+    row_tenant: Union[str, UUID, None] = None,
+    operation: str,
+    table_name: str,
+    pk_value: str | None = None,
+    reason: str = "rls_reject",
+    detail: str | None = None,
+    ip_address: str | None = None,
+) -> int | None:
+    """Insert a row into ``cross_tenant_attempts`` and return the id.
+
+    Best-effort: errors are swallowed + warn-logged. Mirror of
+    ai-orchestrator's helper (migration 040 owns the function).
+    """
+    try:
+        pool = get_pool()
+        async with pool.acquire() as conn:
+            row = await conn.fetchrow(
+                "SELECT log_rls_attempt($1, $2, $3, $4, $5, $6, $7, $8) AS id",
+                _coerce_uuid(guc_tenant),
+                _coerce_uuid(row_tenant),
+                operation,
+                table_name,
+                pk_value,
+                reason,
+                detail,
+                ip_address,
+            )
+            return int(row["id"]) if row else None
+    except Exception as exc:  # noqa: BLE001
+        log.warning(
+            "cross_tenant.audit.write_failed",
+            err=str(exc),
+            operation=operation,
+            table_name=table_name,
+            guc_tenant=str(guc_tenant) if guc_tenant else None,
+            row_tenant=str(row_tenant) if row_tenant else None,
+        )
+        return None
+
+
+def _coerce_uuid(value: Union[str, UUID, None]) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, UUID):
+        return str(value)
+    return str(UUID(value))

@@ -124,6 +124,12 @@ public class EnterpriseUserService {
         u.setRole(role);
         u.setStatus("active");
         u.setPasswordHash(passwordEncoder.encode(newRandomPassword()));
+        // P1-S1 (P2-M20-007) — invited users start with the forced-change
+        // flag on so their first login lands on the change-password screen,
+        // not the dashboard. Cleared once they pick a real password (via
+        // /auth/reset-password using the email token, or
+        // /auth/users/me/change-password while logged in).
+        u.setMustChangePassword(true);
         User saved = userRepository.save(u);
 
         // Sprint 7 PR B — mint a password-reset token + send the invite

@@ -44,7 +44,7 @@ for _p in (_SERVICE_ROOT, _REPO_ROOT):
 # Lazy module-level imports (placed here so tests that don't need a module
 # aren't blocked by an import error in an unrelated module).
 # ---------------------------------------------------------------------------
-from bronze.column_mapper import (
+from data_plane.bronze.column_mapper import (
     FLAG_AMBIGUOUS_TOP2,
     FLAG_LOW_CONFIDENCE,
     FLAG_LLM_FALLBACK,
@@ -55,13 +55,13 @@ from bronze.column_mapper import (
     _normalize,
     map_columns,
 )
-from bronze.ingestor import (
+from data_plane.bronze.ingestor import (
     MAX_FILE_SIZE_BYTES,
     SUPPORTED_EXTENSIONS,
     _guess_mime,
     _read_chunked,
 )
-from silver.rule_catalog import (
+from data_plane.silver.rule_catalog import (
     RULE_CATALOG,
     apply_rules_to_df,
     get_applicable_rules,
@@ -228,7 +228,7 @@ class TestExactMatch:
     source.  Tests cover both the hit (returns dict) and miss (None) branches.
     """
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
     def test_hit_english_synonym(self):
         """Branch: exact match on an English synonym from the default lang set."""
         result = _exact_match("name", "en")
@@ -236,7 +236,7 @@ class TestExactMatch:
         assert result["canonical"] == "customer_name"
         assert result["data_type"] == "text"
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
     def test_hit_vietnamese_synonym(self):
         """Branch: exact match on a Vietnamese synonym when lang='vi'.
 
@@ -252,12 +252,12 @@ class TestExactMatch:
                 "en": ["customer name", "name"],
             }
         }
-        with patch("bronze.column_mapper._LANGUAGE_DICT", ascii_vi_dict):
+        with patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", ascii_vi_dict):
             result = _exact_match("ten", "vi")
         assert result is not None
         assert result["canonical"] == "customer_name"
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
     def test_hit_after_normalization(self):
         """Branch: match succeeds because both sides go through _normalize.
         'Customer_Name' normalises to 'customer name' which matches 'customer name'."""
@@ -265,19 +265,19 @@ class TestExactMatch:
         assert result is not None
         assert result["canonical"] == "customer_name"
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
     def test_miss_no_matching_synonym(self):
         """Branch: normalized form matches no synonym — returns None."""
         result = _exact_match("xyz_col_unknown_99", "en")
         assert result is None
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", {})
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", {})
     def test_empty_dictionary_returns_none(self):
         """Branch: dictionary is empty (file not loaded) — must not raise, returns None."""
         result = _exact_match("amount", "en")
         assert result is None
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
     def test_cross_language_fallback_via_none(self):
         """Branch: lang synonym miss, but cross-lang (None) scan finds it."""
         # "amount" is only under "en" key, but _exact_match also scans all langs
@@ -286,7 +286,7 @@ class TestExactMatch:
         assert result is not None
         assert result["canonical"] == "amount"
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
     def test_returns_default_data_type_text(self):
         """Branch: entry without explicit data_type → defaults to 'text'."""
         d = {
@@ -295,7 +295,7 @@ class TestExactMatch:
                 # deliberately no "data_type" key
             }
         }
-        with patch("bronze.column_mapper._LANGUAGE_DICT", d):
+        with patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", d):
             result = _exact_match("no dtype col", "en")
             assert result is not None
             assert result["data_type"] == "text"
@@ -327,13 +327,13 @@ class TestFuzzyMatch:
       - Ambiguous flag when top-2 scores differ < 0.15.
     """
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", {})
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", {})
     def test_empty_dict_returns_none(self):
         """Branch: _LANGUAGE_DICT empty — early return None."""
         result = _fuzzy_match("name", "en")
         assert result is None
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
     def test_very_dissimilar_returns_none(self):
         """Branch: input has no resemblance to any synonym → score < 0.5 → None."""
         result = _fuzzy_match("zzzzzqqqqqxx", "en")
@@ -342,7 +342,7 @@ class TestFuzzyMatch:
         if result is not None:
             assert result["confidence"] < 0.65
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
     def test_strong_match_returns_result(self):
         """Branch: 'customer name' closely matches synonym 'customer name' → hit."""
         result = _fuzzy_match("customer name", "en")
@@ -350,7 +350,7 @@ class TestFuzzyMatch:
         assert result["canonical"] == "customer_name"
         assert result["confidence"] > 0.0
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
     def test_confidence_is_discounted(self):
         """Branch: raw fuzz score is scaled by 0.95 before return."""
         result = _fuzzy_match("customer name", "en")
@@ -358,7 +358,7 @@ class TestFuzzyMatch:
         # raw 100 → 1.0 * 0.95 = 0.95 (capped at 0.95 via round)
         assert result["confidence"] <= 0.95
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
     def test_ambiguous_flag_set_when_top2_close(self):
         """Branch: two synonyms score very close → ambiguous=True.
 
@@ -370,7 +370,7 @@ class TestFuzzyMatch:
             "col_a": {"data_type": "text", "en": ["sale total"]},
             "col_b": {"data_type": "text", "en": ["sale amount"]},
         }
-        with patch("bronze.column_mapper._LANGUAGE_DICT", ambiguous_dict):
+        with patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", ambiguous_dict):
             result = _fuzzy_match("sale", "en")
             if result is not None:
                 # If scores are close (< 0.15 difference), ambiguous must be True
@@ -378,7 +378,7 @@ class TestFuzzyMatch:
                 # validate the flag logic rather than the exact value.
                 assert isinstance(result["ambiguous"], bool)
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
     def test_ambiguous_false_when_clear_winner(self):
         """Branch: ambiguity depends on rapidfuzz token_set_ratio scores.
 
@@ -392,7 +392,7 @@ class TestFuzzyMatch:
         assert result is not None
         assert isinstance(result["ambiguous"], bool)
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
     def test_result_has_required_keys(self):
         """Branch: well-formed return always has canonical, data_type, confidence, ambiguous."""
         result = _fuzzy_match("amount", "en")
@@ -412,7 +412,7 @@ class TestMapColumns:
     Also covers LOW_CONFIDENCE and AMBIGUOUS_TOP2 flags.
     """
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
     def test_exact_match_branch(self):
         """Branch: column normalises to a known synonym → method='exact_match'."""
         results = map_columns(["name"], detected_language="en")
@@ -423,7 +423,7 @@ class TestMapColumns:
         assert r["canonical_name"] == "customer_name"
         assert r["uncertainty_flags"] == []
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
     def test_no_match_branch(self):
         """Branch: no synonym matches at all → method='no_match', confidence=0.0."""
         results = map_columns(["zzz_unknown_col"], detected_language="en")
@@ -435,7 +435,7 @@ class TestMapColumns:
         # Canonical passthrough: lowercase with spaces replaced by underscores
         assert r["canonical_name"] == "zzz_unknown_col"
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
     def test_fuzzy_match_branch_high_confidence(self):
         """Branch: fuzzy score >= 0.8 → no LOW_CONFIDENCE flag."""
         results = map_columns(["customer name"], detected_language="en")
@@ -443,7 +443,7 @@ class TestMapColumns:
         if r["method"] == "fuzzy_match":
             assert FLAG_LOW_CONFIDENCE not in r["uncertainty_flags"] or r["confidence"] < 0.8
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_FUZZY)
     def test_low_confidence_flag_when_confidence_below_0_8(self):
         """Branch: fuzzy confidence in [0.65, 0.8) → LOW_CONFIDENCE flag added."""
         # We patch _fuzzy_match to return a known low-confidence result
@@ -454,7 +454,7 @@ class TestMapColumns:
             "ambiguous": False,
             "alternatives": [],
         }
-        with patch("bronze.column_mapper._fuzzy_match", return_value=low_conf_result):
+        with patch("data_plane.bronze.column_mapper._fuzzy_match", return_value=low_conf_result):
             results = map_columns(["cust"], detected_language="en")
             r = results[0]
             assert r["method"] == "fuzzy_match"
@@ -469,13 +469,13 @@ class TestMapColumns:
             "ambiguous": True,
             "alternatives": [],
         }
-        with patch("bronze.column_mapper._fuzzy_match", return_value=ambiguous_result):
-            with patch("bronze.column_mapper._exact_match", return_value=None):
+        with patch("data_plane.bronze.column_mapper._fuzzy_match", return_value=ambiguous_result):
+            with patch("data_plane.bronze.column_mapper._exact_match", return_value=None):
                 results = map_columns(["cust"], detected_language="en")
                 r = results[0]
                 assert FLAG_AMBIGUOUS_TOP2 in r["uncertainty_flags"]
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
     def test_multiple_columns(self):
         """Branch: multiple columns processed — one result per source column."""
         results = map_columns(["name", "amount", "unknown_xyz"], detected_language="en")
@@ -484,13 +484,13 @@ class TestMapColumns:
         assert methods["name"] in ("exact_match", "fuzzy_match", "no_match")
         assert methods["unknown_xyz"] == "no_match"
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
     def test_empty_columns_list(self):
         """Branch: empty input list → empty output list."""
         results = map_columns([], detected_language="en")
         assert results == []
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
     def test_passthrough_normalises_canonical_on_no_match(self):
         """Branch: no_match canonical is source lowercased with spaces as underscores."""
         results = map_columns(["My Unknown Col"], detected_language="en")
@@ -498,7 +498,7 @@ class TestMapColumns:
         if r["method"] == "no_match":
             assert r["canonical_name"] == "my_unknown_col"
 
-    @patch("bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
+    @patch("data_plane.bronze.column_mapper._LANGUAGE_DICT", DICT_FOR_EXACT)
     def test_result_source_column_preserved(self):
         """Branch: source_column in result always equals the original input (unsanitised)."""
         results = map_columns(["  Name  "], detected_language="en")
@@ -1109,7 +1109,7 @@ class TestApplyRulesToDf:
             raise RuntimeError("synthetic failure")
 
         # Patch RULE_BY_ID with an exploding rule + a real rule to verify continuation
-        from silver import rule_catalog as rc
+        from data_plane.silver import rule_catalog as rc
         fake_rules = {
             "EXPLODING": {
                 "rule_id": "EXPLODING",
@@ -1416,7 +1416,7 @@ class TestReadChunked:
         tiny_limit = 100
         data = b"Y" * tiny_limit  # exactly at limit
         mock_file = MockUploadFile(data)
-        import bronze.ingestor as ingestor_module
+        import data_plane.bronze.ingestor as ingestor_module
         with patch.object(ingestor_module, "MAX_FILE_SIZE_BYTES", tiny_limit):
             result = _run(ingestor_module._read_chunked(mock_file))
         assert result == data
@@ -1426,7 +1426,7 @@ class TestReadChunked:
         tiny_limit = 100
         data = b"Z" * (tiny_limit + 1)
         mock_file = MockUploadFile(data)
-        import bronze.ingestor as ingestor_module
+        import data_plane.bronze.ingestor as ingestor_module
         with patch.object(ingestor_module, "MAX_FILE_SIZE_BYTES", tiny_limit):
             with pytest.raises(ValueError, match="File too large"):
                 _run(ingestor_module._read_chunked(mock_file))
@@ -1504,13 +1504,13 @@ class TestRuleCatalogRegistry:
 
     def test_no_duplicate_rule_ids(self):
         """Branch: rule_ids must be globally unique to avoid RULE_BY_ID collisions."""
-        from silver.rule_catalog import RULE_BY_ID
+        from data_plane.silver.rule_catalog import RULE_BY_ID
         all_ids = list(RULE_BY_ID.keys())
         assert len(all_ids) == len(set(all_ids))
 
     def test_rule_by_id_covers_all_rules(self):
         """Branch: RULE_BY_ID flat index must include all rules from all categories."""
-        from silver.rule_catalog import RULE_BY_ID
+        from data_plane.silver.rule_catalog import RULE_BY_ID
 
         all_ids: set[str] = set()
         for rule in RULE_CATALOG["UNIVERSAL"]:

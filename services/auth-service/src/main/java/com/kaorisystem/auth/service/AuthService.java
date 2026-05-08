@@ -127,6 +127,12 @@ public class AuthService {
         resp.setRole(user.getRole());
         resp.setEnterpriseId(user.getEnterpriseId().toString());
         resp.setUserId(user.getUserId().toString());
+        // P1-S1 (P2-M20-007) — surface the must_change_password flag so the
+        // FE can route to a forced-change screen on first login. We always
+        // emit a non-null value (defaulting to false) so callers don't have
+        // to special-case JSON null vs missing field.
+        Boolean mustChange = user.getMustChangePassword();
+        resp.setMustChangePassword(Boolean.TRUE.equals(mustChange));
         return resp;
     }
 
@@ -270,10 +276,51 @@ public class AuthService {
                 .orElseThrow(() -> new InvalidCredentialsException("User not found."));
 
         user.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
+        // P1-S1 (P2-M20-007) — close the loop on the invite flow. An invited
+        // user reaches /reset-password via the email token; once they pick a
+        // new password, the flag flips off so subsequent logins skip the
+        // forced-change screen.
+        user.setMustChangePassword(false);
         userRepository.save(user);
         resetTokenRepository.markUsed(token.getTokenId(), Instant.now());
 
         // Invalidate all existing sessions
+        redis.delete("refresh:" + user.getUserId());
+    }
+
+    // ---- Logged-in change password (P1-S1 / P2-M20-007) ----
+
+    /**
+     * Change the password while logged in. Re-verifies the current password
+     * before persisting the new hash so a hijacked session can't silently
+     * rotate credentials. Clears {@code must_change_password} on success.
+     *
+     * <p>Distinct from {@link #resetPassword(ResetPasswordRequest)}: that
+     * one consumes a one-shot email token and is used by the invite +
+     * forgot-password flows; this one trusts an active JWT and re-checks
+     * the password the holder already knows.
+     *
+     * @param userId           caller's user_id from validated JWT
+     * @param currentPassword  the password the caller is already using
+     * @param newPassword      the replacement
+     * @throws InvalidCredentialsException if the current password is wrong
+     *                                      or the user is not found
+     */
+    @Transactional
+    public void changeOwnPassword(UUID userId, String currentPassword, String newPassword) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new InvalidCredentialsException("User not found."));
+
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new InvalidCredentialsException("Current password is incorrect.");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
+
+        // Mirror reset-password behaviour: invalidate refresh tokens so any
+        // stale session on another device must re-auth with the new password.
         redis.delete("refresh:" + user.getUserId());
     }
 

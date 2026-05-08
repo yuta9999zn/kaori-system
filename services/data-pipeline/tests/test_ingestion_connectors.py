@@ -101,15 +101,18 @@ def test_connector_can_instantiate_with_minimal_config(cls):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("cls", [
     PostgresCdcConnector,
-    ExcelFilesystemConnector,
     ZaloMetadataConnector,
 ])
 async def test_connector_extract_raises_not_implemented_phase_1(cls):
     """Skeleton sentinel: extract_events MUST raise NotImplementedError
-    until Sprint P1-S7 wires the real impl. If a connector accidentally
-    starts emitting events Phase 1, this test fails loudly."""
+    until the connector ships its real impl. If a connector accidentally
+    starts emitting events while still a stub, this test fails loudly.
+
+    ExcelFilesystemConnector excluded — shipped real impl P15-S9 D4b;
+    its tests live in test_excel_filesystem_connector.py.
+    """
     c = cls(tenant_id=TENANT, config={})
-    with pytest.raises(NotImplementedError, match="P1-S7"):
+    with pytest.raises(NotImplementedError):
         async for _ in c.extract_events():
             break  # pragma: no cover
 

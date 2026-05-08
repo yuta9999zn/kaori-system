@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (56 rows)
+## TABLES (58 rows)
 admin_sessions|TABLE|False|False
 agent_sessions|TABLE|True|False
 agent_transcripts|TABLE|True|False
@@ -20,6 +20,7 @@ bronze_files|TABLE|True|True
 bronze_rows|TABLE|True|True
 canonical_schemas|TABLE|True|True
 cleaning_rules_applied|TABLE|True|True
+cross_tenant_attempts|TABLE|False|False
 decision_actions|TABLE|True|True
 decision_audit_log|TABLE|True|True
 decision_outcomes|TABLE|True|True
@@ -32,6 +33,7 @@ event_outbox|TABLE|False|False
 framework_runs|TABLE|True|False
 gold_aggregates|TABLE|True|True
 gold_features|TABLE|True|True
+idempotency_records|TABLE|True|False
 job_leases|TABLE|False|False
 llm_models|TABLE|False|False
 llm_task_routing|TABLE|False|False
@@ -60,7 +62,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (579 rows)
+## COLUMNS (599 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -268,6 +270,16 @@ cleaning_rules_applied|rows_affected|7|integer||32|0|NO|0
 cleaning_rules_applied|rule_category|5|character varying|30|||NO|
 cleaning_rules_applied|rule_id|4|character varying|100|||NO|
 cleaning_rules_applied|user_approved|8|boolean||||NO|false
+cross_tenant_attempts|attempted_at|2|timestamp with time zone||||NO|now()
+cross_tenant_attempts|detail|9|text||||YES|
+cross_tenant_attempts|guc_tenant|3|uuid||||YES|
+cross_tenant_attempts|id|1|bigint||64|0|NO|nextval('cross_tenant_attempts_id_seq'::regclass)
+cross_tenant_attempts|ip_address|10|inet||||YES|
+cross_tenant_attempts|operation|5|character varying|16|||YES|
+cross_tenant_attempts|pk_value|7|text||||YES|
+cross_tenant_attempts|reason|8|character varying|32|||NO|'rls_reject'::character varying
+cross_tenant_attempts|row_tenant|4|uuid||||YES|
+cross_tenant_attempts|table_name|6|text||||YES|
 decision_actions|actioned_at|4|timestamp with time zone||||YES|
 decision_actions|actioned_by|5|uuid||||YES|
 decision_actions|decision_id|1|uuid||||NO|
@@ -323,6 +335,7 @@ enterprise_users|email|3|character varying|254|||NO|
 enterprise_users|enterprise_id|2|uuid||||NO|
 enterprise_users|full_name|5|character varying|200|||YES|
 enterprise_users|last_login_at|8|timestamp with time zone||||YES|
+enterprise_users|must_change_password|11|boolean||||NO|false
 enterprise_users|password_hash|4|character varying|100|||NO|
 enterprise_users|role|6|character varying|20|||NO|'VIEWER'::character varying
 enterprise_users|status|7|character varying|20|||NO|'active'::character varying
@@ -384,6 +397,15 @@ gold_features|last_purchase_at|4|timestamp with time zone||||YES|
 gold_features|purchase_count|6|integer||32|0|NO|0
 gold_features|revenue_at_risk|3|numeric||14|4|NO|0
 gold_features|total_purchases|5|numeric||14|4|YES|
+idempotency_records|created_at|8|timestamp with time zone||||NO|now()
+idempotency_records|expires_at|9|timestamp with time zone||||NO|(now() + '7 days'::interval)
+idempotency_records|idempotency_key|1|text||||NO|
+idempotency_records|node_id|4|text||||NO|
+idempotency_records|result_json|7|jsonb||||NO|
+idempotency_records|run_id|5|uuid||||NO|
+idempotency_records|side_effect_class|6|character varying|32|||NO|
+idempotency_records|tenant_id|2|uuid||||NO|
+idempotency_records|workflow_id|3|text||||NO|
 job_leases|error|9|text||||YES|
 job_leases|expires_at|5|timestamp with time zone||||NO|
 job_leases|finished_at|8|timestamp with time zone||||YES|
@@ -641,7 +663,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (164 rows)
+## INDEXES (172 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -693,6 +715,10 @@ canonical_schemas|idx_canonical_schemas_file|CREATE INDEX idx_canonical_schemas_
 canonical_schemas|uq_canonical_file_col|CREATE UNIQUE INDEX uq_canonical_file_col ON public.canonical_schemas USING btree (file_id, source_column)
 cleaning_rules_applied|cleaning_rules_applied_pkey|CREATE UNIQUE INDEX cleaning_rules_applied_pkey ON public.cleaning_rules_applied USING btree (id)
 cleaning_rules_applied|idx_cleaning_rules_file|CREATE INDEX idx_cleaning_rules_file ON public.cleaning_rules_applied USING btree (file_id)
+cross_tenant_attempts|cross_tenant_attempts_pkey|CREATE UNIQUE INDEX cross_tenant_attempts_pkey ON public.cross_tenant_attempts USING btree (id)
+cross_tenant_attempts|idx_cta_attempted_at|CREATE INDEX idx_cta_attempted_at ON public.cross_tenant_attempts USING btree (attempted_at DESC)
+cross_tenant_attempts|idx_cta_guc_tenant|CREATE INDEX idx_cta_guc_tenant ON public.cross_tenant_attempts USING btree (guc_tenant)
+cross_tenant_attempts|idx_cta_reason|CREATE INDEX idx_cta_reason ON public.cross_tenant_attempts USING btree (reason)
 decision_actions|decision_actions_pkey|CREATE UNIQUE INDEX decision_actions_pkey ON public.decision_actions USING btree (decision_id)
 decision_actions|idx_decision_actions_tenant_actioned|CREATE INDEX idx_decision_actions_tenant_actioned ON public.decision_actions USING btree (enterprise_id, actioned_at DESC) WHERE (is_actioned = true)
 decision_audit_log|decision_audit_log_pkey|CREATE UNIQUE INDEX decision_audit_log_pkey ON public.decision_audit_log USING btree (decision_id)
@@ -733,6 +759,10 @@ gold_features|gold_features_pkey|CREATE UNIQUE INDEX gold_features_pkey ON publi
 gold_features|idx_gold_features_actioned|CREATE INDEX idx_gold_features_actioned ON public.gold_features USING btree (enterprise_id, actioned_at DESC) WHERE (is_actioned = true)
 gold_features|idx_gold_features_at_risk|CREATE INDEX idx_gold_features_at_risk ON public.gold_features USING btree (enterprise_id, revenue_at_risk DESC) WHERE (revenue_at_risk > (0)::numeric)
 gold_features|idx_gold_features_recent|CREATE INDEX idx_gold_features_recent ON public.gold_features USING btree (enterprise_id, computed_at DESC)
+idempotency_records|idempotency_records_pkey|CREATE UNIQUE INDEX idempotency_records_pkey ON public.idempotency_records USING btree (idempotency_key, tenant_id)
+idempotency_records|idx_idem_expires_at|CREATE INDEX idx_idem_expires_at ON public.idempotency_records USING btree (expires_at)
+idempotency_records|idx_idem_run_id|CREATE INDEX idx_idem_run_id ON public.idempotency_records USING btree (tenant_id, run_id)
+idempotency_records|idx_idem_workflow_id|CREATE INDEX idx_idem_workflow_id ON public.idempotency_records USING btree (tenant_id, workflow_id)
 job_leases|idx_job_leases_running_expired|CREATE INDEX idx_job_leases_running_expired ON public.job_leases USING btree (expires_at) WHERE ((status)::text = 'running'::text)
 job_leases|idx_job_leases_started|CREATE INDEX idx_job_leases_started ON public.job_leases USING btree (job_name, started_at DESC)
 job_leases|job_leases_pkey|CREATE UNIQUE INDEX job_leases_pkey ON public.job_leases USING btree (lease_id)
@@ -807,7 +837,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (190 rows)
+## CONSTRAINTS (193 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 agent_sessions_enterprise_id_fkey|agent_sessions|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -875,10 +905,12 @@ chk_llm_models_provider|llm_models|c|CHECK (((provider)::text = ANY ((ARRAY['oll
 chk_mfa_challenge_attempts_nonneg|mfa_challenges|c|CHECK ((attempts >= 0))
 chk_pipeline_status|pipeline_runs|c|CHECK (((status)::text = ANY ((ARRAY['uploading'::character varying, 'bronze_complete'::character varying, 'schema_review'::character varying, 'silver_complete'::character varying, 'analysis_complete'::character varying, 'failed'::character varying, 'cancelled'::character varying])::text[])))
 chk_platform_role|platform_admins|c|CHECK (((role)::text = ANY ((ARRAY['SUPER_ADMIN'::character varying, 'ADMIN'::character varying, 'SUPPORT'::character varying])::text[])))
+chk_side_effect_class|idempotency_records|c|CHECK (((side_effect_class)::text = ANY ((ARRAY['pure'::character varying, 'read_only'::character varying, 'write_idempotent'::character varying, 'write_non_idempotent'::character varying, 'external'::character varying])::text[])))
 chk_user_role|enterprise_users|c|CHECK (((role)::text = ANY ((ARRAY['MANAGER'::character varying, 'OPERATOR'::character varying, 'ANALYST'::character varying, 'VIEWER'::character varying])::text[])))
 cleaning_rules_applied_enterprise_id_fkey|cleaning_rules_applied|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 cleaning_rules_applied_file_id_fkey|cleaning_rules_applied|f|FOREIGN KEY (file_id) REFERENCES bronze_files(file_id) ON DELETE CASCADE
 cleaning_rules_applied_pkey|cleaning_rules_applied|p|PRIMARY KEY (id)
+cross_tenant_attempts_pkey|cross_tenant_attempts|p|PRIMARY KEY (id)
 decision_actions_actioned_by_fkey|decision_actions|f|FOREIGN KEY (actioned_by) REFERENCES enterprise_users(user_id) ON DELETE SET NULL
 decision_actions_decision_id_fkey|decision_actions|f|FOREIGN KEY (decision_id) REFERENCES decision_audit_log(decision_id) ON DELETE CASCADE
 decision_actions_enterprise_id_fkey|decision_actions|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -914,6 +946,7 @@ gold_aggregates_enterprise_id_fkey|gold_aggregates|f|FOREIGN KEY (enterprise_id)
 gold_aggregates_pkey|gold_aggregates|p|PRIMARY KEY (enterprise_id, metric_key)
 gold_features_enterprise_id_fkey|gold_features|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 gold_features_pkey|gold_features|p|PRIMARY KEY (enterprise_id, customer_external_id)
+idempotency_records_pkey|idempotency_records|p|PRIMARY KEY (idempotency_key, tenant_id)
 job_leases_pkey|job_leases|p|PRIMARY KEY (lease_id)
 job_leases_status_check|job_leases|c|CHECK (((status)::text = ANY ((ARRAY['running'::character varying, 'done'::character varying, 'orphaned'::character varying, 'failed'::character varying])::text[])))
 llm_models_pkey|llm_models|p|PRIMARY KEY (model_id)
@@ -999,7 +1032,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (65 rows)
+## POLICIES (66 rows)
 agent_sessions|admin_bypass_agent_sessions|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 agent_sessions|tenant_agent_sessions|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 agent_transcripts|admin_bypass_agent_transcripts|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
@@ -1043,6 +1076,7 @@ gold_aggregates|admin_bypass_gold_aggregates|PERMISSIVE|['public']|ALL|(current_
 gold_aggregates|tenant_gold_aggregates|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 gold_features|admin_bypass_gold_features|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 gold_features|tenant_gold_features|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+idempotency_records|tenant_idem_records|PERMISSIVE|['public']|ALL|((tenant_id)::text = current_setting('app.enterprise_id'::text, true))|((tenant_id)::text = current_setting('app.enterprise_id'::text, true))
 okr_key_results|admin_bypass_okr_key_results|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 okr_key_results|tenant_okr_key_results|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 okr_objectives|admin_bypass_okr_objectives|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
@@ -1066,9 +1100,10 @@ subscription_change_requests|tenant_subscription_change_requests|PERMISSIVE|['pu
 tenant_settings|admin_bypass_tenant_settings|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 tenant_settings|tenant_settings_isolation|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 
-## SEQUENCES (4 rows)
+## SEQUENCES (5 rows)
 bronze_rows_row_id_seq|bigint|1|1|1|9223372036854775807
 cleaning_rules_applied_id_seq|bigint|1|1|1|9223372036854775807
+cross_tenant_attempts_id_seq|bigint|1|1|1|9223372036854775807
 etl_run_log_log_id_seq|bigint|1|1|1|9223372036854775807
 silver_rows_row_id_seq|bigint|1|1|1|9223372036854775807
 

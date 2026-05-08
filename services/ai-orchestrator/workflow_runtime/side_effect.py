@@ -8,16 +8,17 @@ reliability strategy:
     pure                 → no side effects, retry freely, no dedup needed
                           examples: parse JSON, compute mean
     read_only            → SELECT/GET, retry freely + cache safely
-                          examples: SELECT FROM gold_features, GET /api/health
+                          examples: read gold_features (with RLS scope),
+                          GET /api/health
     write_idempotent     → UPSERT by natural key, set field to absolute
                           value. Same key → same result. Retry-safe.
-                          examples: UPDATE workflows SET status='completed'
-                          WHERE id=X
+                          examples: UPSERT keyed by natural key (workflow
+                          status, tenant settings)
     write_non_idempotent → INSERT autoincrement, increment counter,
                           append to log. Need idempotency_records dedup
                           + distributed lock to prevent duplicate effect.
-                          examples: INSERT INTO orders (auto-id), Kafka
-                          produce without msg_key
+                          examples: append-only audit row, Kafka produce
+                          without msg_key
     external             → 3rd-party API with side effect (send email,
                           charge card, post Zalo message). Need
                           provider-side dedup key when supported,

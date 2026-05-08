@@ -1,20 +1,31 @@
-# `infrastructure/temporal/` — Temporal cluster (P1-S6)
+# `infrastructure/temporal/` — Temporal cluster
 
-> **Status:** skeleton folder. **Sprint P1-S6** (Phase 1 v4 Sprint 6) deploys.
+> **Status:** Phase 1.5 P15-S9 D3 scaffold landed (docker-compose + Helm).
 > **Decision:** ADR-0011 — Temporal.io for workflow orchestration.
-> **Worker:** runs in `services/ai-orchestrator/workflow_runtime/` Phase 1 (modular monolith), extract to `services/workflow-engine/` Phase 2 P2-S19.
+> **Worker:** runs in `services/ai-orchestrator/workflow_runtime/` Phase 1.5 (modular monolith), extract to `services/workflow-engine/` Phase 2 P2-S19.
 
-## Phase 1 dev (P1-S6)
+## Phase 1.5 dev (P15-S9 D3 — landed)
 
-Single-node Temporal cluster cho local dev. Compose file sẽ được thêm:
+Single-node Temporal cluster for local dev via the official `temporalio/auto-setup` image. Wires into the existing `kaori-system_default` Docker network so the ai-orchestrator container can reach `temporal:7233`.
 
 ```
 infrastructure/temporal/
 ├── README.md                     ← this file
-├── docker-compose.yml            (P1-S6) — temporal-server + postgres-temporal-db + temporal-ui
-├── dynamic-config.yaml           (P1-S6) — namespace, retention, search attributes
-└── helm/                         (P15-S9) — Helm chart cho FPT Cloud K8s
+├── docker-compose.yml            ← landed P15-S9 D3 (auto-setup + UI + bootstrap)
+├── dynamic-config.yaml           ← landed P15-S9 D3 (rate limits, archival off)
+└── helm/                         ← landed P15-S9 D3 (production Helm wrapper)
+    ├── Chart.yaml                ← upstream go.temporal.io/helm-charts dep
+    └── values.yaml               ← 3-pod tiers, OTel + Postgres wiring
 ```
+
+To bring up dev locally (alongside the main Kaori stack from repo root):
+
+```
+docker compose -f docker-compose.yml \
+               -f infrastructure/temporal/docker-compose.yml up -d
+```
+
+The `temporal-bootstrap` helper registers the `kaori` namespace on first boot.
 
 ### Persistence
 - Postgres dedicated DB (separate from `kaori` business DB) — schema `temporal`.

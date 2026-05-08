@@ -27,6 +27,7 @@ from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_
 from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability
 from .chat import router as chat_router
 from .agents import router as agents_router
+from .workflow_runtime.worker import run_worker as run_temporal_worker
 
 # Phase 2 #2/#5 — structlog with trace_id/span_id enrichment. MUST run
 # before the first ``structlog.get_logger()`` call so the configured
@@ -36,19 +37,33 @@ configure_structlog_with_trace("kaori-ai-orchestrator")
 log = structlog.get_logger()
 
 _outbox_publisher: OutboxPublisher | None = None
+_temporal_stop_event: asyncio.Event | None = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global _outbox_publisher
+    global _outbox_publisher, _temporal_stop_event
     log.info("kaori.orchestrator.starting")
     await init_db_pool()
     await init_kafka()
     _outbox_publisher = OutboxPublisher(db_module.get_pool(), kp._producer)
     await _outbox_publisher.start()
     consumer_task = asyncio.create_task(start_pipeline_consumer())
+    # P15-S9 D3 — Temporal worker. No-op when TEMPORAL_ENABLE_WORKER not
+    # truthy (default Phase 1.5 — opt-in until cluster verified stable).
+    _temporal_stop_event = asyncio.Event()
+    temporal_task = asyncio.create_task(run_temporal_worker(_temporal_stop_event))
     yield
     log.info("kaori.orchestrator.stopping")
+    if _temporal_stop_event is not None:
+        _temporal_stop_event.set()
+    try:
+        await asyncio.wait_for(temporal_task, timeout=10.0)
+    except asyncio.TimeoutError:
+        log.warning("temporal.worker.shutdown_timeout")
+        temporal_task.cancel()
+    except Exception:
+        log.exception("temporal.worker.shutdown_error")
     await stop_pipeline_consumer()
     consumer_task.cancel()
     if _outbox_publisher is not None:

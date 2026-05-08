@@ -1,11 +1,20 @@
+import os
 from contextlib import asynccontextmanager
+from uuid import UUID
 
 import structlog
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from prometheus_fastapi_instrumentator import Instrumentator
 
+from bot import TelegramBotAdapter, TelegramBotConfig
+from bot.webhook import (
+    ApprovalCallback,
+    WebhookContext,
+    WebhookSecretMismatch,
+    handle_telegram_update,
+)
 from config import get_settings
-from db import close_db_pool, init_db_pool
+from db import close_db_pool, get_pool, init_db_pool
 from errors import register_problem_handlers
 from log_context import LogContextMiddleware
 from models import SendRequest, SendResponse
@@ -84,6 +93,87 @@ async def send_notification(req: SendRequest):
             status_code=500,
             detail={"success": False, "error": f"Failed to send notification: {exc}"},
         )
+
+
+# ---------------------------------------------------------------------------
+# REL-011 — Telegram webhook receiver. Telegram POSTs callback_query
+# updates here when a manager taps an approval button. We verify the
+# pre-shared secret, persist the decision, and answer the callback so
+# the spinner clears in the chat.
+# ---------------------------------------------------------------------------
+
+
+async def _resolve_enterprise_for_callback(decoded: ApprovalCallback) -> UUID:
+    """Map a decoded callback to the enterprise_id the workflow belongs to.
+
+    Phase 1.5 first wire — looks up workflow_runs by run_id. Real impl
+    queries `pipeline_runs` via the Postgres pool (RLS scoped). For
+    P15-S9 D5 first ship this is a placeholder that prefers an explicit
+    KAORI_TELEGRAM_DEFAULT_ENTERPRISE_ID env override (set by ops for
+    pilot Olist) and otherwise raises so a misconfigured deploy doesn't
+    silently write decisions to a nil tenant.
+    """
+    override = os.getenv("KAORI_TELEGRAM_DEFAULT_ENTERPRISE_ID")
+    if override:
+        return UUID(override)
+    raise HTTPException(
+        status_code=503,
+        detail={
+            "type": "https://kaori.ai/errors/webhook-no-tenant-resolver",
+            "title": "Approval webhook unable to resolve enterprise_id",
+            "detail": (
+                "Phase 1.5 P15-S9 D5 ships a stub resolver. Set "
+                "KAORI_TELEGRAM_DEFAULT_ENTERPRISE_ID for pilot, or wire "
+                "the workflow_runs lookup."
+            ),
+        },
+    )
+
+
+@app.post("/webhook/telegram", status_code=200)
+async def telegram_webhook(
+    request: Request,
+    x_telegram_bot_api_secret_token: str | None = Header(default=None),
+):
+    """Telegram callback_query receiver — REL-011 approval gate inbound.
+
+    The route is intentionally thin: it parses the JSON body, hands off
+    to ``handle_telegram_update``, and translates the handler's
+    exceptions into RFC 7807 problem responses (K-14).
+    """
+    # Lazy adapter — built once, cached. Notification-service runs a
+    # single bot identity so process-globals are fine.
+    global _bot_adapter  # noqa: PLW0603
+    try:
+        _bot_adapter
+    except NameError:
+        _bot_adapter = TelegramBotAdapter()
+
+    payload = await request.json()
+    ctx = WebhookContext(
+        pool=get_pool(),
+        adapter=_bot_adapter,
+        expected_secret=_bot_adapter.config.webhook_secret,
+        enterprise_resolver=_resolve_enterprise_for_callback,
+    )
+    try:
+        result = await handle_telegram_update(
+            payload, x_telegram_bot_api_secret_token, ctx,
+        )
+    except WebhookSecretMismatch:
+        raise HTTPException(status_code=401, detail="secret token mismatch")
+    except ValueError as exc:
+        # Decode failure or malformed payload — caller (Telegram) sees
+        # 400 + a description so the bug surfaces in the bot logs.
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    if result is None:
+        return {"status": "ignored"}
+    return {
+        "status": "ok",
+        "inserted": result.inserted,
+        "decision": result.decision,
+    }
 
 
 @app.get("/health")

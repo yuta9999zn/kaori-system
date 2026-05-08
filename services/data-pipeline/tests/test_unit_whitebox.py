@@ -61,7 +61,7 @@ from data_plane.bronze.ingestor import (
     _guess_mime,
     _read_chunked,
 )
-from silver.rule_catalog import (
+from data_plane.silver.rule_catalog import (
     RULE_CATALOG,
     apply_rules_to_df,
     get_applicable_rules,
@@ -1109,7 +1109,7 @@ class TestApplyRulesToDf:
             raise RuntimeError("synthetic failure")
 
         # Patch RULE_BY_ID with an exploding rule + a real rule to verify continuation
-        from silver import rule_catalog as rc
+        from data_plane.silver import rule_catalog as rc
         fake_rules = {
             "EXPLODING": {
                 "rule_id": "EXPLODING",
@@ -1504,13 +1504,13 @@ class TestRuleCatalogRegistry:
 
     def test_no_duplicate_rule_ids(self):
         """Branch: rule_ids must be globally unique to avoid RULE_BY_ID collisions."""
-        from silver.rule_catalog import RULE_BY_ID
+        from data_plane.silver.rule_catalog import RULE_BY_ID
         all_ids = list(RULE_BY_ID.keys())
         assert len(all_ids) == len(set(all_ids))
 
     def test_rule_by_id_covers_all_rules(self):
         """Branch: RULE_BY_ID flat index must include all rules from all categories."""
-        from silver.rule_catalog import RULE_BY_ID
+        from data_plane.silver.rule_catalog import RULE_BY_ID
 
         all_ids: set[str] = set()
         for rule in RULE_CATALOG["UNIVERSAL"]:

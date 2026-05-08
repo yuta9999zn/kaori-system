@@ -16,7 +16,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 # Add parent dir to path so we can import existing etl/ and utils/
 sys.path.insert(0, "/app")
 
-from .gold.consumer import start_gold_consumer, stop_gold_consumer
+from .data_plane.gold.consumer import start_gold_consumer, stop_gold_consumer
 from .routers import (
     upload, schema, clean, analyze, results, health,
     enterprise_pipelines, data_explorer,

@@ -24,10 +24,10 @@ import structlog
 from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 
 from .aggregator import aggregate_for_tenant
-from ..shared import kafka_topics
-from ..shared.db import get_pool
-from ..shared.event_schema import raise_or_dlq
-from ..shared.outbox import DuplicateEvent, mark_processed
+from ...shared import kafka_topics
+from ...shared.db import get_pool
+from ...shared.event_schema import raise_or_dlq
+from ...shared.outbox import DuplicateEvent, mark_processed
 
 log = structlog.get_logger()
 

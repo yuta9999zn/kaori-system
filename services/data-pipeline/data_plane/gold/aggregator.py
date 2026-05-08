@@ -35,7 +35,7 @@ from uuid import UUID
 
 import structlog
 
-from ..shared.db import acquire_for_tenant
+from ...shared.db import acquire_for_tenant
 
 log = structlog.get_logger()
 

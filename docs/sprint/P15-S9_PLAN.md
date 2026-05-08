@@ -207,29 +207,30 @@ secret/tenant/{id}/oauth_tokens/{provider} ← tenant connector OAuth (Phase 1.5
 **Files to modify:**
 - `services/ai-orchestrator/org_intel/adoption/signals.py` — add 4 functions
 
-**Signals to add:**
+**Signals to add (canonical names per BACKLOG_V4 + Excel feature tree):**
 
 | Code | Signal | Data source |
 |---|---|---|
-| AI-SIG-004 | Login frequency drop | `auth-service.user_sessions` (last_login_at trend) |
-| AI-SIG-007 | Time-to-action increase | `decision_audit_log` (acted_at - decision_at) trend |
-| AI-SIG-008 | Feature usage skew | OBS-007 + OBS-008 metrics aggregated per tenant |
-| AI-SIG-009 | Negative feedback rate | `decision_overrides` (count negative-rated decisions) |
+| AI-SIG-004 | Workaround file creation (parallel Excel files) | `excel_filesystem` connector — count files matching workflow gold output schema |
+| AI-SIG-007 | Negative sentiment in comments/feedback | NLP classifier (llm-gateway 'sentiment' route) over workflow comments |
+| AI-SIG-008 | Time-on-task variance (vs baseline) | `pipeline_runs` duration vs rolling-window baseline (2x = friction signal) |
+| AI-SIG-009 | Feature usage decline trend | `workflow_runs` per-period count vs baseline (spec: 50/day → 30/day = signal) |
+
+> NOTE — earlier draft of this table used different names (Login frequency, Time-to-action, Feature usage skew, Negative feedback rate). Those drifted from the Excel canonical; re-aligned 2026-05-08 P15-S9 D6.
 
 **Files to create:**
-- Migration `043_user_sessions_indexes.sql` — index for fast last_login_at trend query
-- Migration `044_decision_overrides_rating.sql` — add `rating SMALLINT` column for AI-SIG-009
+- *(deferred)* migrations for connector + sentiment classifier wiring — D6 first ships pure Python signal extractors with input contracts; data plumbing lands when connectors go live (D4) + sentiment route lands (Phase 1.5+).
 
-**Tests:**
-- `tests/test_org_intel.py` extend with 4 new signal tests (~10 unit tests total)
-- Regression: composite_score calculation with all 9 signals
+**Tests (D6 shipped):**
+- `tests/test_org_intel.py` extended with 18 new signal tests (incl. spec-example tests like SIG-008 2x threshold, SIG-009 50→30 = score 0.6).
+- Regression: `compute_composite_score` accepts all 9 SignalSamples (`test_compute_composite_score_with_all_9_signals`).
 
 **Acceptance:**
-- `compute_composite_score` accepts all 9 SignalSamples
-- `classify_health` thresholds re-tuned (Phase 1.5+ baseline data)
-- AI-INT-018 CSM alert generation wired (engine ready P1-S7; endpoint ships now)
+- `compute_composite_score` accepts all 9 SignalSamples ✅ D6.
+- `classify_health` thresholds re-tuned (Phase 1.5+ baseline data) — deferred until 60-day baseline data lands.
+- AI-INT-018 CSM alert generation wired (engine ready P1-S7; endpoint ships now) — deferred to P15-S10.
 
-**Effort:** 2 days.
+**Effort:** ~2h actual (D6).
 
 ---
 

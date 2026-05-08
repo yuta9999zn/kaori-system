@@ -1,21 +1,22 @@
 """Adoption Intelligence — 9 resistance signals + composite health score.
 
-Phase 1 v4 P1-S7 ships:
-  * SignalExtractor base class
-  * 5/9 signal stubs (AI-SIG-001/002/003/005/006)
-  * Composite health score aggregator (AI-HSC-010..015)
-  * Health classification + trend analysis
+Phase 1 v4 P1-S7 shipped 5/9 (AI-SIG-001/002/003/005/006).
+Phase 1.5 P15-S9 D6 ships the remaining 4 (AI-SIG-004/007/008/009).
+Composite health aggregator + classification + trend already shipped P1-S7.
 
-Full 9 signals + intervention playbook ship Phase 1.5 P15-S9.
-Phase 2 extract: services/adoption-intel/ (skeleton P1-S3).
+Phase 2 extract target: services/adoption-intel/ (skeleton P1-S3).
 """
 
 from .signals import (
     AI_SIG_001_workflow_abandonment,
     AI_SIG_002_ai_decision_override_rate,
     AI_SIG_003_side_channel_detection,
+    AI_SIG_004_workaround_file_creation,
     AI_SIG_005_manager_intervention_frequency,
     AI_SIG_006_workflow_completion_rate,
+    AI_SIG_007_negative_sentiment,
+    AI_SIG_008_time_on_task_variance,
+    AI_SIG_009_feature_usage_decline,
     SignalExtractor,
     SignalSample,
 )
@@ -33,8 +34,12 @@ __all__ = [
     "AI_SIG_001_workflow_abandonment",
     "AI_SIG_002_ai_decision_override_rate",
     "AI_SIG_003_side_channel_detection",
+    "AI_SIG_004_workaround_file_creation",
     "AI_SIG_005_manager_intervention_frequency",
     "AI_SIG_006_workflow_completion_rate",
+    "AI_SIG_007_negative_sentiment",
+    "AI_SIG_008_time_on_task_variance",
+    "AI_SIG_009_feature_usage_decline",
     "HealthClassification",
     "HealthScore",
     "compute_composite_score",

@@ -11,18 +11,22 @@ The signal computation logic is intentionally light Phase 1 — ship
 the contract surface + 1 reference impl per signal. Real production
 calculation needs full event volume + per-tenant baselining (Phase 1.5).
 
-Signals shipped this sprint (5/9):
-  AI-SIG-001  Workflow execution abandonment
-  AI-SIG-002  AI decision override rate tracking
-  AI-SIG-003  Side-channel detection (Zalo/Excel use post-deploy)
-  AI-SIG-005  Manager intervention frequency
-  AI-SIG-006  Workflow completion rate per user/dept
+9 signals (canonical names per BACKLOG_V4 + Feature_Tree_v4 sheet):
+  AI-SIG-001  Workflow execution abandonment             — P1-S7
+  AI-SIG-002  AI decision override rate tracking         — P1-S7
+  AI-SIG-003  Side-channel detection (Zalo/Excel)        — P1-S7
+  AI-SIG-004  Workaround file creation (parallel Excel)  — P15-S9
+  AI-SIG-005  Manager intervention frequency             — P1-S7
+  AI-SIG-006  Workflow completion rate per user/dept     — P1-S7
+  AI-SIG-007  Negative sentiment in comments/feedback    — P15-S9
+  AI-SIG-008  Time-on-task variance (vs baseline)        — P15-S9
+  AI-SIG-009  Feature usage decline trend                — P15-S9
 
-Deferred to P15-S9 (Phase 1.5):
-  AI-SIG-004  Login frequency drop
-  AI-SIG-007  Time-to-action increase
-  AI-SIG-008  Feature usage skew
-  AI-SIG-009  Negative feedback rate
+(Earlier docstring listed Phase 1.5 signals as "Login frequency drop /
+Time-to-action increase / Feature usage skew / Negative feedback rate";
+those names came from a draft P15-S9 plan that drifted from the Excel
+sheet. The Excel + BACKLOG_V4 are canonical — em adjusted P15-S9 D6
+to ship the canonical names.)
 """
 from __future__ import annotations
 
@@ -249,4 +253,191 @@ def AI_SIG_006_workflow_completion_rate(
         sample_size=target_completions,
         note=f"completed {actual_completions}/{target_completions} "
              f"({'+' if delta >= 0 else ''}{delta} vs target)",
+    )
+
+
+# ---------------------------------------------------------------------------
+# AI-SIG-004 — Workaround file creation (parallel Excel files)
+# ---------------------------------------------------------------------------
+
+def AI_SIG_004_workaround_file_creation(
+    *,
+    workflow_runs: int,
+    suspicious_files: int,
+) -> SignalSample:
+    """Detect Excel/CSV files duplicating workflow output schema.
+
+    The Process Mining excel_filesystem connector tags files whose
+    column schema matches a deployed workflow's gold output. A high
+    count means the team copies workflow data out + edits it offline
+    instead of using the workflow — the textbook workaround signature.
+
+    Args:
+        workflow_runs:     # of workflow completions in the window
+                           (denominator — keeps the signal proportional;
+                           1 file in a tenant with 1 run/month is bigger
+                           noise than 1 file in 1000 runs)
+        suspicious_files:  # of detected workaround files in window
+    Score: 1.0 - min(1.0, suspicious_files / max(workflow_runs, 1)).
+           Capped so 1 file in 0 runs doesn't go negative.
+    """
+    if workflow_runs == 0 and suspicious_files == 0:
+        return SignalSample(
+            signal_id="AI-SIG-004",
+            score=1.0,
+            raw_count=0,
+            sample_size=0,
+            note="no workflow runs + no workaround files — no signal",
+        )
+    denom = max(workflow_runs, 1)
+    workaround_rate = suspicious_files / denom
+    score = max(0.0, 1.0 - min(1.0, workaround_rate))
+    return SignalSample(
+        signal_id="AI-SIG-004",
+        score=score,
+        raw_count=suspicious_files,
+        sample_size=workflow_runs,
+        note=f"{suspicious_files} workaround files vs {workflow_runs} workflow runs "
+             f"({workaround_rate:.0%})",
+    )
+
+
+# ---------------------------------------------------------------------------
+# AI-SIG-007 — Negative sentiment in comments/feedback
+# ---------------------------------------------------------------------------
+
+def AI_SIG_007_negative_sentiment(
+    *,
+    total_comments: int,
+    negative_comments: int,
+) -> SignalSample:
+    """Negative-sentiment ratio across workflow comments + feedback.
+
+    Phase 1.5 ships the contract surface (input: pre-classified counts);
+    Phase 1.5+ wires the actual Vietnamese sentiment classifier
+    (llm-gateway adapter route 'sentiment' — already part of L3 reasoning
+    contract). The split keeps this signal cheap to compute when the
+    NLP pipeline isn't running yet.
+
+    Args:
+        total_comments:    # of comments classified in window
+        negative_comments: subset rated NEG by classifier
+    Score: 1.0 - (negative / total). Empty input → 1.0 (no resistance
+           observed because there's nothing to observe).
+    """
+    if total_comments == 0:
+        return SignalSample(
+            signal_id="AI-SIG-007",
+            score=1.0,
+            raw_count=0,
+            sample_size=0,
+            note="no comments in window — no signal",
+        )
+    negative_rate = negative_comments / total_comments
+    score = max(0.0, 1.0 - negative_rate)
+    return SignalSample(
+        signal_id="AI-SIG-007",
+        score=score,
+        raw_count=negative_comments,
+        sample_size=total_comments,
+        note=f"{negative_comments}/{total_comments} comments negative "
+             f"({negative_rate:.0%})",
+    )
+
+
+# ---------------------------------------------------------------------------
+# AI-SIG-008 — Time-on-task variance (vs baseline)
+# ---------------------------------------------------------------------------
+
+def AI_SIG_008_time_on_task_variance(
+    *,
+    baseline_seconds: float,
+    observed_seconds: float,
+) -> SignalSample:
+    """Detect users taking 2x longer than the baseline (per spec — 2x =
+    friction signal).
+
+    Score model:
+      observed ≤ baseline       → 1.0  (faster than baseline, healthy)
+      observed = 2 * baseline   → 0.0  (spec threshold)
+      between                   → linear from 1.0 → 0.0 across that span
+      observed > 2 * baseline   → 0.0  (clamped — anything beyond the
+                                       threshold is equally bad for the
+                                       UX so don't reward extreme outliers
+                                       with negative scores)
+
+    Args:
+        baseline_seconds: median per-task duration before the workflow
+                          went live (or rolling window baseline)
+        observed_seconds: median in the current window
+    """
+    if baseline_seconds <= 0:
+        return SignalSample(
+            signal_id="AI-SIG-008",
+            score=1.0,
+            raw_count=int(observed_seconds),
+            sample_size=0,
+            note="no baseline established — no signal",
+        )
+    if observed_seconds <= baseline_seconds:
+        return SignalSample(
+            signal_id="AI-SIG-008",
+            score=1.0,
+            raw_count=int(observed_seconds),
+            sample_size=int(baseline_seconds),
+            note=f"observed {observed_seconds:.0f}s ≤ baseline {baseline_seconds:.0f}s — healthy",
+        )
+    # Map [baseline .. 2*baseline] → [1.0 .. 0.0], clamp beyond
+    excess_ratio = (observed_seconds - baseline_seconds) / baseline_seconds
+    score = max(0.0, 1.0 - excess_ratio)
+    return SignalSample(
+        signal_id="AI-SIG-008",
+        score=score,
+        raw_count=int(observed_seconds),
+        sample_size=int(baseline_seconds),
+        note=f"observed {observed_seconds:.0f}s vs baseline {baseline_seconds:.0f}s "
+             f"(+{excess_ratio:.0%})",
+    )
+
+
+# ---------------------------------------------------------------------------
+# AI-SIG-009 — Feature usage decline trend
+# ---------------------------------------------------------------------------
+
+def AI_SIG_009_feature_usage_decline(
+    *,
+    baseline_uses_per_period: float,
+    current_uses_per_period: float,
+) -> SignalSample:
+    """Workflow usage trend — spec example: 50/day → 30/day = signal.
+
+    Score model:
+      current ≥ baseline   → 1.0   (usage held or grew — healthy)
+      current = 0          → 0.0   (workflow abandoned)
+      between              → current / baseline
+                             (linear; 30/50 = 0.6 → score 0.6 → AT_RISK)
+
+    Args:
+        baseline_uses_per_period: rolling average from a prior healthy
+                                  window (typically the 7d before the
+                                  decline check)
+        current_uses_per_period:  rolling average in the current window
+    """
+    if baseline_uses_per_period <= 0:
+        return SignalSample(
+            signal_id="AI-SIG-009",
+            score=1.0,
+            raw_count=int(current_uses_per_period),
+            sample_size=0,
+            note="no baseline — workflow not yet established",
+        )
+    score = max(0.0, min(1.0, current_uses_per_period / baseline_uses_per_period))
+    delta_pct = (current_uses_per_period - baseline_uses_per_period) / baseline_uses_per_period
+    return SignalSample(
+        signal_id="AI-SIG-009",
+        score=score,
+        raw_count=int(current_uses_per_period),
+        sample_size=int(baseline_uses_per_period),
+        note=f"usage {current_uses_per_period:.0f}/period vs baseline "
+             f"{baseline_uses_per_period:.0f}/period ({delta_pct:+.0%})",
     )

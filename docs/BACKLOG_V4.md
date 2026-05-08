@@ -732,8 +732,8 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `REL-019` | Circuit breaker dashboard | L4 + Cross | `(internal — workflow engine)` | ⭐ |
 | `REL-024` | Outbox pattern for reliable event publishing | L4 + Cross | `(internal — workflow engine)` | ⭐ |
 
-### P15-S10 — NOV A/B + Process Mining email/calendar  
-*Batch:* `B1.5.1 — Stabilization & Critical Gaps`  ·  *Window:* Week 19-20  ·  *Features:* 5
+### P15-S10 — NOV A/B + Process Mining email/calendar + RAG Router + PageIndex  
+*Batch:* `B1.5.1 — Stabilization & Critical Gaps`  ·  *Window:* Week 19-20  ·  *Features:* 5 + 3 (RAG addendum)
 
 **Enterprise (5)**  
 
@@ -745,8 +745,18 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `AI-INT-022` | Vietnamese context adaptation (Zalo, hierarchical decision) | L4.5 + L5 | `POST /adoption/interventions/trigger` | ⭐ |
 | `NOV-REV-002` | A/B attribution method | L4.5 | `POST /economics/revenue/estimate` | ⭐ |
 
-### P15-S11 — 10 more templates + performance tuning  
-*Batch:* `B1.5.2 — Performance + Templates`  ·  *Window:* Week 21-22  ·  *Features:* 6
+**RAG addendum 2026-05 — added to Phase 1.5 (3)**  
+
+Added per ADR-0019 + spec `docs/specs/RAG_VECTORLESS_AND_STRUCTURED.md` after PageIndex / DocSage publication Q1 2026.
+
+| Code | Feature | Layer | API | NEW |
+|---|---|---|---|---|
+| `RAG-ROUTER-001` | RAG Router — 3-engine pluggable dispatch (pgvector / pageindex / docsage) per query characteristics | L3 | `POST /rag/answer` | ⭐ |
+| `RAG-PAGEINDEX-001` | PageIndex tree builder — async build hierarchical Table-of-Contents tree from PDF/Markdown on upload | L3 | `(triggered by kaori.pipeline.events doc.uploaded)` | ⭐ |
+| `RAG-PAGEINDEX-002` | PageIndex retrieval — LLM-traverse tree, return RAGAnswer with page-range citations | L3 | `POST /rag/answer` (engine=pageindex) | ⭐ |
+
+### P15-S11 — 10 more templates + performance tuning + DocSage SQL reasoning  
+*Batch:* `B1.5.2 — Performance + Templates`  ·  *Window:* Week 21-22  ·  *Features:* 6 + 3 (RAG addendum)
 
 **Enterprise (2)**  
 
@@ -761,6 +771,16 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 |---|---|---|---|---|
 | `OBS-005` | Sampling policy (head-based) | L0 + Cross | `(internal observability)` | ⭐ |
 | `OBS-020` | SLI/SLO dashboards (Grafana) | L0 + Cross | `(internal observability)` | ⭐ |
+
+**RAG addendum 2026-05 — added to Phase 1.5 (3)**  
+
+Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.2% MEBench accuracy vs GPT-4o + RAG 62%).
+
+| Code | Feature | Layer | API | NEW |
+|---|---|---|---|---|
+| `RAG-DOCSAGE-001` | DocSage Schema Discovery — LLM derives minimal joinable schema from question + corpus sample | L3 | `(internal — RAG router subcall)` | ⭐ |
+| `RAG-DOCSAGE-002` | DocSage Structured Extraction — LLM transforms unstructured docs into relational rows; cached per (schema, doc) | L3 | `(internal — RAG router subcall)` | ⭐ |
+| `RAG-DOCSAGE-003` | DocSage SQL Reasoning — composes + executes SQL JOIN over Postgres temp/CTE, formats result with citations | L3 | `POST /rag/answer` (engine=docsage) | ⭐ |
 
 ### P15-S12 — Public APIs + bug fix + 15 customers  
 *Batch:* `B1.5.2 — Performance + Templates`  ·  *Window:* Week 23-24  ·  *Features:* 2

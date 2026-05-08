@@ -38,7 +38,7 @@ Phase 1 v3 + Phase 2 Sprint 2.1+2.2 đã ship — code đó vẫn giữ, đượ
 ### 🏛️ ADRs (khi cần biết "tại sao quyết định thế")
 
 - [`adr/`](./adr/) — Architecture Decision Records.
-  - **v4 ADRs (0010-0017):** modular monolith → microservices · Temporal · Postgres+ClickHouse · RLS multi-tenancy · at-least-once + idempotency · Qwen-first LLM with pluggable vendor adapters · VN hosting · Redis Streams Phase 1
+  - **v4 ADRs (0010-0019):** modular monolith → microservices · Temporal · Postgres+ClickHouse · RLS multi-tenancy · at-least-once + idempotency · Qwen-first LLM with pluggable vendor adapters · VN hosting · Redis Streams Phase 1 · pluggable bot adapter (Telegram default) · vectorless tree retrieval (PageIndex) + structured SQL reasoning (DocSage) for RAG
   - **v3 ADRs (0001-0009):** giữ làm history.
 
 ### 📕 Per-feature deep-dive

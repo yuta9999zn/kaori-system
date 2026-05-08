@@ -6,6 +6,7 @@ mocked httpx client (no live Vault container needed).
 """
 from __future__ import annotations
 
+import os
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
@@ -214,3 +215,135 @@ def test_get_default_client_returns_same_instance():
     a = get_default_client()
     b = get_default_client()
     assert a is b
+
+
+# ---------------------------------------------------------------------------
+# get_or_env() — K-18 Vault-first, env-fallback resolution chain
+# ---------------------------------------------------------------------------
+
+
+def _patched_get_returning(value: dict | None, *, raise_error: VaultError | None = None):
+    """Build a context manager that patches KaoriVault.get to return
+    ``value`` (or raise ``raise_error``). Avoids re-mocking the httpx
+    layer for get_or_env tests — the chain is already covered above."""
+    if raise_error is not None:
+        return patch.object(KaoriVault, "get", AsyncMock(side_effect=raise_error))
+    return patch.object(KaoriVault, "get", AsyncMock(return_value=value))
+
+
+@pytest.mark.asyncio
+async def test_get_or_env_vault_hit_returns_keyed_value():
+    """Happy path — Vault has the secret; env var must NOT be consulted
+    even if set, because Vault is the source of truth (K-18)."""
+    v = KaoriVault(token="dev-token")
+    with _patched_get_returning({"api_key": "from-vault"}):
+        # Set env var to a sentinel that would clearly be wrong if leaked through
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "WRONG-FROM-ENV"}, clear=False):
+            result = await v.get_or_env(
+                env_var="ANTHROPIC_API_KEY",
+                vault_path="platform/api_keys/anthropic",
+                key="api_key",
+                profile="dev",
+            )
+    assert result == "from-vault"
+
+
+@pytest.mark.asyncio
+async def test_get_or_env_dev_profile_falls_back_to_env_when_vault_missing():
+    """Phase 1 transition path: Vault unreachable → env var picks up the
+    slack so dev/staging keep booting. Production guard verified separately."""
+    v = KaoriVault(token="dev-token")
+    with _patched_get_returning(None, raise_error=VaultError("path not found: x")):
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "from-env"}, clear=False):
+            result = await v.get_or_env(
+                env_var="ANTHROPIC_API_KEY",
+                vault_path="platform/api_keys/anthropic",
+                key="api_key",
+                profile="dev",
+            )
+    assert result == "from-env"
+
+
+@pytest.mark.asyncio
+async def test_get_or_env_dev_profile_raises_when_both_missing():
+    """If Vault is missing AND env var is unset, fail loud rather than
+    return empty string — empty string masks misconfiguration."""
+    v = KaoriVault(token="dev-token")
+    with _patched_get_returning(None, raise_error=VaultError("path not found: x")):
+        # Wipe the env var explicitly — patch.dict + pop guarantees it's
+        # absent regardless of the host shell.
+        env = {k: val for k, val in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+        with patch.dict(os.environ, env, clear=True):
+            with pytest.raises(VaultError, match="missing AND env var"):
+                await v.get_or_env(
+                    env_var="ANTHROPIC_API_KEY",
+                    vault_path="platform/api_keys/anthropic",
+                    key="api_key",
+                    profile="dev",
+                )
+
+
+@pytest.mark.asyncio
+async def test_get_or_env_production_profile_disables_env_fallback():
+    """K-18 enforcement: production must resolve via Vault. Even if the
+    env var is set with a valid-looking value, the fallback is refused
+    so a missing Vault entry can never silently degrade to env in prod."""
+    v = KaoriVault(token="prod-token")
+    with _patched_get_returning(None, raise_error=VaultError("path not found: x")):
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "would-have-worked-in-dev"}, clear=False):
+            with pytest.raises(VaultError, match="K-18: production requires Vault"):
+                await v.get_or_env(
+                    env_var="ANTHROPIC_API_KEY",
+                    vault_path="platform/api_keys/anthropic",
+                    key="api_key",
+                    profile="production",
+                )
+
+
+@pytest.mark.asyncio
+async def test_get_or_env_multi_value_secret_requires_key_param():
+    """If a Vault secret has multiple keys (e.g. SMTP host+user+password)
+    the caller MUST disambiguate via ``key=`` — collapsing arbitrarily
+    would surprise downstream code."""
+    v = KaoriVault(token="dev-token")
+    multi = {"host": "smtp.example.com", "user": "kaori", "password": "secret"}
+    with _patched_get_returning(multi):
+        with pytest.raises(VaultError, match="pass `key=` to disambiguate"):
+            await v.get_or_env(
+                env_var="SMTP_PASSWORD",
+                vault_path="platform/smtp/credentials",
+                # key intentionally omitted
+                profile="dev",
+            )
+
+
+@pytest.mark.asyncio
+async def test_get_or_env_single_value_secret_collapses_without_key():
+    """Convenience: when a secret has exactly one key the caller can
+    omit ``key=`` and the lone value is returned. Prevents boilerplate
+    for the common single-value case (most API keys)."""
+    v = KaoriVault(token="dev-token")
+    with _patched_get_returning({"api_key": "lone-value"}):
+        result = await v.get_or_env(
+            env_var="ANTHROPIC_API_KEY",
+            vault_path="platform/api_keys/anthropic",
+            # key omitted on purpose
+            profile="dev",
+        )
+    assert result == "lone-value"
+
+
+@pytest.mark.asyncio
+async def test_get_or_env_missing_key_in_vault_data_raises():
+    """If the caller asks for ``key='private_key'`` but Vault returned
+    only ``{'public_key': ...}``, the error must name both expected and
+    available keys so the operator knows what to fix."""
+    v = KaoriVault(token="dev-token")
+    with _patched_get_returning({"public_key": "pubpub"}):
+        with pytest.raises(VaultError, match="without expected key 'private_key'"):
+            await v.get_or_env(
+                env_var="JWT_PRIVATE_KEY",
+                vault_path="service/auth-service/jwt_keypair",
+                key="private_key",
+                profile="dev",
+            )

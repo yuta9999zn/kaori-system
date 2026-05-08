@@ -402,14 +402,16 @@ Khi mỗi sprint v4 ship: tick status trong `docs/BACKLOG_V4.md` row tương ứ
 
 | Phase 1 (M1-M4) | Status |
 |---|---|
-| P1-S1 — Cluster ready, monorepo, CI/CD, basic auth | 🔵 planned |
-| P1-S2 — Multi-tenancy + RLS + Vault setup | 🔵 planned |
-| P1-S3 — First 3 connectors + Bronze tier (MinIO) | 🔵 planned |
-| P1-S4 — Silver + Gold + data quality | 🔵 planned |
-| P1-S5 — Reasoning Layer + LLM integration | 🔵 planned |
-| P1-S6 — Workflow Engine (Temporal) + builder UI | 🔵 planned |
-| P1-S7 — Process Mining v1 + Adoption + NOV basic | 🔵 planned |
-| P1-S8 — Zalo Bot + final polish + beta launch | 🔵 planned |
+| P1-S1 — Cluster ready, monorepo, CI/CD, basic auth | ✅ a465ca0 |
+| P1-S2 — Multi-tenancy + RLS + Vault setup | ✅ 783a9ac (Task C deferred → P15-S9) |
+| P1-S3 — First 3 connectors + Bronze tier (MinIO) | ✅ c2799f6 (skeleton + Phase B-2 bronze move) |
+| P1-S4 — Silver + Gold + data quality | ✅ 76a5b27 (Phase B-2 silver+gold move complete) |
+| P1-S5 — Reasoning Layer + LLM integration | ✅ 104b05b (K-20 + OBS-008 + reasoning/) |
+| P1-S6 — Workflow Engine contract + idempotency | ✅ 62cd0b3 (K-17 + REL-002/004/005; Temporal worker → P15-S9) |
+| P1-S7 — Process Mining v1 + Adoption + NOV basic | ✅ 5b7c153 (3 NEW org_intel modules; runtime → P15-S9) |
+| P1-S8 — Telegram Bot pluggable adapter + closeout | ✅ Phase 1 v4 complete; tag `v4.0-phase1-complete` |
+
+**Phase 1 v4 closeout 2026-05-08** — see `docs/PHASE1_V4_CLOSEOUT.md`. 1003 Python pass + 31 Java AuthService + 3 Java IT compile. 8 sprints × 9 commits on linear branch chain `docs/v4-reset` → `feat/v4-p1-s8`. drift Olist stashed `stash@{0}` since P1-S3.
 
 (Phase 1.5 / 2 / 3 trong `docs/BACKLOG_V4.md`.)
 

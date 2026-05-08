@@ -142,6 +142,8 @@ async def apply_cleaning_rules(
         row_indices = []
         for br in file_rows:
             raw = br["raw_data"]
+            if isinstance(raw, str):
+                raw = json.loads(raw)
             canonical_row = {
                 col_map.get(k, k): v for k, v in raw.items()
             }

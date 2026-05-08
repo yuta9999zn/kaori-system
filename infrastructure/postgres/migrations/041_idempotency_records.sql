@@ -43,7 +43,13 @@ CREATE TABLE IF NOT EXISTS idempotency_records (
     result_json       JSONB           NOT NULL,
 
     created_at        TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
-    expires_at        TIMESTAMPTZ     GENERATED ALWAYS AS (created_at + INTERVAL '7 days') STORED,
+    -- expires_at filled at INSERT time. Originally written as a STORED
+    -- generated column `created_at + INTERVAL '7 days'` but Postgres
+    -- rejects with ERROR: generation expression is not immutable
+    -- (TIMESTAMPTZ + INTERVAL is STABLE, not IMMUTABLE — depends on
+    -- session timezone). Cleaner to compute the +7-day default in the
+    -- column DEFAULT, which is allowed.
+    expires_at        TIMESTAMPTZ     NOT NULL DEFAULT (NOW() + INTERVAL '7 days'),
 
     PRIMARY KEY (idempotency_key, tenant_id),
     CONSTRAINT chk_side_effect_class CHECK (

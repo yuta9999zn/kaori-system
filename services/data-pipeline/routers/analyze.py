@@ -53,17 +53,15 @@ async def trigger_analysis(
         )
         analysis_run_id = str(row["id"])
 
-        await conn.execute(
-            "UPDATE pipeline_runs SET status='analysis_running', updated_at=NOW() WHERE run_id=$1",
-            req.run_id,
-        )
-
-    # F-NEW2: notify SSE subscribers after the analysis_run row + status flip
-    # are committed.
+    # NB: pipeline_runs.status stays at 'silver_complete' while the
+    # ai-orchestrator template_runner executes; orchestrator flips it to
+    # 'analysis_complete' on success. Adding an 'analysis_running' state
+    # would require a chk_pipeline_status migration — out of scope here.
     event_bus.publish(req.run_id, {
-        "run_id":     str(req.run_id),
-        "status":     "analysis_running",
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "run_id":          str(req.run_id),
+        "status":          "silver_complete",
+        "analysis_run_id": analysis_run_id,
+        "updated_at":      datetime.now(timezone.utc).isoformat(),
     })
 
     # Topic constant from kafka_topics (G2). UUID payload fields are

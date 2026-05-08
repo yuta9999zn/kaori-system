@@ -43,5 +43,7 @@ async def emit(topic: str, payload: dict) -> None:
     from .event_schema import validate_event  # local import keeps circular-safe
     validate_event(topic, payload)
 
-    await _producer.send_and_wait(topic, payload)
+    # headers=[] explicit — opentelemetry-instrumentation-aiokafka 0.49b2
+    # otherwise raises "got multiple values for argument 'headers'".
+    await _producer.send_and_wait(topic, value=payload, headers=[])
     log.debug("orchestrator.kafka.emitted", topic=topic)

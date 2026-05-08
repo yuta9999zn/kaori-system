@@ -18,8 +18,11 @@ Confidence bands:
   UNKNOWN score <  30  (user must define)
 """
 
+import io
 import json
+import os
 import re
+import tempfile
 import unicodedata
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
@@ -560,3 +563,127 @@ def iter_sheets(
         if result is not None:
             df, matches, header_row, pivot_info = result
             yield sheet, df, matches, header_row, pivot_info
+
+
+# ---------------------------------------------------------------------------
+# Bronze ingestor adapter — wraps iter_sheets so services/data-pipeline can
+# parse uploaded bytes (UploadFile → BytesIO) without writing the file
+# anywhere visible. iter_sheets/load_sheet_smart need a real path because
+# pd.ExcelFile and openpyxl.load_workbook both want one — so we stage the
+# bytes in a NamedTemporaryFile, parse, and unlink.
+# ---------------------------------------------------------------------------
+
+class ExcelParser:
+    """Stateless adapter used by bronze/ingestor.py.
+
+    parse(source, filename=None) → list[dict] — one entry per usable sheet,
+    shaped for the bronze_files / bronze_rows insert path:
+        {sheet_name, purpose, language, header_row, rows, col_count}
+
+    All cell values are coerced to JSON-safe primitives so downstream
+    `sorted(row.items())` (row-hash) and `json.dumps(row)` (insert payload)
+    don't blow up on datetime/Timestamp/NaN/bytes returned by openpyxl/pandas.
+    """
+
+    def parse(self, source, filename: str | None = None) -> list[dict]:
+        ext = Path(filename).suffix.lower() if filename else ""
+        data = source.read() if hasattr(source, "read") else source
+        if isinstance(data, str):
+            data = data.encode("utf-8")
+
+        if ext in (".csv", ".tsv"):
+            return self._parse_csv(data, ext)
+        return self._parse_excel(data, ext or ".xlsx")
+
+    @staticmethod
+    def _jsonify_row(row: dict) -> dict:
+        out = {}
+        for k, v in row.items():
+            key = str(k) if not isinstance(k, str) else k
+            out[key] = _to_json_primitive(v)
+        return out
+
+    @classmethod
+    def _parse_csv(cls, data: bytes, ext: str) -> list[dict]:
+        sep = "\t" if ext == ".tsv" else ","
+        try:
+            df = pd.read_csv(io.BytesIO(data), sep=sep, dtype=str, encoding="utf-8")
+        except UnicodeDecodeError:
+            df = pd.read_csv(io.BytesIO(data), sep=sep, dtype=str, encoding="latin-1")
+        df = df.dropna(how="all").reset_index(drop=True)
+        df = df.dropna(axis=1, how="all")
+        rows = [cls._jsonify_row(r) for r in df.fillna("").to_dict("records")]
+        return [{
+            "sheet_name": "csv",
+            "purpose": None,
+            "language": "unknown",
+            "header_row": 0,
+            "rows": rows,
+            "col_count": len(df.columns),
+        }]
+
+    @classmethod
+    def _parse_excel(cls, data: bytes, ext: str) -> list[dict]:
+        with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tf:
+            tf.write(data)
+            tmp_path = tf.name
+        try:
+            sheets: list[dict] = []
+            for sheet_name, df, matches, header_row, _pivot in iter_sheets(tmp_path):
+                lang_counter: dict[str, int] = {}
+                for m in matches:
+                    if m.canonical and m.matched_lang and m.matched_lang != "?":
+                        lang_counter[m.matched_lang] = lang_counter.get(m.matched_lang, 0) + 1
+                language = max(lang_counter, key=lang_counter.get) if lang_counter else "unknown"
+                rows = [cls._jsonify_row(r) for r in df.to_dict("records")]
+                sheets.append({
+                    "sheet_name": sheet_name,
+                    "purpose": None,
+                    "language": language,
+                    "header_row": header_row,
+                    "rows": rows,
+                    "col_count": len(df.columns),
+                })
+            return sheets
+        finally:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+
+def _to_json_primitive(v):
+    """Coerce one cell value into something `json.dumps` and `sorted` can
+    handle. Excel/pandas hands us datetime, pandas.Timestamp, NaT, NaN,
+    Decimal, bytes — none of which are uniformly JSON-safe or comparable
+    against str."""
+    import datetime as _dt
+    import math
+
+    if v is None:
+        return ""
+    # pandas NaT / NaN check (NaT is also a float NaN under the hood)
+    try:
+        if pd.isna(v):
+            return ""
+    except (TypeError, ValueError):
+        pass
+    if isinstance(v, (str, int, bool)):
+        return v
+    if isinstance(v, float):
+        if math.isnan(v) or math.isinf(v):
+            return ""
+        return v
+    if isinstance(v, (_dt.datetime, _dt.date, _dt.time)):
+        return v.isoformat()
+    if isinstance(v, bytes):
+        try:
+            return v.decode("utf-8")
+        except UnicodeDecodeError:
+            return v.decode("latin-1", errors="replace")
+    if hasattr(v, "isoformat"):  # pandas.Timestamp falls here too via datetime, but defensive
+        try:
+            return v.isoformat()
+        except Exception:
+            pass
+    return str(v)

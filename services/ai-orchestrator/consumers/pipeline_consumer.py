@@ -160,15 +160,20 @@ async def _handle_silver_complete(payload: dict) -> None:
         log.debug("orchestrator.consumer.no_queued_runs", run_id=run_id)
         return
 
+    import json as _json
     for row in rows:
         log.info("orchestrator.consumer.dispatching",
                  analysis_run_id=str(row["id"]), run_id=run_id)
+        cfg = row["config"]
+        if isinstance(cfg, str):
+            cfg = _json.loads(cfg) if cfg else {}
+        cfg = cfg or {}
         asyncio.create_task(
             run_analysis_for_run(
                 analysis_run_id=str(row["id"]),
                 run_id=run_id,
                 enterprise_id=enterprise_id,
-                templates=row["templates"],
-                config=row["config"] or {},
+                templates=list(row["templates"]) if row["templates"] else [],
+                config=cfg,
             )
         )

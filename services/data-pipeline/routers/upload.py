@@ -5,8 +5,8 @@ from uuid import UUID
 from fastapi import APIRouter, File, Header, HTTPException, Path, UploadFile
 
 from ..data_plane.bronze.ingestor import ingest_file
+from ..shared import kafka_producer as kafka
 from ..shared.db import acquire_for_tenant, get_pool
-from ..shared.kafka_producer import _producer as kafka
 
 router = APIRouter()
 
@@ -38,7 +38,9 @@ async def upload_file(
         return result
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception:
+    except Exception as e:
+        import structlog as _sl
+        _sl.get_logger().exception("upload.failed", run_id=run_id, error=str(e))
         raise HTTPException(status_code=500, detail="Upload failed")
 
 

@@ -53,7 +53,10 @@ async def send_event(topic: str, payload: dict):
     validate_event(topic, payload)
 
     try:
-        await _producer.send_and_wait(topic, payload)
+        # Pass headers=[] explicitly so opentelemetry-instrumentation-aiokafka
+        # 0.49b2 doesn't trip "got multiple values for argument 'headers'" by
+        # injecting trace-context headers on top of an unset kwarg.
+        await _producer.send_and_wait(topic, value=payload, headers=[])
         log.debug("kafka.event.sent", topic=topic, run_id=payload.get("run_id"))
     except Exception as e:
         log.error("kafka.event.failed", topic=topic, error=str(e))

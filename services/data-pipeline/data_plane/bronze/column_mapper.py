@@ -24,7 +24,21 @@ _LANGUAGE_DICT: dict = {}
 
 try:
     with open(_DICT_PATH, encoding="utf-8") as f:
-        _LANGUAGE_DICT = json.load(f)
+        _raw = json.load(f)
+    # The on-disk schema is {version, description, fields: {canonical:
+    # {description, data_type?, aliases: {en, vi, ...}}}}. _get_synonyms /
+    # _exact_match below expect a flattened entry where lang codes live
+    # at the top level alongside data_type/description, so we unfold
+    # `aliases` once at load time.
+    fields = _raw.get("fields", _raw) if isinstance(_raw, dict) else {}
+    for canonical, field_data in fields.items():
+        if not isinstance(field_data, dict):
+            continue
+        flat = {
+            k: v for k, v in field_data.items() if k != "aliases"
+        }
+        flat.update(field_data.get("aliases", {}) or {})
+        _LANGUAGE_DICT[canonical] = flat
     log.info("column_mapper.dict_loaded", path=_DICT_PATH,
              canonical_count=len(_LANGUAGE_DICT))
 except FileNotFoundError:

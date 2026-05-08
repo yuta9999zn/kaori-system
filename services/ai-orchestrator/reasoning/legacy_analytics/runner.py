@@ -14,7 +14,7 @@ from .engines.statistical import StatisticalEngine
 from .engines.ml import MLEngine
 from ...engine.llm_router import llm_router
 from ...shared.audit import log_decision
-from ...shared.db import get_pool
+from ...shared.db import acquire_for_tenant, get_pool
 from ...shared.kafka_producer import emit
 
 log = structlog.get_logger()
@@ -36,15 +36,21 @@ async def run_analysis_for_run(
 ) -> None:
     pool = get_pool()
 
-    await pool.execute(
-        "UPDATE analysis_runs SET status = 'running' WHERE id = $1",
-        analysis_run_id,
-    )
+    if not analysis_run_id:
+        log.error("orchestrator.run.empty_id", run_id=run_id)
+        return
+
+    async with acquire_for_tenant(enterprise_id) as conn:
+        await conn.execute(
+            "UPDATE analysis_runs SET status = 'running', started_at = NOW() "
+            "WHERE id = $1::uuid AND enterprise_id = $2::uuid",
+            analysis_run_id, enterprise_id,
+        )
 
     # Load Silver data once — shared across all templates (K-8)
     silver_df = await _load_silver(run_id, enterprise_id, pool)
     if silver_df is None or silver_df.empty:
-        await _fail_run(analysis_run_id, "Silver data empty or unavailable", pool)
+        await _fail_run(analysis_run_id, enterprise_id, "Silver data empty or unavailable", pool)
         return
 
     # Run each template concurrently
@@ -70,18 +76,27 @@ async def run_analysis_for_run(
     if final_status == "done":
         overview = await _generate_overview(templates, silver_df, enterprise_id)
 
-    await pool.execute("""
-        UPDATE analysis_runs
-        SET status = $1, overview = $2::jsonb, completed_at = NOW()
-        WHERE id = $3
-    """, final_status, json.dumps(overview) if overview else None, analysis_run_id)
+    async with acquire_for_tenant(enterprise_id) as conn:
+        await conn.execute("""
+            UPDATE analysis_runs
+            SET status = $1::text, overview = $2::jsonb, completed_at = NOW()
+            WHERE id = $3::uuid AND enterprise_id = $4::uuid
+        """, final_status, json.dumps(overview) if overview else None,
+            analysis_run_id, enterprise_id)
 
+    # Kafka schema for kaori.pipeline.analysis.complete restricts /status to
+    # success|partial|failed; the DB enum uses done|error|running. Map here
+    # so the wire contract stays additive-only (Engineering Tenet 8).
+    kafka_status = {
+        "done": "success",
+        "error": "failed",
+    }.get(final_status, "partial")
     from ...shared import kafka_topics
     await emit(kafka_topics.PIPELINE_ANALYSIS_COMPLETE, {
         "run_id": run_id,
         "analysis_run_id": analysis_run_id,
         "enterprise_id": enterprise_id,
-        "status": final_status,
+        "status": kafka_status,
         "templates": templates,
     })
     log.info("orchestrator.run.finished",
@@ -101,11 +116,12 @@ async def _run_single_template(
     try:
         result = await _execute_template(template_id, silver_df, config, enterprise_id)
         elapsed = round(time.monotonic() - start, 2)
-        await pool.execute("""
-            INSERT INTO analysis_results
-                (analysis_run_id, enterprise_id, template_id, status, results_payload)
-            VALUES ($1, $2, $3, 'done', $4::jsonb)
-        """, analysis_run_id, enterprise_id, template_id, json.dumps(result))
+        async with acquire_for_tenant(enterprise_id) as conn:
+            await conn.execute("""
+                INSERT INTO analysis_results
+                    (analysis_run_id, enterprise_id, template_id, status, results_payload)
+                VALUES ($1::uuid, $2::uuid, $3::text, 'done', $4::jsonb)
+            """, analysis_run_id, enterprise_id, template_id, json.dumps(result))
         log.info("orchestrator.template.done",
                  template=template_id, elapsed_s=elapsed)
         # K-6 audit: one row per template execution. Best-effort.
@@ -121,11 +137,12 @@ async def _run_single_template(
         )
     except Exception as exc:
         log.error("orchestrator.template.error", template=template_id, error=str(exc))
-        await pool.execute("""
-            INSERT INTO analysis_results
-                (analysis_run_id, enterprise_id, template_id, status, error_message)
-            VALUES ($1, $2, $3, 'error', $4)
-        """, analysis_run_id, enterprise_id, template_id, str(exc))
+        async with acquire_for_tenant(enterprise_id) as conn:
+            await conn.execute("""
+                INSERT INTO analysis_results
+                    (analysis_run_id, enterprise_id, template_id, status, error_message)
+                VALUES ($1::uuid, $2::uuid, $3::text, 'error', $4::text)
+            """, analysis_run_id, enterprise_id, template_id, str(exc))
         # K-6 audit: also log error path so the decision log shows what
         # was attempted, not just successes.
         await log_decision(
@@ -224,25 +241,37 @@ async def _load_silver(
     enterprise_id: str,
     pool,
 ) -> pd.DataFrame | None:
-    """Load Silver rows for this run into a DataFrame."""
-    rows = await pool.fetch("""
-        SELECT row_data
-        FROM silver_rows
-        WHERE run_id = $1 AND enterprise_id = $2
-        ORDER BY row_index ASC
-    """, run_id, enterprise_id)
+    """Load Silver rows for this run into a DataFrame.
+
+    Uses acquire_for_tenant so the NOBYPASSRLS policy on silver_rows
+    (migration 024) sees app.enterprise_id; otherwise rows fetch returns
+    empty even though data is there.
+    """
+    async with acquire_for_tenant(enterprise_id) as conn:
+        rows = await conn.fetch("""
+            SELECT row_data
+            FROM silver_rows
+            WHERE run_id = $1::uuid AND enterprise_id = $2::uuid
+            ORDER BY row_index ASC
+        """, run_id, enterprise_id)
 
     if not rows:
         return None
-    records = [r["row_data"] for r in rows]
+    records = []
+    for r in rows:
+        rd = r["row_data"]
+        if isinstance(rd, str):
+            rd = json.loads(rd)
+        records.append(rd)
     return pd.DataFrame(records)
 
 
-async def _fail_run(analysis_run_id: str, reason: str, pool) -> None:
-    await pool.execute("""
-        UPDATE analysis_runs
-        SET status = 'error', completed_at = NOW(),
-            overview = jsonb_build_object('error', $2)
-        WHERE id = $1
-    """, analysis_run_id, reason)
+async def _fail_run(analysis_run_id: str, enterprise_id: str, reason: str, pool) -> None:
+    async with acquire_for_tenant(enterprise_id) as conn:
+        await conn.execute("""
+            UPDATE analysis_runs
+            SET status = 'error', completed_at = NOW(),
+                overview = jsonb_build_object('error', $2::text)
+            WHERE id = $1::uuid AND enterprise_id = $3::uuid
+        """, analysis_run_id, reason, enterprise_id)
     log.error("orchestrator.run.failed", analysis_run_id=analysis_run_id, reason=reason)

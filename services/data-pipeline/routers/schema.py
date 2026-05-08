@@ -87,6 +87,32 @@ async def get_schema(
                 enterprise_id=str(x_enterprise_id),
             )
 
+            # Persist auto-detected mappings so /clean/suggestions can pick
+            # them up even when the user submits an empty overrides list at
+            # /schema/confirm. ON CONFLICT keeps the row stable across
+            # repeated /schema calls (idempotent re-detection).
+            for m in mappings:
+                await conn.execute(
+                    """INSERT INTO canonical_schemas
+                       (file_id, enterprise_id, source_column, canonical_name,
+                        data_type, confidence, method, user_confirmed)
+                       VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE)
+                       ON CONFLICT (file_id, source_column) DO UPDATE
+                         SET canonical_name = EXCLUDED.canonical_name,
+                             data_type      = EXCLUDED.data_type,
+                             confidence     = EXCLUDED.confidence,
+                             method         = EXCLUDED.method,
+                             updated_at     = NOW()
+                       WHERE canonical_schemas.user_confirmed = FALSE""",
+                    file_id,
+                    x_enterprise_id,
+                    m["source_column"],
+                    m["canonical_name"],
+                    m["data_type"],
+                    m["confidence"],
+                    m["method"],
+                )
+
             # Log decisions to decision_audit_log (K-6)
             for m in mappings:
                 await conn.execute(
@@ -156,10 +182,10 @@ async def confirm_schema(
                 )
 
         await conn.execute(
-            "UPDATE pipeline_runs SET status='cleaning_pending', updated_at=NOW() WHERE run_id=$1",
+            "UPDATE pipeline_runs SET status='schema_review', updated_at=NOW() WHERE run_id=$1",
             req.run_id,
         )
 
-    _publish_status(req.run_id, "cleaning_pending")
+    _publish_status(req.run_id, "schema_review")
 
     return {"run_id": str(req.run_id), "status": "confirmed"}

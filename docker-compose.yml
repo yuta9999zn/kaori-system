@@ -200,6 +200,9 @@ services:
       - ./config:/app/config:ro
       - ./etl:/app/etl:ro
       - ./utils:/app/utils:ro
+      # Issue #4 — Kafka event-schema registry, walked up from
+      # data_pipeline/shared/event_schema.py at runtime.
+      - ./infrastructure/kafka/schemas:/app/infrastructure/kafka/schemas:ro
     environment:
       DATABASE_URL: postgresql://kaori_app:${KAORI_APP_PASSWORD:-kaori_app_password}@postgres:5432/kaori
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
@@ -210,11 +213,13 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
       - "8092:8092"
-    # B3 PR #9 — 2 uvicorn workers @ ~150-200 MB each + buffer.
+    # Pilot: bumped from 512M → 1.5G to cover openpyxl/pandas peak when
+    # parsing real customer Excel files (multi-sheet, ~13MB upload =
+    # ~10x in-memory blow-up). Revisit once streaming-parser lands.
     deploy:
       resources:
         limits:
-          memory: 512M
+          memory: 1536M
           cpus: "1.0"
     healthcheck:
       # python:3.11-slim doesn't ship curl. Same urllib pattern as
@@ -235,6 +240,7 @@ services:
       - ./config:/app/config:ro
       - ./utils:/app/utils:ro
       - ./etl:/app/etl:ro
+      - ./infrastructure/kafka/schemas:/app/infrastructure/kafka/schemas:ro
     environment:
       DATABASE_URL: postgresql://kaori_app:${KAORI_APP_PASSWORD:-kaori_app_password}@postgres:5432/kaori
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092

@@ -20,8 +20,8 @@ async def get_results(
     """
     async with acquire_for_tenant(x_enterprise_id) as conn:
         analyses = await conn.fetch(
-            """SELECT ar.analysis_id, ar.template, ar.status,
-                      ar.model_used, ar.llm_provider, ar.completed_at
+            """SELECT ar.id, ar.templates, ar.status, ar.tier, ar.framework,
+                      ar.completed_at, ar.narrative
                FROM analysis_runs ar
                WHERE ar.run_id = $1 AND ar.enterprise_id = $2
                ORDER BY ar.created_at""",
@@ -30,21 +30,29 @@ async def get_results(
         results = []
         for analysis in analyses:
             result_rows = await conn.fetch(
-                """SELECT result_type, chart_kind, data_shape, payload, display_order
+                """SELECT template_id, status, results_payload, error_message
                    FROM analysis_results
-                   WHERE analysis_id = $1
-                   ORDER BY display_order""",
-                analysis["analysis_id"],
+                   WHERE analysis_run_id = $1
+                   ORDER BY created_at""",
+                analysis["id"],
             )
             results.append({
-                "analysis_id": str(analysis["analysis_id"]),
-                "template": analysis["template"],
+                "analysis_run_id": str(analysis["id"]),
+                "templates": list(analysis["templates"]) if analysis["templates"] else [],
                 "status": analysis["status"],
-                "model_used": analysis["model_used"],
+                "tier": analysis["tier"],
+                "framework": analysis["framework"],
+                "narrative": analysis["narrative"],
                 "completed_at": analysis["completed_at"].isoformat() if analysis["completed_at"] else None,
                 "results": [
-                    {**dict(r), "payload": json.loads(r["payload"])
-                     if isinstance(r["payload"], str) else r["payload"]}
+                    {
+                        "template_id": r["template_id"],
+                        "status": r["status"],
+                        "payload": (json.loads(r["results_payload"])
+                                    if isinstance(r["results_payload"], str)
+                                    else r["results_payload"]),
+                        "error_message": r["error_message"],
+                    }
                     for r in result_rows
                 ],
             })

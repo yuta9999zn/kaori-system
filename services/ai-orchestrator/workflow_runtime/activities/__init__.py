@@ -32,6 +32,12 @@ from .analyze import (
     send_completion_notification,
     upsert_run_status,
 )
+from .economics import (
+    compute_nov_for_month,
+    gather_nov_inputs,
+    maybe_dispatch_negative_alert,
+    persist_nov_digest,
+)
 
 ALL_ACTIVITIES = (
     parse_input,
@@ -39,6 +45,10 @@ ALL_ACTIVITIES = (
     upsert_run_status,
     insert_decision_audit,
     send_completion_notification,
+    gather_nov_inputs,
+    compute_nov_for_month,
+    persist_nov_digest,
+    maybe_dispatch_negative_alert,
 )
 
 __all__ = [
@@ -48,4 +58,8 @@ __all__ = [
     "upsert_run_status",
     "insert_decision_audit",
     "send_completion_notification",
+    "gather_nov_inputs",
+    "compute_nov_for_month",
+    "persist_nov_digest",
+    "maybe_dispatch_negative_alert",
 ]

@@ -18,7 +18,8 @@ adoption_signal_dispatch, NOV_monthly_close) follow in D6/D7.
 from __future__ import annotations
 
 from .analyze_pipeline import AnalyzePipelineWorkflow
+from .nov_monthly_digest import NovMonthlyDigestWorkflow
 
-ALL_WORKFLOWS = (AnalyzePipelineWorkflow,)
+ALL_WORKFLOWS = (AnalyzePipelineWorkflow, NovMonthlyDigestWorkflow)
 
-__all__ = ["ALL_WORKFLOWS", "AnalyzePipelineWorkflow"]
+__all__ = ["ALL_WORKFLOWS", "AnalyzePipelineWorkflow", "NovMonthlyDigestWorkflow"]

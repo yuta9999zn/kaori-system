@@ -24,6 +24,12 @@ from .cost import (
     estimate_people_cost,
 )
 from .nov import NOVResult, compute_monthly_nov, time_to_payback_months
+from .persistence import (
+    MonthlyDigestRow,
+    fetch_current_digest,
+    fetch_trend,
+    upsert_monthly_digest,
+)
 
 __all__ = [
     "estimate_revenue_pre_post",
@@ -36,4 +42,8 @@ __all__ = [
     "NOVResult",
     "compute_monthly_nov",
     "time_to_payback_months",
+    "MonthlyDigestRow",
+    "upsert_monthly_digest",
+    "fetch_current_digest",
+    "fetch_trend",
 ]

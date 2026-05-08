@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from datetime import datetime, timezone
 
-from ..bronze.column_mapper import map_columns
+from ..data_plane.bronze.column_mapper import map_columns
 from ..shared.db import acquire_for_tenant
 from ..shared.event_bus import event_bus
 

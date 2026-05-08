@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, File, Header, HTTPException, Path, UploadFile
 
-from ..bronze.ingestor import ingest_file
+from ..data_plane.bronze.ingestor import ingest_file
 from ..shared.db import acquire_for_tenant, get_pool
 from ..shared.kafka_producer import _producer as kafka
 

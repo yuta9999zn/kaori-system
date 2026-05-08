@@ -17,7 +17,7 @@ import structlog
 from datetime import datetime, timezone
 from fastapi import UploadFile
 
-# NB: ``from ..shared.db import acquire_for_tenant`` is intentionally
+# NB: ``from ...shared.db import acquire_for_tenant`` is intentionally
 # NOT done at module scope. Some unit tests (test_unit_whitebox.py) import
 # names from this file via ``from bronze.ingestor import ...`` — when the
 # top-level package is ``bronze`` (not ``data_pipeline``), the relative
@@ -35,7 +35,7 @@ def _publish_status(run_id: str, status: str, **extra) -> None:
     bare ``import bronze.ingestor`` (test_unit_whitebox path) which can't
     resolve ``..shared.*``. No-ops when nobody is watching (constant-time)."""
     try:
-        from ..shared.event_bus import event_bus  # package-style import
+        from ...shared.event_bus import event_bus  # package-style import
     except ImportError:
         try:
             from shared.event_bus import event_bus  # bare-import fallback
@@ -92,7 +92,7 @@ async def ingest_file(
     # sets app.enterprise_id so pipeline_runs RLS resolves under
     # NOBYPASSRLS. The application-level WHERE enterprise_id stays for
     # belt-and-suspenders + lint-friendliness.
-    from ..shared.db import acquire_for_tenant
+    from ...shared.db import acquire_for_tenant
     async with acquire_for_tenant(enterprise_id) as conn:
         existing = await conn.fetchval(
             """SELECT run_id FROM pipeline_runs
@@ -126,7 +126,7 @@ async def ingest_file(
     )
 
     # Emit upload received event
-    from ..shared import kafka_topics
+    from ...shared import kafka_topics
     await kafka_producer.send_event(kafka_topics.PIPELINE_UPLOAD_RECEIVED, {
         "run_id": run_id,
         "enterprise_id": enterprise_id,
@@ -154,7 +154,7 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
         # sets app.enterprise_id so the policy resolves. The explicit
         # enterprise_id column in each INSERT VALUES list also stays —
         # makes the row tenant-correct independent of the GUC.
-        from ..shared.db import acquire_for_tenant
+        from ...shared.db import acquire_for_tenant
         async with acquire_for_tenant(enterprise_id) as conn:
             for sheet_idx, sheet_data in enumerate(sheets):
                 file_id = str(uuid.uuid4())
@@ -215,7 +215,7 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                         row_count_bronze=total_rows,
                         sheet_count=len(sheets))
 
-        from ..shared import kafka_topics
+        from ...shared import kafka_topics
         await kafka_producer.send_event(kafka_topics.PIPELINE_BRONZE_COMPLETE, {
             "run_id": run_id,
             "enterprise_id": enterprise_id,
@@ -238,7 +238,7 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
         # outage doesn't mask the original parser exception (the structlog
         # error above is already published).
         try:
-            from ..shared.db import acquire_for_tenant
+            from ...shared.db import acquire_for_tenant
             async with acquire_for_tenant(enterprise_id) as conn:
                 await conn.execute(
                     "UPDATE pipeline_runs SET status='failed', error_message=$1 "

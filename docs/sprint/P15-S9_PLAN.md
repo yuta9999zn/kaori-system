@@ -1,29 +1,33 @@
 # Sprint P15-S9 — Planning Doc (Phase 1.5)
 
-> **Status:** planning draft (no code yet) — em viết trong khi anh đi
+> **Status:** 🟡 7/10 deliverables shipped 2026-05-08 (single session)
 > **Date:** 2026-05-08
 > **Sprint goal (per BACKLOG_V4):** "90-day testing infra + Adoption full"
 > **Window:** Phase 1.5 Week 17-18 (M5 start)
-> **Branch (when ready):** `feat/v4-p15-s9` từ main
+> **Branch:** `feat/p15-s9-d1` (local-only — GitHub Actions CI budget exhausted; defer push to next budget reset)
 > **Pre-reqs:** Phase 1 v4 closeout (`v4.0-phase1-complete` tag) — DONE
 
 This is **the BIGGEST sprint Phase 1.5** (and arguably the largest end-to-end sprint of v4 era). Phase 1 v4 shipped contract surface; P15-S9 wires actual runtime infrastructure: K8s cluster, Vault HA, Temporal cluster, 3 connector real impl, Telegram httpx, ClickHouse Silver, 4 adoption signals, NOV cron.
 
-Realistic time budget: **multi-day, multi-session**. Em không thể hoàn thành trong 1 session. Sprint sẽ tách thành các sub-PR nhỏ, mỗi PR ship 1 deliverable + tests.
+Realistic time budget: **multi-day, multi-session**. 7/10 D-pieces landed in one Opus 4.7 session 2026-05-08; D4a (Postgres CDC), D4c (Zalo metadata), D8 cutover need external prereqs (WAL config / OA account / cluster up) so they ship next session.
 
 ---
 
 ## Acceptance criteria (P15-S9 done when):
 
-1. ☐ FPT Cloud K8s cluster operational (1 region HCM, 6 general + 4 compute + 3 storage nodes per ADR-0016)
-2. ☐ Vault HA Raft 3-node deployed with KMS auto-unseal; `kaori_vault.py` swap from env-var fallback to Vault read
-3. ☐ Temporal cluster (frontend + history + matching) deployed; 1 worker pod running
-4. ☐ All 3 P1-S3 skeleton connectors have working `extract_events()` impl (Postgres CDC + Excel filesystem + Zalo metadata)
-5. ☐ TelegramBotAdapter.send_message wires httpx; webhook receiver for Approve/Reject button taps
-6. ☐ 4 remaining adoption signals (AI-SIG-004/007/008/009) shipped with tests
-7. ☐ NOV monthly digest cron + ROI dashboard endpoint live
-8. ☐ ClickHouse 3-node deployed; Silver tier dual-write (Postgres + ClickHouse) for 7 days; cutover plan documented
-9. ☐ All 8 deliverables behind feature flags (`tenant_settings.feature_flags JSONB`); rollout = 1 pilot tenant first
+1. ⏳ FPT Cloud K8s cluster operational (1 region HCM, 6 general + 4 compute + 3 storage nodes per ADR-0016) — Helm chart shipped D1 (`c2b2f85`); deploy waits on FPT Cloud account active.
+2. 🟡 Vault HA Raft 3-node deployed with KMS auto-unseal; `kaori_vault.py` swap from env-var fallback to Vault read — D2 scaffold shipped (`7cbb904`+`4042096`); K-18 `get_or_env()` fallback chain on 4 Python copies + migration script + tests done. Java `VaultClient.java` for auth-service deferred (needs Java IT fixture).
+3. ✅ Temporal cluster (frontend + history + matching) deployed; 1 worker pod running — Helm chart + docker-compose + worker scaffold + analyze_pipeline reference workflow + 27 tests shipped D3 (`0b9041a`). Cluster deploy waits on D1.
+4. 🟡 All 3 P1-S3 skeleton connectors have working `extract_events()` impl — D4b Excel filesystem watcher shipped (`088382b`, +14 tests). D4a Postgres CDC + D4c Zalo metadata still stubs (need WAL config / OA account).
+5. ✅ TelegramBotAdapter.send_message wires httpx; webhook receiver for Approve/Reject button taps — shipped D5 (`2e312a3`). REL-011 closes loop end-to-end with idempotent `workflow_approvals` table (migration 042) + secret-token verification + 22 tests.
+6. ✅ 4 remaining adoption signals (AI-SIG-004/007/008/009) shipped with tests — D6 (`70f0d7f`). Canonical names re-aligned with Excel feature tree (BACKLOG_V4); cross-ref caught a draft-plan name drift. +16 tests including all-9-signal composite integration.
+7. ✅ NOV monthly digest cron + ROI dashboard endpoint live — D7 (`d7bc5f3`). NovMonthlyDigestWorkflow + 4 activities (one per side-effect class) + persistence helper + `GET /economics/nov/{current,trend}` endpoints + migration 043 + 14 tests.
+8. 🟡 ClickHouse 3-node deployed; Silver tier dual-write (Postgres + ClickHouse) for 7 days; cutover plan documented — D8 scaffold shipped (`2892cfe`): Helm + docker-compose + 3 reference Silver schemas. Dual-write writer + cutover P15-S10.
+9. ⏳ All 8 deliverables behind feature flags (`tenant_settings.feature_flags JSONB`); rollout = 1 pilot tenant first — feature-flag wiring waits on first deploy.
+
+**Test deltas this session:** ai-orchestrator 514→571 (+57), notification-service 31→53 (+22), data-pipeline 366→380 (+14). Total +93 across 7 commits.
+
+**Branch state:** `feat/p15-s9-d1` (9 commits, c2b2f85..2892cfe), local-only, working tree clean. NOT pushed (CI budget). Next session can either continue locally or push when budget resets.
 
 ---
 

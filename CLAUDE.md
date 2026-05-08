@@ -413,7 +413,16 @@ Khi mỗi sprint v4 ship: tick status trong `docs/BACKLOG_V4.md` row tương ứ
 
 **Phase 1 v4 closeout 2026-05-08** — see `docs/PHASE1_V4_CLOSEOUT.md`. 1003 Python pass + 31 Java AuthService + 3 Java IT compile. 8 sprints × 9 commits on linear branch chain `docs/v4-reset` → `feat/v4-p1-s8`. drift Olist stashed `stash@{0}` since P1-S3.
 
-(Phase 1.5 / 2 / 3 trong `docs/BACKLOG_V4.md`.)
+| Phase 1.5 (M5-M6) | Status |
+|---|---|
+| P15-S9 — K8s + Vault HA + Temporal + Telegram + Adoption full + NOV cron + ClickHouse | 🟡 7/10 deliverables shipped on `feat/p15-s9-d1` (local; not pushed). See `docs/sprint/P15-S9_PLAN.md` for D-by-D status. |
+| P15-S10 — TBD | ⏳ |
+| P15-S11 — TBD | ⏳ |
+| P15-S12 — TBD | ⏳ |
+
+**P15-S9 progress 2026-05-08** — branch `feat/p15-s9-d1` (9 commits, c2b2f85..2892cfe). Ship: D1 K8s Helm, D2 Vault HA + K-18 fallback, D3 Temporal cluster scaffold + worker, D4b Excel watcher (PM-EVT-002 real impl), D5 Telegram httpx + webhook + REL-011, D6 adoption signals 9/9 (AI-SIG-004/007/008/009), D7 NOV monthly workflow + ROI dashboard, D8 ClickHouse Helm + 3 reference schemas. Test deltas: ai-orchestrator 514→571, notification-service 31→53, data-pipeline 366→380. Defer P15-S10: D2 Java VaultClient, D4a Postgres CDC connector real, D4c Zalo metadata connector real, D8 dual-write cutover.
+
+(Phase 2 / 3 trong `docs/BACKLOG_V4.md`.)
 
 ---
 

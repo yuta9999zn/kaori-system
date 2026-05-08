@@ -705,24 +705,26 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 ### P15-S9 — 90-day testing infra + Adoption full  
 *Batch:* `B1.5.1 — Stabilization & Critical Gaps`  ·  *Window:* Week 17-18  ·  *Features:* 12
 
+> **Sprint status (2026-05-08):** 🟡 7/10 D-deliverables shipped on local branch `feat/p15-s9-d1` (commits c2b2f85..2892cfe; not pushed — CI budget). See `docs/sprint/P15-S9_PLAN.md` for D-by-D status. Listed-feature column **Status** below tracks per-feature shipping.
+
 **Platform (2)**  
 
-| Code | Feature | Layer | API | NEW |
-|---|---|---|---|---|
-| `P1-LLM-005` | ⭐ LLM Drift Detection (compare output baselines) | L3 | `GET /platform/llm/versions/drift-report` | ⭐ |
-| `P1-CSM-003` | ⭐ 7 Proactive engagement triggers | L4.5 + L5 | `GET /platform/customer-success/engagement-triggers` | ⭐ |
+| Code | Feature | Layer | API | NEW | Status |
+|---|---|---|---|---|---|
+| `P1-LLM-005` | ⭐ LLM Drift Detection (compare output baselines) | L3 | `GET /platform/llm/versions/drift-report` | ⭐ | ⏳ deferred P15-S10 |
+| `P1-CSM-003` | ⭐ 7 Proactive engagement triggers | L4.5 + L5 | `GET /platform/customer-success/engagement-triggers` | ⭐ | ⏳ deferred P15-S10 |
 
 **Enterprise (7)**  
 
-| Code | Feature | Layer | API | NEW |
-|---|---|---|---|---|
-| `AI-SIG-004` | ⭐ Signal 4: Workaround file creation (parallel Excel files) | L4.5 | `GET /adoption/signals/workaround-file-creation-(para` | ⭐ |
-| `AI-SIG-007` | ⭐ Signal 7: Negative sentiment in comments/feedback | L4.5 | `GET /adoption/signals/negative-sentiment-in-comments` | ⭐ |
-| `AI-SIG-008` | ⭐ Signal 8: Time-on-task variance (vs baseline) | L4.5 | `GET /adoption/signals/time-on-task-variance-(vs-base` | ⭐ |
-| `AI-SIG-009` | ⭐ Signal 9: Feature usage decline trend | L4.5 | `GET /adoption/signals/feature-usage-decline-trend` | ⭐ |
-| `AI-INT-017` | Auto in-product nudges (training tips, walkthrough offers) | L4.5 + L5 | `POST /adoption/interventions/trigger` | ⭐ |
-| `AI-INT-019` | Intervention playbook (per signal type) | L4.5 + L5 | `POST /adoption/interventions/trigger` | ⭐ |
-| `AI-INT-020` | Intervention assignment to CSM | L4.5 + L5 | `POST /adoption/interventions/trigger` | ⭐ |
+| Code | Feature | Layer | API | NEW | Status |
+|---|---|---|---|---|---|
+| `AI-SIG-004` | ⭐ Signal 4: Workaround file creation (parallel Excel files) | L4.5 | `GET /adoption/signals/workaround-file-creation-(para` | ⭐ | ✅ `70f0d7f` D6 (signal extractor pure-fn; data plumbing P15-S10+) |
+| `AI-SIG-007` | ⭐ Signal 7: Negative sentiment in comments/feedback | L4.5 | `GET /adoption/signals/negative-sentiment-in-comments` | ⭐ | ✅ `70f0d7f` D6 (extractor; sentiment NLP route P15-S10+) |
+| `AI-SIG-008` | ⭐ Signal 8: Time-on-task variance (vs baseline) | L4.5 | `GET /adoption/signals/time-on-task-variance-(vs-base` | ⭐ | ✅ `70f0d7f` D6 |
+| `AI-SIG-009` | ⭐ Signal 9: Feature usage decline trend | L4.5 | `GET /adoption/signals/feature-usage-decline-trend` | ⭐ | ✅ `70f0d7f` D6 |
+| `AI-INT-017` | Auto in-product nudges (training tips, walkthrough offers) | L4.5 + L5 | `POST /adoption/interventions/trigger` | ⭐ | ⏳ deferred P15-S10 |
+| `AI-INT-019` | Intervention playbook (per signal type) | L4.5 + L5 | `POST /adoption/interventions/trigger` | ⭐ | ⏳ deferred P15-S10 |
+| `AI-INT-020` | Intervention assignment to CSM | L4.5 + L5 | `POST /adoption/interventions/trigger` | ⭐ | ⏳ deferred P15-S10 |
 
 **Cross-cutting (3)**  
 

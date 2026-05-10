@@ -20,3 +20,8 @@ opentelemetry-sdk==1.28.2
 opentelemetry-exporter-otlp-proto-http==1.28.2
 opentelemetry-instrumentation-fastapi==0.49b2
 opentelemetry-instrumentation-httpx==0.49b2
+
+# P15-S9 D5 — Telegram Bot API HTTP client (replaces dry-run stub).
+# Pinned to match data-pipeline (0.27.x line) so the OTel instrumentation
+# above attaches cleanly across services.
+httpx==0.27.2

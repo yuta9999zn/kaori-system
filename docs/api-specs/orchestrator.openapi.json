@@ -918,6 +918,118 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "NOVCurrentResponse": {
+        "description": "GET /economics/nov/current envelope.\n\nReturns null `current` (HTTP 200, not 404) when no digest exists\nyet — a brand-new tenant + workflow hasn't run; the dashboard\nrenders an empty state rather than an error tile.",
+        "properties": {
+          "classification": {
+            "description": "positive / negative / no_data — drives tile colour",
+            "title": "Classification",
+            "type": "string"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NOVMonthEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "current",
+          "classification"
+        ],
+        "title": "NOVCurrentResponse",
+        "type": "object"
+      },
+      "NOVMonthEntry": {
+        "description": "One month's NOV digest, formatted for the dashboard tile.",
+        "properties": {
+          "ai_cost_vnd": {
+            "title": "Ai Cost Vnd",
+            "type": "string"
+          },
+          "cost_vnd": {
+            "title": "Cost Vnd",
+            "type": "string"
+          },
+          "infra_cost_vnd": {
+            "title": "Infra Cost Vnd",
+            "type": "string"
+          },
+          "integration_cost_vnd": {
+            "title": "Integration Cost Vnd",
+            "type": "string"
+          },
+          "is_negative": {
+            "title": "Is Negative",
+            "type": "boolean"
+          },
+          "month_start": {
+            "title": "Month Start",
+            "type": "string"
+          },
+          "nov_vnd": {
+            "title": "Nov Vnd",
+            "type": "string"
+          },
+          "people_cost_vnd": {
+            "title": "People Cost Vnd",
+            "type": "string"
+          },
+          "revenue_confidence": {
+            "title": "Revenue Confidence",
+            "type": "string"
+          },
+          "revenue_method": {
+            "title": "Revenue Method",
+            "type": "string"
+          },
+          "revenue_vnd": {
+            "title": "Revenue Vnd",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month_start",
+          "revenue_vnd",
+          "cost_vnd",
+          "nov_vnd",
+          "revenue_method",
+          "revenue_confidence",
+          "people_cost_vnd",
+          "ai_cost_vnd",
+          "infra_cost_vnd",
+          "integration_cost_vnd",
+          "is_negative",
+          "revision"
+        ],
+        "title": "NOVMonthEntry",
+        "type": "object"
+      },
+      "NOVTrendResponse": {
+        "description": "GET /economics/nov/trend envelope. Months are oldest → newest.",
+        "properties": {
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/NOVMonthEntry"
+            },
+            "title": "Months",
+            "type": "array"
+          }
+        },
+        "required": [
+          "months"
+        ],
+        "title": "NOVTrendResponse",
+        "type": "object"
+      },
       "NorthStarTileResponse": {
         "description": "Dashboard tile payload — three numbers + a teaser of recently\nresolved customers so the FE can render a sparkline / activity feed\nwithout a second round-trip.",
         "properties": {
@@ -4121,6 +4233,106 @@
         "summary": "Revoke Override",
         "tags": [
           "Decisions"
+        ]
+      }
+    },
+    "/economics/nov/current": {
+      "get": {
+        "description": "Latest digest for the tenant + classification hint.\n\nTenant scoping: the gateway-supplied ``X-Enterprise-Id`` header\npopulates the RLS GUC via ``acquire_for_tenant``. K-12 — header\nextracted from JWT claims at the gateway, never trusted from the\nbody / query string.",
+        "operationId": "get_current_nov_economics_nov_current_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NOVCurrentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Current Nov",
+        "tags": [
+          "Operational Economics"
+        ]
+      }
+    },
+    "/economics/nov/trend": {
+      "get": {
+        "description": "Last N months of digests, oldest → newest. Front-end plots\nleft-to-right; the persistence layer reverses order before return.",
+        "operationId": "get_nov_trend_economics_nov_trend_get",
+        "parameters": [
+          {
+            "description": "How many months of history to return.",
+            "in": "query",
+            "name": "months",
+            "required": false,
+            "schema": {
+              "default": 6,
+              "description": "How many months of history to return.",
+              "maximum": 24,
+              "minimum": 1,
+              "title": "Months",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NOVTrendResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Nov Trend",
+        "tags": [
+          "Operational Economics"
         ]
       }
     },

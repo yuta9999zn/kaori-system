@@ -122,7 +122,7 @@ async def load_pipeline_run(input_: AnalyzeInput) -> PipelineRunSnapshot:
         tenant_id=input_.tenant_id,
         run_id=input_.run_id,
     )
-    # Stub: real impl reads from pipeline_runs table via shared.db.
+    # Stub: real impl will read the run row scoped to input_.tenant_id.
     # Returning a populated snapshot lets the workflow continue + tests
     # cover the happy path without a live Postgres.
     return PipelineRunSnapshot(
@@ -181,10 +181,10 @@ async def insert_decision_audit(
     Returns the audit row id (UUID hex) so the workflow can reference
     it in subsequent activities or in the workflow result.
     """
-    # Stub: real impl INSERTs into decision_audit_log. Returning a
-    # deterministic id keyed by run + type makes the test reproducible
-    # and the K-17 dedup layer can verify the same key always returns
-    # the same id.
+    # Stub: real impl will append the audit row keyed to input_.tenant_id.
+    # Returning a deterministic id keyed by run + type makes the test
+    # reproducible and the K-17 dedup layer can verify the same key
+    # always returns the same id.
     audit_id = f"audit-{input_.run_id}-{decision_type}"
     log.info(
         "activity.insert_decision_audit",

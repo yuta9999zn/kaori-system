@@ -553,6 +553,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/economics/nov/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Current Nov
+         * @description Latest digest for the tenant + classification hint.
+         *
+         *     Tenant scoping: the gateway-supplied ``X-Enterprise-Id`` header
+         *     populates the RLS GUC via ``acquire_for_tenant``. K-12 — header
+         *     extracted from JWT claims at the gateway, never trusted from the
+         *     body / query string.
+         */
+        get: operations["get_current_nov_economics_nov_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/nov/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Nov Trend
+         * @description Last N months of digests, oldest → newest. Front-end plots
+         *     left-to-right; the persistence layer reverses order before return.
+         */
+        get: operations["get_nov_trend_economics_nov_trend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/explainability/explain": {
         parameters: {
             query?: never;
@@ -1279,6 +1325,60 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * NOVCurrentResponse
+         * @description GET /economics/nov/current envelope.
+         *
+         *     Returns null `current` (HTTP 200, not 404) when no digest exists
+         *     yet — a brand-new tenant + workflow hasn't run; the dashboard
+         *     renders an empty state rather than an error tile.
+         */
+        NOVCurrentResponse: {
+            /**
+             * Classification
+             * @description positive / negative / no_data — drives tile colour
+             */
+            classification: string;
+            current: components["schemas"]["NOVMonthEntry"] | null;
+        };
+        /**
+         * NOVMonthEntry
+         * @description One month's NOV digest, formatted for the dashboard tile.
+         */
+        NOVMonthEntry: {
+            /** Ai Cost Vnd */
+            ai_cost_vnd: string;
+            /** Cost Vnd */
+            cost_vnd: string;
+            /** Infra Cost Vnd */
+            infra_cost_vnd: string;
+            /** Integration Cost Vnd */
+            integration_cost_vnd: string;
+            /** Is Negative */
+            is_negative: boolean;
+            /** Month Start */
+            month_start: string;
+            /** Nov Vnd */
+            nov_vnd: string;
+            /** People Cost Vnd */
+            people_cost_vnd: string;
+            /** Revenue Confidence */
+            revenue_confidence: string;
+            /** Revenue Method */
+            revenue_method: string;
+            /** Revenue Vnd */
+            revenue_vnd: string;
+            /** Revision */
+            revision: number;
+        };
+        /**
+         * NOVTrendResponse
+         * @description GET /economics/nov/trend envelope. Months are oldest → newest.
+         */
+        NOVTrendResponse: {
+            /** Months */
+            months: components["schemas"]["NOVMonthEntry"][];
         };
         /**
          * NorthStarTileResponse
@@ -2776,6 +2876,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_current_nov_economics_nov_current_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NOVCurrentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_nov_trend_economics_nov_trend_get: {
+        parameters: {
+            query?: {
+                /** @description How many months of history to return. */
+                months?: number;
+            };
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NOVTrendResponse"];
                 };
             };
             /** @description Validation Error */

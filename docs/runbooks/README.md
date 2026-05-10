@@ -23,6 +23,11 @@ Each runbook follows the same shape so finding info under stress is muscle memor
 | [Redis OOM / eviction storm](redis-oom.md)   | Login latency jumps, idempotency-key dedup misses      |
 | [LLM gateway down](llm-gateway-down.md)      | Chat returns "LLM Gateway lỗi" or analysis fails       |
 | [AI cost overrun](ai-cost-overrun.md)        | External LLM bill spike, runaway tool loop suspected   |
+| [Telegram bridge down](telegram-bridge.md)   | REL-011 approval taps not landing in workflow_approvals |
+| [Temporal cluster down](temporal-down.md)    | Workflow runs queue up; cron schedules miss fire time   |
+| [DLQ flooding](dlq-flooding.md)              | `kaori.dlq.*` or `dlq:*` Redis Stream depth alerting    |
+| [Vault rotation / unsealed](vault-rotation.md) | Sealed Vault P0; routine secret rotation P2          |
+| [ClickHouse replication lag](ck-replication-lag.md) | Silver-tier reads stale; replica read-only mode  |
 
 ## Adding a new runbook
 

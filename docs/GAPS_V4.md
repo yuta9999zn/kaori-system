@@ -46,15 +46,15 @@
 | `services/ai-orchestrator` (Python, 8093) | ✅ analytics + chat tool registry + Sprint 8 | L3 (Reasoning) + L4 (Workflow) + L4.5 (Org Intel) đang **lẫn lộn** | **Tách 3 services** dài hạn: `reasoning-service` (L3), `workflow-engine` (L4 — Temporal worker), `org-intel-service` (L4.5 — Process Mining + Adoption + NOV). Phase 1 vẫn modular monolith nhưng folder phân tách rõ. |
 | `services/llm-gateway` (Python, 8095) | ✅ output_schema validation + tool calling | L3 — LLM Adapter Pattern (SAD Phần 17) | Giữ, mở rộng: thêm Anthropic adapter (đã có), thêm circuit breaker per provider, drift detection (P15-S9). |
 | `services/notification-service` (Python, 8094) | ✅ SMTP outbox | L5 — Notification & Alert Channels | Giữ. Phase 2 thêm Zalo Bot adapter + push notifications. |
-| `services/process-mining` ❌ | **chưa có** | L4.5 — Process Mining Engine | **NEW Phase 1 Sprint 7** — phải sinh ra trong P1-S7. |
-| `services/adoption-intel` ❌ | **chưa có** | L4.5 — Adoption Intelligence | **NEW Phase 1 Sprint 7** — 5/9 signals trong P1, full 9 trong P15-S9. |
-| `services/economics` (NOV) ❌ | **chưa có** (F-031 cron sống trong auth-service) | L4.5 — Operational Economics | **NEW Phase 1 Sprint 7** — Revenue + Cost + NOV core. |
-| `services/workflow-engine` ❌ | **chưa có** | L4 — Temporal worker + builder backend | **NEW Phase 1 Sprint 6** — Temporal cluster + 25 nodes + 15 templates. |
-| `infrastructure/k8s` ❌ | **chưa có** (chỉ có docker-compose) | L0 — K8s manifests | **NEW Sprint 1-2** — Helm charts, ingress, secrets via Vault. |
-| `infrastructure/clickhouse` ❌ | **chưa có** | Silver tier columnar | **NEW Sprint 4** (P1-S4 — Silver + Gold + data quality). |
+| `services/process-mining` 🟡 | skeleton (P15-S9 follow-up) — README + service.yaml + Dockerfile + main.py /health stub | L4.5 — Process Mining Engine | Code lives in `ai-orchestrator/org_intel/process_mining/` Phase 1+1.5; extract Phase 2 per README plan. Port 8096 reserved. |
+| `services/adoption-intel` 🟡 | skeleton (P15-S9 follow-up) | L4.5 — Adoption Intelligence | Code lives in `ai-orchestrator/org_intel/adoption/` (signals.py 9/9 done P15-S9 D6). Extract Phase 2. Port 8097 reserved. |
+| `services/economics` (NOV) 🟡 | skeleton (P15-S9 follow-up) | L4.5 — Operational Economics | Code lives in `ai-orchestrator/org_intel/economics/` + `workflow_runtime/activities/economics.py` + `routers/economics.py` (P15-S9 D7 NOV monthly + ROI dashboard shipped). Extract Phase 2. Port 8098 reserved. |
+| `services/workflow-engine` 🟡 | skeleton (P15-S9 follow-up) | L4 — Temporal worker + builder backend | Code lives in `ai-orchestrator/workflow_runtime/` (Temporal client + worker + 4 activities + 2 reference workflows shipped P15-S9 D3 + D7). Extract Phase 2 per ADR-0010. Port 8099 reserved. |
+| `infrastructure/k8s` 🟡 | Helm umbrella chart `kaori-services/` + Kustomize `{base,overlays/{dev,staging,production}}/` shipped P15-S9 D1 (`c2b2f85`). Cluster deploy waits on FPT Cloud account active. | L0 — K8s manifests | Helm chart land; cutover Phase 1.5 once FPT Cloud provisioned. |
+| `infrastructure/clickhouse` 🟡 | Helm chart + docker-compose + 3 reference Silver schemas shipped P15-S9 D8 (`2892cfe`). Dual-write writer + cutover P15-S10. | Silver tier columnar | Phase 1.5 D8 cutover deferred per `docs/sprint/P15-S9_CI_BACKLOG.md`. |
 | `infrastructure/minio` ❌ | **chưa có** | Bronze object storage | **NEW Sprint 3** (P1-S3 — Bronze tier). |
-| `infrastructure/temporal` ❌ | **chưa có** | Workflow orchestrator | **NEW Sprint 6** (P1-S6). |
-| `infrastructure/vault` ❌ | **chưa có** | Secrets HA | **NEW Sprint 2** (P1-S2). |
+| `infrastructure/temporal` 🟡 | docker-compose + Helm chart + dynamic-config + first workflow YAML shipped P15-S9 D3 (`0b9041a`). Cluster deploy waits on D1 K8s. | Workflow orchestrator | ai-orchestrator worker scaffolded; gated behind `TEMPORAL_ENABLE_WORKER` (default false Phase 1.5). |
+| `infrastructure/vault` 🟡 | HA Helm chart + 3 policies + AppRole/JWT auth methods + import script shipped P15-S9 D2 (`7cbb904`+`4042096`). K-18 `get_or_env` fallback chain on 4 Python services. Java `VaultClient.java` deferred. | Secrets HA | Per ADR-0013; fallback Vault → env → fail per K-18. |
 | `frontend/` (Next.js 16) | ✅ chạy, đa portal | L5 — Web UI | ⏸ **Tạm dừng**, sẽ restructure theo `D:\Kaori Document\frontend template`. |
 
 ---
@@ -137,14 +137,19 @@ Các K-rules hiện tại trong CLAUDE.md vẫn đúng. v4 thêm/đổi:
 | `docs/HOW_TO_RUN_PILOT.md`, `docs/PILOT_SEED.md` | hướng dẫn anh chạy laptop | Giữ cho pilot Olist hiện hành |
 | `docs/adr/` | ADR v3 (0001-0009) | Giữ + đã thêm 8 ADRs v4 (0010-0017): modular monolith → microservices · Temporal · Postgres+ClickHouse · RLS · idempotency · **Qwen-first pluggable adapters** · FPT/Viettel hosting · Redis Streams Phase 1 |
 | `docs/specs/` | per-feature contracts | Giữ, đổi tên file theo mã mới v4 (`P2-M26-043_framework_picker.md` chẳng hạn) |
-| `docs/runbooks/` | ops playbooks | Giữ, mở rộng: thêm `temporal-down.md`, `dlq-flooding.md`, `vault-rotation.md`, `clickhouse-replication-lag.md` |
+| `docs/runbooks/` | ops playbooks | Giữ. P15-S9 follow-up shipped 4 mới: `temporal-down.md`, `dlq-flooding.md`, `vault-rotation.md`, `ck-replication-lag.md` (+ `telegram-bridge.md` shipped D1). README index updated. |
 | `docs/api-specs/` | OpenAPI snapshots | Giữ, cần sinh thêm specs cho 5 service mới (workflow-engine / process-mining / adoption-intel / economics / reasoning-service) |
 | `docs/architecture/` | review v3 | Giữ làm history, chính xác hóa link sang `docs/strategic/SAD_SKELETON_V2.md` |
 | `docs/strategic/` ⭐ NEW | converted từ 5 docx | tạo xong: `PLAYBOOK_90DAY.md` · `PIPELINE_UNIFIED.md` · `REASONING_LAYER.md` · `WORKFLOW_SYSTEM.md` · `SAD_SKELETON_V2.md` |
 | `docs/BACKLOG_V4.md` ⭐ NEW | sprint-by-sprint catalog | tạo xong (1543 lines, 1147 features) |
 | `docs/API_CATALOG_V4.md` ⭐ NEW | 169 endpoints + 42 dependency edges | tạo xong |
-| `docs/GAPS_V4.md` ⭐ NEW | file này | đang viết |
-| `docs/RESTRUCTURE_PROPOSAL.md` ⭐ NEW | path từ v3 → v4 | tạo tiếp theo |
+| `docs/GAPS_V4.md` ⭐ NEW | file này — last refresh 2026-05-10 reflects P15-S9 progress | maintained |
+| `docs/RESTRUCTURE_PROPOSAL.md` ⭐ NEW | path từ v3 → v4 | shipped Phase A |
+| `docs/sprint/P15-S9_PLAN.md` ⭐ NEW | 8/10 deliverables breakdown + acceptance criteria | shipped P15-S9 D1 (`c2b2f85`) |
+| `docs/sprint/P15-S9_PR_BODY.md` ⭐ NEW | umbrella PR body draft | shipped 2026-05-08 (`22571a0`) |
+| `docs/sprint/P15-S9_CI_BACKLOG.md` ⭐ NEW | 19 CI fail checks + resume procedure for June reset; 4 fixes landed local 2026-05-10 | shipped 2026-05-10 (`ca82a24`+`fd42ce7`) |
+| `docs/sprint/P15-S9_REVIEW.md` ⭐ NEW | self-review of 11 commits — 2 CRITICAL fixed (W4+W7) + 5 MEDIUM + 12 LOW noted for reviewer | shipped 2026-05-10 (`964a64a`) |
+| `docs/sprint/P15-S10_PLAN.md` ⭐ NEW | pre-work plan for next sprint — 5 Enterprise + 3 RAG addendum features | shipped 2026-05-10 (`dfa2f41`) |
 
 ---
 
@@ -159,7 +164,7 @@ Gộp các rủi ro lớn cần anh quyết:
 5. **Sprint 8 chat panel đã ship — keep:** nó tương thích với `P2-M210-*` insight panel. Refactor nhẹ.
 6. **Frontend restructure:** anh confirm dừng. Em không touch `frontend/` cho đến khi anh có template mới ổn.
 7. **Pilot Olist đang chạy:** không touch BE đang phục vụ pilot. Branch v4 separate.
-8. **GitHub Actions budget 2700/3000 used** (memory `session_2026_05_06_pickup`) — restructure khả năng đốt budget. Đợi reset 1/6 hoặc work local.
+8. **GitHub Actions budget exhausted (3000/3000 used) — UPDATED 2026-05-10:** PR #179 P15-S9 pushed 2026-05-09; 19/19 CI checks FAILURE in same batch. No further pushes until ~1st June reset (per billing cycle). Pre-emptive local fixes shipped to reduce expected red count post-reset 19 → ~10. See `docs/sprint/P15-S9_CI_BACKLOG.md` resume procedure.
 
 ---
 

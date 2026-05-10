@@ -1,10 +1,10 @@
 """
-NOV revenue estimators — Phase 1 ships 2/3 methods.
+NOV revenue estimators — Phase 1.5 ships 3/3 methods.
 
 Methods:
-  NOV-REV-001 ✅ Pre/Post comparison (this sprint)
-  NOV-REV-002 ⏸ A/B attribution (Phase 1.5 P15-S10)
-  NOV-REV-003 ✅ Industry benchmark fallback (this sprint)
+  NOV-REV-001 ✅ Pre/Post comparison (P1-S7)
+  NOV-REV-002 ✅ A/B attribution (P15-S10 D5)
+  NOV-REV-003 ✅ Industry benchmark fallback (P1-S7)
   NOV-REV-004 ✅ KPI-to-revenue mapper (per industry — INDUSTRY_BENCHMARKS)
   NOV-REV-005 ✅ Confidence scoring on revenue estimates
 
@@ -69,6 +69,113 @@ def estimate_revenue_pre_post(
         method="pre_post",
         note=f"Δrevenue = {delta} VND ({revenue_30d_after_vnd} - {revenue_30d_before_vnd})",
     )
+
+
+def estimate_revenue_ab_attribution(
+    *,
+    control_revenue_vnd: Decimal,
+    treatment_revenue_vnd: Decimal,
+    control_group_size: int,
+    treatment_group_size: int,
+    total_population: int | None = None,
+) -> RevenueEstimate:
+    """NOV-REV-002 — revenue uplift attributed via explicit A/B test.
+
+    Compute per-user revenue in each group, take the treatment-vs-control
+    delta, scale up to the full population (or sum of both groups when
+    total_population not supplied). The result is the marginal monthly
+    revenue attributable to the workflow being tested.
+
+    Confidence rises with sample size (statistical power):
+      both groups ≥ 1000 users → 0.9   (high confidence)
+      both groups ≥ 100  users → 0.8   (good confidence)
+      both groups ≥ 30   users → 0.5   (acceptable, narrow margin)
+      either  group < 30 users → 0.2   (sample too small, advisory only)
+
+    The 30-threshold is the rule-of-thumb for the central limit theorem;
+    below it the per-user means aren't normally distributed enough to
+    trust a simple difference. Phase 2 may add bootstrap CI / t-test
+    for tighter confidence; Phase 1.5 keeps it heuristic.
+
+    Args:
+        control_revenue_vnd:    total VND revenue across the control group
+                                during the experiment window
+        treatment_revenue_vnd:  same for the treatment group
+        control_group_size:     # of unique customers in control
+        treatment_group_size:   # of unique customers in treatment
+        total_population:       # of customers the workflow would reach
+                                if rolled out 100%. When None, defaults to
+                                control_group_size + treatment_group_size
+                                (i.e. attribute to the experiment cohort
+                                only — conservative).
+
+    Returns:
+        RevenueEstimate with method='a_b' and revenue_vnd = positive
+        delta-per-user × total_population (clipped to 0 when treatment
+        underperforms — A/B losses don't credit to the workflow).
+    """
+    if control_group_size <= 0 or treatment_group_size <= 0:
+        return RevenueEstimate(
+            revenue_vnd=Decimal("0"),
+            confidence=Decimal("0"),
+            method="a_b",
+            note=(
+                f"a_b attribution requires both groups >0 customers; "
+                f"got control={control_group_size}, treatment={treatment_group_size}"
+            ),
+        )
+
+    control_per_user = control_revenue_vnd / Decimal(control_group_size)
+    treatment_per_user = treatment_revenue_vnd / Decimal(treatment_group_size)
+    delta_per_user = treatment_per_user - control_per_user
+
+    # Treatment underperformed → no positive uplift to attribute. We still
+    # return the (negative) delta in note so reviewers see the experiment
+    # signal even though revenue_vnd is clipped at 0.
+    if delta_per_user <= 0:
+        return RevenueEstimate(
+            revenue_vnd=Decimal("0"),
+            confidence=_ab_confidence(control_group_size, treatment_group_size),
+            method="a_b",
+            note=(
+                f"treatment did not beat control: "
+                f"Δ/user = {delta_per_user} VND "
+                f"(treatment {treatment_per_user} - control {control_per_user})"
+            ),
+        )
+
+    population = total_population if total_population is not None else (
+        control_group_size + treatment_group_size
+    )
+    revenue = (delta_per_user * Decimal(population)).quantize(Decimal("0.0001"))
+
+    return RevenueEstimate(
+        revenue_vnd=revenue,
+        confidence=_ab_confidence(control_group_size, treatment_group_size),
+        method="a_b",
+        note=(
+            f"Δ/user = {delta_per_user} VND × population {population} "
+            f"= {revenue} VND (control n={control_group_size}, "
+            f"treatment n={treatment_group_size})"
+        ),
+    )
+
+
+def _ab_confidence(control_n: int, treatment_n: int) -> Decimal:
+    """Sample-size-driven confidence per docstring of estimate_revenue_ab_attribution.
+
+    Internal helper so the threshold table is one-place-to-update; revenue.py
+    keeps the public surface to the three estimators + confidence scoring
+    NOV-REV-005 logic.
+    """
+    smaller = min(control_n, treatment_n)
+    if smaller < 30:
+        return Decimal("0.2")
+    if smaller < 100:
+        return Decimal("0.5")
+    if smaller < 1000:
+        return Decimal("0.8")
+    return Decimal("0.9")
 
 
 def estimate_revenue_industry_benchmark(

@@ -36,6 +36,7 @@ from org_intel.economics import (
     estimate_infrastructure_cost,
     estimate_integration_cost,
     estimate_people_cost,
+    estimate_revenue_ab_attribution,
     estimate_revenue_industry_benchmark,
     estimate_revenue_pre_post,
     time_to_payback_months,
@@ -506,6 +507,111 @@ def test_industry_benchmarks_keys_are_uppercase():
     lookups even when normalised."""
     for key in INDUSTRY_BENCHMARKS:
         assert key == key.upper()
+
+
+# ---------------------------------------------------------------------------
+# NOV-REV-002 — A/B attribution method (P15-S10 D5)
+# ---------------------------------------------------------------------------
+
+
+def test_estimate_revenue_ab_treatment_beats_control_attributes_uplift():
+    """Treatment per-user > control per-user → positive uplift attributed
+    to total population (defaults to sum of both groups)."""
+    r = estimate_revenue_ab_attribution(
+        control_revenue_vnd=Decimal("100000000"),    # 100M VND across 100 users = 1M/user
+        treatment_revenue_vnd=Decimal("120000000"),  # 120M VND across 100 users = 1.2M/user
+        control_group_size=100,
+        treatment_group_size=100,
+    )
+    # Δ/user = 200,000 VND × population (200) = 40,000,000 VND
+    assert r.method == "a_b"
+    assert r.revenue_vnd == Decimal("40000000.0000")
+    assert r.confidence == Decimal("0.8")  # both groups in [100, 1000) bucket
+
+
+def test_estimate_revenue_ab_treatment_loses_returns_zero():
+    """Treatment underperforms → revenue_vnd = 0 but confidence + note
+    still convey the experiment outcome."""
+    r = estimate_revenue_ab_attribution(
+        control_revenue_vnd=Decimal("120000000"),    # 1.2M/user
+        treatment_revenue_vnd=Decimal("100000000"),  # 1M/user
+        control_group_size=100,
+        treatment_group_size=100,
+    )
+    assert r.revenue_vnd == Decimal("0")
+    assert r.confidence == Decimal("0.8")
+    assert "treatment did not beat control" in r.note
+
+
+def test_estimate_revenue_ab_scales_to_explicit_population():
+    """When total_population is supplied, scale to it rather than the
+    experiment cohort sum (i.e. project the uplift to a 100% rollout)."""
+    r = estimate_revenue_ab_attribution(
+        control_revenue_vnd=Decimal("100000000"),
+        treatment_revenue_vnd=Decimal("120000000"),
+        control_group_size=100,
+        treatment_group_size=100,
+        total_population=10_000,
+    )
+    # Δ/user = 200,000 × 10,000 = 2,000,000,000 VND
+    assert r.revenue_vnd == Decimal("2000000000.0000")
+
+
+def test_estimate_revenue_ab_zero_group_size_returns_zero():
+    """Zero or negative group size = malformed experiment; return 0 +
+    error note rather than ZeroDivisionError."""
+    r = estimate_revenue_ab_attribution(
+        control_revenue_vnd=Decimal("0"),
+        treatment_revenue_vnd=Decimal("100000000"),
+        control_group_size=0,
+        treatment_group_size=100,
+    )
+    assert r.revenue_vnd == Decimal("0")
+    assert r.confidence == Decimal("0")
+    assert "requires both groups" in r.note
+
+
+def test_estimate_revenue_ab_confidence_tiers():
+    """Sample-size thresholds: <30 → 0.2, <100 → 0.5, <1000 → 0.8, ≥1000 → 0.9."""
+    base = dict(
+        control_revenue_vnd=Decimal("0"),
+        treatment_revenue_vnd=Decimal("0"),
+    )
+    # Tiny sample — both 25
+    tiny = estimate_revenue_ab_attribution(
+        **base, control_group_size=25, treatment_group_size=25,
+    )
+    assert tiny.confidence == Decimal("0.2")
+
+    # Acceptable — both 50
+    acceptable = estimate_revenue_ab_attribution(
+        **base, control_group_size=50, treatment_group_size=50,
+    )
+    assert acceptable.confidence == Decimal("0.5")
+
+    # Good — both 500
+    good = estimate_revenue_ab_attribution(
+        **base, control_group_size=500, treatment_group_size=500,
+    )
+    assert good.confidence == Decimal("0.8")
+
+    # High — both 5000
+    high = estimate_revenue_ab_attribution(
+        **base, control_group_size=5000, treatment_group_size=5000,
+    )
+    assert high.confidence == Decimal("0.9")
+
+
+def test_estimate_revenue_ab_confidence_uses_smaller_group():
+    """Confidence is bounded by the SMALLER group (statistical power
+    is gated by the smaller sample, not the larger)."""
+    r = estimate_revenue_ab_attribution(
+        control_revenue_vnd=Decimal("0"),
+        treatment_revenue_vnd=Decimal("0"),
+        control_group_size=10000,    # huge
+        treatment_group_size=20,     # tiny
+    )
+    assert r.confidence == Decimal("0.2")
 
 
 def test_estimate_people_cost_time_times_rate():

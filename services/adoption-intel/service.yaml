@@ -4,7 +4,7 @@ name:        adoption-intel
 display:     "Adoption Intelligence"
 language:    python
 runtime:     "FastAPI + signal aggregator"
-port:        TBD
+port:        8097                # reserved at P15-S9 follow-up; service goes live Phase 2 extract
 owner:       "@yuta9999zn"
 team:        kaori-core
 tier:        2

@@ -30,6 +30,21 @@ _client: SmtpClient | None = None
 _poller: OutboxPoller | None = None
 
 
+def _telegram_bot_configured() -> bool:
+    """True when KAORI_TELEGRAM_BOT_TOKEN is non-empty.
+
+    Lifted out of TelegramBotAdapter so the lifespan can decide whether
+    to init the DB pool without instantiating the adapter. Reads env
+    directly to match TelegramBotConfig.from_env() exactly.
+    """
+    return bool(os.getenv("KAORI_TELEGRAM_BOT_TOKEN", "").strip())
+
+
+def _bot_webhook_secret_configured() -> bool:
+    """True when KAORI_TELEGRAM_WEBHOOK_SECRET is non-empty."""
+    return bool(os.getenv("KAORI_TELEGRAM_WEBHOOK_SECRET", "").strip())
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _client, _poller
@@ -40,12 +55,34 @@ async def lifespan(app: FastAPI):
     # pool are ready. Gated by ``OUTBOX_POLL_ENABLED`` so a one-off
     # debug deploy can keep the legacy direct-HTTP endpoint alive
     # without burning DB connections on a poll loop nothing reads.
-    if settings.outbox_poll_enabled:
+    #
+    # P15-S9 D5 follow-up: the /webhook/telegram receiver also reads
+    # the pool (records approval decisions). Init the pool whenever
+    # either consumer is configured so a poll-disabled deploy with
+    # Telegram still works. Only the *poller* spawn is gated.
+    needs_pool = settings.outbox_poll_enabled or _telegram_bot_configured()
+    if needs_pool:
         await init_db_pool(settings)
+
+    if settings.outbox_poll_enabled:
         _poller = OutboxPoller(settings, _client)
         _poller.start()
     else:
         log.info("outbox.poller.disabled_by_config")
+
+    # K-18 spirit — if Telegram is wired but the webhook secret is
+    # empty, we ship effectively unauthenticated. Loud warning at boot
+    # so an ops misconfig surfaces in startup logs instead of being
+    # discovered only after a forged callback POST.
+    if _telegram_bot_configured() and not _bot_webhook_secret_configured():
+        log.warning(
+            "telegram.webhook.secret_not_set",
+            detail=(
+                "KAORI_TELEGRAM_WEBHOOK_SECRET is empty — /webhook/telegram "
+                "will accept ANY POST that reaches the endpoint. Set the "
+                "secret + register it via setWebhook(secret_token=...)."
+            ),
+        )
 
     log.info("notification_service.started", smtp_host=settings.smtp_host)
     yield

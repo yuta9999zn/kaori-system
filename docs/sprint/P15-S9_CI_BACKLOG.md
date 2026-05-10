@@ -76,18 +76,37 @@ Java IT — local Win can't reproduce. Memory `feedback_auth_service_it_pattern.
 
 ---
 
-## Failure-class hypotheses (verify when logs accessible)
+## Pre-emptive fixes landed local 2026-05-10 (commit `339e3d8`)
+
+4 cluster fixes verified local without CI; reduce expected red count from 19 → ~10 on next push:
+
+| CI check | Fix | Local verify |
+|---|---|---|
+| #2 tenant-filter lint | analyze.py: 2 stub comments reworded to reference `input_.tenant_id` instead of bare table names | `scripts/check-tenant-filter.py` PASS (256 files) |
+| #12 openapi codegen drift | `dump_openapi.py orchestrator` regenerated `docs/api-specs/orchestrator.openapi.json` (43 paths) | `dump_openapi.py --check` PASS |
+| #13 frontend (next.js) — types portion | `npm run gen:api` regenerated `frontend/lib/api/types/orchestrator.d.ts` (3496 lines) | `gen-api-types.mjs --check` PASS |
+| #11 python/notification-service + #18 build/notification-service | Added explicit `httpx==0.27.2` to `services/notification-service/requirements.txt` (D5 telegram.py imports it; was relying on transitive) | `python -c "from bot import telegram, webhook"` resolves |
+
+**Also confirmed local (eliminate as cause):**
+- ai-orchestrator pytest 571/571, notification 53/53, data-pipeline 380/380 → not Python logic bugs
+- arch-guards hard-fail set (G1/G2/G3/G7/G9/G10) all PASS via manual grep
+- kafka contracts: 9 schemas PASS additive
+- docker-compose config: PASS with dummy env vars
+
+## Failure-class hypotheses — REMAINING (verify when logs accessible)
 
 Without burning budget on log fetch, likely classes per memory + visual scan of changes:
 
-| Hypothesis | Affected checks | Memory ref |
+| Hypothesis | Affected checks (REMAINING) | Memory ref |
 |---|---|---|
-| Drift artefacts (openapi / FE types / RouteConfig / schema_snapshot) not refreshed before push | #2 tenant-filter, #5 schema drift, #12 openapi drift, #13 frontend | `feedback_endpoint_addition_drift_checks` |
-| New Python deps not added to per-service requirements.txt (CI matrix isolated) | #8/9/10/11 python builds, #16/17/18 docker builds | `feedback_local_venv_masks_deps` |
+| Postgres-side: D7 NOV migration not in `infrastructure/postgres/migrations/` or `schema_snapshot.txt` not refreshed | #5 schema drift | `feedback_endpoint_addition_drift_checks` |
 | Java auth-service IT class missing wiring for new entity/migration | #7 java/auth-service, #14 docker auth-service | `feedback_auth_service_it_pattern` |
-| K8s Helm template (D1 c2b2f85) parser issue or arch-guard rule fires on new infra/k8s/ paths | #1 arch-guards | none — investigate fresh |
-| docker-compose.yml additions (D3 Temporal, D8 ClickHouse) syntax validation | #3 docker-compose validate | none — investigate fresh |
-| gitleaks false-positive on Vault/Telegram fixtures (D2/D5) | #4 gitleaks | none — likely test fixture leak |
+| Java api-gateway RouteConfig missing entry for D7 ROI dashboard route | #6 java/api-gateway | `feedback_endpoint_addition_drift_checks` |
+| K8s Helm template (D1 c2b2f85) parser issue or arch-guard rule fires on new infra/k8s/ paths | #1 arch-guards | none — investigate fresh; all hard-fail guards pass local, suspect step-level env / fetch-depth issue |
+| docker-compose.yml additions (D3 Temporal, D8 ClickHouse) need new env-var names for `docker compose config` to interpolate | #3 docker-compose validate | local PASS with dummy POSTGRES_PASSWORD/JWT_*; CI may need additional dummy for Temporal/CK creds |
+| gitleaks false-positive on Vault/Telegram test fixtures (D2/D5) | #4 gitleaks | binary not installed local; likely test fixture leak — review `services/notification-service/tests/test_webhook.py` + `scripts/test_vault_import.py` for accidentally-committed-looking secrets |
+| Frontend Next.js build break unrelated to types (e.g. new component referencing dead import) | #13 frontend build, #19 build/frontend | local `npm run build` not run yet — defer to next session |
+| Python builds in docker-smoke fail because Dockerfile copies requirements.txt then pip install — same deps issue caught for notification-service may exist for other services | #15-17 build/api-gateway, build/data-pipeline, build/ai-orchestrator | local pytest passes; docker build will only fail if Dockerfile FROM-image lacks system libs for new wheels (unlikely for httpx/temporalio) |
 
 ---
 

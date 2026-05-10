@@ -1,0 +1,202 @@
+"""
+RAG Router — RAG-ROUTER-001 (P15-S10 D6).
+
+3-engine pluggable dispatch (pgvector / pageindex / docsage) per query
+characteristics + tenant_settings.rag_engines whitelist. Phase 1.5 uses
+a heuristic; Phase 2 swaps to a small classifier LLM per
+RAG_ADDENDUM_2026_05.md §7 question 4.
+
+Routing heuristic (P15-S10):
+
+  Rule 1 — query has doc-citation pattern keyword
+           ("trong hợp đồng", "section X", "điều khoản",
+            "khoản phạt", "điều ", "chương ", "mục ")
+           → pageindex
+  Rule 2 — query is short (< 8 words) AND keyword
+           ("insight", "summary", "tóm tắt", "trends", "xu hướng")
+           → pgvector (cheap insight panel)
+  Rule 3 — query is long (≥ 20 words) AND multi-entity pattern
+           ("so sánh", "compare", "top ", "ranking", "across all")
+           → docsage (manager BI question)
+  Default → pgvector
+
+Tenant whitelist:
+  tenant_settings.rag_engines is an optional list of engine names. If
+  set + non-empty, the router restricts to that whitelist; if the
+  routed engine isn't in the whitelist, the router falls back to the
+  first whitelisted engine (defensive — don't 503 a query because the
+  tenant excluded one engine).
+
+Engine fallback:
+  If the routed engine raises NotImplementedError (DocSage stub does
+  this until S11), the router falls back to pgvector_stub. Logged at
+  WARNING so the operator sees the fallback path firing.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional
+
+import structlog
+
+from .engines import (
+    DocSageStubEngine,
+    PageIndexEngine,
+    PGVectorStubEngine,
+    RAGAnswer,
+    RAGEngine,
+    RAGQuery,
+)
+
+log = structlog.get_logger()
+
+
+# Heuristic keyword sets — kept module-level + frozenset so tests can
+# import + assert on them (catches typos when adding Vietnamese terms).
+_DOC_CITATION_KEYWORDS = frozenset({
+    "trong hợp đồng", "hợp đồng", "section ", "điều khoản",
+    "khoản phạt", "điều ", "chương ", "mục ", "appendix",
+})
+_SHORT_INSIGHT_KEYWORDS = frozenset({
+    "insight", "summary", "tóm tắt", "trends", "xu hướng",
+})
+_MULTI_ENTITY_KEYWORDS = frozenset({
+    "so sánh", "compare", "top ", "ranking", "across all", "all customers",
+    "tất cả khách", "5 customer", "10 customer",
+})
+
+ALL_ENGINE_NAMES = ("pgvector", "pageindex", "docsage")
+
+
+@dataclass(frozen=True)
+class RoutingDecision:
+    """Captured for audit + tests. The router emits one per call."""
+
+    engine_name: str
+    reason: str                    # human-readable rule that fired
+    fallback_from: Optional[str] = None  # set if NotImplementedError fallback
+
+
+class RAGRouter:
+    """Pluggable router. Engines passed in for testability — defaults
+    are the stub bundle so the router is usable end-to-end on day one."""
+
+    def __init__(
+        self,
+        *,
+        pgvector: Optional[RAGEngine] = None,
+        pageindex: Optional[RAGEngine] = None,
+        docsage: Optional[RAGEngine] = None,
+    ) -> None:
+        self.engines: dict[str, RAGEngine] = {
+            "pgvector": pgvector or PGVectorStubEngine(),
+            "pageindex": pageindex or PageIndexEngine(),
+            "docsage": docsage or DocSageStubEngine(),
+        }
+
+    # ------------------------------------------------------------------
+    # Routing — pure function, returns the engine name + reason
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def route(
+        query: RAGQuery,
+        whitelist: Optional[list[str]] = None,
+    ) -> RoutingDecision:
+        """Pure routing decision — no I/O. Tests call this directly to
+        assert routing behaviour without instantiating engines."""
+        text_lower = query.query_text.lower()
+        word_count = len(query.query_text.split())
+
+        # Rule 1 — doc citation pattern wins regardless of length
+        for kw in _DOC_CITATION_KEYWORDS:
+            if kw in text_lower:
+                decision = RoutingDecision(
+                    engine_name="pageindex",
+                    reason=f"doc-citation keyword {kw!r} matched",
+                )
+                return _apply_whitelist(decision, whitelist)
+
+        # Rule 2 — short insight queries → pgvector
+        if word_count < 8:
+            for kw in _SHORT_INSIGHT_KEYWORDS:
+                if kw in text_lower:
+                    decision = RoutingDecision(
+                        engine_name="pgvector",
+                        reason=f"short insight keyword {kw!r} matched ({word_count} words)",
+                    )
+                    return _apply_whitelist(decision, whitelist)
+
+        # Rule 3 — long multi-entity → docsage
+        if word_count >= 20:
+            for kw in _MULTI_ENTITY_KEYWORDS:
+                if kw in text_lower:
+                    decision = RoutingDecision(
+                        engine_name="docsage",
+                        reason=f"long multi-entity keyword {kw!r} matched ({word_count} words)",
+                    )
+                    return _apply_whitelist(decision, whitelist)
+
+        # Default — pgvector covers most insight panel + chat queries
+        decision = RoutingDecision(
+            engine_name="pgvector",
+            reason="default — no specific pattern matched",
+        )
+        return _apply_whitelist(decision, whitelist)
+
+    # ------------------------------------------------------------------
+    # Dispatch — async, includes NotImplementedError fallback
+    # ------------------------------------------------------------------
+
+    async def answer(
+        self,
+        query: RAGQuery,
+        whitelist: Optional[list[str]] = None,
+    ) -> RAGAnswer:
+        """Route + dispatch. Falls back to pgvector on NotImplementedError
+        so a query that routes to docsage (S11 stub) still answers."""
+        decision = self.route(query, whitelist=whitelist)
+        log.info(
+            "rag.router.decision",
+            tenant_id=query.tenant_id,
+            engine=decision.engine_name,
+            reason=decision.reason,
+            whitelist=whitelist,
+        )
+        engine = self.engines[decision.engine_name]
+        try:
+            answer = await engine.answer(query)
+        except NotImplementedError as exc:
+            log.warning(
+                "rag.router.engine_not_implemented",
+                tenant_id=query.tenant_id,
+                attempted_engine=decision.engine_name,
+                fallback="pgvector",
+                error=str(exc),
+            )
+            fallback_engine = self.engines["pgvector"]
+            answer = await fallback_engine.answer(query)
+        return answer
+
+
+def _apply_whitelist(
+    decision: RoutingDecision, whitelist: Optional[list[str]],
+) -> RoutingDecision:
+    """Restrict the decision to the tenant's whitelisted engines.
+
+    If the picked engine is NOT in the whitelist, fall back to the first
+    whitelisted engine (defensive: don't 503 a query because the tenant
+    excluded the routed engine — answer with what they allow).
+    """
+    if not whitelist:
+        return decision
+    if decision.engine_name in whitelist:
+        return decision
+    if not whitelist:
+        return decision
+    fallback = whitelist[0]
+    return RoutingDecision(
+        engine_name=fallback,
+        reason=f"{decision.reason}; whitelist override → {fallback}",
+        fallback_from=decision.engine_name,
+    )

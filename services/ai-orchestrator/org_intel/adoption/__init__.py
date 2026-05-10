@@ -27,6 +27,23 @@ from .health_score import (
     compute_composite_score,
     detect_trend,
 )
+from .intervention_engine import (
+    ApprovalGate,
+    InterventionChannel,
+    InterventionPlan,
+    TenantInterventionSettings,
+    resolve_intervention_plan,
+)
+from .intervention_tracker import (
+    CHECKPOINT_DAYS,
+    EFFECTIVE_IMPROVEMENT_THRESHOLD,
+    InterventionBaseline,
+    InterventionCheckpoint,
+    InterventionOutcomeClass,
+    capture_baseline,
+    evaluate_at_checkpoint,
+    project_checkpoint_due_at,
+)
 
 __all__ = [
     "SignalExtractor",
@@ -45,4 +62,19 @@ __all__ = [
     "compute_composite_score",
     "classify_health",
     "detect_trend",
+    # AI-INT-021 P15-S10 D3
+    "InterventionBaseline",
+    "InterventionCheckpoint",
+    "InterventionOutcomeClass",
+    "CHECKPOINT_DAYS",
+    "EFFECTIVE_IMPROVEMENT_THRESHOLD",
+    "capture_baseline",
+    "evaluate_at_checkpoint",
+    "project_checkpoint_due_at",
+    # AI-INT-022 P15-S10 D4
+    "ApprovalGate",
+    "InterventionChannel",
+    "InterventionPlan",
+    "TenantInterventionSettings",
+    "resolve_intervention_plan",
 ]

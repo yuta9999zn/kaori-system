@@ -57,7 +57,7 @@
         <dependency>
             <groupId>net.logstash.logback</groupId>
             <artifactId>logstash-logback-encoder</artifactId>
-            <version>7.4</version>
+            <version>9.0</version>
         </dependency>
 
         <!-- Phase 2 #7 (B3 PR #6) — Resilience4j reactive variant for

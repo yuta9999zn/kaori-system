@@ -14,7 +14,7 @@ Phase 1.5 P15-S10:
 """
 from __future__ import annotations
 
-from .base import RAGAnswer, RAGCitation, RAGEngine, RAGQuery
+from .base import RAGAnswer, RAGCitation, RAGEngine, RAGEngineUnavailable, RAGQuery
 from .docsage_stub import DocSageStubEngine
 from .pageindex_engine import PageIndexEngine
 from .pgvector_stub import PGVectorStubEngine
@@ -23,6 +23,7 @@ __all__ = [
     "RAGAnswer",
     "RAGCitation",
     "RAGEngine",
+    "RAGEngineUnavailable",
     "RAGQuery",
     "DocSageStubEngine",
     "PageIndexEngine",

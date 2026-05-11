@@ -18,6 +18,17 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 
+class RAGEngineUnavailable(RuntimeError):
+    """Raised by the router when no available engine can answer.
+
+    Reached when every engine in the tenant's whitelist either raises
+    NotImplementedError (stub) or isn't registered. The router maps
+    this to RFC 7807 503 at the API boundary — tenant configuration
+    is intact (the whitelist isn't bypassed) and operator gets paged
+    on the failure rather than the policy being silently violated.
+    """
+
+
 @dataclass(frozen=True)
 class RAGQuery:
     """Inbound query envelope. Same shape across engines so the router

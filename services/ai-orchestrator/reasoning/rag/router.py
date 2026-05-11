@@ -45,6 +45,7 @@ from .engines import (
     PGVectorStubEngine,
     RAGAnswer,
     RAGEngine,
+    RAGEngineUnavailable,
     RAGQuery,
 )
 
@@ -153,8 +154,15 @@ class RAGRouter:
         query: RAGQuery,
         whitelist: Optional[list[str]] = None,
     ) -> RAGAnswer:
-        """Route + dispatch. Falls back to pgvector on NotImplementedError
-        so a query that routes to docsage (S11 stub) still answers."""
+        """Route + dispatch.
+
+        On NotImplementedError from the routed engine, fall back to the
+        next available engine — but always within the tenant's whitelist
+        if one is set. If every whitelisted engine is unavailable, raise
+        RAGEngineUnavailable so the tenant policy isn't silently bypassed
+        (R1 self-review fix; the previous behaviour unconditionally fell
+        back to pgvector even when the tenant whitelist excluded it).
+        """
         decision = self.route(query, whitelist=whitelist)
         log.info(
             "rag.router.decision",
@@ -163,20 +171,40 @@ class RAGRouter:
             reason=decision.reason,
             whitelist=whitelist,
         )
-        engine = self.engines[decision.engine_name]
-        try:
-            answer = await engine.answer(query)
-        except NotImplementedError as exc:
-            log.warning(
-                "rag.router.engine_not_implemented",
-                tenant_id=query.tenant_id,
-                attempted_engine=decision.engine_name,
-                fallback="pgvector",
-                error=str(exc),
-            )
-            fallback_engine = self.engines["pgvector"]
-            answer = await fallback_engine.answer(query)
-        return answer
+
+        # Build the fallback chain: routed engine first, then any others
+        # the tenant allows. No whitelist → all engines are allowed; the
+        # routed engine is still tried first so successful routes don't
+        # change behaviour.
+        if whitelist:
+            allowed = [name for name in whitelist if name in self.engines]
+        else:
+            allowed = list(self.engines.keys())
+
+        attempt_order = [decision.engine_name] + [
+            n for n in allowed if n != decision.engine_name
+        ]
+
+        last_error: Optional[NotImplementedError] = None
+        for engine_name in attempt_order:
+            if engine_name not in self.engines:
+                continue  # routed engine excluded by whitelist
+            try:
+                return await self.engines[engine_name].answer(query)
+            except NotImplementedError as exc:
+                last_error = exc
+                log.warning(
+                    "rag.router.engine_not_implemented",
+                    tenant_id=query.tenant_id,
+                    attempted_engine=engine_name,
+                    error=str(exc),
+                )
+
+        raise RAGEngineUnavailable(
+            f"no available RAG engine in allowed set {attempt_order!r} "
+            f"could answer for tenant {query.tenant_id!r}: "
+            f"last error = {last_error!r}"
+        )
 
 
 def _apply_whitelist(

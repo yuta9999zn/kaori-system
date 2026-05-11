@@ -12,6 +12,7 @@ from reasoning.rag.engines import (
     RAGAnswer,
     RAGCitation,
     RAGEngine,
+    RAGEngineUnavailable,
     RAGQuery,
 )
 from reasoning.rag.engines.base import RAGEngine as RAGEngineBase
@@ -144,6 +145,44 @@ def test_router_falls_back_to_pgvector_on_not_implemented():
     answer = asyncio.run(router.answer(q))
     # Routed to docsage, but answer comes from pgvector via fallback
     assert answer.engine_name == "pgvector"
+
+
+def test_router_fallback_respects_tenant_whitelist():
+    """R1 self-review fix — when the routed engine raises and the tenant
+    whitelist EXCLUDES pgvector, the router must NOT fall back to pgvector.
+    Instead it tries the next allowed engine and ultimately raises if none
+    can answer."""
+    router = RAGRouter()
+    q = RAGQuery(
+        tenant_id="t1",
+        query_text=(
+            "so sánh doanh thu của top 10 customer trong quý vừa rồi với cùng kỳ "
+            "năm trước trên tất cả các kênh phân phối quan trọng nhất"
+        ),
+    )
+    # docsage is the natural route + the only whitelisted engine. docsage
+    # stub raises NotImplementedError → no other allowed engine → router
+    # must raise RAGEngineUnavailable rather than silently using pgvector.
+    with pytest.raises(RAGEngineUnavailable):
+        asyncio.run(router.answer(q, whitelist=["docsage"]))
+
+
+def test_router_fallback_picks_next_whitelisted_engine():
+    """R1 self-review fix — when the routed engine raises but another
+    whitelisted engine is available, the router uses that one (not pgvector
+    unconditionally)."""
+    router = RAGRouter()
+    q = RAGQuery(
+        tenant_id="t1",
+        query_text=(
+            "so sánh doanh thu của top 10 customer trong quý vừa rồi với cùng kỳ "
+            "năm trước trên tất cả các kênh phân phối quan trọng nhất"
+        ),
+    )
+    # Whitelist = [docsage, pageindex]. docsage routed → raises → fallback
+    # must pick pageindex (next allowed), NOT pgvector (excluded).
+    answer = asyncio.run(router.answer(q, whitelist=["docsage", "pageindex"]))
+    assert answer.engine_name == "pageindex"
 
 
 def test_router_dispatches_pgvector_path_end_to_end():

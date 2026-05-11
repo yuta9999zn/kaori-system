@@ -36,7 +36,7 @@ jobs:
     name: validate docker-compose.yml
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: docker compose config (syntax + interpolation)
         run: |
           # dummy values for env-var interpolation; we're only validating syntax
@@ -60,7 +60,7 @@ jobs:
           - services/notification-service
           - frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       # auth-service ships a one-stage Dockerfile that copies the host-built
       # target/auth-service-*.jar (the multi-stage flow can't see

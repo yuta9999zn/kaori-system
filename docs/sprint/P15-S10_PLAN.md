@@ -1,10 +1,10 @@
 # Sprint P15-S10 — Planning Doc (Phase 1.5)
 
-> **Status:** ⏳ NOT STARTED — pre-work plan written 2026-05-10 while P15-S9 PR #179 frozen for CI budget reset
+> **Status:** 🟢 SHIPPED LOCAL 2026-05-11 — 8/8 deliverables done on `feat/p15-s10-d1` (mirrors `feat/p15-s9-d1` HEAD); awaiting S9 PR #179 merge before S10 PR opens. R1 CRITICAL fix landed; I1 CRITICAL flagged for anh decision (design choice).
 > **Sprint goal (per BACKLOG_V4 line 737):** "NOV A/B + Process Mining email/calendar + RAG Router + PageIndex"
 > **Window:** Phase 1.5 Week 19-20 (M5 mid)
 > **Pre-reqs:** P15-S9 PR #179 merged. Specifically D1 (K8s) + D8 (ClickHouse cluster) live for D6-D8 work.
-> **Branch (when started):** `feat/p15-s10-d1` (off main after P15-S9 merge)
+> **Branch:** `feat/p15-s10-d1` (off `feat/p15-s9-d1`; rebase on main after S9 merges)
 
 P15-S10 is **smaller than S9** by deliverable count (8 vs S9's 10) but D6-D8 RAG work is research-heavy: PageIndex is a published external library (VectifyAI MIT), DocSage waits for S11. Estimated total: ~3-4 days dev across 1-2 sessions if PageIndex is straight wrap of upstream.
 
@@ -14,17 +14,17 @@ P15-S10 is **smaller than S9** by deliverable count (8 vs S9's 10) but D6-D8 RAG
 
 ### Enterprise (5 from BACKLOG_V4 line 744-748)
 
-1. ⏳ **PM-EVT-004** Gmail/Outlook metadata connector live — extract subject + thread + actors (no body). Routes via `/process-mining/connectors/gmail-outlook`. Bronze events emitted to `kaori.pipeline.events` topic.
-2. ⏳ **PM-EVT-005** Calendar metadata connector live — extract events + attendees + recurrence. Routes via `/process-mining/connectors/calendar`. Same Bronze sink.
-3. ⏳ **AI-INT-021** Intervention effectiveness tracking — pre/post adoption-score delta after 14d + 30d, log outcome, feed back into intervention recommendation engine. POST `/adoption/interventions/trigger` with effectiveness telemetry.
-4. ⏳ **AI-INT-022** Vietnamese context adaptation — Zalo channel routing (vs Telegram) + hierarchical decision factor (manager-OK before action). Same `/adoption/interventions/trigger` endpoint, locale-aware branch.
-5. ⏳ **NOV-REV-002** A/B attribution method — `ab_attribution_method.py` in `org_intel/economics/revenue_estimators/`. Estimate revenue delta from explicit A/B test data (alternative to existing pre/post estimator). POST `/economics/revenue/estimate` with `method=ab`.
+1. ✅ **PM-EVT-004** Gmail/Outlook metadata connector — `services/data-pipeline/ingestion/connectors/gmail_outlook/`. OAuthEmailClient protocol injection; StubOAuth raises NotImplementedError until P15-S11 real adapters land. Bronze event shape per plan (thread_id case_id, hashed actors, no body). 18 tests.
+2. ✅ **PM-EVT-005** Calendar metadata connector — `services/data-pipeline/ingestion/connectors/calendar_metadata/`. Same OAuth-injection pattern. Recurrence rule + duration + window-filter via observed_at when available. 18 tests.
+3. ✅ **AI-INT-021** Intervention effectiveness tracking — `org_intel/adoption/intervention_tracker.py` + migration 044 + Temporal followup workflow (commit `aacffff`).
+4. ✅ **AI-INT-022** Vietnamese context adaptation — `org_intel/adoption/intervention_engine.py` + Zalo stub adapter (commit `aacffff`). I1 fail-open behaviour flagged in review for anh decision.
+5. ✅ **NOV-REV-002** A/B attribution method — `org_intel/economics/revenue.py::estimate_revenue_ab_attribution` (commit `12b53ac`).
 
 ### RAG addendum (3 from BACKLOG_V4 line 756-758, per ADR-0019)
 
-6. ⏳ **RAG-ROUTER-001** RAG Router — 3-engine pluggable dispatch (pgvector / pageindex / docsage-stub) per query characteristics. POST `/rag/answer` with router decision logged. `tenant_settings.rag_engines` JSONB toggle.
-7. ⏳ **RAG-PAGEINDEX-001** PageIndex tree builder — async build hierarchical TOC tree from PDF/Markdown on doc upload. Triggered by `kaori.pipeline.events` `doc.uploaded`. Persists to new `pageindex_trees` JSONB Postgres table (migration 044).
-8. ⏳ **RAG-PAGEINDEX-002** PageIndex retrieval — LLM tree-traversal returns RAGAnswer with page-range citations. POST `/rag/answer` (engine=pageindex routed by D6 router).
+6. ✅ **RAG-ROUTER-001** RAG Router — `reasoning/rag/router.py` 3-engine dispatch + whitelist-aware fallback (R1 self-review fix committed as `abc9097`). 19 tests.
+7. ✅ **RAG-PAGEINDEX-001** PageIndex tree builder — `reasoning/rag/pageindex/tree_builder.py` contract surface + StubBuilder; upstream PyPI `pageindex==0.2.8` wrap deferred to P15-S11 D7 follow-up.
+8. ✅ **RAG-PAGEINDEX-002** PageIndex retrieval — `reasoning/rag/pageindex/retriever.py` + `StubPageIndexRetriever` (commit `fe7b60b`).
 
 **Acceptance smoke (when all 8 ship):**
 - 4 new pytest collections pass (process_mining email/cal, intervention tracking, A/B revenue, RAG router + PageIndex)
@@ -318,6 +318,30 @@ Existing endpoints extended (no new path):
 
 ---
 
-*Last updated: 2026-05-10 (pre-work plan, 0/8 deliverables started)*
+*Last updated: 2026-05-11 (8/8 deliverables shipped local on `feat/p15-s10-d1`)*
 *Companion: `docs/sprint/P15-S9_CI_BACKLOG.md` — S9 must merge first*
+*Self-review: `docs/sprint/P15-S10_REVIEW.md` — 2 CRITICAL (R1 fixed, I1 flagged) + 5 MEDIUM + 13 LOW*
 *Source: BACKLOG_V4.md line 737-758, RAG_ADDENDUM_2026_05.md, ADR-0019, WORKFLOW_SYSTEM.md §31.4, SAD_SKELETON_V2.md §24*
+
+---
+
+## Shipped deltas (2026-05-11)
+
+| Test suite | S9 close | S10 close | Δ |
+|---|---|---|---|
+| ai-orchestrator | 571 | 623 | +52 (D3 + D5 + D6 + D7 + D8 + R1 fix) |
+| notification-service | 53 | 58 | +5 (D4 Zalo stub) |
+| data-pipeline | 380 | 416 | +36 (D1 + D2 connectors) |
+
+8 commits added between S9 close `2892cfe` and S10 close `7f2c181`:
+- `297b7e3` Phase 2 skeleton runtime for 4 services
+- `9a4f254` 4 ops runbooks + GAPS_V4 refresh
+- `12b53ac` D5 NOV-REV-002 A/B
+- `4ad4160` D7 PageIndex tree builder
+- `fe7b60b` D6 router + D8 retriever
+- `aacffff` D3 + D4 intervention tracker + VN context
+- `abc9097` R1 fix (router whitelist bypass)
+- `2e790f9` self-review doc
+- `7f2c181` D1 + D2 connectors
+
+Next-up: I1 decision + 5 MEDIUM cleanup + S9 PR #179 merge → rebase S10 → open S10 PR.

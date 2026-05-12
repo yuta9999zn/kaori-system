@@ -5,6 +5,32 @@
  */
 
 export interface paths {
+    "/adoption/interventions/trigger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trigger Intervention
+         * @description Resolve the per-tenant plan + capture the baseline.
+         *
+         *     Fails-CLOSED on misconfig (I1 self-review fix): if the tenant set
+         *     `requires_manager_approval=true` without binding Telegram, the
+         *     resolver raises and we return 422 — CSM tooling must reconcile
+         *     before retrying. Auto-firing the intervention would silently bypass
+         *     the audit gate the tenant explicitly opted into (K-6 spirit).
+         */
+        post: operations["trigger_intervention_adoption_interventions_trigger_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/query": {
         parameters: {
             query?: never;
@@ -599,6 +625,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/economics/revenue/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estimate Revenue
+         * @description Dispatch to one of 3 revenue estimators (NOV-REV-001/002/003).
+         *
+         *     Pure function — no DB access. Tenant header is still parsed for
+         *     audit logging + future per-tenant override hooks (vendor cap, etc.).
+         */
+        post: operations["estimate_revenue_economics_revenue_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/explainability/explain": {
         parameters: {
             query?: never;
@@ -771,6 +820,37 @@ export interface paths {
         get: operations["metrics_metrics_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rag/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Query
+         * @description Route + dispatch a RAG query.
+         *
+         *     Heuristic dispatch per RAG_ADDENDUM_2026_05.md:
+         *       - doc-citation pattern → pageindex
+         *       - short insight query → pgvector
+         *       - long multi-entity question → docsage
+         *       - default → pgvector
+         *
+         *     Tenant whitelist (tenant_settings.rag_engines) restricts which engines
+         *     can answer. If every whitelisted engine raises NotImplementedError
+         *     (DocSage stub today), responds 503 rather than silently bypassing
+         *     the policy (R1 self-review fix).
+         */
+        post: operations["answer_query_rag_answer_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1327,6 +1407,57 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * InterventionPlanOut
+         * @description Resolved plan — channel + gate + rationale. FE/CSM tooling shows
+         *     rationale on the audit timeline.
+         */
+        InterventionPlanOut: {
+            /** Channel */
+            channel: string;
+            /** Gate */
+            gate: string;
+            /** Locale */
+            locale: string;
+            /** Rationale */
+            rationale: string;
+        };
+        /**
+         * InterventionTriggerRequest
+         * @description POST body. enterprise_id is NEVER trusted from here — read from
+         *     X-Enterprise-Id header (K-12).
+         */
+        InterventionTriggerRequest: {
+            /** Intervention Id */
+            intervention_id: string;
+            /**
+             * Intervention Type
+             * @description Domain-specific type — 'csm_email', 'in_product_nudge', 'manager_callout', etc. Used for analytics + audit.
+             */
+            intervention_type: string;
+            /**
+             * Pre Score
+             * @description Composite adoption health score at trigger time.
+             */
+            pre_score: number;
+            tenant_settings: components["schemas"]["TenantSettingsIn"];
+            /** Workflow Id */
+            workflow_id: string;
+        };
+        /** InterventionTriggerResponse */
+        InterventionTriggerResponse: {
+            /** Baseline Captured At */
+            baseline_captured_at: string;
+            /** Checkpoint Due At 14D */
+            checkpoint_due_at_14d: string;
+            /** Checkpoint Due At 30D */
+            checkpoint_due_at_30d: string;
+            /** Intervention Id */
+            intervention_id: string;
+            plan: components["schemas"]["InterventionPlanOut"];
+            /** Workflow Id */
+            workflow_id: string;
+        };
+        /**
          * NOVCurrentResponse
          * @description GET /economics/nov/current envelope.
          *
@@ -1472,6 +1603,71 @@ export interface components {
             /** Tool Name */
             tool_name: string;
         };
+        /**
+         * RAGAnswerRequest
+         * @description POST /rag/answer body. tenant_id is NEVER read from here — K-12.
+         *     The router extracts it from the X-Enterprise-Id header.
+         */
+        RAGAnswerRequest: {
+            /**
+             * Engines Whitelist
+             * @description Optional per-call whitelist. Tenant-level whitelist in tenant_settings.rag_engines takes precedence; this is a narrowing override (intersection).
+             */
+            engines_whitelist?: string[] | null;
+            /**
+             * Locale
+             * @description 'vi' or 'en'
+             * @default vi
+             */
+            locale: string;
+            /**
+             * Max Citations
+             * @default 5
+             */
+            max_citations: number;
+            /** Query Text */
+            query_text: string;
+        };
+        /**
+         * RAGAnswerResponse
+         * @description Engine response envelope. FE renders `answer` as the chat reply
+         *     and `citations` as the source trail.
+         */
+        RAGAnswerResponse: {
+            /** Answer */
+            answer: string;
+            /** Citations */
+            citations: components["schemas"]["RAGCitationOut"][];
+            /** Cost Usd */
+            cost_usd?: number | null;
+            /** Engine Name */
+            engine_name: string;
+            /** Latency Ms */
+            latency_ms?: number | null;
+        };
+        /**
+         * RAGCitationOut
+         * @description One citation. Per-engine fields are optional so FE renders only
+         *     the populated ones.
+         */
+        RAGCitationOut: {
+            /** Engine Name */
+            engine_name: string;
+            /** Node Path */
+            node_path?: string[] | null;
+            /** Page Range */
+            page_range?: string | null;
+            /** Rows Returned */
+            rows_returned?: number | null;
+            /** Similarity */
+            similarity?: number | null;
+            /** Snippet */
+            snippet?: string | null;
+            /** Source Id */
+            source_id: string;
+            /** Sql Query */
+            sql_query?: string | null;
+        };
         /** RecentActionItem */
         RecentActionItem: {
             /**
@@ -1565,6 +1761,33 @@ export interface components {
              * @description Pass back as ``cursor`` query param to fetch the next page. Absent when no more rows.
              */
             next_cursor?: string | null;
+        };
+        /**
+         * RevenueEstimateRequest
+         * @description POST /economics/revenue/estimate body. Method discriminates which
+         *     inputs are read; the other two are ignored. Decimal-as-str on the
+         *     way in (precision-safe — see _to_month_entry rationale).
+         */
+        RevenueEstimateRequest: {
+            a_b?: components["schemas"]["_ABInputs"] | null;
+            industry_benchmark?: components["schemas"]["_BenchmarkInputs"] | null;
+            /**
+             * Method
+             * @description 'pre_post' | 'a_b' | 'industry_benchmark'
+             */
+            method: string;
+            pre_post?: components["schemas"]["_PrePostInputs"] | null;
+        };
+        /** RevenueEstimateResponse */
+        RevenueEstimateResponse: {
+            /** Confidence */
+            confidence: string;
+            /** Method */
+            method: string;
+            /** Note */
+            note?: string | null;
+            /** Revenue Vnd */
+            revenue_vnd: string;
         };
         /**
          * RunCreateRequest
@@ -1832,6 +2055,32 @@ export interface components {
             /** Items */
             items: components["schemas"]["TemplateCatalogueItem"][];
         };
+        /**
+         * TenantSettingsIn
+         * @description Subset of tenant settings the resolver needs. Caller (CSM tooling)
+         *     loads from tenant config + posts; we don't read DB here so the
+         *     endpoint stays pure-function testable.
+         */
+        TenantSettingsIn: {
+            /**
+             * Locale
+             * @description 'vi' or 'en'
+             * @default vi
+             */
+            locale: string;
+            /**
+             * Requires Manager Approval
+             * @default false
+             */
+            requires_manager_approval: boolean;
+            /** Telegram Chat Id */
+            telegram_chat_id?: string | null;
+            /**
+             * Zalo Oa Configured
+             * @default false
+             */
+            zalo_oa_configured: boolean;
+        };
         /** TopFactor */
         TopFactor: {
             /** Direction */
@@ -1898,6 +2147,33 @@ export interface components {
         WorkspacesResponse: {
             /** Items */
             items: components["schemas"]["WorkspaceItem"][];
+        };
+        /** _ABInputs */
+        _ABInputs: {
+            /** Control Group Size */
+            control_group_size: number;
+            /** Control Revenue Vnd */
+            control_revenue_vnd: string;
+            /** Total Population */
+            total_population?: number | null;
+            /** Treatment Group Size */
+            treatment_group_size: number;
+            /** Treatment Revenue Vnd */
+            treatment_revenue_vnd: string;
+        };
+        /** _BenchmarkInputs */
+        _BenchmarkInputs: {
+            /** Annual Revenue Vnd */
+            annual_revenue_vnd: string;
+            /** Industry */
+            industry: string;
+        };
+        /** _PrePostInputs */
+        _PrePostInputs: {
+            /** Revenue 30D After Vnd */
+            revenue_30d_after_vnd: string;
+            /** Revenue 30D Before Vnd */
+            revenue_30d_before_vnd: string;
         };
         /** GenerateRequest */
         ai_orchestrator__routers__frameworks__GenerateRequest: {
@@ -1983,6 +2259,41 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    trigger_intervention_adoption_interventions_trigger_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterventionTriggerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterventionTriggerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ai_query_ai_query_post: {
         parameters: {
             query?: never;
@@ -2954,6 +3265,41 @@ export interface operations {
             };
         };
     };
+    estimate_revenue_economics_revenue_estimate_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevenueEstimateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevenueEstimateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     explain_endpoint_explainability_explain_post: {
         parameters: {
             query?: never;
@@ -3202,6 +3548,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    answer_query_rag_answer_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RAGAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RAGAnswerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

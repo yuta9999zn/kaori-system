@@ -335,6 +335,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/process-mining/connectors/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Calendar
+         * @description Register a Calendar metadata connector for this tenant.
+         */
+        post: operations["register_calendar_process_mining_connectors_calendar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/process-mining/connectors/gmail-outlook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Gmail Outlook
+         * @description Register a Gmail / Outlook metadata connector for this tenant.
+         *
+         *     Validates channel + mailbox via the connector's own __init__ so any
+         *     misconfig surfaces as 422 immediately. Returns a session_id that
+         *     the worker uses as cursor key. Real polling fires when the
+         *     `TEMPORAL_ENABLE_WORKER=true` flag is set (default false P15-S10).
+         */
+        post: operations["register_gmail_outlook_process_mining_connectors_gmail_outlook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/results/{run_id}": {
         parameters: {
             query?: never;
@@ -496,6 +541,31 @@ export interface components {
              */
             file: string;
         };
+        /** CalendarRegisterRequest */
+        CalendarRegisterRequest: {
+            /**
+             * Channel
+             * @description 'google_calendar' or 'outlook_calendar'
+             */
+            channel: string;
+            /** Oauth Credential Path */
+            oauth_credential_path?: string | null;
+            /**
+             * Poll Interval Seconds
+             * @default 300
+             */
+            poll_interval_seconds: number;
+            /**
+             * Tenant Calendar Id
+             * @description Calendar id ('primary' for default user calendar)
+             */
+            tenant_calendar_id: string;
+            /**
+             * Tenant Mailbox
+             * @description Calendar owner email (OAuth principal)
+             */
+            tenant_mailbox: string;
+        };
         /** CleanSuggestRequest */
         CleanSuggestRequest: {
             /** File Id */
@@ -505,6 +575,49 @@ export interface components {
              * Format: uuid
              */
             run_id: string;
+        };
+        /**
+         * ConnectorRegisterResponse
+         * @description Response shape for both endpoints. session_id is a stable handle
+         *     that the Temporal Process Mining worker uses for cursor state.
+         */
+        ConnectorRegisterResponse: {
+            /** Channel */
+            channel: string;
+            /** Connector Source */
+            connector_source: string;
+            /** Next Poll At */
+            next_poll_at?: string | null;
+            /** Session Id */
+            session_id: string;
+            /** Status */
+            status: string;
+        };
+        /**
+         * GmailOutlookRegisterRequest
+         * @description POST body. enterprise_id is NEVER from here — K-12 header only.
+         */
+        GmailOutlookRegisterRequest: {
+            /**
+             * Channel
+             * @description 'gmail' or 'outlook'
+             */
+            channel: string;
+            /**
+             * Oauth Credential Path
+             * @description Vault path 'secret/tenant/{id}/connectors/gmail_oauth' in prod; env override in dev. Real adapters land P15-S11.
+             */
+            oauth_credential_path?: string | null;
+            /**
+             * Poll Interval Seconds
+             * @default 300
+             */
+            poll_interval_seconds: number;
+            /**
+             * Tenant Mailbox
+             * @description The mailbox to poll (also derives received vs sent direction)
+             */
+            tenant_mailbox: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1012,6 +1125,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_calendar_process_mining_connectors_calendar_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorRegisterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_gmail_outlook_process_mining_connectors_gmail_outlook_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GmailOutlookRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorRegisterResponse"];
                 };
             };
             /** @description Validation Error */

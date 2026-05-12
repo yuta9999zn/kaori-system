@@ -69,6 +69,54 @@
         "title": "Body_upload_file_upload_post",
         "type": "object"
       },
+      "CalendarRegisterRequest": {
+        "properties": {
+          "channel": {
+            "description": "'google_calendar' or 'outlook_calendar'",
+            "title": "Channel",
+            "type": "string"
+          },
+          "oauth_credential_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Credential Path"
+          },
+          "poll_interval_seconds": {
+            "default": 300,
+            "maximum": 3600.0,
+            "minimum": 60.0,
+            "title": "Poll Interval Seconds",
+            "type": "integer"
+          },
+          "tenant_calendar_id": {
+            "description": "Calendar id ('primary' for default user calendar)",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Tenant Calendar Id",
+            "type": "string"
+          },
+          "tenant_mailbox": {
+            "description": "Calendar owner email (OAuth principal)",
+            "maxLength": 255,
+            "minLength": 6,
+            "title": "Tenant Mailbox",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "tenant_calendar_id",
+          "tenant_mailbox"
+        ],
+        "title": "CalendarRegisterRequest",
+        "type": "object"
+      },
       "CleanSuggestRequest": {
         "properties": {
           "file_id": {
@@ -93,6 +141,88 @@
           "run_id"
         ],
         "title": "CleanSuggestRequest",
+        "type": "object"
+      },
+      "ConnectorRegisterResponse": {
+        "description": "Response shape for both endpoints. session_id is a stable handle\nthat the Temporal Process Mining worker uses for cursor state.",
+        "properties": {
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "connector_source": {
+            "title": "Connector Source",
+            "type": "string"
+          },
+          "next_poll_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Poll At"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "connector_source",
+          "channel",
+          "status"
+        ],
+        "title": "ConnectorRegisterResponse",
+        "type": "object"
+      },
+      "GmailOutlookRegisterRequest": {
+        "description": "POST body. enterprise_id is NEVER from here — K-12 header only.",
+        "properties": {
+          "channel": {
+            "description": "'gmail' or 'outlook'",
+            "title": "Channel",
+            "type": "string"
+          },
+          "oauth_credential_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vault path 'secret/tenant/{id}/connectors/gmail_oauth' in prod; env override in dev. Real adapters land P15-S11.",
+            "title": "Oauth Credential Path"
+          },
+          "poll_interval_seconds": {
+            "default": 300,
+            "maximum": 3600.0,
+            "minimum": 60.0,
+            "title": "Poll Interval Seconds",
+            "type": "integer"
+          },
+          "tenant_mailbox": {
+            "description": "The mailbox to poll (also derives received vs sent direction)",
+            "maxLength": 255,
+            "minLength": 6,
+            "title": "Tenant Mailbox",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "tenant_mailbox"
+        ],
+        "title": "GmailOutlookRegisterRequest",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -1068,6 +1198,114 @@
         "summary": "Status Stream",
         "tags": [
           "Pipelines"
+        ]
+      }
+    },
+    "/process-mining/connectors/calendar": {
+      "post": {
+        "description": "Register a Calendar metadata connector for this tenant.",
+        "operationId": "register_calendar_process_mining_connectors_calendar_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorRegisterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Calendar",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
+        ]
+      }
+    },
+    "/process-mining/connectors/gmail-outlook": {
+      "post": {
+        "description": "Register a Gmail / Outlook metadata connector for this tenant.\n\nValidates channel + mailbox via the connector's own __init__ so any\nmisconfig surfaces as 422 immediately. Returns a session_id that\nthe worker uses as cursor key. Real polling fires when the\n`TEMPORAL_ENABLE_WORKER=true` flag is set (default false P15-S10).",
+        "operationId": "register_gmail_outlook_process_mining_connectors_gmail_outlook_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GmailOutlookRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorRegisterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Gmail Outlook",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
         ]
       }
     },

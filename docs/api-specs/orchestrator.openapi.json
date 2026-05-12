@@ -918,6 +918,113 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "InterventionPlanOut": {
+        "description": "Resolved plan — channel + gate + rationale. FE/CSM tooling shows\nrationale on the audit timeline.",
+        "properties": {
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "gate": {
+            "title": "Gate",
+            "type": "string"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "gate",
+          "locale",
+          "rationale"
+        ],
+        "title": "InterventionPlanOut",
+        "type": "object"
+      },
+      "InterventionTriggerRequest": {
+        "description": "POST body. enterprise_id is NEVER trusted from here — read from\nX-Enterprise-Id header (K-12).",
+        "properties": {
+          "intervention_id": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Intervention Id",
+            "type": "string"
+          },
+          "intervention_type": {
+            "description": "Domain-specific type — 'csm_email', 'in_product_nudge', 'manager_callout', etc. Used for analytics + audit.",
+            "title": "Intervention Type",
+            "type": "string"
+          },
+          "pre_score": {
+            "description": "Composite adoption health score at trigger time.",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Pre Score",
+            "type": "number"
+          },
+          "tenant_settings": {
+            "$ref": "#/components/schemas/TenantSettingsIn"
+          },
+          "workflow_id": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "intervention_id",
+          "workflow_id",
+          "intervention_type",
+          "pre_score",
+          "tenant_settings"
+        ],
+        "title": "InterventionTriggerRequest",
+        "type": "object"
+      },
+      "InterventionTriggerResponse": {
+        "properties": {
+          "baseline_captured_at": {
+            "title": "Baseline Captured At",
+            "type": "string"
+          },
+          "checkpoint_due_at_14d": {
+            "title": "Checkpoint Due At 14D",
+            "type": "string"
+          },
+          "checkpoint_due_at_30d": {
+            "title": "Checkpoint Due At 30D",
+            "type": "string"
+          },
+          "intervention_id": {
+            "title": "Intervention Id",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/InterventionPlanOut"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "intervention_id",
+          "workflow_id",
+          "plan",
+          "baseline_captured_at",
+          "checkpoint_due_at_14d",
+          "checkpoint_due_at_30d"
+        ],
+        "title": "InterventionTriggerResponse",
+        "type": "object"
+      },
       "NOVCurrentResponse": {
         "description": "GET /economics/nov/current envelope.\n\nReturns null `current` (HTTP 200, not 404) when no digest exists\nyet — a brand-new tenant + workflow hasn't run; the dashboard\nrenders an empty state rather than an error tile.",
         "properties": {
@@ -1167,6 +1274,187 @@
         "title": "PlanStep",
         "type": "object"
       },
+      "RAGAnswerRequest": {
+        "description": "POST /rag/answer body. tenant_id is NEVER read from here — K-12.\nThe router extracts it from the X-Enterprise-Id header.",
+        "properties": {
+          "engines_whitelist": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional per-call whitelist. Tenant-level whitelist in tenant_settings.rag_engines takes precedence; this is a narrowing override (intersection).",
+            "title": "Engines Whitelist"
+          },
+          "locale": {
+            "default": "vi",
+            "description": "'vi' or 'en'",
+            "title": "Locale",
+            "type": "string"
+          },
+          "max_citations": {
+            "default": 5,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Citations",
+            "type": "integer"
+          },
+          "query_text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Query Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query_text"
+        ],
+        "title": "RAGAnswerRequest",
+        "type": "object"
+      },
+      "RAGAnswerResponse": {
+        "description": "Engine response envelope. FE renders `answer` as the chat reply\nand `citations` as the source trail.",
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/RAGCitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "engine_name": {
+            "title": "Engine Name",
+            "type": "string"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          }
+        },
+        "required": [
+          "engine_name",
+          "answer",
+          "citations"
+        ],
+        "title": "RAGAnswerResponse",
+        "type": "object"
+      },
+      "RAGCitationOut": {
+        "description": "One citation. Per-engine fields are optional so FE renders only\nthe populated ones.",
+        "properties": {
+          "engine_name": {
+            "title": "Engine Name",
+            "type": "string"
+          },
+          "node_path": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Path"
+          },
+          "page_range": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Range"
+          },
+          "rows_returned": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows Returned"
+          },
+          "similarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Similarity"
+          },
+          "snippet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snippet"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "sql_query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sql Query"
+          }
+        },
+        "required": [
+          "engine_name",
+          "source_id"
+        ],
+        "title": "RAGCitationOut",
+        "type": "object"
+      },
       "RecentActionItem": {
         "properties": {
           "actioned_at": {
@@ -1392,6 +1680,85 @@
           "items"
         ],
         "title": "ReportListResponse",
+        "type": "object"
+      },
+      "RevenueEstimateRequest": {
+        "description": "POST /economics/revenue/estimate body. Method discriminates which\ninputs are read; the other two are ignored. Decimal-as-str on the\nway in (precision-safe — see _to_month_entry rationale).",
+        "properties": {
+          "a_b": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_ABInputs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "industry_benchmark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_BenchmarkInputs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "method": {
+            "description": "'pre_post' | 'a_b' | 'industry_benchmark'",
+            "title": "Method",
+            "type": "string"
+          },
+          "pre_post": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_PrePostInputs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "title": "RevenueEstimateRequest",
+        "type": "object"
+      },
+      "RevenueEstimateResponse": {
+        "properties": {
+          "confidence": {
+            "title": "Confidence",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "revenue_vnd": {
+            "title": "Revenue Vnd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revenue_vnd",
+          "confidence",
+          "method"
+        ],
+        "title": "RevenueEstimateResponse",
         "type": "object"
       },
       "RunCreateRequest": {
@@ -2130,6 +2497,40 @@
         "title": "TemplateCatalogueResponse",
         "type": "object"
       },
+      "TenantSettingsIn": {
+        "description": "Subset of tenant settings the resolver needs. Caller (CSM tooling)\nloads from tenant config + posts; we don't read DB here so the\nendpoint stays pure-function testable.",
+        "properties": {
+          "locale": {
+            "default": "vi",
+            "description": "'vi' or 'en'",
+            "title": "Locale",
+            "type": "string"
+          },
+          "requires_manager_approval": {
+            "default": false,
+            "title": "Requires Manager Approval",
+            "type": "boolean"
+          },
+          "telegram_chat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Chat Id"
+          },
+          "zalo_oa_configured": {
+            "default": false,
+            "title": "Zalo Oa Configured",
+            "type": "boolean"
+          }
+        },
+        "title": "TenantSettingsIn",
+        "type": "object"
+      },
       "TopFactor": {
         "properties": {
           "direction": {
@@ -2307,6 +2708,86 @@
         "title": "WorkspacesResponse",
         "type": "object"
       },
+      "_ABInputs": {
+        "properties": {
+          "control_group_size": {
+            "minimum": 0.0,
+            "title": "Control Group Size",
+            "type": "integer"
+          },
+          "control_revenue_vnd": {
+            "title": "Control Revenue Vnd",
+            "type": "string"
+          },
+          "total_population": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Population"
+          },
+          "treatment_group_size": {
+            "minimum": 0.0,
+            "title": "Treatment Group Size",
+            "type": "integer"
+          },
+          "treatment_revenue_vnd": {
+            "title": "Treatment Revenue Vnd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "control_revenue_vnd",
+          "treatment_revenue_vnd",
+          "control_group_size",
+          "treatment_group_size"
+        ],
+        "title": "_ABInputs",
+        "type": "object"
+      },
+      "_BenchmarkInputs": {
+        "properties": {
+          "annual_revenue_vnd": {
+            "title": "Annual Revenue Vnd",
+            "type": "string"
+          },
+          "industry": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Industry",
+            "type": "string"
+          }
+        },
+        "required": [
+          "industry",
+          "annual_revenue_vnd"
+        ],
+        "title": "_BenchmarkInputs",
+        "type": "object"
+      },
+      "_PrePostInputs": {
+        "properties": {
+          "revenue_30d_after_vnd": {
+            "title": "Revenue 30D After Vnd",
+            "type": "string"
+          },
+          "revenue_30d_before_vnd": {
+            "title": "Revenue 30D Before Vnd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revenue_30d_before_vnd",
+          "revenue_30d_after_vnd"
+        ],
+        "title": "_PrePostInputs",
+        "type": "object"
+      },
       "ai_orchestrator__routers__frameworks__GenerateRequest": {
         "properties": {
           "consent_external": {
@@ -2430,6 +2911,60 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/adoption/interventions/trigger": {
+      "post": {
+        "description": "Resolve the per-tenant plan + capture the baseline.\n\nFails-CLOSED on misconfig (I1 self-review fix): if the tenant set\n`requires_manager_approval=true` without binding Telegram, the\nresolver raises and we return 422 — CSM tooling must reconcile\nbefore retrying. Auto-firing the intervention would silently bypass\nthe audit gate the tenant explicitly opted into (K-6 spirit).",
+        "operationId": "trigger_intervention_adoption_interventions_trigger_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterventionTriggerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterventionTriggerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trigger Intervention",
+        "tags": [
+          "Adoption",
+          "Adoption"
+        ]
+      }
+    },
     "/ai/query": {
       "post": {
         "description": "Free-form AI question — does NOT route to a named framework.",
@@ -4336,6 +4871,60 @@
         ]
       }
     },
+    "/economics/revenue/estimate": {
+      "post": {
+        "description": "Dispatch to one of 3 revenue estimators (NOV-REV-001/002/003).\n\nPure function — no DB access. Tenant header is still parsed for\naudit logging + future per-tenant override hooks (vendor cap, etc.).",
+        "operationId": "estimate_revenue_economics_revenue_estimate_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevenueEstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevenueEstimateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Estimate Revenue",
+        "tags": [
+          "Operational Economics",
+          "Operational Economics"
+        ]
+      }
+    },
     "/explainability/explain": {
       "post": {
         "operationId": "explain_endpoint_explainability_explain_post",
@@ -4703,6 +5292,60 @@
           }
         },
         "summary": "Metrics"
+      }
+    },
+    "/rag/answer": {
+      "post": {
+        "description": "Route + dispatch a RAG query.\n\nHeuristic dispatch per RAG_ADDENDUM_2026_05.md:\n  - doc-citation pattern → pageindex\n  - short insight query → pgvector\n  - long multi-entity question → docsage\n  - default → pgvector\n\nTenant whitelist (tenant_settings.rag_engines) restricts which engines\ncan answer. If every whitelisted engine raises NotImplementedError\n(DocSage stub today), responds 503 rather than silently bypassing\nthe policy (R1 self-review fix).",
+        "operationId": "answer_query_rag_answer_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RAGAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RAGAnswerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Query",
+        "tags": [
+          "RAG",
+          "RAG"
+        ]
       }
     },
     "/reports": {

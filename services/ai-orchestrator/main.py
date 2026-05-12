@@ -24,7 +24,7 @@ from .shared.outbox import OutboxPublisher
 from .shared.log_context import LogContextMiddleware
 from .shared.tracing import configure_structlog_with_trace, setup_tracing
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics
+from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption
 from .chat import router as chat_router
 from .agents import router as agents_router
 from .workflow_runtime.worker import run_worker as run_temporal_worker
@@ -158,3 +158,14 @@ app.include_router(agents_router.router, tags=["Agents"])
 # decision_audit_log row). LLM-derived from the audit fields — no
 # real SHAP today (model-object persistence is Phase 3 work).
 app.include_router(explainability.router, tags=["Explainability"])
+# P15-S10 D6 — RAG Router. Mounted under /rag/* (gateway rewrite
+# /api/v1/rag/... → /rag/...). Wraps reasoning/rag/router.py 3-engine
+# dispatch (pgvector / pageindex / docsage). DocSage stub today;
+# PageIndex stub today; pgvector is the real path.
+app.include_router(rag.router, tags=["RAG"])
+# P15-S10 D3 + D4 — Adoption interventions. Mounted under /adoption/*.
+# Captures the baseline + resolves channel/gate plan; long-running
+# 14-day + 30-day evaluation is the Temporal workflow's job (not yet
+# triggered from this endpoint — workflow stub lands when worker is
+# enabled in prod).
+app.include_router(adoption.router, tags=["Adoption"])

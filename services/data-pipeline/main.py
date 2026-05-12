@@ -19,7 +19,7 @@ sys.path.insert(0, "/app")
 from .data_plane.gold.consumer import start_gold_consumer, stop_gold_consumer
 from .routers import (
     upload, schema, clean, analyze, results, health,
-    enterprise_pipelines, data_explorer,
+    enterprise_pipelines, data_explorer, process_mining,
 )
 from .shared import db as db_module
 from .shared import kafka_producer as kp
@@ -110,3 +110,7 @@ app.include_router(results.router, prefix="/results", tags=["Results"])
 app.include_router(enterprise_pipelines.router, prefix="/pipelines", tags=["Pipelines"])
 # F-NEW3 — Data Explorer hub overview (Phase 2).
 app.include_router(data_explorer.router, prefix="/data", tags=["Data Explorer"])
+# P15-S10 D1 + D2 — Process Mining metadata connectors (Gmail/Outlook +
+# Calendar). Registration endpoints validate config + return session
+# handle; long-running polling lives in Temporal worker.
+app.include_router(process_mining.router, tags=["Process Mining"])

@@ -420,26 +420,27 @@ Khi mỗi sprint v4 ship: tick status trong `docs/BACKLOG_V4.md` row tương ứ
 | Phase 1.5 (M5-M6) | Status |
 |---|---|
 | P15-S9 — K8s + Vault HA + Temporal + Telegram + Adoption full + NOV cron + ClickHouse | 🟢 8/10 D-pieces ship local + pushed origin 2026-05-12 (`feat/p15-s9-d1` HEAD `af62482`). PR #179 OPEN, CI red (budget exhausted, June reset). |
-| P15-S10 — NOV A/B + PM email/cal + RAG router + PageIndex | 🟢 8/8 D-pieces ship local on same branch + pushed. R1 + I1 CRITICAL fixed. **⚠ Endpoints library-only, HTTP layer chưa wire** — see §14a. |
+| P15-S10 — NOV A/B + PM email/cal + RAG router + PageIndex | 🟢 8/8 D-pieces ship + ✅ HTTP layer wired 2026-05-12. 5 endpoints exposed: `/rag/answer`, `/adoption/interventions/trigger`, `/process-mining/connectors/{gmail-outlook,calendar}`, `/economics/revenue/estimate`. R1 + I1 CRITICAL fixed. |
 | P15-S11 — DocSage + perf + cleanups | ⏳ plan stub only — see `docs/sprint/JUNE_2026_RESUME_CHECKLIST.md` §5 |
 | P15-S12 — CFO report + SLO alerting | ⏳ plan stub only |
 
 **P15-S9 + S10 progress 2026-05-12** — branch `feat/p15-s9-d1` origin HEAD `af62482`. 17 commits over main. Test deltas: ai-orchestrator 514→623, notification-service 31→58, data-pipeline 366→416. Defer to S11+: D2 Java VaultClient, D4a Postgres CDC connector real, D4c Zalo metadata connector real, D8 dual-write cutover, PageIndex PyPI wrap (stub today), DocSage retriever, K8s FPT Cloud cluster provision, Temporal worker live cutover.
 
-### 14a. ⚠ P15-S10 endpoint wiring gap (2026-05-12)
+### 14a. ✅ P15-S10 endpoint wiring complete (2026-05-12)
 
-Library code + tests shipped for 5 new endpoints — HTTP routers **not yet wired**. Tests call functions directly via `from org_intel.adoption import ...`. FE codegen will not produce TS types for these until routers ship.
+Library code + tests shipped HTTP routers + tests + drift artefacts. All 5 endpoints callable now.
 
-| Endpoint plan | Status | Where logic lives |
+| Endpoint | Router | Tests |
 |---|---|---|
-| `POST /rag/answer` (S10 D6) | ❌ no `routers/rag.py` | `reasoning/rag/router.py` + `engines/*.py` |
-| `POST /adoption/interventions/trigger` (D3+D4) | ❌ no `routers/adoption.py` | `org_intel/adoption/intervention_*.py` |
-| `POST /process-mining/connectors/gmail-outlook` (D1) | ❌ not in data-pipeline `main.py` | `ingestion/connectors/gmail_outlook/` |
-| `POST /process-mining/connectors/calendar` (D2) | ❌ not in data-pipeline `main.py` | `ingestion/connectors/calendar/` |
-| `POST /economics/revenue/estimate` method dispatcher (D5) | ⚠ economics router has only `/nov/current` + `/nov/trend` today | `org_intel/economics/revenue_estimators/` |
-| `GET /economics/reports/manager-digest` (S9 D7 ROI dashboard) | ⚠ not in economics router | `workflow_runtime/activities/economics.py` |
+| `POST /rag/answer` (D6) | `services/ai-orchestrator/routers/rag.py` | `tests/test_rag_endpoint.py` 6/6 |
+| `POST /adoption/interventions/trigger` (D3+D4) | `routers/adoption.py` | `tests/test_adoption_endpoint.py` 5/5 |
+| `POST /economics/revenue/estimate` dispatcher (D5) | extended `routers/economics.py` | `tests/test_economics_revenue_estimate.py` 5/5 |
+| `POST /process-mining/connectors/gmail-outlook` (D1) | `services/data-pipeline/routers/process_mining.py` | `tests/test_process_mining_router.py` 4/8 |
+| `POST /process-mining/connectors/calendar` (D2) | same | 2/8 |
 
-Wire-up plan (estimated 2-3h): ship `routers/rag.py` + `routers/adoption.py` + extend `routers/economics.py` + wire 2 PM connector routes in data-pipeline `main.py` + regenerate `docs/api-specs/*.openapi.json` + regenerate `frontend/lib/api/types/*.d.ts`. JWT-extraction via `ToolContext` per K-12 / K-16. Then update §14 P15-S10 row to ✅ HTTP-complete.
+Test deltas: ai-orchestrator 623 → **639**, data-pipeline 416 → **424**. OpenAPI specs regenerated (`pipeline` 19→21 paths, `orchestrator` 43→46 paths). FE TypeScript types regenerated (pipeline.d.ts 1202→1386 lines, orchestrator.d.ts 3495→3877 lines). The S9 D7 NOV ROI dashboard IS the `/economics/nov/{current,trend}` pair shipped earlier — no new endpoint needed there.
+
+Note: connector registration endpoints return a `session_id` handle but do NOT trigger polling — that's the Temporal worker's job (gated behind `TEMPORAL_ENABLE_WORKER=true`, default false P15-S10). FE wires the "Connect Gmail / Connect Calendar" wizard against these endpoints today; live polling lights up when worker enables (P15-S11+).
 
 (Phase 2 / 3 trong `docs/BACKLOG_V4.md`.)
 

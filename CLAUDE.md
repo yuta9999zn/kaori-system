@@ -1,9 +1,10 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 3.0.0 | **Updated:** 2026-05-08 (v4 reset)
+> **Version:** 3.1.0 | **Updated:** 2026-05-12 (FE prep — 3 new specs imported)
 > **Source-of-truth docs:** `docs/strategic/` (5 docs converted from Feature Tree v4.0 + Playbook + Pipeline + Reasoning + Workflow + SAD v2)
 > **Backlog:** `docs/BACKLOG_V4.md` — 36 sprints, ~1147 features, status truth
 > **Architecture:** `docs/strategic/SAD_SKELETON_V2.md` — kiến trúc tổng thể v4
+> **FE specs (NEW 2026-05-12):** `docs/specs/UI_SCREENS_INVENTORY.md` (70 screens) · `docs/specs/MESSAGE_DEFINITIONS.md` (error codes SYS/USR-ERR*) · `docs/specs/VALIDATION_RULES.md` (per-field constraints)
 > **Migration path:** `docs/RESTRUCTURE_PROPOSAL.md` (Phase A docs / Phase B code restructure / Phase C Sprint 1 v4)
 > **Snapshot v2.5.0:** `docs/archive/CLAUDE_v2.5.0.md` (history only)
 
@@ -96,6 +97,9 @@ D:\Kaori System\
 │   │   └── README.md
 │   ├── adr/                           ← v3 ADRs (0001-0009) + v4 ADRs (0010-0017)
 │   ├── specs/                         ← per-feature contracts (rename to v4 codes lazily)
+│   │   ├── UI_SCREENS_INVENTORY.md    ← ★ FE: 70 screens × 6 portals (2026-05-12)
+│   │   ├── MESSAGE_DEFINITIONS.md     ← ★ FE: SYS-ERR* + USR-ERR* + RFC 7807 wiring (2026-05-12)
+│   │   └── VALIDATION_RULES.md        ← ★ FE+BE: per-field input constraints (2026-05-12)
 │   ├── runbooks/                      ← ops playbooks (+ v4: temporal-down, dlq-flooding, vault-rotation, ck-replication-lag)
 │   ├── api-specs/                     ← committed OpenAPI snapshots
 │   ├── tasks/                         ← legacy v3 task scope (replace by BACKLOG_V4)
@@ -415,12 +419,27 @@ Khi mỗi sprint v4 ship: tick status trong `docs/BACKLOG_V4.md` row tương ứ
 
 | Phase 1.5 (M5-M6) | Status |
 |---|---|
-| P15-S9 — K8s + Vault HA + Temporal + Telegram + Adoption full + NOV cron + ClickHouse | 🟡 7/10 deliverables shipped on `feat/p15-s9-d1` (local; not pushed). See `docs/sprint/P15-S9_PLAN.md` for D-by-D status. |
-| P15-S10 — TBD | ⏳ |
-| P15-S11 — TBD | ⏳ |
-| P15-S12 — TBD | ⏳ |
+| P15-S9 — K8s + Vault HA + Temporal + Telegram + Adoption full + NOV cron + ClickHouse | 🟢 8/10 D-pieces ship local + pushed origin 2026-05-12 (`feat/p15-s9-d1` HEAD `af62482`). PR #179 OPEN, CI red (budget exhausted, June reset). |
+| P15-S10 — NOV A/B + PM email/cal + RAG router + PageIndex | 🟢 8/8 D-pieces ship local on same branch + pushed. R1 + I1 CRITICAL fixed. **⚠ Endpoints library-only, HTTP layer chưa wire** — see §14a. |
+| P15-S11 — DocSage + perf + cleanups | ⏳ plan stub only — see `docs/sprint/JUNE_2026_RESUME_CHECKLIST.md` §5 |
+| P15-S12 — CFO report + SLO alerting | ⏳ plan stub only |
 
-**P15-S9 progress 2026-05-08** — branch `feat/p15-s9-d1` (9 commits, c2b2f85..2892cfe). Ship: D1 K8s Helm, D2 Vault HA + K-18 fallback, D3 Temporal cluster scaffold + worker, D4b Excel watcher (PM-EVT-002 real impl), D5 Telegram httpx + webhook + REL-011, D6 adoption signals 9/9 (AI-SIG-004/007/008/009), D7 NOV monthly workflow + ROI dashboard, D8 ClickHouse Helm + 3 reference schemas. Test deltas: ai-orchestrator 514→571, notification-service 31→53, data-pipeline 366→380. Defer P15-S10: D2 Java VaultClient, D4a Postgres CDC connector real, D4c Zalo metadata connector real, D8 dual-write cutover.
+**P15-S9 + S10 progress 2026-05-12** — branch `feat/p15-s9-d1` origin HEAD `af62482`. 17 commits over main. Test deltas: ai-orchestrator 514→623, notification-service 31→58, data-pipeline 366→416. Defer to S11+: D2 Java VaultClient, D4a Postgres CDC connector real, D4c Zalo metadata connector real, D8 dual-write cutover, PageIndex PyPI wrap (stub today), DocSage retriever, K8s FPT Cloud cluster provision, Temporal worker live cutover.
+
+### 14a. ⚠ P15-S10 endpoint wiring gap (2026-05-12)
+
+Library code + tests shipped for 5 new endpoints — HTTP routers **not yet wired**. Tests call functions directly via `from org_intel.adoption import ...`. FE codegen will not produce TS types for these until routers ship.
+
+| Endpoint plan | Status | Where logic lives |
+|---|---|---|
+| `POST /rag/answer` (S10 D6) | ❌ no `routers/rag.py` | `reasoning/rag/router.py` + `engines/*.py` |
+| `POST /adoption/interventions/trigger` (D3+D4) | ❌ no `routers/adoption.py` | `org_intel/adoption/intervention_*.py` |
+| `POST /process-mining/connectors/gmail-outlook` (D1) | ❌ not in data-pipeline `main.py` | `ingestion/connectors/gmail_outlook/` |
+| `POST /process-mining/connectors/calendar` (D2) | ❌ not in data-pipeline `main.py` | `ingestion/connectors/calendar/` |
+| `POST /economics/revenue/estimate` method dispatcher (D5) | ⚠ economics router has only `/nov/current` + `/nov/trend` today | `org_intel/economics/revenue_estimators/` |
+| `GET /economics/reports/manager-digest` (S9 D7 ROI dashboard) | ⚠ not in economics router | `workflow_runtime/activities/economics.py` |
+
+Wire-up plan (estimated 2-3h): ship `routers/rag.py` + `routers/adoption.py` + extend `routers/economics.py` + wire 2 PM connector routes in data-pipeline `main.py` + regenerate `docs/api-specs/*.openapi.json` + regenerate `frontend/lib/api/types/*.d.ts`. JWT-extraction via `ToolContext` per K-12 / K-16. Then update §14 P15-S10 row to ✅ HTTP-complete.
 
 (Phase 2 / 3 trong `docs/BACKLOG_V4.md`.)
 

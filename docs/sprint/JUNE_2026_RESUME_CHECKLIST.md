@@ -18,13 +18,16 @@ Per memory `feedback_endpoint_addition_drift_checks.md`. P15-S9 added 1 endpoint
 
 ```powershell
 cd "D:\Kaori System"
-# P15-S9 D7 added migration 043 (nov_monthly_*); P15-S10 added 044 + 045
-# Confirm snapshot reflects all of them:
-type infrastructure\postgres\schema_snapshot.txt | findstr /R "043_ 044_ 045_"
-# Expect: 043_nov_monthly_*, 044_intervention_outcomes, 045_pageindex_trees
+# P15-S9 D7 added migration 043 (nov_monthly_*); P15-S10 D3 added 044.
+# Migration 045 (pageindex_trees) is REFERENCED in P15-S10 docs/code comments
+# but the .sql file has NOT been authored yet — PageIndex still stub-only,
+# no DB persistence today (zero runtime impact; documentation aspiration).
+# When upstream PageIndex wrap lands (S11), author 045 alongside.
+type infrastructure\postgres\schema_snapshot.txt | findstr /R "043_ 044_"
+# Expect: 043_nov_monthly_*, 044_intervention_outcomes
 ```
 
-If any missing, regenerate via the Flyway dump script (path: `scripts/dump_postgres_schema.py` if it exists; else psql `\d+` per service).
+If 043 or 044 missing, regenerate via Flyway dump (path: `scripts/dump_postgres_schema.py` if it exists; else psql `\d+` per service).
 
 ### Step 1.2 — Regenerate OpenAPI specs
 

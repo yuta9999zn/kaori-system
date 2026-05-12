@@ -66,7 +66,12 @@ Cosmetic per se but the second `if not whitelist` looks like it was intended to 
 
 ## D4 — Intervention engine (commit `aacffff`, part 2)
 
-### CRITICAL — I1: `requires_manager_approval=true` + no telegram → fails OPEN
+### CRITICAL — I1: `requires_manager_approval=true` + no telegram → fails OPEN — ✅ FIXED 2026-05-12
+
+> Fix landed: `intervention_engine.py` now raises `InterventionMisconfigError`
+> (fail-closed). Test `test_resolve_manager_approval_no_telegram_raises_misconfig`
+> replaces the old fail-open assertion. 17/17 intervention tests pass; full
+> ai-orchestrator suite 623/623 pass.
 
 **File:** `services/ai-orchestrator/org_intel/adoption/intervention_engine.py:118-129`
 
@@ -223,7 +228,7 @@ Not code; review separately if anh wants. 4 ops playbooks (temporal-down, dlq-fl
 
 | Severity | Count | Action |
 |---|---|---|
-| **CRITICAL** | 2 (R1 router whitelist bypass, I1 intervention fail-open) | **Fix before push** — both are reachable in pilot |
+| **CRITICAL** | 2 (R1 router whitelist bypass ✅ FIXED `abc9097`, I1 intervention fail-open ✅ FIXED 2026-05-12) | Both shipped before June re-push |
 | MEDIUM | 5 (R2 dead code, T1 score CHECK, T2 intervention_id empty, A1 population extrapolation, P2 schema_version sync) | Note for reviewer; cheap follow-ups |
 | LOW | 13+ | Defer to next sprint cleanup pass |
 

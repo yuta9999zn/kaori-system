@@ -30,6 +30,7 @@ from .health_score import (
 from .intervention_engine import (
     ApprovalGate,
     InterventionChannel,
+    InterventionMisconfigError,
     InterventionPlan,
     TenantInterventionSettings,
     resolve_intervention_plan,
@@ -74,6 +75,7 @@ __all__ = [
     # AI-INT-022 P15-S10 D4
     "ApprovalGate",
     "InterventionChannel",
+    "InterventionMisconfigError",
     "InterventionPlan",
     "TenantInterventionSettings",
     "resolve_intervention_plan",

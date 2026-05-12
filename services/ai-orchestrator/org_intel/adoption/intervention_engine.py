@@ -31,6 +31,19 @@ from enum import Enum
 from typing import Optional
 
 
+class InterventionMisconfigError(ValueError):
+    """Raised when tenant intervention settings are internally inconsistent
+    in a way that would silently bypass an audit gate (K-6 spirit).
+
+    The canonical case is `requires_manager_approval=True` with no
+    `telegram_chat_id` bound — there is no channel through which the
+    approval can be requested, so auto-firing would defeat the gate the
+    tenant explicitly configured. Fail-closed: surface the misconfig to
+    operators (Temporal workflow failure → PagerDuty) rather than
+    dispatch and lose the audit trail.
+    """
+
+
 class InterventionChannel(str, Enum):
     """Per-locale channel choice. The activity that dispatches reads
     this enum to pick the right adapter (Zalo / Telegram / email).
@@ -94,8 +107,10 @@ def resolve_intervention_plan(
     (REL-011 only supports Telegram in Phase 1.5; Zalo approval ships
     when the customer Zalo OA path settles per S9 D4c blocker). If
     `requires_manager_approval=True` AND no `telegram_chat_id`, the
-    resolver returns AUTO + a rationale flagging the misconfig — the
-    workflow will dispatch directly (operator must reconcile later).
+    resolver raises `InterventionMisconfigError` — fail-closed so the
+    audit gate the tenant configured is never silently bypassed (K-6
+    spirit). The workflow surfaces the error as a Temporal failure for
+    operator triage; the intervention can be retried after Telegram bind.
     """
     locale = (settings.locale or "vi").lower()
 
@@ -116,17 +131,18 @@ def resolve_intervention_plan(
 
     # ---- Gate ----
     if settings.requires_manager_approval:
-        if settings.telegram_chat_id:
-            gate = ApprovalGate.MANAGER_APPROVAL
-            gate_reason = "tenant requires manager approval; Telegram bound for REL-011 gate"
-        else:
-            # Misconfig: tenant wants approval but no channel to ask. Fail
-            # open (auto-fire) rather than block + lose the intervention.
-            gate = ApprovalGate.AUTO
-            gate_reason = (
-                "tenant requires manager approval BUT no telegram_chat_id "
-                "configured — falling back to AUTO; operator should reconcile"
+        if not settings.telegram_chat_id:
+            # Fail-closed: tenant configured an audit gate but no channel to ask.
+            # K-6 says every automated decision needs an audit trail; silently
+            # auto-firing bypasses the gate the tenant opted into. The action can
+            # be retried later — the missed audit trail cannot.
+            raise InterventionMisconfigError(
+                "tenant requires manager approval but no telegram_chat_id "
+                "is bound; refuse to dispatch (would bypass audit gate). "
+                "Bind Telegram via REL-011 or unset requires_manager_approval."
             )
+        gate = ApprovalGate.MANAGER_APPROVAL
+        gate_reason = "tenant requires manager approval; Telegram bound for REL-011 gate"
     else:
         gate = ApprovalGate.AUTO
         gate_reason = "no approval requirement"

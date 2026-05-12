@@ -15,6 +15,7 @@ from org_intel.adoption import (
     HealthScore,
     InterventionBaseline,
     InterventionChannel,
+    InterventionMisconfigError,
     InterventionOutcomeClass,
     InterventionPlan,
     TenantInterventionSettings,
@@ -233,17 +234,19 @@ def test_resolve_manager_approval_with_telegram_gates():
     assert plan.gate == ApprovalGate.MANAGER_APPROVAL
 
 
-def test_resolve_manager_approval_no_telegram_falls_back_to_auto():
-    """Misconfig: tenant wants approval but no Telegram → fail open
-    (AUTO) + rationale flags the misconfig for ops reconciliation."""
-    plan = resolve_intervention_plan(
-        TenantInterventionSettings(
-            locale="vi", zalo_oa_configured=True, telegram_chat_id=None,
-            requires_manager_approval=True,
+def test_resolve_manager_approval_no_telegram_raises_misconfig():
+    """Misconfig fail-closed (post-I1): tenant wants approval but no
+    Telegram → raise so the workflow surfaces it. K-6 spirit: an audit
+    gate the tenant configured must never be silently bypassed.
+    """
+    with pytest.raises(InterventionMisconfigError) as exc:
+        resolve_intervention_plan(
+            TenantInterventionSettings(
+                locale="vi", zalo_oa_configured=True, telegram_chat_id=None,
+                requires_manager_approval=True,
+            )
         )
-    )
-    assert plan.gate == ApprovalGate.AUTO
-    assert "no telegram_chat_id" in plan.rationale
+    assert "telegram_chat_id" in str(exc.value)
 
 
 def test_resolve_locale_normalises_case():

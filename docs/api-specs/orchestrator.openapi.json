@@ -24,6 +24,37 @@
         "title": "AIQueryRequest",
         "type": "object"
       },
+      "ActionScoreIn": {
+        "description": "One ranked action from a CDFL plan response — input to the emitter.",
+        "properties": {
+          "action": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Action",
+            "type": "string"
+          },
+          "best_score": {
+            "default": 0.0,
+            "title": "Best Score",
+            "type": "number"
+          },
+          "mean_score": {
+            "title": "Mean Score",
+            "type": "number"
+          },
+          "visit_proxy": {
+            "default": 0,
+            "title": "Visit Proxy",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "mean_score"
+        ],
+        "title": "ActionScoreIn",
+        "type": "object"
+      },
       "ActionScoreOut": {
         "description": "One ranked action in the plan response.",
         "properties": {
@@ -645,6 +676,85 @@
           "created_at"
         ],
         "title": "DistributionRow",
+        "type": "object"
+      },
+      "EmitRequest": {
+        "description": "Request body. Mirrors /cdfl/plan-next-action response so FE can\npipe one endpoint's output into the other.",
+        "properties": {
+          "current_state": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Current State",
+            "type": "string"
+          },
+          "intervention_channel": {
+            "default": "log_only",
+            "description": "log_only = no external notification node; email/telegram/zalo emit external node with REL-012 compensation.",
+            "enum": [
+              "log_only",
+              "email",
+              "telegram",
+              "zalo"
+            ],
+            "title": "Intervention Channel",
+            "type": "string"
+          },
+          "top_actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionScoreIn"
+            },
+            "minItems": 1,
+            "title": "Top Actions",
+            "type": "array"
+          },
+          "workflow_name_suffix": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional human-readable suffix for the workflow id. Allowed chars: [a-z0-9_-]. Auto-derived from current_state + top action when omitted.",
+            "title": "Workflow Name Suffix"
+          }
+        },
+        "required": [
+          "current_state",
+          "top_actions"
+        ],
+        "title": "EmitRequest",
+        "type": "object"
+      },
+      "EmitResponse": {
+        "description": "Response shape. `yaml_parsed` lets the FE preview without YAML lib.",
+        "properties": {
+          "k17_check": {
+            "default": "passed",
+            "title": "K17 Check",
+            "type": "string"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          },
+          "yaml": {
+            "title": "Yaml",
+            "type": "string"
+          },
+          "yaml_parsed": {
+            "title": "Yaml Parsed",
+            "type": "object"
+          }
+        },
+        "required": [
+          "workflow_id",
+          "yaml",
+          "yaml_parsed"
+        ],
+        "title": "EmitResponse",
         "type": "object"
       },
       "EventIn": {
@@ -6273,6 +6383,60 @@
         "summary": "Strategy Ask",
         "tags": [
           "Strategy & AI"
+        ]
+      }
+    },
+    "/workflow/from-cdfl-plan": {
+      "post": {
+        "description": "Emit a valid Temporal workflow YAML from a CDFL plan response.",
+        "operationId": "workflow_from_cdfl_plan_workflow_from_cdfl_plan_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmitResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Workflow From Cdfl Plan",
+        "tags": [
+          "Workflow",
+          "Workflow"
         ]
       }
     }

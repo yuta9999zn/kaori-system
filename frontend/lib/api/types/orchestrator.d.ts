@@ -1087,6 +1087,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workflow/from-cdfl-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Workflow From Cdfl Plan
+         * @description Emit a valid Temporal workflow YAML from a CDFL plan response.
+         */
+        post: operations["workflow_from_cdfl_plan_workflow_from_cdfl_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1105,6 +1125,26 @@ export interface components {
             data_context: string;
             /** Question */
             question: string;
+        };
+        /**
+         * ActionScoreIn
+         * @description One ranked action from a CDFL plan response — input to the emitter.
+         */
+        ActionScoreIn: {
+            /** Action */
+            action: string;
+            /**
+             * Best Score
+             * @default 0
+             */
+            best_score: number;
+            /** Mean Score */
+            mean_score: number;
+            /**
+             * Visit Proxy
+             * @default 0
+             */
+            visit_proxy: number;
         };
         /**
          * ActionScoreOut
@@ -1346,6 +1386,46 @@ export interface components {
             report_id: string;
             /** Triggered By User */
             triggered_by_user?: string | null;
+        };
+        /**
+         * EmitRequest
+         * @description Request body. Mirrors /cdfl/plan-next-action response so FE can
+         *     pipe one endpoint's output into the other.
+         */
+        EmitRequest: {
+            /** Current State */
+            current_state: string;
+            /**
+             * Intervention Channel
+             * @description log_only = no external notification node; email/telegram/zalo emit external node with REL-012 compensation.
+             * @default log_only
+             * @enum {string}
+             */
+            intervention_channel: "log_only" | "email" | "telegram" | "zalo";
+            /** Top Actions */
+            top_actions: components["schemas"]["ActionScoreIn"][];
+            /**
+             * Workflow Name Suffix
+             * @description Optional human-readable suffix for the workflow id. Allowed chars: [a-z0-9_-]. Auto-derived from current_state + top action when omitted.
+             */
+            workflow_name_suffix?: string | null;
+        };
+        /**
+         * EmitResponse
+         * @description Response shape. `yaml_parsed` lets the FE preview without YAML lib.
+         */
+        EmitResponse: {
+            /**
+             * K17 Check
+             * @default passed
+             */
+            k17_check: string;
+            /** Workflow Id */
+            workflow_id: string;
+            /** Yaml */
+            yaml: string;
+            /** Yaml Parsed */
+            yaml_parsed: Record<string, never>;
         };
         /**
          * EventIn
@@ -4124,6 +4204,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    workflow_from_cdfl_plan_workflow_from_cdfl_plan_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmitResponse"];
                 };
             };
             /** @description Validation Error */

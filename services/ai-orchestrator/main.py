@@ -24,7 +24,7 @@ from .shared.outbox import OutboxPublisher
 from .shared.log_context import LogContextMiddleware
 from .shared.tracing import configure_structlog_with_trace, setup_tracing
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl
+from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl
 from .chat import router as chat_router
 from .agents import router as agents_router
 from .workflow_runtime.worker import run_worker as run_temporal_worker
@@ -179,3 +179,7 @@ app.include_router(process_mining.router, tags=["Process Mining"])
 # direct_follows + current_state → ranked top-K. Honest niche statement
 # from luận văn surfaced in response so FE can position correctly.
 app.include_router(cdfl.router, tags=["CDFL Planner"])
+# P15-S11 Tuần 5 — Workflow YAML emitter. Pipes /cdfl/plan-next-action
+# output → valid Temporal workflow YAML with K-17 side_effect_class +
+# REL-012 compensation declared. Pure function; caller saves YAML.
+app.include_router(workflow_from_cdfl.router, tags=["Workflow"])

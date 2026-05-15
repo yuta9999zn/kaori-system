@@ -522,7 +522,7 @@ function BuilderView({
           ) : (
             cards.map((c, i) => (
               <React.Fragment key={c.node_id}>
-                <Connector />
+                <Connector from={i === 0 ? undefined : cards[i - 1]} />
                 <CardBox
                   card={c}
                   index={i}
@@ -537,7 +537,7 @@ function BuilderView({
             ))
           )}
 
-          {cards.length > 0 && <Connector />}
+          {cards.length > 0 && <Connector from={cards[cards.length - 1]} />}
           <div className="w-32 h-12 rounded-full bg-gray-100 border-2 border-gray-300 flex items-center justify-center text-sm font-medium text-gray-700">
             ■ Kết thúc
           </div>
@@ -549,7 +549,154 @@ function BuilderView({
   );
 }
 
-function Connector() {
+// ─── Node-type visual style table ────────────────────────────────
+//
+// Anh's feedback 2026-05-15: if_else + switch trông giống step. Tách ra:
+//   • icon riêng (GitBranch / Network / CheckCircle2 / numbered)
+//   • accent border bên trái 4px theo màu node_type
+//   • badge nhỏ ghi loại bước (Quyết định / Chọn nhánh / Cần duyệt)
+//   • hint dòng tóm tắt decision_config / approver
+
+const NODE_TYPE_STYLES: Record<string, {
+  icon: React.ElementType | null;
+  label: string;
+  accent: string;       // tailwind class — left border + bg tint
+  iconBg: string;
+  iconText: string;
+  badgeBg: string;
+  badgeText: string;
+}> = {
+  decision_if_else: {
+    icon: GitBranch,
+    label: 'Quyết định ĐÚNG / SAI',
+    accent: 'border-l-4 border-l-amber-500',
+    iconBg: 'bg-amber-100',
+    iconText: 'text-amber-700',
+    badgeBg: 'bg-amber-50',
+    badgeText: 'text-amber-800',
+  },
+  decision_switch: {
+    icon: Network,
+    label: 'Chọn nhánh (switch)',
+    accent: 'border-l-4 border-l-violet-500',
+    iconBg: 'bg-violet-100',
+    iconText: 'text-violet-700',
+    badgeBg: 'bg-violet-50',
+    badgeText: 'text-violet-800',
+  },
+  approval_gate: {
+    icon: CheckCircle2,
+    label: 'Cần phê duyệt',
+    accent: 'border-l-4 border-l-emerald-500',
+    iconBg: 'bg-emerald-100',
+    iconText: 'text-emerald-700',
+    badgeBg: 'bg-emerald-50',
+    badgeText: 'text-emerald-800',
+  },
+  step: {
+    icon: null,
+    label: 'Bước thường',
+    accent: '',
+    iconBg: 'bg-[var(--primary-gold)]/15',
+    iconText: 'text-[var(--primary-gold-dark)]',
+    badgeBg: 'bg-slate-50',
+    badgeText: 'text-slate-600',
+  },
+};
+
+function nodeStyle(t: string) {
+  return NODE_TYPE_STYLES[t] ?? NODE_TYPE_STYLES.step;
+}
+
+function isDecisionType(t: string) {
+  return t === 'decision_if_else' || t === 'decision_switch';
+}
+
+function decisionSummary(card: CardNode): string | null {
+  if (card.node_type === 'decision_if_else') {
+    const cond = card.decision_config?.condition || card.decision_config?.expression;
+    return cond ? `Nếu: ${String(cond)}` : 'Chưa cấu hình điều kiện';
+  }
+  if (card.node_type === 'decision_switch') {
+    const cases = card.decision_config?.cases;
+    const n = Array.isArray(cases) ? cases.length : 0;
+    return n > 0 ? `${n} nhánh case` : 'Chưa cấu hình case';
+  }
+  if (card.node_type === 'approval_gate') {
+    const role = card.decision_config?.approver_role;
+    return role ? `Phê duyệt bởi: ${String(role)}` : 'Chưa chỉ định người duyệt';
+  }
+  return null;
+}
+
+// Smart connector — vẽ nhánh out cho decision/approval node
+function Connector({ from }: { from?: CardNode }) {
+  // Default plain connector (step → next)
+  if (!from || from.node_type === 'step' || !from.node_type) {
+    return (
+      <div className="flex flex-col items-center my-1.5">
+        <div className="w-px h-6 bg-[var(--border-color)]" />
+        <ArrowDown className="w-3 h-3 text-[var(--text-secondary)]" />
+      </div>
+    );
+  }
+
+  // if_else — 2 dashed branches stacked
+  if (from.node_type === 'decision_if_else') {
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        <div className="flex gap-3">
+          <span className="inline-flex items-center text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+            ✓ ĐÚNG
+          </span>
+          <span className="inline-flex items-center text-[10px] font-medium text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+            ✗ SAI
+          </span>
+        </div>
+        <div className="w-px h-4 bg-amber-300 border-l-2 border-dashed border-amber-400" />
+        <ArrowDown className="w-3 h-3 text-amber-500" />
+      </div>
+    );
+  }
+
+  // switch — show N case labels
+  if (from.node_type === 'decision_switch') {
+    const cases = Array.isArray(from.decision_config?.cases)
+      ? (from.decision_config!.cases as any[]).slice(0, 4)
+      : [];
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        {cases.length > 0 ? (
+          <div className="flex flex-wrap gap-1 justify-center max-w-[400px]">
+            {cases.map((c, i) => (
+              <span key={i}
+                    className="inline-flex items-center text-[10px] font-medium text-violet-700 bg-violet-50 px-1.5 py-0.5 rounded border border-violet-200">
+                ⇢ {String(c?.label || c?.value || `case ${i + 1}`)}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <span className="text-[10px] text-violet-500 italic">Switch — chưa có case</span>
+        )}
+        <div className="w-px h-4 bg-violet-300 border-l-2 border-dashed border-violet-400" />
+        <ArrowDown className="w-3 h-3 text-violet-500" />
+      </div>
+    );
+  }
+
+  if (from.node_type === 'approval_gate') {
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        <span className="inline-flex items-center text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+          ✓ Sau khi duyệt
+        </span>
+        <div className="w-px h-4 bg-emerald-300 border-l-2 border-dashed border-emerald-400" />
+        <ArrowDown className="w-3 h-3 text-emerald-500" />
+      </div>
+    );
+  }
+
+  // fallback
   return (
     <div className="flex flex-col items-center my-1.5">
       <div className="w-px h-6 bg-[var(--border-color)]" />
@@ -565,25 +712,52 @@ function CardBox({
   onClick: () => void; onDelete: () => void;
   onMoveUp: () => void; onMoveDown: () => void;
 }) {
+  const style = nodeStyle(card.node_type || 'step');
+  const Icon = style.icon;
+  const summary = decisionSummary(card);
+  const isDecision = isDecisionType(card.node_type || '');
+
   return (
     <div
       onClick={onClick}
       className={cn(
         'group relative w-full max-w-[460px] rounded-md-custom border-2 cursor-pointer transition-all p-3.5',
+        style.accent,
         active
           ? 'border-[var(--primary-gold)] bg-[var(--primary-gold)]/8 shadow-soft-md'
           : 'border-[var(--border-color)] bg-[var(--bg-app)] hover:border-[var(--primary-gold)]/40',
       )}
     >
       <div className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-md-custom bg-[var(--primary-gold)]/15 flex items-center justify-center shrink-0 text-sm font-bold text-[var(--primary-gold-dark)]">
-          {index + 1}
+        <div className={cn(
+          'w-9 h-9 rounded-md-custom flex items-center justify-center shrink-0',
+          style.iconBg, style.iconText,
+          'text-sm font-bold',
+        )}>
+          {Icon ? <Icon className="w-4 h-4" strokeWidth={2.25} /> : (index + 1)}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-[var(--text-primary)] line-clamp-1">
-            {card.title_vi || card.title}
-          </p>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <p className="text-sm font-medium text-[var(--text-primary)] line-clamp-1">
+              {card.title_vi || card.title}
+            </p>
+            <span className={cn(
+              'inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded',
+              style.badgeBg, style.badgeText,
+            )}>
+              {style.label}
+            </span>
+          </div>
           {card.note && <p className="text-[11px] text-[var(--text-secondary)] line-clamp-1 mt-0.5">{card.note}</p>}
+          {summary && (
+            <p className={cn(
+              'text-[11px] mt-1 font-medium line-clamp-1',
+              isDecision ? 'text-amber-700' : 'text-emerald-700',
+              card.node_type === 'decision_switch' ? 'text-violet-700' : '',
+            )}>
+              {summary}
+            </p>
+          )}
           <div className="flex flex-wrap gap-1 mt-1.5">
             {card.hashtags.slice(0, 3).map((h) => (
               <span key={h} className="inline-flex items-center text-[10px] font-medium text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">

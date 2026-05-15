@@ -241,20 +241,34 @@ def _row_to_workflow(row) -> WorkflowOut:
 
 
 def _row_to_node(row) -> NodeOut:
-    # decision_config column added in mig 058 — use .get() so test mocks
-    # that don't supply it still work.
-    raw_dc = row.get("decision_config") if hasattr(row, "get") else None
-    if raw_dc is None:
-        try:
-            raw_dc = row["decision_config"]
-        except (KeyError, IndexError):
-            raw_dc = {}
-    if isinstance(raw_dc, str):
-        import json as _j
-        try:
-            raw_dc = _j.loads(raw_dc)
-        except Exception:
-            raw_dc = {}
+    """Convert asyncpg Record → NodeOut.
+
+    asyncpg returns JSONB columns as `str` (not parsed) when you don't
+    register a custom codec. Both required_document_types + decision_config
+    need json.loads() before Pydantic accepts them.
+    """
+    import json as _j
+
+    def _to_obj(v, default):
+        if v is None:
+            return default
+        if isinstance(v, str):
+            try:
+                return _j.loads(v)
+            except Exception:
+                return default
+        return v
+
+    raw_dc = None
+    try:
+        raw_dc = row["decision_config"]
+    except (KeyError, IndexError):
+        raw_dc = {}
+    decision_cfg = _to_obj(raw_dc, {})
+
+    raw_req = row["required_document_types"]
+    required_docs = _to_obj(raw_req, [])
+
     return NodeOut(
         node_id=row["node_id"],
         workflow_id=row["workflow_id"],
@@ -262,7 +276,7 @@ def _row_to_node(row) -> NodeOut:
         title_vi=row["title_vi"],
         note=row["note"],
         hashtags=list(row["hashtags"] or []),
-        required_document_types=row["required_document_types"] or [],
+        required_document_types=required_docs,
         expected_mapping_template_id=row["expected_mapping_template_id"],
         node_type=row["node_type"],
         category=row["category"],
@@ -270,7 +284,7 @@ def _row_to_node(row) -> NodeOut:
         position_x=float(row["position_x"]),
         position_y=float(row["position_y"]),
         sequence_order=row["sequence_order"],
-        decision_config=raw_dc or {},
+        decision_config=decision_cfg if isinstance(decision_cfg, dict) else {},
     )
 
 

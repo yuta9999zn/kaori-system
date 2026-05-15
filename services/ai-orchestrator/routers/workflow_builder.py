@@ -111,7 +111,10 @@ class NodeCreate(BaseModel):
 
 
 class NodeUpdate(BaseModel):
-    title:              Optional[str] = Field(default=None, min_length=1, max_length=200)
+    # min_length=0 — FE sends PUT on every keystroke; empty title means
+    # "user cleared the field mid-edit", not "set title to empty". The
+    # handler skips empty strings rather than rejecting the whole request.
+    title:              Optional[str] = Field(default=None, max_length=200)
     title_vi:           Optional[str] = Field(default=None, max_length=200)
     note:               Optional[str] = Field(default=None, max_length=4000)
     hashtags:           Optional[list[str]] = None
@@ -471,7 +474,9 @@ async def update_node(
         ("sequence_order", body.sequence_order),
         ("expected_mapping_template_id", body.expected_mapping_template_id),
     ):
-        if val is not None:
+        # Skip empty-string title (FE PUT on every keystroke — empty
+        # means user cleared mid-edit, not a real save).
+        if val is not None and not (col == "title" and val == ""):
             params.append(val)
             sets.append(f"{col} = ${len(params)}")
     if body.hashtags is not None:

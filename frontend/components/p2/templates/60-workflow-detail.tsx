@@ -30,6 +30,7 @@ import {
   ArrowDown, Trash2, Hash, FileText, ChevronUp, ChevronDown,
   Layers, Upload, ExternalLink, Loader2, X, Tag, FilePlus, Edit3,
   GitBranch, ArrowRight, Network, Building2, Briefcase,
+  PlayCircle, PauseCircle, Archive, RotateCcw, CheckCircle2,
 } from 'lucide-react';
 
 import {
@@ -248,6 +249,26 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
     }
   }
 
+  async function transitionState(targetState: string) {
+    setSuccess(null); setProblem(null);
+    try {
+      await api(`/api/v1/workflows/${workflowId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ state: targetState }),
+      });
+      await loadTree();
+      const label: Record<string, string> = {
+        DRAFT: 'Đã chuyển về bản nháp.',
+        TESTING: 'Đã chuyển sang trạng thái Test.',
+        ACTIVE_BASELINE: 'Đã kích hoạt workflow.',
+        ARCHIVED: 'Đã lưu trữ workflow.',
+      };
+      setSuccess(label[targetState] || 'Đã cập nhật trạng thái.');
+    } catch (e: any) {
+      setProblem(e);
+    }
+  }
+
   async function moveCard(nodeId: string, dir: -1 | 1) {
     const idx = sortedCards.findIndex((n) => n.node_id === nodeId);
     const swap = sortedCards[idx + dir];
@@ -310,9 +331,87 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
         description={wf.description || `Workflow · ${sortedCards.length} bước · v${wf.version}`}
         actions={
           <>
-            <Badge variant={wf.state === 'ACTIVE_BASELINE' ? 'success' : wf.state === 'DRAFT' ? 'default' : 'warning'}>
-              {wf.state}
+            <Badge variant={
+              wf.state === 'ACTIVE_BASELINE' ? 'success' :
+              wf.state === 'TESTING'         ? 'warning' :
+              wf.state === 'ARCHIVED'        ? 'default' :
+              wf.state === 'BROKEN'          ? 'destructive' :
+                                                'default'
+            }>
+              {wf.state === 'DRAFT'           ? 'Bản nháp' :
+               wf.state === 'TESTING'         ? 'Đang test' :
+               wf.state === 'ACTIVE_BASELINE' ? 'Đang chạy' :
+               wf.state === 'ARCHIVED'        ? 'Đã lưu trữ' :
+               wf.state}
             </Badge>
+
+            {wf.state === 'DRAFT' && (
+              <>
+                <Button
+                  variant="secondary" size="md"
+                  onClick={() => transitionState('TESTING')}
+                  title="Chuyển sang trạng thái test trước khi kích hoạt"
+                >
+                  <PlayCircle className="w-4 h-4 mr-2" /> Chạy thử
+                </Button>
+                <Button
+                  variant="primary" size="md"
+                  onClick={() => transitionState('ACTIVE_BASELINE')}
+                  title="Kết thúc thiết kế và kích hoạt workflow"
+                >
+                  <CheckCircle2 className="w-4 h-4 mr-2" /> Kết thúc & Kích hoạt
+                </Button>
+              </>
+            )}
+
+            {wf.state === 'TESTING' && (
+              <>
+                <Button
+                  variant="tertiary" size="md"
+                  onClick={() => transitionState('DRAFT')}
+                >
+                  <RotateCcw className="w-4 h-4 mr-2" /> Quay lại nháp
+                </Button>
+                <Button
+                  variant="primary" size="md"
+                  onClick={() => transitionState('ACTIVE_BASELINE')}
+                >
+                  <CheckCircle2 className="w-4 h-4 mr-2" /> Hoàn tất Test → Kích hoạt
+                </Button>
+              </>
+            )}
+
+            {wf.state === 'ACTIVE_BASELINE' && (
+              <>
+                <Button
+                  variant="tertiary" size="md"
+                  onClick={() => transitionState('DRAFT')}
+                  title="Tạm dừng để chỉnh sửa"
+                >
+                  <PauseCircle className="w-4 h-4 mr-2" /> Tạm dừng
+                </Button>
+                <Button
+                  variant="secondary" size="md"
+                  onClick={() => {
+                    if (confirm('Lưu trữ workflow này? Sẽ ẩn khỏi danh sách chính nhưng dữ liệu giữ nguyên.'))
+                      transitionState('ARCHIVED');
+                  }}
+                >
+                  <Archive className="w-4 h-4 mr-2" /> Lưu trữ
+                </Button>
+              </>
+            )}
+
+            {wf.state === 'ARCHIVED' && (
+              <Button
+                variant="secondary" size="md"
+                onClick={() => transitionState('DRAFT')}
+                title="Khôi phục workflow đã lưu trữ"
+              >
+                <RotateCcw className="w-4 h-4 mr-2" /> Khôi phục
+              </Button>
+            )}
+
             <a href="/p2/workflows">
               <Button variant="tertiary" size="md"><ArrowLeft className="w-4 h-4 mr-2" /> Danh sách</Button>
             </a>

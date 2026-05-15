@@ -1,0 +1,182 @@
+'use client';
+
+// ============================================================================
+// /p2/workflows/new — Create blank workflow (P15-S11 Tuần 8).
+//
+// Two-field form: name (Vietnamese) + department picker. POSTs to BE then
+// redirects to the builder. Template-based creation lives in the hub picker.
+// ============================================================================
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Workflow, ArrowLeft, Plus, Loader2 } from 'lucide-react';
+
+import { Button, Input, ErrorBanner, api, type ProblemDetails } from '@/components/p2/foundation';
+import { AppShell, PageHeader } from '@/components/p2/shell';
+
+
+type DeptType = 'marketing' | 'sales' | 'customer_service' | 'warehouse' | 'hr' | 'finance' | 'custom';
+
+const DEPT_LABEL: Record<DeptType, string> = {
+  marketing: 'Marketing',
+  sales: 'Sales',
+  customer_service: 'CSKH',
+  warehouse: 'Kho vận',
+  hr: 'Nhân sự',
+  finance: 'Tài chính',
+  custom: 'Tùy chỉnh',
+};
+
+interface DepartmentSnapshot {
+  department_id: string;
+  dept_type:     DeptType;
+}
+
+
+export default function NewWorkflowPage() {
+  const router = useRouter();
+  const [name, setName] = useState('');
+  const [nameVi, setNameVi] = useState('');
+  const [description, setDescription] = useState('');
+  const [departments, setDepartments] = useState<DepartmentSnapshot[]>([]);
+  const [deptId, setDeptId] = useState<string>('');
+  const [submitting, setSubmitting] = useState(false);
+  const [problem, setProblem] = useState<ProblemDetails | null>(null);
+
+  useEffect(() => {
+    // We don't have a /departments endpoint yet (Phase 2). Sniff existing
+    // workflows to learn the enterprise's department_id values + dept_type.
+    let cancelled = false;
+    (async () => {
+      try {
+        const wfs = await api<any[]>('/api/v1/workflows?limit=200');
+        if (cancelled) return;
+        const seen: Record<string, DepartmentSnapshot> = {};
+        for (const w of wfs ?? []) {
+          if (w.department_id && !seen[w.department_id]) {
+            seen[w.department_id] = {
+              department_id: w.department_id,
+              dept_type: (w.category || '').includes('marketing') ? 'marketing' :
+                          (w.category || '').includes('pipeline') || (w.category || '').includes('risk') ? 'sales' :
+                          'custom',
+            };
+          }
+        }
+        const list = Object.values(seen);
+        setDepartments(list);
+        if (list.length > 0) setDeptId(list[0].department_id);
+      } catch (e: any) {
+        setProblem(e);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  async function submit() {
+    if (!name || !deptId) return;
+    setSubmitting(true);
+    setProblem(null);
+    try {
+      const created = await api<any>('/api/v1/workflows', {
+        method: 'POST',
+        body: JSON.stringify({
+          name,
+          name_vi: nameVi || name,
+          description: description || null,
+          department_id: deptId,
+        }),
+      });
+      router.push(`/p2/workflows/${created.workflow_id}`);
+    } catch (e: any) {
+      setProblem(e);
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <AppShell currentPath="/p2/workflows">
+      <PageHeader
+        title="Workflow mới"
+        description="Tạo workflow trắng. Sau khi tạo, thêm từng bước và gắn tài liệu."
+        actions={
+          <a href="/p2/workflows">
+            <Button variant="tertiary" size="md"><ArrowLeft className="w-4 h-4 mr-2" /> Quay lại</Button>
+          </a>
+        }
+      />
+
+      <div className="px-6 lg:px-8 py-6 max-w-2xl mx-auto space-y-4">
+        {problem && <ErrorBanner problem={problem} />}
+
+        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-6 shadow-soft-sm space-y-4">
+          <div className="flex items-center gap-3 pb-3 border-b border-[var(--border-color)]/60">
+            <div className="w-10 h-10 rounded-md-custom bg-[var(--primary-gold)]/10 flex items-center justify-center">
+              <Workflow className="w-5 h-5 text-[var(--primary-gold-dark)]" />
+            </div>
+            <div>
+              <h3 className="font-serif text-base text-[var(--text-primary)]">Thông tin workflow</h3>
+              <p className="text-[11px] text-[var(--text-secondary)]">Có thể chỉnh sau khi tạo.</p>
+            </div>
+          </div>
+
+          <Input
+            label="Tên workflow (Tiếng Việt)"
+            value={nameVi}
+            onChange={(e) => setNameVi(e.target.value)}
+            placeholder="VD: Quy trình thẩm định lead"
+          />
+          <Input
+            label="Tên workflow (English / internal)"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="VD: Lead Qualification Workflow"
+            required
+          />
+
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-[var(--text-primary)]">Phòng ban</label>
+            {departments.length === 0 ? (
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                Đang tải… nếu không có phòng ban, yêu cầu MANAGER tạo phòng ban trước.
+              </p>
+            ) : (
+              <select
+                value={deptId}
+                onChange={(e) => setDeptId(e.target.value)}
+                className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+              >
+                {departments.map((d) => (
+                  <option key={d.department_id} value={d.department_id}>
+                    {DEPT_LABEL[d.dept_type] || d.dept_type}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-[var(--text-primary)]">Mô tả</label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              placeholder="Mục tiêu workflow + ai sử dụng + tần suất chạy…"
+              className="w-full px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+            />
+          </div>
+
+          <div className="flex justify-end pt-3 border-t border-[var(--border-color)]/60">
+            <Button variant="primary" size="md" onClick={submit} disabled={!name || !deptId || submitting}>
+              {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
+              Tạo workflow
+            </Button>
+          </div>
+        </div>
+
+        <p className="text-[11px] text-[var(--text-secondary)] text-center">
+          Hoặc <a href="/p2/workflows" className="text-[var(--primary-gold-dark)] hover:underline">tạo từ template</a> để có sẵn 5 bước theo phòng ban.
+        </p>
+      </div>
+    </AppShell>
+  );
+}

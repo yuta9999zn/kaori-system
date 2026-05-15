@@ -480,6 +480,17 @@ async def get_enterprise_org_detail(
         if caller["workspace_id"] != target["workspace_id"]:
             raise HTTPException(status_code=403, detail="enterprise in different workspace")
 
+        # P15-S11 live-test 2026-05-15: branches/departments are RLS-scoped
+        # by app.current_enterprise_id. acquire_for_tenant set it to the
+        # caller's enterprise; we need TARGET's. Since the workspace_id
+        # match guard above already proves cross-tenant safety within this
+        # workspace, switching the GUC is correct here.
+        await conn.execute(
+            "SELECT set_config('app.enterprise_id',         $1, true), "
+            "       set_config('app.current_enterprise_id', $1, true)",
+            str(enterprise_id),
+        )
+
         branches = await conn.fetch(
             """SELECT branch_id, name, code, is_default, timezone, status
                FROM branches WHERE enterprise_id = $1

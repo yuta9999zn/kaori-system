@@ -34,6 +34,8 @@ import {
   type ProblemDetails,
 } from '@/components/p2/foundation';
 import { AppShell, PageHeader } from '@/components/p2/shell';
+import { SkeletonOrgTree } from '@/components/p2/skeleton';
+import { SUCCESS } from '@/lib/i18n/messages';
 
 // ─── Types mirror BE shapes ──────────────────────────────────────────
 
@@ -157,7 +159,7 @@ export default function CorporateTreePage() {
         method: 'PUT',
         body: JSON.stringify({ business_division_id: divisionId }),
       });
-      setSuccess('Đã di chuyển công ty sang mảng mới.');
+      setSuccess(SUCCESS.enterprise_moved);
       await loadTree();
     } catch (e: any) {
       setProblem(e);
@@ -179,8 +181,11 @@ export default function CorporateTreePage() {
         {success && <SuccessBanner message={success} />}
 
         {loading && !tree ? (
-          <div className="flex items-center justify-center py-32 text-[var(--text-secondary)]">
-            <Loader2 className="w-5 h-5 animate-spin mr-2" /> Đang tải cây tổ chức…
+          <div className="grid grid-cols-1 xl:grid-cols-[1fr_440px] gap-4">
+            <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-4">
+              <SkeletonOrgTree />
+            </div>
+            <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 min-h-[300px]" />
           </div>
         ) : !tree || tree.count === 0 ? (
           <EmptyState />

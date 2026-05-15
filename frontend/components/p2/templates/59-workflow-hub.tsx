@@ -26,6 +26,8 @@ import {
   Button, Badge, ErrorBanner, SuccessBanner, api, cn, type ProblemDetails,
 } from '@/components/p2/foundation';
 import { AppShell, PageHeader } from '@/components/p2/shell';
+import { SkeletonCardGrid, SkeletonStatTiles } from '@/components/p2/skeleton';
+import { formatProblem } from '@/lib/i18n/messages';
 
 // ─── Types ─────────────────────────────────────────────────────────
 
@@ -185,9 +187,7 @@ export default function WorkflowsHubPage() {
         />
 
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-[var(--text-secondary)]">
-            <Loader2 className="w-5 h-5 animate-spin mr-2" /> Đang tải workflow…
-          </div>
+          <SkeletonCardGrid count={6} />
         ) : filtered.length === 0 ? (
           <EmptyState onPickTemplate={() => setPickerOpen(true)} />
         ) : (

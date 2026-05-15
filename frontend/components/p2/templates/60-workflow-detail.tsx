@@ -37,6 +37,8 @@ import {
   type ProblemDetails,
 } from '@/components/p2/foundation';
 import { AppShell, PageHeader } from '@/components/p2/shell';
+import { SkeletonWorkflowDetail, SkeletonTreeTab, SkeletonReportsTab } from '@/components/p2/skeleton';
+import { formatProblem, SUCCESS } from '@/lib/i18n/messages';
 
 // ─── Shapes mirror BE response ───────────────────────────────────
 
@@ -174,7 +176,7 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
       }
       await loadTree();
       setSelectedCardId(created.node_id);
-      setSuccess('Đã thêm bước mới.');
+      setSuccess(SUCCESS.node_added);
     } catch (e: any) {
       setProblem(e);
     }
@@ -240,7 +242,7 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
       await api(`/api/v1/workflows/${workflowId}/nodes/${nodeId}`, { method: 'DELETE' });
       await loadTree();
       if (selectedCardId === nodeId) setSelectedCardId(null);
-      setSuccess('Đã xoá bước.');
+      setSuccess(SUCCESS.node_deleted);
     } catch (e: any) {
       setProblem(e);
     }
@@ -271,8 +273,9 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
   if (loading && !tree) {
     return (
       <AppShell currentPath="/p2/workflows">
-        <div className="flex items-center justify-center py-32 text-[var(--text-secondary)]">
-          <Loader2 className="w-5 h-5 animate-spin mr-2" /> Đang tải workflow…
+        <PageHeader title="Đang tải workflow…" description="" />
+        <div className="px-6 lg:px-8 py-6 max-w-[1500px] mx-auto">
+          <SkeletonWorkflowDetail />
         </div>
       </AppShell>
     );
@@ -281,7 +284,19 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
   if (!tree) {
     return (
       <AppShell currentPath="/p2/workflows">
-        <ErrorBanner problem={problem || { title: 'Workflow không tồn tại' }} />
+        <PageHeader title="Không mở được workflow" description="" />
+        <div className="px-6 lg:px-8 py-6 max-w-2xl mx-auto">
+          <ErrorBanner
+            problem={problem || { title: formatProblem({ status: 404 }) }}
+          />
+          <div className="mt-4 text-center">
+            <a href="/p2/workflows">
+              <Button variant="primary" size="md">
+                <ArrowLeft className="w-4 h-4 mr-2" /> Quay lại danh sách
+              </Button>
+            </a>
+          </div>
+        </div>
       </AppShell>
     );
   }
@@ -1044,14 +1059,14 @@ function ReportsTab({ workflowId }: { workflowId: string }) {
   }, [workflowId]);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-16 text-[var(--text-secondary)]">
-        <Loader2 className="w-5 h-5 animate-spin mr-2" /> Đang tổng hợp báo cáo…
-      </div>
-    );
+    return <SkeletonReportsTab />;
   }
   if (problem || !stats) {
-    return <ErrorBanner problem={problem || { title: 'Không lấy được báo cáo' }} />;
+    return (
+      <ErrorBanner
+        problem={problem || { title: formatProblem({ status: 404 }) }}
+      />
+    );
   }
 
   return (

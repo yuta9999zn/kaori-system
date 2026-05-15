@@ -236,6 +236,223 @@
         "title": "AtRiskListResponse",
         "type": "object"
       },
+      "BusinessDivisionCreate": {
+        "properties": {
+          "corporate_group_id": {
+            "format": "uuid",
+            "title": "Corporate Group Id",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "industry_hint": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry Hint"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "name_vi": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Vi"
+          },
+          "sort_order": {
+            "default": 0,
+            "title": "Sort Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corporate_group_id",
+          "name"
+        ],
+        "title": "BusinessDivisionCreate",
+        "type": "object"
+      },
+      "BusinessDivisionOut": {
+        "properties": {
+          "corporate_group_id": {
+            "format": "uuid",
+            "title": "Corporate Group Id",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "division_id": {
+            "format": "uuid",
+            "title": "Division Id",
+            "type": "string"
+          },
+          "industry_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry Hint"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "name_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Vi"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "division_id",
+          "corporate_group_id",
+          "workspace_id",
+          "name",
+          "name_vi",
+          "description",
+          "industry_hint",
+          "sort_order",
+          "status"
+        ],
+        "title": "BusinessDivisionOut",
+        "type": "object"
+      },
+      "BusinessDivisionUpdate": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "industry_hint": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry Hint"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "name_vi": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Vi"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "pattern": "^(active|archived)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "BusinessDivisionUpdate",
+        "type": "object"
+      },
       "ChatRequest": {
         "description": "A single user message. Stateless v0 — caller passes the visible\nhistory each turn so the BE doesn't need a `chat_messages` table.\n\nConversation persistence is intentionally deferred to Phase 2\n(F-NEW4). The trade-off is documented in the Sprint 8 plan: cost\nof stateless = the FE has to keep a sessionStorage rolling buffer;\nbenefit = no migration, no RLS surface, no PII retention question.",
         "properties": {
@@ -328,6 +545,263 @@
         "title": "CloneFromTemplateRequest",
         "type": "object"
       },
+      "CorporateGroupCreate": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "founded_year": {
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 1800.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Founded Year"
+          },
+          "headquarters": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headquarters"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "name_vi": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Vi"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "name"
+        ],
+        "title": "CorporateGroupCreate",
+        "type": "object"
+      },
+      "CorporateGroupOut": {
+        "properties": {
+          "corporate_group_id": {
+            "format": "uuid",
+            "title": "Corporate Group Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "founded_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Founded Year"
+          },
+          "headquarters": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headquarters"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "name_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Vi"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporate_group_id",
+          "workspace_id",
+          "name",
+          "name_vi",
+          "description",
+          "founded_year",
+          "headquarters",
+          "website",
+          "status",
+          "created_at"
+        ],
+        "title": "CorporateGroupOut",
+        "type": "object"
+      },
+      "CorporateGroupUpdate": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "headquarters": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headquarters"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "name_vi": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Vi"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "pattern": "^(active|archived)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          }
+        },
+        "title": "CorporateGroupUpdate",
+        "type": "object"
+      },
       "CriticVerdict": {
         "description": "Output of the critic LLM after it reviews the executor transcript.\n\n``action`` is the routing decision. The orchestrator dispatches:\n    accept    → status=completed\n    replan    → loop back to planner (until MAX_REPLAN)\n    escalate  → status=escalated (surface to human)\n\n``reason`` is the critic's narrative — what it judged and why. It\nmust be present (non-empty) regardless of the action so the\ntranscript explains the verdict.",
         "properties": {
@@ -361,6 +835,458 @@
           "reason"
         ],
         "title": "CriticVerdict",
+        "type": "object"
+      },
+      "CrossLinkCreate": {
+        "properties": {
+          "condition": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "link_type": {
+            "default": "triggers",
+            "pattern": "^(triggers|depends_on|notifies|data_handoff)$",
+            "title": "Link Type",
+            "type": "string"
+          },
+          "source_node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Node Id"
+          },
+          "source_workflow_id": {
+            "format": "uuid",
+            "title": "Source Workflow Id",
+            "type": "string"
+          },
+          "target_node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Node Id"
+          },
+          "target_workflow_id": {
+            "format": "uuid",
+            "title": "Target Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_workflow_id",
+          "target_workflow_id"
+        ],
+        "title": "CrossLinkCreate",
+        "type": "object"
+      },
+      "CrossLinkEnrichedOut": {
+        "description": "Tree-viewer shape — adds display names + cross-dimension flags.",
+        "properties": {
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "crosses_branch": {
+            "title": "Crosses Branch",
+            "type": "boolean"
+          },
+          "crosses_corporate_group": {
+            "title": "Crosses Corporate Group",
+            "type": "boolean"
+          },
+          "crosses_department": {
+            "title": "Crosses Department",
+            "type": "boolean"
+          },
+          "crosses_division": {
+            "title": "Crosses Division",
+            "type": "boolean"
+          },
+          "crosses_enterprise": {
+            "title": "Crosses Enterprise",
+            "type": "boolean"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "link_id": {
+            "format": "uuid",
+            "title": "Link Id",
+            "type": "string"
+          },
+          "link_type": {
+            "title": "Link Type",
+            "type": "string"
+          },
+          "source_department_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Department Name"
+          },
+          "source_dept_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Dept Type"
+          },
+          "source_enterprise_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Enterprise Name"
+          },
+          "source_node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Node Id"
+          },
+          "source_node_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Node Title"
+          },
+          "source_node_title_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Node Title Vi"
+          },
+          "source_workflow_id": {
+            "format": "uuid",
+            "title": "Source Workflow Id",
+            "type": "string"
+          },
+          "source_workflow_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Workflow Name"
+          },
+          "source_workflow_name_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Workflow Name Vi"
+          },
+          "target_department_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Department Name"
+          },
+          "target_dept_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Dept Type"
+          },
+          "target_enterprise_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Enterprise Name"
+          },
+          "target_node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Node Id"
+          },
+          "target_node_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Node Title"
+          },
+          "target_node_title_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Node Title Vi"
+          },
+          "target_workflow_id": {
+            "format": "uuid",
+            "title": "Target Workflow Id",
+            "type": "string"
+          },
+          "target_workflow_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Workflow Name"
+          },
+          "target_workflow_name_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Workflow Name Vi"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "link_id",
+          "workspace_id",
+          "source_workflow_id",
+          "source_node_id",
+          "target_workflow_id",
+          "target_node_id",
+          "link_type",
+          "condition",
+          "label",
+          "is_active",
+          "source_workflow_name",
+          "source_workflow_name_vi",
+          "source_enterprise_name",
+          "source_node_title",
+          "source_node_title_vi",
+          "source_department_name",
+          "source_dept_type",
+          "target_workflow_name",
+          "target_workflow_name_vi",
+          "target_enterprise_name",
+          "target_node_title",
+          "target_node_title_vi",
+          "target_department_name",
+          "target_dept_type",
+          "crosses_enterprise",
+          "crosses_department",
+          "crosses_branch",
+          "crosses_division",
+          "crosses_corporate_group"
+        ],
+        "title": "CrossLinkEnrichedOut",
+        "type": "object"
+      },
+      "CrossLinkOut": {
+        "properties": {
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "link_id": {
+            "format": "uuid",
+            "title": "Link Id",
+            "type": "string"
+          },
+          "link_type": {
+            "title": "Link Type",
+            "type": "string"
+          },
+          "source_node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Node Id"
+          },
+          "source_workflow_id": {
+            "format": "uuid",
+            "title": "Source Workflow Id",
+            "type": "string"
+          },
+          "target_node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Node Id"
+          },
+          "target_workflow_id": {
+            "format": "uuid",
+            "title": "Target Workflow Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "link_id",
+          "workspace_id",
+          "source_workflow_id",
+          "source_node_id",
+          "target_workflow_id",
+          "target_node_id",
+          "link_type",
+          "condition",
+          "label",
+          "is_active"
+        ],
+        "title": "CrossLinkOut",
         "type": "object"
       },
       "CustomerActionRequest": {
@@ -899,6 +1825,49 @@
           "yaml_parsed"
         ],
         "title": "EmitResponse",
+        "type": "object"
+      },
+      "EnterpriseParentUpdate": {
+        "description": "Drag-drop re-parent payload — at most one of the three FKs at a time.",
+        "properties": {
+          "business_division_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Division Id"
+          },
+          "corporate_group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporate Group Id"
+          },
+          "parent_enterprise_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Enterprise Id"
+          }
+        },
+        "title": "EnterpriseParentUpdate",
         "type": "object"
       },
       "EventIn": {
@@ -3488,6 +4457,69 @@
         "title": "TranscriptEntry",
         "type": "object"
       },
+      "TreeNodeOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_type": {
+            "title": "Node Type",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "node_type",
+          "node_id",
+          "parent_id",
+          "workspace_id",
+          "name",
+          "display_name",
+          "status",
+          "sort_order"
+        ],
+        "title": "TreeNodeOut",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -5021,6 +6053,166 @@
         ]
       }
     },
+    "/business-divisions": {
+      "post": {
+        "operationId": "create_business_division_business_divisions_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessDivisionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDivisionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Business Division",
+        "tags": [
+          "Corporate Tree"
+        ]
+      }
+    },
+    "/business-divisions/{division_id}": {
+      "delete": {
+        "operationId": "delete_business_division_business_divisions__division_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "division_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Division Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Business Division",
+        "tags": [
+          "Corporate Tree"
+        ]
+      },
+      "put": {
+        "operationId": "update_business_division_business_divisions__division_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "division_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Division Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessDivisionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDivisionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Business Division",
+        "tags": [
+          "Corporate Tree"
+        ]
+      }
+    },
     "/cdfl/plan-next-action": {
       "post": {
         "description": "Rank candidate next actions using CDFL information gain.",
@@ -5229,6 +6421,318 @@
         "summary": "Chat Platform",
         "tags": [
           "Chat"
+        ]
+      }
+    },
+    "/corporate-groups": {
+      "post": {
+        "operationId": "create_corporate_group_corporate_groups_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporateGroupCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporateGroupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Corporate Group",
+        "tags": [
+          "Corporate Tree"
+        ]
+      }
+    },
+    "/corporate-groups/{group_id}": {
+      "delete": {
+        "description": "Soft delete — sets status='archived'. Hard delete is intentionally\nnot supported (would cascade-orphan subsidiaries; do that via the\nenterprise re-parent endpoint first).",
+        "operationId": "archive_corporate_group_corporate_groups__group_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Archive Corporate Group",
+        "tags": [
+          "Corporate Tree"
+        ]
+      },
+      "get": {
+        "operationId": "get_corporate_group_corporate_groups__group_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporateGroupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Corporate Group",
+        "tags": [
+          "Corporate Tree"
+        ]
+      },
+      "put": {
+        "operationId": "update_corporate_group_corporate_groups__group_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporateGroupUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporateGroupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Corporate Group",
+        "tags": [
+          "Corporate Tree"
+        ]
+      }
+    },
+    "/corporate-tree": {
+      "get": {
+        "description": "Flat list of all org nodes (group → division → enterprise) for\nthe caller's workspace. FE renders the tree by parent_id linking.",
+        "operationId": "list_tree_corporate_tree_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TreeNodeOut"
+                  },
+                  "title": "Response List Tree Corporate Tree Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Tree",
+        "tags": [
+          "Corporate Tree"
+        ]
+      }
+    },
+    "/corporate-tree/nested": {
+      "get": {
+        "description": "Build a nested tree shape from the flat view rows.\n\nShape:\n  {\n    \"groups\": [\n      { ...group..., \"divisions\": [\n          { ...division..., \"enterprises\": [ { ...enterprise..., \"children\": [...] } ] }\n      ]}\n    ]\n  }",
+        "operationId": "get_nested_tree_corporate_tree_nested_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Nested Tree",
+        "tags": [
+          "Corporate Tree"
         ]
       }
     },
@@ -6185,6 +7689,68 @@
         "tags": [
           "Operational Economics",
           "Operational Economics"
+        ]
+      }
+    },
+    "/enterprises/{enterprise_id}/parent": {
+      "put": {
+        "description": "Re-parent an enterprise within the org tree.\n\nExactly one of the three FK fields determines the new parent:\n  - corporate_group_id   → enterprise sits directly under the group\n                            (no division — for ungrouped subsidiaries)\n  - business_division_id → enterprise sits under a division\n  - parent_enterprise_id → enterprise is a sub-subsidiary of another\n                            enterprise (e.g. VinFast Auto under VinFast)\n\nValidation:\n  - target FK must point at a node in the same workspace\n  - parent_enterprise_id must not create a cycle through this enterprise",
+        "operationId": "move_enterprise_enterprises__enterprise_id__parent_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enterprise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enterprise Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterpriseParentUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Move Enterprise",
+        "tags": [
+          "Corporate Tree"
         ]
       }
     },
@@ -7232,6 +8798,179 @@
         "summary": "Strategy Ask",
         "tags": [
           "Strategy & AI"
+        ]
+      }
+    },
+    "/workflow-cross-links": {
+      "get": {
+        "description": "List cross-workflow links visible to the caller. When workflow_id\nis supplied, returns only links touching that workflow (in or out).",
+        "operationId": "list_cross_links_workflow_cross_links_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "workflow_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CrossLinkEnrichedOut"
+                  },
+                  "title": "Response List Cross Links Workflow Cross Links Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Cross Links",
+        "tags": [
+          "Workflow Builder"
+        ]
+      },
+      "post": {
+        "description": "Declare a cross-workflow dependency.\n\nPer anh 2026-05-15: 1 phòng ban có nhiều workflow; workflow phòng A\ncó thể liên quan workflow phòng B của công ty khác / chi nhánh khác /\nmảng khác. This endpoint records the link statically; Phase 2 Temporal\nruntime will fire on link_type='triggers'.",
+        "operationId": "create_cross_link_workflow_cross_links_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrossLinkCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrossLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Cross Link",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
+    "/workflow-cross-links/{link_id}": {
+      "delete": {
+        "operationId": "delete_cross_link_workflow_cross_links__link_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Cross Link",
+        "tags": [
+          "Workflow Builder"
         ]
       }
     },

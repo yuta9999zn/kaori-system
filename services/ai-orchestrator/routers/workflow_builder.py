@@ -702,6 +702,185 @@ async def clone_from_template(
     return _row_to_workflow(wf_row)
 
 
+# ─── Cross-workflow links (mig 057) ──────────────────────────────────
+
+
+class CrossLinkCreate(BaseModel):
+    source_workflow_id: UUID
+    source_node_id:     Optional[UUID] = None
+    target_workflow_id: UUID
+    target_node_id:     Optional[UUID] = None
+    link_type:          str = Field(default="triggers", pattern=r"^(triggers|depends_on|notifies|data_handoff)$")
+    condition:          Optional[str] = Field(default=None, max_length=2000)
+    label:              Optional[str] = Field(default=None, max_length=200)
+
+
+class CrossLinkOut(BaseModel):
+    link_id:                UUID
+    workspace_id:           UUID
+    source_workflow_id:     UUID
+    source_node_id:         Optional[UUID]
+    target_workflow_id:     UUID
+    target_node_id:         Optional[UUID]
+    link_type:              str
+    condition:              Optional[str]
+    label:                  Optional[str]
+    is_active:              bool
+
+
+class CrossLinkEnrichedOut(CrossLinkOut):
+    """Tree-viewer shape — adds display names + cross-dimension flags."""
+    source_workflow_name:    Optional[str]
+    source_workflow_name_vi: Optional[str]
+    source_enterprise_name:  Optional[str]
+    source_node_title:       Optional[str]
+    source_node_title_vi:    Optional[str]
+    source_department_name:  Optional[str]
+    source_dept_type:        Optional[str]
+    target_workflow_name:    Optional[str]
+    target_workflow_name_vi: Optional[str]
+    target_enterprise_name:  Optional[str]
+    target_node_title:       Optional[str]
+    target_node_title_vi:    Optional[str]
+    target_department_name:  Optional[str]
+    target_dept_type:        Optional[str]
+    crosses_enterprise:      bool
+    crosses_department:      bool
+    crosses_branch:          bool
+    crosses_division:        bool
+    crosses_corporate_group: bool
+
+
+@router.post("/workflow-cross-links", response_model=CrossLinkOut, status_code=201)
+async def create_cross_link(
+    body: CrossLinkCreate,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id: UUID = Header(..., alias="X-User-ID"),
+):
+    """Declare a cross-workflow dependency.
+
+    Per anh 2026-05-15: 1 phòng ban có nhiều workflow; workflow phòng A
+    có thể liên quan workflow phòng B của công ty khác / chi nhánh khác /
+    mảng khác. This endpoint records the link statically; Phase 2 Temporal
+    runtime will fire on link_type='triggers'.
+    """
+    if body.source_workflow_id == body.target_workflow_id:
+        raise HTTPException(status_code=400, detail="source and target workflow must differ")
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        # Resolve both workflows + verify same workspace.
+        rows = await conn.fetch(
+            """SELECT w.workflow_id, w.enterprise_id, w.department_id, e.workspace_id
+               FROM workflows w
+               JOIN enterprises e ON e.enterprise_id = w.enterprise_id
+               WHERE w.workflow_id = ANY($1::uuid[])""",
+            [body.source_workflow_id, body.target_workflow_id],
+        )
+        if len(rows) != 2:
+            raise HTTPException(status_code=404, detail="one or both workflows not found")
+        src = next((r for r in rows if r["workflow_id"] == body.source_workflow_id), None)
+        tgt = next((r for r in rows if r["workflow_id"] == body.target_workflow_id), None)
+        if src is None or tgt is None:
+            raise HTTPException(status_code=404, detail="workflow lookup failed")
+        if src["workspace_id"] != tgt["workspace_id"]:
+            raise HTTPException(
+                status_code=400,
+                detail="cross-workspace links not supported (Phase 2)",
+            )
+
+        row = await conn.fetchrow(
+            """INSERT INTO workflow_cross_links
+                  (workspace_id,
+                   source_workflow_id, source_node_id,
+                   target_workflow_id, target_node_id,
+                   link_type, condition, label,
+                   source_enterprise_id, source_department_id,
+                   target_enterprise_id, target_department_id,
+                   created_by)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+               ON CONFLICT (source_workflow_id, target_workflow_id, link_type)
+                  WHERE is_active = TRUE
+               DO UPDATE SET condition = EXCLUDED.condition, label = EXCLUDED.label
+               RETURNING *""",
+            src["workspace_id"],
+            body.source_workflow_id, body.source_node_id,
+            body.target_workflow_id, body.target_node_id,
+            body.link_type, body.condition, body.label,
+            src["enterprise_id"], src["department_id"],
+            tgt["enterprise_id"], tgt["department_id"],
+            x_user_id,
+        )
+    return CrossLinkOut(
+        link_id=row["link_id"],
+        workspace_id=row["workspace_id"],
+        source_workflow_id=row["source_workflow_id"],
+        source_node_id=row["source_node_id"],
+        target_workflow_id=row["target_workflow_id"],
+        target_node_id=row["target_node_id"],
+        link_type=row["link_type"],
+        condition=row["condition"],
+        label=row["label"],
+        is_active=row["is_active"],
+    )
+
+
+@router.get("/workflow-cross-links", response_model=list[CrossLinkEnrichedOut])
+async def list_cross_links(
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    workflow_id: Optional[UUID] = None,
+):
+    """List cross-workflow links visible to the caller. When workflow_id
+    is supplied, returns only links touching that workflow (in or out)."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        sql = """SELECT * FROM v_workflow_cross_links_enriched
+                 WHERE is_active = TRUE"""
+        params: list[Any] = []
+        if workflow_id is not None:
+            sql += " AND (source_workflow_id = $1 OR target_workflow_id = $1)"
+            params.append(workflow_id)
+        sql += " ORDER BY created_at DESC"
+        rows = await conn.fetch(sql, *params)
+    return [CrossLinkEnrichedOut(
+        link_id=r["link_id"], workspace_id=r["workspace_id"],
+        source_workflow_id=r["source_workflow_id"], source_node_id=r["source_node_id"],
+        target_workflow_id=r["target_workflow_id"], target_node_id=r["target_node_id"],
+        link_type=r["link_type"], condition=r["condition"], label=r["label"],
+        is_active=r["is_active"],
+        source_workflow_name=r["source_workflow_name"],
+        source_workflow_name_vi=r["source_workflow_name_vi"],
+        source_enterprise_name=r["source_enterprise_name"],
+        source_node_title=r["source_node_title"],
+        source_node_title_vi=r["source_node_title_vi"],
+        source_department_name=r["source_department_name"],
+        source_dept_type=r["source_dept_type"],
+        target_workflow_name=r["target_workflow_name"],
+        target_workflow_name_vi=r["target_workflow_name_vi"],
+        target_enterprise_name=r["target_enterprise_name"],
+        target_node_title=r["target_node_title"],
+        target_node_title_vi=r["target_node_title_vi"],
+        target_department_name=r["target_department_name"],
+        target_dept_type=r["target_dept_type"],
+        crosses_enterprise=r["crosses_enterprise"] or False,
+        crosses_department=r["crosses_department"] or False,
+        crosses_branch=r["crosses_branch"] or False,
+        crosses_division=r["crosses_division"] or False,
+        crosses_corporate_group=r["crosses_corporate_group"] or False,
+    ) for r in rows]
+
+
+@router.delete("/workflow-cross-links/{link_id}", status_code=204)
+async def delete_cross_link(
+    link_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        result = await conn.execute(
+            "DELETE FROM workflow_cross_links WHERE link_id = $1", link_id,
+        )
+    if result.endswith(" 0"):
+        raise HTTPException(status_code=404, detail="cross-link not found")
+
+
 # ─── Helpers ─────────────────────────────────────────────────────────
 
 

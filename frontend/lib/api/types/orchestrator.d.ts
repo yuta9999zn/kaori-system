@@ -296,6 +296,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/business-divisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Business Division */
+        post: operations["create_business_division_business_divisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-divisions/{division_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Business Division */
+        put: operations["update_business_division_business_divisions__division_id__put"];
+        post?: never;
+        /** Delete Business Division */
+        delete: operations["delete_business_division_business_divisions__division_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cdfl/plan-next-action": {
         parameters: {
             query?: never;
@@ -354,6 +389,97 @@ export interface paths {
          *     a future endpoint refactor can't accidentally bypass it.
          */
         post: operations["chat_platform_chat_platform_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/corporate-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Corporate Group */
+        post: operations["create_corporate_group_corporate_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/corporate-groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Corporate Group */
+        get: operations["get_corporate_group_corporate_groups__group_id__get"];
+        /** Update Corporate Group */
+        put: operations["update_corporate_group_corporate_groups__group_id__put"];
+        post?: never;
+        /**
+         * Archive Corporate Group
+         * @description Soft delete — sets status='archived'. Hard delete is intentionally
+         *     not supported (would cascade-orphan subsidiaries; do that via the
+         *     enterprise re-parent endpoint first).
+         */
+        delete: operations["archive_corporate_group_corporate_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/corporate-tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tree
+         * @description Flat list of all org nodes (group → division → enterprise) for
+         *     the caller's workspace. FE renders the tree by parent_id linking.
+         */
+        get: operations["list_tree_corporate_tree_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/corporate-tree/nested": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Nested Tree
+         * @description Build a nested tree shape from the flat view rows.
+         *
+         *     Shape:
+         *       {
+         *         "groups": [
+         *           { ...group..., "divisions": [
+         *               { ...division..., "enterprises": [ { ...enterprise..., "children": [...] } ] }
+         *           ]}
+         *         ]
+         *       }
+         */
+        get: operations["get_nested_tree_corporate_tree_nested_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -662,6 +788,37 @@ export interface paths {
          *     audit logging + future per-tenant override hooks (vendor cap, etc.).
          */
         post: operations["estimate_revenue_economics_revenue_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprises/{enterprise_id}/parent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Move Enterprise
+         * @description Re-parent an enterprise within the org tree.
+         *
+         *     Exactly one of the three FK fields determines the new parent:
+         *       - corporate_group_id   → enterprise sits directly under the group
+         *                                 (no division — for ungrouped subsidiaries)
+         *       - business_division_id → enterprise sits under a division
+         *       - parent_enterprise_id → enterprise is a sub-subsidiary of another
+         *                                 enterprise (e.g. VinFast Auto under VinFast)
+         *
+         *     Validation:
+         *       - target FK must point at a node in the same workspace
+         *       - parent_enterprise_id must not create a cycle through this enterprise
+         */
+        put: operations["move_enterprise_enterprises__enterprise_id__parent_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1093,6 +1250,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workflow-cross-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Cross Links
+         * @description List cross-workflow links visible to the caller. When workflow_id
+         *     is supplied, returns only links touching that workflow (in or out).
+         */
+        get: operations["list_cross_links_workflow_cross_links_get"];
+        put?: never;
+        /**
+         * Create Cross Link
+         * @description Declare a cross-workflow dependency.
+         *
+         *     Per anh 2026-05-15: 1 phòng ban có nhiều workflow; workflow phòng A
+         *     có thể liên quan workflow phòng B của công ty khác / chi nhánh khác /
+         *     mảng khác. This endpoint records the link statically; Phase 2 Temporal
+         *     runtime will fire on link_type='triggers'.
+         */
+        post: operations["create_cross_link_workflow_cross_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow-cross-links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Cross Link */
+        delete: operations["delete_cross_link_workflow_cross_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workflow-templates": {
         parameters: {
             query?: never;
@@ -1393,6 +1597,72 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** BusinessDivisionCreate */
+        BusinessDivisionCreate: {
+            /**
+             * Corporate Group Id
+             * Format: uuid
+             */
+            corporate_group_id: string;
+            /** Description */
+            description?: string | null;
+            /** Industry Hint */
+            industry_hint?: string | null;
+            /** Name */
+            name: string;
+            /** Name Vi */
+            name_vi?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** BusinessDivisionOut */
+        BusinessDivisionOut: {
+            /**
+             * Corporate Group Id
+             * Format: uuid
+             */
+            corporate_group_id: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Division Id
+             * Format: uuid
+             */
+            division_id: string;
+            /** Industry Hint */
+            industry_hint: string | null;
+            /** Name */
+            name: string;
+            /** Name Vi */
+            name_vi: string | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Status */
+            status: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /** BusinessDivisionUpdate */
+        BusinessDivisionUpdate: {
+            /** Description */
+            description?: string | null;
+            /** Industry Hint */
+            industry_hint?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Name Vi */
+            name_vi?: string | null;
+            /** Sort Order */
+            sort_order?: number | null;
+            /** Status */
+            status?: string | null;
+        };
         /**
          * ChatRequest
          * @description A single user message. Stateless v0 — caller passes the visible
@@ -1439,6 +1709,73 @@ export interface components {
              */
             template_id: string;
         };
+        /** CorporateGroupCreate */
+        CorporateGroupCreate: {
+            /** Description */
+            description?: string | null;
+            /** Founded Year */
+            founded_year?: number | null;
+            /** Headquarters */
+            headquarters?: string | null;
+            /** Name */
+            name: string;
+            /** Name Vi */
+            name_vi?: string | null;
+            /** Website */
+            website?: string | null;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /** CorporateGroupOut */
+        CorporateGroupOut: {
+            /**
+             * Corporate Group Id
+             * Format: uuid
+             */
+            corporate_group_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string | null;
+            /** Founded Year */
+            founded_year: number | null;
+            /** Headquarters */
+            headquarters: string | null;
+            /** Name */
+            name: string;
+            /** Name Vi */
+            name_vi: string | null;
+            /** Status */
+            status: string;
+            /** Website */
+            website: string | null;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /** CorporateGroupUpdate */
+        CorporateGroupUpdate: {
+            /** Description */
+            description?: string | null;
+            /** Headquarters */
+            headquarters?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Name Vi */
+            name_vi?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Website */
+            website?: string | null;
+        };
         /**
          * CriticVerdict
          * @description Output of the critic LLM after it reviews the executor transcript.
@@ -1465,6 +1802,143 @@ export interface components {
             issues?: string[];
             /** Reason */
             reason: string;
+        };
+        /** CrossLinkCreate */
+        CrossLinkCreate: {
+            /** Condition */
+            condition?: string | null;
+            /** Label */
+            label?: string | null;
+            /**
+             * Link Type
+             * @default triggers
+             */
+            link_type: string;
+            /** Source Node Id */
+            source_node_id?: string | null;
+            /**
+             * Source Workflow Id
+             * Format: uuid
+             */
+            source_workflow_id: string;
+            /** Target Node Id */
+            target_node_id?: string | null;
+            /**
+             * Target Workflow Id
+             * Format: uuid
+             */
+            target_workflow_id: string;
+        };
+        /**
+         * CrossLinkEnrichedOut
+         * @description Tree-viewer shape — adds display names + cross-dimension flags.
+         */
+        CrossLinkEnrichedOut: {
+            /** Condition */
+            condition: string | null;
+            /** Crosses Branch */
+            crosses_branch: boolean;
+            /** Crosses Corporate Group */
+            crosses_corporate_group: boolean;
+            /** Crosses Department */
+            crosses_department: boolean;
+            /** Crosses Division */
+            crosses_division: boolean;
+            /** Crosses Enterprise */
+            crosses_enterprise: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Label */
+            label: string | null;
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /** Link Type */
+            link_type: string;
+            /** Source Department Name */
+            source_department_name: string | null;
+            /** Source Dept Type */
+            source_dept_type: string | null;
+            /** Source Enterprise Name */
+            source_enterprise_name: string | null;
+            /** Source Node Id */
+            source_node_id: string | null;
+            /** Source Node Title */
+            source_node_title: string | null;
+            /** Source Node Title Vi */
+            source_node_title_vi: string | null;
+            /**
+             * Source Workflow Id
+             * Format: uuid
+             */
+            source_workflow_id: string;
+            /** Source Workflow Name */
+            source_workflow_name: string | null;
+            /** Source Workflow Name Vi */
+            source_workflow_name_vi: string | null;
+            /** Target Department Name */
+            target_department_name: string | null;
+            /** Target Dept Type */
+            target_dept_type: string | null;
+            /** Target Enterprise Name */
+            target_enterprise_name: string | null;
+            /** Target Node Id */
+            target_node_id: string | null;
+            /** Target Node Title */
+            target_node_title: string | null;
+            /** Target Node Title Vi */
+            target_node_title_vi: string | null;
+            /**
+             * Target Workflow Id
+             * Format: uuid
+             */
+            target_workflow_id: string;
+            /** Target Workflow Name */
+            target_workflow_name: string | null;
+            /** Target Workflow Name Vi */
+            target_workflow_name_vi: string | null;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /** CrossLinkOut */
+        CrossLinkOut: {
+            /** Condition */
+            condition: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Label */
+            label: string | null;
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /** Link Type */
+            link_type: string;
+            /** Source Node Id */
+            source_node_id: string | null;
+            /**
+             * Source Workflow Id
+             * Format: uuid
+             */
+            source_workflow_id: string;
+            /** Target Node Id */
+            target_node_id: string | null;
+            /**
+             * Target Workflow Id
+             * Format: uuid
+             */
+            target_workflow_id: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
         };
         /** CustomerActionRequest */
         CustomerActionRequest: {
@@ -1667,6 +2141,18 @@ export interface components {
             yaml: string;
             /** Yaml Parsed */
             yaml_parsed: Record<string, never>;
+        };
+        /**
+         * EnterpriseParentUpdate
+         * @description Drag-drop re-parent payload — at most one of the three FKs at a time.
+         */
+        EnterpriseParentUpdate: {
+            /** Business Division Id */
+            business_division_id?: string | null;
+            /** Corporate Group Id */
+            corporate_group_id?: string | null;
+            /** Parent Enterprise Id */
+            parent_enterprise_id?: string | null;
         };
         /**
          * EventIn
@@ -2745,6 +3231,33 @@ export interface components {
             /** Tool Result */
             tool_result?: unknown | null;
         };
+        /** TreeNodeOut */
+        TreeNodeOut: {
+            /** Display Name */
+            display_name: string;
+            /** Level */
+            level: number;
+            /** Name */
+            name: string;
+            /**
+             * Node Id
+             * Format: uuid
+             */
+            node_id: string;
+            /** Node Type */
+            node_type: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Status */
+            status: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -3501,6 +4014,109 @@ export interface operations {
             };
         };
     };
+    create_business_division_business_divisions_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessDivisionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessDivisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_business_division_business_divisions__division_id__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                division_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessDivisionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessDivisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_business_division_business_divisions__division_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                division_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     plan_next_action_cdfl_plan_next_action_post: {
         parameters: {
             query?: never;
@@ -3588,6 +4204,205 @@ export interface operations {
                 "application/json": components["schemas"]["ChatRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_corporate_group_corporate_groups_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporateGroupCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporateGroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_corporate_group_corporate_groups__group_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporateGroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_corporate_group_corporate_groups__group_id__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporateGroupUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporateGroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_corporate_group_corporate_groups__group_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tree_corporate_tree_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreeNodeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_nested_tree_corporate_tree_nested_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -4056,6 +4871,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevenueEstimateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_enterprise_enterprises__enterprise_id__parent_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                enterprise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnterpriseParentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -4668,6 +5520,106 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cross_links_workflow_cross_links_get: {
+        parameters: {
+            query?: {
+                workflow_id?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrossLinkEnrichedOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_cross_link_workflow_cross_links_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrossLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrossLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_cross_link_workflow_cross_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

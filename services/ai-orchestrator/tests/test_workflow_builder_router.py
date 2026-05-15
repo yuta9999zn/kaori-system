@@ -486,3 +486,144 @@ class TestCloneFromTemplate:
             json={"template_id": TEMPLATE_ID, "department_id": DEPT_ID},
         )
         assert resp.status_code == 404
+
+
+# ─── Cross-workflow links (mig 057) ──────────────────────────────────
+
+
+WORKFLOW_A = "aaaaaaaa-1111-1111-1111-aaaaaaaaaaaa"
+WORKFLOW_B = "bbbbbbbb-2222-2222-2222-bbbbbbbbbbbb"
+WORKSPACE_W = "33333333-3333-3333-3333-333333333333"
+LINK_ID    = "cccccccc-3333-3333-3333-cccccccccccc"
+
+
+class TestCrossWorkflowLinks:
+
+    def test_self_link_rejected_400(self, app_client):
+        resp = app_client.post(
+            "/workflow-cross-links",
+            headers=HEADERS,
+            json={
+                "source_workflow_id": WORKFLOW_A,
+                "target_workflow_id": WORKFLOW_A,
+            },
+        )
+        assert resp.status_code == 400
+
+    def test_invalid_link_type_returns_422(self, app_client):
+        resp = app_client.post(
+            "/workflow-cross-links",
+            headers=HEADERS,
+            json={
+                "source_workflow_id": WORKFLOW_A,
+                "target_workflow_id": WORKFLOW_B,
+                "link_type": "bogus",
+            },
+        )
+        assert resp.status_code == 422
+
+    def test_create_link_rejects_cross_workspace(self, app_client, conn):
+        other_ws = "44444444-4444-4444-4444-444444444444"
+        conn.fetch.return_value = [
+            _row(workflow_id=UUID(WORKFLOW_A), enterprise_id=UUID(ENTERPRISE),
+                 department_id=UUID(DEPT_ID), workspace_id=UUID(WORKSPACE_W)),
+            _row(workflow_id=UUID(WORKFLOW_B), enterprise_id=UUID(ENTERPRISE),
+                 department_id=UUID(DEPT_ID), workspace_id=UUID(other_ws)),
+        ]
+        resp = app_client.post(
+            "/workflow-cross-links",
+            headers=HEADERS,
+            json={"source_workflow_id": WORKFLOW_A, "target_workflow_id": WORKFLOW_B},
+        )
+        assert resp.status_code == 400
+        assert "cross-workspace" in resp.json()["detail"]
+
+    def test_create_link_happy_path(self, app_client, conn):
+        conn.fetch.return_value = [
+            _row(workflow_id=UUID(WORKFLOW_A), enterprise_id=UUID(ENTERPRISE),
+                 department_id=UUID(DEPT_ID), workspace_id=UUID(WORKSPACE_W)),
+            _row(workflow_id=UUID(WORKFLOW_B), enterprise_id=UUID(ENTERPRISE),
+                 department_id=UUID(DEPT_ID), workspace_id=UUID(WORKSPACE_W)),
+        ]
+        conn.fetchrow.return_value = _row(
+            link_id=UUID(LINK_ID),
+            workspace_id=UUID(WORKSPACE_W),
+            source_workflow_id=UUID(WORKFLOW_A),
+            source_node_id=None,
+            target_workflow_id=UUID(WORKFLOW_B),
+            target_node_id=None,
+            link_type='triggers',
+            condition=None,
+            label='Marketing → CS handoff',
+            is_active=True,
+        )
+        resp = app_client.post(
+            "/workflow-cross-links",
+            headers=HEADERS,
+            json={
+                "source_workflow_id": WORKFLOW_A,
+                "target_workflow_id": WORKFLOW_B,
+                "link_type": "triggers",
+                "label": "Marketing → CS handoff",
+            },
+        )
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["link_type"] == "triggers"
+
+    def test_list_links_with_cross_dimension_flags(self, app_client, conn):
+        conn.fetch.return_value = [
+            _row(
+                link_id=UUID(LINK_ID),
+                workspace_id=UUID(WORKSPACE_W),
+                source_workflow_id=UUID(WORKFLOW_A),
+                source_node_id=None,
+                target_workflow_id=UUID(WORKFLOW_B),
+                target_node_id=None,
+                link_type='triggers',
+                condition=None,
+                label='VinMart → VinEco',
+                is_active=True,
+                source_workflow_name='VinMart Reorder',
+                source_workflow_name_vi='Đặt lại hàng VinMart',
+                source_enterprise_name='VinMart',
+                source_node_title=None,
+                source_node_title_vi=None,
+                source_department_name='Warehouse',
+                source_dept_type='warehouse',
+                target_workflow_name='VinEco Production',
+                target_workflow_name_vi='Sản xuất VinEco',
+                target_enterprise_name='VinEco',
+                target_node_title=None,
+                target_node_title_vi=None,
+                target_department_name='Warehouse',
+                target_dept_type='warehouse',
+                crosses_enterprise=True,
+                crosses_department=False,
+                crosses_branch=False,
+                crosses_division=True,        # VinMart Bán lẻ → VinEco Nông nghiệp
+                crosses_corporate_group=False,
+            ),
+        ]
+        resp = app_client.get(
+            f"/workflow-cross-links?workflow_id={WORKFLOW_A}",
+            headers=HEADERS,
+        )
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert len(body) == 1
+        # Cross-dimension flags surface for FE badges
+        assert body[0]["crosses_enterprise"] is True
+        assert body[0]["crosses_division"]   is True
+        assert body[0]["crosses_corporate_group"] is False
+        assert body[0]["source_enterprise_name"] == "VinMart"
+        assert body[0]["target_enterprise_name"] == "VinEco"
+
+    def test_delete_link_returns_204(self, app_client, conn):
+        conn.execute.return_value = "DELETE 1"
+        resp = app_client.delete(f"/workflow-cross-links/{LINK_ID}", headers=HEADERS)
+        assert resp.status_code == 204
+
+    def test_delete_link_404_when_missing(self, app_client, conn):
+        conn.execute.return_value = "DELETE 0"
+        resp = app_client.delete(f"/workflow-cross-links/{LINK_ID}", headers=HEADERS)
+        assert resp.status_code == 404

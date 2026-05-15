@@ -19,7 +19,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Workflow, Plus, Search, Sparkles, ArrowRight, FileText,
-  CheckCircle2, Loader2, Layers, ChevronDown, X,
+  CheckCircle2, Loader2, Layers, ChevronDown, X, GitBranch, LayoutGrid,
 } from 'lucide-react';
 
 import {
@@ -93,6 +93,10 @@ export default function WorkflowsHubPage() {
   const [deptFilter, setDeptFilter] = useState<'all' | DeptType>('all');
   const [stateFilter, setStateFilter] = useState<'all' | WorkflowState>('all');
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Default group-by-dept — anh 2026-05-15: "1 phòng ban có nhiều workflow,
+  // phải cho họ tạo và kết nối với phòng ban khác". Flat grid mở rộng khó
+  // nhìn khi 1 doanh nghiệp có 30+ workflow nên section per dept là default.
+  const [viewMode, setViewMode] = useState<'by_dept' | 'grid'>('by_dept');
 
   useEffect(() => {
     let cancelled = false;
@@ -134,6 +138,29 @@ export default function WorkflowsHubPage() {
     active:    workflows.filter((w) => w.state === 'ACTIVE_BASELINE').length,
     templates: templates.length,
   }), [workflows, templates]);
+
+  // dept_type → 1 department_id (sniffed from existing workflows).
+  // Phase 2: replace by GET /api/v1/departments.
+  const deptIdByType = useMemo(() => {
+    const map: Partial<Record<DeptType, string>> = {};
+    for (const w of workflows) {
+      const k = deptKeyOf(w);
+      if (!map[k]) map[k] = w.department_id;
+    }
+    return map;
+  }, [workflows]);
+
+  // Group filtered workflows by dept_type for the "by_dept" view.
+  const groupedByDept = useMemo(() => {
+    const g: Record<DeptType, WorkflowRow[]> = {} as any;
+    const order: DeptType[] = ['marketing', 'sales', 'customer_service', 'warehouse', 'hr', 'finance', 'custom'];
+    for (const d of order) g[d] = [];
+    for (const w of filtered) {
+      const k = deptKeyOf(w);
+      (g[k] = g[k] || []).push(w);
+    }
+    return { groups: g, order };
+  }, [filtered]);
 
   async function onCloneTemplate(t: WorkflowTemplate, departmentId: string) {
     setSuccess(null); setProblem(null);
@@ -184,15 +211,34 @@ export default function WorkflowsHubPage() {
           search={search} onSearch={setSearch}
           deptFilter={deptFilter} onDeptFilter={setDeptFilter}
           stateFilter={stateFilter} onStateFilter={setStateFilter}
+          viewMode={viewMode} onViewMode={setViewMode}
         />
 
         {loading ? (
           <SkeletonCardGrid count={6} />
         ) : filtered.length === 0 ? (
           <EmptyState onPickTemplate={() => setPickerOpen(true)} />
-        ) : (
+        ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map((w) => <WorkflowCard key={w.workflow_id} wf={w} />)}
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {groupedByDept.order.map((dept) => {
+              const list = groupedByDept.groups[dept] ?? [];
+              // Hide non-custom depts that have neither workflows nor sniffed
+              // department_id — they're not provisioned for this tenant.
+              if (list.length === 0 && !deptIdByType[dept] && dept !== 'custom') return null;
+              return (
+                <DeptSection
+                  key={dept}
+                  dept={dept}
+                  workflows={list}
+                  departmentId={deptIdByType[dept] ?? null}
+                  onPickTemplate={() => setPickerOpen(true)}
+                />
+              );
+            })}
           </div>
         )}
       </div>
@@ -227,6 +273,7 @@ function StatTile({
 
 function Toolbar({
   search, onSearch, deptFilter, onDeptFilter, stateFilter, onStateFilter,
+  viewMode, onViewMode,
 }: any) {
   return (
     <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-3 flex flex-col lg:flex-row gap-3 shadow-soft-sm">
@@ -256,7 +303,90 @@ function Toolbar({
         { value: 'ACTIVE_BASELINE', label: 'Đang chạy' },
         { value: 'ARCHIVED', label: 'Lưu trữ' },
       ]} />
+      <div className="inline-flex bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom p-0.5">
+        <button onClick={() => onViewMode('by_dept')}
+                className={cn(
+                  'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded transition-colors',
+                  viewMode === 'by_dept'
+                    ? 'bg-white text-[var(--primary-gold-dark)] shadow-soft-sm'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                )}>
+          <Layers className="w-3.5 h-3.5" /> Theo phòng ban
+        </button>
+        <button onClick={() => onViewMode('grid')}
+                className={cn(
+                  'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded transition-colors',
+                  viewMode === 'grid'
+                    ? 'bg-white text-[var(--primary-gold-dark)] shadow-soft-sm'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                )}>
+          <LayoutGrid className="w-3.5 h-3.5" /> Tất cả
+        </button>
+      </div>
     </div>
+  );
+}
+
+// ─── DeptSection ─────────────────────────────────────────────────
+// Section per dept_type. Header has count + "Tạo workflow cho phòng này"
+// CTA when departmentId is known. Empty section nudges user to add one.
+
+function DeptSection({
+  dept, workflows, departmentId, onPickTemplate,
+}: {
+  dept: DeptType;
+  workflows: WorkflowRow[];
+  departmentId: string | null;
+  onPickTemplate: () => void;
+}) {
+  const meta = DEPT_META[dept] ?? DEPT_META.custom;
+  const newHref = departmentId
+    ? `/p2/workflows/new?department_id=${encodeURIComponent(departmentId)}`
+    : '/p2/workflows/new';
+
+  return (
+    <section className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom shadow-soft-sm">
+      <header className="px-5 py-3 border-b border-[var(--border-color)]/60 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className={cn('text-sm font-medium px-2 py-0.5 rounded', meta.color)}>{meta.label_vi}</span>
+          <span className="text-xs text-[var(--text-secondary)]">
+            {workflows.length} workflow{workflows.length >= 2 ? ' (có thể nối chéo)' : ''}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          {workflows.length >= 2 && (
+            <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-medium text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded">
+              <GitBranch className="w-3 h-3" /> Cross-link sẵn sàng
+            </span>
+          )}
+          <a href={newHref}>
+            <Button variant="secondary" size="sm">
+              <Plus className="w-3.5 h-3.5 mr-1" /> Thêm vào phòng này
+            </Button>
+          </a>
+        </div>
+      </header>
+
+      {workflows.length === 0 ? (
+        <div className="px-5 py-8 text-center">
+          <p className="text-sm text-[var(--text-secondary)] mb-2">
+            {meta.label_vi} chưa có workflow.
+          </p>
+          <div className="flex items-center justify-center gap-2">
+            <a href={newHref}>
+              <Button variant="primary" size="sm"><Plus className="w-3.5 h-3.5 mr-1" /> Tạo trắng</Button>
+            </a>
+            <Button variant="tertiary" size="sm" onClick={onPickTemplate}>
+              <Sparkles className="w-3.5 h-3.5 mr-1" /> Từ template
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 p-4">
+          {workflows.map((w) => <WorkflowCard key={w.workflow_id} wf={w} />)}
+        </div>
+      )}
+    </section>
   );
 }
 

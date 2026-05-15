@@ -126,7 +126,12 @@ def test_pageindex_engine_uses_stub_builder_and_retriever_by_default():
         engine.answer(RAGQuery(tenant_id="t1", query_text="anything"))
     )
     assert answer.engine_name == "pageindex"
-    assert "[STUB pageindex]" in answer.answer
+    # Stub builder embeds [STUB] markers in node titles/summaries —
+    # retriever propagates those through (production-presentable text
+    # format, no tenant_id leak; per P15-S10_REVIEW.md P3 fix).
+    assert "[STUB]" in answer.answer
+    # tenant_id never appears in user-visible answer text (P3 fix).
+    assert "t1" not in answer.answer
     assert len(answer.citations) == 1
     assert answer.citations[0].node_path is not None
 

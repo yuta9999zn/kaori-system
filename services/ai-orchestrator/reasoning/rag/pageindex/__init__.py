@@ -29,15 +29,21 @@ can build against the contract.
 from __future__ import annotations
 
 from .tree_builder import (
+    FixtureNotFoundError,
+    FixturePageIndexTreeBuilder,
     PageIndexNode,
     PageIndexTree,
     PageIndexTreeBuilder,
     StubPageIndexTreeBuilder,
+    node_to_dict,
 )
 
 __all__ = [
+    "FixtureNotFoundError",
+    "FixturePageIndexTreeBuilder",
     "PageIndexNode",
     "PageIndexTree",
     "PageIndexTreeBuilder",
     "StubPageIndexTreeBuilder",
+    "node_to_dict",
 ]

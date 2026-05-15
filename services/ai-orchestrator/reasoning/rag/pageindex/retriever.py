@@ -15,13 +15,24 @@ module ships:
 Real upstream traversal lands when the tree builder upstream wrap
 lands (D7 follow-up); this module's contract is stable so the swap
 is a one-line constructor change in PageIndexEngine.
+
+P15-S11 fix (P3 review item from P15-S10_REVIEW.md):
+Stub answer text no longer leaks tenant_id UUID into user-visible
+output. tenant_id stays in structured log only. Answer text now
+mirrors what a real retriever would produce (leaf summary + page
+range citation), so operator inspecting the response sees the
+[STUB] markers from StubPageIndexTreeBuilder's node titles/summaries
+rather than a "[STUB pageindex]" prefix on the answer itself.
 """
 from __future__ import annotations
 
+import logging
 from abc import ABC, abstractmethod
 
 from ..engines.base import RAGAnswer, RAGCitation, RAGQuery
 from .tree_builder import PageIndexNode, PageIndexTree
+
+log = logging.getLogger(__name__)
 
 
 class PageIndexRetriever(ABC):
@@ -36,27 +47,42 @@ class PageIndexRetriever(ABC):
 class StubPageIndexRetriever(PageIndexRetriever):
     """Synthetic retriever — returns the first leaf as a citation.
 
-    The [STUB] marker mirrors the StubPageIndexTreeBuilder pattern (D7)
-    so an operator who sees the answer in production knows the upstream
-    traversal hasn't been wired yet.
+    Answer text mirrors production retriever shape (summary + page
+    range). The [STUB] marker is preserved when the tree comes from
+    StubPageIndexTreeBuilder (whose node summaries embed [STUB]); when
+    FixturePageIndexTreeBuilder is used the answer is fully production-
+    presentable.
     """
 
     async def retrieve(self, *, query: RAGQuery, tree: PageIndexTree) -> RAGAnswer:
         leaf = _first_leaf(tree.root)
         path = _path_to_leaf(tree.root, leaf, [])
+        log.debug(
+            "stub_pageindex_retrieve",
+            extra={
+                "tenant_id": tree.tenant_id,
+                "doc_sha256": tree.doc_sha256,
+                "node_count": _count_nodes(tree.root),
+                "leaf_title": leaf.title,
+            },
+        )
+        page_range = leaf.page_range()
+        # Production-presentable answer: leaf summary + page-range
+        # citation. Tenant identity stays in the structured log above,
+        # never in the user-visible text (per P15-S10_REVIEW.md P3).
+        if page_range:
+            answer_text = f"{leaf.summary} (xem {page_range})"
+        else:
+            answer_text = leaf.summary
         return RAGAnswer(
             engine_name="pageindex",
-            answer=(
-                f"[STUB pageindex] Would have traversed the {_count_nodes(tree.root)}-node "
-                f"tree for tenant={tree.tenant_id} and returned the matching leaf. "
-                f"Stub returns the first leaf: {leaf.title}."
-            ),
+            answer=answer_text,
             citations=(
                 RAGCitation(
                     engine_name="pageindex",
                     source_id=tree.doc_sha256,
                     node_path=tuple(p.title for p in path) if path else (leaf.title,),
-                    page_range=leaf.page_range() or None,
+                    page_range=page_range or None,
                 ),
             ),
         )

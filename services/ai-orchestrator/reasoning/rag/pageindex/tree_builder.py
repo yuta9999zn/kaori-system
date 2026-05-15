@@ -28,8 +28,10 @@ deterministic same tree (per upstream contract).
 from __future__ import annotations
 
 import hashlib
+import json
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Optional
 
 
@@ -186,3 +188,107 @@ class StubPageIndexTreeBuilder(PageIndexTreeBuilder):
             schema_version=self.schema_version,
             root=root,
         )
+
+
+# ---------------------------------------------------------------------------
+# Fixture implementation — load pre-computed tree from JSON. Production-
+# presentable for Build Week demo without runtime LLM dependency.
+# ---------------------------------------------------------------------------
+
+
+class FixturePageIndexTreeBuilder(PageIndexTreeBuilder):
+    """Load PageIndex tree from a pre-computed JSON file.
+
+    Workflow:
+      1. Operator runs `scripts/pageindex_offline_build.py` once with
+         an OpenAI key + source PDF to produce a JSON fixture.
+      2. This builder reads that JSON at runtime — zero LLM cost, no
+         external service dependency on the demo path.
+      3. Same source PDF → same fixture file → deterministic.
+
+    Used for Build Week demo with `Data Visualization and Storytelling
+    With Tableau` book corpus. Post-Build-Week, swap to
+    UpstreamPageIndexTreeBuilder (vendored OSS fork) for fully live
+    builds per K-4/K-5.
+
+    Args:
+      fixture_dir: directory containing `{doc_sha256}.json` files.
+                   When `build()` is called, the builder looks up
+                   `{fixture_dir}/{doc_sha256}.json` and parses it.
+
+    Raises FixtureNotFoundError if the doc has no fixture — operator
+    must pre-build before demo.
+    """
+
+    schema_version = 1
+
+    def __init__(self, fixture_dir: Path | str) -> None:
+        self.fixture_dir = Path(fixture_dir)
+        if not self.fixture_dir.exists():
+            raise ValueError(
+                f"fixture_dir does not exist: {self.fixture_dir} — "
+                "run scripts/pageindex_offline_build.py first to generate fixtures."
+            )
+
+    async def build(
+        self,
+        *,
+        tenant_id: str,
+        doc_sha256: str,
+        doc_text: str,
+        doc_kind: str,
+        meta: Optional[dict[str, Any]] = None,
+    ) -> PageIndexTree:
+        # doc_text is intentionally unused — fixture is keyed on doc_sha256.
+        del doc_text, doc_kind, meta
+        fixture_path = self.fixture_dir / f"{doc_sha256}.json"
+        if not fixture_path.exists():
+            raise FixtureNotFoundError(
+                f"No pre-computed PageIndex tree for doc_sha256={doc_sha256[:12]}…"
+                f" at {fixture_path}. Run scripts/pageindex_offline_build.py to generate."
+            )
+        with fixture_path.open("r", encoding="utf-8") as fh:
+            payload = json.load(fh)
+        root = _node_from_dict(payload["root"])
+        return PageIndexTree(
+            tenant_id=tenant_id,
+            doc_sha256=doc_sha256,
+            schema_version=int(payload.get("schema_version", self.schema_version)),
+            root=root,
+        )
+
+
+class FixtureNotFoundError(LookupError):
+    """Raised when FixturePageIndexTreeBuilder cannot locate a pre-computed JSON."""
+
+
+def _node_from_dict(payload: dict[str, Any]) -> PageIndexNode:
+    """Deserialise PageIndexNode from JSON dict — recursive on children."""
+    children_payload = payload.get("children") or []
+    children = tuple(_node_from_dict(c) for c in children_payload)
+    return PageIndexNode(
+        title=str(payload["title"]),
+        summary=str(payload.get("summary", "")),
+        page_start=payload.get("page_start"),
+        page_end=payload.get("page_end"),
+        children=children,
+        doc_offset_start=payload.get("doc_offset_start"),
+        doc_offset_end=payload.get("doc_offset_end"),
+    )
+
+
+def node_to_dict(node: PageIndexNode) -> dict[str, Any]:
+    """Serialise PageIndexNode → JSON-able dict — used by offline runner.
+
+    Inverse of `_node_from_dict`. Public so the offline build script
+    can call it directly without importing internals.
+    """
+    return {
+        "title": node.title,
+        "summary": node.summary,
+        "page_start": node.page_start,
+        "page_end": node.page_end,
+        "doc_offset_start": node.doc_offset_start,
+        "doc_offset_end": node.doc_offset_end,
+        "children": [node_to_dict(c) for c in node.children],
+    }

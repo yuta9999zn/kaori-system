@@ -885,7 +885,7 @@ export interface paths {
          * Answer Query
          * @description Route + dispatch a RAG query.
          *
-         *     Heuristic dispatch per RAG_ADDENDUM_2026_05.md:
+         *     Default heuristic dispatch per RAG_ADDENDUM_2026_05.md:
          *       - doc-citation pattern → pageindex
          *       - short insight query → pgvector
          *       - long multi-entity question → docsage
@@ -895,6 +895,12 @@ export interface paths {
          *     can answer. If every whitelisted engine raises NotImplementedError
          *     (DocSage stub today), responds 503 rather than silently bypassing
          *     the policy (R1 self-review fix).
+         *
+         *     ranking=cdfl_ig: bypass heuristic dispatch + force PageIndex path,
+         *     then re-rank leaves via CDFLRagReranker. Subsequent calls for the
+         *     same tenant accumulate session state — leaves visited many times
+         *     lose IG; unexplored leaves get an uncertainty bonus. Phase 1.5
+         *     in-memory only.
          */
         post: operations["answer_query_rag_answer_post"];
         delete?: never;
@@ -3898,7 +3904,10 @@ export interface operations {
     };
     answer_query_rag_answer_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description default = heuristic engine dispatch; cdfl_ig = PageIndex tree leaves re-ranked by CDFL information gain (novelty + uncertainty per NNL-NTHT, in-memory per-tenant session model). */
+                ranking?: "default" | "cdfl_ig";
+            };
             header: {
                 "x-enterprise-id": string;
             };

@@ -14,14 +14,16 @@ JWT before forwarding to ai-orchestrator.
 """
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from ..reasoning.rag.cdfl_reranker import CDFLRagReranker, rerank_to_answer
 from ..reasoning.rag.engines import RAGEngineUnavailable, RAGQuery
+from ..reasoning.rag.pageindex import StubPageIndexTreeBuilder
 from ..reasoning.rag.router import RAGRouter
 
 log = structlog.get_logger()
@@ -30,6 +32,8 @@ router = APIRouter()
 
 
 _ROUTER_SINGLETON: Optional[RAGRouter] = None
+_RERANKER_SINGLETON: Optional[CDFLRagReranker] = None
+_TREE_BUILDER_SINGLETON: Optional[StubPageIndexTreeBuilder] = None
 
 
 def _get_router() -> RAGRouter:
@@ -40,6 +44,25 @@ def _get_router() -> RAGRouter:
     if _ROUTER_SINGLETON is None:
         _ROUTER_SINGLETON = RAGRouter()
     return _ROUTER_SINGLETON
+
+
+def _get_reranker() -> CDFLRagReranker:
+    """Singleton CDFL reranker — preserves per-tenant model state across
+    calls so IG signal accumulates over a session. Phase 1.5 in-memory."""
+    global _RERANKER_SINGLETON
+    if _RERANKER_SINGLETON is None:
+        _RERANKER_SINGLETON = CDFLRagReranker()
+    return _RERANKER_SINGLETON
+
+
+def _get_tree_builder() -> StubPageIndexTreeBuilder:
+    """Singleton PageIndex tree builder for the cdfl_ig path. Phase 1.5
+    uses the stub; FixturePageIndexTreeBuilder swap-in is a one-line
+    constructor change when a tenant has a pre-built fixture."""
+    global _TREE_BUILDER_SINGLETON
+    if _TREE_BUILDER_SINGLETON is None:
+        _TREE_BUILDER_SINGLETON = StubPageIndexTreeBuilder()
+    return _TREE_BUILDER_SINGLETON
 
 
 # ---------------------------------------------------------------------------
@@ -98,10 +121,17 @@ class RAGAnswerResponse(BaseModel):
 async def answer_query(
     body: RAGAnswerRequest,
     x_enterprise_id: Annotated[str, Header()],
+    ranking: Annotated[
+        Literal["default", "cdfl_ig"],
+        Query(description="default = heuristic engine dispatch; cdfl_ig = "
+              "PageIndex tree leaves re-ranked by CDFL information gain "
+              "(novelty + uncertainty per NNL-NTHT, in-memory per-tenant "
+              "session model)."),
+    ] = "default",
 ):
     """Route + dispatch a RAG query.
 
-    Heuristic dispatch per RAG_ADDENDUM_2026_05.md:
+    Default heuristic dispatch per RAG_ADDENDUM_2026_05.md:
       - doc-citation pattern → pageindex
       - short insight query → pgvector
       - long multi-entity question → docsage
@@ -111,9 +141,14 @@ async def answer_query(
     can answer. If every whitelisted engine raises NotImplementedError
     (DocSage stub today), responds 503 rather than silently bypassing
     the policy (R1 self-review fix).
+
+    ranking=cdfl_ig: bypass heuristic dispatch + force PageIndex path,
+    then re-rank leaves via CDFLRagReranker. Subsequent calls for the
+    same tenant accumulate session state — leaves visited many times
+    lose IG; unexplored leaves get an uncertainty bonus. Phase 1.5
+    in-memory only.
     """
     enterprise_id = _parse_enterprise_id(x_enterprise_id)
-    rag_router = _get_router()
 
     query = RAGQuery(
         tenant_id=str(enterprise_id),
@@ -122,6 +157,10 @@ async def answer_query(
         max_citations=body.max_citations,
     )
 
+    if ranking == "cdfl_ig":
+        return await _answer_via_cdfl_ig(query, body, enterprise_id)
+
+    rag_router = _get_router()
     try:
         result = await rag_router.answer(query, whitelist=body.engines_whitelist)
     except RAGEngineUnavailable as exc:
@@ -148,6 +187,69 @@ async def answer_query(
         latency_ms=result.latency_ms,
         cost_usd=result.cost_usd,
     )
+
+
+async def _answer_via_cdfl_ig(
+    query: RAGQuery,
+    body: RAGAnswerRequest,
+    enterprise_id: UUID,
+) -> RAGAnswerResponse:
+    """ranking=cdfl_ig branch — force PageIndex + CDFL rerank path.
+
+    Whitelist still honoured: if the tenant has a non-empty whitelist
+    that excludes pageindex, we 503 rather than silently bypassing.
+    """
+    if body.engines_whitelist and "pageindex" not in body.engines_whitelist:
+        log.warning(
+            "rag.answer.cdfl_ig_not_in_whitelist",
+            tenant_id=str(enterprise_id),
+            whitelist=body.engines_whitelist,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "type": "https://kaori.ai/errors/rag-engine-unavailable",
+                "title": "cdfl_ig requires pageindex engine; not in whitelist",
+                "detail": (
+                    "tenant whitelist excludes pageindex — CDFL re-ranking "
+                    "cannot run on a non-PageIndex engine."
+                ),
+                "errcode": "BIZ-ERR1",
+            },
+        )
+
+    builder = _get_tree_builder()
+    reranker = _get_reranker()
+
+    tree = await builder.build(
+        tenant_id=query.tenant_id,
+        doc_sha256="[STUB]doc-pageindex-1",
+        doc_text="",
+        doc_kind="pdf",
+    )
+    result = rerank_to_answer(reranker, tree, query)
+
+    log.info(
+        "rag.answer.cdfl_ig",
+        tenant_id=str(enterprise_id),
+        candidates=len(_collect_leaves_count(tree)),
+        tenants_with_state=len(reranker.tenants_with_state()),
+    )
+
+    return RAGAnswerResponse(
+        engine_name=result.engine_name,
+        answer=result.answer,
+        citations=[_citation_to_wire(c) for c in result.citations],
+        latency_ms=result.latency_ms,
+        cost_usd=result.cost_usd,
+    )
+
+
+def _collect_leaves_count(tree) -> list:
+    """Cheap shim for logging — collect_leaves is private to reranker."""
+    from ..reasoning.rag.cdfl_reranker import _collect_leaves
+
+    return _collect_leaves(tree.root)
 
 
 # ---------------------------------------------------------------------------

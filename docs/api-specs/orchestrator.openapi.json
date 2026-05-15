@@ -5780,9 +5780,25 @@
     },
     "/rag/answer": {
       "post": {
-        "description": "Route + dispatch a RAG query.\n\nHeuristic dispatch per RAG_ADDENDUM_2026_05.md:\n  - doc-citation pattern → pageindex\n  - short insight query → pgvector\n  - long multi-entity question → docsage\n  - default → pgvector\n\nTenant whitelist (tenant_settings.rag_engines) restricts which engines\ncan answer. If every whitelisted engine raises NotImplementedError\n(DocSage stub today), responds 503 rather than silently bypassing\nthe policy (R1 self-review fix).",
+        "description": "Route + dispatch a RAG query.\n\nDefault heuristic dispatch per RAG_ADDENDUM_2026_05.md:\n  - doc-citation pattern → pageindex\n  - short insight query → pgvector\n  - long multi-entity question → docsage\n  - default → pgvector\n\nTenant whitelist (tenant_settings.rag_engines) restricts which engines\ncan answer. If every whitelisted engine raises NotImplementedError\n(DocSage stub today), responds 503 rather than silently bypassing\nthe policy (R1 self-review fix).\n\nranking=cdfl_ig: bypass heuristic dispatch + force PageIndex path,\nthen re-rank leaves via CDFLRagReranker. Subsequent calls for the\nsame tenant accumulate session state — leaves visited many times\nlose IG; unexplored leaves get an uncertainty bonus. Phase 1.5\nin-memory only.",
         "operationId": "answer_query_rag_answer_post",
         "parameters": [
+          {
+            "description": "default = heuristic engine dispatch; cdfl_ig = PageIndex tree leaves re-ranked by CDFL information gain (novelty + uncertainty per NNL-NTHT, in-memory per-tenant session model).",
+            "in": "query",
+            "name": "ranking",
+            "required": false,
+            "schema": {
+              "default": "default",
+              "description": "default = heuristic engine dispatch; cdfl_ig = PageIndex tree leaves re-ranked by CDFL information gain (novelty + uncertainty per NNL-NTHT, in-memory per-tenant session model).",
+              "enum": [
+                "default",
+                "cdfl_ig"
+              ],
+              "title": "Ranking",
+              "type": "string"
+            }
+          },
           {
             "in": "header",
             "name": "x-enterprise-id",

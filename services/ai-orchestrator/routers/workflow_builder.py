@@ -135,7 +135,12 @@ class NodeUpdate(BaseModel):
     decision_config:    Optional[dict] = None
     node_type:          Optional[str] = Field(
         default=None,
-        pattern=r"^(step|decision_if_else|decision_switch|approval_gate)$",
+        pattern=(
+            r"^(step|decision_if_else|decision_switch|approval_gate"
+            # Path B 2026-05-15
+            r"|wait_event|sla_timer|parallel_split|parallel_join"
+            r"|subworkflow|notification)$"
+        ),
     )
 
 

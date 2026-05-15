@@ -31,6 +31,8 @@ import {
   Layers, Upload, ExternalLink, Loader2, X, Tag, FilePlus, Edit3,
   GitBranch, ArrowRight, Network, Building2, Briefcase,
   PlayCircle, PauseCircle, Archive, RotateCcw, CheckCircle2,
+  // Path B node icons
+  Clock, AlarmClock, Split, Merge, Bell, Boxes,
 } from 'lucide-react';
 
 import {
@@ -61,7 +63,22 @@ interface WorkflowOut {
 
 interface RequiredDoc { kind: string; name: string; required: boolean }
 
-type WorkflowNodeType = 'step' | 'decision_if_else' | 'decision_switch' | 'approval_gate';
+// Path B 2026-05-15 — 10 enterprise node types (4 cũ + 6 mới: wait_event /
+// sla_timer / parallel_split / parallel_join / subworkflow / notification).
+// Schema codes giữ nguyên kỹ thuật; UI labels relabel sang ngôn ngữ
+// business (Quyết định / Phân loại / Phê duyệt / Chờ sự kiện / Hạn xử lý /
+// Chạy song song / Hợp nhánh / Quy trình con / Thông báo).
+type WorkflowNodeType =
+  | 'step'
+  | 'decision_if_else'
+  | 'decision_switch'
+  | 'approval_gate'
+  | 'wait_event'
+  | 'sla_timer'
+  | 'parallel_split'
+  | 'parallel_join'
+  | 'subworkflow'
+  | 'notification';
 
 interface CardNode {
   node_id:                 string;
@@ -568,7 +585,7 @@ const NODE_TYPE_STYLES: Record<string, {
 }> = {
   decision_if_else: {
     icon: GitBranch,
-    label: 'Quyết định ĐÚNG / SAI',
+    label: 'Quyết định',
     accent: 'border-l-4 border-l-amber-500',
     iconBg: 'bg-amber-100',
     iconText: 'text-amber-700',
@@ -577,7 +594,7 @@ const NODE_TYPE_STYLES: Record<string, {
   },
   decision_switch: {
     icon: Network,
-    label: 'Chọn nhánh (switch)',
+    label: 'Phân loại',
     accent: 'border-l-4 border-l-violet-500',
     iconBg: 'bg-violet-100',
     iconText: 'text-violet-700',
@@ -586,7 +603,7 @@ const NODE_TYPE_STYLES: Record<string, {
   },
   approval_gate: {
     icon: CheckCircle2,
-    label: 'Cần phê duyệt',
+    label: 'Phê duyệt',
     accent: 'border-l-4 border-l-emerald-500',
     iconBg: 'bg-emerald-100',
     iconText: 'text-emerald-700',
@@ -595,12 +612,66 @@ const NODE_TYPE_STYLES: Record<string, {
   },
   step: {
     icon: null,
-    label: 'Bước thường',
+    label: 'Bước nghiệp vụ',
     accent: '',
     iconBg: 'bg-[var(--primary-gold)]/15',
     iconText: 'text-[var(--primary-gold-dark)]',
     badgeBg: 'bg-slate-50',
     badgeText: 'text-slate-600',
+  },
+  wait_event: {
+    icon: Clock,
+    label: 'Chờ sự kiện',
+    accent: 'border-l-4 border-l-blue-400',
+    iconBg: 'bg-blue-100',
+    iconText: 'text-blue-700',
+    badgeBg: 'bg-blue-50',
+    badgeText: 'text-blue-800',
+  },
+  sla_timer: {
+    icon: AlarmClock,
+    label: 'Hạn xử lý',
+    accent: 'border-l-4 border-l-rose-500',
+    iconBg: 'bg-rose-100',
+    iconText: 'text-rose-700',
+    badgeBg: 'bg-rose-50',
+    badgeText: 'text-rose-800',
+  },
+  parallel_split: {
+    icon: Split,
+    label: 'Chạy song song',
+    accent: 'border-l-4 border-l-indigo-500',
+    iconBg: 'bg-indigo-100',
+    iconText: 'text-indigo-700',
+    badgeBg: 'bg-indigo-50',
+    badgeText: 'text-indigo-800',
+  },
+  parallel_join: {
+    icon: Merge,
+    label: 'Hợp nhánh',
+    accent: 'border-l-4 border-l-indigo-500',
+    iconBg: 'bg-indigo-100',
+    iconText: 'text-indigo-700',
+    badgeBg: 'bg-indigo-50',
+    badgeText: 'text-indigo-800',
+  },
+  subworkflow: {
+    icon: Boxes,
+    label: 'Quy trình con',
+    accent: 'border-l-4 border-l-slate-500',
+    iconBg: 'bg-slate-100',
+    iconText: 'text-slate-700',
+    badgeBg: 'bg-slate-50',
+    badgeText: 'text-slate-700',
+  },
+  notification: {
+    icon: Bell,
+    label: 'Thông báo',
+    accent: 'border-l-4 border-l-sky-500',
+    iconBg: 'bg-sky-100',
+    iconText: 'text-sky-700',
+    badgeBg: 'bg-sky-50',
+    badgeText: 'text-sky-800',
   },
 };
 
@@ -639,6 +710,37 @@ function decisionSummary(card: CardNode): string | null {
   if (card.node_type === 'approval_gate') {
     const role = card.decision_config?.approver_role;
     return role ? `Phê duyệt bởi: ${String(role)}` : 'Chưa chỉ định người duyệt';
+  }
+  if (card.node_type === 'wait_event') {
+    const ev = card.decision_config?.event_type;
+    const timeout = card.decision_config?.timeout_minutes;
+    if (ev) return `Chờ: ${ev}${timeout ? ` (tối đa ${timeout} phút)` : ''}`;
+    return 'Chưa chọn sự kiện chờ';
+  }
+  if (card.node_type === 'sla_timer') {
+    const mins = card.decision_config?.deadline_minutes;
+    const action = card.decision_config?.on_timeout_action;
+    if (mins) return `Hạn ${mins} phút${action ? ` → ${action}` : ''}`;
+    return 'Chưa cấu hình hạn';
+  }
+  if (card.node_type === 'parallel_split') {
+    const n = card.decision_config?.branch_count;
+    return n ? `Tách ${n} nhánh song song` : 'Cấu hình số nhánh';
+  }
+  if (card.node_type === 'parallel_join') {
+    const mode = card.decision_config?.join_mode;
+    return `Đợi nhánh xong${mode ? ` (${mode})` : ''}`;
+  }
+  if (card.node_type === 'subworkflow') {
+    const tgt = card.decision_config?.target_workflow_name || card.decision_config?.target_workflow_id;
+    return tgt ? `Gọi: ${String(tgt).slice(0, 36)}` : 'Chưa chọn workflow con';
+  }
+  if (card.node_type === 'notification') {
+    const channel = card.decision_config?.channel;
+    const recipients = card.decision_config?.recipients;
+    const n = Array.isArray(recipients) ? recipients.length : 0;
+    if (channel || n) return `${channel || 'kênh'} → ${n} người nhận`;
+    return 'Chưa cấu hình thông báo';
   }
   return null;
 }
@@ -742,6 +844,92 @@ function Connector({ from }: { from?: CardNode }) {
         </span>
         <div className="w-px h-4 bg-emerald-300 border-l-2 border-dashed border-emerald-400" />
         <ArrowDown className="w-3 h-3 text-emerald-500" />
+      </div>
+    );
+  }
+
+  if (from.node_type === 'parallel_split') {
+    const n = Math.max(2, Math.min(6, Number(from.decision_config?.branch_count ?? 2)));
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-1">
+        <span className="inline-flex items-center text-[10px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">
+          ⇶ Tách {n} nhánh song song
+        </span>
+        <div className="flex gap-2">
+          {Array.from({ length: n }).map((_, i) => (
+            <div key={i} className="flex flex-col items-center">
+              <div className="w-px h-4 bg-indigo-300 border-l-2 border-dashed border-indigo-400" />
+              <ArrowDown className="w-3 h-3 text-indigo-500" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (from.node_type === 'parallel_join') {
+    const mode = from.decision_config?.join_mode;
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        <span className="inline-flex items-center text-[10px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">
+          ⊕ Hợp nhánh{mode ? ` (${mode})` : ''}
+        </span>
+        <div className="w-px h-4 bg-indigo-300 border-l-2 border-dashed border-indigo-400" />
+        <ArrowDown className="w-3 h-3 text-indigo-500" />
+      </div>
+    );
+  }
+
+  if (from.node_type === 'sla_timer') {
+    const mins = from.decision_config?.deadline_minutes;
+    const action = from.decision_config?.on_timeout_action;
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        <span className="inline-flex items-center text-[10px] font-medium text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">
+          ⏱ {mins ? `${mins} phút` : 'Đặt hạn'}
+          {action ? ` → ${action}` : ''}
+        </span>
+        <div className="w-px h-4 bg-rose-300 border-l-2 border-dashed border-rose-400" />
+        <ArrowDown className="w-3 h-3 text-rose-500" />
+      </div>
+    );
+  }
+
+  if (from.node_type === 'wait_event') {
+    const ev = from.decision_config?.event_type;
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        <span className="inline-flex items-center text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">
+          ⌛ Chờ {ev ? `${ev}` : 'sự kiện'}
+        </span>
+        <div className="w-px h-4 bg-blue-300 border-l-2 border-dashed border-blue-400" />
+        <ArrowDown className="w-3 h-3 text-blue-500" />
+      </div>
+    );
+  }
+
+  if (from.node_type === 'subworkflow') {
+    const tgt = from.decision_config?.target_workflow_name || 'workflow con';
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        <span className="inline-flex items-center text-[10px] font-medium text-slate-700 bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded">
+          ⤵ Sau khi {String(tgt).slice(0, 30)} xong
+        </span>
+        <div className="w-px h-4 bg-slate-300 border-l-2 border-dashed border-slate-400" />
+        <ArrowDown className="w-3 h-3 text-slate-500" />
+      </div>
+    );
+  }
+
+  if (from.node_type === 'notification') {
+    const channel = from.decision_config?.channel;
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        <span className="inline-flex items-center text-[10px] font-medium text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">
+          📤 Đã gửi qua {channel || 'kênh'}
+        </span>
+        <div className="w-px h-4 bg-sky-300 border-l-2 border-dashed border-sky-400" />
+        <ArrowDown className="w-3 h-3 text-sky-500" />
       </div>
     );
   }
@@ -882,14 +1070,28 @@ function CardEditor({
           onChange={(e) => onUpdate(card.node_id, { node_type: e.target.value as any })}
           className="w-full h-9 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
         >
-          <option value="step">Step — bước thường (mặc định)</option>
-          <option value="decision_if_else">If/Else — rẽ nhánh đúng/sai</option>
-          <option value="decision_switch">Switch — rẽ nhiều case</option>
-          <option value="approval_gate">Approval gate — chờ duyệt</option>
+          <optgroup label="Nghiệp vụ cơ bản">
+            <option value="step">Bước nghiệp vụ — công việc thông thường</option>
+            <option value="approval_gate">Phê duyệt — chờ cấp trên ký</option>
+            <option value="notification">Thông báo — gửi email / Zalo / Teams</option>
+          </optgroup>
+          <optgroup label="Quyết định nghiệp vụ">
+            <option value="decision_if_else">Quyết định — rẽ theo điều kiện (đúng / sai / khác)</option>
+            <option value="decision_switch">Phân loại — rẽ theo nhiều giá trị (Bronze / Silver / Gold…)</option>
+          </optgroup>
+          <optgroup label="Điều phối thời gian">
+            <option value="wait_event">Chờ sự kiện — chờ khách ký / thanh toán / phản hồi</option>
+            <option value="sla_timer">Hạn xử lý — đếm ngược + cảnh báo / leo thang</option>
+          </optgroup>
+          <optgroup label="Điều phối nâng cao">
+            <option value="parallel_split">Chạy song song — tách N nhánh đồng thời</option>
+            <option value="parallel_join">Hợp nhánh — đợi các nhánh song song xong</option>
+            <option value="subworkflow">Quy trình con — gọi workflow khác</option>
+          </optgroup>
         </select>
         <p className="text-[10px] text-[var(--text-secondary)]">
-          Phase 2: runtime sẽ evaluate condition + chuyển workflow theo nhánh.
-          Hiện tại lưu metadata để hiển thị + audit.
+          Build Week: lưu metadata để hiển thị + audit. Runtime evaluate
+          (chạy theo điều kiện thật) sẽ bật cùng Temporal Phase 2.
         </p>
       </div>
 
@@ -922,6 +1124,48 @@ function CardEditor({
             <option value="OPERATOR">OPERATOR</option>
           </select>
         </div>
+      )}
+
+      {card.node_type === 'wait_event' && (
+        <WaitEventEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
+      )}
+
+      {card.node_type === 'sla_timer' && (
+        <SlaTimerEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
+      )}
+
+      {card.node_type === 'parallel_split' && (
+        <ParallelSplitEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
+      )}
+
+      {card.node_type === 'parallel_join' && (
+        <ParallelJoinEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
+      )}
+
+      {card.node_type === 'subworkflow' && (
+        <SubworkflowEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
+      )}
+
+      {card.node_type === 'notification' && (
+        <NotificationEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
       )}
 
       <div className="space-y-1.5">
@@ -1347,6 +1591,380 @@ function SwitchCasesEditor({
       <p className="text-[10px] text-violet-700/80">
         Mỗi giá trị bằng `expression` rẽ sang 1 nhánh case. `default` chạy khi không case nào khớp.
       </p>
+    </div>
+  );
+}
+
+// ─── WaitEventEditor ─────────────────────────────────────────────
+// "Chờ sự kiện" — workflow pauses until external event arrives or timeout.
+//
+// config: { event_type: 'customer_signed'|'payment_received'|'external_signal',
+//           event_name?: string, timeout_minutes?: number }
+
+function WaitEventEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  return (
+    <div className="space-y-2 border-l-4 border-blue-400 pl-3 bg-blue-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-blue-900 flex items-center">
+        <Clock className="w-3.5 h-3.5 inline mr-1" /> Chờ sự kiện gì?
+      </label>
+      <select
+        value={config.event_type ?? 'customer_signed'}
+        onChange={(e) => onChange({ ...config, event_type: e.target.value })}
+        className="w-full h-9 px-2 bg-white border border-blue-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-300"
+      >
+        <option value="customer_signed">Khách ký hợp đồng</option>
+        <option value="payment_received">Khách thanh toán</option>
+        <option value="document_uploaded">Khách upload tài liệu</option>
+        <option value="approval_received">Cấp trên phản hồi</option>
+        <option value="external_signal">Sự kiện hệ thống ngoài (webhook)</option>
+        <option value="custom">Tùy chỉnh</option>
+      </select>
+      {config.event_type === 'custom' && (
+        <input
+          type="text"
+          value={config.event_name ?? ''}
+          onChange={(e) => onChange({ ...config, event_name: e.target.value })}
+          placeholder="Tên sự kiện (VD: vendor_response_received)"
+          className="w-full h-8 px-2 bg-white border border-blue-200 rounded text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-300"
+        />
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="text-[11px] text-blue-700">Hết hạn (phút)</label>
+          <input
+            type="number"
+            min={1}
+            value={config.timeout_minutes ?? ''}
+            onChange={(e) => onChange({ ...config, timeout_minutes: e.target.value ? Number(e.target.value) : null })}
+            placeholder="VD: 2880 (= 2 ngày)"
+            className="w-full h-8 px-2 bg-white border border-blue-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-300"
+          />
+        </div>
+        <div>
+          <label className="text-[11px] text-blue-700">Khi hết hạn</label>
+          <select
+            value={config.on_timeout ?? 'continue'}
+            onChange={(e) => onChange({ ...config, on_timeout: e.target.value })}
+            className="w-full h-8 px-2 bg-white border border-blue-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-300"
+          >
+            <option value="continue">Tiếp tục workflow</option>
+            <option value="abort">Hủy workflow</option>
+            <option value="escalate">Báo cấp trên</option>
+          </select>
+        </div>
+      </div>
+      <p className="text-[10px] text-blue-700/80">
+        Phase 1 lưu metadata. Phase 2 Temporal worker đăng ký signal listener.
+      </p>
+    </div>
+  );
+}
+
+// ─── SlaTimerEditor ──────────────────────────────────────────────
+// "Hạn xử lý" — workflow tracks deadline; when breached triggers action.
+
+function SlaTimerEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  return (
+    <div className="space-y-2 border-l-4 border-rose-400 pl-3 bg-rose-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-rose-900 flex items-center">
+        <AlarmClock className="w-3.5 h-3.5 inline mr-1" /> Hạn xử lý
+      </label>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="text-[11px] text-rose-700">Thời hạn (phút)</label>
+          <input
+            type="number"
+            min={1}
+            value={config.deadline_minutes ?? ''}
+            onChange={(e) => onChange({ ...config, deadline_minutes: e.target.value ? Number(e.target.value) : null })}
+            placeholder="VD: 480 (= 8h)"
+            className="w-full h-8 px-2 bg-white border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
+          />
+        </div>
+        <div>
+          <label className="text-[11px] text-rose-700">Cảnh báo trước (phút)</label>
+          <input
+            type="number"
+            min={0}
+            value={config.warn_before_minutes ?? ''}
+            onChange={(e) => onChange({ ...config, warn_before_minutes: e.target.value ? Number(e.target.value) : null })}
+            placeholder="VD: 60"
+            className="w-full h-8 px-2 bg-white border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
+          />
+        </div>
+      </div>
+      <div>
+        <label className="text-[11px] text-rose-700">Khi quá hạn</label>
+        <select
+          value={config.on_timeout_action ?? 'notify'}
+          onChange={(e) => onChange({ ...config, on_timeout_action: e.target.value })}
+          className="w-full h-8 px-2 bg-white border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
+        >
+          <option value="notify">Cảnh báo nhẹ</option>
+          <option value="escalate">Leo thang lên cấp trên</option>
+          <option value="reassign">Giao cho người khác</option>
+          <option value="abort">Hủy workflow</option>
+        </select>
+      </div>
+      <input
+        type="text"
+        value={config.escalate_to ?? ''}
+        onChange={(e) => onChange({ ...config, escalate_to: e.target.value })}
+        placeholder="Người nhận leo thang (VD: department_manager / @giamdocsales)"
+        className="w-full h-8 px-2 bg-white border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
+      />
+      <p className="text-[10px] text-rose-700/80">
+        Phase 2 Temporal kích hoạt timer tự động. Phase 1 báo cáo SLA breach
+        qua dashboard.
+      </p>
+    </div>
+  );
+}
+
+// ─── ParallelSplitEditor ─────────────────────────────────────────
+
+function ParallelSplitEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  const branches: Array<{ id: string; label: string }> = Array.isArray(config.branches)
+    ? config.branches
+    : Array.from({ length: Number(config.branch_count ?? 2) }, (_, i) => ({
+        id: `pb${i + 1}`,
+        label: `Nhánh ${i + 1}`,
+      }));
+
+  function update(idx: number, label: string) {
+    const next = branches.map((b, i) => i === idx ? { ...b, label } : b);
+    onChange({ ...config, branches: next, branch_count: next.length });
+  }
+  function add() {
+    if (branches.length >= 6) return;
+    onChange({
+      ...config,
+      branches: [...branches, { id: `pb${branches.length + 1}`, label: `Nhánh ${branches.length + 1}` }],
+      branch_count: branches.length + 1,
+    });
+  }
+  function remove(idx: number) {
+    if (branches.length <= 2) return;
+    const next = branches.filter((_, i) => i !== idx);
+    onChange({ ...config, branches: next, branch_count: next.length });
+  }
+
+  return (
+    <div className="space-y-2 border-l-4 border-indigo-500 pl-3 bg-indigo-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-indigo-900 flex items-center">
+        <Split className="w-3.5 h-3.5 inline mr-1" /> Chạy song song
+      </label>
+      <p className="text-[10px] text-indigo-700">
+        VD: gửi review hợp đồng cho Pháp chế + Tài chính + Vận hành cùng lúc.
+      </p>
+      {branches.map((b, i) => (
+        <div key={b.id} className="flex items-center gap-2">
+          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500 text-white shrink-0">
+            #{i + 1}
+          </span>
+          <input
+            type="text"
+            value={b.label}
+            onChange={(e) => update(i, e.target.value)}
+            placeholder={`Tên nhánh ${i + 1}`}
+            className="flex-1 h-8 px-2 bg-white border border-indigo-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
+          />
+          {branches.length > 2 && (
+            <button onClick={() => remove(i)} className="p-0.5 text-rose-600 hover:bg-rose-50 rounded">
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+      ))}
+      {branches.length < 6 && (
+        <button onClick={add} className="text-[11px] font-medium text-indigo-800 hover:bg-indigo-100 px-2 py-1 rounded">
+          + Thêm nhánh
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ─── ParallelJoinEditor ──────────────────────────────────────────
+
+function ParallelJoinEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  return (
+    <div className="space-y-2 border-l-4 border-indigo-500 pl-3 bg-indigo-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-indigo-900 flex items-center">
+        <Merge className="w-3.5 h-3.5 inline mr-1" /> Hợp nhánh — điều kiện join
+      </label>
+      <div>
+        <label className="text-[11px] text-indigo-700">Khi nào tiếp tục?</label>
+        <select
+          value={config.join_mode ?? 'all'}
+          onChange={(e) => onChange({ ...config, join_mode: e.target.value })}
+          className="w-full h-8 px-2 bg-white border border-indigo-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
+        >
+          <option value="all">Tất cả nhánh xong (AND)</option>
+          <option value="any">Bất kỳ nhánh nào xong (OR)</option>
+          <option value="n_of_m">N trên tổng số (đa số)</option>
+        </select>
+      </div>
+      {config.join_mode === 'n_of_m' && (
+        <div>
+          <label className="text-[11px] text-indigo-700">N (số nhánh cần xong)</label>
+          <input
+            type="number"
+            min={1}
+            value={config.n_required ?? ''}
+            onChange={(e) => onChange({ ...config, n_required: e.target.value ? Number(e.target.value) : null })}
+            placeholder="VD: 2 (2 trên 3 reviewer OK)"
+            className="w-full h-8 px-2 bg-white border border-indigo-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
+          />
+        </div>
+      )}
+      <p className="text-[10px] text-indigo-700/80">
+        Phase 2 Temporal worker đếm token từ split tương ứng.
+      </p>
+    </div>
+  );
+}
+
+// ─── SubworkflowEditor ───────────────────────────────────────────
+
+function SubworkflowEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  const [workflows, setWorkflows] = React.useState<Array<{ workflow_id: string; name: string; name_vi: string | null }>>([]);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await api<any[]>('/api/v1/workflows?limit=200');
+        if (!cancelled) setWorkflows((list ?? []).map((w) => ({
+          workflow_id: w.workflow_id, name: w.name, name_vi: w.name_vi,
+        })));
+      } catch {}
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  return (
+    <div className="space-y-2 border-l-4 border-slate-500 pl-3 bg-slate-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-slate-900 flex items-center">
+        <Boxes className="w-3.5 h-3.5 inline mr-1" /> Quy trình con
+      </label>
+      <p className="text-[10px] text-slate-700">
+        VD: trong quy trình "Mở tài khoản khách" gọi quy trình con "KYC".
+      </p>
+      <select
+        value={config.target_workflow_id ?? ''}
+        onChange={(e) => {
+          const wf = workflows.find((w) => w.workflow_id === e.target.value);
+          onChange({
+            ...config,
+            target_workflow_id: e.target.value || null,
+            target_workflow_name: wf ? (wf.name_vi || wf.name) : null,
+          });
+        }}
+        className="w-full h-9 px-2 bg-white border border-slate-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-300"
+      >
+        <option value="">— chọn workflow con —</option>
+        {workflows.map((w) => (
+          <option key={w.workflow_id} value={w.workflow_id}>
+            {w.name_vi || w.name}
+          </option>
+        ))}
+      </select>
+      <div>
+        <label className="text-[11px] text-slate-700">Chế độ chạy</label>
+        <select
+          value={config.run_mode ?? 'sync'}
+          onChange={(e) => onChange({ ...config, run_mode: e.target.value })}
+          className="w-full h-8 px-2 bg-white border border-slate-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-300"
+        >
+          <option value="sync">Đồng bộ — đợi xong rồi đi tiếp</option>
+          <option value="async">Bất đồng bộ — fire & forget</option>
+        </select>
+      </div>
+    </div>
+  );
+}
+
+// ─── NotificationEditor ──────────────────────────────────────────
+
+function NotificationEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  const recipients: string[] = Array.isArray(config.recipients) ? config.recipients : [];
+  const [draft, setDraft] = React.useState('');
+
+  function addRecipient() {
+    const v = draft.trim();
+    if (!v || recipients.includes(v)) return;
+    onChange({ ...config, recipients: [...recipients, v] });
+    setDraft('');
+  }
+  function remove(r: string) {
+    onChange({ ...config, recipients: recipients.filter((x) => x !== r) });
+  }
+
+  return (
+    <div className="space-y-2 border-l-4 border-sky-500 pl-3 bg-sky-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-sky-900 flex items-center">
+        <Bell className="w-3.5 h-3.5 inline mr-1" /> Thông báo
+      </label>
+      <div>
+        <label className="text-[11px] text-sky-700">Kênh</label>
+        <select
+          value={config.channel ?? 'email'}
+          onChange={(e) => onChange({ ...config, channel: e.target.value })}
+          className="w-full h-8 px-2 bg-white border border-sky-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-sky-300"
+        >
+          <option value="email">Email</option>
+          <option value="zalo">Zalo</option>
+          <option value="teams">MS Teams</option>
+          <option value="telegram">Telegram</option>
+          <option value="sms">SMS</option>
+          <option value="in_app">Trong app</option>
+        </select>
+      </div>
+      <div>
+        <label className="text-[11px] text-sky-700">Người nhận</label>
+        <div className="flex flex-wrap gap-1 mb-1.5">
+          {recipients.map((r) => (
+            <span key={r} className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-700 bg-sky-100 px-2 py-0.5 rounded">
+              {r}
+              <button onClick={() => remove(r)} className="text-sky-700 hover:text-rose-600"><X className="w-2.5 h-2.5" /></button>
+            </span>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addRecipient(); } }}
+            placeholder="email / @user / role:MANAGER / dept:sales"
+            className="flex-1 h-8 px-2 bg-white border border-sky-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-sky-300"
+          />
+          <button onClick={addRecipient} className="px-3 py-1 text-xs font-medium text-sky-800 hover:bg-sky-100 rounded">+ Thêm</button>
+        </div>
+      </div>
+      <div>
+        <label className="text-[11px] text-sky-700">Mẫu nội dung</label>
+        <textarea
+          value={config.template ?? ''}
+          onChange={(e) => onChange({ ...config, template: e.target.value })}
+          rows={2}
+          placeholder="VD: Đơn {{order_id}} cần duyệt — xem tại {{link}}"
+          className="w-full px-2 py-1.5 bg-white border border-sky-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-sky-300"
+        />
+      </div>
     </div>
   );
 }

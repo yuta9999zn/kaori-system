@@ -98,6 +98,26 @@ Plus: **node types** = `step` | `decision_if_else` | `decision_switch` | `approv
 
 ---
 
+## Node Palette — shipped today vs roadmap
+
+Path B (2026-05-15) — workflow builder hỗ trợ **10 node types** thay vì 4. Roadmap ~30 nodes thêm.
+
+| Nhóm | Shipped Build Week | Roadmap Q4 2026 |
+|---|---|---|
+| **Nghiệp vụ cơ bản** | Bước nghiệp vụ, Phê duyệt, Thông báo | Đa cấp phê duyệt, Thu chữ ký, Tải lên tài liệu |
+| **Quyết định** | Quyết định (if/else đa nhánh), Phân loại (switch) | Bảng quyết định, AI Classification, AI Validation |
+| **Điều phối thời gian** | Chờ sự kiện, Hạn xử lý | Lịch định kỳ, Cảnh báo SLA tự động, Re-open request |
+| **Điều phối nâng cao** | Chạy song song, Hợp nhánh, Quy trình con | Fork & Merge, Race, Loop, Compensation |
+| **Dữ liệu & Pipeline** | (auto-trigger qua workflow_step_documents) | ETL Trigger, Sync ERP/CRM, Data Quality Check |
+| **Tích hợp hệ thống** | (consent_external opt-in trên LLM gateway) | REST connector, gRPC connector, SAP/Oracle adapter |
+| **Bảo mật & tuân thủ** | (RLS + decision audit log) | Risk Check, Compliance Check, Contract Validation |
+| **Phân tích & báo cáo** | (KPI Gold view) | KPI Check, Audit Snapshot, Analytics Push |
+| **Ngoại lệ & phục hồi** | (saga compensation schema) | Retry policy, Rollback, Manual override |
+
+> **Tổng:** 10 ship hôm nay × 12 nhóm × ~30 node roadmap → Kaori ngang Camunda (~38 nodes) vào Phase 2.
+
+---
+
 ## Cross-Workflow Links (Vingroup-class differentiator)
 
 Workflow A của VinMart Sales **trigger** Workflow B của VinEco Production.

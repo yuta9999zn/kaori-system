@@ -96,10 +96,18 @@ class NodeCreate(BaseModel):
     expected_mapping_template_id: Optional[UUID] = None
     node_type:          str = Field(
         default="step",
-        pattern=r"^(step|decision_if_else|decision_switch|approval_gate)$",
+        pattern=(
+            r"^(step|decision_if_else|decision_switch|approval_gate"
+            # Path B 2026-05-15
+            r"|wait_event|sla_timer|parallel_split|parallel_join"
+            r"|subworkflow|notification)$"
+        ),
         max_length=50,
     )
     category:           str = Field(default="data_input", max_length=30)
+    # K-17 — defaults to read_only; _default_side_effect() overrides when
+    # body doesn't explicitly set it (Path B node types each have a
+    # natural side_effect_class default).
     side_effect_class:  str = Field(default="read_only", max_length=30)
     position_x:         float = 0
     position_y:         float = 0
@@ -477,6 +485,35 @@ async def delete_workflow(
 # ─── Node (card) CRUD ────────────────────────────────────────────────
 
 
+# Path B 2026-05-15 — K-17 invariant default mapping. FE doesn't ask user
+# for side_effect_class (too technical); BE derives from node_type unless
+# body explicitly overrides. Categories likewise.
+_NODE_TYPE_DEFAULTS: dict[str, tuple[str, str]] = {
+    # node_type:        (default_category,  default_side_effect_class)
+    "step":             ("processing",      "read_only"),
+    "decision_if_else": ("decision",        "pure"),
+    "decision_switch":  ("decision",        "pure"),
+    "approval_gate":    ("action",          "write_idempotent"),
+    "wait_event":       ("wait",            "read_only"),
+    "sla_timer":        ("wait",            "pure"),
+    "parallel_split":   ("orchestration",   "pure"),
+    "parallel_join":    ("orchestration",   "pure"),
+    "subworkflow":      ("orchestration",   "write_idempotent"),
+    "notification":     ("communication",   "external_irreversible"),
+}
+
+
+def _resolve_node_defaults(body: "NodeCreate") -> tuple[str, str]:
+    """Return (category, side_effect_class). If body sets them to their
+    Pydantic defaults, derive from node_type. Otherwise honour caller."""
+    default_cat, default_se = _NODE_TYPE_DEFAULTS.get(
+        body.node_type, ("processing", "read_only"),
+    )
+    category = body.category if body.category != "data_input" else default_cat
+    side_effect = body.side_effect_class if body.side_effect_class != "read_only" else default_se
+    return category, side_effect
+
+
 @router.post("/workflows/{workflow_id}/nodes", response_model=NodeOut, status_code=201)
 async def create_node(
     body: NodeCreate,
@@ -492,6 +529,7 @@ async def create_node(
         )
         if wf is None:
             raise HTTPException(status_code=404, detail="workflow not found")
+        resolved_category, resolved_side_effect = _resolve_node_defaults(body)
         row = await conn.fetchrow(
             """INSERT INTO workflow_nodes
                   (workflow_id, enterprise_id, workspace_id, department_id,
@@ -504,7 +542,7 @@ async def create_node(
                        $14::jsonb, $15, $16::jsonb, $17, $18::jsonb)
                RETURNING *""",
             workflow_id, wf["enterprise_id"], wf["workspace_id"], wf["department_id"],
-            body.node_type, body.category, body.side_effect_class,
+            body.node_type, resolved_category, resolved_side_effect,
             body.position_x, body.position_y,
             body.title, body.title_vi, body.note, body.hashtags,
             _json(body.required_document_types), body.expected_mapping_template_id,

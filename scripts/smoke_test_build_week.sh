@@ -122,6 +122,23 @@ for i in 1 2 3; do
     NODE_IDS+=("$NID")
 done
 
+blue "=== Step 7b — Path B node types (wait/sla/parallel/subworkflow) ==="
+PATHB_TYPES=("wait_event" "sla_timer" "parallel_split" "subworkflow")
+PATHB_NODE_IDS=()
+for nt in "${PATHB_TYPES[@]}"; do
+    PB_RESP=$(curl -s -w "\n%{http_code}" -X POST "$GATEWAY/api/v1/workflows/$BLANK_WF/nodes" \
+      -H "Authorization: Bearer $JWT" -H "Content-Type: application/json" -H "Idempotency-Key: $(idem)" \
+      -d "{\"title\":\"PathB $nt\",\"title_vi\":\"PathB $nt\",\"node_type\":\"$nt\",\"sequence_order\":10,\"position_x\":50,\"position_y\":50}")
+    PB_CODE=$(echo "$PB_RESP" | tail -n 1)
+    PB_BODY=$(echo "$PB_RESP" | head -n -1)
+    check "Path B $nt create HTTP" "$PB_CODE" "201"
+    PB_NID=$(echo "$PB_BODY" | python -c "import sys,json; print(json.load(sys.stdin).get('node_id',''))" 2>/dev/null)
+    PATHB_NODE_IDS+=("$PB_NID")
+    # Verify node_type round-trips on read.
+    PB_READ_TYPE=$(echo "$PB_BODY" | python -c "import sys,json; print(json.load(sys.stdin).get('node_type',''))" 2>/dev/null)
+    check "Path B $nt round-trip" "$PB_READ_TYPE" "$nt"
+done
+
 blue "=== Step 8 — update node 1 title + hashtags ==="
 U_RESP=$(curl -s -w "\n%{http_code}" -X PUT "$GATEWAY/api/v1/workflows/$BLANK_WF/nodes/${NODE_IDS[0]}" \
   -H "Authorization: Bearer $JWT" -H "Content-Type: application/json" -H "Idempotency-Key: $(idem)" \
@@ -157,7 +174,7 @@ check "stats HTTP" "$S_CODE" "200"
 N_FROM_STATS=$(echo "$S_BODY" | python -c "import sys,json; print(json.load(sys.stdin).get('node_count',0))" 2>/dev/null)
 F_FROM_STATS=$(echo "$S_BODY" | python -c "import sys,json; print(json.load(sys.stdin).get('folder_count',0))" 2>/dev/null)
 CL_FROM_STATS=$(echo "$S_BODY" | python -c "import sys,json; print(json.load(sys.stdin).get('cross_links',{}).get('outgoing',0))" 2>/dev/null)
-check "stats.node_count" "$N_FROM_STATS" "3"
+check "stats.node_count" "$N_FROM_STATS" "7"   # 3 step + 4 Path B nodes
 check "stats.folder_count" "$F_FROM_STATS" "1"
 # blank is the cross-link TARGET (incoming) from cloned, so outgoing should be 0
 CL_IN=$(echo "$S_BODY" | python -c "import sys,json; print(json.load(sys.stdin).get('cross_links',{}).get('incoming',0))" 2>/dev/null)

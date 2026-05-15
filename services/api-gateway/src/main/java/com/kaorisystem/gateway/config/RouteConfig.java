@@ -140,6 +140,27 @@ public class RouteConfig {
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))
 
+            // ---- P15-S11 Tuần 8 — Workflow + corporate hierarchy ----
+            // ai-orchestrator's corporate_tree.py + workflow_builder.py +
+            // workflow_from_cdfl.py. MUST come before the auth-service
+            // /api/v1/enterprises/** catch-all so the orchestrator-served
+            // sub-paths (org-detail + parent) don't get shadowed.
+            .route("corporate-tree", r -> r
+                .path("/api/v1/corporate-tree/**",
+                      "/api/v1/corporate-groups/**",
+                      "/api/v1/business-divisions/**",
+                      "/api/v1/workflows/**",
+                      "/api/v1/workflow-templates",
+                      "/api/v1/workflow-cross-links/**",
+                      "/api/v1/workflow-step-folders/**",
+                      // org-detail + parent live under enterprises/ but
+                      // are served by ai-orchestrator, not auth-service.
+                      "/api/v1/enterprises/*/org-detail",
+                      "/api/v1/enterprises/*/parent")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
             // ---- User management (JWT required, forwarded to auth-service) ----
             // No rewrite — controllers carry their own /api/v1 path prefix.
             .route("users", r -> r

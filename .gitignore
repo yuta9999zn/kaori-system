@@ -95,3 +95,6 @@ $RECYCLE.BIN/
 
 # Generated extracts from product docs (regenerate via scripts/extract_product_docs.py)
 docs/product/_extracted/
+
+# Kaggle / external reference datasets — pull via scripts/, not source of truth
+data/kaggle/

@@ -489,6 +489,72 @@ class TestUploadBlackBox:
         assert resp.status_code == 400
         assert "X-Department-ID" in resp.json()["detail"]
 
+    # --- P15-S11 Tuần 8 — X-Workflow-Step-ID attachment --------------------
+
+    def test_upload_passes_workflow_step_id_to_ingestor(self, app_client):
+        """POST /upload with X-Workflow-Step-ID forwards it to ingest_file."""
+        captured = {}
+
+        async def _fake_ingest(**kwargs):
+            captured.update(kwargs)
+            return {
+                "run_id": RUN_ID,
+                "status": "uploading",
+                "sha256": "workflow_attach_test",
+                "workflow_step_id": kwargs.get("workflow_step_id"),
+                "workflow_id": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+                "workflow_step_title": "Lead intake",
+            }
+
+        with patch(
+            "data_pipeline.routers.upload.ingest_file",
+            new=AsyncMock(side_effect=_fake_ingest),
+        ):
+            resp = app_client.post(
+                "/upload",
+                files={"file": ("leads.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers={
+                    **HEADERS_A,
+                    "X-Workflow-Step-ID": "66666666-6666-6666-6666-666666666666",
+                },
+            )
+
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["workflow_step_id"] == "66666666-6666-6666-6666-666666666666"
+        assert body["workflow_step_title"] == "Lead intake"
+        # Ingestor received the explicit step_id
+        assert captured["workflow_step_id"] == "66666666-6666-6666-6666-666666666666"
+
+    def test_upload_without_workflow_step_id_passes_none(self, app_client):
+        """Legacy upload — no X-Workflow-Step-ID → ingestor gets None."""
+        captured = {}
+
+        async def _fake_ingest(**kwargs):
+            captured.update(kwargs)
+            return {"run_id": RUN_ID, "status": "uploading", "sha256": "x"}
+
+        with patch(
+            "data_pipeline.routers.upload.ingest_file",
+            new=AsyncMock(side_effect=_fake_ingest),
+        ):
+            app_client.post(
+                "/upload",
+                files={"file": ("a.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers=HEADERS_A,
+            )
+
+        assert captured["workflow_step_id"] is None
+
+    def test_upload_invalid_workflow_step_uuid_returns_422(self, app_client):
+        """X-Workflow-Step-ID = non-UUID → FastAPI Header validation 422."""
+        resp = app_client.post(
+            "/upload",
+            files={"file": ("a.csv", VALID_CSV_CONTENT, "text/csv")},
+            headers={**HEADERS_A, "X-Workflow-Step-ID": "not-a-uuid"},
+        )
+        assert resp.status_code == 422
+
     # --- GET /upload/{run_id}/status ----------------------------------------
 
     def test_status_returns_404_when_run_not_found(self, app_client, conn):

@@ -20,29 +20,31 @@ async def upload_file(
     x_department_id: Optional[UUID] = Header(None, alias="X-Department-ID"),
     x_branch_id: Optional[UUID] = Header(None, alias="X-Branch-ID"),
     x_source_id: Optional[UUID] = Header(None, alias="X-Source-ID"),
+    x_workflow_step_id: Optional[UUID] = Header(None, alias="X-Workflow-Step-ID"),
 ):
     """Upload a data file (Excel, CSV, ODS, ZIP, SQL).
 
     Returns run_id for status polling.
     Idempotent: same file hash from same enterprise → returns existing run_id.
 
-    P15-S11 Tuần 8 — adds dept/branch/source attribution per mig 046-047.
+    P15-S11 Tuần 8 — dept/branch/source attribution per mig 046-047
+    plus optional workflow-card attachment per mig 053.
 
-    - X-Department-ID  optional. Default = enterprise's Marketing default
-                       department (auto-seeded by mig 046). Pipeline Wizard
-                       FE always sends explicitly; legacy clients fall back
-                       to Marketing.
-    - X-Branch-ID      optional. Default = enterprise's `is_default=TRUE`
-                       branch ("Trụ sở chính").
-    - X-Source-ID      optional. Default = the resolved dept's `Manual
-                       upload` source.
+    Headers:
+      - X-Department-ID     optional. Default = enterprise's Marketing default.
+      - X-Branch-ID         optional. Default = enterprise's is_default branch.
+      - X-Source-ID         optional. Default = the dept's Manual upload source.
+      - X-Workflow-Step-ID  optional. When supplied, the upload attaches to that
+                            workflow card — Bronze ingestor uses the card's
+                            `expected_mapping_template_id` (skips filename-glob
+                            guessing) and writes a workflow_step_documents row
+                            so the tree viewer shows the file under that card.
 
-    Cross-tenant guard: if any of X-Department-ID / X-Branch-ID / X-Source-ID
-    is supplied but does not belong to the enterprise (or the resolved dept
-    for source), returns 400 — RLS layered with explicit assertions.
+    Cross-tenant guard: any supplied ID that doesn't belong to the enterprise
+    returns 400.
 
     Validation: tenant + user headers must be valid UUIDs (FastAPI returns
-    422 automatically on malformed values — no manual try/except needed).
+    422 automatically on malformed values).
     """
     run_id = str(uuid.uuid4())
     try:
@@ -56,6 +58,7 @@ async def upload_file(
             department_id=str(x_department_id) if x_department_id else None,
             branch_id=str(x_branch_id) if x_branch_id else None,
             source_id=str(x_source_id) if x_source_id else None,
+            workflow_step_id=str(x_workflow_step_id) if x_workflow_step_id else None,
         )
         return result
     except ValueError as e:

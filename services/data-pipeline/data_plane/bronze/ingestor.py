@@ -61,6 +61,7 @@ async def ingest_file(
     department_id: Optional[str] = None,
     branch_id: Optional[str] = None,
     source_id: Optional[str] = None,
+    workflow_step_id: Optional[str] = None,
 ) -> dict:
     """Stage 1: Raw file → Bronze landing.
 
@@ -102,6 +103,7 @@ async def ingest_file(
     # belt-and-suspenders + lint-friendliness.
     from ...shared.db import acquire_for_tenant
     from ...shared.org_resolver import resolve_org_attribution, match_mapping_template
+    workflow_step_row = None
     async with acquire_for_tenant(enterprise_id) as conn:
         existing = await conn.fetchval(
             """SELECT run_id FROM pipeline_runs
@@ -113,6 +115,29 @@ async def ingest_file(
         if existing:
             log.info("pipeline.ingest.skip_duplicate", existing_run_id=str(existing))
             return {"run_id": str(existing), "status": "duplicate", "sha256": sha256}
+
+        # P15-S11 Tuần 8 — workflow card attachment. When caller routes
+        # the upload through a workflow step, the card overrides dept +
+        # mapping_template auto-match. Validate the step belongs to the
+        # enterprise before trusting any of its values.
+        if workflow_step_id is not None:
+            workflow_step_row = await conn.fetchrow(
+                """SELECT node_id, workflow_id, department_id, branch_id,
+                          expected_mapping_template_id, title
+                   FROM workflow_nodes
+                   WHERE node_id = $1 AND enterprise_id = $2""",
+                uuid.UUID(workflow_step_id), uuid.UUID(enterprise_id),
+            )
+            if workflow_step_row is None:
+                raise ValueError(
+                    f"X-Workflow-Step-ID {workflow_step_id} does not belong to enterprise"
+                )
+            # Card's dept overrides explicit X-Department-ID if mismatch —
+            # the card is the source of truth for attribution when caller
+            # has chosen a workflow context.
+            department_id = str(workflow_step_row["department_id"])
+            if workflow_step_row["branch_id"] is not None and branch_id is None:
+                branch_id = str(workflow_step_row["branch_id"])
 
         # P15-S11 Tuần 8 — resolve dept/branch/source. Defaults filled when
         # caller didn't supply (legacy clients + Pipeline Wizard pre-step-1).
@@ -140,14 +165,28 @@ async def ingest_file(
             _guess_mime(ext),
         )
 
-        # Auto-match mapping template by filename glob (best-effort,
-        # read-only — confirmation count is incremented later at Stage 2C).
-        matched = await match_mapping_template(
-            conn,
-            enterprise_id,
-            org["source_id"],
-            file.filename or "",
-        )
+        # Auto-match mapping template — card's expected_mapping_template_id
+        # wins if supplied (skips Stage 2C guessing); otherwise filename glob
+        # under the resolved source.
+        matched = None
+        if workflow_step_row and workflow_step_row["expected_mapping_template_id"]:
+            tpl_id = workflow_step_row["expected_mapping_template_id"]
+            matched_row = await conn.fetchrow(
+                """SELECT template_id, name, file_pattern, file_kind,
+                          column_mapping, domain, confirmed_count, last_used_at
+                   FROM mapping_templates
+                   WHERE template_id = $1 AND enterprise_id = $2 AND is_active = TRUE""",
+                tpl_id, uuid.UUID(enterprise_id),
+            )
+            if matched_row:
+                matched = dict(matched_row)
+        if matched is None:
+            matched = await match_mapping_template(
+                conn,
+                enterprise_id,
+                org["source_id"],
+                file.filename or "",
+            )
 
     # Parse in background (don't block upload response). Attribution IDs
     # propagate so bronze_files + bronze_rows inserts carry them.
@@ -158,6 +197,9 @@ async def ingest_file(
             branch_id=str(org["branch_id"]),
             department_id=str(org["department_id"]),
             source_id=str(org["source_id"]),
+            workflow_step_id=workflow_step_id,
+            workflow_id=str(workflow_step_row["workflow_id"]) if workflow_step_row else None,
+            uploaded_by=uploaded_by,
         )
     )
 
@@ -172,6 +214,7 @@ async def ingest_file(
         "department_id": str(org["department_id"]),
         "branch_id": str(org["branch_id"]),
         "source_id": str(org["source_id"]),
+        "workflow_step_id": workflow_step_id,
     })
 
     response = {
@@ -182,6 +225,10 @@ async def ingest_file(
         "branch_id":     str(org["branch_id"]),
         "source_id":     str(org["source_id"]),
     }
+    if workflow_step_row is not None:
+        response["workflow_step_id"] = str(workflow_step_row["node_id"])
+        response["workflow_id"] = str(workflow_step_row["workflow_id"])
+        response["workflow_step_title"] = workflow_step_row["title"]
     if matched:
         response["matched_template"] = _serialize_matched_template(matched)
     return response
@@ -206,7 +253,10 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                            filename: str, db_pool, kafka_producer,
                            branch_id: Optional[str] = None,
                            department_id: Optional[str] = None,
-                           source_id: Optional[str] = None):
+                           source_id: Optional[str] = None,
+                           workflow_step_id: Optional[str] = None,
+                           workflow_id: Optional[str] = None,
+                           uploaded_by: Optional[str] = None):
     """Parse file using existing utils/excel_parser.py and land to bronze_rows.
 
     P15-S11 Tuần 8 — attribution columns (branch_id, department_id,
@@ -259,6 +309,26 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                     dept_uuid,
                     src_uuid,
                 )
+
+                # P15-S11 Tuần 8 — workflow card attachment. When upload
+                # routed through X-Workflow-Step-ID, link each bronze_file
+                # to that card so the tree viewer can list it (mig 053).
+                if workflow_step_id and workflow_id:
+                    await conn.execute(
+                        """INSERT INTO workflow_step_documents
+                              (workflow_id, node_id, file_id, enterprise_id,
+                               department_id, document_kind,
+                               uploaded_by, uploaded_at)
+                           VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+                           ON CONFLICT (workflow_id, node_id, file_id) DO NOTHING""",
+                        uuid.UUID(workflow_id),
+                        uuid.UUID(workflow_step_id),
+                        uuid.UUID(file_id),
+                        uuid.UUID(enterprise_id),
+                        dept_uuid,
+                        ext.lstrip("."),
+                        uuid.UUID(uploaded_by) if uploaded_by else None,
+                    )
 
                 # Insert raw rows (K-2: append-only)
                 rows = sheet_data.get("rows", [])

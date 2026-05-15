@@ -1,0 +1,488 @@
+"""
+P15-S11 Tuần 8 Step 5 — HTTP-surface tests for /workflows CRUD + tree.
+
+Pure TestClient — mocks `acquire_for_tenant` so router SQL hits the
+in-memory mock conn. No Postgres needed. Pattern mirrors
+test_economics_router.py.
+
+Coverage:
+  - list / create / get / update / delete workflow
+  - create node (card) + update + delete
+  - create edge + reject self-loop + delete
+  - tree endpoint joins nodes + documents
+  - clone-from-template clones + rewrites client_id → real UUIDs
+"""
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import UUID, uuid4
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+
+ENTERPRISE   = "11111111-1111-1111-1111-111111111111"
+USER         = "22222222-2222-2222-2222-222222222222"
+DEPT_ID      = "33333333-3333-3333-3333-333333333333"
+BRANCH_ID    = "44444444-4444-4444-4444-444444444444"
+WORKFLOW_ID  = "55555555-5555-5555-5555-555555555555"
+NODE_ID      = "66666666-6666-6666-6666-666666666666"
+NODE_ID_2    = "77777777-7777-7777-7777-777777777777"
+EDGE_ID      = "88888888-8888-8888-8888-888888888888"
+TEMPLATE_ID  = "99999999-9999-9999-9999-999999999999"
+FILE_ID      = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+
+HEADERS = {"X-Enterprise-ID": ENTERPRISE, "X-User-ID": USER}
+
+
+def _make_conn() -> AsyncMock:
+    conn = AsyncMock()
+    conn.fetch.return_value = []
+    conn.fetchrow.return_value = None
+    conn.execute.return_value = "INSERT 0 1"
+
+    tx = AsyncMock()
+    tx.__aenter__.return_value = tx
+    tx.__aexit__.return_value = False
+    conn.transaction = MagicMock(return_value=tx)
+    return conn
+
+
+def _tenant_ctx(conn):
+    @asynccontextmanager
+    async def _fake(_enterprise_id):
+        yield conn
+    return _fake
+
+
+def _row(**kwargs) -> MagicMock:
+    r = MagicMock()
+    r.__getitem__ = lambda _self, k: kwargs[k]
+    r.get = lambda k, default=None: kwargs.get(k, default)
+    return r
+
+
+def _wf_row(**overrides) -> MagicMock:
+    base = {
+        "workflow_id":      UUID(WORKFLOW_ID),
+        "enterprise_id":    UUID(ENTERPRISE),
+        "department_id":    UUID(DEPT_ID),
+        "branch_id":        UUID(BRANCH_ID),
+        "name":             "Lead Qualification",
+        "name_vi":          "Thẩm định lead",
+        "description":      "5-step pipeline",
+        "category":         "pipeline",
+        "state":            "DRAFT",
+        "version":          1,
+        "source":           "user_built",
+        "created_at":       datetime(2026, 5, 15, tzinfo=timezone.utc),
+        "last_modified_at": datetime(2026, 5, 15, tzinfo=timezone.utc),
+    }
+    base.update(overrides)
+    return _row(**base)
+
+
+def _node_row(**overrides) -> MagicMock:
+    base = {
+        "node_id":              UUID(NODE_ID),
+        "workflow_id":          UUID(WORKFLOW_ID),
+        "title":                "Lead intake",
+        "title_vi":             "Tiếp nhận lead",
+        "note":                 "Nhận lead từ Zalo",
+        "hashtags":             ["prospect_data"],
+        "required_document_types": [{"kind": "csv", "name": "Lead list", "required": True}],
+        "expected_mapping_template_id": None,
+        "node_type":            "step",
+        "category":             "data_input",
+        "side_effect_class":    "read_only",
+        "position_x":           100.0,
+        "position_y":           100.0,
+        "sequence_order":       1,
+    }
+    base.update(overrides)
+    return _row(**base)
+
+
+def _edge_row(**overrides) -> MagicMock:
+    base = {
+        "edge_id":         UUID(EDGE_ID),
+        "workflow_id":     UUID(WORKFLOW_ID),
+        "source_node_id":  UUID(NODE_ID),
+        "target_node_id":  UUID(NODE_ID_2),
+        "condition":       None,
+        "label":           "next",
+    }
+    base.update(overrides)
+    return _row(**base)
+
+
+@pytest.fixture
+def conn():
+    return _make_conn()
+
+
+@pytest.fixture
+def app_client(conn):
+    with patch("ai_orchestrator.routers.workflow_builder.acquire_for_tenant",
+               _tenant_ctx(conn)):
+        import ai_orchestrator.routers.workflow_builder as wb
+        test_app = FastAPI(title="Kaori workflow builder test")
+        test_app.include_router(wb.router)
+        with TestClient(test_app, raise_server_exceptions=True) as client:
+            yield client
+
+
+# ─── List ────────────────────────────────────────────────────────────
+
+
+class TestListWorkflows:
+
+    def test_returns_empty_list_when_none(self, app_client, conn):
+        conn.fetch.return_value = []
+        resp = app_client.get("/workflows", headers=HEADERS)
+        assert resp.status_code == 200
+        assert resp.json() == []
+
+    def test_returns_rows_serialised(self, app_client, conn):
+        conn.fetch.return_value = [_wf_row()]
+        resp = app_client.get("/workflows", headers=HEADERS)
+        assert resp.status_code == 200
+        body = resp.json()
+        assert len(body) == 1
+        assert body[0]["workflow_id"] == WORKFLOW_ID
+        assert body[0]["name"]        == "Lead Qualification"
+
+    def test_filter_by_department_id(self, app_client, conn):
+        conn.fetch.return_value = []
+        resp = app_client.get(
+            f"/workflows?department_id={DEPT_ID}",
+            headers=HEADERS,
+        )
+        assert resp.status_code == 200
+        # SQL should include department_id filter
+        sql_arg = conn.fetch.await_args.args[0]
+        assert "department_id" in sql_arg
+
+    def test_filter_by_state_invalid_returns_422(self, app_client):
+        resp = app_client.get("/workflows?state=BOGUS", headers=HEADERS)
+        assert resp.status_code == 422
+
+
+# ─── Create / Get / Update / Delete ─────────────────────────────────
+
+
+class TestCreateWorkflow:
+
+    def test_happy_path_creates_workflow(self, app_client, conn):
+        # 1st fetchrow = dept guard, 2nd = INSERT RETURNING
+        conn.fetchrow.side_effect = [
+            _row(exists=1),     # dept guard
+            _wf_row(),          # INSERT RETURNING *
+        ]
+        resp = app_client.post(
+            "/workflows",
+            headers=HEADERS,
+            json={"name": "Lead Qualification", "department_id": DEPT_ID},
+        )
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["state"] == "DRAFT"
+
+    def test_dept_not_in_enterprise_returns_400(self, app_client, conn):
+        conn.fetchrow.side_effect = [None]   # dept guard fails
+        resp = app_client.post(
+            "/workflows",
+            headers=HEADERS,
+            json={"name": "Test", "department_id": DEPT_ID},
+        )
+        assert resp.status_code == 400
+        assert "department_id" in resp.json()["detail"]
+
+    def test_missing_name_returns_422(self, app_client):
+        resp = app_client.post(
+            "/workflows",
+            headers=HEADERS,
+            json={"department_id": DEPT_ID},
+        )
+        assert resp.status_code == 422
+
+
+class TestGetWorkflow:
+
+    def test_returns_404_when_missing(self, app_client, conn):
+        conn.fetchrow.return_value = None
+        resp = app_client.get(f"/workflows/{WORKFLOW_ID}", headers=HEADERS)
+        assert resp.status_code == 404
+
+    def test_returns_workflow_when_found(self, app_client, conn):
+        conn.fetchrow.return_value = _wf_row()
+        resp = app_client.get(f"/workflows/{WORKFLOW_ID}", headers=HEADERS)
+        assert resp.status_code == 200
+        assert resp.json()["workflow_id"] == WORKFLOW_ID
+
+
+class TestUpdateWorkflow:
+
+    def test_state_transition_persists(self, app_client, conn):
+        conn.fetchrow.return_value = _wf_row(state="ACTIVE_BASELINE")
+        resp = app_client.put(
+            f"/workflows/{WORKFLOW_ID}",
+            headers=HEADERS,
+            json={"state": "ACTIVE_BASELINE"},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["state"] == "ACTIVE_BASELINE"
+
+    def test_invalid_state_returns_422(self, app_client):
+        resp = app_client.put(
+            f"/workflows/{WORKFLOW_ID}",
+            headers=HEADERS,
+            json={"state": "BOGUS"},
+        )
+        assert resp.status_code == 422
+
+
+class TestDeleteWorkflow:
+
+    def test_delete_returns_204_when_present(self, app_client, conn):
+        conn.execute.return_value = "DELETE 1"
+        resp = app_client.delete(f"/workflows/{WORKFLOW_ID}", headers=HEADERS)
+        assert resp.status_code == 204
+
+    def test_delete_returns_404_when_missing(self, app_client, conn):
+        conn.execute.return_value = "DELETE 0"
+        resp = app_client.delete(f"/workflows/{WORKFLOW_ID}", headers=HEADERS)
+        assert resp.status_code == 404
+
+
+# ─── Nodes (cards) ──────────────────────────────────────────────────
+
+
+class TestCreateNode:
+
+    def test_creates_node_with_card_fields(self, app_client, conn):
+        conn.fetchrow.side_effect = [
+            _row(department_id=UUID(DEPT_ID)),  # workflow lookup
+            _node_row(),                         # INSERT RETURNING
+        ]
+        resp = app_client.post(
+            f"/workflows/{WORKFLOW_ID}/nodes",
+            headers=HEADERS,
+            json={
+                "title": "Lead intake",
+                "title_vi": "Tiếp nhận lead",
+                "note": "Nhận lead từ Zalo",
+                "hashtags": ["prospect_data", "q1_campaign"],
+                "required_document_types": [
+                    {"kind": "csv", "name": "Lead list", "required": True}
+                ],
+                "position_x": 100, "position_y": 100,
+                "sequence_order": 1,
+            },
+        )
+        assert resp.status_code == 201, resp.text
+        body = resp.json()
+        assert body["title"] == "Lead intake"
+        assert body["hashtags"] == ["prospect_data"]   # mock returns prospect_data only
+
+    def test_workflow_not_found_returns_404(self, app_client, conn):
+        conn.fetchrow.return_value = None   # workflow lookup fails
+        resp = app_client.post(
+            f"/workflows/{WORKFLOW_ID}/nodes",
+            headers=HEADERS,
+            json={"title": "X"},
+        )
+        assert resp.status_code == 404
+
+
+class TestUpdateNode:
+
+    def test_update_hashtags_only(self, app_client, conn):
+        conn.fetchrow.return_value = _node_row(hashtags=["q1_campaign", "vip"])
+        resp = app_client.put(
+            f"/workflows/{WORKFLOW_ID}/nodes/{NODE_ID}",
+            headers=HEADERS,
+            json={"hashtags": ["q1_campaign", "vip"]},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["hashtags"] == ["q1_campaign", "vip"]
+
+    def test_update_node_missing_returns_404(self, app_client, conn):
+        conn.fetchrow.return_value = None
+        resp = app_client.put(
+            f"/workflows/{WORKFLOW_ID}/nodes/{NODE_ID}",
+            headers=HEADERS,
+            json={"title": "renamed"},
+        )
+        assert resp.status_code == 404
+
+
+# ─── Edges ──────────────────────────────────────────────────────────
+
+
+class TestCreateEdge:
+
+    def test_self_loop_rejected_400(self, app_client):
+        resp = app_client.post(
+            f"/workflows/{WORKFLOW_ID}/edges",
+            headers=HEADERS,
+            json={"source_node_id": NODE_ID, "target_node_id": NODE_ID},
+        )
+        assert resp.status_code == 400
+        assert "self-loop" in resp.json()["detail"]
+
+    def test_endpoints_outside_workflow_returns_400(self, app_client, conn):
+        conn.fetch.return_value = []  # 0 endpoints found
+        resp = app_client.post(
+            f"/workflows/{WORKFLOW_ID}/edges",
+            headers=HEADERS,
+            json={"source_node_id": NODE_ID, "target_node_id": NODE_ID_2},
+        )
+        assert resp.status_code == 400
+
+    def test_happy_path_inserts_edge(self, app_client, conn):
+        conn.fetch.return_value = [
+            _row(node_id=UUID(NODE_ID)),
+            _row(node_id=UUID(NODE_ID_2)),
+        ]
+        conn.fetchrow.return_value = _edge_row()
+        resp = app_client.post(
+            f"/workflows/{WORKFLOW_ID}/edges",
+            headers=HEADERS,
+            json={"source_node_id": NODE_ID, "target_node_id": NODE_ID_2, "label": "next"},
+        )
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["edge_id"] == EDGE_ID
+
+
+# ─── Tree ───────────────────────────────────────────────────────────
+
+
+class TestWorkflowTree:
+
+    def test_tree_includes_attached_documents(self, app_client, conn):
+        # 3 fetchrow calls: workflow, then nothing else (fetch lists below).
+        conn.fetchrow.return_value = _wf_row()
+        # fetch.side_effect = nodes, edges, docs (3 calls in get_workflow_tree)
+        conn.fetch.side_effect = [
+            [_node_row()],                                          # nodes
+            [_edge_row()],                                          # edges
+            [                                                       # docs
+                _row(
+                    attachment_id=uuid4(),
+                    node_id=UUID(NODE_ID),
+                    file_id=UUID(FILE_ID),
+                    document_kind="csv",
+                    uploaded_at=datetime(2026, 5, 15, tzinfo=timezone.utc),
+                    uploaded_by=UUID(USER),
+                    notes=None,
+                    filename="leads_2026q1.csv",
+                    row_count=120,
+                    sha256="deadbeef",
+                ),
+            ],
+        ]
+        resp = app_client.get(f"/workflows/{WORKFLOW_ID}/tree", headers=HEADERS)
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["workflow"]["workflow_id"] == WORKFLOW_ID
+        assert len(body["nodes"]) == 1
+        attached = body["nodes"][0]["attached_documents"]
+        assert len(attached) == 1
+        assert attached[0]["filename"] == "leads_2026q1.csv"
+
+    def test_tree_missing_workflow_returns_404(self, app_client, conn):
+        conn.fetchrow.return_value = None
+        resp = app_client.get(f"/workflows/{WORKFLOW_ID}/tree", headers=HEADERS)
+        assert resp.status_code == 404
+
+
+# ─── Templates ──────────────────────────────────────────────────────
+
+
+class TestListTemplates:
+
+    def test_list_returns_counts(self, app_client, conn):
+        conn.fetch.return_value = [
+            _row(
+                template_id=UUID(TEMPLATE_ID),
+                display_name="Lead Qualification Workflow",
+                display_name_vi="Quy trình thẩm định lead",
+                description="5-step pipeline",
+                department_type="sales",
+                category="pipeline",
+                estimated_setup_minutes=12,
+                workflow_definition={
+                    "nodes": [{"client_id": "n1"}, {"client_id": "n2"}],
+                    "edges": [{"source_client_id": "n1", "target_client_id": "n2"}],
+                },
+            ),
+        ]
+        resp = app_client.get("/workflow-templates", headers=HEADERS)
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body[0]["node_count"] == 2
+        assert body[0]["edge_count"] == 1
+
+    def test_filter_invalid_dept_returns_422(self, app_client):
+        resp = app_client.get(
+            "/workflow-templates?department_type=bogus",
+            headers=HEADERS,
+        )
+        assert resp.status_code == 422
+
+
+class TestCloneFromTemplate:
+
+    def test_clone_creates_workflow_and_replaces_client_ids(self, app_client, conn):
+        # fetchrow calls in order:
+        #   1) dept guard
+        #   2) template lookup
+        #   3) workflow INSERT RETURNING
+        conn.fetchrow.side_effect = [
+            _row(exists=1),                                                  # dept guard
+            _row(                                                            # template lookup
+                template_id=UUID(TEMPLATE_ID),
+                display_name="Lead Qualification Workflow",
+                display_name_vi="Quy trình thẩm định lead",
+                description="5-step pipeline",
+                category="pipeline",
+                workflow_definition={
+                    "nodes": [
+                        {"client_id": "n1", "title": "Lead intake",
+                         "title_vi": "Tiếp nhận", "sequence_order": 1,
+                         "position_x": 100, "position_y": 100},
+                        {"client_id": "n2", "title": "Score lead",
+                         "sequence_order": 2, "position_x": 320, "position_y": 100},
+                    ],
+                    "edges": [
+                        {"source_client_id": "n1", "target_client_id": "n2"}
+                    ],
+                },
+            ),
+            _wf_row(source="template_based"),                                # workflow INSERT
+        ]
+        resp = app_client.post(
+            "/workflows/from-template",
+            headers=HEADERS,
+            json={"template_id": TEMPLATE_ID, "department_id": DEPT_ID},
+        )
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["source"] == "template_based"
+
+        # Verify INSERTs ran for 2 nodes + 1 edge (conn.execute called).
+        assert conn.execute.await_count >= 3
+
+    def test_clone_template_not_found_returns_404(self, app_client, conn):
+        conn.fetchrow.side_effect = [
+            _row(exists=1),                  # dept guard
+            None,                            # template lookup fails
+        ]
+        resp = app_client.post(
+            "/workflows/from-template",
+            headers=HEADERS,
+            json={"template_id": TEMPLATE_ID, "department_id": DEPT_ID},
+        )
+        assert resp.status_code == 404

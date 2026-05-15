@@ -1,0 +1,711 @@
+"""
+P15-S11 Tuần 8 Step 5 — Workflow Builder CRUD.
+
+Per anh's directive 2026-05-15: build the drag-drop workflow feature
+first, before the Pipeline Wizard FE. This router is the BE side —
+the drag-drop FE (React Flow) writes here.
+
+Endpoints
+---------
+
+  GET    /workflows                        — list workflows (filter by dept)
+  POST   /workflows                        — create empty workflow
+  GET    /workflows/{id}                   — get workflow + nodes + edges
+  PUT    /workflows/{id}                   — update name/description/state
+  DELETE /workflows/{id}                   — delete (cascade nodes/edges/attachments)
+
+  GET    /workflows/{id}/tree              — tree shape for FE viewer
+                                              workflow → nodes (with docs) → edges
+
+  POST   /workflows/{id}/nodes             — add a node (card)
+  PUT    /workflows/{id}/nodes/{nid}       — update node (title/note/hashtags/etc)
+  DELETE /workflows/{id}/nodes/{nid}       — remove node
+
+  POST   /workflows/{id}/edges             — add an edge
+  DELETE /workflows/{id}/edges/{eid}       — remove an edge
+
+  GET    /workflow-templates               — list global templates
+  POST   /workflows/from-template          — clone a template → real workflow
+
+K-1 / K-12: tenant scope from X-Enterprise-ID JWT header, never from body.
+ABAC: when X-Department-ID supplied, RLS narrows visibility to that dept.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Optional
+from uuid import UUID, uuid4
+
+import structlog
+from fastapi import APIRouter, Header, HTTPException, Path, Query
+from pydantic import BaseModel, Field
+
+from ..shared.db import acquire_for_tenant
+
+log = structlog.get_logger()
+
+router = APIRouter()
+
+
+# ─── Pydantic shapes ─────────────────────────────────────────────────
+
+
+class WorkflowCreate(BaseModel):
+    name:               str = Field(..., min_length=1, max_length=200)
+    name_vi:            Optional[str] = Field(default=None, max_length=200)
+    description:        Optional[str] = Field(default=None, max_length=4000)
+    department_id:      UUID
+    branch_id:          Optional[UUID] = None
+    category:           Optional[str] = Field(default=None, max_length=50)
+    business_function:  Optional[str] = Field(default=None, max_length=100)
+
+
+class WorkflowUpdate(BaseModel):
+    name:               Optional[str] = Field(default=None, min_length=1, max_length=200)
+    name_vi:            Optional[str] = Field(default=None, max_length=200)
+    description:        Optional[str] = Field(default=None, max_length=4000)
+    state:              Optional[str] = Field(
+        default=None,
+        pattern=r"^(DRAFT|TESTING|ACTIVE_BASELINE|ARCHIVED|BROKEN)$",
+    )
+    category:           Optional[str] = Field(default=None, max_length=50)
+
+
+class WorkflowOut(BaseModel):
+    workflow_id:        UUID
+    enterprise_id:      UUID
+    department_id:      UUID
+    branch_id:          Optional[UUID]
+    name:               str
+    name_vi:            Optional[str]
+    description:        Optional[str]
+    category:           Optional[str]
+    state:              str
+    version:            int
+    source:             str
+    created_at:         datetime
+    last_modified_at:   datetime
+
+
+class NodeCreate(BaseModel):
+    title:              str = Field(..., min_length=1, max_length=200)
+    title_vi:           Optional[str] = Field(default=None, max_length=200)
+    note:               Optional[str] = Field(default=None, max_length=4000)
+    hashtags:           list[str] = Field(default_factory=list)
+    required_document_types: list[dict] = Field(default_factory=list)
+    expected_mapping_template_id: Optional[UUID] = None
+    node_type:          str = Field(default="step", max_length=50)
+    category:           str = Field(default="data_input", max_length=30)
+    side_effect_class:  str = Field(default="read_only", max_length=30)
+    position_x:         float = 0
+    position_y:         float = 0
+    sequence_order:     int = 0
+    config:             dict = Field(default_factory=dict)
+
+
+class NodeUpdate(BaseModel):
+    title:              Optional[str] = Field(default=None, min_length=1, max_length=200)
+    title_vi:           Optional[str] = Field(default=None, max_length=200)
+    note:               Optional[str] = Field(default=None, max_length=4000)
+    hashtags:           Optional[list[str]] = None
+    required_document_types: Optional[list[dict]] = None
+    expected_mapping_template_id: Optional[UUID] = None
+    position_x:         Optional[float] = None
+    position_y:         Optional[float] = None
+    sequence_order:     Optional[int] = None
+    config:             Optional[dict] = None
+
+
+class NodeOut(BaseModel):
+    node_id:            UUID
+    workflow_id:        UUID
+    title:              str
+    title_vi:           Optional[str]
+    note:               Optional[str]
+    hashtags:           list[str]
+    required_document_types: list[dict]
+    expected_mapping_template_id: Optional[UUID]
+    node_type:          str
+    category:           str
+    side_effect_class:  str
+    position_x:         float
+    position_y:         float
+    sequence_order:     int
+
+
+class EdgeCreate(BaseModel):
+    source_node_id:     UUID
+    target_node_id:     UUID
+    condition:          Optional[str] = Field(default=None, max_length=1000)
+    label:              Optional[str] = Field(default=None, max_length=100)
+
+
+class EdgeOut(BaseModel):
+    edge_id:            UUID
+    workflow_id:        UUID
+    source_node_id:     UUID
+    target_node_id:     UUID
+    condition:          Optional[str]
+    label:              Optional[str]
+
+
+class CloneFromTemplateRequest(BaseModel):
+    template_id:        UUID
+    department_id:      UUID
+    branch_id:          Optional[UUID] = None
+    custom_name:        Optional[str] = Field(default=None, max_length=200)
+
+
+class WorkflowTreeOut(BaseModel):
+    """Hierarchical shape for FE tree viewer."""
+    workflow:           WorkflowOut
+    nodes:              list[dict]   # NodeOut + attached_documents list
+    edges:              list[EdgeOut]
+
+
+# ─── Helpers ─────────────────────────────────────────────────────────
+
+
+async def _assert_dept_in_enterprise(conn, enterprise_id: UUID, department_id: UUID) -> None:
+    """Reject X-Department-ID values that point outside the enterprise."""
+    row = await conn.fetchrow(
+        "SELECT 1 FROM departments WHERE enterprise_id = $1 AND department_id = $2",
+        enterprise_id, department_id,
+    )
+    if row is None:
+        raise HTTPException(status_code=400, detail="department_id not in this enterprise")
+
+
+def _row_to_workflow(row) -> WorkflowOut:
+    return WorkflowOut(
+        workflow_id=row["workflow_id"],
+        enterprise_id=row["enterprise_id"],
+        department_id=row["department_id"],
+        branch_id=row["branch_id"],
+        name=row["name"],
+        name_vi=row["name_vi"],
+        description=row["description"],
+        category=row["category"],
+        state=row["state"],
+        version=row["version"],
+        source=row["source"],
+        created_at=row["created_at"],
+        last_modified_at=row["last_modified_at"],
+    )
+
+
+def _row_to_node(row) -> NodeOut:
+    return NodeOut(
+        node_id=row["node_id"],
+        workflow_id=row["workflow_id"],
+        title=row["title"],
+        title_vi=row["title_vi"],
+        note=row["note"],
+        hashtags=list(row["hashtags"] or []),
+        required_document_types=row["required_document_types"] or [],
+        expected_mapping_template_id=row["expected_mapping_template_id"],
+        node_type=row["node_type"],
+        category=row["category"],
+        side_effect_class=row["side_effect_class"],
+        position_x=float(row["position_x"]),
+        position_y=float(row["position_y"]),
+        sequence_order=row["sequence_order"],
+    )
+
+
+def _row_to_edge(row) -> EdgeOut:
+    return EdgeOut(
+        edge_id=row["edge_id"],
+        workflow_id=row["workflow_id"],
+        source_node_id=row["source_node_id"],
+        target_node_id=row["target_node_id"],
+        condition=row["condition"],
+        label=row["label"],
+    )
+
+
+# ─── Workflow CRUD ───────────────────────────────────────────────────
+
+
+@router.get("/workflows", response_model=list[WorkflowOut])
+async def list_workflows(
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    department_id: Optional[UUID] = Query(None),
+    state: Optional[str] = Query(None, pattern=r"^(DRAFT|TESTING|ACTIVE_BASELINE|ARCHIVED|BROKEN)$"),
+    limit: int = Query(100, ge=1, le=500),
+):
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        sql = """SELECT * FROM workflows
+                 WHERE enterprise_id = $1"""
+        params: list[Any] = [x_enterprise_id]
+        if department_id is not None:
+            sql += f" AND department_id = ${len(params) + 1}"
+            params.append(department_id)
+        if state is not None:
+            sql += f" AND state = ${len(params) + 1}"
+            params.append(state)
+        sql += " ORDER BY last_modified_at DESC LIMIT $" + str(len(params) + 1)
+        params.append(limit)
+        rows = await conn.fetch(sql, *params)
+    return [_row_to_workflow(r) for r in rows]
+
+
+@router.post("/workflows", response_model=WorkflowOut, status_code=201)
+async def create_workflow(
+    body: WorkflowCreate,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id: UUID = Header(..., alias="X-User-ID"),
+):
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        await _assert_dept_in_enterprise(conn, x_enterprise_id, body.department_id)
+        row = await conn.fetchrow(
+            """INSERT INTO workflows
+                  (enterprise_id, branch_id, department_id,
+                   name, name_vi, description, category, business_function,
+                   state, source, created_by, last_modified_by)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'DRAFT', 'user_built', $9, $9)
+               RETURNING *""",
+            x_enterprise_id, body.branch_id, body.department_id,
+            body.name, body.name_vi, body.description,
+            body.category, body.business_function,
+            x_user_id,
+        )
+    return _row_to_workflow(row)
+
+
+@router.get("/workflows/{workflow_id}", response_model=WorkflowOut)
+async def get_workflow(
+    workflow_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(
+            "SELECT * FROM workflows WHERE workflow_id = $1 AND enterprise_id = $2",
+            workflow_id, x_enterprise_id,
+        )
+    if row is None:
+        raise HTTPException(status_code=404, detail="workflow not found")
+    return _row_to_workflow(row)
+
+
+@router.put("/workflows/{workflow_id}", response_model=WorkflowOut)
+async def update_workflow(
+    body: WorkflowUpdate,
+    workflow_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id: UUID = Header(..., alias="X-User-ID"),
+):
+    sets, params = [], []
+    for col, val in (
+        ("name", body.name), ("name_vi", body.name_vi),
+        ("description", body.description), ("state", body.state),
+        ("category", body.category),
+    ):
+        if val is not None:
+            params.append(val)
+            sets.append(f"{col} = ${len(params)}")
+    if not sets:
+        return await get_workflow(workflow_id, x_enterprise_id)
+    sets.append(f"last_modified_at = NOW()")
+    sets.append(f"last_modified_by = ${len(params) + 1}")
+    params.append(x_user_id)
+    params.append(workflow_id)
+    params.append(x_enterprise_id)
+    sql = (
+        f"UPDATE workflows SET {', '.join(sets)} "
+        f"WHERE workflow_id = ${len(params) - 1} AND enterprise_id = ${len(params)} "
+        f"RETURNING *"
+    )
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(sql, *params)
+    if row is None:
+        raise HTTPException(status_code=404, detail="workflow not found")
+    return _row_to_workflow(row)
+
+
+@router.delete("/workflows/{workflow_id}", status_code=204)
+async def delete_workflow(
+    workflow_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        result = await conn.execute(
+            "DELETE FROM workflows WHERE workflow_id = $1 AND enterprise_id = $2",
+            workflow_id, x_enterprise_id,
+        )
+    if result.endswith(" 0"):
+        raise HTTPException(status_code=404, detail="workflow not found")
+
+
+# ─── Node (card) CRUD ────────────────────────────────────────────────
+
+
+@router.post("/workflows/{workflow_id}/nodes", response_model=NodeOut, status_code=201)
+async def create_node(
+    body: NodeCreate,
+    workflow_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        wf = await conn.fetchrow(
+            "SELECT department_id FROM workflows WHERE workflow_id = $1 AND enterprise_id = $2",
+            workflow_id, x_enterprise_id,
+        )
+        if wf is None:
+            raise HTTPException(status_code=404, detail="workflow not found")
+        row = await conn.fetchrow(
+            """INSERT INTO workflow_nodes
+                  (workflow_id, enterprise_id, department_id,
+                   node_type, category, side_effect_class,
+                   position_x, position_y,
+                   title, title_vi, note, hashtags,
+                   required_document_types, expected_mapping_template_id,
+                   config, sequence_order)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
+                       $13::jsonb, $14, $15::jsonb, $16)
+               RETURNING *""",
+            workflow_id, x_enterprise_id, wf["department_id"],
+            body.node_type, body.category, body.side_effect_class,
+            body.position_x, body.position_y,
+            body.title, body.title_vi, body.note, body.hashtags,
+            _json(body.required_document_types), body.expected_mapping_template_id,
+            _json(body.config), body.sequence_order,
+        )
+    return _row_to_node(row)
+
+
+@router.put("/workflows/{workflow_id}/nodes/{node_id}", response_model=NodeOut)
+async def update_node(
+    body: NodeUpdate,
+    workflow_id: UUID = Path(...),
+    node_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    sets, params = [], []
+    for col, val in (
+        ("title", body.title), ("title_vi", body.title_vi),
+        ("note", body.note),
+        ("position_x", body.position_x), ("position_y", body.position_y),
+        ("sequence_order", body.sequence_order),
+        ("expected_mapping_template_id", body.expected_mapping_template_id),
+    ):
+        if val is not None:
+            params.append(val)
+            sets.append(f"{col} = ${len(params)}")
+    if body.hashtags is not None:
+        params.append(body.hashtags)
+        sets.append(f"hashtags = ${len(params)}")
+    if body.required_document_types is not None:
+        params.append(_json(body.required_document_types))
+        sets.append(f"required_document_types = ${len(params)}::jsonb")
+    if body.config is not None:
+        params.append(_json(body.config))
+        sets.append(f"config = ${len(params)}::jsonb")
+    if not sets:
+        # No-op update — fetch + return.
+        async with acquire_for_tenant(x_enterprise_id) as conn:
+            row = await conn.fetchrow(
+                "SELECT * FROM workflow_nodes WHERE node_id = $1 AND workflow_id = $2 AND enterprise_id = $3",
+                node_id, workflow_id, x_enterprise_id,
+            )
+        if row is None:
+            raise HTTPException(status_code=404, detail="node not found")
+        return _row_to_node(row)
+    sets.append("updated_at = NOW()")
+    params.extend([node_id, workflow_id, x_enterprise_id])
+    sql = (
+        f"UPDATE workflow_nodes SET {', '.join(sets)} "
+        f"WHERE node_id = ${len(params) - 2} AND workflow_id = ${len(params) - 1} "
+        f"AND enterprise_id = ${len(params)} RETURNING *"
+    )
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(sql, *params)
+    if row is None:
+        raise HTTPException(status_code=404, detail="node not found")
+    return _row_to_node(row)
+
+
+@router.delete("/workflows/{workflow_id}/nodes/{node_id}", status_code=204)
+async def delete_node(
+    workflow_id: UUID = Path(...),
+    node_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        result = await conn.execute(
+            "DELETE FROM workflow_nodes WHERE node_id = $1 AND workflow_id = $2 AND enterprise_id = $3",
+            node_id, workflow_id, x_enterprise_id,
+        )
+    if result.endswith(" 0"):
+        raise HTTPException(status_code=404, detail="node not found")
+
+
+# ─── Edge CRUD ───────────────────────────────────────────────────────
+
+
+@router.post("/workflows/{workflow_id}/edges", response_model=EdgeOut, status_code=201)
+async def create_edge(
+    body: EdgeCreate,
+    workflow_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    if body.source_node_id == body.target_node_id:
+        raise HTTPException(status_code=400, detail="self-loop edges not allowed")
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        # Validate both endpoints belong to the workflow + same enterprise.
+        endpoints = await conn.fetch(
+            """SELECT node_id FROM workflow_nodes
+               WHERE workflow_id = $1 AND enterprise_id = $2
+                 AND node_id = ANY($3::uuid[])""",
+            workflow_id, x_enterprise_id,
+            [body.source_node_id, body.target_node_id],
+        )
+        if len(endpoints) != 2:
+            raise HTTPException(
+                status_code=400,
+                detail="both source_node_id and target_node_id must belong to this workflow",
+            )
+        row = await conn.fetchrow(
+            """INSERT INTO workflow_edges
+                  (workflow_id, enterprise_id, source_node_id, target_node_id, condition, label)
+               VALUES ($1, $2, $3, $4, $5, $6)
+               ON CONFLICT (workflow_id, source_node_id, target_node_id) DO UPDATE
+                  SET condition = EXCLUDED.condition, label = EXCLUDED.label
+               RETURNING *""",
+            workflow_id, x_enterprise_id,
+            body.source_node_id, body.target_node_id,
+            body.condition, body.label,
+        )
+    return _row_to_edge(row)
+
+
+@router.delete("/workflows/{workflow_id}/edges/{edge_id}", status_code=204)
+async def delete_edge(
+    workflow_id: UUID = Path(...),
+    edge_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        result = await conn.execute(
+            "DELETE FROM workflow_edges WHERE edge_id = $1 AND workflow_id = $2 AND enterprise_id = $3",
+            edge_id, workflow_id, x_enterprise_id,
+        )
+    if result.endswith(" 0"):
+        raise HTTPException(status_code=404, detail="edge not found")
+
+
+# ─── Tree view (anh's "sơ đồ tree") ──────────────────────────────────
+
+
+@router.get("/workflows/{workflow_id}/tree", response_model=WorkflowTreeOut)
+async def get_workflow_tree(
+    workflow_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Hierarchical tree: workflow → nodes (each with attached_documents[]) → edges.
+
+    FE renders this as the file-organizer view — user sees their workflow
+    as a tree of cards, each card showing the documents uploaded into it.
+    """
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        wf_row = await conn.fetchrow(
+            "SELECT * FROM workflows WHERE workflow_id = $1 AND enterprise_id = $2",
+            workflow_id, x_enterprise_id,
+        )
+        if wf_row is None:
+            raise HTTPException(status_code=404, detail="workflow not found")
+
+        nodes = await conn.fetch(
+            "SELECT * FROM workflow_nodes WHERE workflow_id = $1 ORDER BY sequence_order, created_at",
+            workflow_id,
+        )
+        edges = await conn.fetch(
+            "SELECT * FROM workflow_edges WHERE workflow_id = $1",
+            workflow_id,
+        )
+        # Attached documents grouped by node_id. Single query (faster than N+1).
+        docs = await conn.fetch(
+            """SELECT sd.attachment_id, sd.node_id, sd.file_id, sd.document_kind,
+                      sd.uploaded_at, sd.uploaded_by, sd.notes,
+                      bf.filename, bf.row_count, bf.sha256
+               FROM workflow_step_documents sd
+               JOIN bronze_files bf ON bf.file_id = sd.file_id
+               WHERE sd.workflow_id = $1
+               ORDER BY sd.uploaded_at DESC""",
+            workflow_id,
+        )
+    by_node: dict[UUID, list[dict]] = {}
+    for d in docs:
+        by_node.setdefault(d["node_id"], []).append({
+            "attachment_id": str(d["attachment_id"]),
+            "file_id":       str(d["file_id"]),
+            "filename":      d["filename"],
+            "row_count":     d["row_count"],
+            "sha256":        d["sha256"],
+            "document_kind": d["document_kind"],
+            "uploaded_at":   d["uploaded_at"].isoformat() if d["uploaded_at"] else None,
+            "uploaded_by":   str(d["uploaded_by"]) if d["uploaded_by"] else None,
+            "notes":         d["notes"],
+        })
+    node_payloads = []
+    for n in nodes:
+        node_dict = _row_to_node(n).model_dump()
+        node_dict["attached_documents"] = by_node.get(n["node_id"], [])
+        node_payloads.append(node_dict)
+    return WorkflowTreeOut(
+        workflow=_row_to_workflow(wf_row),
+        nodes=node_payloads,
+        edges=[_row_to_edge(e) for e in edges],
+    )
+
+
+# ─── Templates ───────────────────────────────────────────────────────
+
+
+class WorkflowTemplateOut(BaseModel):
+    template_id:        UUID
+    display_name:       str
+    display_name_vi:    str
+    description:        Optional[str]
+    department_type:    str
+    category:           Optional[str]
+    estimated_setup_minutes: int
+    node_count:         int
+    edge_count:         int
+
+
+@router.get("/workflow-templates", response_model=list[WorkflowTemplateOut])
+async def list_workflow_templates(
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    department_type: Optional[str] = Query(
+        None,
+        pattern=r"^(marketing|sales|customer_service|warehouse|hr|finance|custom)$",
+    ),
+):
+    """List global workflow templates. Filter by dept_type for the
+    'New Workflow' picker UI."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        sql = """SELECT template_id, display_name, display_name_vi, description,
+                        department_type, category, estimated_setup_minutes,
+                        workflow_definition
+                 FROM workflow_templates
+                 WHERE is_active = TRUE"""
+        params: list[Any] = []
+        if department_type is not None:
+            params.append(department_type)
+            sql += f" AND department_type = ${len(params)}"
+        sql += " ORDER BY department_type, display_name"
+        rows = await conn.fetch(sql, *params)
+    out = []
+    for r in rows:
+        wf_def = r["workflow_definition"] or {}
+        if isinstance(wf_def, str):
+            import json
+            wf_def = json.loads(wf_def)
+        out.append(WorkflowTemplateOut(
+            template_id=r["template_id"],
+            display_name=r["display_name"],
+            display_name_vi=r["display_name_vi"],
+            description=r["description"],
+            department_type=r["department_type"],
+            category=r["category"],
+            estimated_setup_minutes=r["estimated_setup_minutes"],
+            node_count=len(wf_def.get("nodes", [])),
+            edge_count=len(wf_def.get("edges", [])),
+        ))
+    return out
+
+
+@router.post("/workflows/from-template", response_model=WorkflowOut, status_code=201)
+async def clone_from_template(
+    body: CloneFromTemplateRequest,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id: UUID = Header(..., alias="X-User-ID"),
+):
+    """Clone a global template → real workflow + nodes + edges for this enterprise.
+
+    The template's node `client_id`s ("n1", "n2"...) are replaced with
+    real UUIDs before insert, and the edges' `source_client_id` /
+    `target_client_id` are rewritten to point at those UUIDs.
+    """
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        await _assert_dept_in_enterprise(conn, x_enterprise_id, body.department_id)
+        tpl = await conn.fetchrow(
+            "SELECT * FROM workflow_templates WHERE template_id = $1 AND is_active = TRUE",
+            body.template_id,
+        )
+        if tpl is None:
+            raise HTTPException(status_code=404, detail="template not found or inactive")
+
+        wf_def = tpl["workflow_definition"]
+        if isinstance(wf_def, str):
+            import json
+            wf_def = json.loads(wf_def)
+
+        async with conn.transaction():
+            wf_row = await conn.fetchrow(
+                """INSERT INTO workflows
+                      (enterprise_id, branch_id, department_id,
+                       name, name_vi, description, category, business_function,
+                       state, source, cloned_from_template_id, created_by, last_modified_by)
+                   VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, 'DRAFT',
+                           'template_based', $8, $9, $9)
+                   RETURNING *""",
+                x_enterprise_id, body.branch_id, body.department_id,
+                body.custom_name or tpl["display_name"],
+                tpl["display_name_vi"],
+                tpl["description"],
+                tpl["category"],
+                body.template_id,
+                x_user_id,
+            )
+
+            client_to_real: dict[str, UUID] = {}
+            for raw_node in wf_def.get("nodes", []):
+                new_id = uuid4()
+                client_to_real[raw_node["client_id"]] = new_id
+                await conn.execute(
+                    """INSERT INTO workflow_nodes
+                          (node_id, workflow_id, enterprise_id, department_id,
+                           node_type, category, side_effect_class,
+                           position_x, position_y,
+                           title, title_vi, note, hashtags,
+                           required_document_types, sequence_order)
+                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+                               $14::jsonb, $15)""",
+                    new_id, wf_row["workflow_id"], x_enterprise_id, body.department_id,
+                    raw_node.get("node_type", "step"),
+                    raw_node.get("category", "data_input"),
+                    raw_node.get("side_effect_class", "read_only"),
+                    raw_node.get("position_x", 0),
+                    raw_node.get("position_y", 0),
+                    raw_node["title"],
+                    raw_node.get("title_vi"),
+                    raw_node.get("note"),
+                    raw_node.get("hashtags", []),
+                    _json(raw_node.get("required_document_types", [])),
+                    raw_node.get("sequence_order", 0),
+                )
+
+            for raw_edge in wf_def.get("edges", []):
+                src = client_to_real.get(raw_edge["source_client_id"])
+                tgt = client_to_real.get(raw_edge["target_client_id"])
+                if not src or not tgt:
+                    continue
+                await conn.execute(
+                    """INSERT INTO workflow_edges
+                          (workflow_id, enterprise_id, source_node_id, target_node_id, label)
+                       VALUES ($1, $2, $3, $4, $5)""",
+                    wf_row["workflow_id"], x_enterprise_id, src, tgt,
+                    raw_edge.get("label"),
+                )
+    return _row_to_workflow(wf_row)
+
+
+# ─── Helpers ─────────────────────────────────────────────────────────
+
+
+def _json(obj) -> str:
+    """Compact JSON for asyncpg ::jsonb cast."""
+    import json
+    return json.dumps(obj, ensure_ascii=False)

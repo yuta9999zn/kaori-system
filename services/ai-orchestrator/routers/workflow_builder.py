@@ -347,8 +347,8 @@ async def get_workflow(
 ):
     async with acquire_for_tenant(x_enterprise_id) as conn:
         row = await conn.fetchrow(
-            "SELECT * FROM workflows WHERE workflow_id = $1 AND enterprise_id = $2",
-            workflow_id, x_enterprise_id,
+            "SELECT * FROM workflows WHERE workflow_id = $1",
+            workflow_id,
         )
     if row is None:
         raise HTTPException(status_code=404, detail="workflow not found")
@@ -377,10 +377,9 @@ async def update_workflow(
     sets.append(f"last_modified_by = ${len(params) + 1}")
     params.append(x_user_id)
     params.append(workflow_id)
-    params.append(x_enterprise_id)
     sql = (
         f"UPDATE workflows SET {', '.join(sets)} "
-        f"WHERE workflow_id = ${len(params) - 1} AND enterprise_id = ${len(params)} "
+        f"WHERE workflow_id = ${len(params)} "
         f"RETURNING *"
     )
     async with acquire_for_tenant(x_enterprise_id) as conn:
@@ -397,8 +396,8 @@ async def delete_workflow(
 ):
     async with acquire_for_tenant(x_enterprise_id) as conn:
         result = await conn.execute(
-            "DELETE FROM workflows WHERE workflow_id = $1 AND enterprise_id = $2",
-            workflow_id, x_enterprise_id,
+            "DELETE FROM workflows WHERE workflow_id = $1",
+            workflow_id,
         )
     if result.endswith(" 0"):
         raise HTTPException(status_code=404, detail="workflow not found")
@@ -480,18 +479,18 @@ async def update_node(
         # No-op update — fetch + return.
         async with acquire_for_tenant(x_enterprise_id) as conn:
             row = await conn.fetchrow(
-                "SELECT * FROM workflow_nodes WHERE node_id = $1 AND workflow_id = $2 AND enterprise_id = $3",
-                node_id, workflow_id, x_enterprise_id,
+                "SELECT * FROM workflow_nodes WHERE node_id = $1 AND workflow_id = $2",
+                node_id, workflow_id,
             )
         if row is None:
             raise HTTPException(status_code=404, detail="node not found")
         return _row_to_node(row)
     sets.append("updated_at = NOW()")
-    params.extend([node_id, workflow_id, x_enterprise_id])
+    params.extend([node_id, workflow_id])
     sql = (
         f"UPDATE workflow_nodes SET {', '.join(sets)} "
-        f"WHERE node_id = ${len(params) - 2} AND workflow_id = ${len(params) - 1} "
-        f"AND enterprise_id = ${len(params)} RETURNING *"
+        f"WHERE node_id = ${len(params) - 1} AND workflow_id = ${len(params)} "
+        f"RETURNING *"
     )
     async with acquire_for_tenant(x_enterprise_id) as conn:
         row = await conn.fetchrow(sql, *params)
@@ -508,8 +507,8 @@ async def delete_node(
 ):
     async with acquire_for_tenant(x_enterprise_id) as conn:
         result = await conn.execute(
-            "DELETE FROM workflow_nodes WHERE node_id = $1 AND workflow_id = $2 AND enterprise_id = $3",
-            node_id, workflow_id, x_enterprise_id,
+            "DELETE FROM workflow_nodes WHERE node_id = $1 AND workflow_id = $2",
+            node_id, workflow_id,
         )
     if result.endswith(" 0"):
         raise HTTPException(status_code=404, detail="node not found")
@@ -567,8 +566,8 @@ async def delete_edge(
 ):
     async with acquire_for_tenant(x_enterprise_id) as conn:
         result = await conn.execute(
-            "DELETE FROM workflow_edges WHERE edge_id = $1 AND workflow_id = $2 AND enterprise_id = $3",
-            edge_id, workflow_id, x_enterprise_id,
+            "DELETE FROM workflow_edges WHERE edge_id = $1 AND workflow_id = $2",
+            edge_id, workflow_id,
         )
     if result.endswith(" 0"):
         raise HTTPException(status_code=404, detail="edge not found")
@@ -588,9 +587,11 @@ async def get_workflow_tree(
     as a tree of cards, each card showing the documents uploaded into it.
     """
     async with acquire_for_tenant(x_enterprise_id) as conn:
+        # Workspace-scoped RLS — drop caller-enterprise filter so a
+        # Vingroup HQ user can read any subsidiary's workflow tree.
         wf_row = await conn.fetchrow(
-            "SELECT * FROM workflows WHERE workflow_id = $1 AND enterprise_id = $2",
-            workflow_id, x_enterprise_id,
+            "SELECT * FROM workflows WHERE workflow_id = $1",
+            workflow_id,
         )
         if wf_row is None:
             raise HTTPException(status_code=404, detail="workflow not found")
@@ -604,12 +605,17 @@ async def get_workflow_tree(
             workflow_id,
         )
         # Attached documents grouped by node_id. Single query (faster than N+1).
+        # filename + sha256 live on pipeline_runs (joined via run_id) —
+        # bronze_files only carries sheet_name + row_count + file_format.
         docs = await conn.fetch(
             """SELECT sd.attachment_id, sd.node_id, sd.file_id, sd.document_kind,
                       sd.uploaded_at, sd.uploaded_by, sd.notes,
-                      bf.filename, bf.row_count, bf.sha256
+                      COALESCE(pr.filename, bf.sheet_name) AS filename,
+                      bf.row_count,
+                      COALESCE(pr.file_sha256, '') AS sha256
                FROM workflow_step_documents sd
                JOIN bronze_files bf ON bf.file_id = sd.file_id
+               LEFT JOIN pipeline_runs pr ON pr.run_id = bf.run_id
                WHERE sd.workflow_id = $1
                ORDER BY sd.uploaded_at DESC""",
             workflow_id,
@@ -868,8 +874,8 @@ async def archive_folder(
     async with acquire_for_tenant(x_enterprise_id) as conn:
         result = await conn.execute(
             """UPDATE workflow_step_folders SET status='archived', updated_at=NOW()
-               WHERE folder_id = $1 AND enterprise_id = $2 AND status = 'active'""",
-            folder_id, x_enterprise_id,
+               WHERE folder_id = $1 AND status = 'active'""",
+            folder_id,
         )
     if result.endswith(" 0"):
         raise HTTPException(status_code=404, detail="folder not found or already archived")
@@ -898,8 +904,8 @@ async def get_workflow_stats(
     async with acquire_for_tenant(x_enterprise_id) as conn:
         wf = await conn.fetchrow(
             """SELECT workflow_id, name, name_vi, department_id, enterprise_id, branch_id
-               FROM workflows WHERE workflow_id = $1 AND enterprise_id = $2""",
-            workflow_id, x_enterprise_id,
+               FROM workflows WHERE workflow_id = $1""",
+            workflow_id,
         )
         if wf is None:
             raise HTTPException(status_code=404, detail="workflow not found")

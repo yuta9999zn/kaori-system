@@ -24,6 +24,35 @@
         "title": "AIQueryRequest",
         "type": "object"
       },
+      "ActionScoreOut": {
+        "description": "One ranked action in the plan response.",
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "best_score": {
+            "title": "Best Score",
+            "type": "number"
+          },
+          "mean_score": {
+            "title": "Mean Score",
+            "type": "number"
+          },
+          "visit_proxy": {
+            "title": "Visit Proxy",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "mean_score",
+          "best_score",
+          "visit_proxy"
+        ],
+        "title": "ActionScoreOut",
+        "type": "object"
+      },
       "AnalyzeRequest": {
         "properties": {
           "config": {
@@ -618,6 +647,66 @@
         "title": "DistributionRow",
         "type": "object"
       },
+      "EventIn": {
+        "description": "One event for the inline mine request.",
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "event_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Event Type",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "source": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "source",
+          "event_type",
+          "occurred_at"
+        ],
+        "title": "EventIn",
+        "type": "object"
+      },
       "ExplainRequest": {
         "properties": {
           "consent_external": {
@@ -1025,6 +1114,77 @@
         "title": "InterventionTriggerResponse",
         "type": "object"
       },
+      "MineRequest": {
+        "description": "Inline mine request — caller passes events directly.\n\nFor session-id-backed mode (load from Bronze) use `session_id` —\ninline `events` MUST be empty in that case. Either mode required.",
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventIn"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "min_frequency": {
+            "default": 1,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Min Frequency",
+            "type": "integer"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "title": "MineRequest",
+        "type": "object"
+      },
+      "MinedWorkflowOut": {
+        "description": "Serialised MinedWorkflow. Tuple keys flattened to 'from|to' strings.",
+        "properties": {
+          "avg_durations": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Avg Durations",
+            "type": "object"
+          },
+          "case_count": {
+            "title": "Case Count",
+            "type": "integer"
+          },
+          "direct_follows": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Direct Follows",
+            "type": "object"
+          },
+          "event_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Event Counts",
+            "type": "object"
+          }
+        },
+        "required": [
+          "direct_follows",
+          "event_counts",
+          "avg_durations",
+          "case_count"
+        ],
+        "title": "MinedWorkflowOut",
+        "type": "object"
+      },
       "NOVCurrentResponse": {
         "description": "GET /economics/nov/current envelope.\n\nReturns null `current` (HTTP 200, not 404) when no digest exists\nyet — a brand-new tenant + workflow hasn't run; the dashboard\nrenders an empty state rather than an error tile.",
         "properties": {
@@ -1247,6 +1407,112 @@
           "steps"
         ],
         "title": "Plan",
+        "type": "object"
+      },
+      "PlanRequest": {
+        "description": "Plan request. Format mirrors /process-mining/mine output exactly so\nFE can pipe one endpoint's response into the other.\n\n`direct_follows` keys are \"from|to\" delimited strings (same convention\nas MinedWorkflowOut). Counts must be positive ints.\n\n`current_state` is the event_type the agent is currently \"standing at\" —\ntypically the most-recent event in a customer journey or the latest\nprocess step that completed.",
+        "properties": {
+          "current_state": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Current State",
+            "type": "string"
+          },
+          "direct_follows": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "minProperties": 1,
+            "title": "Direct Follows",
+            "type": "object"
+          },
+          "horizon": {
+            "default": 5,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "information_gain_weight": {
+            "default": 1.0,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Information Gain Weight",
+            "type": "number"
+          },
+          "num_rollouts": {
+            "default": 6,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Num Rollouts",
+            "type": "integer"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 42,
+            "title": "Seed"
+          },
+          "temperature": {
+            "default": 0.0,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Temperature",
+            "type": "number"
+          },
+          "top_k": {
+            "default": 3,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "type": "integer"
+          },
+          "uncertainty_weight": {
+            "default": 1.0,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Uncertainty Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "direct_follows",
+          "current_state"
+        ],
+        "title": "PlanRequest",
+        "type": "object"
+      },
+      "PlanResponse": {
+        "description": "Top-K actions ranked by CDFL information gain (descending).\n\n`current_state` echoed for FE convenience.\n`theory_position` line is the honest niche statement from luận văn —\nsurfaced so the UI tooltip can show \"this is CDFL's research position\"\nwithout claiming SOTA.",
+        "properties": {
+          "current_state": {
+            "title": "Current State",
+            "type": "string"
+          },
+          "theory_position": {
+            "default": "CDFL (Convergent Dual-Field Learning) ranking — bounded compute exploration with scaling advantage in tabular environments. Niche per NNL-NTHT 8-phase benchmark; not SOTA RL replacement.",
+            "title": "Theory Position",
+            "type": "string"
+          },
+          "top_actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionScoreOut"
+            },
+            "title": "Top Actions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "current_state",
+          "top_actions"
+        ],
+        "title": "PlanResponse",
         "type": "object"
       },
       "PlanStep": {
@@ -3812,6 +4078,60 @@
         ]
       }
     },
+    "/cdfl/plan-next-action": {
+      "post": {
+        "description": "Rank candidate next actions using CDFL information gain.",
+        "operationId": "plan_next_action_cdfl_plan_next_action_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plan Next Action",
+        "tags": [
+          "CDFL Planner",
+          "CDFL Planner"
+        ]
+      }
+    },
     "/chat/enterprise/stream": {
       "post": {
         "description": "Enterprise-scoped chat. Tools see ``ctx.enterprise_id`` from the\ngateway-trusted header and run RLS-scoped queries against the\ncaller's tenant only.",
@@ -5292,6 +5612,60 @@
           }
         },
         "summary": "Metrics"
+      }
+    },
+    "/process-mining/mine": {
+      "post": {
+        "description": "Run Heuristic Miner over inline events; return discovered workflow.\n\nBuild Week demo flow:\n    FE uploads CSV → BE normalises to events → POST here →\n    rendered as graph on Process Mining canvas screen.\n\nSession-id mode is reserved for post-Build-Week. Returns 501 if used.",
+        "operationId": "mine_workflow_process_mining_mine_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinedWorkflowOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mine Workflow",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
+        ]
       }
     },
     "/rag/answer": {

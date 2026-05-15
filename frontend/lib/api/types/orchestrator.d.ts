@@ -296,6 +296,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cdfl/plan-next-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan Next Action
+         * @description Rank candidate next actions using CDFL information gain.
+         */
+        post: operations["plan_next_action_cdfl_plan_next_action_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/chat/enterprise/stream": {
         parameters: {
             query?: never;
@@ -826,6 +846,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/process-mining/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mine Workflow
+         * @description Run Heuristic Miner over inline events; return discovered workflow.
+         *
+         *     Build Week demo flow:
+         *         FE uploads CSV → BE normalises to events → POST here →
+         *         rendered as graph on Process Mining canvas screen.
+         *
+         *     Session-id mode is reserved for post-Build-Week. Returns 501 if used.
+         */
+        post: operations["mine_workflow_process_mining_mine_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rag/answer": {
         parameters: {
             query?: never;
@@ -1060,6 +1106,20 @@ export interface components {
             /** Question */
             question: string;
         };
+        /**
+         * ActionScoreOut
+         * @description One ranked action in the plan response.
+         */
+        ActionScoreOut: {
+            /** Action */
+            action: string;
+            /** Best Score */
+            best_score: number;
+            /** Mean Score */
+            mean_score: number;
+            /** Visit Proxy */
+            visit_proxy: number;
+        };
         /** AnalyzeRequest */
         AnalyzeRequest: {
             /**
@@ -1287,6 +1347,27 @@ export interface components {
             /** Triggered By User */
             triggered_by_user?: string | null;
         };
+        /**
+         * EventIn
+         * @description One event for the inline mine request.
+         */
+        EventIn: {
+            /** Actor */
+            actor?: string | null;
+            /** Case Id */
+            case_id?: string | null;
+            /** Event Id */
+            event_id: string;
+            /** Event Type */
+            event_type: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Source */
+            source: string;
+        };
         /** ExplainRequest */
         ExplainRequest: {
             /**
@@ -1458,6 +1539,44 @@ export interface components {
             workflow_id: string;
         };
         /**
+         * MineRequest
+         * @description Inline mine request — caller passes events directly.
+         *
+         *     For session-id-backed mode (load from Bronze) use `session_id` —
+         *     inline `events` MUST be empty in that case. Either mode required.
+         */
+        MineRequest: {
+            /** Events */
+            events?: components["schemas"]["EventIn"][];
+            /**
+             * Min Frequency
+             * @default 1
+             */
+            min_frequency: number;
+            /** Session Id */
+            session_id?: string | null;
+        };
+        /**
+         * MinedWorkflowOut
+         * @description Serialised MinedWorkflow. Tuple keys flattened to 'from|to' strings.
+         */
+        MinedWorkflowOut: {
+            /** Avg Durations */
+            avg_durations: {
+                [key: string]: number;
+            };
+            /** Case Count */
+            case_count: number;
+            /** Direct Follows */
+            direct_follows: {
+                [key: string]: number;
+            };
+            /** Event Counts */
+            event_counts: {
+                [key: string]: number;
+            };
+        };
+        /**
          * NOVCurrentResponse
          * @description GET /economics/nov/current envelope.
          *
@@ -1578,6 +1697,81 @@ export interface components {
             rationale: string;
             /** Steps */
             steps: components["schemas"]["PlanStep"][];
+        };
+        /**
+         * PlanRequest
+         * @description Plan request. Format mirrors /process-mining/mine output exactly so
+         *     FE can pipe one endpoint's response into the other.
+         *
+         *     `direct_follows` keys are "from|to" delimited strings (same convention
+         *     as MinedWorkflowOut). Counts must be positive ints.
+         *
+         *     `current_state` is the event_type the agent is currently "standing at" —
+         *     typically the most-recent event in a customer journey or the latest
+         *     process step that completed.
+         */
+        PlanRequest: {
+            /** Current State */
+            current_state: string;
+            /** Direct Follows */
+            direct_follows: {
+                [key: string]: number;
+            };
+            /**
+             * Horizon
+             * @default 5
+             */
+            horizon: number;
+            /**
+             * Information Gain Weight
+             * @default 1
+             */
+            information_gain_weight: number;
+            /**
+             * Num Rollouts
+             * @default 6
+             */
+            num_rollouts: number;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number | null;
+            /**
+             * Temperature
+             * @default 0
+             */
+            temperature: number;
+            /**
+             * Top K
+             * @default 3
+             */
+            top_k: number;
+            /**
+             * Uncertainty Weight
+             * @default 1
+             */
+            uncertainty_weight: number;
+        };
+        /**
+         * PlanResponse
+         * @description Top-K actions ranked by CDFL information gain (descending).
+         *
+         *     `current_state` echoed for FE convenience.
+         *     `theory_position` line is the honest niche statement from luận văn —
+         *     surfaced so the UI tooltip can show "this is CDFL's research position"
+         *     without claiming SOTA.
+         */
+        PlanResponse: {
+            /** Current State */
+            current_state: string;
+            /**
+             * Theory Position
+             * @default CDFL (Convergent Dual-Field Learning) ranking — bounded compute exploration with scaling advantage in tabular environments. Niche per NNL-NTHT 8-phase benchmark; not SOTA RL replacement.
+             */
+            theory_position: string;
+            /** Top Actions */
+            top_actions: components["schemas"]["ActionScoreOut"][];
         };
         /**
          * PlanStep
@@ -2767,6 +2961,41 @@ export interface operations {
             };
         };
     };
+    plan_next_action_cdfl_plan_next_action_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     chat_enterprise_chat_enterprise_stream_post: {
         parameters: {
             query?: never;
@@ -3548,6 +3777,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    mine_workflow_process_mining_mine_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinedWorkflowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

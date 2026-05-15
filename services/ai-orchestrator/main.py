@@ -24,7 +24,7 @@ from .shared.outbox import OutboxPublisher
 from .shared.log_context import LogContextMiddleware
 from .shared.tracing import configure_structlog_with_trace, setup_tracing
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption
+from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl
 from .chat import router as chat_router
 from .agents import router as agents_router
 from .workflow_runtime.worker import run_worker as run_temporal_worker
@@ -169,3 +169,13 @@ app.include_router(rag.router, tags=["RAG"])
 # triggered from this endpoint — workflow stub lands when worker is
 # enabled in prod).
 app.include_router(adoption.router, tags=["Adoption"])
+# P15-S11 Tuần 4 — Process Mining /mine endpoint. Runs HeuristicMiner over
+# inline events. Build Week demo entry point: FE uploads event log, BE
+# renders direct_follows graph on Process Mining canvas. Session-id-backed
+# mode (load events from Bronze via data-pipeline) lands post-Build-Week.
+app.include_router(process_mining.router, tags=["Process Mining"])
+# P15-S11 Tuần 4 — CDFL Planner. Ranks next-action candidates by
+# information gain over H-step Monte Carlo rollouts. Pure function:
+# direct_follows + current_state → ranked top-K. Honest niche statement
+# from luận văn surfaced in response so FE can position correctly.
+app.include_router(cdfl.router, tags=["CDFL Planner"])

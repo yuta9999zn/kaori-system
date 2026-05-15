@@ -127,6 +127,188 @@ class SeedSummary:
         print()
 
 
+# ─── Silver projection — pure dict→dict converters per Olist CSV ─────
+#
+# Anh's directive 2026-05-15:
+#   "Cần phải có đầy đủ ba lớp đồng bạc vàng, và có chức năng nhiệm vụ
+#   riêng, không để chồng chéo."
+#
+# Each function takes a Bronze raw row (dict[str, str] from CSV) and
+# returns a typed dict matching one Silver table's column shape, OR
+# None if the row should be skipped (e.g. malformed timestamp).
+#
+# Build Week reality: this is the Bronze→Silver projection step that
+# Phase 2 ETL will own. Co-located in the seed script today so the demo
+# fills both layers in one pass; Phase 2 splits into a real worker.
+#
+# Strict separation rule: these functions write to Silver per-domain
+# tables ONLY (silver_customers / silver_orders / silver_tickets /
+# silver_finance_periods). They do NOT modify Bronze, and Gold views
+# never call them.
+
+
+def _parse_ts(value: str | None) -> Optional[datetime]:
+    """Olist timestamps are 'YYYY-MM-DD HH:MM:SS' or empty."""
+    if not value:
+        return None
+    value = value.strip()
+    if not value:
+        return None
+    # Try the two formats Olist uses (timestamp vs date-only).
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(value, fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+    return None
+
+
+def _parse_decimal(value: str | None) -> Optional[float]:
+    if not value:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def project_customer_row(raw: dict) -> Optional[dict]:
+    """olist_customers_dataset.csv → silver_customers row.
+
+    Returns dict keyed by silver_customers column names, or None if the
+    row has no usable customer_id."""
+    cid = (raw.get("customer_unique_id") or raw.get("customer_id") or "").strip()
+    if not cid:
+        return None
+    return {
+        "customer_external_id": cid,
+        "name":                 None,                                # PII not in Olist
+        "email":                None,
+        "phone":                None,
+        "acquired_at":          None,
+        "acquisition_channel":  "olist_marketplace",
+        "marketing_spend":      None,
+        "segment":              raw.get("customer_state") or None,
+    }
+
+
+def project_order_row(raw: dict) -> Optional[dict]:
+    """olist_orders_dataset.csv → silver_orders row.
+
+    Olist 'order_status' values: delivered / shipped / canceled / processing / etc.
+    Mapped to our deal_status enum (won / lost / open / cancelled / pending)."""
+    order_id = (raw.get("order_id") or "").strip()
+    if not order_id:
+        return None
+    status_map = {
+        "delivered":  "won",
+        "shipped":    "open",
+        "processing": "open",
+        "invoiced":   "open",
+        "created":    "pending",
+        "approved":   "pending",
+        "canceled":   "cancelled",
+        "unavailable": "lost",
+    }
+    olist_status = (raw.get("order_status") or "").strip().lower()
+    return {
+        "order_external_id":      order_id,
+        "customer_external_id":   (raw.get("customer_id") or "").strip() or None,
+        "rep_user_id":            None,
+        "lead_external_id":       None,
+        "deal_status":            status_map.get(olist_status, "pending"),
+        "deal_value":             None,                              # comes from order_items + payments join
+        "quota_target":           None,
+        "created_at_source":      _parse_ts(raw.get("order_purchase_timestamp")),
+        "closed_at":              _parse_ts(raw.get("order_delivered_customer_date")),
+        "campaign_external_id":   None,
+        "campaign_revenue":       None,
+        "campaign_spend":         None,
+        "campaign_date":          None,
+    }
+
+
+def project_review_row(raw: dict) -> Optional[dict]:
+    """olist_order_reviews_dataset.csv → silver_tickets row.
+
+    Each review = one CS ticket (Build Week proxy)."""
+    review_id = (raw.get("review_id") or "").strip()
+    if not review_id:
+        return None
+    score = raw.get("review_score")
+    csat = float(score) if (score and score.strip().isdigit()) else None
+    return {
+        "ticket_external_id":    review_id,
+        "customer_external_id":  (raw.get("customer_id") or "").strip() or None,
+        "agent_user_id":         None,
+        "csat_rating":           csat,
+        "nps_score":             None,                               # CSAT, not NPS
+        "rated_at":              _parse_ts(raw.get("review_creation_date")),
+        "created_at_source":     _parse_ts(raw.get("review_creation_date")),
+        "first_response_at":     _parse_ts(raw.get("review_answer_timestamp")),
+        "resolved_at":           _parse_ts(raw.get("review_answer_timestamp")),
+        "escalated":             (csat is not None and csat <= 2.0),
+        "category":              "review",
+        "priority":              "normal",
+    }
+
+
+def project_payment_row(raw: dict) -> Optional[dict]:
+    """olist_order_payments_dataset.csv → one (order_id, payment_value) tuple.
+
+    NOTE: Payments aggregate to silver_finance_periods by year-month at
+    the BATCH step (aggregate_finance_periods), not row-by-row. This
+    projector returns the raw row for the batch aggregator instead of a
+    final Silver shape. None means skip."""
+    val = _parse_decimal(raw.get("payment_value"))
+    if val is None:
+        return None
+    return {
+        "order_id":      (raw.get("order_id") or "").strip() or None,
+        "payment_value": val,
+        # Olist payments have no timestamp column directly; we leave
+        # period assignment to the aggregator which joins with orders.
+    }
+
+
+def aggregate_finance_periods(
+    payment_rows: list[dict],
+    order_index: dict[str, datetime],
+) -> list[dict]:
+    """Roll payment rows into per-month silver_finance_periods rows.
+
+    payment_rows = output of project_payment_row over the payments CSV.
+    order_index  = order_id → order_purchase_timestamp from the orders CSV.
+
+    Returns one dict per (year, month) with revenue + period set; other
+    columns left None (Phase 2 will compute proper P&L)."""
+    bucket: dict[str, float] = {}
+    for pay in payment_rows:
+        oid = pay.get("order_id")
+        if not oid:
+            continue
+        ts = order_index.get(oid)
+        if ts is None:
+            continue
+        key = ts.strftime("%Y-%m-01")
+        bucket[key] = bucket.get(key, 0.0) + float(pay["payment_value"])
+    rows: list[dict] = []
+    for period_str, revenue in sorted(bucket.items()):
+        rows.append({
+            "period":           period_str,
+            "revenue":          revenue,
+            "cogs":             None,
+            "operating_expense": None,
+            "annual_revenue":   None,
+            "ar_balance":       None,
+            "cash_balance":     None,
+            "monthly_burn":     None,
+            "current_assets":   None,
+            "current_liabilities": None,
+        })
+    return rows
+
+
 # ─── CSV reading + hashing ───────────────────────────────────────────
 
 
@@ -263,6 +445,158 @@ async def insert_bronze_file(
     return row["file_id"]
 
 
+async def insert_silver_customers(
+    conn,
+    *,
+    enterprise_id: str, branch_id: str, dept_id: str, source_id: str,
+    run_id: str, raw_rows: list[dict],
+) -> int:
+    """Project Bronze customer rows → silver_customers."""
+    records = []
+    for raw in raw_rows:
+        proj = project_customer_row(raw)
+        if proj is None:
+            continue
+        records.append((
+            enterprise_id, proj["customer_external_id"],
+            branch_id, dept_id,
+            proj["name"], proj["email"], proj["phone"],
+            proj["acquired_at"], proj["acquisition_channel"],
+            proj["marketing_spend"], proj["segment"],
+            source_id, run_id,
+        ))
+    if not records:
+        return 0
+    await conn.executemany(
+        """INSERT INTO silver_customers
+              (enterprise_id, customer_external_id,
+               branch_id, department_id,
+               name, email, phone,
+               acquired_at, acquisition_channel,
+               marketing_spend, segment,
+               source_id, bronze_run_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+           ON CONFLICT (enterprise_id, customer_external_id) DO NOTHING""",
+        records,
+    )
+    return len(records)
+
+
+async def insert_silver_orders(
+    conn,
+    *,
+    enterprise_id: str, branch_id: str, dept_id: str, source_id: str,
+    run_id: str, raw_rows: list[dict],
+) -> int:
+    """Project Bronze order rows → silver_orders."""
+    records = []
+    for raw in raw_rows:
+        proj = project_order_row(raw)
+        if proj is None:
+            continue
+        records.append((
+            enterprise_id, proj["order_external_id"],
+            branch_id, dept_id,
+            proj["customer_external_id"], proj["rep_user_id"], proj["lead_external_id"],
+            proj["deal_status"], proj["deal_value"], proj["quota_target"],
+            proj["created_at_source"], proj["closed_at"],
+            proj["campaign_external_id"], proj["campaign_revenue"],
+            proj["campaign_spend"], proj["campaign_date"],
+            source_id, run_id,
+        ))
+    if not records:
+        return 0
+    await conn.executemany(
+        """INSERT INTO silver_orders
+              (enterprise_id, order_external_id,
+               branch_id, department_id,
+               customer_external_id, rep_user_id, lead_external_id,
+               deal_status, deal_value, quota_target,
+               created_at_source, closed_at,
+               campaign_external_id, campaign_revenue,
+               campaign_spend, campaign_date,
+               source_id, bronze_run_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+                   $11, $12, $13, $14, $15, $16, $17, $18)
+           ON CONFLICT (enterprise_id, order_external_id) DO NOTHING""",
+        records,
+    )
+    return len(records)
+
+
+async def insert_silver_tickets(
+    conn,
+    *,
+    enterprise_id: str, branch_id: str, dept_id: str, source_id: str,
+    run_id: str, raw_rows: list[dict],
+) -> int:
+    """Project Bronze review rows → silver_tickets."""
+    records = []
+    for raw in raw_rows:
+        proj = project_review_row(raw)
+        if proj is None:
+            continue
+        records.append((
+            enterprise_id, proj["ticket_external_id"],
+            branch_id, dept_id,
+            proj["customer_external_id"], proj["agent_user_id"],
+            proj["csat_rating"], proj["nps_score"], proj["rated_at"],
+            proj["created_at_source"], proj["first_response_at"],
+            proj["resolved_at"], proj["escalated"],
+            proj["category"], proj["priority"],
+            source_id, run_id,
+        ))
+    if not records:
+        return 0
+    await conn.executemany(
+        """INSERT INTO silver_tickets
+              (enterprise_id, ticket_external_id,
+               branch_id, department_id,
+               customer_external_id, agent_user_id,
+               csat_rating, nps_score, rated_at,
+               created_at_source, first_response_at,
+               resolved_at, escalated,
+               category, priority,
+               source_id, bronze_run_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+                   $11, $12, $13, $14, $15, $16, $17)
+           ON CONFLICT (enterprise_id, ticket_external_id) DO NOTHING""",
+        records,
+    )
+    return len(records)
+
+
+async def insert_silver_finance_periods(
+    conn,
+    *,
+    enterprise_id: str, branch_id: str, dept_id: str, source_id: str,
+    run_id: str, agg_rows: list[dict],
+) -> int:
+    """Insert pre-aggregated silver_finance_periods rows."""
+    if not agg_rows:
+        return 0
+    records = [
+        (enterprise_id, r["period"], branch_id, dept_id,
+         r["revenue"], r["cogs"], r["operating_expense"], r["annual_revenue"],
+         r["ar_balance"], r["cash_balance"], r["monthly_burn"],
+         r["current_assets"], r["current_liabilities"],
+         source_id, run_id)
+        for r in agg_rows
+    ]
+    await conn.executemany(
+        """INSERT INTO silver_finance_periods
+              (enterprise_id, period, branch_id, department_id,
+               revenue, cogs, operating_expense, annual_revenue,
+               ar_balance, cash_balance, monthly_burn,
+               current_assets, current_liabilities,
+               source_id, bronze_run_id)
+           VALUES ($1, $2::date, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+           ON CONFLICT (enterprise_id, department_id, period) DO NOTHING""",
+        records,
+    )
+    return len(records)
+
+
 async def insert_bronze_rows(
     conn,
     *,
@@ -336,6 +670,11 @@ async def seed(
             summary.enterprise_id = "[dry-run-uuid-enterprise]"
             summary.branch_id = "[dry-run-uuid-branch]"
 
+        # order_index built when we process the orders CSV; consumed when
+        # we process the payments CSV (cross-CSV dependency for finance
+        # period aggregation).
+        order_index: dict[str, datetime] = {}
+
         for plan in OLIST_PLAN:
             csv_path = olist_dir / plan.filename
             if not csv_path.exists():
@@ -347,6 +686,15 @@ async def seed(
             size = csv_path.stat().st_size
             rows = list(iter_rows(csv_path, sample_rows))
             row_count = len(rows)
+
+            # Build order_index as we see the orders CSV — used later by
+            # the payments → silver_finance_periods aggregator.
+            if plan.domain == "orders":
+                for r in rows:
+                    oid = (r.get("order_id") or "").strip()
+                    ts = _parse_ts(r.get("order_purchase_timestamp"))
+                    if oid and ts is not None:
+                        order_index[oid] = ts
 
             if not dry_run:
                 dept_id = await get_dept_id(conn, summary.enterprise_id, plan.dept_type)
@@ -383,7 +731,58 @@ async def seed(
                         file_id=file_id,
                         rows=rows,
                     )
-                    print(f"    file_id={file_id} rows_inserted≈{inserted}")
+                    print(f"    file_id={file_id} bronze_rows≈{inserted}")
+
+                    # ─── Bronze → Silver projection (Build Week only;
+                    #     Phase 2 owns this in a separate ETL worker).
+                    silver_inserted: Optional[int] = None
+                    if plan.domain == "customers":
+                        silver_inserted = await insert_silver_customers(
+                            conn,
+                            enterprise_id=summary.enterprise_id,
+                            branch_id=summary.branch_id,
+                            dept_id=dept_id,
+                            source_id=source_id,
+                            run_id=run_id,
+                            raw_rows=rows,
+                        )
+                    elif plan.domain == "orders":
+                        silver_inserted = await insert_silver_orders(
+                            conn,
+                            enterprise_id=summary.enterprise_id,
+                            branch_id=summary.branch_id,
+                            dept_id=dept_id,
+                            source_id=source_id,
+                            run_id=run_id,
+                            raw_rows=rows,
+                        )
+                    elif plan.domain == "reviews":
+                        silver_inserted = await insert_silver_tickets(
+                            conn,
+                            enterprise_id=summary.enterprise_id,
+                            branch_id=summary.branch_id,
+                            dept_id=dept_id,
+                            source_id=source_id,
+                            run_id=run_id,
+                            raw_rows=rows,
+                        )
+                    elif plan.domain == "payments":
+                        payment_rows = [
+                            p for p in (project_payment_row(r) for r in rows)
+                            if p is not None
+                        ]
+                        agg = aggregate_finance_periods(payment_rows, order_index)
+                        silver_inserted = await insert_silver_finance_periods(
+                            conn,
+                            enterprise_id=summary.enterprise_id,
+                            branch_id=summary.branch_id,
+                            dept_id=dept_id,
+                            source_id=source_id,
+                            run_id=run_id,
+                            agg_rows=agg,
+                        )
+                    if silver_inserted is not None:
+                        print(f"    silver_rows={silver_inserted} ({plan.domain})")
 
             summary.add_file(plan.dept_type, row_count, size)
     finally:

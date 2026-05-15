@@ -180,13 +180,46 @@ class WorkflowTreeOut(BaseModel):
 
 
 async def _assert_dept_in_enterprise(conn, enterprise_id: UUID, department_id: UUID) -> None:
-    """Reject X-Department-ID values that point outside the enterprise."""
+    """Reject X-Department-ID values that point outside the enterprise.
+
+    Used by clone-from-template + node CRUD (intra-enterprise scope).
+    POST /workflows uses _resolve_dept_workspace_match instead — Vingroup
+    HQ users can create workflows under any subsidiary in their workspace.
+    """
     row = await conn.fetchrow(
         "SELECT 1 FROM departments WHERE enterprise_id = $1 AND department_id = $2",
         enterprise_id, department_id,
     )
     if row is None:
         raise HTTPException(status_code=400, detail="department_id not in this enterprise")
+
+
+async def _resolve_dept_workspace_match(conn, caller_enterprise_id: UUID, department_id: UUID):
+    """Look up the dept's enterprise + workspace; verify same-workspace as caller.
+
+    Returns (target_enterprise_id, workspace_id) tuple. Raises 400 if the
+    dept lives in a different workspace, 404 if it doesn't exist.
+    Supports Vingroup-class flow: caller logged in as Vinhomes MANAGER can
+    create a workflow at any VinMart / VinFast / … dept within the same
+    Vingroup Holdings workspace.
+    """
+    row = await conn.fetchrow(
+        """SELECT d.enterprise_id, e.workspace_id, ec.workspace_id AS caller_workspace_id
+           FROM departments d
+           JOIN enterprises e  ON e.enterprise_id  = d.enterprise_id
+           JOIN enterprises ec ON ec.enterprise_id = $1
+           WHERE d.department_id = $2
+           LIMIT 1""",
+        caller_enterprise_id, department_id,
+    )
+    if row is None:
+        raise HTTPException(status_code=404, detail="department_id not found")
+    if row["workspace_id"] != row["caller_workspace_id"]:
+        raise HTTPException(
+            status_code=403,
+            detail="department belongs to a different workspace",
+        )
+    return row["enterprise_id"], row["workspace_id"]
 
 
 def _row_to_workflow(row) -> WorkflowOut:
@@ -263,9 +296,10 @@ async def list_workflows(
     limit: int = Query(100, ge=1, le=500),
 ):
     async with acquire_for_tenant(x_enterprise_id) as conn:
-        sql = """SELECT * FROM workflows
-                 WHERE enterprise_id = $1"""
-        params: list[Any] = [x_enterprise_id]
+        # Mig 059 — workspace-scoped RLS. No explicit enterprise filter
+        # at app layer; RLS narrows via app.current_workspace_id GUC.
+        sql = "SELECT * FROM workflows WHERE TRUE"
+        params: list[Any] = []
         if department_id is not None:
             sql += f" AND department_id = ${len(params) + 1}"
             params.append(department_id)
@@ -284,16 +318,21 @@ async def create_workflow(
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
     x_user_id: UUID = Header(..., alias="X-User-ID"),
 ):
+    """Create workflow. department_id can be ANY dept in the caller's
+    workspace (Vingroup HQ user creating a workflow under a VinMart dept
+    is valid). enterprise_id is derived from the dept, not from caller."""
     async with acquire_for_tenant(x_enterprise_id) as conn:
-        await _assert_dept_in_enterprise(conn, x_enterprise_id, body.department_id)
+        target_enterprise_id, workspace_id = await _resolve_dept_workspace_match(
+            conn, x_enterprise_id, body.department_id,
+        )
         row = await conn.fetchrow(
             """INSERT INTO workflows
-                  (enterprise_id, branch_id, department_id,
+                  (enterprise_id, workspace_id, branch_id, department_id,
                    name, name_vi, description, category, business_function,
                    state, source, created_by, last_modified_by)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'DRAFT', 'user_built', $9, $9)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'DRAFT', 'user_built', $10, $10)
                RETURNING *""",
-            x_enterprise_id, body.branch_id, body.department_id,
+            target_enterprise_id, workspace_id, body.branch_id, body.department_id,
             body.name, body.name_vi, body.description,
             body.category, body.business_function,
             x_user_id,
@@ -375,24 +414,26 @@ async def create_node(
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
 ):
     async with acquire_for_tenant(x_enterprise_id) as conn:
+        # Workspace-scoped read after mig 059 — caller can see workflows
+        # of any subsidiary in their workspace.
         wf = await conn.fetchrow(
-            "SELECT department_id FROM workflows WHERE workflow_id = $1 AND enterprise_id = $2",
-            workflow_id, x_enterprise_id,
+            "SELECT enterprise_id, department_id, workspace_id FROM workflows WHERE workflow_id = $1",
+            workflow_id,
         )
         if wf is None:
             raise HTTPException(status_code=404, detail="workflow not found")
         row = await conn.fetchrow(
             """INSERT INTO workflow_nodes
-                  (workflow_id, enterprise_id, department_id,
+                  (workflow_id, enterprise_id, workspace_id, department_id,
                    node_type, category, side_effect_class,
                    position_x, position_y,
                    title, title_vi, note, hashtags,
                    required_document_types, expected_mapping_template_id,
                    config, sequence_order, decision_config)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                       $13::jsonb, $14, $15::jsonb, $16, $17::jsonb)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+                       $14::jsonb, $15, $16::jsonb, $17, $18::jsonb)
                RETURNING *""",
-            workflow_id, x_enterprise_id, wf["department_id"],
+            workflow_id, wf["enterprise_id"], wf["workspace_id"], wf["department_id"],
             body.node_type, body.category, body.side_effect_class,
             body.position_x, body.position_y,
             body.title, body.title_vi, body.note, body.hashtags,
@@ -486,12 +527,17 @@ async def create_edge(
     if body.source_node_id == body.target_node_id:
         raise HTTPException(status_code=400, detail="self-loop edges not allowed")
     async with acquire_for_tenant(x_enterprise_id) as conn:
-        # Validate both endpoints belong to the workflow + same enterprise.
+        wf = await conn.fetchrow(
+            "SELECT enterprise_id, workspace_id FROM workflows WHERE workflow_id = $1",
+            workflow_id,
+        )
+        if wf is None:
+            raise HTTPException(status_code=404, detail="workflow not found")
+        # Validate both endpoints belong to this workflow (workspace-scoped RLS).
         endpoints = await conn.fetch(
             """SELECT node_id FROM workflow_nodes
-               WHERE workflow_id = $1 AND enterprise_id = $2
-                 AND node_id = ANY($3::uuid[])""",
-            workflow_id, x_enterprise_id,
+               WHERE workflow_id = $1 AND node_id = ANY($2::uuid[])""",
+            workflow_id,
             [body.source_node_id, body.target_node_id],
         )
         if len(endpoints) != 2:
@@ -501,12 +547,12 @@ async def create_edge(
             )
         row = await conn.fetchrow(
             """INSERT INTO workflow_edges
-                  (workflow_id, enterprise_id, source_node_id, target_node_id, condition, label)
-               VALUES ($1, $2, $3, $4, $5, $6)
+                  (workflow_id, enterprise_id, workspace_id, source_node_id, target_node_id, condition, label)
+               VALUES ($1, $2, $3, $4, $5, $6, $7)
                ON CONFLICT (workflow_id, source_node_id, target_node_id) DO UPDATE
                   SET condition = EXCLUDED.condition, label = EXCLUDED.label
                RETURNING *""",
-            workflow_id, x_enterprise_id,
+            workflow_id, wf["enterprise_id"], wf["workspace_id"],
             body.source_node_id, body.target_node_id,
             body.condition, body.label,
         )
@@ -663,7 +709,11 @@ async def clone_from_template(
     `target_client_id` are rewritten to point at those UUIDs.
     """
     async with acquire_for_tenant(x_enterprise_id) as conn:
-        await _assert_dept_in_enterprise(conn, x_enterprise_id, body.department_id)
+        # Workspace-aware dept lookup — caller can clone into any dept in
+        # their workspace (Vingroup HQ → any subsidiary).
+        target_enterprise_id, workspace_id = await _resolve_dept_workspace_match(
+            conn, x_enterprise_id, body.department_id,
+        )
         tpl = await conn.fetchrow(
             "SELECT * FROM workflow_templates WHERE template_id = $1 AND is_active = TRUE",
             body.template_id,
@@ -679,13 +729,13 @@ async def clone_from_template(
         async with conn.transaction():
             wf_row = await conn.fetchrow(
                 """INSERT INTO workflows
-                      (enterprise_id, branch_id, department_id,
+                      (enterprise_id, workspace_id, branch_id, department_id,
                        name, name_vi, description, category, business_function,
                        state, source, cloned_from_template_id, created_by, last_modified_by)
-                   VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, 'DRAFT',
-                           'template_based', $8, $9, $9)
+                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULL, 'DRAFT',
+                           'template_based', $9, $10, $10)
                    RETURNING *""",
-                x_enterprise_id, body.branch_id, body.department_id,
+                target_enterprise_id, workspace_id, body.branch_id, body.department_id,
                 body.custom_name or tpl["display_name"],
                 tpl["display_name_vi"],
                 tpl["description"],
@@ -700,14 +750,14 @@ async def clone_from_template(
                 client_to_real[raw_node["client_id"]] = new_id
                 await conn.execute(
                     """INSERT INTO workflow_nodes
-                          (node_id, workflow_id, enterprise_id, department_id,
+                          (node_id, workflow_id, enterprise_id, workspace_id, department_id,
                            node_type, category, side_effect_class,
                            position_x, position_y,
                            title, title_vi, note, hashtags,
                            required_document_types, sequence_order)
-                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-                               $14::jsonb, $15)""",
-                    new_id, wf_row["workflow_id"], x_enterprise_id, body.department_id,
+                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+                               $15::jsonb, $16)""",
+                    new_id, wf_row["workflow_id"], target_enterprise_id, workspace_id, body.department_id,
                     raw_node.get("node_type", "step"),
                     raw_node.get("category", "data_input"),
                     raw_node.get("side_effect_class", "read_only"),
@@ -728,9 +778,9 @@ async def clone_from_template(
                     continue
                 await conn.execute(
                     """INSERT INTO workflow_edges
-                          (workflow_id, enterprise_id, source_node_id, target_node_id, label)
-                       VALUES ($1, $2, $3, $4, $5)""",
-                    wf_row["workflow_id"], x_enterprise_id, src, tgt,
+                          (workflow_id, enterprise_id, workspace_id, source_node_id, target_node_id, label)
+                       VALUES ($1, $2, $3, $4, $5, $6)""",
+                    wf_row["workflow_id"], target_enterprise_id, workspace_id, src, tgt,
                     raw_edge.get("label"),
                 )
     return _row_to_workflow(wf_row)
@@ -768,9 +818,9 @@ async def create_folder(
     ngăn nắp giống folder Win' 2026-05-15."""
     async with acquire_for_tenant(x_enterprise_id) as conn:
         node = await conn.fetchrow(
-            """SELECT department_id FROM workflow_nodes
-               WHERE node_id = $1 AND workflow_id = $2 AND enterprise_id = $3""",
-            body.node_id, body.workflow_id, x_enterprise_id,
+            """SELECT enterprise_id, workspace_id, department_id FROM workflow_nodes
+               WHERE node_id = $1 AND workflow_id = $2""",
+            body.node_id, body.workflow_id,
         )
         if node is None:
             raise HTTPException(status_code=404, detail="workflow node not found")
@@ -790,11 +840,11 @@ async def create_folder(
 
         row = await conn.fetchrow(
             """INSERT INTO workflow_step_folders
-                  (workflow_id, node_id, enterprise_id, department_id,
+                  (workflow_id, node_id, enterprise_id, workspace_id, department_id,
                    parent_folder_id, name, sort_order, created_by)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                RETURNING *""",
-            body.workflow_id, body.node_id, x_enterprise_id, node["department_id"],
+            body.workflow_id, body.node_id, node["enterprise_id"], node["workspace_id"], node["department_id"],
             body.parent_folder_id, body.name, body.sort_order, x_user_id,
         )
     return FolderOut(

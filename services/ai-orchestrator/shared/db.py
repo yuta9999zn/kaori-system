@@ -147,13 +147,25 @@ async def acquire_for_tenant(
             # P15-S11 live-test 2026-05-15: must set BOTH legacy + new-style
             # GUCs. Migs ≤045 use app.enterprise_id; migs 046+ (branches,
             # departments, workflows, corporate_groups, …) use
-            # app.current_enterprise_id. CLAUDE.md §14 tracks the 2-GUC
-            # consolidation as deferred tech-debt — setting both here keeps
-            # all RLS policies happy until the consolidation lands.
+            # app.current_enterprise_id. Mig 059 added workspace-aware
+            # policies that also read app.current_workspace_id.
+            #
+            # Order matters: enterprise GUCs must be set BEFORE we read
+            # enterprises (RLS on enterprises after mig 059 — without GUC
+            # set the bootstrap SELECT returns 0 rows).
             await conn.execute(
                 "SELECT set_config('app.enterprise_id',         $1, true), "
                 "       set_config('app.current_enterprise_id', $1, true)",
                 eid_str,
+            )
+            ws_row = await conn.fetchrow(
+                "SELECT workspace_id FROM enterprises WHERE enterprise_id = $1",
+                eid_str,
+            )
+            ws_str = str(ws_row["workspace_id"]) if ws_row and ws_row["workspace_id"] else ""
+            await conn.execute(
+                "SELECT set_config('app.current_workspace_id', $1, true)",
+                ws_str,
             )
             yield conn
 

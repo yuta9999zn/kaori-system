@@ -58,16 +58,24 @@ async def ingest_file(
     uploaded_by: str,
     db_pool,
     kafka_producer,
+    department_id: Optional[str] = None,
+    branch_id: Optional[str] = None,
+    source_id: Optional[str] = None,
 ) -> dict:
-    """
-    Stage 1: Raw file → Bronze landing.
+    """Stage 1: Raw file → Bronze landing.
 
     1. Validate file type + size
     2. Compute SHA-256 (K-8: idempotency)
-    3. Check for existing run with same hash (skip if already processed)
-    4. Stream parse with existing utils/excel_parser.py logic
-    5. Write raw JSONB rows to bronze_rows (append-only)
-    6. Emit Kafka event: pipeline.upload.received
+    3. Resolve branch/dept/source via org_resolver (defaults filled in)
+    4. Check for existing run with same hash (skip if already processed)
+    5. Stream parse with existing utils/excel_parser.py logic
+    6. Write raw JSONB rows to bronze_rows (append-only) with attribution
+    7. Auto-match a mapping_template by filename glob → returned to FE
+    8. Emit Kafka event: pipeline.upload.received
+
+    The returned dict carries `matched_template` when an active template
+    matched on (enterprise, source, filename glob). FE uses it to pre-fill
+    Stage 2C column mapping confirmation.
     """
     ext = Path(file.filename or "").suffix.lower()
     if ext not in SUPPORTED_EXTENSIONS:
@@ -93,6 +101,7 @@ async def ingest_file(
     # NOBYPASSRLS. The application-level WHERE enterprise_id stays for
     # belt-and-suspenders + lint-friendliness.
     from ...shared.db import acquire_for_tenant
+    from ...shared.org_resolver import resolve_org_attribution, match_mapping_template
     async with acquire_for_tenant(enterprise_id) as conn:
         existing = await conn.fetchval(
             """SELECT run_id FROM pipeline_runs
@@ -104,6 +113,17 @@ async def ingest_file(
         if existing:
             log.info("pipeline.ingest.skip_duplicate", existing_run_id=str(existing))
             return {"run_id": str(existing), "status": "duplicate", "sha256": sha256}
+
+        # P15-S11 Tuần 8 — resolve dept/branch/source. Defaults filled when
+        # caller didn't supply (legacy clients + Pipeline Wizard pre-step-1).
+        # Raises ValueError if any caller-supplied ID escapes the enterprise.
+        org = await resolve_org_attribution(
+            conn,
+            enterprise_id,
+            branch_id=branch_id,
+            department_id=department_id,
+            source_id=source_id,
+        )
 
         # Create pipeline_run record
         await conn.execute(
@@ -120,9 +140,25 @@ async def ingest_file(
             _guess_mime(ext),
         )
 
-    # Parse in background (don't block upload response)
+        # Auto-match mapping template by filename glob (best-effort,
+        # read-only — confirmation count is incremented later at Stage 2C).
+        matched = await match_mapping_template(
+            conn,
+            enterprise_id,
+            org["source_id"],
+            file.filename or "",
+        )
+
+    # Parse in background (don't block upload response). Attribution IDs
+    # propagate so bronze_files + bronze_rows inserts carry them.
     asyncio.create_task(
-        _parse_and_land(content, ext, run_id, enterprise_id, file.filename, db_pool, kafka_producer)
+        _parse_and_land(
+            content, ext, run_id, enterprise_id, file.filename,
+            db_pool, kafka_producer,
+            branch_id=str(org["branch_id"]),
+            department_id=str(org["department_id"]),
+            source_id=str(org["source_id"]),
+        )
     )
 
     # Emit upload received event
@@ -133,14 +169,52 @@ async def ingest_file(
         "filename": file.filename,
         "sha256": sha256,
         "size_bytes": len(content),
+        "department_id": str(org["department_id"]),
+        "branch_id": str(org["branch_id"]),
+        "source_id": str(org["source_id"]),
     })
 
-    return {"run_id": run_id, "status": "uploading", "sha256": sha256}
+    response = {
+        "run_id":        run_id,
+        "status":        "uploading",
+        "sha256":        sha256,
+        "department_id": str(org["department_id"]),
+        "branch_id":     str(org["branch_id"]),
+        "source_id":     str(org["source_id"]),
+    }
+    if matched:
+        response["matched_template"] = _serialize_matched_template(matched)
+    return response
+
+
+def _serialize_matched_template(row: dict) -> dict:
+    """Convert asyncpg row (or dict) to JSON-safe payload for the FE."""
+    last_used = row.get("last_used_at")
+    return {
+        "template_id":     str(row["template_id"]),
+        "name":            row["name"],
+        "file_pattern":    row["file_pattern"],
+        "file_kind":       row["file_kind"],
+        "column_mapping":  row["column_mapping"],
+        "domain":          row.get("domain"),
+        "confirmed_count": row.get("confirmed_count", 0),
+        "last_used_at":    last_used.isoformat() if last_used else None,
+    }
 
 
 async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: str,
-                           filename: str, db_pool, kafka_producer):
-    """Parse file using existing utils/excel_parser.py and land to bronze_rows."""
+                           filename: str, db_pool, kafka_producer,
+                           branch_id: Optional[str] = None,
+                           department_id: Optional[str] = None,
+                           source_id: Optional[str] = None):
+    """Parse file using existing utils/excel_parser.py and land to bronze_rows.
+
+    P15-S11 Tuần 8 — attribution columns (branch_id, department_id,
+    source_id) propagate from the upload handler. The columns are
+    NULLABLE during Build Week (see mig 047 TODO Tuần 8); when callers
+    omit them the rows land without attribution and the FE falls back to
+    showing them under "Unattributed" in the Data Explorer.
+    """
     try:
         # Import existing Kaori ETL utilities
         from utils.excel_parser import ExcelParser
@@ -155,6 +229,9 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
         # enterprise_id column in each INSERT VALUES list also stays —
         # makes the row tenant-correct independent of the GUC.
         from ...shared.db import acquire_for_tenant
+        br_uuid   = uuid.UUID(branch_id)     if branch_id     else None
+        dept_uuid = uuid.UUID(department_id) if department_id else None
+        src_uuid  = uuid.UUID(source_id)     if source_id     else None
         async with acquire_for_tenant(enterprise_id) as conn:
             for sheet_idx, sheet_data in enumerate(sheets):
                 file_id = str(uuid.uuid4())
@@ -162,8 +239,10 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                     """INSERT INTO bronze_files
                        (file_id, run_id, enterprise_id, sheet_name, sheet_index,
                         detected_purpose, detected_language, header_row,
-                        row_count, col_count, file_format, metadata)
-                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)""",
+                        row_count, col_count, file_format, metadata,
+                        branch_id, department_id, source_id)
+                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb,
+                               $13, $14, $15)""",
                     uuid.UUID(file_id),
                     uuid.UUID(run_id),
                     uuid.UUID(enterprise_id),
@@ -176,6 +255,9 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                     sheet_data.get("col_count", 0),
                     ext.lstrip("."),
                     '{}',
+                    br_uuid,
+                    dept_uuid,
+                    src_uuid,
                 )
 
                 # Insert raw rows (K-2: append-only)
@@ -184,13 +266,17 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                     row_hash = hashlib.sha256(str(sorted(row.items())).encode()).hexdigest()
                     await conn.execute(
                         """INSERT INTO bronze_rows
-                           (file_id, enterprise_id, row_index, raw_data, row_hash)
-                           VALUES ($1, $2, $3, $4::jsonb, $5)""",
+                           (file_id, enterprise_id, row_index, raw_data, row_hash,
+                            branch_id, department_id, source_id)
+                           VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8)""",
                         uuid.UUID(file_id),
                         uuid.UUID(enterprise_id),
                         row_idx,
                         json.dumps(row),
                         row_hash,
+                        br_uuid,
+                        dept_uuid,
+                        src_uuid,
                     )
                 total_rows += len(rows)
 

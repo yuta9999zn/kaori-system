@@ -1469,7 +1469,7 @@
     },
     "/upload": {
       "post": {
-        "description": "Upload a data file (Excel, CSV, ODS, ZIP, SQL).\nReturns run_id for status polling.\nIdempotent: same file hash from same enterprise → returns existing run_id.\n\nValidation: tenant + user headers must be valid UUIDs (FastAPI returns\n422 automatically on malformed values — no manual try/except needed).",
+        "description": "Upload a data file (Excel, CSV, ODS, ZIP, SQL).\n\nReturns run_id for status polling.\nIdempotent: same file hash from same enterprise → returns existing run_id.\n\nP15-S11 Tuần 8 — adds dept/branch/source attribution per mig 046-047.\n\n- X-Department-ID  optional. Default = enterprise's Marketing default\n                   department (auto-seeded by mig 046). Pipeline Wizard\n                   FE always sends explicitly; legacy clients fall back\n                   to Marketing.\n- X-Branch-ID      optional. Default = enterprise's `is_default=TRUE`\n                   branch (\"Trụ sở chính\").\n- X-Source-ID      optional. Default = the resolved dept's `Manual\n                   upload` source.\n\nCross-tenant guard: if any of X-Department-ID / X-Branch-ID / X-Source-ID\nis supplied but does not belong to the enterprise (or the resolved dept\nfor source), returns 400 — RLS layered with explicit assertions.\n\nValidation: tenant + user headers must be valid UUIDs (FastAPI returns\n422 automatically on malformed values — no manual try/except needed).",
         "operationId": "upload_file_upload_post",
         "parameters": [
           {
@@ -1490,6 +1490,57 @@
               "format": "uuid",
               "title": "X-User-Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Department-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Department-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Branch-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Branch-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Source-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Source-Id"
             }
           }
         ],

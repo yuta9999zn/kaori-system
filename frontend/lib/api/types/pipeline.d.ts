@@ -462,8 +462,24 @@ export interface paths {
         /**
          * Upload File
          * @description Upload a data file (Excel, CSV, ODS, ZIP, SQL).
+         *
          *     Returns run_id for status polling.
          *     Idempotent: same file hash from same enterprise → returns existing run_id.
+         *
+         *     P15-S11 Tuần 8 — adds dept/branch/source attribution per mig 046-047.
+         *
+         *     - X-Department-ID  optional. Default = enterprise's Marketing default
+         *                        department (auto-seeded by mig 046). Pipeline Wizard
+         *                        FE always sends explicitly; legacy clients fall back
+         *                        to Marketing.
+         *     - X-Branch-ID      optional. Default = enterprise's `is_default=TRUE`
+         *                        branch ("Trụ sở chính").
+         *     - X-Source-ID      optional. Default = the resolved dept's `Manual
+         *                        upload` source.
+         *
+         *     Cross-tenant guard: if any of X-Department-ID / X-Branch-ID / X-Source-ID
+         *     is supplied but does not belong to the enterprise (or the resolved dept
+         *     for source), returns 400 — RLS layered with explicit assertions.
          *
          *     Validation: tenant + user headers must be valid UUIDs (FastAPI returns
          *     422 automatically on malformed values — no manual try/except needed).
@@ -1318,6 +1334,9 @@ export interface operations {
             header: {
                 "X-Enterprise-ID": string;
                 "X-User-ID": string;
+                "X-Department-ID"?: string | null;
+                "X-Branch-ID"?: string | null;
+                "X-Source-ID"?: string | null;
             };
             path?: never;
             cookie?: never;

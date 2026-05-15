@@ -384,6 +384,111 @@ class TestUploadBlackBox:
         )
         assert resp.status_code == 422
 
+    # --- P15-S11 Tuần 8 — dept/branch/source attribution --------------------
+
+    def test_upload_accepts_optional_dept_branch_source_headers(self, app_client):
+        """POST /upload with X-Department-ID + X-Branch-ID + X-Source-ID passes
+        them through to ingest_file as keyword arguments (Tuần 8 wiring)."""
+        captured = {}
+
+        async def _fake_ingest(**kwargs):
+            captured.update(kwargs)
+            return {
+                "run_id": RUN_ID,
+                "status": "uploading",
+                "sha256": "header_pass_through_test",
+                "department_id": kwargs["department_id"],
+                "branch_id":     kwargs["branch_id"],
+                "source_id":     kwargs["source_id"],
+            }
+
+        with patch(
+            "data_pipeline.routers.upload.ingest_file",
+            new=AsyncMock(side_effect=_fake_ingest),
+        ):
+            resp = app_client.post(
+                "/upload",
+                files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers={
+                    **HEADERS_A,
+                    "X-Department-ID": "22222222-2222-2222-2222-222222222222",
+                    "X-Branch-ID":     "11111111-1111-1111-1111-111111111111",
+                    "X-Source-ID":     "33333333-3333-3333-3333-333333333333",
+                },
+            )
+
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["department_id"] == "22222222-2222-2222-2222-222222222222"
+        assert body["branch_id"]     == "11111111-1111-1111-1111-111111111111"
+        assert body["source_id"]     == "33333333-3333-3333-3333-333333333333"
+        # Ingestor received the explicit IDs
+        assert captured["department_id"] == "22222222-2222-2222-2222-222222222222"
+        assert captured["branch_id"]     == "11111111-1111-1111-1111-111111111111"
+        assert captured["source_id"]     == "33333333-3333-3333-3333-333333333333"
+
+    def test_upload_optional_headers_default_to_none(self, app_client):
+        """Without dept/branch/source headers, ingest_file gets None and
+        resolves defaults internally — backwards compatible with legacy
+        clients and Olist pilot."""
+        captured = {}
+
+        async def _fake_ingest(**kwargs):
+            captured.update(kwargs)
+            return {
+                "run_id": RUN_ID,
+                "status": "uploading",
+                "sha256": "default_resolution_test",
+            }
+
+        with patch(
+            "data_pipeline.routers.upload.ingest_file",
+            new=AsyncMock(side_effect=_fake_ingest),
+        ):
+            resp = app_client.post(
+                "/upload",
+                files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers=HEADERS_A,  # only enterprise + user
+            )
+
+        assert resp.status_code == 200
+        assert captured["department_id"] is None
+        assert captured["branch_id"]     is None
+        assert captured["source_id"]     is None
+
+    def test_upload_invalid_dept_uuid_returns_422(self, app_client):
+        """X-Department-ID = non-UUID → FastAPI Header validation 422."""
+        resp = app_client.post(
+            "/upload",
+            files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+            headers={**HEADERS_A, "X-Department-ID": "not-a-uuid"},
+        )
+        assert resp.status_code == 422
+
+    def test_upload_cross_tenant_dept_returns_400(self, app_client):
+        """If ingest_file raises ValueError (cross-tenant guard), router
+        surfaces 400 with the resolver's message."""
+        with patch(
+            "data_pipeline.routers.upload.ingest_file",
+            new=AsyncMock(
+                side_effect=ValueError(
+                    "X-Department-ID 22222222-2222-2222-2222-222222222222 "
+                    "does not belong to enterprise"
+                )
+            ),
+        ):
+            resp = app_client.post(
+                "/upload",
+                files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers={
+                    **HEADERS_A,
+                    "X-Department-ID": "22222222-2222-2222-2222-222222222222",
+                },
+            )
+
+        assert resp.status_code == 400
+        assert "X-Department-ID" in resp.json()["detail"]
+
     # --- GET /upload/{run_id}/status ----------------------------------------
 
     def test_status_returns_404_when_run_not_found(self, app_client, conn):

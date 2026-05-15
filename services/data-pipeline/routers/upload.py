@@ -1,5 +1,6 @@
 """Upload router — POST /upload, GET /upload/{run_id}/status"""
 import uuid
+from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, File, Header, HTTPException, Path, UploadFile
@@ -16,11 +17,29 @@ async def upload_file(
     file: UploadFile = File(...),
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
     x_user_id: UUID = Header(..., alias="X-User-ID"),
+    x_department_id: Optional[UUID] = Header(None, alias="X-Department-ID"),
+    x_branch_id: Optional[UUID] = Header(None, alias="X-Branch-ID"),
+    x_source_id: Optional[UUID] = Header(None, alias="X-Source-ID"),
 ):
-    """
-    Upload a data file (Excel, CSV, ODS, ZIP, SQL).
+    """Upload a data file (Excel, CSV, ODS, ZIP, SQL).
+
     Returns run_id for status polling.
     Idempotent: same file hash from same enterprise → returns existing run_id.
+
+    P15-S11 Tuần 8 — adds dept/branch/source attribution per mig 046-047.
+
+    - X-Department-ID  optional. Default = enterprise's Marketing default
+                       department (auto-seeded by mig 046). Pipeline Wizard
+                       FE always sends explicitly; legacy clients fall back
+                       to Marketing.
+    - X-Branch-ID      optional. Default = enterprise's `is_default=TRUE`
+                       branch ("Trụ sở chính").
+    - X-Source-ID      optional. Default = the resolved dept's `Manual
+                       upload` source.
+
+    Cross-tenant guard: if any of X-Department-ID / X-Branch-ID / X-Source-ID
+    is supplied but does not belong to the enterprise (or the resolved dept
+    for source), returns 400 — RLS layered with explicit assertions.
 
     Validation: tenant + user headers must be valid UUIDs (FastAPI returns
     422 automatically on malformed values — no manual try/except needed).
@@ -34,6 +53,9 @@ async def upload_file(
             uploaded_by=str(x_user_id),
             db_pool=get_pool(),
             kafka_producer=kafka,
+            department_id=str(x_department_id) if x_department_id else None,
+            branch_id=str(x_branch_id) if x_branch_id else None,
+            source_id=str(x_source_id) if x_source_id else None,
         )
         return result
     except ValueError as e:

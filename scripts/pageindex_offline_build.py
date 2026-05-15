@@ -152,6 +152,175 @@ def _coerce_cloud_tree_to_kaori_schema(
     }
 
 
+def build_via_local_toc(pdf_path: Path) -> dict[str, Any]:
+    """Extract PDF outline (Table of Contents bookmarks) — no LLM, no network.
+
+    Uses pypdf to read the embedded outline metadata. Works for any PDF
+    that was authored with proper TOC bookmarks (most published books +
+    most LaTeX/Word exports). Fallback to per-page chunking when the PDF
+    has no outline.
+
+    Why this is defensible for Build Week:
+    - K-4 / K-5 fully respected (zero external traffic).
+    - Deterministic per PDF (no LLM randomness).
+    - Real chapter titles + page ranges from the document's own metadata.
+    - 0 cost, runs in seconds.
+
+    Limitation: relies on the PDF having an outline. Books from publishers
+    usually do. Scanned-and-OCRd PDFs typically don't — fallback chunker
+    kicks in to produce 10-page synthetic sections so the tree is at
+    least usable.
+    """
+    try:
+        import pypdf  # type: ignore[import-not-found]
+    except ImportError as exc:
+        raise SystemExit(
+            "pypdf not installed. Run:\n    pip install pypdf\n"
+            f"(import error: {exc})"
+        )
+
+    reader = pypdf.PdfReader(str(pdf_path))
+    total_pages = len(reader.pages)
+    print(f"[local-toc] {pdf_path.name}: {total_pages} pages")
+
+    # pypdf.outline is a nested list of `Destination` objects + sub-lists.
+    raw_outline = getattr(reader, "outline", None) or []
+
+    def _page_of(dest: Any) -> Optional[int]:
+        """Resolve a Destination → 1-indexed page number, None if unresolvable."""
+        try:
+            page_index = reader.get_destination_page_number(dest)
+            return int(page_index) + 1 if page_index is not None else None
+        except Exception:
+            return None
+
+    flat: list[dict[str, Any]] = []
+
+    def _walk(items: Any, depth: int = 0) -> None:
+        i = 0
+        while i < len(items):
+            entry = items[i]
+            if isinstance(entry, list):
+                _walk(entry, depth + 1)
+                i += 1
+                continue
+            title = getattr(entry, "title", None) or "(untitled)"
+            page = _page_of(entry)
+            flat.append(
+                {
+                    "title": str(title).strip(),
+                    "page_start": page,
+                    "depth": depth,
+                }
+            )
+            # Next item might be a sub-list (children).
+            i += 1
+
+    _walk(raw_outline)
+
+    # Fallback: no outline → synthetic 10-page chunks.
+    if not flat:
+        print(
+            f"[local-toc] {pdf_path.name} has no outline metadata — "
+            "falling back to per-10-page chunks."
+        )
+        chunk_size = 10
+        for start in range(1, total_pages + 1, chunk_size):
+            end = min(start + chunk_size - 1, total_pages)
+            flat.append(
+                {
+                    "title": f"Pages {start}-{end}",
+                    "page_start": start,
+                    "depth": 0,
+                }
+            )
+
+    # Compute page_end for each entry as (page_start of next sibling - 1),
+    # last entry → total_pages.
+    for i, entry in enumerate(flat):
+        if i + 1 < len(flat):
+            next_start = flat[i + 1]["page_start"]
+            if next_start is not None and entry["page_start"] is not None:
+                entry["page_end"] = max(entry["page_start"], next_start - 1)
+            else:
+                entry["page_end"] = entry["page_start"]
+        else:
+            entry["page_end"] = total_pages
+
+    # Build hierarchical tree from flat depth-tagged list.
+    top: list[PageIndexNode] = []
+    stack: list[tuple[int, list[PageIndexNode]]] = [(0, top)]  # (depth, children_list)
+
+    for entry in flat:
+        node = PageIndexNode(
+            title=entry["title"],
+            summary=(
+                f"{entry['title']} "
+                f"(p.{entry['page_start']}-{entry['page_end']})"
+                if entry["page_start"] is not None
+                else entry["title"]
+            ),
+            page_start=entry["page_start"],
+            page_end=entry["page_end"],
+        )
+        depth = entry["depth"]
+        # Pop stack until we find the parent depth.
+        while stack and stack[-1][0] >= depth:
+            stack.pop()
+        if not stack:
+            top.append(node)
+            stack.append((depth, []))  # synthetic
+        else:
+            # Mutate the previous sibling at the parent level by replacing it
+            # with a copy that has this node as a child. Because PageIndexNode
+            # is frozen we collect children separately, then rebuild on emit.
+            parent_children = stack[-1][1]
+            parent_children.append(node)
+        # Push this node's child-list onto the stack so deeper entries become its children.
+        stack.append((depth, []))  # placeholder for children of `node`
+        # Re-link: the just-pushed list IS where deeper entries land. To keep
+        # references coherent we mutate the dict-based intermediate first.
+        # (See finaliser below.)
+
+    # Simpler rebuild — use mutable dict intermediate, then convert to PageIndexNode.
+    # Re-do the algorithm with dicts because frozen dataclass + mutation is awkward.
+    root_dict: dict[str, Any] = {
+        "title": pdf_path.stem,
+        "summary": f"Local-TOC extracted index for {pdf_path.name} ({total_pages} pages).",
+        "page_start": 1,
+        "page_end": total_pages,
+        "children": [],
+    }
+    parent_stack: list[tuple[int, dict[str, Any]]] = [(-1, root_dict)]
+
+    for entry in flat:
+        depth = entry["depth"]
+        while parent_stack and parent_stack[-1][0] >= depth:
+            parent_stack.pop()
+        parent = parent_stack[-1][1] if parent_stack else root_dict
+        node_dict = {
+            "title": entry["title"],
+            "summary": (
+                f"{entry['title']} "
+                f"(p.{entry['page_start']}-{entry['page_end']})"
+                if entry["page_start"] is not None
+                else entry["title"]
+            ),
+            "page_start": entry["page_start"],
+            "page_end": entry["page_end"],
+            "children": [],
+        }
+        parent["children"].append(node_dict)
+        parent_stack.append((depth, node_dict))
+
+    return {
+        "schema_version": 1,
+        "doc_filename": pdf_path.name,
+        "source_backend": "pypdf_local_toc",
+        "root": root_dict,
+    }
+
+
 def _coerce_oss_tree_to_kaori_schema(
     oss_raw: Any, pdf_path: Path
 ) -> dict[str, Any]:
@@ -216,9 +385,13 @@ def main() -> int:
     )
     parser.add_argument(
         "--backend",
-        choices=("cloud", "oss"),
-        default="cloud",
-        help="cloud = PyPI pageindex SDK; oss = clone of VectifyAI/PageIndex.",
+        choices=("cloud", "oss", "local-toc"),
+        default="local-toc",
+        help=(
+            "cloud = PyPI pageindex SDK (PAGEINDEX_API_KEY); "
+            "oss = clone of VectifyAI/PageIndex (OPENAI_API_KEY); "
+            "local-toc = pypdf outline (no key, no network) — Build Week default."
+        ),
     )
     parser.add_argument(
         "--oss-repo",
@@ -246,11 +419,13 @@ def main() -> int:
             return 3
         print(f"[cloud] submitting {args.pdf.name} to PageIndex Cloud …")
         payload = build_via_pageindex_cloud(args.pdf, api_key)
-    else:
+    elif args.backend == "oss":
         if not args.oss_repo:
             print("ERROR: --oss-repo required when --backend=oss", file=sys.stderr)
             return 4
         payload = build_via_oss_cli(args.pdf, args.oss_repo)
+    else:  # local-toc
+        payload = build_via_local_toc(args.pdf)
 
     with out_file.open("w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)

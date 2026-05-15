@@ -36,8 +36,9 @@ interface DepartmentSnapshot {
 export default function NewWorkflowPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  // Pre-filled department from /p2/org-tree click-through.
-  const preDeptId = searchParams?.get('department_id') ?? null;
+  // Pre-filled from /p2/org-tree click-through (org-tree always sends both).
+  const preDeptId    = searchParams?.get('department_id') ?? null;
+  const preEntId     = searchParams?.get('enterprise_id') ?? null;
 
   const [name, setName] = useState('');
   const [nameVi, setNameVi] = useState('');
@@ -48,10 +49,32 @@ export default function NewWorkflowPage() {
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
 
   useEffect(() => {
-    // We don't have a /departments endpoint yet (Phase 2). Sniff existing
-    // workflows to learn the enterprise's department_id values + dept_type.
     let cancelled = false;
     (async () => {
+      // Preferred path: when org-tree passes ?enterprise_id=, fetch the
+      // enterprise's full org-detail to get real dept names + dept_types.
+      if (preEntId) {
+        try {
+          const detail = await api<any>(`/api/v1/enterprises/${preEntId}/org-detail`);
+          if (cancelled) return;
+          const list = (detail.departments || []).map((d: any) => ({
+            department_id: d.department_id,
+            dept_type:     (d.dept_type || 'custom') as DeptType,
+          }));
+          setDepartments(list);
+          if (preDeptId && list.find((d: any) => d.department_id === preDeptId)) {
+            setDeptId(preDeptId);
+          } else if (list.length > 0 && !preDeptId) {
+            setDeptId(list[0].department_id);
+          }
+          return;
+        } catch (e: any) {
+          // Fall through to legacy sniff path on error.
+          if (!cancelled) setProblem(e);
+        }
+      }
+
+      // Fallback: sniff dept_ids from existing workflows.
       try {
         const wfs = await api<any[]>('/api/v1/workflows?limit=200');
         if (cancelled) return;
@@ -66,21 +89,20 @@ export default function NewWorkflowPage() {
             };
           }
         }
-        // If user came from org-tree with a pre-supplied dept that we
-        // don't have in the workflows-derived list, still keep the
-        // pre-filled value — POST will succeed if the dept exists in DB.
         const list = Object.values(seen);
         if (preDeptId && !seen[preDeptId]) {
+          // Pre-supplied dept not in our sniff list (org-tree didn't pass
+          // enterprise_id) — keep as raw entry; POST will validate at BE.
           list.unshift({ department_id: preDeptId, dept_type: 'custom' });
         }
         setDepartments(list);
         if (!preDeptId && list.length > 0) setDeptId(list[0].department_id);
       } catch (e: any) {
-        setProblem(e);
+        if (!cancelled) setProblem(e);
       }
     })();
     return () => { cancelled = true; };
-  }, [preDeptId]);
+  }, [preDeptId, preEntId]);
 
   async function submit() {
     if (!name || !deptId) return;

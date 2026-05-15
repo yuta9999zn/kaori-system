@@ -473,7 +473,7 @@ function EnterpriseInspector({
                     <p className="text-sm font-medium text-[var(--text-primary)] truncate">{d.name}</p>
                     <p className="text-[10px] text-[var(--text-secondary)]">{DEPT_LABEL[d.dept_type] || d.dept_type}</p>
                   </div>
-                  <a href={`/p2/workflows/new?department_id=${d.department_id}`}>
+                  <a href={`/p2/workflows/new?department_id=${d.department_id}&enterprise_id=${detail.enterprise.enterprise_id}`}>
                     <Button size="sm" variant="secondary">
                       <WorkflowIcon className="w-3 h-3 mr-1" /> Tạo workflow
                     </Button>

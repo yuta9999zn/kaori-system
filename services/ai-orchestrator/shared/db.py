@@ -144,8 +144,15 @@ async def acquire_for_tenant(
     pool = get_pool()
     async with pool.acquire() as conn:
         async with conn.transaction():
+            # P15-S11 live-test 2026-05-15: must set BOTH legacy + new-style
+            # GUCs. Migs ≤045 use app.enterprise_id; migs 046+ (branches,
+            # departments, workflows, corporate_groups, …) use
+            # app.current_enterprise_id. CLAUDE.md §14 tracks the 2-GUC
+            # consolidation as deferred tech-debt — setting both here keeps
+            # all RLS policies happy until the consolidation lands.
             await conn.execute(
-                "SELECT set_config('app.enterprise_id', $1, true)",
+                "SELECT set_config('app.enterprise_id',         $1, true), "
+                "       set_config('app.current_enterprise_id', $1, true)",
                 eid_str,
             )
             yield conn

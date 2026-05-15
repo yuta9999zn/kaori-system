@@ -597,6 +597,127 @@ async def insert_silver_finance_periods(
     return len(records)
 
 
+# ─── Demo workflow cloning + step-document attachment ───────────────
+#
+# P15-S11 Tuần 8 — make the demo non-empty. After Bronze + Silver land,
+# clone the "Lead Qualification Workflow" template into the Olist
+# enterprise (Sales dept) and attach each Olist file to a reasonable
+# step. The FE tree viewer then shows real files on first open.
+
+
+async def clone_demo_workflow(
+    conn,
+    *,
+    enterprise_id: str, sales_dept_id: str, branch_id: str,
+) -> Optional[str]:
+    """Clone the Lead Qualification template into Sales. Idempotent on name."""
+    # Skip if a workflow named "Lead Qualification Workflow" already exists.
+    existing = await conn.fetchval(
+        """SELECT workflow_id::text FROM workflows
+           WHERE enterprise_id = $1 AND department_id = $2 AND name = $3""",
+        enterprise_id, sales_dept_id, "Lead Qualification Workflow",
+    )
+    if existing:
+        return existing
+
+    tpl = await conn.fetchrow(
+        """SELECT template_id, display_name, display_name_vi, description,
+                  category, workflow_definition
+           FROM workflow_templates
+           WHERE display_name = $1 AND is_active = TRUE
+           LIMIT 1""",
+        "Lead Qualification Workflow",
+    )
+    if tpl is None:
+        return None
+
+    wf_def = tpl["workflow_definition"]
+    if isinstance(wf_def, str):
+        wf_def = json.loads(wf_def)
+
+    import uuid as _uuid
+    wf_id = str(_uuid.uuid4())
+    await conn.execute(
+        """INSERT INTO workflows
+              (workflow_id, enterprise_id, branch_id, department_id,
+               name, name_vi, description, category, business_function,
+               state, source, cloned_from_template_id)
+           VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid,
+                   $5, $6, $7, $8, NULL,
+                   'ACTIVE_BASELINE', 'template_based', $9::uuid)""",
+        wf_id, enterprise_id, branch_id, sales_dept_id,
+        tpl["display_name"], tpl["display_name_vi"], tpl["description"],
+        tpl["category"], tpl["template_id"],
+    )
+
+    client_to_real: dict[str, str] = {}
+    for raw_node in wf_def.get("nodes", []):
+        node_id = str(_uuid.uuid4())
+        client_to_real[raw_node["client_id"]] = node_id
+        await conn.execute(
+            """INSERT INTO workflow_nodes
+                  (node_id, workflow_id, enterprise_id, department_id,
+                   node_type, category, side_effect_class,
+                   position_x, position_y,
+                   title, title_vi, note, hashtags,
+                   required_document_types, sequence_order)
+               VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid,
+                       $5, $6, $7, $8, $9, $10, $11, $12, $13,
+                       $14::jsonb, $15)""",
+            node_id, wf_id, enterprise_id, sales_dept_id,
+            raw_node.get("node_type", "step"),
+            raw_node.get("category", "data_input"),
+            raw_node.get("side_effect_class", "read_only"),
+            raw_node.get("position_x", 0),
+            raw_node.get("position_y", 0),
+            raw_node["title"],
+            raw_node.get("title_vi"),
+            raw_node.get("note"),
+            raw_node.get("hashtags", []),
+            json.dumps(raw_node.get("required_document_types", []), ensure_ascii=False),
+            raw_node.get("sequence_order", 0),
+        )
+
+    for raw_edge in wf_def.get("edges", []):
+        src = client_to_real.get(raw_edge["source_client_id"])
+        tgt = client_to_real.get(raw_edge["target_client_id"])
+        if not src or not tgt:
+            continue
+        await conn.execute(
+            """INSERT INTO workflow_edges
+                  (workflow_id, enterprise_id, source_node_id, target_node_id, label)
+               VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5)""",
+            wf_id, enterprise_id, src, tgt, raw_edge.get("label"),
+        )
+
+    return wf_id
+
+
+async def attach_file_to_workflow_step(
+    conn,
+    *,
+    workflow_id: str, enterprise_id: str, dept_id: str,
+    file_id: str, sequence_order: int, document_kind: str,
+) -> None:
+    """Attach a bronze_file to the workflow node at the given sequence_order."""
+    node = await conn.fetchrow(
+        """SELECT node_id::text FROM workflow_nodes
+           WHERE workflow_id = $1 AND sequence_order = $2
+           ORDER BY created_at ASC LIMIT 1""",
+        workflow_id, sequence_order,
+    )
+    if node is None:
+        return
+    await conn.execute(
+        """INSERT INTO workflow_step_documents
+              (workflow_id, node_id, file_id, enterprise_id, department_id,
+               document_kind, uploaded_at)
+           VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, $6, NOW())
+           ON CONFLICT (workflow_id, node_id, file_id) DO NOTHING""",
+        workflow_id, node["node_id"], file_id, enterprise_id, dept_id, document_kind,
+    )
+
+
 async def insert_bronze_rows(
     conn,
     *,
@@ -674,6 +795,9 @@ async def seed(
         # we process the payments CSV (cross-CSV dependency for finance
         # period aggregation).
         order_index: dict[str, datetime] = {}
+        # Map Olist domain → bronze file_id. Used at the end of the seed
+        # to attach files to demo workflow steps.
+        files_by_domain: dict[str, str] = {}
 
         for plan in OLIST_PLAN:
             csv_path = olist_dir / plan.filename
@@ -732,6 +856,7 @@ async def seed(
                         rows=rows,
                     )
                     print(f"    file_id={file_id} bronze_rows≈{inserted}")
+                    files_by_domain[plan.domain] = file_id
 
                     # ─── Bronze → Silver projection (Build Week only;
                     #     Phase 2 owns this in a separate ETL worker).
@@ -785,6 +910,52 @@ async def seed(
                         print(f"    silver_rows={silver_inserted} ({plan.domain})")
 
             summary.add_file(plan.dept_type, row_count, size)
+
+        # P15-S11 Tuần 8 — clone demo workflow + attach Olist files.
+        # Phase 2 connector wiring will replace this co-located demo helper.
+        if not dry_run:
+            sales_dept_id = await get_dept_id(conn, summary.enterprise_id, "sales")
+            async with conn.transaction():
+                await conn.execute(
+                    "SELECT set_config('app.enterprise_id', $1, true)",
+                    summary.enterprise_id,
+                )
+                await conn.execute(
+                    "SELECT set_config('app.current_enterprise_id', $1, true)",
+                    summary.enterprise_id,
+                )
+                wf_id = await clone_demo_workflow(
+                    conn,
+                    enterprise_id=summary.enterprise_id,
+                    sales_dept_id=sales_dept_id,
+                    branch_id=summary.branch_id,
+                )
+                if wf_id:
+                    print(f"→ Demo workflow ready: {wf_id}")
+                    # Attach Olist files to plausible workflow steps so the
+                    # tree viewer demos non-empty on first load. Mapping:
+                    #   customers → Card 1 (Lead intake)
+                    #   orders    → Card 3 (SQL/MQL split — uses deal_status)
+                    #   sellers   → Card 4 (Sales rep handoff)
+                    attach_plan = [
+                        ("customers", 1, "csv"),
+                        ("orders",    3, "csv"),
+                        ("sellers",   4, "csv"),
+                    ]
+                    for domain, seq, kind in attach_plan:
+                        fid = files_by_domain.get(domain)
+                        if fid is None:
+                            continue
+                        await attach_file_to_workflow_step(
+                            conn,
+                            workflow_id=wf_id,
+                            enterprise_id=summary.enterprise_id,
+                            dept_id=sales_dept_id,
+                            file_id=fid,
+                            sequence_order=seq,
+                            document_kind=kind,
+                        )
+                        print(f"    attached {domain} → card seq={seq}")
     finally:
         if conn is not None:
             await conn.close()

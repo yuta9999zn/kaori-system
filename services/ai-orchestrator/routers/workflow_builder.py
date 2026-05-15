@@ -305,6 +305,60 @@ def _row_to_edge(row) -> EdgeOut:
 # ─── Workflow CRUD ───────────────────────────────────────────────────
 
 
+class DepartmentDetailOut(BaseModel):
+    department_id:   UUID
+    enterprise_id:   UUID
+    enterprise_name: Optional[str] = None
+    branch_id:       Optional[UUID] = None
+    branch_name:     Optional[str] = None
+    workspace_id:    UUID
+    name:            str
+    dept_type:       str
+    status:          str
+    description:     Optional[str] = None
+    workflow_count:  int = 0
+    active_count:    int = 0
+
+
+@router.get("/departments/{department_id}", response_model=DepartmentDetailOut)
+async def get_department(
+    department_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Department lookup. Workspace-scoped — Vingroup HQ user can read any
+    department in the same workspace (VinMart, VinFast, …). Used by the FE
+    department-workflows page to show dept name + parent enterprise.
+    """
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        await _resolve_dept_workspace_match(conn, x_enterprise_id, department_id)
+        row = await conn.fetchrow(
+            """SELECT
+                   d.department_id,
+                   d.enterprise_id,
+                   e.name AS enterprise_name,
+                   e.workspace_id,
+                   d.branch_id,
+                   b.name AS branch_name,
+                   d.name,
+                   d.dept_type,
+                   d.status,
+                   d.description,
+                   (SELECT COUNT(*) FROM workflows w
+                       WHERE w.department_id = d.department_id) AS workflow_count,
+                   (SELECT COUNT(*) FROM workflows w
+                       WHERE w.department_id = d.department_id
+                         AND w.state = 'ACTIVE_BASELINE') AS active_count
+               FROM departments d
+               JOIN enterprises e ON e.enterprise_id = d.enterprise_id
+               LEFT JOIN branches b ON b.branch_id = d.branch_id
+               WHERE d.department_id = $1""",
+            department_id,
+        )
+    if row is None:
+        raise HTTPException(status_code=404, detail="department_id not found")
+    return DepartmentDetailOut(**dict(row))
+
+
 @router.get("/workflows", response_model=list[WorkflowOut])
 async def list_workflows(
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),

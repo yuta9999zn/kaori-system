@@ -149,6 +149,7 @@ public class RouteConfig {
                 .path("/api/v1/corporate-tree/**",
                       "/api/v1/corporate-groups/**",
                       "/api/v1/business-divisions/**",
+                      "/api/v1/departments/**",
                       "/api/v1/workflows/**",
                       "/api/v1/workflow-templates",
                       "/api/v1/workflow-cross-links/**",

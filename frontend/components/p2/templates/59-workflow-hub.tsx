@@ -343,15 +343,31 @@ function DeptSection({
   const newHref = departmentId
     ? `/p2/workflows/new?department_id=${encodeURIComponent(departmentId)}`
     : '/p2/workflows/new';
+  const deptHref = departmentId
+    ? `/p2/departments/${encodeURIComponent(departmentId)}/workflows`
+    : null;
 
   return (
     <section className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom shadow-soft-sm">
       <header className="px-5 py-3 border-b border-[var(--border-color)]/60 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <span className={cn('text-sm font-medium px-2 py-0.5 rounded', meta.color)}>{meta.label_vi}</span>
+          {deptHref ? (
+            <a href={deptHref}
+               className={cn('text-sm font-medium px-2 py-0.5 rounded hover:underline', meta.color)}>
+              {meta.label_vi}
+            </a>
+          ) : (
+            <span className={cn('text-sm font-medium px-2 py-0.5 rounded', meta.color)}>{meta.label_vi}</span>
+          )}
           <span className="text-xs text-[var(--text-secondary)]">
             {workflows.length} workflow{workflows.length >= 2 ? ' (có thể nối chéo)' : ''}
           </span>
+          {deptHref && workflows.length > 0 && (
+            <a href={deptHref}
+               className="text-[11px] font-medium text-[var(--primary-gold-dark)] hover:underline">
+              Xem trang phòng này →
+            </a>
+          )}
         </div>
         <div className="flex items-center gap-2">
           {workflows.length >= 2 && (

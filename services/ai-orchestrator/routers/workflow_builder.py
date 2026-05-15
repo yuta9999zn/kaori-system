@@ -474,9 +474,7 @@ async def update_node(
         ("sequence_order", body.sequence_order),
         ("expected_mapping_template_id", body.expected_mapping_template_id),
     ):
-        # Skip empty-string title (FE PUT on every keystroke — empty
-        # means user cleared mid-edit, not a real save).
-        if val is not None and not (col == "title" and val == ""):
+        if val is not None:
             params.append(val)
             sets.append(f"{col} = ${len(params)}")
     if body.hashtags is not None:

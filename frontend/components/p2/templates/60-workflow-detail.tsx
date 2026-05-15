@@ -24,7 +24,7 @@
 //   POST /api/v1/workflows/{id}/edges              — connect cards (sequence)
 // ============================================================================
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Workflow as WorkflowIcon, ArrowLeft, Save, Plus,
   ArrowDown, Trash2, Hash, FileText, ChevronUp, ChevronDown,
@@ -180,17 +180,58 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
     }
   }
 
-  async function updateCard(nodeId: string, patch: Partial<CardNode>) {
+  // Debounced node-update with optimistic local apply.
+  //
+  // Each onChange in the CardEditor fires updateCard → we (a) apply the
+  // patch locally so the UI stays responsive, (b) accumulate patches
+  // per node in a ref, (c) restart a 600ms timer that flushes the
+  // accumulated patch to BE. This collapses bursts of keystrokes into
+  // a single PUT — avoids the gateway rate limit (60/min) tripping and
+  // avoids race conditions where mid-edit empty strings reach BE.
+  const pendingPatchesRef = useRef<Record<string, Partial<CardNode>>>({});
+  const debounceTimerRef  = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const DEBOUNCE_MS = 600;
+
+  const flushPatch = useCallback(async (nodeId: string) => {
+    const patch = pendingPatchesRef.current[nodeId];
+    if (!patch || Object.keys(patch).length === 0) return;
+    delete pendingPatchesRef.current[nodeId];
     try {
       await api(`/api/v1/workflows/${workflowId}/nodes/${nodeId}`, {
         method: 'PUT',
         body: JSON.stringify(patch),
       });
+      // Light reload — fetches latest server state including sequence_order.
       await loadTree();
-      setSuccess('Đã lưu thay đổi.');
     } catch (e: any) {
       setProblem(e);
     }
+  }, [workflowId, loadTree]);
+
+  function updateCard(nodeId: string, patch: Partial<CardNode>) {
+    // 1. Optimistic local apply so the form field stays responsive.
+    setTree((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        nodes: prev.nodes.map((n) =>
+          n.node_id === nodeId ? { ...n, ...patch } : n,
+        ),
+      };
+    });
+
+    // 2. Accumulate patch fields per node.
+    pendingPatchesRef.current[nodeId] = {
+      ...(pendingPatchesRef.current[nodeId] ?? {}),
+      ...patch,
+    };
+
+    // 3. Restart debounce timer.
+    const existing = debounceTimerRef.current[nodeId];
+    if (existing) clearTimeout(existing);
+    debounceTimerRef.current[nodeId] = setTimeout(() => {
+      void flushPatch(nodeId);
+    }, DEBOUNCE_MS);
   }
 
   async function deleteCard(nodeId: string) {

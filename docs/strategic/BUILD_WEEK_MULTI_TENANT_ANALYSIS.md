@@ -1,6 +1,7 @@
 # Build Week — Multi-tenant Enterprise Analysis
 
-> **Version:** 1.0 | **Created:** 2026-05-15 | **Sprint:** P15-S11 Tuần 7 prep
+> **Version:** 1.1 | **Created:** 2026-05-15 | **Updated:** 2026-05-15 (anh's SQL-first directive)
+> **Sprint:** P15-S11 Tuần 7 prep
 > **Spec source:** `D:\Kaori Document\2Kaori_Pipeline_Unified.docx` (611 paragraphs, 12 stages, Phần 16 multi-tenant, Phần 18 roadmap)
 > **Reference dataset:** Olist Brazilian E-Commerce (`data/kaggle/olist/`, 121MB, 9 CSVs)
 > **Branch state:** `feat/p15-s9-d1` HEAD `81da71d` — 8 commits ahead origin/main
@@ -275,6 +276,117 @@ GIN trên `raw_data` JSONB cho phép `WHERE raw_data->>'customer_id' = ?` nhanh.
 - `silver_rows` — partition by year_month
 
 Migration 049 implements.
+
+---
+
+## 5.5 SQL-first directive (anh's principle, 2026-05-15)
+
+> "Hệ thống này không được rời xa SQL. Từ kết quả SQL, sau đó với RAG của
+> từng chuyên ngành, từng đối tượng được update với thước đo chuẩn nhất,
+> ta mới ra được kết quả và đánh giá được."
+
+**Insight pipeline pattern (mandatory):**
+
+```
+1. SQL aggregation (Gold view per dept)          ← Backbone, single source of truth
+       ↓ raw measurement (numbers)
+2. KPI definition lookup (per dept_type)         ← Thước đo chuẩn (`kpi_definitions` table)
+       ↓ classification (Good / Warning / Critical)
+3. Industry benchmark lookup (per industry)      ← Compare with peers (`industry_benchmarks` table)
+       ↓ percentile / variance
+4. RAG enrich — chuyên ngành context             ← Định nghĩa thuật ngữ + formula
+       ↓ Vietnamese explanation
+5. Final insight + recommendation                ← LLM RENDERS, không phải LLM COMPUTES
+```
+
+**Critical constraints:**
+- ❌ Không bypass SQL bằng vector search trực tiếp answer câu hỏi business.
+- ❌ Không cho LLM tự tính KPI — số liệu luôn từ SQL Gold view.
+- ✅ RAG chỉ dùng để: định nghĩa thuật ngữ, tra industry benchmark text, render Vietnamese explanation.
+- ✅ Mỗi dept_type có ~5-8 KPI chuẩn pre-defined, mỗi industry có percentile reference.
+
+**New tables (Tuần 7.5):**
+
+| Table | Purpose |
+|---|---|
+| `kpi_definitions` | per (dept_type, kpi_code) → formula SQL fragment, threshold ranges, unit, direction (higher_better / lower_better) |
+| `industry_benchmarks` | per (industry, kpi_code) → P25/P50/P75/P90 percentile values + source citation (Bain/McKinsey/Olist data) |
+| `kpi_measurements` | per (enterprise_id, dept_id, kpi_code, period) → computed value + classification + percentile vs benchmark |
+
+KPI definition examples for `dept_type='marketing'`:
+
+| kpi_code | formula (Gold view fragment) | unit | threshold_good | threshold_warning |
+|---|---|---|---|---|
+| `cac` | `SUM(marketing_spend) / COUNT(new_customers)` | VND | <500K | 500K-1M |
+| `ltv` | `SUM(revenue) / COUNT(unique_customers) * avg_lifespan_months` | VND | >5M | 2-5M |
+| `ltv_cac_ratio` | `ltv / cac` | ratio | >3.0 | 1.5-3.0 |
+| `roas` | `SUM(campaign_revenue) / SUM(campaign_spend)` | ratio | >4.0 | 2-4 |
+| `churn_rate_monthly` | `COUNT(churned) / COUNT(active_start)` | pct | <2% | 2-5% |
+
+For `dept_type='sales'`:
+- `conversion_rate_lead_to_deal`, `deal_velocity_days`, `win_rate`, `avg_deal_size`, `quota_attainment`
+
+For `dept_type='finance'`:
+- `gross_margin_pct`, `ar_days_outstanding`, `cash_runway_months`, `revenue_growth_yoy`
+
+For `dept_type='warehouse'`:
+- `stockout_rate`, `inventory_turnover`, `dead_stock_pct`, `supplier_lead_time_days`
+
+For `dept_type='hr'`:
+- `attrition_rate_annual`, `time_to_hire_days`, `cost_per_hire`, `employee_nps`
+
+For `dept_type='customer_service'`:
+- `csat_score`, `nps`, `first_response_minutes`, `ticket_resolution_hours`, `escalation_rate`
+
+**Reasoning Layer architecture (L3 update):**
+
+```
+reasoning/
+├── insight_engine/           # Existing
+├── kpi_engine/              # NEW Tuần 7
+│   ├── definitions.py        # Load kpi_definitions table
+│   ├── compute.py            # Run SQL formula against Gold view
+│   ├── classify.py           # Classify Good/Warning/Critical vs threshold
+│   └── benchmark.py          # Lookup industry_benchmarks + percentile
+├── cdfl/                     # Tuần 1 — exploration/lookahead/IG
+└── rag/                      # Tuần 2,6 — chuyên ngành context only
+```
+
+CDFL ↔ KPI engine relationship:
+- KPI engine = **deterministic SQL** (mandatory backbone)
+- CDFL = **optional ranking layer** when surfacing top-K recommendations from a candidate set
+- RAG = **context enrichment** (Vietnamese explanation, term definition, benchmark citation)
+
+Output composer:
+```python
+async def render_insight(enterprise_id, dept_id, kpi_code, period):
+    # 1. SQL aggregation
+    raw = await sql_compute(kpi_code, enterprise_id, dept_id, period)
+
+    # 2. KPI classify
+    klass = classify_against_thresholds(raw, kpi_code)  # Good / Warning / Critical
+
+    # 3. Industry benchmark
+    pct = await lookup_percentile(industry, kpi_code, raw)
+
+    # 4. RAG enrich
+    context = await rag_lookup_kpi_context(kpi_code, locale='vi')
+
+    # 5. LLM render (not compute)
+    return await llm_render({
+        'kpi': kpi_code,
+        'value': raw,
+        'classification': klass,
+        'percentile_vs_industry': pct,
+        'context_text': context,  # term def + benchmark citation
+    })
+```
+
+This guarantees:
+- All numbers traceable to SQL (auditable, reproducible)
+- LLM cannot hallucinate KPI values
+- Industry benchmark always cited (no "según mi conocimiento general")
+- RAG layer's job is narrow + verifiable
 
 ---
 

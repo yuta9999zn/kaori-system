@@ -445,6 +445,90 @@ async def delete_business_division(
         raise HTTPException(status_code=404, detail="division not found")
 
 
+# ─── Enterprise org-detail (branches + departments) ─────────────────
+
+
+@router.get("/enterprises/{enterprise_id}/org-detail")
+async def get_enterprise_org_detail(
+    enterprise_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Return the branches + departments under an enterprise.
+
+    The FE org tree page calls this when the user expands an enterprise
+    leaf to show its internal structure (chi nhánh + phòng ban). Sits at
+    the bottom of v_corporate_tree (group → division → enterprise) — we
+    drop down two more levels here.
+
+    Authz: caller's enterprise must share workspace with the target
+    enterprise. Otherwise 403.
+    """
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        # Workspace match guard.
+        caller = await conn.fetchrow(
+            "SELECT workspace_id FROM enterprises WHERE enterprise_id = $1",
+            x_enterprise_id,
+        )
+        target = await conn.fetchrow(
+            """SELECT enterprise_id, workspace_id, name,
+                      corporate_group_id, business_division_id, parent_enterprise_id, industry, status
+               FROM enterprises WHERE enterprise_id = $1""",
+            enterprise_id,
+        )
+        if caller is None or target is None:
+            raise HTTPException(status_code=404, detail="enterprise not found")
+        if caller["workspace_id"] != target["workspace_id"]:
+            raise HTTPException(status_code=403, detail="enterprise in different workspace")
+
+        branches = await conn.fetch(
+            """SELECT branch_id, name, code, is_default, timezone, status
+               FROM branches WHERE enterprise_id = $1
+               ORDER BY is_default DESC, name""",
+            enterprise_id,
+        )
+        depts = await conn.fetch(
+            """SELECT department_id, branch_id, name, dept_type, status, pii_sensitivity, description
+               FROM departments WHERE enterprise_id = $1
+               ORDER BY dept_type, name""",
+            enterprise_id,
+        )
+
+    branch_list = [
+        {
+            "branch_id":  str(b["branch_id"]),
+            "name":       b["name"],
+            "code":       b["code"],
+            "is_default": b["is_default"],
+            "timezone":   b["timezone"],
+            "status":     b["status"],
+        } for b in branches
+    ]
+    dept_list = [
+        {
+            "department_id":    str(d["department_id"]),
+            "branch_id":        str(d["branch_id"]) if d["branch_id"] else None,
+            "name":             d["name"],
+            "dept_type":        d["dept_type"],
+            "status":           d["status"],
+            "pii_sensitivity":  d["pii_sensitivity"],
+            "description":      d["description"],
+        } for d in depts
+    ]
+    return {
+        "enterprise": {
+            "enterprise_id":         str(target["enterprise_id"]),
+            "name":                  target["name"],
+            "industry":              target["industry"],
+            "status":                target["status"],
+            "corporate_group_id":    str(target["corporate_group_id"]) if target["corporate_group_id"] else None,
+            "business_division_id":  str(target["business_division_id"]) if target["business_division_id"] else None,
+            "parent_enterprise_id":  str(target["parent_enterprise_id"]) if target["parent_enterprise_id"] else None,
+        },
+        "branches":    branch_list,
+        "departments": dept_list,
+    }
+
+
 # ─── Enterprise re-parent (drag-drop) ────────────────────────────────
 
 

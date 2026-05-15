@@ -8,8 +8,8 @@
 // ============================================================================
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Workflow, ArrowLeft, Plus, Loader2 } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Workflow, ArrowLeft, Plus, Loader2, Lock } from 'lucide-react';
 
 import { Button, Input, ErrorBanner, api, type ProblemDetails } from '@/components/p2/foundation';
 import { AppShell, PageHeader } from '@/components/p2/shell';
@@ -35,11 +35,15 @@ interface DepartmentSnapshot {
 
 export default function NewWorkflowPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // Pre-filled department from /p2/org-tree click-through.
+  const preDeptId = searchParams?.get('department_id') ?? null;
+
   const [name, setName] = useState('');
   const [nameVi, setNameVi] = useState('');
   const [description, setDescription] = useState('');
   const [departments, setDepartments] = useState<DepartmentSnapshot[]>([]);
-  const [deptId, setDeptId] = useState<string>('');
+  const [deptId, setDeptId] = useState<string>(preDeptId ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
 
@@ -62,15 +66,21 @@ export default function NewWorkflowPage() {
             };
           }
         }
+        // If user came from org-tree with a pre-supplied dept that we
+        // don't have in the workflows-derived list, still keep the
+        // pre-filled value — POST will succeed if the dept exists in DB.
         const list = Object.values(seen);
+        if (preDeptId && !seen[preDeptId]) {
+          list.unshift({ department_id: preDeptId, dept_type: 'custom' });
+        }
         setDepartments(list);
-        if (list.length > 0) setDeptId(list[0].department_id);
+        if (!preDeptId && list.length > 0) setDeptId(list[0].department_id);
       } catch (e: any) {
         setProblem(e);
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [preDeptId]);
 
   async function submit() {
     if (!name || !deptId) return;
@@ -134,7 +144,10 @@ export default function NewWorkflowPage() {
           />
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-[var(--text-primary)]">Phòng ban</label>
+            <label className="text-sm font-medium text-[var(--text-primary)] flex items-center gap-1.5">
+              Phòng ban
+              {preDeptId && <Lock className="w-3 h-3 text-[var(--text-secondary)]" />}
+            </label>
             {departments.length === 0 ? (
               <p className="text-[11px] text-[var(--text-secondary)]">
                 Đang tải… nếu không có phòng ban, yêu cầu MANAGER tạo phòng ban trước.
@@ -143,14 +156,22 @@ export default function NewWorkflowPage() {
               <select
                 value={deptId}
                 onChange={(e) => setDeptId(e.target.value)}
-                className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+                disabled={!!preDeptId}
+                className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:bg-[var(--bg-app)] disabled:cursor-not-allowed"
               >
                 {departments.map((d) => (
                   <option key={d.department_id} value={d.department_id}>
                     {DEPT_LABEL[d.dept_type] || d.dept_type}
+                    {d.department_id === preDeptId ? ' (từ cây tổ chức)' : ''}
                   </option>
                 ))}
               </select>
+            )}
+            {preDeptId && (
+              <p className="text-[10px] text-[var(--text-secondary)]">
+                Phòng ban đã chọn từ /p2/org-tree. Đổi phòng ban bằng cách bấm
+                "Quay lại" rồi chọn phòng khác.
+              </p>
             )}
           </div>
 

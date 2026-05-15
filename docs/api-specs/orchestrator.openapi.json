@@ -7692,6 +7692,58 @@
         ]
       }
     },
+    "/enterprises/{enterprise_id}/org-detail": {
+      "get": {
+        "description": "Return the branches + departments under an enterprise.\n\nThe FE org tree page calls this when the user expands an enterprise\nleaf to show its internal structure (chi nhánh + phòng ban). Sits at\nthe bottom of v_corporate_tree (group → division → enterprise) — we\ndrop down two more levels here.\n\nAuthz: caller's enterprise must share workspace with the target\nenterprise. Otherwise 403.",
+        "operationId": "get_enterprise_org_detail_enterprises__enterprise_id__org_detail_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enterprise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enterprise Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Enterprise Org Detail",
+        "tags": [
+          "Corporate Tree"
+        ]
+      }
+    },
     "/enterprises/{enterprise_id}/parent": {
       "put": {
         "description": "Re-parent an enterprise within the org tree.\n\nExactly one of the three FK fields determines the new parent:\n  - corporate_group_id   → enterprise sits directly under the group\n                            (no division — for ungrouped subsidiaries)\n  - business_division_id → enterprise sits under a division\n  - parent_enterprise_id → enterprise is a sub-subsidiary of another\n                            enterprise (e.g. VinFast Auto under VinFast)\n\nValidation:\n  - target FK must point at a node in the same workspace\n  - parent_enterprise_id must not create a cycle through this enterprise",

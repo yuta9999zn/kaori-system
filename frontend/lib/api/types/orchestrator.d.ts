@@ -794,6 +794,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/enterprises/{enterprise_id}/org-detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Enterprise Org Detail
+         * @description Return the branches + departments under an enterprise.
+         *
+         *     The FE org tree page calls this when the user expands an enterprise
+         *     leaf to show its internal structure (chi nhánh + phòng ban). Sits at
+         *     the bottom of v_corporate_tree (group → division → enterprise) — we
+         *     drop down two more levels here.
+         *
+         *     Authz: caller's enterprise must share workspace with the target
+         *     enterprise. Otherwise 403.
+         */
+        get: operations["get_enterprise_org_detail_enterprises__enterprise_id__org_detail_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/enterprises/{enterprise_id}/parent": {
         parameters: {
             query?: never;
@@ -4871,6 +4899,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevenueEstimateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_enterprise_org_detail_enterprises__enterprise_id__org_detail_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                enterprise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

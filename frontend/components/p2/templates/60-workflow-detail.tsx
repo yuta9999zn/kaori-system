@@ -29,6 +29,7 @@ import {
   Workflow as WorkflowIcon, ArrowLeft, Save, Plus,
   ArrowDown, Trash2, Hash, FileText, ChevronUp, ChevronDown,
   Layers, Upload, ExternalLink, Loader2, X, Tag, FilePlus, Edit3,
+  GitBranch, ArrowRight, Network, Building2, Briefcase,
 } from 'lucide-react';
 
 import {
@@ -614,28 +615,207 @@ function DocsEditor({
 
 // ─── TreeView ────────────────────────────────────────────────────
 
+interface CrossLink {
+  link_id:                 string;
+  source_workflow_id:      string;
+  target_workflow_id:      string;
+  link_type:               'triggers' | 'depends_on' | 'notifies' | 'data_handoff';
+  condition:               string | null;
+  label:                   string | null;
+  is_active:               boolean;
+  source_workflow_name:    string | null;
+  source_workflow_name_vi: string | null;
+  source_enterprise_name:  string | null;
+  source_node_title:       string | null;
+  source_node_title_vi:    string | null;
+  source_department_name:  string | null;
+  source_dept_type:        string | null;
+  target_workflow_name:    string | null;
+  target_workflow_name_vi: string | null;
+  target_enterprise_name:  string | null;
+  target_node_title:       string | null;
+  target_node_title_vi:    string | null;
+  target_department_name:  string | null;
+  target_dept_type:        string | null;
+  crosses_enterprise:      boolean;
+  crosses_department:      boolean;
+  crosses_branch:          boolean;
+  crosses_division:        boolean;
+  crosses_corporate_group: boolean;
+}
+
 function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[] }) {
+  const [crossLinks, setCrossLinks] = React.useState<CrossLink[]>([]);
+  const [linksLoading, setLinksLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    setLinksLoading(true);
+    (async () => {
+      try {
+        const links = await api<CrossLink[]>(`/api/v1/workflow-cross-links?workflow_id=${workflowId}`);
+        if (!cancelled) setCrossLinks(links ?? []);
+      } catch {
+        // Best-effort — cross-links section just renders empty on failure.
+      } finally {
+        if (!cancelled) setLinksLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [workflowId]);
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm">
+        <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--border-color)]/60">
+          <div>
+            <h3 className="font-serif text-base text-[var(--text-primary)]">Cây tài liệu</h3>
+            <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+              Workflow → Bước → Tài liệu đã upload. Click "Tải lên" để gắn file qua API.
+            </p>
+          </div>
+          <Badge variant="default">{cards.reduce((s, c) => s + (c.attached_documents?.length ?? 0), 0)} file</Badge>
+        </div>
+
+        {cards.length === 0 ? (
+          <p className="text-sm text-[var(--text-secondary)] py-8 text-center">Workflow chưa có bước nào.</p>
+        ) : (
+          <div className="space-y-3">
+            {cards.map((c, i) => (
+              <TreeStep key={c.node_id} index={i} card={c} workflowId={workflowId} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <CrossLinksSection
+        workflowId={workflowId}
+        links={crossLinks}
+        loading={linksLoading}
+      />
+    </div>
+  );
+}
+
+function CrossLinksSection({
+  workflowId, links, loading,
+}: { workflowId: string; links: CrossLink[]; loading: boolean }) {
+  const incoming = links.filter((l) => l.target_workflow_id === workflowId);
+  const outgoing = links.filter((l) => l.source_workflow_id === workflowId);
+
   return (
     <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm">
       <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--border-color)]/60">
         <div>
-          <h3 className="font-serif text-base text-[var(--text-primary)]">Cây tài liệu</h3>
+          <h3 className="font-serif text-base text-[var(--text-primary)]">
+            <Network className="w-4 h-4 inline mr-1.5 text-[var(--primary-gold-dark)]" />
+            Workflow liên quan
+          </h3>
           <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-            Workflow → Bước → Tài liệu đã upload. Click "Tải lên" để gắn file qua API.
+            Liên kết workflow giữa phòng ban / công ty / mảng / tập đoàn — Phase 2 sẽ tự trigger qua Temporal.
           </p>
         </div>
-        <Badge variant="default">{cards.reduce((s, c) => s + (c.attached_documents?.length ?? 0), 0)} file</Badge>
+        <Badge variant="default">{links.length} liên kết</Badge>
       </div>
 
-      {cards.length === 0 ? (
-        <p className="text-sm text-[var(--text-secondary)] py-8 text-center">Workflow chưa có bước nào.</p>
+      {loading ? (
+        <div className="flex items-center justify-center py-4 text-[var(--text-secondary)] text-sm">
+          <Loader2 className="w-4 h-4 animate-spin mr-2" /> Đang tải liên kết…
+        </div>
+      ) : links.length === 0 ? (
+        <p className="text-[11px] italic text-[var(--text-secondary)] py-2">
+          Workflow này chưa có liên kết. Tạo cross-link qua{' '}
+          <code className="font-mono text-[10px] bg-[var(--bg-app)] px-1 py-0.5 rounded">
+            POST /api/v1/workflow-cross-links
+          </code>.
+        </p>
       ) : (
-        <div className="space-y-3">
-          {cards.map((c, i) => (
-            <TreeStep key={c.node_id} index={i} card={c} workflowId={workflowId} />
-          ))}
+        <div className="space-y-4">
+          {incoming.length > 0 && (
+            <CrossLinkList title="Workflow trigger workflow này (→)" direction="incoming" links={incoming} />
+          )}
+          {outgoing.length > 0 && (
+            <CrossLinkList title="Workflow này trigger sang (←)" direction="outgoing" links={outgoing} />
+          )}
         </div>
       )}
+    </div>
+  );
+}
+
+function CrossLinkList({
+  title, direction, links,
+}: { title: string; direction: 'incoming' | 'outgoing'; links: CrossLink[] }) {
+  return (
+    <div>
+      <h4 className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)] font-medium mb-2">
+        {title}
+      </h4>
+      <div className="space-y-1.5">
+        {links.map((l) => <CrossLinkRow key={l.link_id} link={l} direction={direction} />)}
+      </div>
+    </div>
+  );
+}
+
+function CrossLinkRow({ link: l, direction }: { link: CrossLink; direction: 'incoming' | 'outgoing' }) {
+  const otherWorkflow = direction === 'outgoing' ? l.target_workflow_id : l.source_workflow_id;
+  const otherName = direction === 'outgoing'
+    ? (l.target_workflow_name_vi || l.target_workflow_name || 'workflow')
+    : (l.source_workflow_name_vi || l.source_workflow_name || 'workflow');
+  const otherEnterprise = direction === 'outgoing' ? l.target_enterprise_name : l.source_enterprise_name;
+  const otherDept = direction === 'outgoing' ? l.target_department_name : l.source_department_name;
+
+  const linkTypeLabel: Record<CrossLink['link_type'], { vi: string; color: string }> = {
+    triggers:      { vi: 'Trigger',     color: 'text-emerald-700 bg-emerald-50' },
+    depends_on:    { vi: 'Phụ thuộc',   color: 'text-amber-700 bg-amber-50' },
+    notifies:      { vi: 'Thông báo',   color: 'text-blue-700 bg-blue-50' },
+    data_handoff:  { vi: 'Bàn giao DL', color: 'text-purple-700 bg-purple-50' },
+  };
+  const lt = linkTypeLabel[l.link_type];
+
+  return (
+    <div className="flex items-center gap-2 px-3 py-2 rounded-md-custom border border-[var(--border-color)] hover:bg-[var(--bg-app)]/50 text-sm">
+      <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded shrink-0', lt.color)}>
+        {lt.vi}
+      </span>
+      <ArrowRight className="w-3 h-3 text-[var(--text-secondary)] shrink-0" />
+      <div className="flex-1 min-w-0">
+        <a
+          href={`/p2/workflows/${otherWorkflow}`}
+          className="text-sm font-medium text-[var(--text-primary)] hover:text-[var(--primary-gold-dark)] truncate block"
+        >
+          {otherName}
+        </a>
+        <p className="text-[10px] text-[var(--text-secondary)] truncate">
+          {otherEnterprise || '—'}
+          {otherDept ? ` · ${otherDept}` : ''}
+        </p>
+      </div>
+      <CrossDimensionBadges link={l} />
+    </div>
+  );
+}
+
+function CrossDimensionBadges({ link: l }: { link: CrossLink }) {
+  const flags: Array<{ on: boolean; label: string; color: string }> = [
+    { on: l.crosses_department,      label: 'khác phòng',  color: 'text-blue-700 bg-blue-50' },
+    { on: l.crosses_enterprise,      label: 'khác cty',    color: 'text-amber-700 bg-amber-50' },
+    { on: l.crosses_branch,          label: 'khác CN',     color: 'text-teal-700 bg-teal-50' },
+    { on: l.crosses_division,        label: 'khác mảng',   color: 'text-purple-700 bg-purple-50' },
+    { on: l.crosses_corporate_group, label: 'khác T.đoàn', color: 'text-rose-700 bg-rose-50' },
+  ];
+  const visible = flags.filter((f) => f.on);
+  if (visible.length === 0) {
+    return <span className="text-[10px] text-[var(--text-secondary)] shrink-0">cùng phòng</span>;
+  }
+  return (
+    <div className="flex items-center gap-1 shrink-0">
+      {visible.map((f) => (
+        <span key={f.label} className={cn('text-[10px] px-1 py-0.5 rounded', f.color)}>
+          {f.label}
+        </span>
+      ))}
     </div>
   );
 }

@@ -35,8 +35,12 @@ BEGIN;
 -- ON CONFLICT here — use NOT EXISTS guard instead. The migration is
 -- still idempotent: re-runs skip when 'Vingroup Holdings' already exists.
 
+-- plan_code: use whichever entry-tier plan exists in subscription_plans.
+-- Mig 001 seeds TRIAL/STARTER/BUSINESS/ENTERPRISE; the CLAUDE.md §10
+-- canonical names (PILOT/ENT BASIC/ENT MID/ENT MAX) haven't migrated
+-- yet. Pick TRIAL — guaranteed-present and fine for demo.
 INSERT INTO workspaces (name, plan_code, status)
-SELECT 'Vingroup Holdings', 'PILOT', 'active'
+SELECT 'Vingroup Holdings', 'TRIAL', 'active'
 WHERE NOT EXISTS (
     SELECT 1 FROM workspaces WHERE name = 'Vingroup Holdings'
 );

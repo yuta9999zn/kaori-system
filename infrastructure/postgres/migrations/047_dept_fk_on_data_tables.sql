@@ -147,10 +147,10 @@ WHERE ga.enterprise_id = b.enterprise_id
 -- ─── 7. Indexes — per-dept hot paths ─────────────────────────────────
 
 CREATE INDEX IF NOT EXISTS idx_bronze_files_dept_uploaded
-    ON bronze_files (enterprise_id, department_id, uploaded_at DESC);
+    ON bronze_files (enterprise_id, department_id, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_bronze_files_source
-    ON bronze_files (source_id, uploaded_at DESC);
+    ON bronze_files (source_id, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_silver_rows_dept
     ON silver_rows (enterprise_id, department_id);

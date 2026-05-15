@@ -627,3 +627,167 @@ class TestCrossWorkflowLinks:
         conn.execute.return_value = "DELETE 0"
         resp = app_client.delete(f"/workflow-cross-links/{LINK_ID}", headers=HEADERS)
         assert resp.status_code == 404
+
+
+# ─── Phase 2 — Decision node types + folder CRUD + stats (mig 058) ──
+
+
+class TestDecisionNodes:
+
+    def test_create_if_else_node(self, app_client, conn):
+        conn.fetchrow.side_effect = [
+            _row(department_id=UUID(DEPT_ID)),
+            _node_row(
+                node_type="decision_if_else",
+                category="decision",
+                side_effect_class="pure",
+                title="Doanh thu giảm > 10%?",
+            ),
+        ]
+        resp = app_client.post(
+            f"/workflows/{WORKFLOW_ID}/nodes",
+            headers=HEADERS,
+            json={
+                "title": "Doanh thu giảm > 10%?",
+                "node_type": "decision_if_else",
+                "category": "decision",
+                "side_effect_class": "pure",
+                "decision_config": {
+                    "condition": "revenue_change_pct < -10",
+                    "true_target_id": NODE_ID,
+                    "false_target_id": NODE_ID_2,
+                },
+            },
+        )
+        assert resp.status_code == 201, resp.text
+
+    def test_invalid_node_type_returns_422(self, app_client):
+        resp = app_client.post(
+            f"/workflows/{WORKFLOW_ID}/nodes",
+            headers=HEADERS,
+            json={"title": "X", "node_type": "bogus_type"},
+        )
+        assert resp.status_code == 422
+
+
+FOLDER_ID = "fffffff0-0000-0000-0000-000000000fff"
+
+
+class TestFolderCRUD:
+
+    def test_create_folder_node_not_found(self, app_client, conn):
+        conn.fetchrow.return_value = None
+        resp = app_client.post(
+            "/workflow-step-folders",
+            headers=HEADERS,
+            json={
+                "workflow_id": WORKFLOW_ID,
+                "node_id":     NODE_ID,
+                "name":        "Hợp đồng 2026",
+            },
+        )
+        assert resp.status_code == 404
+
+    def test_create_folder_happy_path(self, app_client, conn):
+        conn.fetchrow.side_effect = [
+            _row(department_id=UUID(DEPT_ID)),                # node lookup
+            _row(folder_id=UUID(FOLDER_ID), workflow_id=UUID(WORKFLOW_ID),
+                 node_id=UUID(NODE_ID), parent_folder_id=None,
+                 name='Hợp đồng 2026', sort_order=0, status='active'),
+        ]
+        resp = app_client.post(
+            "/workflow-step-folders",
+            headers=HEADERS,
+            json={
+                "workflow_id": WORKFLOW_ID,
+                "node_id":     NODE_ID,
+                "name":        "Hợp đồng 2026",
+            },
+        )
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["name"] == "Hợp đồng 2026"
+
+    def test_create_subfolder_validates_parent(self, app_client, conn):
+        conn.fetchrow.side_effect = [
+            _row(department_id=UUID(DEPT_ID)),    # node lookup
+            None,                                  # parent folder lookup fails
+        ]
+        resp = app_client.post(
+            "/workflow-step-folders",
+            headers=HEADERS,
+            json={
+                "workflow_id": WORKFLOW_ID,
+                "node_id":     NODE_ID,
+                "name":        "Hợp đồng Q1",
+                "parent_folder_id": FOLDER_ID,
+            },
+        )
+        assert resp.status_code == 400
+        assert "parent_folder_id" in resp.json()["detail"]
+
+    def test_archive_folder_returns_204(self, app_client, conn):
+        conn.execute.return_value = "UPDATE 1"
+        resp = app_client.delete(
+            f"/workflow-step-folders/{FOLDER_ID}",
+            headers=HEADERS,
+        )
+        assert resp.status_code == 204
+
+    def test_archive_folder_404_when_missing(self, app_client, conn):
+        conn.execute.return_value = "UPDATE 0"
+        resp = app_client.delete(
+            f"/workflow-step-folders/{FOLDER_ID}",
+            headers=HEADERS,
+        )
+        assert resp.status_code == 404
+
+
+class TestWorkflowStats:
+
+    def test_stats_404_when_missing(self, app_client, conn):
+        conn.fetchrow.return_value = None
+        resp = app_client.get(
+            f"/workflows/{WORKFLOW_ID}/stats",
+            headers=HEADERS,
+        )
+        assert resp.status_code == 404
+
+    def test_stats_aggregates_files_links_kpis(self, app_client, conn):
+        # fetchrow 1: workflow lookup
+        # fetchrow 2: cross_counts
+        conn.fetchrow.side_effect = [
+            _row(workflow_id=UUID(WORKFLOW_ID), name='Test', name_vi='Kiểm thử',
+                 department_id=UUID(DEPT_ID), enterprise_id=UUID(ENTERPRISE),
+                 branch_id=None),
+            _row(outgoing=2, incoming=1),
+        ]
+        # fetch 1: per-step file rows
+        # fetch 2: kpi snapshots
+        conn.fetch.side_effect = [
+            [
+                _row(node_id=UUID(NODE_ID),    file_count=3, document_kind='csv'),
+                _row(node_id=UUID(NODE_ID),    file_count=1, document_kind='pdf'),
+                _row(node_id=UUID(NODE_ID_2),  file_count=2, document_kind='csv'),
+            ],
+            [],   # no kpi snapshots
+        ]
+        # fetchval calls: folder_count, node_count, edge_count
+        conn.fetchval.side_effect = [4, 5, 4]
+
+        resp = app_client.get(
+            f"/workflows/{WORKFLOW_ID}/stats",
+            headers=HEADERS,
+        )
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["total_files"] == 6           # 3+1+2
+        assert body["files_per_kind"]["csv"] == 5
+        assert body["files_per_kind"]["pdf"] == 1
+        assert body["files_per_step"][NODE_ID] == 4
+        assert body["files_per_step"][NODE_ID_2] == 2
+        assert body["cross_links"]["outgoing"] == 2
+        assert body["cross_links"]["incoming"] == 1
+        assert body["folder_count"] == 4
+        assert body["node_count"]   == 5
+        assert body["edge_count"]   == 4
+        assert body["recent_kpis"] == []

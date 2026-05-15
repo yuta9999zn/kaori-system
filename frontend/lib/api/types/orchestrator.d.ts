@@ -1325,6 +1325,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workflow-step-folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Folder
+         * @description Create a folder under a workflow card. Optional parent_folder_id
+         *     for nested sub-folders Windows-style. Per anh's directive 'sắp xếp
+         *     ngăn nắp giống folder Win' 2026-05-15.
+         */
+        post: operations["create_folder_workflow_step_folders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow-step-folders/{folder_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Archive Folder
+         * @description Soft-delete (sets status='archived'). Attached files stay; their
+         *     folder_id remains pointing here but FE filters out archived.
+         */
+        delete: operations["archive_folder_workflow_step_folders__folder_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workflow-templates": {
         parameters: {
             query?: never;
@@ -1491,6 +1534,36 @@ export interface paths {
         post?: never;
         /** Delete Node */
         delete: operations["delete_node_workflows__workflow_id__nodes__node_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Workflow Stats
+         * @description Aggregate báo cáo + thống kê for a workflow.
+         *
+         *     Returns:
+         *       - file counts (total + per-step + per-document_kind)
+         *       - cross-link counts (incoming + outgoing)
+         *       - folder count
+         *       - per-dept KPI snapshots (joins kpi_measurements via the workflow's
+         *         department_id — caller's responsibility to ensure the dept has
+         *         recent KPI computations).
+         *
+         *     Read-only aggregation; no Temporal needed (Phase 1 static digital twin).
+         */
+        get: operations["get_workflow_stats_workflows__workflow_id__stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2244,6 +2317,54 @@ export interface components {
              */
             period: string;
         };
+        /** FolderCreate */
+        FolderCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Node Id
+             * Format: uuid
+             */
+            node_id: string;
+            /** Parent Folder Id */
+            parent_folder_id?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
+        /** FolderOut */
+        FolderOut: {
+            /**
+             * Folder Id
+             * Format: uuid
+             */
+            folder_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Node Id
+             * Format: uuid
+             */
+            node_id: string;
+            /** Parent Folder Id */
+            parent_folder_id: string | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Status */
+            status: string;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
         /** FrameworkRunDetail */
         FrameworkRunDetail: {
             /** Completed At */
@@ -2474,6 +2595,8 @@ export interface components {
             category: string;
             /** Config */
             config?: Record<string, never>;
+            /** Decision Config */
+            decision_config?: Record<string, never>;
             /** Expected Mapping Template Id */
             expected_mapping_template_id?: string | null;
             /** Hashtags */
@@ -2516,6 +2639,8 @@ export interface components {
         NodeOut: {
             /** Category */
             category: string;
+            /** Decision Config */
+            decision_config?: Record<string, never>;
             /** Expected Mapping Template Id */
             expected_mapping_template_id: string | null;
             /** Hashtags */
@@ -2553,10 +2678,14 @@ export interface components {
         NodeUpdate: {
             /** Config */
             config?: Record<string, never> | null;
+            /** Decision Config */
+            decision_config?: Record<string, never> | null;
             /** Expected Mapping Template Id */
             expected_mapping_template_id?: string | null;
             /** Hashtags */
             hashtags?: string[] | null;
+            /** Node Type */
+            node_type?: string | null;
             /** Note */
             note?: string | null;
             /** Position X */
@@ -5693,6 +5822,73 @@ export interface operations {
             };
         };
     };
+    create_folder_workflow_step_folders_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FolderCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_folder_workflow_step_folders__folder_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_workflow_templates_workflow_templates_get: {
         parameters: {
             query?: {
@@ -6134,6 +6330,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_workflow_stats_workflows__workflow_id__stats_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
             /** @description Validation Error */
             422: {

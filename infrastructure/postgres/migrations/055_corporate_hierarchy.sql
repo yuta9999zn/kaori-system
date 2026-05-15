@@ -184,67 +184,100 @@ CREATE POLICY isolation_business_divisions ON business_divisions
 --   path         — array of UUIDs from root to this node (1, 2, ..., N)
 --   sort_order   — for stable ordering within a level
 
+-- The view is intentionally NON-recursive. Postgres parses UNION ALL
+-- chains left-to-right, so WITH RECURSIVE + 3-way UNION ALL produces
+-- "recursive reference must not appear in non-recursive term" because
+-- the second + third branches both reference `tree`. Since the org
+-- tree has a bounded depth (group → division → enterprise → sub-
+-- enterprise = 4 levels max in Phase 1 Build Week), a plain UNION ALL
+-- of 4 anchor SELECTs is simpler, deterministic, and 1 query.
+--
+-- Trade-off: no materialised `path[]` from root → leaf. The router
+-- assembles `path` in Python by walking `parent_id` chains when needed
+-- (corporate_tree.get_nested_tree builds a children map). FE doesn't
+-- currently consume path, so this is OK.
+
 CREATE OR REPLACE VIEW v_corporate_tree AS
-WITH RECURSIVE tree AS (
-    -- Level 1: corporate_groups (roots)
-    SELECT
-        1::integer                              AS level,
-        'group'::varchar                        AS node_type,
-        cg.corporate_group_id                   AS node_id,
-        NULL::uuid                              AS parent_id,
-        cg.workspace_id,
-        COALESCE(cg.name_vi, cg.name)           AS display_name,
-        cg.name                                 AS name,
-        cg.status,
-        ARRAY[cg.corporate_group_id]            AS path,
-        0::integer                              AS sort_order
-    FROM corporate_groups cg
+-- Level 1: corporate_groups (roots)
+SELECT
+    1::integer                              AS level,
+    'group'::varchar                        AS node_type,
+    cg.corporate_group_id                   AS node_id,
+    NULL::uuid                              AS parent_id,
+    cg.workspace_id,
+    COALESCE(cg.name_vi, cg.name)           AS display_name,
+    cg.name                                 AS name,
+    cg.status,
+    0::integer                              AS sort_order
+FROM corporate_groups cg
 
-    UNION ALL
+UNION ALL
 
-    -- Level 2: business_divisions under each group
-    SELECT
-        2,
-        'division',
-        bd.division_id,
-        bd.corporate_group_id,
-        bd.workspace_id,
-        COALESCE(bd.name_vi, bd.name),
-        bd.name,
-        bd.status,
-        t.path || bd.division_id,
-        bd.sort_order
-    FROM business_divisions bd
-    JOIN tree t ON t.node_id = bd.corporate_group_id AND t.level = 1
+-- Level 2: business_divisions under each group
+SELECT
+    2,
+    'division',
+    bd.division_id,
+    bd.corporate_group_id,
+    bd.workspace_id,
+    COALESCE(bd.name_vi, bd.name),
+    bd.name,
+    bd.status,
+    bd.sort_order
+FROM business_divisions bd
 
-    UNION ALL
+UNION ALL
 
-    -- Level 3+: enterprises (under division OR under parent_enterprise)
-    SELECT
-        t.level + 1,
-        'enterprise',
-        e.enterprise_id,
-        COALESCE(e.parent_enterprise_id, e.business_division_id, e.corporate_group_id),
-        e.workspace_id,
-        e.name,                                                          -- enterprises has no name_vi today
-        e.name,
-        e.status,
-        t.path || e.enterprise_id,
-        0
-    FROM enterprises e
-    JOIN tree t ON (
-        (e.parent_enterprise_id IS NOT NULL AND t.node_id = e.parent_enterprise_id AND t.node_type = 'enterprise')
-        OR
-        (e.parent_enterprise_id IS NULL AND e.business_division_id IS NOT NULL
-            AND t.node_id = e.business_division_id AND t.node_type = 'division')
-        OR
-        (e.parent_enterprise_id IS NULL AND e.business_division_id IS NULL AND e.corporate_group_id IS NOT NULL
-            AND t.node_id = e.corporate_group_id AND t.node_type = 'group')
-    )
-)
-SELECT level, node_type, node_id, parent_id, workspace_id,
-       display_name, name, status, path, sort_order
-FROM tree;
+-- Level 3: enterprises attached to a division
+SELECT
+    3,
+    'enterprise',
+    e.enterprise_id,
+    e.business_division_id,
+    e.workspace_id,
+    e.name,                                                          -- enterprises has no name_vi column
+    e.name,
+    e.status,
+    0
+FROM enterprises e
+WHERE e.business_division_id IS NOT NULL
+  AND e.parent_enterprise_id IS NULL
+
+UNION ALL
+
+-- Level 3 (alt): enterprises attached directly to a group (no division)
+SELECT
+    3,
+    'enterprise',
+    e.enterprise_id,
+    e.corporate_group_id,
+    e.workspace_id,
+    e.name,
+    e.name,
+    e.status,
+    0
+FROM enterprises e
+WHERE e.business_division_id IS NULL
+  AND e.parent_enterprise_id IS NULL
+  AND e.corporate_group_id IS NOT NULL
+
+UNION ALL
+
+-- Level 4: sub-enterprises (parent_enterprise_id chain — 1 hop)
+-- Deeper hops (level 5+) are rare; router can walk parent_id chains
+-- in Python if a tenant ever models > 4-level sub-subsidiaries.
+SELECT
+    4,
+    'enterprise',
+    e.enterprise_id,
+    e.parent_enterprise_id,
+    e.workspace_id,
+    e.name,
+    e.name,
+    e.status,
+    0
+FROM enterprises e
+WHERE e.parent_enterprise_id IS NOT NULL;
 
 COMMENT ON VIEW v_corporate_tree IS
     'P15-S11 mig 055 — recursive flattening of corporate_groups → business_divisions → '

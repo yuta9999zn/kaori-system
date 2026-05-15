@@ -94,13 +94,20 @@ class NodeCreate(BaseModel):
     hashtags:           list[str] = Field(default_factory=list)
     required_document_types: list[dict] = Field(default_factory=list)
     expected_mapping_template_id: Optional[UUID] = None
-    node_type:          str = Field(default="step", max_length=50)
+    node_type:          str = Field(
+        default="step",
+        pattern=r"^(step|decision_if_else|decision_switch|approval_gate)$",
+        max_length=50,
+    )
     category:           str = Field(default="data_input", max_length=30)
     side_effect_class:  str = Field(default="read_only", max_length=30)
     position_x:         float = 0
     position_y:         float = 0
     sequence_order:     int = 0
     config:             dict = Field(default_factory=dict)
+    # Phase 2 — decision_config: shape varies per node_type. See mig 058
+    # column comment. step nodes ignore this field.
+    decision_config:    dict = Field(default_factory=dict)
 
 
 class NodeUpdate(BaseModel):
@@ -114,6 +121,11 @@ class NodeUpdate(BaseModel):
     position_y:         Optional[float] = None
     sequence_order:     Optional[int] = None
     config:             Optional[dict] = None
+    decision_config:    Optional[dict] = None
+    node_type:          Optional[str] = Field(
+        default=None,
+        pattern=r"^(step|decision_if_else|decision_switch|approval_gate)$",
+    )
 
 
 class NodeOut(BaseModel):
@@ -131,6 +143,7 @@ class NodeOut(BaseModel):
     position_x:         float
     position_y:         float
     sequence_order:     int
+    decision_config:    dict = Field(default_factory=dict)
 
 
 class EdgeCreate(BaseModel):
@@ -195,6 +208,20 @@ def _row_to_workflow(row) -> WorkflowOut:
 
 
 def _row_to_node(row) -> NodeOut:
+    # decision_config column added in mig 058 — use .get() so test mocks
+    # that don't supply it still work.
+    raw_dc = row.get("decision_config") if hasattr(row, "get") else None
+    if raw_dc is None:
+        try:
+            raw_dc = row["decision_config"]
+        except (KeyError, IndexError):
+            raw_dc = {}
+    if isinstance(raw_dc, str):
+        import json as _j
+        try:
+            raw_dc = _j.loads(raw_dc)
+        except Exception:
+            raw_dc = {}
     return NodeOut(
         node_id=row["node_id"],
         workflow_id=row["workflow_id"],
@@ -210,6 +237,7 @@ def _row_to_node(row) -> NodeOut:
         position_x=float(row["position_x"]),
         position_y=float(row["position_y"]),
         sequence_order=row["sequence_order"],
+        decision_config=raw_dc or {},
     )
 
 
@@ -360,16 +388,16 @@ async def create_node(
                    position_x, position_y,
                    title, title_vi, note, hashtags,
                    required_document_types, expected_mapping_template_id,
-                   config, sequence_order)
+                   config, sequence_order, decision_config)
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                       $13::jsonb, $14, $15::jsonb, $16)
+                       $13::jsonb, $14, $15::jsonb, $16, $17::jsonb)
                RETURNING *""",
             workflow_id, x_enterprise_id, wf["department_id"],
             body.node_type, body.category, body.side_effect_class,
             body.position_x, body.position_y,
             body.title, body.title_vi, body.note, body.hashtags,
             _json(body.required_document_types), body.expected_mapping_template_id,
-            _json(body.config), body.sequence_order,
+            _json(body.config), body.sequence_order, _json(body.decision_config),
         )
     return _row_to_node(row)
 
@@ -401,6 +429,12 @@ async def update_node(
     if body.config is not None:
         params.append(_json(body.config))
         sets.append(f"config = ${len(params)}::jsonb")
+    if body.decision_config is not None:
+        params.append(_json(body.decision_config))
+        sets.append(f"decision_config = ${len(params)}::jsonb")
+    if body.node_type is not None:
+        params.append(body.node_type)
+        sets.append(f"node_type = ${len(params)}")
     if not sets:
         # No-op update — fetch + return.
         async with acquire_for_tenant(x_enterprise_id) as conn:
@@ -700,6 +734,215 @@ async def clone_from_template(
                     raw_edge.get("label"),
                 )
     return _row_to_workflow(wf_row)
+
+
+# ─── Folder CRUD (mig 058) ───────────────────────────────────────────
+
+
+class FolderCreate(BaseModel):
+    workflow_id:      UUID
+    node_id:          UUID
+    name:             str = Field(..., min_length=1, max_length=200)
+    parent_folder_id: Optional[UUID] = None
+    sort_order:       int = 0
+
+
+class FolderOut(BaseModel):
+    folder_id:        UUID
+    workflow_id:      UUID
+    node_id:          UUID
+    parent_folder_id: Optional[UUID]
+    name:             str
+    sort_order:       int
+    status:           str
+
+
+@router.post("/workflow-step-folders", response_model=FolderOut, status_code=201)
+async def create_folder(
+    body: FolderCreate,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id: UUID = Header(..., alias="X-User-ID"),
+):
+    """Create a folder under a workflow card. Optional parent_folder_id
+    for nested sub-folders Windows-style. Per anh's directive 'sắp xếp
+    ngăn nắp giống folder Win' 2026-05-15."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        node = await conn.fetchrow(
+            """SELECT department_id FROM workflow_nodes
+               WHERE node_id = $1 AND workflow_id = $2 AND enterprise_id = $3""",
+            body.node_id, body.workflow_id, x_enterprise_id,
+        )
+        if node is None:
+            raise HTTPException(status_code=404, detail="workflow node not found")
+
+        # Validate parent folder if supplied — must be under same node.
+        if body.parent_folder_id is not None:
+            parent = await conn.fetchrow(
+                """SELECT 1 FROM workflow_step_folders
+                   WHERE folder_id = $1 AND node_id = $2 AND status = 'active'""",
+                body.parent_folder_id, body.node_id,
+            )
+            if parent is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="parent_folder_id not found under this node",
+                )
+
+        row = await conn.fetchrow(
+            """INSERT INTO workflow_step_folders
+                  (workflow_id, node_id, enterprise_id, department_id,
+                   parent_folder_id, name, sort_order, created_by)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+               RETURNING *""",
+            body.workflow_id, body.node_id, x_enterprise_id, node["department_id"],
+            body.parent_folder_id, body.name, body.sort_order, x_user_id,
+        )
+    return FolderOut(
+        folder_id=row["folder_id"],
+        workflow_id=row["workflow_id"],
+        node_id=row["node_id"],
+        parent_folder_id=row["parent_folder_id"],
+        name=row["name"],
+        sort_order=row["sort_order"],
+        status=row["status"],
+    )
+
+
+@router.delete("/workflow-step-folders/{folder_id}", status_code=204)
+async def archive_folder(
+    folder_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Soft-delete (sets status='archived'). Attached files stay; their
+    folder_id remains pointing here but FE filters out archived."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        result = await conn.execute(
+            """UPDATE workflow_step_folders SET status='archived', updated_at=NOW()
+               WHERE folder_id = $1 AND enterprise_id = $2 AND status = 'active'""",
+            folder_id, x_enterprise_id,
+        )
+    if result.endswith(" 0"):
+        raise HTTPException(status_code=404, detail="folder not found or already archived")
+
+
+# ─── Workflow stats (báo cáo per workflow — mig 058 Phase 2) ────────
+
+
+@router.get("/workflows/{workflow_id}/stats")
+async def get_workflow_stats(
+    workflow_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Aggregate báo cáo + thống kê for a workflow.
+
+    Returns:
+      - file counts (total + per-step + per-document_kind)
+      - cross-link counts (incoming + outgoing)
+      - folder count
+      - per-dept KPI snapshots (joins kpi_measurements via the workflow's
+        department_id — caller's responsibility to ensure the dept has
+        recent KPI computations).
+
+    Read-only aggregation; no Temporal needed (Phase 1 static digital twin).
+    """
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        wf = await conn.fetchrow(
+            """SELECT workflow_id, name, name_vi, department_id, enterprise_id, branch_id
+               FROM workflows WHERE workflow_id = $1 AND enterprise_id = $2""",
+            workflow_id, x_enterprise_id,
+        )
+        if wf is None:
+            raise HTTPException(status_code=404, detail="workflow not found")
+
+        # Per-step file counts + per-kind file counts in 1 query.
+        file_rows = await conn.fetch(
+            """SELECT sd.node_id, COUNT(*) AS file_count,
+                      COALESCE(sd.document_kind, 'unknown') AS document_kind
+               FROM workflow_step_documents sd
+               WHERE sd.workflow_id = $1
+               GROUP BY sd.node_id, sd.document_kind""",
+            workflow_id,
+        )
+        total_files = sum(r["file_count"] for r in file_rows)
+        per_step: dict[str, int] = {}
+        per_kind: dict[str, int] = {}
+        for r in file_rows:
+            nid = str(r["node_id"])
+            per_step[nid] = per_step.get(nid, 0) + r["file_count"]
+            per_kind[r["document_kind"]] = per_kind.get(r["document_kind"], 0) + r["file_count"]
+
+        # Cross-link counts.
+        cross_counts = await conn.fetchrow(
+            """SELECT
+                 COUNT(*) FILTER (WHERE source_workflow_id = $1) AS outgoing,
+                 COUNT(*) FILTER (WHERE target_workflow_id = $1) AS incoming
+               FROM workflow_cross_links
+               WHERE (source_workflow_id = $1 OR target_workflow_id = $1)
+                 AND is_active = TRUE""",
+            workflow_id,
+        )
+
+        # Folder count.
+        folder_count = await conn.fetchval(
+            """SELECT COUNT(*) FROM workflow_step_folders
+               WHERE workflow_id = $1 AND status = 'active'""",
+            workflow_id,
+        ) or 0
+
+        # Node + edge counts.
+        node_count = await conn.fetchval(
+            "SELECT COUNT(*) FROM workflow_nodes WHERE workflow_id = $1",
+            workflow_id,
+        ) or 0
+        edge_count = await conn.fetchval(
+            "SELECT COUNT(*) FROM workflow_edges WHERE workflow_id = $1",
+            workflow_id,
+        ) or 0
+
+        # KPI snapshots for the dept. kpi_measurements may not exist
+        # yet (no compute run); return [] in that case.
+        kpis = []
+        try:
+            kpi_rows = await conn.fetch(
+                """SELECT kpi_code, raw_value, classification,
+                          period_kind, period_start, period_end, computed_at
+                   FROM kpi_measurements
+                   WHERE enterprise_id = $1 AND department_id = $2
+                   ORDER BY computed_at DESC
+                   LIMIT 30""",
+                x_enterprise_id, wf["department_id"],
+            )
+            for k in kpi_rows:
+                kpis.append({
+                    "kpi_code":       k["kpi_code"],
+                    "raw_value":      float(k["raw_value"]) if k["raw_value"] is not None else None,
+                    "classification": k["classification"],
+                    "period_kind":    k["period_kind"],
+                    "period_start":   k["period_start"].isoformat() if k["period_start"] else None,
+                    "period_end":     k["period_end"].isoformat() if k["period_end"] else None,
+                    "computed_at":    k["computed_at"].isoformat() if k["computed_at"] else None,
+                })
+        except Exception:
+            # kpi_measurements may not exist on every deployment — best
+            # effort.
+            kpis = []
+
+    return {
+        "workflow_id":     str(workflow_id),
+        "workflow_name":   wf["name_vi"] or wf["name"],
+        "department_id":   str(wf["department_id"]),
+        "node_count":      node_count,
+        "edge_count":      edge_count,
+        "folder_count":    folder_count,
+        "total_files":     total_files,
+        "files_per_step":  per_step,
+        "files_per_kind":  per_kind,
+        "cross_links": {
+            "incoming": cross_counts["incoming"] if cross_counts else 0,
+            "outgoing": cross_counts["outgoing"] if cross_counts else 0,
+        },
+        "recent_kpis":     kpis,
+    }
 
 
 # ─── Cross-workflow links (mig 057) ──────────────────────────────────

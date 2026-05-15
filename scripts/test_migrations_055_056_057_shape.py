@@ -78,19 +78,22 @@ def test_mig_055_alters_enterprises_with_three_fks():
 
 
 def test_mig_055_creates_v_corporate_tree_view():
-    """Recursive view that flattens the org tree."""
+    """Non-recursive UNION ALL view that flattens the org tree.
+
+    WITH RECURSIVE was originally planned but Postgres rejects multi-
+    branch UNION ALL in a recursive CTE (recursive reference appears in
+    non-recursive term after left-associative parse). Phase 1 view is
+    plain UNION ALL of 4-5 anchor SELECTs covering levels 1-4."""
     assert "CREATE OR REPLACE VIEW v_corporate_tree" in MIG_055
-    # The view must use a recursive CTE.
-    assert "WITH RECURSIVE" in MIG_055
 
 
 def test_mig_055_view_emits_4_node_levels():
-    """Group / division / enterprise(at div) / sub-enterprise — handled via
-    self-ref join. The view's UNION ALL must cover ≥ 3 SELECT branches."""
+    """Group / division / enterprise(at div) / enterprise(direct) /
+    sub-enterprise. The view's UNION ALL must cover ≥ 4 SELECT branches."""
     tree_view_block = MIG_055[MIG_055.index("CREATE OR REPLACE VIEW v_corporate_tree"):
                               MIG_055.index("COMMENT ON VIEW v_corporate_tree")]
-    # 3 UNION ALL = 3 join branches (group level 1, division level 2, enterprise level 3+)
-    assert tree_view_block.count("UNION ALL") >= 2
+    # 5 SELECT branches = 4 UNION ALL operators.
+    assert tree_view_block.count("UNION ALL") >= 3
 
 
 def test_mig_055_rls_uses_workspace_id_guc():

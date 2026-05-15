@@ -371,17 +371,29 @@ VALUES
  'Phần trăm tăng trưởng doanh thu so với cùng kỳ năm trước.',
  'SELECT (current_rev - prev_year_rev) * 100.0 / NULLIF(prev_year_rev, 0) FROM (SELECT SUM(revenue) FILTER (WHERE EXTRACT(YEAR FROM period) = EXTRACT(YEAR FROM CURRENT_DATE)) AS current_rev, SUM(revenue) FILTER (WHERE EXTRACT(YEAR FROM period) = EXTRACT(YEAR FROM CURRENT_DATE) - 1) AS prev_year_rev FROM {{view}} WHERE enterprise_id = {{enterprise_id}} AND department_id = {{department_id}}) sub',
  'gold.kpi_finance', 'pct', 2, 'higher_better',
- 20.0, 5.0, 'Vietnam SME growth benchmark 2022'),
+ 20.0, 5.0, 'Vietnam SME growth benchmark 2022')
+ON CONFLICT (dept_type, kpi_code) DO NOTHING;
 
-('working_capital_ratio', 'finance',  'Tỷ số vốn lưu động',                   'Working Capital Ratio',
+-- working_capital_ratio uses direction='target_midpoint'. The
+-- chk_kpi_target_midpoint constraint requires target_value to be set
+-- at INSERT time (cannot defer with a follow-up UPDATE on a row whose
+-- target_value started NULL). Insert it separately with explicit
+-- target_value=2.0 baked in + add target_value to the column list
+-- (the bulk insert above omits target_value since all higher_better /
+-- lower_better KPIs leave it NULL).
+INSERT INTO kpi_definitions
+    (kpi_code, dept_type, display_name_vi, display_name_en, description_vi,
+     formula_sql, target_gold_view, unit, decimal_places, direction,
+     target_value, threshold_good, threshold_warning, threshold_source)
+VALUES
+('working_capital_ratio', 'finance', 'Tỷ số vốn lưu động', 'Working Capital Ratio',
  'Tài sản ngắn hạn / nợ ngắn hạn — đo khả năng thanh toán.',
  'SELECT SUM(current_assets) / NULLIF(SUM(current_liabilities), 0) FROM {{view}} WHERE enterprise_id = {{enterprise_id}} AND department_id = {{department_id}}',
  'gold.kpi_finance', 'ratio', 2, 'target_midpoint',
- NULL, NULL, 'Investopedia: target ~2.0 (>2 = idle capital, <1 = liquidity risk)')
+ 2.0,  -- target value for the midpoint
+ NULL, NULL,
+ 'Investopedia: target ~2.0 (>2 = idle capital, <1 = liquidity risk)')
 ON CONFLICT (dept_type, kpi_code) DO NOTHING;
-
--- Set target_value for the one target_midpoint KPI.
-UPDATE kpi_definitions SET target_value = 2.0 WHERE kpi_code = 'working_capital_ratio';
 
 -- ─── 5. Seed minimal industry benchmarks (Vietnam retail focus) ──────
 --

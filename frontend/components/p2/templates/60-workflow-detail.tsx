@@ -58,6 +58,8 @@ interface WorkflowOut {
 
 interface RequiredDoc { kind: string; name: string; required: boolean }
 
+type WorkflowNodeType = 'step' | 'decision_if_else' | 'decision_switch' | 'approval_gate';
+
 interface CardNode {
   node_id:                 string;
   workflow_id:             string;
@@ -67,12 +69,13 @@ interface CardNode {
   hashtags:                string[];
   required_document_types: RequiredDoc[];
   expected_mapping_template_id: string | null;
-  node_type:               string;
+  node_type:               WorkflowNodeType | string;
   category:                string;
   side_effect_class:       string;
   position_x:              number;
   position_y:              number;
   sequence_order:          number;
+  decision_config?:        Record<string, any>;
   attached_documents?:     AttachedDoc[];   // only present in tree response
 }
 
@@ -105,7 +108,7 @@ interface TreeResponse {
 // ─── Page ────────────────────────────────────────────────────────
 
 export default function WorkflowDetailPage({ workflowId }: { workflowId: string }) {
-  const [tab, setTab] = useState<'builder' | 'tree'>('builder');
+  const [tab, setTab] = useState<'builder' | 'tree' | 'reports'>('builder');
   const [tree, setTree] = useState<TreeResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
@@ -285,6 +288,10 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
             cards={sortedCards}
           />
         )}
+
+        {tab === 'reports' && (
+          <ReportsTab workflowId={wf.workflow_id} />
+        )}
       </div>
     </AppShell>
   );
@@ -292,12 +299,13 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
 
 // ─── Tabs ────────────────────────────────────────────────────────
 
-function Tabs({ tab, onChange }: { tab: 'builder' | 'tree'; onChange: (t: any) => void }) {
+function Tabs({ tab, onChange }: { tab: 'builder' | 'tree' | 'reports'; onChange: (t: any) => void }) {
   return (
     <div className="flex items-center gap-1 border-b border-[var(--border-color)]">
       {[
         { key: 'builder', label: 'Builder', icon: Edit3 },
         { key: 'tree',    label: 'Cây tài liệu', icon: Layers },
+        { key: 'reports', label: 'Báo cáo',     icon: GitBranch },
       ].map((t) => {
         const Icon = t.icon;
         const active = tab === t.key;
@@ -487,6 +495,77 @@ function CardEditor({
         value={card.title_vi ?? ''}
         onChange={(e) => onUpdate(card.node_id, { title_vi: e.target.value })}
       />
+
+      <div className="space-y-1.5">
+        <label className="text-sm font-medium text-[var(--text-primary)]">Loại bước</label>
+        <select
+          value={card.node_type}
+          onChange={(e) => onUpdate(card.node_id, { node_type: e.target.value as any })}
+          className="w-full h-9 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+        >
+          <option value="step">Step — bước thường (mặc định)</option>
+          <option value="decision_if_else">If/Else — rẽ nhánh đúng/sai</option>
+          <option value="decision_switch">Switch — rẽ nhiều case</option>
+          <option value="approval_gate">Approval gate — chờ duyệt</option>
+        </select>
+        <p className="text-[10px] text-[var(--text-secondary)]">
+          Phase 2: runtime sẽ evaluate condition + chuyển workflow theo nhánh.
+          Hiện tại lưu metadata để hiển thị + audit.
+        </p>
+      </div>
+
+      {card.node_type === 'decision_if_else' && (
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-[var(--text-primary)]">Điều kiện (if/else)</label>
+          <input
+            type="text"
+            value={card.decision_config?.condition ?? ''}
+            onChange={(e) => onUpdate(card.node_id, {
+              decision_config: { ...(card.decision_config ?? {}), condition: e.target.value },
+            })}
+            placeholder="VD: revenue_change_pct < -10"
+            className="w-full h-9 px-3 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+          />
+          <p className="text-[10px] text-[var(--text-secondary)]">
+            Biểu thức JS — biến lấy từ output bước trước. Phase 2 evaluate; Phase 1 chỉ lưu.
+          </p>
+        </div>
+      )}
+
+      {card.node_type === 'decision_switch' && (
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-[var(--text-primary)]">Switch field</label>
+          <input
+            type="text"
+            value={card.decision_config?.switch_field ?? ''}
+            onChange={(e) => onUpdate(card.node_id, {
+              decision_config: { ...(card.decision_config ?? {}), switch_field: e.target.value },
+            })}
+            placeholder="VD: customer_segment"
+            className="w-full h-9 px-3 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+          />
+          <p className="text-[10px] text-[var(--text-secondary)]">
+            Tên field → mỗi giá trị rẽ sang 1 nhánh. Phase 2 wire cases[].
+          </p>
+        </div>
+      )}
+
+      {card.node_type === 'approval_gate' && (
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-[var(--text-primary)]">Role duyệt</label>
+          <select
+            value={card.decision_config?.approver_role ?? 'MANAGER'}
+            onChange={(e) => onUpdate(card.node_id, {
+              decision_config: { ...(card.decision_config ?? {}), approver_role: e.target.value },
+            })}
+            className="w-full h-9 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+          >
+            <option value="MANAGER">MANAGER</option>
+            <option value="ANALYST">ANALYST</option>
+            <option value="OPERATOR">OPERATOR</option>
+          </select>
+        </div>
+      )}
 
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-[var(--text-primary)]">Ghi chú</label>
@@ -880,5 +959,165 @@ function UploadButton({ workflowId, nodeId }: { workflowId: string; nodeId: stri
         <Upload className="w-3 h-3 mr-1" /> Tải lên
       </Button>
     </a>
+  );
+}
+
+// ─── Reports tab — Phase 2 (mig 058 stats endpoint) ─────────────────
+
+interface WorkflowStats {
+  workflow_id:     string;
+  workflow_name:   string;
+  department_id:   string;
+  node_count:      number;
+  edge_count:      number;
+  folder_count:    number;
+  total_files:     number;
+  files_per_step:  Record<string, number>;
+  files_per_kind:  Record<string, number>;
+  cross_links:     { incoming: number; outgoing: number };
+  recent_kpis:     Array<{
+    kpi_code: string; raw_value: number | null; classification: string | null;
+    period_kind: string | null; period_end: string | null; computed_at: string | null;
+  }>;
+}
+
+function ReportsTab({ workflowId }: { workflowId: string }) {
+  const [stats, setStats] = React.useState<WorkflowStats | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [problem, setProblem] = React.useState<ProblemDetails | null>(null);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    (async () => {
+      try {
+        const s = await api<WorkflowStats>(`/api/v1/workflows/${workflowId}/stats`);
+        if (!cancelled) setStats(s);
+      } catch (e: any) {
+        if (!cancelled) setProblem(e);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [workflowId]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-16 text-[var(--text-secondary)]">
+        <Loader2 className="w-5 h-5 animate-spin mr-2" /> Đang tổng hợp báo cáo…
+      </div>
+    );
+  }
+  if (problem || !stats) {
+    return <ErrorBanner problem={problem || { title: 'Không lấy được báo cáo' }} />;
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatBox label="Tổng bước"   value={stats.node_count}    icon={Layers}     tone="text-[var(--primary-gold-dark)]" />
+        <StatBox label="Mũi tên nối" value={stats.edge_count}    icon={GitBranch}  tone="text-blue-700" />
+        <StatBox label="Folder"      value={stats.folder_count}  icon={FilePlus}   tone="text-purple-700" />
+        <StatBox label="Tổng file"   value={stats.total_files}   icon={FileText}   tone="text-emerald-700" />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <KvCard
+          title="File theo loại tài liệu"
+          icon={FileText}
+          rows={Object.entries(stats.files_per_kind).map(([kind, count]) => ({
+            label: `.${kind}`,
+            value: `${count} file`,
+          }))}
+          emptyText="Chưa có file nào upload qua workflow này."
+        />
+        <KvCard
+          title="Liên kết với workflow khác"
+          icon={Network}
+          rows={[
+            { label: 'Trigger sang (outgoing)', value: `${stats.cross_links.outgoing}` },
+            { label: 'Được trigger (incoming)', value: `${stats.cross_links.incoming}` },
+          ]}
+        />
+      </div>
+
+      <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm">
+        <h3 className="font-serif text-base text-[var(--text-primary)] mb-3">
+          KPI gần nhất (theo phòng ban)
+        </h3>
+        {stats.recent_kpis.length === 0 ? (
+          <p className="text-xs italic text-[var(--text-secondary)]">
+            Chưa có lần compute KPI cho phòng ban này. Chạy <code className="text-[10px] font-mono bg-[var(--bg-app)] px-1 rounded">reasoning/kpi_engine/</code> rồi
+            reload trang.
+          </p>
+        ) : (
+          <div className="space-y-1.5">
+            {stats.recent_kpis.slice(0, 10).map((k, i) => (
+              <div key={i} className="flex items-center justify-between gap-2 px-2 py-1.5 rounded hover:bg-[var(--bg-app)]/50">
+                <span className="text-sm font-medium text-[var(--text-primary)]">{k.kpi_code}</span>
+                <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                  <span className="font-mono">{k.raw_value !== null ? k.raw_value.toFixed(2) : 'N/A'}</span>
+                  {k.classification && (
+                    <span className={cn(
+                      'px-1.5 py-0.5 rounded text-[10px]',
+                      k.classification === 'good'     && 'bg-emerald-50 text-emerald-700',
+                      k.classification === 'warning'  && 'bg-amber-50 text-amber-700',
+                      k.classification === 'critical' && 'bg-rose-50 text-rose-700',
+                    )}>
+                      {k.classification}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StatBox({
+  label, value, icon: Icon, tone,
+}: { label: string; value: number; icon: any; tone: string }) {
+  return (
+    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-4 shadow-soft-sm">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[10px] uppercase tracking-wider font-medium text-[var(--text-secondary)]">
+          {label}
+        </span>
+        <Icon className={cn('w-4 h-4', tone)} />
+      </div>
+      <p className="font-serif text-2xl text-[var(--text-primary)]">{value}</p>
+    </div>
+  );
+}
+
+function KvCard({
+  title, icon: Icon, rows, emptyText,
+}: {
+  title: string; icon: any;
+  rows: Array<{ label: string; value: string }>;
+  emptyText?: string;
+}) {
+  return (
+    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-4 shadow-soft-sm">
+      <h4 className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] mb-2">
+        <Icon className="w-3.5 h-3.5 inline mr-1.5" /> {title}
+      </h4>
+      {rows.length === 0 ? (
+        <p className="text-[11px] italic text-[var(--text-secondary)]">{emptyText || 'Chưa có dữ liệu.'}</p>
+      ) : (
+        <div className="space-y-1">
+          {rows.map((r, i) => (
+            <div key={i} className="flex items-center justify-between text-sm">
+              <span className="text-[var(--text-secondary)]">{r.label}</span>
+              <span className="font-medium text-[var(--text-primary)]">{r.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

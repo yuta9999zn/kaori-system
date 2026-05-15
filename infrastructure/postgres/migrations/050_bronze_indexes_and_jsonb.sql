@@ -15,14 +15,14 @@
 --      requires a multi-statement migration (CREATE TABLE … PARTITION
 --      OF + move existing rows). That's a 1-day operation we shouldn't
 --      attempt mid-Build-Week. INSTEAD this migration adds a BRIN
---      index on uploaded_at — cheap, append-friendly, gives 80% of
+--      index on created_at — cheap, append-friendly, gives 80% of
 --      the partition pruning benefit for time-window queries. Full
 --      partitioning lands post-Build-Week when we have a maintenance
 --      window.
 --
 -- Index size impact estimate (worst-case 10M bronze_rows):
 --   - GIN on raw_data:       ~600MB
---   - BRIN on uploaded_at:   ~50KB (BRIN is ~1000× smaller than B-tree)
+--   - BRIN on created_at:   ~50KB (BRIN is ~1000× smaller than B-tree)
 --   - Composite B-tree (4):  ~400MB
 -- → +1GB index storage. Acceptable for Phase 1.5; Phase 2 trims via
 --   partial indexes once query patterns are stable.
@@ -41,14 +41,14 @@
 CREATE INDEX IF NOT EXISTS idx_bronze_rows_raw_data_gin
     ON bronze_rows USING gin (raw_data);
 
--- ─── 2. BRIN on uploaded_at — partition-prune proxy ──────────────────
+-- ─── 2. BRIN on created_at — partition-prune proxy ──────────────────
 --
 -- bronze_files is append-mostly (new uploads go to end). BRIN gives
--- range-based pruning for `WHERE uploaded_at BETWEEN x AND y` at ~50KB
+-- range-based pruning for `WHERE created_at BETWEEN x AND y` at ~50KB
 -- storage vs ~50MB for an equivalent B-tree.
 
 CREATE INDEX IF NOT EXISTS brin_bronze_files_uploaded_at
-    ON bronze_files USING brin (uploaded_at)
+    ON bronze_files USING brin (created_at)
     WITH (pages_per_range = 32);
 
 -- ─── 3. Composite covering indexes for hot read paths ────────────────
@@ -59,9 +59,12 @@ CREATE INDEX IF NOT EXISTS brin_bronze_files_uploaded_at
 -- partial-index variant that excludes archived files (most queries
 -- filter out archived).
 
+-- bronze_files has no `filename` column today (filename lives on
+-- pipeline_runs via run_id). INCLUDE covers the columns most-queried
+-- alongside the dept/created_at lookup — sheet_name + run_id.
 CREATE INDEX IF NOT EXISTS idx_bronze_files_active_recent
-    ON bronze_files (enterprise_id, department_id, uploaded_at DESC)
-    INCLUDE (file_id, filename, run_id);
+    ON bronze_files (enterprise_id, department_id, created_at DESC)
+    INCLUDE (file_id, sheet_name, run_id);
 
 -- Schema mapping template lookup: fired on every upload to check if
 -- a saved template matches the new file's pattern. Hot path; covering

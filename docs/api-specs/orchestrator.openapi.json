@@ -2007,6 +2007,104 @@
         "title": "ExternalQuotaResponse",
         "type": "object"
       },
+      "FolderCreate": {
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "parent_folder_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Folder Id"
+          },
+          "sort_order": {
+            "default": 0,
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "workflow_id": {
+            "format": "uuid",
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id",
+          "node_id",
+          "name"
+        ],
+        "title": "FolderCreate",
+        "type": "object"
+      },
+      "FolderOut": {
+        "properties": {
+          "folder_id": {
+            "format": "uuid",
+            "title": "Folder Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "parent_folder_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Folder Id"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "workflow_id": {
+            "format": "uuid",
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder_id",
+          "workflow_id",
+          "node_id",
+          "parent_folder_id",
+          "name",
+          "sort_order",
+          "status"
+        ],
+        "title": "FolderOut",
+        "type": "object"
+      },
       "FrameworkRunDetail": {
         "properties": {
           "completed_at": {
@@ -2532,6 +2630,10 @@
             "title": "Config",
             "type": "object"
           },
+          "decision_config": {
+            "title": "Decision Config",
+            "type": "object"
+          },
           "expected_mapping_template_id": {
             "anyOf": [
               {
@@ -2554,6 +2656,7 @@
           "node_type": {
             "default": "step",
             "maxLength": 50,
+            "pattern": "^(step|decision_if_else|decision_switch|approval_gate)$",
             "title": "Node Type",
             "type": "string"
           },
@@ -2627,6 +2730,10 @@
           "category": {
             "title": "Category",
             "type": "string"
+          },
+          "decision_config": {
+            "title": "Decision Config",
+            "type": "object"
           },
           "expected_mapping_template_id": {
             "anyOf": [
@@ -2743,6 +2850,17 @@
             ],
             "title": "Config"
           },
+          "decision_config": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Config"
+          },
           "expected_mapping_template_id": {
             "anyOf": [
               {
@@ -2768,6 +2886,18 @@
               }
             ],
             "title": "Hashtags"
+          },
+          "node_type": {
+            "anyOf": [
+              {
+                "pattern": "^(step|decision_if_else|decision_switch|approval_gate)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Type"
           },
           "note": {
             "anyOf": [
@@ -9026,6 +9156,117 @@
         ]
       }
     },
+    "/workflow-step-folders": {
+      "post": {
+        "description": "Create a folder under a workflow card. Optional parent_folder_id\nfor nested sub-folders Windows-style. Per anh's directive 'sắp xếp\nngăn nắp giống folder Win' 2026-05-15.",
+        "operationId": "create_folder_workflow_step_folders_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolderCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Folder",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
+    "/workflow-step-folders/{folder_id}": {
+      "delete": {
+        "description": "Soft-delete (sets status='archived'). Attached files stay; their\nfolder_id remains pointing here but FE filters out archived.",
+        "operationId": "archive_folder_workflow_step_folders__folder_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "folder_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Folder Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Archive Folder",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
     "/workflow-templates": {
       "get": {
         "description": "List global workflow templates. Filter by dept_type for the\n'New Workflow' picker UI.",
@@ -9835,6 +10076,58 @@
           }
         },
         "summary": "Update Node",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
+    "/workflows/{workflow_id}/stats": {
+      "get": {
+        "description": "Aggregate báo cáo + thống kê for a workflow.\n\nReturns:\n  - file counts (total + per-step + per-document_kind)\n  - cross-link counts (incoming + outgoing)\n  - folder count\n  - per-dept KPI snapshots (joins kpi_measurements via the workflow's\n    department_id — caller's responsibility to ensure the dept has\n    recent KPI computations).\n\nRead-only aggregation; no Temporal needed (Phase 1 static digital twin).",
+        "operationId": "get_workflow_stats_workflows__workflow_id__stats_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Workflow Stats",
         "tags": [
           "Workflow Builder"
         ]

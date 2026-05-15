@@ -614,13 +614,27 @@ function isDecisionType(t: string) {
 
 function decisionSummary(card: CardNode): string | null {
   if (card.node_type === 'decision_if_else') {
-    const cond = card.decision_config?.condition || card.decision_config?.expression;
+    const cfg = card.decision_config ?? {};
+    if (Array.isArray(cfg.branches) && cfg.branches.length > 0) {
+      const elseIf = cfg.branches.filter((b: any) => b.kind === 'else_if').length;
+      const hasElse = cfg.branches.some((b: any) => b.kind === 'else');
+      const parts = ['if'];
+      if (elseIf > 0) parts.push(`${elseIf} × else if`);
+      if (hasElse) parts.push('else');
+      return parts.join(' · ');
+    }
+    const cond = cfg.condition;
     return cond ? `Nếu: ${String(cond)}` : 'Chưa cấu hình điều kiện';
   }
   if (card.node_type === 'decision_switch') {
-    const cases = card.decision_config?.cases;
-    const n = Array.isArray(cases) ? cases.length : 0;
-    return n > 0 ? `${n} nhánh case` : 'Chưa cấu hình case';
+    const cfg = card.decision_config ?? {};
+    const cases = Array.isArray(cfg.cases) ? cfg.cases.length : 0;
+    const hasDefault = !!cfg.default;
+    const expr = cfg.expression || cfg.switch_field;
+    if (cases > 0 || hasDefault) {
+      return `${expr ? expr + ' → ' : ''}${cases} case${hasDefault ? ' + default' : ''}`;
+    }
+    return 'Chưa cấu hình case';
   }
   if (card.node_type === 'approval_gate') {
     const role = card.decision_config?.approver_role;
@@ -641,44 +655,80 @@ function Connector({ from }: { from?: CardNode }) {
     );
   }
 
-  // if_else — 2 dashed branches stacked
+  // if_else — render 1 chip per branch
   if (from.node_type === 'decision_if_else') {
+    const cfg = from.decision_config ?? {};
+    const branches: any[] = Array.isArray(cfg.branches) && cfg.branches.length > 0
+      ? cfg.branches
+      : [{ kind: 'if', condition: cfg.condition, label: 'ĐÚNG' },
+         { kind: 'else',                          label: 'SAI'  }];
     return (
-      <div className="flex flex-col items-center my-1.5 gap-0.5">
-        <div className="flex gap-3">
-          <span className="inline-flex items-center text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-            ✓ ĐÚNG
-          </span>
-          <span className="inline-flex items-center text-[10px] font-medium text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
-            ✗ SAI
-          </span>
+      <div className="flex flex-col items-center my-1.5 gap-1">
+        <div className="flex flex-wrap gap-1 justify-center max-w-[440px]">
+          {branches.slice(0, 6).map((b, i) => {
+            const isElse = b.kind === 'else';
+            const isIf = b.kind === 'if';
+            const tag = isIf ? 'IF' : isElse ? 'ELSE' : `ELSE IF ${i}`;
+            const text = b.label || (isElse ? 'Mặc định' : (b.condition ? String(b.condition).slice(0, 24) : '…'));
+            return (
+              <span key={i}
+                    className={cn(
+                      'inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border',
+                      isIf      ? 'bg-amber-500/15 text-amber-900 border-amber-300' :
+                      isElse    ? 'bg-slate-100 text-slate-700 border-slate-300' :
+                                  'bg-amber-100 text-amber-800 border-amber-200',
+                    )}>
+                <span className="font-bold">{tag}</span>
+                <span className="truncate max-w-[140px]">{text}</span>
+              </span>
+            );
+          })}
+          {branches.length > 6 && (
+            <span className="text-[10px] text-amber-600 italic">+{branches.length - 6} nhánh</span>
+          )}
         </div>
-        <div className="w-px h-4 bg-amber-300 border-l-2 border-dashed border-amber-400" />
+        <div className="w-px h-3 bg-amber-300 border-l-2 border-dashed border-amber-400" />
         <ArrowDown className="w-3 h-3 text-amber-500" />
       </div>
     );
   }
 
-  // switch — show N case labels
+  // switch — render 1 chip per case + default
   if (from.node_type === 'decision_switch') {
-    const cases = Array.isArray(from.decision_config?.cases)
-      ? (from.decision_config!.cases as any[]).slice(0, 4)
-      : [];
+    const cfg = from.decision_config ?? {};
+    const cases: any[] = Array.isArray(cfg.cases) ? cfg.cases.slice(0, 6) : [];
+    const def = cfg.default;
+    const expr = cfg.expression || cfg.switch_field;
     return (
-      <div className="flex flex-col items-center my-1.5 gap-0.5">
-        {cases.length > 0 ? (
-          <div className="flex flex-wrap gap-1 justify-center max-w-[400px]">
+      <div className="flex flex-col items-center my-1.5 gap-1">
+        {expr && (
+          <span className="text-[10px] font-mono text-violet-800 bg-violet-100 px-1.5 py-0.5 rounded">
+            {String(expr)}
+          </span>
+        )}
+        {cases.length === 0 && !def ? (
+          <span className="text-[10px] text-violet-500 italic">Switch — chưa có case</span>
+        ) : (
+          <div className="flex flex-wrap gap-1 justify-center max-w-[440px]">
             {cases.map((c, i) => (
               <span key={i}
-                    className="inline-flex items-center text-[10px] font-medium text-violet-700 bg-violet-50 px-1.5 py-0.5 rounded border border-violet-200">
-                ⇢ {String(c?.label || c?.value || `case ${i + 1}`)}
+                    className="inline-flex items-center gap-1 text-[10px] font-medium text-violet-800 bg-violet-50 px-1.5 py-0.5 rounded border border-violet-200">
+                <span className="font-bold">⇢</span>
+                <span className="truncate max-w-[140px]">{String(c?.label || c?.value || `case ${i + 1}`)}</span>
               </span>
             ))}
+            {def && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-300">
+                <span className="font-bold">DEFAULT</span>
+                <span className="truncate max-w-[120px]">{String(def?.label || 'Mặc định')}</span>
+              </span>
+            )}
+            {Array.isArray(cfg.cases) && cfg.cases.length > 6 && (
+              <span className="text-[10px] text-violet-600 italic">+{cfg.cases.length - 6} case</span>
+            )}
           </div>
-        ) : (
-          <span className="text-[10px] text-violet-500 italic">Switch — chưa có case</span>
         )}
-        <div className="w-px h-4 bg-violet-300 border-l-2 border-dashed border-violet-400" />
+        <div className="w-px h-3 bg-violet-300 border-l-2 border-dashed border-violet-400" />
         <ArrowDown className="w-3 h-3 text-violet-500" />
       </div>
     );
@@ -844,39 +894,17 @@ function CardEditor({
       </div>
 
       {card.node_type === 'decision_if_else' && (
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-[var(--text-primary)]">Điều kiện (if/else)</label>
-          <input
-            type="text"
-            value={card.decision_config?.condition ?? ''}
-            onChange={(e) => onUpdate(card.node_id, {
-              decision_config: { ...(card.decision_config ?? {}), condition: e.target.value },
-            })}
-            placeholder="VD: revenue_change_pct < -10"
-            className="w-full h-9 px-3 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
-          />
-          <p className="text-[10px] text-[var(--text-secondary)]">
-            Biểu thức JS — biến lấy từ output bước trước. Phase 2 evaluate; Phase 1 chỉ lưu.
-          </p>
-        </div>
+        <IfElseBranchesEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
       )}
 
       {card.node_type === 'decision_switch' && (
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-[var(--text-primary)]">Switch field</label>
-          <input
-            type="text"
-            value={card.decision_config?.switch_field ?? ''}
-            onChange={(e) => onUpdate(card.node_id, {
-              decision_config: { ...(card.decision_config ?? {}), switch_field: e.target.value },
-            })}
-            placeholder="VD: customer_segment"
-            className="w-full h-9 px-3 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
-          />
-          <p className="text-[10px] text-[var(--text-secondary)]">
-            Tên field → mỗi giá trị rẽ sang 1 nhánh. Phase 2 wire cases[].
-          </p>
-        </div>
+        <SwitchCasesEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
       )}
 
       {card.node_type === 'approval_gate' && (
@@ -1017,6 +1045,308 @@ function DocsEditor({
       <button onClick={add} className="text-xs font-medium text-[var(--primary-gold-dark)] hover:underline">
         + Thêm tài liệu
       </button>
+    </div>
+  );
+}
+
+// ─── IfElseBranchesEditor ────────────────────────────────────────
+//
+// decision_config schema (extended 2026-05-15 per anh's spec):
+//   {
+//     branches: [
+//       { id, kind: "if"|"else_if"|"else", condition?: string, label?: string },
+//       ...
+//     ]
+//   }
+// First branch MUST be kind="if"; "else" — if present — MUST be last.
+
+interface IfBranch { id: string; kind: 'if' | 'else_if' | 'else'; condition?: string; label?: string }
+
+function genId() { return 'b' + Math.random().toString(36).slice(2, 9); }
+
+function normalizeBranches(config: Record<string, any>): IfBranch[] {
+  // Migrate legacy { condition: "..." } → single if branch.
+  if (Array.isArray(config?.branches) && config.branches.length > 0) {
+    return config.branches.map((b: any, idx: number) => ({
+      id:        b.id ?? genId(),
+      kind:      idx === 0 ? 'if' : (b.kind === 'else' ? 'else' : 'else_if'),
+      condition: b.condition ?? '',
+      label:     b.label ?? '',
+    }));
+  }
+  // Legacy single-condition or empty
+  return [{
+    id: genId(),
+    kind: 'if',
+    condition: config?.condition ?? '',
+    label: config?.label ?? '',
+  }];
+}
+
+function IfElseBranchesEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  const branches = useMemo(() => normalizeBranches(config), [config]);
+
+  function commit(next: IfBranch[]) {
+    onChange({ ...config, branches: next });
+  }
+
+  function update(idx: number, patch: Partial<IfBranch>) {
+    commit(branches.map((b, i) => i === idx ? { ...b, ...patch } : b));
+  }
+
+  function addElseIf() {
+    // Insert else_if before "else" if exists, else append.
+    const elseIdx = branches.findIndex((b) => b.kind === 'else');
+    const newBr: IfBranch = { id: genId(), kind: 'else_if', condition: '', label: '' };
+    if (elseIdx === -1) commit([...branches, newBr]);
+    else commit([...branches.slice(0, elseIdx), newBr, ...branches.slice(elseIdx)]);
+  }
+
+  function addElse() {
+    if (branches.some((b) => b.kind === 'else')) return;
+    commit([...branches, { id: genId(), kind: 'else', label: '' }]);
+  }
+
+  function remove(idx: number) {
+    if (branches[idx].kind === 'if') return;   // protect first branch
+    commit(branches.filter((_, i) => i !== idx));
+  }
+
+  const hasElse = branches.some((b) => b.kind === 'else');
+
+  return (
+    <div className="space-y-2 border-l-4 border-amber-400 pl-3 bg-amber-50/40 py-2 rounded-r-md">
+      <div className="flex items-center justify-between">
+        <label className="text-sm font-medium text-amber-900">
+          <GitBranch className="w-3.5 h-3.5 inline mr-1" />
+          Các nhánh điều kiện
+        </label>
+        <span className="text-[10px] text-amber-700">
+          {branches.length} nhánh{hasElse ? ' (gồm else)' : ''}
+        </span>
+      </div>
+
+      {branches.map((b, i) => (
+        <div key={b.id} className="bg-white border border-amber-200 rounded-md p-2 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className={cn(
+              'inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded',
+              b.kind === 'if'      ? 'bg-amber-500 text-white' :
+              b.kind === 'else_if' ? 'bg-amber-200 text-amber-900' :
+                                     'bg-slate-200 text-slate-800',
+            )}>
+              {b.kind === 'if' ? 'IF' : b.kind === 'else_if' ? `ELSE IF ${i}` : 'ELSE'}
+            </span>
+            {b.kind !== 'if' && (
+              <button onClick={() => remove(i)}
+                      className="p-0.5 text-rose-600 hover:bg-rose-50 rounded"
+                      title="Xóa nhánh">
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+
+          {b.kind !== 'else' && (
+            <input
+              type="text"
+              value={b.condition ?? ''}
+              onChange={(e) => update(i, { condition: e.target.value })}
+              placeholder={i === 0 ? 'VD: order_total > 1000000' : 'VD: order_total > 500000'}
+              className="w-full h-8 px-2 bg-[var(--bg-app)] border border-amber-200 rounded text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-300"
+            />
+          )}
+          <input
+            type="text"
+            value={b.label ?? ''}
+            onChange={(e) => update(i, { label: e.target.value })}
+            placeholder={
+              b.kind === 'if' ? 'Nhãn (VD: Đơn lớn)' :
+              b.kind === 'else_if' ? 'Nhãn (VD: Đơn vừa)' :
+                                     'Nhãn (VD: Đơn nhỏ / mặc định)'
+            }
+            className="w-full h-8 px-2 bg-white border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
+          />
+        </div>
+      ))}
+
+      <div className="flex gap-2 pt-1">
+        <button
+          onClick={addElseIf}
+          className="text-[11px] font-medium text-amber-800 hover:bg-amber-100 px-2 py-1 rounded">
+          + Thêm else if
+        </button>
+        {!hasElse && (
+          <button
+            onClick={addElse}
+            className="text-[11px] font-medium text-slate-700 hover:bg-slate-100 px-2 py-1 rounded">
+            + Thêm else (mặc định)
+          </button>
+        )}
+      </div>
+      <p className="text-[10px] text-amber-700/80">
+        Đánh giá tuần tự: nhánh đầu tiên thỏa điều kiện sẽ chạy. Phase 2 evaluate; Phase 1 lưu metadata để render + audit.
+      </p>
+    </div>
+  );
+}
+
+// ─── SwitchCasesEditor ───────────────────────────────────────────
+//
+// decision_config schema:
+//   {
+//     expression: "customer.tier",
+//     cases: [ { id, value, label }, ... ],
+//     default: { id, label } | null
+//   }
+
+interface SwitchCase { id: string; value?: string; label?: string }
+
+function normalizeSwitch(config: Record<string, any>): { expression: string; cases: SwitchCase[]; default: SwitchCase | null } {
+  const expression = String(config?.expression ?? config?.switch_field ?? '');
+  let cases: SwitchCase[] = [];
+  if (Array.isArray(config?.cases)) {
+    cases = config.cases.map((c: any) => ({
+      id:    c.id ?? genId(),
+      value: c.value ?? '',
+      label: c.label ?? '',
+    }));
+  }
+  const def = config?.default ?? null;
+  return {
+    expression,
+    cases,
+    default: def ? { id: def.id ?? genId(), label: def.label ?? 'Mặc định' } : null,
+  };
+}
+
+function SwitchCasesEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  const state = useMemo(() => normalizeSwitch(config), [config]);
+
+  function commit(next: { expression: string; cases: SwitchCase[]; default: SwitchCase | null }) {
+    onChange({ ...config, expression: next.expression, cases: next.cases, default: next.default });
+  }
+
+  function updateExpr(e: string) {
+    commit({ ...state, expression: e });
+  }
+
+  function updateCase(idx: number, patch: Partial<SwitchCase>) {
+    commit({ ...state, cases: state.cases.map((c, i) => i === idx ? { ...c, ...patch } : c) });
+  }
+
+  function addCase() {
+    commit({ ...state, cases: [...state.cases, { id: genId(), value: '', label: '' }] });
+  }
+
+  function removeCase(idx: number) {
+    commit({ ...state, cases: state.cases.filter((_, i) => i !== idx) });
+  }
+
+  function addDefault() {
+    if (state.default) return;
+    commit({ ...state, default: { id: genId(), label: 'Mặc định' } });
+  }
+
+  function removeDefault() {
+    commit({ ...state, default: null });
+  }
+
+  function updateDefault(label: string) {
+    commit({ ...state, default: state.default ? { ...state.default, label } : null });
+  }
+
+  return (
+    <div className="space-y-2 border-l-4 border-violet-400 pl-3 bg-violet-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-violet-900 flex items-center">
+        <Network className="w-3.5 h-3.5 inline mr-1" />
+        Switch — biểu thức & nhánh case
+      </label>
+
+      <div className="space-y-1">
+        <label className="text-[11px] text-violet-700">Biểu thức / field cần đánh giá</label>
+        <input
+          type="text"
+          value={state.expression}
+          onChange={(e) => updateExpr(e.target.value)}
+          placeholder="VD: customer.tier  hoặc  order.status"
+          className="w-full h-8 px-2 bg-white border border-violet-200 rounded text-xs font-mono focus:outline-none focus:ring-2 focus:ring-violet-300"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        {state.cases.length === 0 && (
+          <p className="text-[11px] italic text-violet-700/70">Chưa có case nào — bấm "Thêm case" ở dưới.</p>
+        )}
+        {state.cases.map((c, i) => (
+          <div key={c.id} className="bg-white border border-violet-200 rounded-md p-2 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-500 text-white">
+                CASE {i + 1}
+              </span>
+              <button onClick={() => removeCase(i)}
+                      className="p-0.5 text-rose-600 hover:bg-rose-50 rounded"
+                      title="Xóa case">
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+            <input
+              type="text"
+              value={c.value ?? ''}
+              onChange={(e) => updateCase(i, { value: e.target.value })}
+              placeholder='Giá trị (VD: "platinum")'
+              className="w-full h-8 px-2 bg-[var(--bg-app)] border border-violet-200 rounded text-xs font-mono focus:outline-none focus:ring-2 focus:ring-violet-300"
+            />
+            <input
+              type="text"
+              value={c.label ?? ''}
+              onChange={(e) => updateCase(i, { label: e.target.value })}
+              placeholder="Nhãn (VD: Khách VIP)"
+              className="w-full h-8 px-2 bg-white border border-violet-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-violet-300"
+            />
+          </div>
+        ))}
+        {state.default && (
+          <div className="bg-white border border-slate-300 rounded-md p-2 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-500 text-white">
+                DEFAULT
+              </span>
+              <button onClick={removeDefault}
+                      className="p-0.5 text-rose-600 hover:bg-rose-50 rounded"
+                      title="Xóa default">
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+            <input
+              type="text"
+              value={state.default.label ?? ''}
+              onChange={(e) => updateDefault(e.target.value)}
+              placeholder="Nhãn nhánh mặc định"
+              className="w-full h-8 px-2 bg-white border border-slate-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
+          </div>
+        )}
+      </div>
+
+      <div className="flex gap-2 pt-1">
+        <button onClick={addCase}
+                className="text-[11px] font-medium text-violet-800 hover:bg-violet-100 px-2 py-1 rounded">
+          + Thêm case
+        </button>
+        {!state.default && (
+          <button onClick={addDefault}
+                  className="text-[11px] font-medium text-slate-700 hover:bg-slate-100 px-2 py-1 rounded">
+            + Thêm default
+          </button>
+        )}
+      </div>
+      <p className="text-[10px] text-violet-700/80">
+        Mỗi giá trị bằng `expression` rẽ sang 1 nhánh case. `default` chạy khi không case nào khớp.
+      </p>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (58 rows)
+## TABLES (91 rows)
 admin_sessions|TABLE|False|False
 agent_sessions|TABLE|True|False
 agent_transcripts|TABLE|True|False
@@ -16,31 +16,46 @@ api_request_log_2026_04|TABLE|False|False
 api_request_log_2026_05|TABLE|False|False
 api_request_log_2026_06|TABLE|False|False
 api_request_log|PARTITIONED_TABLE|True|True
+branches|TABLE|True|False
 bronze_files|TABLE|True|True
 bronze_rows|TABLE|True|True
+business_divisions|TABLE|True|False
 canonical_schemas|TABLE|True|True
 cleaning_rules_applied|TABLE|True|True
+corporate_groups|TABLE|True|False
 cross_tenant_attempts|TABLE|False|False
+customer_contracts|TABLE|True|True
+customers|TABLE|True|True
+data_sources|TABLE|True|False
 decision_actions|TABLE|True|True
 decision_audit_log|TABLE|True|True
 decision_outcomes|TABLE|True|True
 decision_overrides|TABLE|True|False
+department_role_templates|TABLE|False|False
+departments|TABLE|True|False
 enterprise_monthly_billing|TABLE|True|True
 enterprise_users|TABLE|False|False
-enterprises|TABLE|False|False
+enterprises|TABLE|True|False
 etl_run_log|TABLE|True|False
 event_outbox|TABLE|False|False
 framework_runs|TABLE|True|False
 gold_aggregates|TABLE|True|True
 gold_features|TABLE|True|True
 idempotency_records|TABLE|True|False
+industry_benchmarks|TABLE|False|False
+intervention_outcomes|TABLE|True|False
 job_leases|TABLE|False|False
+kpi_definitions|TABLE|False|False
+kpi_measurements|TABLE|True|False
 llm_models|TABLE|False|False
 llm_task_routing|TABLE|False|False
+mapping_templates|TABLE|True|False
 mfa_challenges|TABLE|False|False
 notification_outbox|TABLE|False|False
+nov_monthly_digests|TABLE|True|False
 okr_key_results|TABLE|True|False
 okr_objectives|TABLE|True|False
+pageindex_trees|TABLE|True|False
 password_reset_tokens|TABLE|False|False
 pipeline_runs|TABLE|True|True
 platform_admin_audit_log|TABLE|False|False
@@ -51,18 +66,36 @@ report_distributions|TABLE|True|False
 report_templates|TABLE|True|False
 reports|TABLE|True|False
 risk_items|TABLE|True|False
+silver_customers|TABLE|True|False
+silver_employees|TABLE|True|False
+silver_finance_periods|TABLE|True|False
+silver_inventory|TABLE|True|False
+silver_orders|TABLE|True|False
 silver_rows|TABLE|True|True
+silver_tickets|TABLE|True|False
 subscription_change_requests|TABLE|True|True
 subscription_plans|TABLE|False|False
 tenant_settings|TABLE|True|True
 v_billing_summary|VIEW|False|False
+v_corporate_tree|VIEW|False|False
 v_enterprise_kpis|VIEW|False|False
 v_pipeline_summary|VIEW|False|False
+v_workflow_cross_links_enriched|VIEW|False|False
+vendor_contracts|TABLE|True|True
+vendors|TABLE|True|True
+workflow_approvals|TABLE|True|False
+workflow_cross_links|TABLE|True|False
+workflow_edges|TABLE|True|False
+workflow_nodes|TABLE|True|False
+workflow_step_documents|TABLE|True|False
+workflow_step_folders|TABLE|True|False
+workflow_templates|TABLE|False|False
+workflows|TABLE|True|False
 workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (599 rows)
+## COLUMNS (1170 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -229,8 +262,20 @@ api_request_log|status_code|7|integer||32|0|NO|
 api_request_log|trace_id|4|uuid||||YES|
 api_request_log|user_agent|12|text||||YES|
 api_request_log|user_id|3|uuid||||YES|
+branches|address|8|character varying|500|||YES|
+branches|branch_id|1|uuid||||NO|gen_random_uuid()
+branches|code|4|character varying|50|||YES|
+branches|created_at|9|timestamp with time zone||||NO|now()
+branches|enterprise_id|2|uuid||||NO|
+branches|is_default|5|boolean||||NO|false
+branches|name|3|character varying|200|||NO|
+branches|status|7|character varying|20|||NO|'active'::character varying
+branches|timezone|6|character varying|50|||NO|'Asia/Ho_Chi_Minh'::character varying
+branches|updated_at|10|timestamp with time zone||||NO|now()
+bronze_files|branch_id|14|uuid||||YES|
 bronze_files|col_count|10|integer||32|0|YES|
 bronze_files|created_at|13|timestamp with time zone||||NO|now()
+bronze_files|department_id|15|uuid||||YES|
 bronze_files|detected_language|7|character varying|10|||YES|
 bronze_files|detected_purpose|6|character varying|50|||YES|
 bronze_files|enterprise_id|3|uuid||||NO|
@@ -242,13 +287,28 @@ bronze_files|row_count|9|integer||32|0|YES|
 bronze_files|run_id|2|uuid||||NO|
 bronze_files|sheet_index|5|integer||32|0|NO|0
 bronze_files|sheet_name|4|character varying|200|||YES|
+bronze_files|source_id|16|uuid||||YES|
+bronze_rows|branch_id|8|uuid||||YES|
 bronze_rows|created_at|7|timestamp with time zone||||NO|now()
+bronze_rows|department_id|9|uuid||||YES|
 bronze_rows|enterprise_id|3|uuid||||NO|
 bronze_rows|file_id|2|uuid||||NO|
 bronze_rows|raw_data|5|jsonb||||NO|
 bronze_rows|row_hash|6|character|64|||YES|
 bronze_rows|row_id|1|bigint||64|0|NO|nextval('bronze_rows_row_id_seq'::regclass)
 bronze_rows|row_index|4|integer||32|0|NO|
+bronze_rows|source_id|10|uuid||||YES|
+business_divisions|corporate_group_id|2|uuid||||NO|
+business_divisions|created_at|10|timestamp with time zone||||NO|now()
+business_divisions|description|6|text||||YES|
+business_divisions|division_id|1|uuid||||NO|gen_random_uuid()
+business_divisions|industry_hint|7|character varying|50|||YES|
+business_divisions|name_vi|5|character varying|200|||YES|
+business_divisions|name|4|character varying|200|||NO|
+business_divisions|sort_order|8|integer||32|0|NO|0
+business_divisions|status|9|character varying|20|||NO|'active'::character varying
+business_divisions|updated_at|11|timestamp with time zone||||NO|now()
+business_divisions|workspace_id|3|uuid||||NO|
 canonical_schemas|canonical_name|5|character varying|100|||NO|
 canonical_schemas|confidence|7|numeric||5|4|NO|0
 canonical_schemas|created_at|11|timestamp with time zone||||NO|now()
@@ -270,6 +330,19 @@ cleaning_rules_applied|rows_affected|7|integer||32|0|NO|0
 cleaning_rules_applied|rule_category|5|character varying|30|||NO|
 cleaning_rules_applied|rule_id|4|character varying|100|||NO|
 cleaning_rules_applied|user_approved|8|boolean||||NO|false
+corporate_groups|corporate_group_id|1|uuid||||NO|gen_random_uuid()
+corporate_groups|created_at|11|timestamp with time zone||||NO|now()
+corporate_groups|created_by|12|uuid||||YES|
+corporate_groups|description|5|text||||YES|
+corporate_groups|founded_year|6|smallint||16|0|YES|
+corporate_groups|headquarters|7|character varying|200|||YES|
+corporate_groups|logo_url|8|character varying|500|||YES|
+corporate_groups|name_vi|4|character varying|200|||YES|
+corporate_groups|name|3|character varying|200|||NO|
+corporate_groups|status|10|character varying|20|||NO|'active'::character varying
+corporate_groups|updated_at|13|timestamp with time zone||||NO|now()
+corporate_groups|website|9|character varying|200|||YES|
+corporate_groups|workspace_id|2|uuid||||NO|
 cross_tenant_attempts|attempted_at|2|timestamp with time zone||||NO|now()
 cross_tenant_attempts|detail|9|text||||YES|
 cross_tenant_attempts|guc_tenant|3|uuid||||YES|
@@ -280,6 +353,66 @@ cross_tenant_attempts|pk_value|7|text||||YES|
 cross_tenant_attempts|reason|8|character varying|32|||NO|'rls_reject'::character varying
 cross_tenant_attempts|row_tenant|4|uuid||||YES|
 cross_tenant_attempts|table_name|6|text||||YES|
+customer_contracts|attachment_uri|19|text||||YES|
+customer_contracts|contract_id|1|uuid||||NO|gen_random_uuid()
+customer_contracts|contract_no|4|character varying|100|||NO|
+customer_contracts|contract_type|5|character varying|40|||NO|
+customer_contracts|created_at|22|timestamp with time zone||||NO|now()
+customer_contracts|currency|11|character varying|10|||NO|'VND'::character varying
+customer_contracts|customer_id|3|uuid||||NO|
+customer_contracts|customer_signer_title|16|text||||YES|
+customer_contracts|description|6|text||||YES|
+customer_contracts|end_at|9|date||||YES|
+customer_contracts|enterprise_id|2|uuid||||NO|
+customer_contracts|note|21|text||||YES|
+customer_contracts|payment_schedule|13|character varying|40|||YES|
+customer_contracts|payment_terms_days|12|integer||32|0|YES|
+customer_contracts|renewal_type|20|character varying|20|||YES|
+customer_contracts|signed_at|7|date||||YES|
+customer_contracts|signed_by_customer|15|text||||YES|
+customer_contracts|signed_by_us|17|text||||YES|
+customer_contracts|start_at|8|date||||YES|
+customer_contracts|status|14|character varying|20|||NO|'draft'::character varying
+customer_contracts|updated_at|23|timestamp with time zone||||NO|now()
+customer_contracts|us_signer_title|18|text||||YES|
+customer_contracts|value_vnd|10|numeric||20|0|YES|
+customers|address|10|text||||YES|
+customers|annual_revenue_vnd|17|numeric||20|0|YES|
+customers|assigned_account_manager|24|character varying|254|||YES|
+customers|certifications|20|text||||YES|
+customers|city|11|text||||YES|
+customers|code|3|character varying|50|||NO|
+customers|contact_person|5|text||||YES|
+customers|country|12|character varying|10|||NO|'VN'::character varying
+customers|created_at|27|timestamp with time zone||||NO|now()
+customers|credit_rating|18|character varying|10|||YES|
+customers|customer_id|1|uuid||||NO|gen_random_uuid()
+customers|customer_name|4|text||||NO|
+customers|customer_type|13|character varying|20|||NO|
+customers|email|7|character varying|254|||YES|
+customers|employees_count|16|integer||32|0|YES|
+customers|enterprise_id|2|uuid||||NO|
+customers|experience_summary|21|text||||YES|
+customers|first_contact_date|23|date||||YES|
+customers|id_card_number|9|character varying|50|||YES|
+customers|industry|14|text||||YES|
+customers|note|25|text||||YES|
+customers|phone|6|character varying|50|||YES|
+customers|relationship_tier|22|character varying|20|||YES|
+customers|status|26|character varying|20|||NO|'active'::character varying
+customers|tax_code|8|character varying|50|||YES|
+customers|titles_awards|19|text||||YES|
+customers|updated_at|28|timestamp with time zone||||NO|now()
+customers|years_in_business|15|integer||32|0|YES|
+data_sources|config|6|jsonb||||NO|'{}'::jsonb
+data_sources|created_at|8|timestamp with time zone||||NO|now()
+data_sources|department_id|3|uuid||||NO|
+data_sources|enterprise_id|2|uuid||||NO|
+data_sources|name|4|character varying|200|||NO|
+data_sources|source_id|1|uuid||||NO|gen_random_uuid()
+data_sources|source_kind|5|character varying|32|||NO|
+data_sources|status|7|character varying|20|||NO|'active'::character varying
+data_sources|updated_at|9|timestamp with time zone||||NO|now()
 decision_actions|actioned_at|4|timestamp with time zone||||YES|
 decision_actions|actioned_by|5|uuid||||YES|
 decision_actions|decision_id|1|uuid||||NO|
@@ -319,6 +452,27 @@ decision_overrides|reason|6|text||||NO|
 decision_overrides|revoke_reason|11|text||||YES|
 decision_overrides|revoked_at|9|timestamp with time zone||||YES|
 decision_overrides|revoked_by_user|10|uuid||||YES|
+department_role_templates|created_at|9|timestamp with time zone||||NO|now()
+department_role_templates|default_role|5|character varying|20|||NO|
+department_role_templates|dept_type|3|character varying|32|||NO|
+department_role_templates|description_vi|7|text||||YES|
+department_role_templates|enterprise_id|2|uuid||||YES|
+department_role_templates|is_active|8|boolean||||NO|true
+department_role_templates|overridable|6|boolean||||NO|true
+department_role_templates|seniority_level|4|character varying|20|||NO|
+department_role_templates|template_id|1|uuid||||NO|gen_random_uuid()
+department_role_templates|updated_at|10|timestamp with time zone||||NO|now()
+departments|branch_id|3|uuid||||YES|
+departments|created_at|10|timestamp with time zone||||NO|now()
+departments|department_id|1|uuid||||NO|gen_random_uuid()
+departments|dept_type|5|character varying|32|||NO|
+departments|description|9|text||||YES|
+departments|enterprise_id|2|uuid||||NO|
+departments|manager_user_id|7|uuid||||YES|
+departments|name|4|character varying|200|||NO|
+departments|pii_sensitivity|8|character varying|20|||NO|'normal'::character varying
+departments|status|6|character varying|20|||NO|'active'::character varying
+departments|updated_at|11|timestamp with time zone||||NO|now()
 enterprise_monthly_billing|alert_80_fired|9|boolean||||NO|false
 enterprise_monthly_billing|alert_95_fired|10|boolean||||NO|false
 enterprise_monthly_billing|billing_id|1|uuid||||NO|gen_random_uuid()
@@ -341,11 +495,14 @@ enterprise_users|role|6|character varying|20|||NO|'VIEWER'::character varying
 enterprise_users|status|7|character varying|20|||NO|'active'::character varying
 enterprise_users|updated_at|10|timestamp with time zone||||NO|now()
 enterprise_users|user_id|1|uuid||||NO|gen_random_uuid()
+enterprises|business_division_id|11|uuid||||YES|
+enterprises|corporate_group_id|10|uuid||||YES|
 enterprises|created_at|8|timestamp with time zone||||NO|now()
 enterprises|enterprise_id|1|uuid||||NO|gen_random_uuid()
 enterprises|industry|4|character varying|100|||YES|
 enterprises|locale|6|character varying|10|||NO|'vi'::character varying
 enterprises|name|3|character varying|200|||NO|
+enterprises|parent_enterprise_id|12|uuid||||YES|
 enterprises|status|7|character varying|20|||NO|'active'::character varying
 enterprises|timezone|5|character varying|50|||NO|'Asia/Ho_Chi_Minh'::character varying
 enterprises|updated_at|9|timestamp with time zone||||NO|now()
@@ -382,15 +539,19 @@ framework_runs|question|4|text||||NO|
 framework_runs|run_id|1|uuid||||NO|gen_random_uuid()
 framework_runs|source_ref|5|character varying|200|||YES|
 framework_runs|status|7|character varying|20|||NO|'queued'::character varying
+gold_aggregates|branch_id|5|uuid||||YES|
 gold_aggregates|computed_at|4|timestamp with time zone||||NO|now()
+gold_aggregates|department_id|6|uuid||||YES|
 gold_aggregates|enterprise_id|1|uuid||||NO|
 gold_aggregates|metric_key|2|text||||NO|
 gold_aggregates|metric_value|3|numeric||14|4|NO|
 gold_features|actioned_at|9|timestamp with time zone||||YES|
 gold_features|actioned_by_user|11|uuid||||YES|
 gold_features|avg_purchase_value|7|numeric||14|4|YES|
+gold_features|branch_id|12|uuid||||YES|
 gold_features|computed_at|10|timestamp with time zone||||NO|now()
 gold_features|customer_external_id|2|text||||NO|
+gold_features|department_id|13|uuid||||YES|
 gold_features|enterprise_id|1|uuid||||NO|
 gold_features|is_actioned|8|boolean||||NO|false
 gold_features|last_purchase_at|4|timestamp with time zone||||YES|
@@ -406,6 +567,37 @@ idempotency_records|run_id|5|uuid||||NO|
 idempotency_records|side_effect_class|6|character varying|32|||NO|
 idempotency_records|tenant_id|2|uuid||||NO|
 idempotency_records|workflow_id|3|text||||NO|
+industry_benchmarks|benchmark_id|1|uuid||||NO|gen_random_uuid()
+industry_benchmarks|created_at|15|timestamp with time zone||||NO|now()
+industry_benchmarks|industry|2|character varying|40|||NO|
+industry_benchmarks|is_active|14|boolean||||NO|true
+industry_benchmarks|kpi_code|3|character varying|64|||NO|
+industry_benchmarks|notes|13|text||||YES|
+industry_benchmarks|p25|6|numeric||14|4|YES|
+industry_benchmarks|p50|7|numeric||14|4|YES|
+industry_benchmarks|p75|8|numeric||14|4|YES|
+industry_benchmarks|p90|9|numeric||14|4|YES|
+industry_benchmarks|period_year|5|smallint||16|0|NO|
+industry_benchmarks|region|4|character varying|20|||NO|'VN'::character varying
+industry_benchmarks|sample_size|10|integer||32|0|YES|
+industry_benchmarks|source_url|12|text||||YES|
+industry_benchmarks|source|11|text||||NO|
+intervention_outcomes|checkpoint_days|9|smallint||16|0|NO|
+intervention_outcomes|classification|13|text||||NO|
+intervention_outcomes|created_at|15|timestamp with time zone||||NO|now()
+intervention_outcomes|enterprise_id|4|uuid||||NO|
+intervention_outcomes|evaluated_at|10|timestamp with time zone||||NO|
+intervention_outcomes|id|1|uuid||||NO|gen_random_uuid()
+intervention_outcomes|improvement|12|numeric||5|2|NO|
+intervention_outcomes|intervention_id|2|text||||NO|
+intervention_outcomes|intervention_type|5|text||||NO|
+intervention_outcomes|post_score|11|numeric||5|2|NO|
+intervention_outcomes|pre_score|7|numeric||5|2|NO|
+intervention_outcomes|pre_signals|8|jsonb||||YES|
+intervention_outcomes|side_effects|14|jsonb||||YES|'[]'::jsonb
+intervention_outcomes|triggered_at|6|timestamp with time zone||||NO|
+intervention_outcomes|workflow_id|3|text||||NO|
+intervention_outcomes|workflow_run_id|16|text||||YES|
 job_leases|error|9|text||||YES|
 job_leases|expires_at|5|timestamp with time zone||||NO|
 job_leases|finished_at|8|timestamp with time zone||||YES|
@@ -415,6 +607,42 @@ job_leases|last_heartbeat|6|timestamp with time zone||||NO|now()
 job_leases|lease_id|1|uuid||||NO|gen_random_uuid()
 job_leases|started_at|4|timestamp with time zone||||NO|now()
 job_leases|status|7|character varying|20|||NO|'running'::character varying
+kpi_definitions|created_at|17|timestamp with time zone||||NO|now()
+kpi_definitions|decimal_places|10|smallint||16|0|NO|2
+kpi_definitions|dept_type|3|character varying|32|||NO|
+kpi_definitions|description_vi|6|text||||YES|
+kpi_definitions|direction|11|character varying|20|||NO|
+kpi_definitions|display_name_en|5|character varying|200|||NO|
+kpi_definitions|display_name_vi|4|character varying|200|||NO|
+kpi_definitions|formula_sql|7|text||||NO|
+kpi_definitions|is_active|16|boolean||||NO|true
+kpi_definitions|kpi_code|2|character varying|64|||NO|
+kpi_definitions|kpi_id|1|uuid||||NO|gen_random_uuid()
+kpi_definitions|target_gold_view|8|character varying|120|||NO|
+kpi_definitions|target_value|12|numeric||14|4|YES|
+kpi_definitions|threshold_good|13|numeric||14|4|YES|
+kpi_definitions|threshold_source|15|text||||YES|
+kpi_definitions|threshold_warning|14|numeric||14|4|YES|
+kpi_definitions|unit|9|character varying|32|||NO|
+kpi_definitions|updated_at|18|timestamp with time zone||||NO|now()
+kpi_measurements|benchmark_percentile|11|numeric||5|2|YES|
+kpi_measurements|benchmark_source|12|text||||YES|
+kpi_measurements|branch_id|4|uuid||||YES|
+kpi_measurements|classification|10|character varying|20|||NO|
+kpi_measurements|computed_at|15|timestamp with time zone||||NO|now()
+kpi_measurements|computed_by|16|character varying|40|||NO|'kpi_engine_cron'::character varying
+kpi_measurements|department_id|3|uuid||||NO|
+kpi_measurements|enterprise_id|2|uuid||||NO|
+kpi_measurements|kpi_code|5|character varying|64|||NO|
+kpi_measurements|measurement_id|1|uuid||||NO|gen_random_uuid()
+kpi_measurements|period_end|7|date||||NO|
+kpi_measurements|period_kind|8|character varying|20|||NO|
+kpi_measurements|period_start|6|date||||NO|
+kpi_measurements|prev_period_value|13|numeric||14|4|YES|
+kpi_measurements|raw_value|9|numeric||14|4|NO|
+kpi_measurements|sql_executed|17|text||||YES|
+kpi_measurements|sql_row_count|18|integer||32|0|YES|
+kpi_measurements|trend_pct|14|numeric||7|4|YES|
 llm_models|cost_per_1k_completion|6|numeric||10|6|YES|
 llm_models|cost_per_1k_prompt|5|numeric||10|6|YES|
 llm_models|created_at|8|timestamp with time zone||||NO|now()
@@ -430,6 +658,21 @@ llm_task_routing|max_tokens|4|integer||32|0|NO|2000
 llm_task_routing|notes|5|text||||YES|
 llm_task_routing|task_type|1|character varying|100|||NO|
 llm_task_routing|updated_at|7|timestamp with time zone||||NO|now()
+mapping_templates|column_mapping|8|jsonb||||NO|
+mapping_templates|confirmed_count|11|integer||32|0|NO|0
+mapping_templates|created_at|14|timestamp with time zone||||NO|now()
+mapping_templates|created_by_user|10|uuid||||YES|
+mapping_templates|department_id|3|uuid||||NO|
+mapping_templates|domain|9|character varying|40|||YES|
+mapping_templates|enterprise_id|2|uuid||||NO|
+mapping_templates|file_kind|7|character varying|20|||NO|
+mapping_templates|file_pattern|6|character varying|200|||NO|
+mapping_templates|is_active|13|boolean||||NO|true
+mapping_templates|last_used_at|12|timestamp with time zone||||YES|
+mapping_templates|name|5|character varying|200|||NO|
+mapping_templates|source_id|4|uuid||||NO|
+mapping_templates|template_id|1|uuid||||NO|gen_random_uuid()
+mapping_templates|updated_at|15|timestamp with time zone||||NO|now()
 mfa_challenges|admin_id|2|uuid||||NO|
 mfa_challenges|attempts|6|integer||32|0|NO|0
 mfa_challenges|challenge_id|1|uuid||||NO|gen_random_uuid()
@@ -453,6 +696,22 @@ notification_outbox|source_ref|14|character varying|200|||YES|
 notification_outbox|status|6|character varying|20|||NO|'pending'::character varying
 notification_outbox|template|3|character varying|50|||NO|
 notification_outbox|trace_context|13|jsonb||||YES|
+nov_monthly_digests|ai_cost_vnd|10|numeric||14|4|NO|0
+nov_monthly_digests|computed_at|14|timestamp with time zone||||NO|now()
+nov_monthly_digests|cost_vnd|5|numeric||14|4|NO|
+nov_monthly_digests|enterprise_id|2|uuid||||NO|
+nov_monthly_digests|id|1|uuid||||NO|gen_random_uuid()
+nov_monthly_digests|infra_cost_vnd|11|numeric||14|4|NO|0
+nov_monthly_digests|integration_cost_vnd|12|numeric||14|4|NO|0
+nov_monthly_digests|month_start|3|date||||NO|
+nov_monthly_digests|notes|16|text||||YES|
+nov_monthly_digests|nov_vnd|6|numeric||14|4|NO|
+nov_monthly_digests|people_cost_vnd|9|numeric||14|4|NO|0
+nov_monthly_digests|revenue_confidence|8|numeric||5|4|NO|0.7000
+nov_monthly_digests|revenue_method|7|text||||NO|'pre_post'::text
+nov_monthly_digests|revenue_vnd|4|numeric||14|4|NO|
+nov_monthly_digests|revision|15|integer||32|0|NO|1
+nov_monthly_digests|written_by_workflow_run|13|text||||YES|
 okr_key_results|created_at|9|timestamp with time zone||||NO|now()
 okr_key_results|current_value|7|numeric||14|4|NO|0
 okr_key_results|display_order|8|integer||32|0|NO|0
@@ -473,6 +732,20 @@ okr_objectives|quarter|3|character varying|8|||NO|
 okr_objectives|status|6|character varying|12|||NO|'on_track'::character varying
 okr_objectives|title|4|character varying|200|||NO|
 okr_objectives|updated_at|9|timestamp with time zone||||NO|now()
+pageindex_trees|builder_kind|8|text||||NO|
+pageindex_trees|builder_version|9|text||||YES|
+pageindex_trees|built_at|13|timestamp with time zone||||NO|now()
+pageindex_trees|cache_key|5|text||||NO|
+pageindex_trees|doc_kind|6|text||||NO|
+pageindex_trees|doc_sha256|3|text||||NO|
+pageindex_trees|doc_size_bytes|11|bigint||64|0|YES|
+pageindex_trees|expires_at|14|timestamp with time zone||||YES|
+pageindex_trees|id|1|uuid||||NO|gen_random_uuid()
+pageindex_trees|llm_model|10|text||||YES|
+pageindex_trees|node_count|12|integer||32|0|YES|
+pageindex_trees|schema_version|4|smallint||16|0|NO|
+pageindex_trees|tenant_id|2|uuid||||NO|
+pageindex_trees|tree_root|7|jsonb||||NO|
 password_reset_tokens|created_at|6|timestamp with time zone||||NO|now()
 password_reset_tokens|expires_at|4|timestamp with time zone||||NO|
 password_reset_tokens|token_hash|3|character varying|64|||NO|
@@ -580,9 +853,106 @@ risk_items|source|14|character varying|20|||NO|'manual'::character varying
 risk_items|status|9|character varying|20|||NO|'open'::character varying
 risk_items|title|3|character varying|200|||NO|
 risk_items|updated_at|17|timestamp with time zone||||NO|now()
+silver_customers|acquired_at|8|timestamp with time zone||||YES|
+silver_customers|acquisition_channel|9|text||||YES|
+silver_customers|branch_id|3|uuid||||YES|
+silver_customers|bronze_run_id|15|uuid||||YES|
+silver_customers|created_at|16|timestamp with time zone||||NO|now()
+silver_customers|customer_external_id|2|text||||NO|
+silver_customers|department_id|4|uuid||||YES|
+silver_customers|email|6|text||||YES|
+silver_customers|enterprise_id|1|uuid||||NO|
+silver_customers|last_purchase_at|13|timestamp with time zone||||YES|
+silver_customers|marketing_spend|10|numeric||14|4|YES|
+silver_customers|name|5|text||||YES|
+silver_customers|phone|7|text||||YES|
+silver_customers|revenue_total|12|numeric||14|4|YES|
+silver_customers|segment|11|text||||YES|
+silver_customers|source_id|14|uuid||||YES|
+silver_customers|updated_at|17|timestamp with time zone||||NO|now()
+silver_employees|absent_days_unjustified|16|numeric||6|2|YES|
+silver_employees|branch_id|4|uuid||||YES|
+silver_employees|bronze_run_id|20|uuid||||YES|
+silver_employees|created_at|21|timestamp with time zone||||NO|now()
+silver_employees|department_id|5|uuid||||YES|
+silver_employees|employee_external_id|2|text||||NO|
+silver_employees|enterprise_id|1|uuid||||NO|
+silver_employees|full_name|6|text||||YES|
+silver_employees|headcount_start_period|18|integer||32|0|YES|
+silver_employees|hired_at|8|timestamp with time zone||||YES|
+silver_employees|hired_employee_id|14|text||||YES|
+silver_employees|offer_accepted_at|12|timestamp with time zone||||YES|
+silver_employees|period|3|date||||NO|CURRENT_DATE
+silver_employees|position_opened_at|11|timestamp with time zone||||YES|
+silver_employees|recommend_score|15|smallint||16|0|YES|
+silver_employees|recruiting_cost|13|numeric||14|4|YES|
+silver_employees|scheduled_workdays|17|numeric||6|2|YES|
+silver_employees|separated_at|9|timestamp with time zone||||YES|
+silver_employees|separated_in_period|10|boolean||||NO|false
+silver_employees|source_id|19|uuid||||YES|
+silver_employees|title|7|text||||YES|
+silver_employees|updated_at|22|timestamp with time zone||||NO|now()
+silver_finance_periods|annual_revenue|8|numeric||14|4|YES|
+silver_finance_periods|ar_balance|9|numeric||14|4|YES|
+silver_finance_periods|branch_id|3|uuid||||YES|
+silver_finance_periods|bronze_run_id|15|uuid||||YES|
+silver_finance_periods|cash_balance|10|numeric||14|4|YES|
+silver_finance_periods|cogs|6|numeric||14|4|YES|
+silver_finance_periods|created_at|16|timestamp with time zone||||NO|now()
+silver_finance_periods|current_assets|12|numeric||14|4|YES|
+silver_finance_periods|current_liabilities|13|numeric||14|4|YES|
+silver_finance_periods|department_id|4|uuid||||NO|
+silver_finance_periods|enterprise_id|1|uuid||||NO|
+silver_finance_periods|monthly_burn|11|numeric||14|4|YES|
+silver_finance_periods|operating_expense|7|numeric||14|4|YES|
+silver_finance_periods|period|2|date||||NO|
+silver_finance_periods|revenue|5|numeric||14|4|YES|
+silver_finance_periods|source_id|14|uuid||||YES|
+silver_finance_periods|updated_at|17|timestamp with time zone||||NO|now()
+silver_inventory|branch_id|3|uuid||||YES|
+silver_inventory|bronze_run_id|17|uuid||||YES|
+silver_inventory|cogs|7|numeric||14|4|YES|
+silver_inventory|created_at|18|timestamp with time zone||||NO|now()
+silver_inventory|days_since_last_sale|11|integer||32|0|YES|
+silver_inventory|department_id|4|uuid||||YES|
+silver_inventory|enterprise_id|1|uuid||||NO|
+silver_inventory|inventory_key|2|text||||NO|
+silver_inventory|inventory_value|8|numeric||14|4|YES|
+silver_inventory|ordered_at|12|timestamp with time zone||||YES|
+silver_inventory|period|9|date||||YES|
+silver_inventory|received_at|13|timestamp with time zone||||YES|
+silver_inventory|shipped_at|14|timestamp with time zone||||YES|
+silver_inventory|sku|5|text||||YES|
+silver_inventory|sla_target|15|timestamp with time zone||||YES|
+silver_inventory|source_id|16|uuid||||YES|
+silver_inventory|stockout_in_period|10|boolean||||NO|false
+silver_inventory|supplier_external_id|6|text||||YES|
+silver_inventory|updated_at|19|timestamp with time zone||||NO|now()
+silver_orders|branch_id|3|uuid||||YES|
+silver_orders|bronze_run_id|18|uuid||||YES|
+silver_orders|campaign_date|16|timestamp with time zone||||YES|
+silver_orders|campaign_external_id|13|text||||YES|
+silver_orders|campaign_revenue|14|numeric||14|4|YES|
+silver_orders|campaign_spend|15|numeric||14|4|YES|
+silver_orders|closed_at|12|timestamp with time zone||||YES|
+silver_orders|created_at_source|11|timestamp with time zone||||YES|
+silver_orders|created_at|19|timestamp with time zone||||NO|now()
+silver_orders|customer_external_id|5|text||||YES|
+silver_orders|deal_status|8|character varying|20|||YES|
+silver_orders|deal_value|9|numeric||14|4|YES|
+silver_orders|department_id|4|uuid||||YES|
+silver_orders|enterprise_id|1|uuid||||NO|
+silver_orders|lead_external_id|7|text||||YES|
+silver_orders|order_external_id|2|text||||NO|
+silver_orders|quota_target|10|numeric||14|4|YES|
+silver_orders|rep_user_id|6|text||||YES|
+silver_orders|source_id|17|uuid||||YES|
+silver_orders|updated_at|20|timestamp with time zone||||NO|now()
 silver_rows|applied_rules|7|ARRAY||||NO|'{}'::text[]
+silver_rows|branch_id|11|uuid||||YES|
 silver_rows|bronze_row_id|4|bigint||64|0|NO|
 silver_rows|created_at|9|timestamp with time zone||||NO|now()
+silver_rows|department_id|12|uuid||||YES|
 silver_rows|enterprise_id|3|uuid||||NO|
 silver_rows|file_id|2|uuid||||NO|
 silver_rows|quality_score|8|numeric||5|4|YES|
@@ -590,6 +960,26 @@ silver_rows|row_data|6|jsonb||||NO|
 silver_rows|row_id|1|bigint||64|0|NO|nextval('silver_rows_row_id_seq'::regclass)
 silver_rows|row_index|5|integer||32|0|NO|
 silver_rows|run_id|10|uuid||||YES|
+silver_rows|source_id|13|uuid||||YES|
+silver_tickets|agent_user_id|6|text||||YES|
+silver_tickets|branch_id|3|uuid||||YES|
+silver_tickets|bronze_run_id|17|uuid||||YES|
+silver_tickets|category|14|text||||YES|
+silver_tickets|created_at_source|10|timestamp with time zone||||YES|
+silver_tickets|created_at|18|timestamp with time zone||||NO|now()
+silver_tickets|csat_rating|7|numeric||3|2|YES|
+silver_tickets|customer_external_id|5|text||||YES|
+silver_tickets|department_id|4|uuid||||YES|
+silver_tickets|enterprise_id|1|uuid||||NO|
+silver_tickets|escalated|13|boolean||||NO|false
+silver_tickets|first_response_at|11|timestamp with time zone||||YES|
+silver_tickets|nps_score|8|smallint||16|0|YES|
+silver_tickets|priority|15|character varying|20|||YES|
+silver_tickets|rated_at|9|timestamp with time zone||||YES|
+silver_tickets|resolved_at|12|timestamp with time zone||||YES|
+silver_tickets|source_id|16|uuid||||YES|
+silver_tickets|ticket_external_id|2|text||||NO|
+silver_tickets|updated_at|19|timestamp with time zone||||NO|now()
 subscription_change_requests|current_plan|3|character varying|20|||NO|
 subscription_change_requests|enterprise_id|2|uuid||||NO|
 subscription_change_requests|notes|10|text||||YES|
@@ -619,6 +1009,15 @@ v_billing_summary|enterprise_name|2|character varying|200|||YES|
 v_billing_summary|plan_code|3|character varying|20|||YES|
 v_billing_summary|quota|4|integer||32|0|YES|
 v_billing_summary|usage_pct|6|numeric||||YES|
+v_corporate_tree|display_name|6|character varying|200|||YES|
+v_corporate_tree|level|1|integer||32|0|YES|
+v_corporate_tree|name|7|character varying|200|||YES|
+v_corporate_tree|node_id|3|uuid||||YES|
+v_corporate_tree|node_type|2|character varying||||YES|
+v_corporate_tree|parent_id|4|uuid||||YES|
+v_corporate_tree|sort_order|9|integer||32|0|YES|
+v_corporate_tree|status|8|character varying|20|||YES|
+v_corporate_tree|workspace_id|5|uuid||||YES|
 v_enterprise_kpis|avg_quality_score|7|numeric||||YES|
 v_enterprise_kpis|enterprise_id|1|uuid||||YES|
 v_enterprise_kpis|enterprise_name|2|character varying|200|||YES|
@@ -641,6 +1040,210 @@ v_pipeline_summary|row_count_silver|8|integer||32|0|YES|
 v_pipeline_summary|run_id|1|uuid||||YES|
 v_pipeline_summary|sheet_count|6|integer||32|0|YES|
 v_pipeline_summary|status|4|character varying|30|||YES|
+v_workflow_cross_links_enriched|condition|4|text||||YES|
+v_workflow_cross_links_enriched|created_at|7|timestamp with time zone||||YES|
+v_workflow_cross_links_enriched|crosses_branch|28|boolean||||YES|
+v_workflow_cross_links_enriched|crosses_corporate_group|30|boolean||||YES|
+v_workflow_cross_links_enriched|crosses_department|27|boolean||||YES|
+v_workflow_cross_links_enriched|crosses_division|29|boolean||||YES|
+v_workflow_cross_links_enriched|crosses_enterprise|26|boolean||||YES|
+v_workflow_cross_links_enriched|is_active|6|boolean||||YES|
+v_workflow_cross_links_enriched|label|5|character varying|200|||YES|
+v_workflow_cross_links_enriched|link_id|1|uuid||||YES|
+v_workflow_cross_links_enriched|link_type|3|character varying|30|||YES|
+v_workflow_cross_links_enriched|source_department_name|15|character varying|200|||YES|
+v_workflow_cross_links_enriched|source_dept_type|16|character varying|32|||YES|
+v_workflow_cross_links_enriched|source_enterprise_name|11|character varying|200|||YES|
+v_workflow_cross_links_enriched|source_node_id|12|uuid||||YES|
+v_workflow_cross_links_enriched|source_node_title_vi|14|character varying|200|||YES|
+v_workflow_cross_links_enriched|source_node_title|13|character varying|200|||YES|
+v_workflow_cross_links_enriched|source_workflow_id|8|uuid||||YES|
+v_workflow_cross_links_enriched|source_workflow_name_vi|10|character varying|200|||YES|
+v_workflow_cross_links_enriched|source_workflow_name|9|character varying|200|||YES|
+v_workflow_cross_links_enriched|target_department_name|24|character varying|200|||YES|
+v_workflow_cross_links_enriched|target_dept_type|25|character varying|32|||YES|
+v_workflow_cross_links_enriched|target_enterprise_name|20|character varying|200|||YES|
+v_workflow_cross_links_enriched|target_node_id|21|uuid||||YES|
+v_workflow_cross_links_enriched|target_node_title_vi|23|character varying|200|||YES|
+v_workflow_cross_links_enriched|target_node_title|22|character varying|200|||YES|
+v_workflow_cross_links_enriched|target_workflow_id|17|uuid||||YES|
+v_workflow_cross_links_enriched|target_workflow_name_vi|19|character varying|200|||YES|
+v_workflow_cross_links_enriched|target_workflow_name|18|character varying|200|||YES|
+v_workflow_cross_links_enriched|workspace_id|2|uuid||||YES|
+vendor_contracts|attachment_uri|19|text||||YES|
+vendor_contracts|contract_id|1|uuid||||NO|gen_random_uuid()
+vendor_contracts|contract_no|4|character varying|100|||NO|
+vendor_contracts|contract_type|5|character varying|40|||NO|
+vendor_contracts|created_at|22|timestamp with time zone||||NO|now()
+vendor_contracts|currency|11|character varying|10|||NO|'VND'::character varying
+vendor_contracts|description|6|text||||YES|
+vendor_contracts|end_at|9|date||||YES|
+vendor_contracts|enterprise_id|2|uuid||||NO|
+vendor_contracts|note|21|text||||YES|
+vendor_contracts|payment_schedule|13|character varying|40|||YES|
+vendor_contracts|payment_terms_days|12|integer||32|0|YES|
+vendor_contracts|renewal_type|20|character varying|20|||YES|
+vendor_contracts|signed_at|7|date||||YES|
+vendor_contracts|signed_by_us|17|text||||YES|
+vendor_contracts|signed_by_vendor|15|text||||YES|
+vendor_contracts|start_at|8|date||||YES|
+vendor_contracts|status|14|character varying|20|||NO|'draft'::character varying
+vendor_contracts|updated_at|23|timestamp with time zone||||NO|now()
+vendor_contracts|us_signer_title|18|text||||YES|
+vendor_contracts|value_vnd|10|numeric||20|0|YES|
+vendor_contracts|vendor_id|3|uuid||||NO|
+vendor_contracts|vendor_signer_title|16|text||||YES|
+vendors|address|9|text||||YES|
+vendors|annual_revenue_vnd|17|numeric||20|0|YES|
+vendors|certifications|19|text||||YES|
+vendors|city|10|text||||YES|
+vendors|code|3|character varying|50|||NO|
+vendors|contact_person|5|text||||YES|
+vendors|country|11|character varying|10|||NO|'VN'::character varying
+vendors|created_at|27|timestamp with time zone||||NO|now()
+vendors|credit_rating|18|character varying|10|||YES|
+vendors|email|7|character varying|254|||YES|
+vendors|employees_count|16|integer||32|0|YES|
+vendors|enterprise_id|2|uuid||||NO|
+vendors|experience_summary|21|text||||YES|
+vendors|first_contract_date|23|date||||YES|
+vendors|industries_served|14|text||||YES|
+vendors|managed_by|24|character varying|254|||YES|
+vendors|note|25|text||||YES|
+vendors|phone|6|character varying|50|||YES|
+vendors|reliability_tier|22|character varying|20|||YES|
+vendors|services_offered|13|text||||YES|
+vendors|status|26|character varying|20|||NO|'active'::character varying
+vendors|tax_code|8|character varying|50|||YES|
+vendors|titles_awards|20|text||||YES|
+vendors|updated_at|28|timestamp with time zone||||NO|now()
+vendors|vendor_id|1|uuid||||NO|gen_random_uuid()
+vendors|vendor_name|4|text||||NO|
+vendors|vendor_type|12|character varying|20|||NO|
+vendors|years_in_business|15|integer||32|0|YES|
+workflow_approvals|callback_query_id|7|text||||NO|
+workflow_approvals|chat_id|8|text||||YES|
+workflow_approvals|consumed_at|13|timestamp with time zone||||YES|
+workflow_approvals|consumer_workflow_run|14|uuid||||YES|
+workflow_approvals|decided_at|12|timestamp with time zone||||NO|now()
+workflow_approvals|decision|5|text||||NO|
+workflow_approvals|enterprise_id|11|uuid||||NO|
+workflow_approvals|id|1|uuid||||NO|gen_random_uuid()
+workflow_approvals|node_id|4|text||||NO|
+workflow_approvals|provider|6|text||||NO|'telegram'::text
+workflow_approvals|raw_callback_data|15|text||||NO|
+workflow_approvals|raw_payload|16|jsonb||||NO|'{}'::jsonb
+workflow_approvals|run_id|3|text||||NO|
+workflow_approvals|user_display_name|10|text||||YES|
+workflow_approvals|user_id_external|9|text||||YES|
+workflow_approvals|workflow_id|2|text||||NO|
+workflow_cross_links|condition|8|text||||YES|
+workflow_cross_links|created_at|15|timestamp with time zone||||NO|now()
+workflow_cross_links|created_by|16|uuid||||YES|
+workflow_cross_links|is_active|14|boolean||||NO|true
+workflow_cross_links|label|9|character varying|200|||YES|
+workflow_cross_links|link_id|1|uuid||||NO|gen_random_uuid()
+workflow_cross_links|link_type|7|character varying|30|||NO|'triggers'::character varying
+workflow_cross_links|source_department_id|11|uuid||||YES|
+workflow_cross_links|source_enterprise_id|10|uuid||||YES|
+workflow_cross_links|source_node_id|4|uuid||||YES|
+workflow_cross_links|source_workflow_id|3|uuid||||NO|
+workflow_cross_links|target_department_id|13|uuid||||YES|
+workflow_cross_links|target_enterprise_id|12|uuid||||YES|
+workflow_cross_links|target_node_id|6|uuid||||YES|
+workflow_cross_links|target_workflow_id|5|uuid||||NO|
+workflow_cross_links|workspace_id|2|uuid||||NO|
+workflow_edges|condition|6|text||||YES|
+workflow_edges|created_at|10|timestamp with time zone||||NO|now()
+workflow_edges|delivery_guarantee|8|character varying|20|||NO|'best_effort'::character varying
+workflow_edges|edge_id|1|uuid||||NO|gen_random_uuid()
+workflow_edges|enterprise_id|3|uuid||||NO|
+workflow_edges|label|7|character varying|100|||YES|
+workflow_edges|ordering|9|character varying|20|||NO|'fifo'::character varying
+workflow_edges|source_node_id|4|uuid||||NO|
+workflow_edges|target_node_id|5|uuid||||NO|
+workflow_edges|workflow_id|2|uuid||||NO|
+workflow_edges|workspace_id|11|uuid||||NO|
+workflow_nodes|category|6|character varying|30|||NO|'data_input'::character varying
+workflow_nodes|compensation|19|jsonb||||YES|
+workflow_nodes|config|16|jsonb||||NO|'{}'::jsonb
+workflow_nodes|created_at|22|timestamp with time zone||||NO|now()
+workflow_nodes|decision_config|24|jsonb||||NO|'{}'::jsonb
+workflow_nodes|department_id|4|uuid||||NO|
+workflow_nodes|enterprise_id|3|uuid||||NO|
+workflow_nodes|expected_mapping_template_id|15|uuid||||YES|
+workflow_nodes|hashtags|13|ARRAY||||NO|'{}'::text[]
+workflow_nodes|lock_config|20|jsonb||||YES|
+workflow_nodes|node_id|1|uuid||||NO|gen_random_uuid()
+workflow_nodes|node_type|5|character varying|50|||NO|'step'::character varying
+workflow_nodes|note|12|text||||YES|
+workflow_nodes|position_x|8|numeric||10|2|NO|0
+workflow_nodes|position_y|9|numeric||10|2|NO|0
+workflow_nodes|required_document_types|14|jsonb||||NO|'[]'::jsonb
+workflow_nodes|retry|17|jsonb||||YES|
+workflow_nodes|sequence_order|21|integer||32|0|NO|0
+workflow_nodes|side_effect_class|7|character varying|30|||NO|'read_only'::character varying
+workflow_nodes|timeout_ms|18|integer||32|0|YES|
+workflow_nodes|title_vi|11|character varying|200|||YES|
+workflow_nodes|title|10|character varying|200|||NO|
+workflow_nodes|updated_at|23|timestamp with time zone||||NO|now()
+workflow_nodes|workflow_id|2|uuid||||NO|
+workflow_nodes|workspace_id|25|uuid||||NO|
+workflow_step_documents|attachment_id|1|uuid||||NO|gen_random_uuid()
+workflow_step_documents|department_id|6|uuid||||NO|
+workflow_step_documents|document_kind|7|character varying|50|||YES|
+workflow_step_documents|enterprise_id|5|uuid||||NO|
+workflow_step_documents|file_id|4|uuid||||NO|
+workflow_step_documents|folder_id|11|uuid||||YES|
+workflow_step_documents|node_id|3|uuid||||NO|
+workflow_step_documents|notes|10|text||||YES|
+workflow_step_documents|uploaded_at|9|timestamp with time zone||||NO|now()
+workflow_step_documents|uploaded_by|8|uuid||||YES|
+workflow_step_documents|workflow_id|2|uuid||||NO|
+workflow_step_documents|workspace_id|12|uuid||||NO|
+workflow_step_folders|created_at|10|timestamp with time zone||||NO|now()
+workflow_step_folders|created_by|11|uuid||||YES|
+workflow_step_folders|department_id|5|uuid||||NO|
+workflow_step_folders|enterprise_id|4|uuid||||NO|
+workflow_step_folders|folder_id|1|uuid||||NO|gen_random_uuid()
+workflow_step_folders|name|7|character varying|200|||NO|
+workflow_step_folders|node_id|3|uuid||||NO|
+workflow_step_folders|parent_folder_id|6|uuid||||YES|
+workflow_step_folders|sort_order|8|integer||32|0|NO|0
+workflow_step_folders|status|9|character varying|20|||NO|'active'::character varying
+workflow_step_folders|updated_at|12|timestamp with time zone||||NO|now()
+workflow_step_folders|workflow_id|2|uuid||||NO|
+workflow_step_folders|workspace_id|13|uuid||||NO|
+workflow_templates|category|6|character varying|50|||YES|
+workflow_templates|created_at|10|timestamp with time zone||||NO|now()
+workflow_templates|department_type|5|character varying|32|||NO|
+workflow_templates|description|4|text||||YES|
+workflow_templates|display_name_vi|3|character varying|200|||NO|
+workflow_templates|display_name|2|character varying|200|||NO|
+workflow_templates|estimated_setup_minutes|8|integer||32|0|NO|5
+workflow_templates|is_active|9|boolean||||NO|true
+workflow_templates|template_id|1|uuid||||NO|gen_random_uuid()
+workflow_templates|workflow_definition|7|jsonb||||NO|
+workflows|branch_id|3|uuid||||YES|
+workflows|business_function|9|character varying|100|||YES|
+workflows|category|8|character varying|50|||YES|
+workflows|cloned_from_template_id|13|uuid||||YES|
+workflows|created_at|16|timestamp with time zone||||NO|now()
+workflows|created_by|17|uuid||||YES|
+workflows|department_id|4|uuid||||NO|
+workflows|description|7|text||||YES|
+workflows|enterprise_id|2|uuid||||NO|
+workflows|fidelity_to_discovered|15|numeric||5|4|YES|
+workflows|last_modified_at|18|timestamp with time zone||||NO|now()
+workflows|last_modified_by|19|uuid||||YES|
+workflows|mining_session_id|14|uuid||||YES|
+workflows|name_vi|6|character varying|200|||YES|
+workflows|name|5|character varying|200|||NO|
+workflows|source|12|character varying|50|||NO|'user_built'::character varying
+workflows|state|10|character varying|30|||NO|'DRAFT'::character varying
+workflows|version|11|integer||32|0|NO|1
+workflows|workflow_id|1|uuid||||NO|gen_random_uuid()
+workflows|workspace_id|20|uuid||||NO|
 workspace_audit_log|actor_email|4|character varying|254|||YES|
 workspace_audit_log|actor_id|10|uuid||||YES|
 workspace_audit_log|actor_role|5|character varying|40|||YES|
@@ -664,7 +1267,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (172 rows)
+## INDEXES (311 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -704,22 +1307,51 @@ api_request_log_2026_06|api_request_log_2026_06_trace_id_idx|CREATE INDEX api_re
 api_request_log|api_request_log_pkey|CREATE UNIQUE INDEX api_request_log_pkey ON ONLY public.api_request_log USING btree (request_id, logged_at)
 api_request_log|idx_api_log_enterprise|CREATE INDEX idx_api_log_enterprise ON ONLY public.api_request_log USING btree (enterprise_id, logged_at DESC)
 api_request_log|idx_api_log_trace|CREATE INDEX idx_api_log_trace ON ONLY public.api_request_log USING btree (trace_id)
+branches|branches_pkey|CREATE UNIQUE INDEX branches_pkey ON public.branches USING btree (branch_id)
+branches|idx_branches_enterprise_status|CREATE INDEX idx_branches_enterprise_status ON public.branches USING btree (enterprise_id, status)
+branches|uq_branch_name_per_enterprise|CREATE UNIQUE INDEX uq_branch_name_per_enterprise ON public.branches USING btree (enterprise_id, name)
+branches|uq_branches_one_default_per_enterprise|CREATE UNIQUE INDEX uq_branches_one_default_per_enterprise ON public.branches USING btree (enterprise_id) WHERE (is_default = true)
+bronze_files|brin_bronze_files_uploaded_at|CREATE INDEX brin_bronze_files_uploaded_at ON public.bronze_files USING brin (created_at) WITH (pages_per_range='32')
 bronze_files|bronze_files_pkey|CREATE UNIQUE INDEX bronze_files_pkey ON public.bronze_files USING btree (file_id)
+bronze_files|idx_bronze_files_active_recent|CREATE INDEX idx_bronze_files_active_recent ON public.bronze_files USING btree (enterprise_id, department_id, created_at DESC) INCLUDE (file_id, sheet_name, run_id)
+bronze_files|idx_bronze_files_dept_uploaded|CREATE INDEX idx_bronze_files_dept_uploaded ON public.bronze_files USING btree (enterprise_id, department_id, created_at DESC)
 bronze_files|idx_bronze_files_enterprise|CREATE INDEX idx_bronze_files_enterprise ON public.bronze_files USING btree (enterprise_id)
 bronze_files|idx_bronze_files_run|CREATE INDEX idx_bronze_files_run ON public.bronze_files USING btree (run_id)
+bronze_files|idx_bronze_files_source|CREATE INDEX idx_bronze_files_source ON public.bronze_files USING btree (source_id, created_at DESC)
 bronze_rows|bronze_rows_pkey|CREATE UNIQUE INDEX bronze_rows_pkey ON public.bronze_rows USING btree (row_id)
 bronze_rows|idx_bronze_rows_enterprise|CREATE INDEX idx_bronze_rows_enterprise ON public.bronze_rows USING btree (enterprise_id, created_at DESC)
 bronze_rows|idx_bronze_rows_file|CREATE INDEX idx_bronze_rows_file ON public.bronze_rows USING btree (file_id)
+bronze_rows|idx_bronze_rows_raw_data_gin|CREATE INDEX idx_bronze_rows_raw_data_gin ON public.bronze_rows USING gin (raw_data)
+business_divisions|business_divisions_pkey|CREATE UNIQUE INDEX business_divisions_pkey ON public.business_divisions USING btree (division_id)
+business_divisions|idx_business_divisions_group|CREATE INDEX idx_business_divisions_group ON public.business_divisions USING btree (corporate_group_id, sort_order) WHERE ((status)::text = 'active'::text)
+business_divisions|uq_div_name_per_group|CREATE UNIQUE INDEX uq_div_name_per_group ON public.business_divisions USING btree (corporate_group_id, name)
 canonical_schemas|canonical_schemas_pkey|CREATE UNIQUE INDEX canonical_schemas_pkey ON public.canonical_schemas USING btree (schema_id)
 canonical_schemas|idx_canonical_schemas_enterprise|CREATE INDEX idx_canonical_schemas_enterprise ON public.canonical_schemas USING btree (enterprise_id)
 canonical_schemas|idx_canonical_schemas_file|CREATE INDEX idx_canonical_schemas_file ON public.canonical_schemas USING btree (file_id)
 canonical_schemas|uq_canonical_file_col|CREATE UNIQUE INDEX uq_canonical_file_col ON public.canonical_schemas USING btree (file_id, source_column)
 cleaning_rules_applied|cleaning_rules_applied_pkey|CREATE UNIQUE INDEX cleaning_rules_applied_pkey ON public.cleaning_rules_applied USING btree (id)
 cleaning_rules_applied|idx_cleaning_rules_file|CREATE INDEX idx_cleaning_rules_file ON public.cleaning_rules_applied USING btree (file_id)
+corporate_groups|corporate_groups_pkey|CREATE UNIQUE INDEX corporate_groups_pkey ON public.corporate_groups USING btree (corporate_group_id)
+corporate_groups|idx_corp_groups_workspace|CREATE INDEX idx_corp_groups_workspace ON public.corporate_groups USING btree (workspace_id, status)
+corporate_groups|uq_corp_group_name_per_workspace|CREATE UNIQUE INDEX uq_corp_group_name_per_workspace ON public.corporate_groups USING btree (workspace_id, name)
 cross_tenant_attempts|cross_tenant_attempts_pkey|CREATE UNIQUE INDEX cross_tenant_attempts_pkey ON public.cross_tenant_attempts USING btree (id)
 cross_tenant_attempts|idx_cta_attempted_at|CREATE INDEX idx_cta_attempted_at ON public.cross_tenant_attempts USING btree (attempted_at DESC)
 cross_tenant_attempts|idx_cta_guc_tenant|CREATE INDEX idx_cta_guc_tenant ON public.cross_tenant_attempts USING btree (guc_tenant)
 cross_tenant_attempts|idx_cta_reason|CREATE INDEX idx_cta_reason ON public.cross_tenant_attempts USING btree (reason)
+customer_contracts|customer_contracts_pkey|CREATE UNIQUE INDEX customer_contracts_pkey ON public.customer_contracts USING btree (contract_id)
+customer_contracts|idx_customer_contracts_customer|CREATE INDEX idx_customer_contracts_customer ON public.customer_contracts USING btree (customer_id, status)
+customer_contracts|idx_customer_contracts_end_date|CREATE INDEX idx_customer_contracts_end_date ON public.customer_contracts USING btree (enterprise_id, end_at) WHERE ((status)::text = ANY ((ARRAY['active'::character varying, 'under_review'::character varying])::text[]))
+customer_contracts|idx_customer_contracts_status|CREATE INDEX idx_customer_contracts_status ON public.customer_contracts USING btree (enterprise_id, status)
+customer_contracts|uq_customer_contract_no|CREATE UNIQUE INDEX uq_customer_contract_no ON public.customer_contracts USING btree (enterprise_id, contract_no)
+customers|customers_pkey|CREATE UNIQUE INDEX customers_pkey ON public.customers USING btree (customer_id)
+customers|idx_customers_enterprise_status|CREATE INDEX idx_customers_enterprise_status ON public.customers USING btree (enterprise_id, status)
+customers|idx_customers_tier|CREATE INDEX idx_customers_tier ON public.customers USING btree (enterprise_id, relationship_tier)
+customers|idx_customers_type|CREATE INDEX idx_customers_type ON public.customers USING btree (enterprise_id, customer_type)
+customers|uq_customer_code_per_enterprise|CREATE UNIQUE INDEX uq_customer_code_per_enterprise ON public.customers USING btree (enterprise_id, code)
+data_sources|data_sources_pkey|CREATE UNIQUE INDEX data_sources_pkey ON public.data_sources USING btree (source_id)
+data_sources|idx_data_sources_dept_kind|CREATE INDEX idx_data_sources_dept_kind ON public.data_sources USING btree (department_id, source_kind)
+data_sources|idx_data_sources_enterprise_status|CREATE INDEX idx_data_sources_enterprise_status ON public.data_sources USING btree (enterprise_id, status)
+data_sources|uq_source_name_per_dept|CREATE UNIQUE INDEX uq_source_name_per_dept ON public.data_sources USING btree (enterprise_id, department_id, name)
 decision_actions|decision_actions_pkey|CREATE UNIQUE INDEX decision_actions_pkey ON public.decision_actions USING btree (decision_id)
 decision_actions|idx_decision_actions_tenant_actioned|CREATE INDEX idx_decision_actions_tenant_actioned ON public.decision_actions USING btree (enterprise_id, actioned_at DESC) WHERE (is_actioned = true)
 decision_audit_log|decision_audit_log_pkey|CREATE UNIQUE INDEX decision_audit_log_pkey ON public.decision_audit_log USING btree (decision_id)
@@ -733,6 +1365,14 @@ decision_overrides|decision_overrides_pkey|CREATE UNIQUE INDEX decision_override
 decision_overrides|idx_decision_overrides_active|CREATE INDEX idx_decision_overrides_active ON public.decision_overrides USING btree (decision_id, overridden_at DESC) WHERE (revoked_at IS NULL)
 decision_overrides|idx_decision_overrides_decision|CREATE INDEX idx_decision_overrides_decision ON public.decision_overrides USING btree (decision_id, overridden_at DESC)
 decision_overrides|idx_decision_overrides_tenant|CREATE INDEX idx_decision_overrides_tenant ON public.decision_overrides USING btree (enterprise_id, overridden_at DESC)
+department_role_templates|department_role_templates_pkey|CREATE UNIQUE INDEX department_role_templates_pkey ON public.department_role_templates USING btree (template_id)
+department_role_templates|idx_drt_lookup|CREATE INDEX idx_drt_lookup ON public.department_role_templates USING btree (dept_type, seniority_level, is_active)
+department_role_templates|uq_drt_global|CREATE UNIQUE INDEX uq_drt_global ON public.department_role_templates USING btree (dept_type, seniority_level) WHERE (enterprise_id IS NULL)
+department_role_templates|uq_drt_per_enterprise|CREATE UNIQUE INDEX uq_drt_per_enterprise ON public.department_role_templates USING btree (enterprise_id, dept_type, seniority_level) WHERE (enterprise_id IS NOT NULL)
+departments|departments_pkey|CREATE UNIQUE INDEX departments_pkey ON public.departments USING btree (department_id)
+departments|idx_departments_branch|CREATE INDEX idx_departments_branch ON public.departments USING btree (branch_id) WHERE (branch_id IS NOT NULL)
+departments|idx_departments_enterprise_type|CREATE INDEX idx_departments_enterprise_type ON public.departments USING btree (enterprise_id, dept_type, status)
+departments|uq_dept_name_per_branch|CREATE UNIQUE INDEX uq_dept_name_per_branch ON public.departments USING btree (enterprise_id, branch_id, name)
 enterprise_monthly_billing|enterprise_monthly_billing_pkey|CREATE UNIQUE INDEX enterprise_monthly_billing_pkey ON public.enterprise_monthly_billing USING btree (billing_id)
 enterprise_monthly_billing|idx_emb_alert_active|CREATE INDEX idx_emb_alert_active ON public.enterprise_monthly_billing USING btree (enterprise_id, billing_month) WHERE ((alert_80_fired = true) OR (alert_95_fired = true))
 enterprise_monthly_billing|uq_billing_enterprise_month|CREATE UNIQUE INDEX uq_billing_enterprise_month ON public.enterprise_monthly_billing USING btree (enterprise_id, billing_month)
@@ -741,6 +1381,9 @@ enterprise_users|idx_users_email|CREATE INDEX idx_users_email ON public.enterpri
 enterprise_users|idx_users_enterprise|CREATE INDEX idx_users_enterprise ON public.enterprise_users USING btree (enterprise_id)
 enterprise_users|uq_user_email_enterprise|CREATE UNIQUE INDEX uq_user_email_enterprise ON public.enterprise_users USING btree (enterprise_id, email)
 enterprises|enterprises_pkey|CREATE UNIQUE INDEX enterprises_pkey ON public.enterprises USING btree (enterprise_id)
+enterprises|idx_enterprises_business_division|CREATE INDEX idx_enterprises_business_division ON public.enterprises USING btree (business_division_id) WHERE (business_division_id IS NOT NULL)
+enterprises|idx_enterprises_corp_group|CREATE INDEX idx_enterprises_corp_group ON public.enterprises USING btree (corporate_group_id) WHERE (corporate_group_id IS NOT NULL)
+enterprises|idx_enterprises_parent|CREATE INDEX idx_enterprises_parent ON public.enterprises USING btree (parent_enterprise_id) WHERE (parent_enterprise_id IS NOT NULL)
 enterprises|idx_enterprises_workspace|CREATE INDEX idx_enterprises_workspace ON public.enterprises USING btree (workspace_id)
 etl_run_log|etl_run_log_pkey|CREATE UNIQUE INDEX etl_run_log_pkey ON public.etl_run_log USING btree (log_id)
 etl_run_log|idx_etl_log_run|CREATE INDEX idx_etl_log_run ON public.etl_run_log USING btree (run_id)
@@ -755,21 +1398,43 @@ framework_runs|framework_runs_pkey|CREATE UNIQUE INDEX framework_runs_pkey ON pu
 framework_runs|idx_framework_runs_pending|CREATE INDEX idx_framework_runs_pending ON public.framework_runs USING btree (created_at) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]))
 framework_runs|idx_framework_runs_tenant_created|CREATE INDEX idx_framework_runs_tenant_created ON public.framework_runs USING btree (enterprise_id, created_at DESC)
 gold_aggregates|gold_aggregates_pkey|CREATE UNIQUE INDEX gold_aggregates_pkey ON public.gold_aggregates USING btree (enterprise_id, metric_key)
+gold_aggregates|idx_gold_aggregates_dept|CREATE INDEX idx_gold_aggregates_dept ON public.gold_aggregates USING btree (enterprise_id, department_id, metric_key)
 gold_aggregates|idx_gold_aggregates_recent|CREATE INDEX idx_gold_aggregates_recent ON public.gold_aggregates USING btree (enterprise_id, computed_at DESC)
 gold_features|gold_features_pkey|CREATE UNIQUE INDEX gold_features_pkey ON public.gold_features USING btree (enterprise_id, customer_external_id)
 gold_features|idx_gold_features_actioned|CREATE INDEX idx_gold_features_actioned ON public.gold_features USING btree (enterprise_id, actioned_at DESC) WHERE (is_actioned = true)
 gold_features|idx_gold_features_at_risk|CREATE INDEX idx_gold_features_at_risk ON public.gold_features USING btree (enterprise_id, revenue_at_risk DESC) WHERE (revenue_at_risk > (0)::numeric)
+gold_features|idx_gold_features_dept|CREATE INDEX idx_gold_features_dept ON public.gold_features USING btree (enterprise_id, department_id, computed_at DESC)
 gold_features|idx_gold_features_recent|CREATE INDEX idx_gold_features_recent ON public.gold_features USING btree (enterprise_id, computed_at DESC)
 idempotency_records|idempotency_records_pkey|CREATE UNIQUE INDEX idempotency_records_pkey ON public.idempotency_records USING btree (idempotency_key, tenant_id)
 idempotency_records|idx_idem_expires_at|CREATE INDEX idx_idem_expires_at ON public.idempotency_records USING btree (expires_at)
 idempotency_records|idx_idem_run_id|CREATE INDEX idx_idem_run_id ON public.idempotency_records USING btree (tenant_id, run_id)
 idempotency_records|idx_idem_workflow_id|CREATE INDEX idx_idem_workflow_id ON public.idempotency_records USING btree (tenant_id, workflow_id)
+industry_benchmarks|idx_industry_benchmarks_lookup|CREATE INDEX idx_industry_benchmarks_lookup ON public.industry_benchmarks USING btree (industry, kpi_code, region, period_year DESC) WHERE (is_active = true)
+industry_benchmarks|industry_benchmarks_pkey|CREATE UNIQUE INDEX industry_benchmarks_pkey ON public.industry_benchmarks USING btree (benchmark_id)
+industry_benchmarks|uq_benchmark|CREATE UNIQUE INDEX uq_benchmark ON public.industry_benchmarks USING btree (industry, kpi_code, region, period_year)
+intervention_outcomes|intervention_outcomes_intervention_checkpoint_uniq|CREATE UNIQUE INDEX intervention_outcomes_intervention_checkpoint_uniq ON public.intervention_outcomes USING btree (intervention_id, checkpoint_days)
+intervention_outcomes|intervention_outcomes_pkey|CREATE UNIQUE INDEX intervention_outcomes_pkey ON public.intervention_outcomes USING btree (id)
+intervention_outcomes|intervention_outcomes_tenant_triggered_idx|CREATE INDEX intervention_outcomes_tenant_triggered_idx ON public.intervention_outcomes USING btree (enterprise_id, triggered_at DESC)
+intervention_outcomes|intervention_outcomes_type_classification_idx|CREATE INDEX intervention_outcomes_type_classification_idx ON public.intervention_outcomes USING btree (intervention_type, classification)
 job_leases|idx_job_leases_running_expired|CREATE INDEX idx_job_leases_running_expired ON public.job_leases USING btree (expires_at) WHERE ((status)::text = 'running'::text)
 job_leases|idx_job_leases_started|CREATE INDEX idx_job_leases_started ON public.job_leases USING btree (job_name, started_at DESC)
 job_leases|job_leases_pkey|CREATE UNIQUE INDEX job_leases_pkey ON public.job_leases USING btree (lease_id)
 job_leases|uq_job_leases_one_running|CREATE UNIQUE INDEX uq_job_leases_one_running ON public.job_leases USING btree (job_name) WHERE ((status)::text = 'running'::text)
+kpi_definitions|idx_kpi_definitions_dept_active|CREATE INDEX idx_kpi_definitions_dept_active ON public.kpi_definitions USING btree (dept_type, is_active) WHERE (is_active = true)
+kpi_definitions|kpi_definitions_pkey|CREATE UNIQUE INDEX kpi_definitions_pkey ON public.kpi_definitions USING btree (kpi_id)
+kpi_definitions|uq_kpi_code_per_dept|CREATE UNIQUE INDEX uq_kpi_code_per_dept ON public.kpi_definitions USING btree (dept_type, kpi_code)
+kpi_measurements|idx_kpi_measurements_dashboard_covering|CREATE INDEX idx_kpi_measurements_dashboard_covering ON public.kpi_measurements USING btree (enterprise_id, department_id, kpi_code, period_end DESC) INCLUDE (raw_value, classification, benchmark_percentile, trend_pct)
+kpi_measurements|idx_kpi_measurements_dashboard|CREATE INDEX idx_kpi_measurements_dashboard ON public.kpi_measurements USING btree (enterprise_id, department_id, kpi_code, period_end DESC)
+kpi_measurements|idx_kpi_measurements_recent|CREATE INDEX idx_kpi_measurements_recent ON public.kpi_measurements USING btree (enterprise_id, computed_at DESC)
+kpi_measurements|kpi_measurements_pkey|CREATE UNIQUE INDEX kpi_measurements_pkey ON public.kpi_measurements USING btree (measurement_id)
+kpi_measurements|uq_measurement|CREATE UNIQUE INDEX uq_measurement ON public.kpi_measurements USING btree (enterprise_id, department_id, kpi_code, period_kind, period_start)
 llm_models|llm_models_pkey|CREATE UNIQUE INDEX llm_models_pkey ON public.llm_models USING btree (model_id)
 llm_task_routing|llm_task_routing_pkey|CREATE UNIQUE INDEX llm_task_routing_pkey ON public.llm_task_routing USING btree (task_type)
+mapping_templates|idx_mapping_templates_pattern_covering|CREATE INDEX idx_mapping_templates_pattern_covering ON public.mapping_templates USING btree (enterprise_id, source_id, is_active, file_pattern) INCLUDE (template_id, column_mapping, last_used_at) WHERE (is_active = true)
+mapping_templates|idx_mapping_templates_pattern_lookup|CREATE INDEX idx_mapping_templates_pattern_lookup ON public.mapping_templates USING btree (enterprise_id, source_id, is_active, file_pattern)
+mapping_templates|idx_mapping_templates_recent|CREATE INDEX idx_mapping_templates_recent ON public.mapping_templates USING btree (enterprise_id, department_id, last_used_at DESC NULLS LAST) WHERE (is_active = true)
+mapping_templates|mapping_templates_pkey|CREATE UNIQUE INDEX mapping_templates_pkey ON public.mapping_templates USING btree (template_id)
+mapping_templates|uq_template_name_per_source|CREATE UNIQUE INDEX uq_template_name_per_source ON public.mapping_templates USING btree (enterprise_id, department_id, source_id, name)
 mfa_challenges|idx_mfa_challenges_active|CREATE INDEX idx_mfa_challenges_active ON public.mfa_challenges USING btree (expires_at) WHERE (used_at IS NULL)
 mfa_challenges|idx_mfa_challenges_admin_recent|CREATE INDEX idx_mfa_challenges_admin_recent ON public.mfa_challenges USING btree (admin_id, created_at DESC)
 mfa_challenges|mfa_challenges_challenge_token_hash_key|CREATE UNIQUE INDEX mfa_challenges_challenge_token_hash_key ON public.mfa_challenges USING btree (challenge_token_hash)
@@ -778,6 +1443,10 @@ notification_outbox|idx_notification_outbox_dead|CREATE INDEX idx_notification_o
 notification_outbox|idx_notification_outbox_enterprise|CREATE INDEX idx_notification_outbox_enterprise ON public.notification_outbox USING btree (enterprise_id, created_at DESC)
 notification_outbox|idx_notification_outbox_pending|CREATE INDEX idx_notification_outbox_pending ON public.notification_outbox USING btree (created_at) WHERE ((status)::text = 'pending'::text)
 notification_outbox|notification_outbox_pkey|CREATE UNIQUE INDEX notification_outbox_pkey ON public.notification_outbox USING btree (outbox_id)
+nov_monthly_digests|nov_monthly_digests_enterprise_month_uniq|CREATE UNIQUE INDEX nov_monthly_digests_enterprise_month_uniq ON public.nov_monthly_digests USING btree (enterprise_id, month_start)
+nov_monthly_digests|nov_monthly_digests_negative_idx|CREATE INDEX nov_monthly_digests_negative_idx ON public.nov_monthly_digests USING btree (month_start, nov_vnd) WHERE (nov_vnd < (0)::numeric)
+nov_monthly_digests|nov_monthly_digests_pkey|CREATE UNIQUE INDEX nov_monthly_digests_pkey ON public.nov_monthly_digests USING btree (id)
+nov_monthly_digests|nov_monthly_digests_trend_idx|CREATE INDEX nov_monthly_digests_trend_idx ON public.nov_monthly_digests USING btree (enterprise_id, month_start DESC)
 okr_key_results|idx_okr_key_results_enterprise|CREATE INDEX idx_okr_key_results_enterprise ON public.okr_key_results USING btree (enterprise_id)
 okr_key_results|idx_okr_key_results_objective|CREATE INDEX idx_okr_key_results_objective ON public.okr_key_results USING btree (objective_id, display_order)
 okr_key_results|okr_key_results_pkey|CREATE UNIQUE INDEX okr_key_results_pkey ON public.okr_key_results USING btree (kr_id)
@@ -785,6 +1454,10 @@ okr_objectives|idx_okr_objectives_owner|CREATE INDEX idx_okr_objectives_owner ON
 okr_objectives|idx_okr_objectives_status|CREATE INDEX idx_okr_objectives_status ON public.okr_objectives USING btree (enterprise_id, quarter, status) WHERE (deleted_at IS NULL)
 okr_objectives|idx_okr_objectives_tenant_quarter|CREATE INDEX idx_okr_objectives_tenant_quarter ON public.okr_objectives USING btree (enterprise_id, quarter, status DESC, objective_id DESC) WHERE (deleted_at IS NULL)
 okr_objectives|okr_objectives_pkey|CREATE UNIQUE INDEX okr_objectives_pkey ON public.okr_objectives USING btree (objective_id)
+pageindex_trees|pageindex_trees_cache_key_uniq|CREATE UNIQUE INDEX pageindex_trees_cache_key_uniq ON public.pageindex_trees USING btree (cache_key)
+pageindex_trees|pageindex_trees_expires_idx|CREATE INDEX pageindex_trees_expires_idx ON public.pageindex_trees USING btree (expires_at) WHERE (expires_at IS NOT NULL)
+pageindex_trees|pageindex_trees_pkey|CREATE UNIQUE INDEX pageindex_trees_pkey ON public.pageindex_trees USING btree (id)
+pageindex_trees|pageindex_trees_tenant_built_idx|CREATE INDEX pageindex_trees_tenant_built_idx ON public.pageindex_trees USING btree (tenant_id, built_at DESC)
 password_reset_tokens|idx_reset_tokens_expiry|CREATE INDEX idx_reset_tokens_expiry ON public.password_reset_tokens USING btree (expires_at) WHERE (used_at IS NULL)
 password_reset_tokens|idx_reset_tokens_hash|CREATE INDEX idx_reset_tokens_hash ON public.password_reset_tokens USING btree (token_hash)
 password_reset_tokens|password_reset_tokens_pkey|CREATE UNIQUE INDEX password_reset_tokens_pkey ON public.password_reset_tokens USING btree (token_id)
@@ -820,17 +1493,86 @@ risk_items|idx_risk_items_owner_open|CREATE INDEX idx_risk_items_owner_open ON p
 risk_items|idx_risk_items_severity_open|CREATE INDEX idx_risk_items_severity_open ON public.risk_items USING btree (enterprise_id, severity) WHERE ((deleted_at IS NULL) AND ((status)::text <> 'closed'::text))
 risk_items|idx_risk_items_tenant_score|CREATE INDEX idx_risk_items_tenant_score ON public.risk_items USING btree (enterprise_id, score DESC, risk_id DESC) WHERE (deleted_at IS NULL)
 risk_items|risk_items_pkey|CREATE UNIQUE INDEX risk_items_pkey ON public.risk_items USING btree (risk_id)
+silver_customers|idx_silver_customers_acquired|CREATE INDEX idx_silver_customers_acquired ON public.silver_customers USING btree (enterprise_id, acquired_at DESC)
+silver_customers|idx_silver_customers_branch|CREATE INDEX idx_silver_customers_branch ON public.silver_customers USING btree (enterprise_id, branch_id)
+silver_customers|idx_silver_customers_dept|CREATE INDEX idx_silver_customers_dept ON public.silver_customers USING btree (enterprise_id, department_id)
+silver_customers|idx_silver_customers_last_purchase|CREATE INDEX idx_silver_customers_last_purchase ON public.silver_customers USING btree (enterprise_id, last_purchase_at DESC NULLS LAST)
+silver_customers|silver_customers_pkey|CREATE UNIQUE INDEX silver_customers_pkey ON public.silver_customers USING btree (enterprise_id, customer_external_id)
+silver_employees|idx_silver_employees_dept_period|CREATE INDEX idx_silver_employees_dept_period ON public.silver_employees USING btree (enterprise_id, department_id, period DESC)
+silver_employees|idx_silver_employees_separated|CREATE INDEX idx_silver_employees_separated ON public.silver_employees USING btree (enterprise_id, separated_at DESC NULLS LAST) WHERE (separated_in_period = true)
+silver_employees|silver_employees_pkey|CREATE UNIQUE INDEX silver_employees_pkey ON public.silver_employees USING btree (enterprise_id, employee_external_id, period)
+silver_finance_periods|idx_silver_finance_periods_period|CREATE INDEX idx_silver_finance_periods_period ON public.silver_finance_periods USING btree (enterprise_id, period DESC)
+silver_finance_periods|silver_finance_periods_pkey|CREATE UNIQUE INDEX silver_finance_periods_pkey ON public.silver_finance_periods USING btree (enterprise_id, department_id, period)
+silver_inventory|idx_silver_inventory_dead_stock|CREATE INDEX idx_silver_inventory_dead_stock ON public.silver_inventory USING btree (enterprise_id, department_id, days_since_last_sale DESC NULLS LAST) WHERE (days_since_last_sale > 180)
+silver_inventory|idx_silver_inventory_dept_period|CREATE INDEX idx_silver_inventory_dept_period ON public.silver_inventory USING btree (enterprise_id, department_id, period DESC NULLS LAST)
+silver_inventory|idx_silver_inventory_sku|CREATE INDEX idx_silver_inventory_sku ON public.silver_inventory USING btree (enterprise_id, sku)
+silver_inventory|silver_inventory_pkey|CREATE UNIQUE INDEX silver_inventory_pkey ON public.silver_inventory USING btree (enterprise_id, inventory_key)
+silver_orders|idx_silver_orders_closed_at|CREATE INDEX idx_silver_orders_closed_at ON public.silver_orders USING btree (enterprise_id, department_id, closed_at DESC NULLS LAST)
+silver_orders|idx_silver_orders_customer|CREATE INDEX idx_silver_orders_customer ON public.silver_orders USING btree (enterprise_id, customer_external_id)
+silver_orders|idx_silver_orders_dept_status|CREATE INDEX idx_silver_orders_dept_status ON public.silver_orders USING btree (enterprise_id, department_id, deal_status)
+silver_orders|silver_orders_pkey|CREATE UNIQUE INDEX silver_orders_pkey ON public.silver_orders USING btree (enterprise_id, order_external_id)
 silver_rows|idx_silver_rows_bronze|CREATE INDEX idx_silver_rows_bronze ON public.silver_rows USING btree (bronze_row_id)
+silver_rows|idx_silver_rows_dept|CREATE INDEX idx_silver_rows_dept ON public.silver_rows USING btree (enterprise_id, department_id)
 silver_rows|idx_silver_rows_enterprise|CREATE INDEX idx_silver_rows_enterprise ON public.silver_rows USING btree (enterprise_id)
 silver_rows|idx_silver_rows_file|CREATE INDEX idx_silver_rows_file ON public.silver_rows USING btree (file_id)
+silver_rows|idx_silver_rows_quality_recent|CREATE INDEX idx_silver_rows_quality_recent ON public.silver_rows USING btree (enterprise_id, department_id, quality_score DESC) WHERE (quality_score IS NOT NULL)
 silver_rows|idx_silver_rows_run|CREATE INDEX idx_silver_rows_run ON public.silver_rows USING btree (run_id, enterprise_id)
 silver_rows|silver_rows_pkey|CREATE UNIQUE INDEX silver_rows_pkey ON public.silver_rows USING btree (row_id)
+silver_tickets|idx_silver_tickets_customer|CREATE INDEX idx_silver_tickets_customer ON public.silver_tickets USING btree (enterprise_id, customer_external_id)
+silver_tickets|idx_silver_tickets_dept|CREATE INDEX idx_silver_tickets_dept ON public.silver_tickets USING btree (enterprise_id, department_id)
+silver_tickets|idx_silver_tickets_resolved|CREATE INDEX idx_silver_tickets_resolved ON public.silver_tickets USING btree (enterprise_id, resolved_at DESC NULLS LAST)
+silver_tickets|silver_tickets_pkey|CREATE UNIQUE INDEX silver_tickets_pkey ON public.silver_tickets USING btree (enterprise_id, ticket_external_id)
 subscription_change_requests|idx_scr_enterprise_requested|CREATE INDEX idx_scr_enterprise_requested ON public.subscription_change_requests USING btree (enterprise_id, requested_at DESC)
 subscription_change_requests|subscription_change_requests_pkey|CREATE UNIQUE INDEX subscription_change_requests_pkey ON public.subscription_change_requests USING btree (request_id)
 subscription_change_requests|uq_scr_one_pending_per_enterprise|CREATE UNIQUE INDEX uq_scr_one_pending_per_enterprise ON public.subscription_change_requests USING btree (enterprise_id) WHERE ((status)::text = 'PENDING'::text)
 subscription_plans|subscription_plans_pkey|CREATE UNIQUE INDEX subscription_plans_pkey ON public.subscription_plans USING btree (plan_code)
 tenant_settings|idx_tenant_settings_consent|CREATE INDEX idx_tenant_settings_consent ON public.tenant_settings USING btree (enterprise_id) WHERE (consent_external_ai = true)
 tenant_settings|tenant_settings_pkey|CREATE UNIQUE INDEX tenant_settings_pkey ON public.tenant_settings USING btree (enterprise_id)
+vendor_contracts|idx_vendor_contracts_end_date|CREATE INDEX idx_vendor_contracts_end_date ON public.vendor_contracts USING btree (enterprise_id, end_at) WHERE ((status)::text = ANY ((ARRAY['active'::character varying, 'under_review'::character varying])::text[]))
+vendor_contracts|idx_vendor_contracts_status|CREATE INDEX idx_vendor_contracts_status ON public.vendor_contracts USING btree (enterprise_id, status)
+vendor_contracts|idx_vendor_contracts_vendor|CREATE INDEX idx_vendor_contracts_vendor ON public.vendor_contracts USING btree (vendor_id, status)
+vendor_contracts|uq_vendor_contract_no|CREATE UNIQUE INDEX uq_vendor_contract_no ON public.vendor_contracts USING btree (enterprise_id, contract_no)
+vendor_contracts|vendor_contracts_pkey|CREATE UNIQUE INDEX vendor_contracts_pkey ON public.vendor_contracts USING btree (contract_id)
+vendors|idx_vendors_enterprise_status|CREATE INDEX idx_vendors_enterprise_status ON public.vendors USING btree (enterprise_id, status)
+vendors|idx_vendors_type|CREATE INDEX idx_vendors_type ON public.vendors USING btree (enterprise_id, vendor_type)
+vendors|uq_vendor_code_per_enterprise|CREATE UNIQUE INDEX uq_vendor_code_per_enterprise ON public.vendors USING btree (enterprise_id, code)
+vendors|vendors_pkey|CREATE UNIQUE INDEX vendors_pkey ON public.vendors USING btree (vendor_id)
+workflow_approvals|workflow_approvals_pending_idx|CREATE INDEX workflow_approvals_pending_idx ON public.workflow_approvals USING btree (enterprise_id, decided_at) WHERE (consumed_at IS NULL)
+workflow_approvals|workflow_approvals_pkey|CREATE UNIQUE INDEX workflow_approvals_pkey ON public.workflow_approvals USING btree (id)
+workflow_approvals|workflow_approvals_provider_callback_uniq|CREATE UNIQUE INDEX workflow_approvals_provider_callback_uniq ON public.workflow_approvals USING btree (provider, callback_query_id)
+workflow_cross_links|idx_cross_links_source|CREATE INDEX idx_cross_links_source ON public.workflow_cross_links USING btree (source_workflow_id, is_active)
+workflow_cross_links|idx_cross_links_target|CREATE INDEX idx_cross_links_target ON public.workflow_cross_links USING btree (target_workflow_id, is_active)
+workflow_cross_links|idx_cross_links_workspace|CREATE INDEX idx_cross_links_workspace ON public.workflow_cross_links USING btree (workspace_id, is_active)
+workflow_cross_links|uq_cross_link_pair|CREATE UNIQUE INDEX uq_cross_link_pair ON public.workflow_cross_links USING btree (source_workflow_id, target_workflow_id, link_type) WHERE (is_active = true)
+workflow_cross_links|workflow_cross_links_pkey|CREATE UNIQUE INDEX workflow_cross_links_pkey ON public.workflow_cross_links USING btree (link_id)
+workflow_edges|idx_workflow_edges_workflow|CREATE INDEX idx_workflow_edges_workflow ON public.workflow_edges USING btree (workflow_id)
+workflow_edges|idx_workflow_edges_workspace|CREATE INDEX idx_workflow_edges_workspace ON public.workflow_edges USING btree (workspace_id)
+workflow_edges|uq_edge_pair|CREATE UNIQUE INDEX uq_edge_pair ON public.workflow_edges USING btree (workflow_id, source_node_id, target_node_id)
+workflow_edges|workflow_edges_pkey|CREATE UNIQUE INDEX workflow_edges_pkey ON public.workflow_edges USING btree (edge_id)
+workflow_nodes|idx_workflow_nodes_dept|CREATE INDEX idx_workflow_nodes_dept ON public.workflow_nodes USING btree (enterprise_id, department_id)
+workflow_nodes|idx_workflow_nodes_hashtags|CREATE INDEX idx_workflow_nodes_hashtags ON public.workflow_nodes USING gin (hashtags)
+workflow_nodes|idx_workflow_nodes_workflow_seq|CREATE INDEX idx_workflow_nodes_workflow_seq ON public.workflow_nodes USING btree (workflow_id, sequence_order)
+workflow_nodes|idx_workflow_nodes_workspace|CREATE INDEX idx_workflow_nodes_workspace ON public.workflow_nodes USING btree (workspace_id)
+workflow_nodes|workflow_nodes_pkey|CREATE UNIQUE INDEX workflow_nodes_pkey ON public.workflow_nodes USING btree (node_id)
+workflow_step_documents|idx_step_docs_folder|CREATE INDEX idx_step_docs_folder ON public.workflow_step_documents USING btree (folder_id) WHERE (folder_id IS NOT NULL)
+workflow_step_documents|idx_workflow_step_docs_dept|CREATE INDEX idx_workflow_step_docs_dept ON public.workflow_step_documents USING btree (enterprise_id, department_id)
+workflow_step_documents|idx_workflow_step_docs_file|CREATE INDEX idx_workflow_step_docs_file ON public.workflow_step_documents USING btree (file_id)
+workflow_step_documents|idx_workflow_step_docs_node|CREATE INDEX idx_workflow_step_docs_node ON public.workflow_step_documents USING btree (workflow_id, node_id, uploaded_at DESC)
+workflow_step_documents|idx_workflow_step_documents_workspace|CREATE INDEX idx_workflow_step_documents_workspace ON public.workflow_step_documents USING btree (workspace_id)
+workflow_step_documents|uq_step_doc|CREATE UNIQUE INDEX uq_step_doc ON public.workflow_step_documents USING btree (workflow_id, node_id, file_id)
+workflow_step_documents|workflow_step_documents_pkey|CREATE UNIQUE INDEX workflow_step_documents_pkey ON public.workflow_step_documents USING btree (attachment_id)
+workflow_step_folders|idx_folders_node|CREATE INDEX idx_folders_node ON public.workflow_step_folders USING btree (node_id, sort_order)
+workflow_step_folders|idx_folders_parent|CREATE INDEX idx_folders_parent ON public.workflow_step_folders USING btree (parent_folder_id) WHERE (parent_folder_id IS NOT NULL)
+workflow_step_folders|idx_workflow_step_folders_workspace|CREATE INDEX idx_workflow_step_folders_workspace ON public.workflow_step_folders USING btree (workspace_id)
+workflow_step_folders|uq_folder_name_per_parent|CREATE UNIQUE INDEX uq_folder_name_per_parent ON public.workflow_step_folders USING btree (node_id, COALESCE(parent_folder_id, '00000000-0000-0000-0000-000000000000'::uuid), name) WHERE ((status)::text = 'active'::text)
+workflow_step_folders|workflow_step_folders_pkey|CREATE UNIQUE INDEX workflow_step_folders_pkey ON public.workflow_step_folders USING btree (folder_id)
+workflow_templates|idx_workflow_templates_dept|CREATE INDEX idx_workflow_templates_dept ON public.workflow_templates USING btree (department_type, is_active) WHERE (is_active = true)
+workflow_templates|workflow_templates_pkey|CREATE UNIQUE INDEX workflow_templates_pkey ON public.workflow_templates USING btree (template_id)
+workflows|idx_workflows_branch|CREATE INDEX idx_workflows_branch ON public.workflows USING btree (enterprise_id, branch_id) WHERE (branch_id IS NOT NULL)
+workflows|idx_workflows_dept_state|CREATE INDEX idx_workflows_dept_state ON public.workflows USING btree (enterprise_id, department_id, state)
+workflows|idx_workflows_workspace|CREATE INDEX idx_workflows_workspace ON public.workflows USING btree (workspace_id, state)
+workflows|uq_workflow_name_per_enterprise|CREATE UNIQUE INDEX uq_workflow_name_per_enterprise ON public.workflows USING btree (enterprise_id, department_id, name)
+workflows|workflows_pkey|CREATE UNIQUE INDEX workflows_pkey ON public.workflows USING btree (workflow_id)
 workspace_audit_log|idx_workspace_audit_type|CREATE INDEX idx_workspace_audit_type ON public.workspace_audit_log USING btree (event_type)
 workspace_audit_log|idx_workspace_audit_ws|CREATE INDEX idx_workspace_audit_ws ON public.workspace_audit_log USING btree (workspace_id, created_at DESC)
 workspace_audit_log|workspace_audit_log_pkey|CREATE UNIQUE INDEX workspace_audit_log_pkey ON public.workspace_audit_log USING btree (event_id)
@@ -838,7 +1580,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (193 rows)
+## CONSTRAINTS (381 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 agent_sessions_enterprise_id_fkey|agent_sessions|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -890,28 +1632,94 @@ api_request_log_user_id_fkey|api_request_log_2026_04|f|FOREIGN KEY (user_id) REF
 api_request_log_user_id_fkey|api_request_log_2026_05|f|FOREIGN KEY (user_id) REFERENCES enterprise_users(user_id) ON DELETE SET NULL
 api_request_log_user_id_fkey|api_request_log_2026_06|f|FOREIGN KEY (user_id) REFERENCES enterprise_users(user_id) ON DELETE SET NULL
 api_request_log_user_id_fkey|api_request_log|f|FOREIGN KEY (user_id) REFERENCES enterprise_users(user_id) ON DELETE SET NULL
+branches_enterprise_id_fkey|branches|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+branches_pkey|branches|p|PRIMARY KEY (branch_id)
+bronze_files_branch_id_fkey|bronze_files|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE RESTRICT
+bronze_files_department_id_fkey|bronze_files|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE RESTRICT
 bronze_files_enterprise_id_fkey|bronze_files|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
 bronze_files_pkey|bronze_files|p|PRIMARY KEY (file_id)
 bronze_files_run_id_fkey|bronze_files|f|FOREIGN KEY (run_id) REFERENCES pipeline_runs(run_id)
+bronze_files_source_id_fkey|bronze_files|f|FOREIGN KEY (source_id) REFERENCES data_sources(source_id) ON DELETE RESTRICT
+bronze_rows_branch_id_fkey|bronze_rows|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE RESTRICT
+bronze_rows_department_id_fkey|bronze_rows|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE RESTRICT
 bronze_rows_enterprise_id_fkey|bronze_rows|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
 bronze_rows_file_id_fkey|bronze_rows|f|FOREIGN KEY (file_id) REFERENCES bronze_files(file_id)
 bronze_rows_pkey|bronze_rows|p|PRIMARY KEY (row_id)
+bronze_rows_source_id_fkey|bronze_rows|f|FOREIGN KEY (source_id) REFERENCES data_sources(source_id) ON DELETE RESTRICT
+business_divisions_corporate_group_id_fkey|business_divisions|f|FOREIGN KEY (corporate_group_id) REFERENCES corporate_groups(corporate_group_id) ON DELETE CASCADE
+business_divisions_pkey|business_divisions|p|PRIMARY KEY (division_id)
 canonical_schemas_enterprise_id_fkey|canonical_schemas|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
 canonical_schemas_file_id_fkey|canonical_schemas|f|FOREIGN KEY (file_id) REFERENCES bronze_files(file_id)
 canonical_schemas_pkey|canonical_schemas|p|PRIMARY KEY (schema_id)
 chk_analysis_status|analysis_runs_v1|c|CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying, 'complete'::character varying, 'failed'::character varying])::text[])))
+chk_benchmark_region|industry_benchmarks|c|CHECK (((region)::text = ANY ((ARRAY['VN'::character varying, 'APAC'::character varying, 'GLOBAL'::character varying])::text[])))
+chk_benchmark_year|industry_benchmarks|c|CHECK (((period_year >= 2010) AND (period_year <= 2050)))
+chk_branch_status|branches|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'suspended'::character varying, 'closed'::character varying])::text[])))
 chk_change_request_different_plan|subscription_change_requests|c|CHECK (((current_plan)::text <> (requested_plan)::text))
 chk_change_request_status|subscription_change_requests|c|CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'CANCELLED'::character varying])::text[])))
+chk_corp_group_status|corporate_groups|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'archived'::character varying])::text[])))
+chk_cross_link_no_self_loop|workflow_cross_links|c|CHECK ((source_workflow_id <> target_workflow_id))
+chk_cross_link_type|workflow_cross_links|c|CHECK (((link_type)::text = ANY ((ARRAY['triggers'::character varying, 'depends_on'::character varying, 'notifies'::character varying, 'data_handoff'::character varying])::text[])))
+chk_customer_contract_renewal|customer_contracts|c|CHECK (((renewal_type IS NULL) OR ((renewal_type)::text = ANY ((ARRAY['manual'::character varying, 'auto_renew'::character varying, 'one_off'::character varying])::text[]))))
+chk_customer_contract_status|customer_contracts|c|CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'under_review'::character varying, 'active'::character varying, 'expired'::character varying, 'closed'::character varying, 'terminated'::character varying])::text[])))
+chk_customer_contract_type|customer_contracts|c|CHECK (((contract_type)::text = ANY ((ARRAY['license_enterprise'::character varying, 'license_pilot'::character varying, 'framework_msa'::character varying, 'addon_module'::character varying, 'custom_solution'::character varying, 'consulting'::character varying, 'one_off'::character varying])::text[])))
+chk_customer_relationship_tier|customers|c|CHECK (((relationship_tier IS NULL) OR ((relationship_tier)::text = ANY ((ARRAY['platinum'::character varying, 'gold'::character varying, 'silver'::character varying, 'bronze'::character varying])::text[]))))
+chk_customer_status|customers|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'inactive'::character varying, 'archived'::character varying, 'blacklisted'::character varying])::text[])))
+chk_customer_type|customers|c|CHECK (((customer_type)::text = ANY ((ARRAY['individual'::character varying, 'SMB'::character varying, 'enterprise'::character varying, 'strategic'::character varying])::text[])))
+chk_dept_pii|departments|c|CHECK (((pii_sensitivity)::text = ANY ((ARRAY['low'::character varying, 'normal'::character varying, 'high'::character varying, 'restricted'::character varying])::text[])))
+chk_dept_status|departments|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'archived'::character varying])::text[])))
+chk_dept_type|departments|c|CHECK (((dept_type)::text = ANY ((ARRAY['marketing'::character varying, 'sales'::character varying, 'customer_service'::character varying, 'warehouse'::character varying, 'hr'::character varying, 'finance'::character varying, 'custom'::character varying])::text[])))
+chk_div_status|business_divisions|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'archived'::character varying])::text[])))
+chk_drt_dept_type|department_role_templates|c|CHECK (((dept_type)::text = ANY ((ARRAY['marketing'::character varying, 'sales'::character varying, 'customer_service'::character varying, 'warehouse'::character varying, 'hr'::character varying, 'finance'::character varying, 'custom'::character varying])::text[])))
+chk_drt_role|department_role_templates|c|CHECK (((default_role)::text = ANY ((ARRAY['MANAGER'::character varying, 'OPERATOR'::character varying, 'ANALYST'::character varying, 'VIEWER'::character varying])::text[])))
+chk_drt_seniority|department_role_templates|c|CHECK (((seniority_level)::text = ANY ((ARRAY['entry'::character varying, 'junior'::character varying, 'mid'::character varying, 'senior'::character varying, 'executive'::character varying])::text[])))
+chk_edge_delivery|workflow_edges|c|CHECK (((delivery_guarantee)::text = ANY ((ARRAY['best_effort'::character varying, 'guaranteed'::character varying, 'transactional'::character varying])::text[])))
+chk_edge_no_self_loop|workflow_edges|c|CHECK ((source_node_id <> target_node_id))
+chk_edge_ordering|workflow_edges|c|CHECK (((ordering)::text = ANY ((ARRAY['fifo'::character varying, 'unordered'::character varying])::text[])))
+chk_folder_status|workflow_step_folders|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'archived'::character varying])::text[])))
+chk_kpi_dept|kpi_definitions|c|CHECK (((dept_type)::text = ANY ((ARRAY['marketing'::character varying, 'sales'::character varying, 'customer_service'::character varying, 'warehouse'::character varying, 'hr'::character varying, 'finance'::character varying, 'custom'::character varying])::text[])))
+chk_kpi_direction|kpi_definitions|c|CHECK (((direction)::text = ANY ((ARRAY['higher_better'::character varying, 'lower_better'::character varying, 'target_midpoint'::character varying])::text[])))
+chk_kpi_target_midpoint|kpi_definitions|c|CHECK ((((direction)::text <> 'target_midpoint'::text) OR (target_value IS NOT NULL)))
+chk_kpi_unit|kpi_definitions|c|CHECK (((unit)::text = ANY ((ARRAY['VND'::character varying, 'pct'::character varying, 'ratio'::character varying, 'days'::character varying, 'count'::character varying, 'score'::character varying, 'hours'::character varying])::text[])))
 chk_llm_models_provider|llm_models|c|CHECK (((provider)::text = ANY ((ARRAY['ollama'::character varying, 'anthropic'::character varying, 'openai'::character varying, 'google'::character varying, 'internal'::character varying])::text[])))
+chk_measurement_classification|kpi_measurements|c|CHECK (((classification)::text = ANY ((ARRAY['good'::character varying, 'warning'::character varying, 'critical'::character varying, 'no_threshold'::character varying])::text[])))
+chk_measurement_period_kind|kpi_measurements|c|CHECK (((period_kind)::text = ANY ((ARRAY['daily'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'quarterly'::character varying, 'ytd'::character varying])::text[])))
 chk_mfa_challenge_attempts_nonneg|mfa_challenges|c|CHECK ((attempts >= 0))
+chk_node_category|workflow_nodes|c|CHECK (((category)::text = ANY ((ARRAY['data_input'::character varying, 'processing'::character varying, 'decision'::character varying, 'ai'::character varying, 'action'::character varying, 'output'::character varying, 'wait'::character varying, 'orchestration'::character varying, 'communication'::character varying])::text[])))
+chk_node_side_effect|workflow_nodes|c|CHECK (((side_effect_class)::text = ANY ((ARRAY['pure'::character varying, 'read_only'::character varying, 'write_idempotent'::character varying, 'write_non_idempotent'::character varying, 'external_irreversible'::character varying])::text[])))
+chk_node_type|workflow_nodes|c|CHECK (((node_type)::text = ANY ((ARRAY['step'::character varying, 'decision_if_else'::character varying, 'decision_switch'::character varying, 'approval_gate'::character varying, 'wait_event'::character varying, 'sla_timer'::character varying, 'parallel_split'::character varying, 'parallel_join'::character varying, 'subworkflow'::character varying, 'notification'::character varying])::text[])))
 chk_pipeline_status|pipeline_runs|c|CHECK (((status)::text = ANY ((ARRAY['uploading'::character varying, 'bronze_complete'::character varying, 'schema_review'::character varying, 'silver_complete'::character varying, 'analysis_complete'::character varying, 'unstructured_pending'::character varying, 'failed'::character varying, 'cancelled'::character varying])::text[])))
 chk_platform_role|platform_admins|c|CHECK (((role)::text = ANY ((ARRAY['SUPER_ADMIN'::character varying, 'ADMIN'::character varying, 'SUPPORT'::character varying])::text[])))
 chk_side_effect_class|idempotency_records|c|CHECK (((side_effect_class)::text = ANY ((ARRAY['pure'::character varying, 'read_only'::character varying, 'write_idempotent'::character varying, 'write_non_idempotent'::character varying, 'external'::character varying])::text[])))
+chk_silver_orders_status|silver_orders|c|CHECK (((deal_status IS NULL) OR ((deal_status)::text = ANY ((ARRAY['won'::character varying, 'lost'::character varying, 'open'::character varying, 'pending'::character varying, 'cancelled'::character varying])::text[]))))
+chk_silver_tickets_priority|silver_tickets|c|CHECK (((priority IS NULL) OR ((priority)::text = ANY ((ARRAY['low'::character varying, 'normal'::character varying, 'high'::character varying, 'critical'::character varying])::text[]))))
+chk_source_kind|data_sources|c|CHECK (((source_kind)::text = ANY ((ARRAY['manual_upload'::character varying, 'kiotviet'::character varying, 'zalo_oa'::character varying, 'google_calendar'::character varying, 'gmail'::character varying, 'outlook'::character varying, 'sapo'::character varying, 'haravan'::character varying, 'shopee'::character varying, 'lazada'::character varying, 'custom_api'::character varying, 'csv_sftp'::character varying])::text[])))
+chk_source_status|data_sources|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'paused'::character varying, 'archived'::character varying])::text[])))
+chk_template_file_kind|mapping_templates|c|CHECK (((file_kind)::text = ANY ((ARRAY['csv'::character varying, 'xlsx'::character varying, 'xls'::character varying, 'json'::character varying, 'tsv'::character varying])::text[])))
 chk_user_role|enterprise_users|c|CHECK (((role)::text = ANY ((ARRAY['MANAGER'::character varying, 'OPERATOR'::character varying, 'ANALYST'::character varying, 'VIEWER'::character varying])::text[])))
+chk_vendor_contract_renewal|vendor_contracts|c|CHECK (((renewal_type IS NULL) OR ((renewal_type)::text = ANY ((ARRAY['manual'::character varying, 'auto_renew'::character varying, 'one_off'::character varying])::text[]))))
+chk_vendor_contract_status|vendor_contracts|c|CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'under_review'::character varying, 'active'::character varying, 'expired'::character varying, 'closed'::character varying, 'terminated'::character varying])::text[])))
+chk_vendor_contract_type|vendor_contracts|c|CHECK (((contract_type)::text = ANY ((ARRAY['framework_msa'::character varying, 'sow_under_msa'::character varying, 'saas_subscription'::character varying, 'api_subscription'::character varying, 'consulting'::character varying, 'outsourcing'::character varying, 'banking_services'::character varying, 'one_off_project'::character varying, 'recurring_po'::character varying])::text[])))
+chk_vendor_reliability_tier|vendors|c|CHECK (((reliability_tier IS NULL) OR ((reliability_tier)::text = ANY ((ARRAY['platinum'::character varying, 'gold'::character varying, 'silver'::character varying, 'bronze'::character varying])::text[]))))
+chk_vendor_status|vendors|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'inactive'::character varying, 'archived'::character varying, 'blacklisted'::character varying])::text[])))
+chk_vendor_type|vendors|c|CHECK (((vendor_type)::text = ANY ((ARRAY['supplier'::character varying, 'platform'::character varying, 'consultant'::character varying, 'agency'::character varying, 'contractor'::character varying])::text[])))
+chk_workflow_source|workflows|c|CHECK (((source)::text = ANY ((ARRAY['user_built'::character varying, 'template_based'::character varying, 'process_mining_discovered'::character varying])::text[])))
+chk_workflow_state|workflows|c|CHECK (((state)::text = ANY ((ARRAY['DRAFT'::character varying, 'TESTING'::character varying, 'ACTIVE_BASELINE'::character varying, 'ARCHIVED'::character varying, 'BROKEN'::character varying])::text[])))
+chk_workflow_template_dept|workflow_templates|c|CHECK (((department_type)::text = ANY ((ARRAY['marketing'::character varying, 'sales'::character varying, 'customer_service'::character varying, 'warehouse'::character varying, 'hr'::character varying, 'finance'::character varying, 'custom'::character varying])::text[])))
 cleaning_rules_applied_enterprise_id_fkey|cleaning_rules_applied|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 cleaning_rules_applied_file_id_fkey|cleaning_rules_applied|f|FOREIGN KEY (file_id) REFERENCES bronze_files(file_id) ON DELETE CASCADE
 cleaning_rules_applied_pkey|cleaning_rules_applied|p|PRIMARY KEY (id)
+corporate_groups_pkey|corporate_groups|p|PRIMARY KEY (corporate_group_id)
+corporate_groups_workspace_id_fkey|corporate_groups|f|FOREIGN KEY (workspace_id) REFERENCES workspaces(workspace_id) ON DELETE CASCADE
 cross_tenant_attempts_pkey|cross_tenant_attempts|p|PRIMARY KEY (id)
+customer_contracts_customer_id_fkey|customer_contracts|f|FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE RESTRICT
+customer_contracts_enterprise_id_fkey|customer_contracts|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+customer_contracts_pkey|customer_contracts|p|PRIMARY KEY (contract_id)
+customers_enterprise_id_fkey|customers|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+customers_pkey|customers|p|PRIMARY KEY (customer_id)
+data_sources_department_id_fkey|data_sources|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE CASCADE
+data_sources_enterprise_id_fkey|data_sources|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+data_sources_pkey|data_sources|p|PRIMARY KEY (source_id)
 decision_actions_actioned_by_fkey|decision_actions|f|FOREIGN KEY (actioned_by) REFERENCES enterprise_users(user_id) ON DELETE SET NULL
 decision_actions_decision_id_fkey|decision_actions|f|FOREIGN KEY (decision_id) REFERENCES decision_audit_log(decision_id) ON DELETE CASCADE
 decision_actions_enterprise_id_fkey|decision_actions|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -928,10 +1736,18 @@ decision_overrides_decision_id_fkey|decision_overrides|f|FOREIGN KEY (decision_i
 decision_overrides_enterprise_id_fkey|decision_overrides|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 decision_overrides_pkey|decision_overrides|p|PRIMARY KEY (override_id)
 decision_overrides_reason_check|decision_overrides|c|CHECK ((length(reason) <= 2000))
+department_role_templates_enterprise_id_fkey|department_role_templates|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+department_role_templates_pkey|department_role_templates|p|PRIMARY KEY (template_id)
+departments_branch_id_fkey|departments|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE SET NULL
+departments_enterprise_id_fkey|departments|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+departments_pkey|departments|p|PRIMARY KEY (department_id)
 enterprise_monthly_billing_enterprise_id_fkey|enterprise_monthly_billing|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
 enterprise_monthly_billing_pkey|enterprise_monthly_billing|p|PRIMARY KEY (billing_id)
 enterprise_users_enterprise_id_fkey|enterprise_users|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
 enterprise_users_pkey|enterprise_users|p|PRIMARY KEY (user_id)
+enterprises_business_division_id_fkey|enterprises|f|FOREIGN KEY (business_division_id) REFERENCES business_divisions(division_id) ON DELETE SET NULL
+enterprises_corporate_group_id_fkey|enterprises|f|FOREIGN KEY (corporate_group_id) REFERENCES corporate_groups(corporate_group_id) ON DELETE SET NULL
+enterprises_parent_enterprise_id_fkey|enterprises|f|FOREIGN KEY (parent_enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE SET NULL
 enterprises_pkey|enterprises|p|PRIMARY KEY (enterprise_id)
 enterprises_workspace_id_fkey|enterprises|f|FOREIGN KEY (workspace_id) REFERENCES workspaces(workspace_id)
 etl_run_log_enterprise_id_fkey|etl_run_log|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
@@ -943,24 +1759,42 @@ framework_runs_enterprise_id_fkey|framework_runs|f|FOREIGN KEY (enterprise_id) R
 framework_runs_framework_code_check|framework_runs|c|CHECK (((framework_code)::text = ANY ((ARRAY['swot'::character varying, '6w'::character varying, '2h'::character varying, 'fishbone'::character varying])::text[])))
 framework_runs_pkey|framework_runs|p|PRIMARY KEY (run_id)
 framework_runs_status_check|framework_runs|c|CHECK (((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying, 'ready'::character varying, 'failed'::character varying])::text[])))
+gold_aggregates_branch_id_fkey|gold_aggregates|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE RESTRICT
+gold_aggregates_department_id_fkey|gold_aggregates|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE RESTRICT
 gold_aggregates_enterprise_id_fkey|gold_aggregates|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 gold_aggregates_pkey|gold_aggregates|p|PRIMARY KEY (enterprise_id, metric_key)
+gold_features_branch_id_fkey|gold_features|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE RESTRICT
+gold_features_department_id_fkey|gold_features|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE RESTRICT
 gold_features_enterprise_id_fkey|gold_features|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 gold_features_pkey|gold_features|p|PRIMARY KEY (enterprise_id, customer_external_id)
 idempotency_records_pkey|idempotency_records|p|PRIMARY KEY (idempotency_key, tenant_id)
+industry_benchmarks_pkey|industry_benchmarks|p|PRIMARY KEY (benchmark_id)
+intervention_outcomes_checkpoint_days_check|intervention_outcomes|c|CHECK ((checkpoint_days = ANY (ARRAY[14, 30])))
+intervention_outcomes_classification_check|intervention_outcomes|c|CHECK ((classification = ANY (ARRAY['effective'::text, 'neutral'::text, 'regression'::text])))
+intervention_outcomes_pkey|intervention_outcomes|p|PRIMARY KEY (id)
 job_leases_pkey|job_leases|p|PRIMARY KEY (lease_id)
 job_leases_status_check|job_leases|c|CHECK (((status)::text = ANY ((ARRAY['running'::character varying, 'done'::character varying, 'orphaned'::character varying, 'failed'::character varying])::text[])))
+kpi_definitions_pkey|kpi_definitions|p|PRIMARY KEY (kpi_id)
+kpi_measurements_branch_id_fkey|kpi_measurements|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE SET NULL
+kpi_measurements_department_id_fkey|kpi_measurements|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE CASCADE
+kpi_measurements_enterprise_id_fkey|kpi_measurements|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+kpi_measurements_pkey|kpi_measurements|p|PRIMARY KEY (measurement_id)
 llm_models_pkey|llm_models|p|PRIMARY KEY (model_id)
 llm_models_status_check|llm_models|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'deprecated'::character varying, 'disabled'::character varying])::text[])))
 llm_task_routing_default_model_id_fkey|llm_task_routing|f|FOREIGN KEY (default_model_id) REFERENCES llm_models(model_id)
 llm_task_routing_fallback_model_id_fkey|llm_task_routing|f|FOREIGN KEY (fallback_model_id) REFERENCES llm_models(model_id)
 llm_task_routing_pkey|llm_task_routing|p|PRIMARY KEY (task_type)
+mapping_templates_department_id_fkey|mapping_templates|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE CASCADE
+mapping_templates_enterprise_id_fkey|mapping_templates|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+mapping_templates_pkey|mapping_templates|p|PRIMARY KEY (template_id)
+mapping_templates_source_id_fkey|mapping_templates|f|FOREIGN KEY (source_id) REFERENCES data_sources(source_id) ON DELETE CASCADE
 mfa_challenges_admin_id_fkey|mfa_challenges|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 mfa_challenges_challenge_token_hash_key|mfa_challenges|u|UNIQUE (challenge_token_hash)
 mfa_challenges_pkey|mfa_challenges|p|PRIMARY KEY (challenge_id)
 notification_outbox_enterprise_id_fkey|notification_outbox|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 notification_outbox_pkey|notification_outbox|p|PRIMARY KEY (outbox_id)
 notification_outbox_status_check|notification_outbox|c|CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'sent'::character varying, 'dead'::character varying])::text[])))
+nov_monthly_digests_pkey|nov_monthly_digests|p|PRIMARY KEY (id)
 okr_key_results_current_value_check|okr_key_results|c|CHECK ((current_value >= (0)::numeric))
 okr_key_results_enterprise_id_fkey|okr_key_results|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 okr_key_results_objective_id_fkey|okr_key_results|f|FOREIGN KEY (objective_id) REFERENCES okr_objectives(objective_id) ON DELETE CASCADE
@@ -971,6 +1805,12 @@ okr_objectives_owner_user_id_fkey|okr_objectives|f|FOREIGN KEY (owner_user_id) R
 okr_objectives_pkey|okr_objectives|p|PRIMARY KEY (objective_id)
 okr_objectives_quarter_check|okr_objectives|c|CHECK (((quarter)::text ~ '^Q[1-4] \d{4}$'::text))
 okr_objectives_status_check|okr_objectives|c|CHECK (((status)::text = ANY ((ARRAY['on_track'::character varying, 'at_risk'::character varying, 'off_track'::character varying])::text[])))
+pageindex_trees_builder_kind_check|pageindex_trees|c|CHECK ((builder_kind = ANY (ARRAY['stub'::text, 'fixture'::text, 'upstream'::text])))
+pageindex_trees_doc_kind_check|pageindex_trees|c|CHECK ((doc_kind = ANY (ARRAY['pdf'::text, 'markdown'::text])))
+pageindex_trees_doc_size_bytes_check|pageindex_trees|c|CHECK ((doc_size_bytes >= 0))
+pageindex_trees_node_count_check|pageindex_trees|c|CHECK ((node_count > 0))
+pageindex_trees_pkey|pageindex_trees|p|PRIMARY KEY (id)
+pageindex_trees_schema_version_check|pageindex_trees|c|CHECK ((schema_version > 0))
 password_reset_tokens_pkey|password_reset_tokens|p|PRIMARY KEY (token_id)
 password_reset_tokens_token_hash_key|password_reset_tokens|u|UNIQUE (token_hash)
 password_reset_tokens_user_id_fkey|password_reset_tokens|f|FOREIGN KEY (user_id) REFERENCES enterprise_users(user_id)
@@ -1009,11 +1849,50 @@ risk_items_score_check|risk_items|c|CHECK (((score >= 0) AND (score <= 25)))
 risk_items_severity_check|risk_items|c|CHECK (((severity)::text = ANY ((ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'critical'::character varying])::text[])))
 risk_items_source_check|risk_items|c|CHECK (((source)::text = ANY ((ARRAY['manual'::character varying, 'auto'::character varying])::text[])))
 risk_items_status_check|risk_items|c|CHECK (((status)::text = ANY ((ARRAY['open'::character varying, 'mitigating'::character varying, 'closed'::character varying])::text[])))
+silver_customers_branch_id_fkey|silver_customers|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE SET NULL
+silver_customers_bronze_run_id_fkey|silver_customers|f|FOREIGN KEY (bronze_run_id) REFERENCES pipeline_runs(run_id) ON DELETE SET NULL
+silver_customers_department_id_fkey|silver_customers|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE SET NULL
+silver_customers_enterprise_id_fkey|silver_customers|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+silver_customers_pkey|silver_customers|p|PRIMARY KEY (enterprise_id, customer_external_id)
+silver_customers_source_id_fkey|silver_customers|f|FOREIGN KEY (source_id) REFERENCES data_sources(source_id) ON DELETE SET NULL
+silver_employees_branch_id_fkey|silver_employees|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE SET NULL
+silver_employees_bronze_run_id_fkey|silver_employees|f|FOREIGN KEY (bronze_run_id) REFERENCES pipeline_runs(run_id) ON DELETE SET NULL
+silver_employees_department_id_fkey|silver_employees|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE SET NULL
+silver_employees_enterprise_id_fkey|silver_employees|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+silver_employees_pkey|silver_employees|p|PRIMARY KEY (enterprise_id, employee_external_id, period)
+silver_employees_source_id_fkey|silver_employees|f|FOREIGN KEY (source_id) REFERENCES data_sources(source_id) ON DELETE SET NULL
+silver_finance_periods_branch_id_fkey|silver_finance_periods|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE SET NULL
+silver_finance_periods_bronze_run_id_fkey|silver_finance_periods|f|FOREIGN KEY (bronze_run_id) REFERENCES pipeline_runs(run_id) ON DELETE SET NULL
+silver_finance_periods_department_id_fkey|silver_finance_periods|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE SET NULL
+silver_finance_periods_enterprise_id_fkey|silver_finance_periods|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+silver_finance_periods_pkey|silver_finance_periods|p|PRIMARY KEY (enterprise_id, department_id, period)
+silver_finance_periods_source_id_fkey|silver_finance_periods|f|FOREIGN KEY (source_id) REFERENCES data_sources(source_id) ON DELETE SET NULL
+silver_inventory_branch_id_fkey|silver_inventory|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE SET NULL
+silver_inventory_bronze_run_id_fkey|silver_inventory|f|FOREIGN KEY (bronze_run_id) REFERENCES pipeline_runs(run_id) ON DELETE SET NULL
+silver_inventory_department_id_fkey|silver_inventory|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE SET NULL
+silver_inventory_enterprise_id_fkey|silver_inventory|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+silver_inventory_pkey|silver_inventory|p|PRIMARY KEY (enterprise_id, inventory_key)
+silver_inventory_source_id_fkey|silver_inventory|f|FOREIGN KEY (source_id) REFERENCES data_sources(source_id) ON DELETE SET NULL
+silver_orders_branch_id_fkey|silver_orders|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE SET NULL
+silver_orders_bronze_run_id_fkey|silver_orders|f|FOREIGN KEY (bronze_run_id) REFERENCES pipeline_runs(run_id) ON DELETE SET NULL
+silver_orders_department_id_fkey|silver_orders|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE SET NULL
+silver_orders_enterprise_id_fkey|silver_orders|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+silver_orders_pkey|silver_orders|p|PRIMARY KEY (enterprise_id, order_external_id)
+silver_orders_source_id_fkey|silver_orders|f|FOREIGN KEY (source_id) REFERENCES data_sources(source_id) ON DELETE SET NULL
+silver_rows_branch_id_fkey|silver_rows|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE RESTRICT
 silver_rows_bronze_row_id_fkey|silver_rows|f|FOREIGN KEY (bronze_row_id) REFERENCES bronze_rows(row_id)
+silver_rows_department_id_fkey|silver_rows|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE RESTRICT
 silver_rows_enterprise_id_fkey|silver_rows|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 silver_rows_file_id_fkey|silver_rows|f|FOREIGN KEY (file_id) REFERENCES bronze_files(file_id) ON DELETE CASCADE
 silver_rows_pkey|silver_rows|p|PRIMARY KEY (row_id)
 silver_rows_run_id_fkey|silver_rows|f|FOREIGN KEY (run_id) REFERENCES pipeline_runs(run_id) ON DELETE CASCADE
+silver_rows_source_id_fkey|silver_rows|f|FOREIGN KEY (source_id) REFERENCES data_sources(source_id) ON DELETE RESTRICT
+silver_tickets_branch_id_fkey|silver_tickets|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE SET NULL
+silver_tickets_bronze_run_id_fkey|silver_tickets|f|FOREIGN KEY (bronze_run_id) REFERENCES pipeline_runs(run_id) ON DELETE SET NULL
+silver_tickets_department_id_fkey|silver_tickets|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE SET NULL
+silver_tickets_enterprise_id_fkey|silver_tickets|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+silver_tickets_pkey|silver_tickets|p|PRIMARY KEY (enterprise_id, ticket_external_id)
+silver_tickets_source_id_fkey|silver_tickets|f|FOREIGN KEY (source_id) REFERENCES data_sources(source_id) ON DELETE SET NULL
 subscription_change_requests_enterprise_id_fkey|subscription_change_requests|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 subscription_change_requests_pkey|subscription_change_requests|p|PRIMARY KEY (request_id)
 subscription_change_requests_requested_by_fkey|subscription_change_requests|f|FOREIGN KEY (requested_by) REFERENCES enterprise_users(user_id)
@@ -1022,9 +1901,60 @@ subscription_plans_pkey|subscription_plans|p|PRIMARY KEY (plan_code)
 tenant_settings_enterprise_id_fkey|tenant_settings|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 tenant_settings_pkey|tenant_settings|p|PRIMARY KEY (enterprise_id)
 uq_agent_transcript_step|agent_transcripts|u|UNIQUE (session_id, step_index)
+uq_benchmark|industry_benchmarks|u|UNIQUE (industry, kpi_code, region, period_year)
 uq_billing_enterprise_month|enterprise_monthly_billing|u|UNIQUE (enterprise_id, billing_month)
+uq_branch_name_per_enterprise|branches|u|UNIQUE (enterprise_id, name)
 uq_canonical_file_col|canonical_schemas|u|UNIQUE (file_id, source_column)
+uq_corp_group_name_per_workspace|corporate_groups|u|UNIQUE (workspace_id, name)
+uq_customer_code_per_enterprise|customers|u|UNIQUE (enterprise_id, code)
+uq_customer_contract_no|customer_contracts|u|UNIQUE (enterprise_id, contract_no)
+uq_dept_name_per_branch|departments|u|UNIQUE (enterprise_id, branch_id, name)
+uq_div_name_per_group|business_divisions|u|UNIQUE (corporate_group_id, name)
+uq_edge_pair|workflow_edges|u|UNIQUE (workflow_id, source_node_id, target_node_id)
+uq_kpi_code_per_dept|kpi_definitions|u|UNIQUE (dept_type, kpi_code)
+uq_measurement|kpi_measurements|u|UNIQUE (enterprise_id, department_id, kpi_code, period_kind, period_start)
+uq_source_name_per_dept|data_sources|u|UNIQUE (enterprise_id, department_id, name)
+uq_step_doc|workflow_step_documents|u|UNIQUE (workflow_id, node_id, file_id)
+uq_template_name_per_source|mapping_templates|u|UNIQUE (enterprise_id, department_id, source_id, name)
 uq_user_email_enterprise|enterprise_users|u|UNIQUE (enterprise_id, email)
+uq_vendor_code_per_enterprise|vendors|u|UNIQUE (enterprise_id, code)
+uq_vendor_contract_no|vendor_contracts|u|UNIQUE (enterprise_id, contract_no)
+uq_workflow_name_per_enterprise|workflows|u|UNIQUE (enterprise_id, department_id, name)
+vendor_contracts_enterprise_id_fkey|vendor_contracts|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+vendor_contracts_pkey|vendor_contracts|p|PRIMARY KEY (contract_id)
+vendor_contracts_vendor_id_fkey|vendor_contracts|f|FOREIGN KEY (vendor_id) REFERENCES vendors(vendor_id) ON DELETE RESTRICT
+vendors_enterprise_id_fkey|vendors|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+vendors_pkey|vendors|p|PRIMARY KEY (vendor_id)
+workflow_approvals_decision_check|workflow_approvals|c|CHECK ((decision = ANY (ARRAY['approve'::text, 'reject'::text])))
+workflow_approvals_pkey|workflow_approvals|p|PRIMARY KEY (id)
+workflow_cross_links_pkey|workflow_cross_links|p|PRIMARY KEY (link_id)
+workflow_cross_links_source_node_id_fkey|workflow_cross_links|f|FOREIGN KEY (source_node_id) REFERENCES workflow_nodes(node_id) ON DELETE SET NULL
+workflow_cross_links_source_workflow_id_fkey|workflow_cross_links|f|FOREIGN KEY (source_workflow_id) REFERENCES workflows(workflow_id) ON DELETE CASCADE
+workflow_cross_links_target_node_id_fkey|workflow_cross_links|f|FOREIGN KEY (target_node_id) REFERENCES workflow_nodes(node_id) ON DELETE SET NULL
+workflow_cross_links_target_workflow_id_fkey|workflow_cross_links|f|FOREIGN KEY (target_workflow_id) REFERENCES workflows(workflow_id) ON DELETE CASCADE
+workflow_cross_links_workspace_id_fkey|workflow_cross_links|f|FOREIGN KEY (workspace_id) REFERENCES workspaces(workspace_id) ON DELETE CASCADE
+workflow_edges_pkey|workflow_edges|p|PRIMARY KEY (edge_id)
+workflow_edges_source_node_id_fkey|workflow_edges|f|FOREIGN KEY (source_node_id) REFERENCES workflow_nodes(node_id) ON DELETE CASCADE
+workflow_edges_target_node_id_fkey|workflow_edges|f|FOREIGN KEY (target_node_id) REFERENCES workflow_nodes(node_id) ON DELETE CASCADE
+workflow_edges_workflow_id_fkey|workflow_edges|f|FOREIGN KEY (workflow_id) REFERENCES workflows(workflow_id) ON DELETE CASCADE
+workflow_nodes_expected_mapping_template_id_fkey|workflow_nodes|f|FOREIGN KEY (expected_mapping_template_id) REFERENCES mapping_templates(template_id) ON DELETE SET NULL
+workflow_nodes_pkey|workflow_nodes|p|PRIMARY KEY (node_id)
+workflow_nodes_workflow_id_fkey|workflow_nodes|f|FOREIGN KEY (workflow_id) REFERENCES workflows(workflow_id) ON DELETE CASCADE
+workflow_step_documents_file_id_fkey|workflow_step_documents|f|FOREIGN KEY (file_id) REFERENCES bronze_files(file_id) ON DELETE CASCADE
+workflow_step_documents_folder_id_fkey|workflow_step_documents|f|FOREIGN KEY (folder_id) REFERENCES workflow_step_folders(folder_id) ON DELETE SET NULL
+workflow_step_documents_node_id_fkey|workflow_step_documents|f|FOREIGN KEY (node_id) REFERENCES workflow_nodes(node_id) ON DELETE CASCADE
+workflow_step_documents_pkey|workflow_step_documents|p|PRIMARY KEY (attachment_id)
+workflow_step_documents_workflow_id_fkey|workflow_step_documents|f|FOREIGN KEY (workflow_id) REFERENCES workflows(workflow_id) ON DELETE CASCADE
+workflow_step_folders_node_id_fkey|workflow_step_folders|f|FOREIGN KEY (node_id) REFERENCES workflow_nodes(node_id) ON DELETE CASCADE
+workflow_step_folders_parent_folder_id_fkey|workflow_step_folders|f|FOREIGN KEY (parent_folder_id) REFERENCES workflow_step_folders(folder_id) ON DELETE CASCADE
+workflow_step_folders_pkey|workflow_step_folders|p|PRIMARY KEY (folder_id)
+workflow_step_folders_workflow_id_fkey|workflow_step_folders|f|FOREIGN KEY (workflow_id) REFERENCES workflows(workflow_id) ON DELETE CASCADE
+workflow_templates_pkey|workflow_templates|p|PRIMARY KEY (template_id)
+workflows_branch_id_fkey|workflows|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE SET NULL
+workflows_department_id_fkey|workflows|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE RESTRICT
+workflows_enterprise_id_fkey|workflows|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+workflows_pkey|workflows|p|PRIMARY KEY (workflow_id)
+workflows_workspace_id_fkey|workflows|f|FOREIGN KEY (workspace_id) REFERENCES workspaces(workspace_id) ON DELETE CASCADE
 workspace_audit_log_pkey|workspace_audit_log|p|PRIMARY KEY (event_id)
 workspace_audit_log_workspace_id_fkey|workspace_audit_log|f|FOREIGN KEY (workspace_id) REFERENCES workspaces(workspace_id)
 workspace_keys_key_hash_key|workspace_keys|u|UNIQUE (key_hash)
@@ -1033,7 +1963,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (66 rows)
+## POLICIES (109 rows)
 agent_sessions|admin_bypass_agent_sessions|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 agent_sessions|tenant_agent_sessions|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 agent_transcripts|admin_bypass_agent_transcripts|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
@@ -1048,15 +1978,27 @@ analysis_runs|admin_bypass_analysis_runs|PERMISSIVE|['public']|ALL|(current_sett
 analysis_runs|tenant_analysis_runs|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 api_request_log|admin_bypass_api_request_log|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 api_request_log|tenant_api_request_log|PERMISSIVE|['public']|ALL|((enterprise_id IS NULL) OR (enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid))|
+branches|isolation_branches|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) OR (EXISTS ( SELECT 1
+   FROM enterprises e
+  WHERE ((e.enterprise_id = branches.enterprise_id) AND ((e.workspace_id)::text = current_setting('app.current_workspace_id'::text, true))))))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+bronze_files|abac_dept_scope|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
 bronze_files|admin_bypass_bronze_files|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 bronze_files|enterprise_isolation_bronze_files|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 bronze_files|tenant_bronze_files|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+bronze_rows|abac_dept_scope|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
 bronze_rows|admin_bypass_bronze_rows|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 bronze_rows|tenant_bronze_rows|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+business_divisions|isolation_business_divisions|PERMISSIVE|['public']|ALL|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))
 canonical_schemas|admin_bypass_canonical_schemas|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 canonical_schemas|tenant_canonical_schemas|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 cleaning_rules_applied|admin_bypass_cleaning_rules_applied|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 cleaning_rules_applied|tenant_cleaning_rules|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+corporate_groups|isolation_corporate_groups|PERMISSIVE|['public']|ALL|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))
+customer_contracts|tenant_customer_contracts|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.current_enterprise_id'::text, true))::uuid)|
+customers|tenant_customers|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.current_enterprise_id'::text, true))::uuid)|
+data_sources|isolation_data_sources|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) OR (EXISTS ( SELECT 1
+   FROM enterprises e
+  WHERE ((e.enterprise_id = data_sources.enterprise_id) AND ((e.workspace_id)::text = current_setting('app.current_workspace_id'::text, true))))))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 decision_actions|admin_bypass_decision_actions|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 decision_actions|decision_actions_isolation|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 decision_audit_log|admin_bypass_decision_audit_log|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
@@ -1065,23 +2007,34 @@ decision_outcomes|admin_bypass_decision_outcomes|PERMISSIVE|['public']|ALL|(curr
 decision_outcomes|tenant_decision_outcomes|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 decision_overrides|admin_bypass_decision_overrides|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 decision_overrides|tenant_decision_overrides|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+departments|isolation_departments|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) OR (EXISTS ( SELECT 1
+   FROM enterprises e
+  WHERE ((e.enterprise_id = departments.enterprise_id) AND ((e.workspace_id)::text = current_setting('app.current_workspace_id'::text, true))))))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 enterprise_monthly_billing|admin_bypass_enterprise_monthly_billing|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 enterprise_monthly_billing|tenant_billing|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 enterprise_users|tenant_enterprise_users|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+enterprises|isolation_enterprises|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) OR ((workspace_id)::text = current_setting('app.current_workspace_id'::text, true)))|
 etl_run_log|admin_bypass_etl_run_log|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 etl_run_log|tenant_etl_log|PERMISSIVE|['public']|ALL|((enterprise_id IS NULL) OR (enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid))|
 event_outbox|tenant_event_outbox|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 framework_runs|admin_bypass_framework_runs|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 framework_runs|tenant_framework_runs|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+gold_aggregates|abac_dept_scope|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
 gold_aggregates|admin_bypass_gold_aggregates|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 gold_aggregates|tenant_gold_aggregates|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+gold_features|abac_dept_scope|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
 gold_features|admin_bypass_gold_features|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 gold_features|tenant_gold_features|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 idempotency_records|tenant_idem_records|PERMISSIVE|['public']|ALL|((tenant_id)::text = current_setting('app.enterprise_id'::text, true))|((tenant_id)::text = current_setting('app.enterprise_id'::text, true))
+intervention_outcomes|intervention_outcomes_tenant_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+kpi_measurements|isolation_kpi_measurements|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+mapping_templates|isolation_mapping_templates|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+nov_monthly_digests|nov_monthly_digests_tenant_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 okr_key_results|admin_bypass_okr_key_results|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 okr_key_results|tenant_okr_key_results|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 okr_objectives|admin_bypass_okr_objectives|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 okr_objectives|tenant_okr_objectives|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+pageindex_trees|pageindex_trees_tenant_isolation|PERMISSIVE|['public']|ALL|((tenant_id)::text = current_setting('app.current_tenant_id'::text, true))|((tenant_id)::text = current_setting('app.current_tenant_id'::text, true))
 pipeline_runs|admin_bypass_pipeline_runs|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 pipeline_runs|enterprise_isolation_pipeline_runs|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 pipeline_runs|tenant_pipeline_runs|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
@@ -1094,12 +2047,38 @@ reports|admin_bypass_reports|PERMISSIVE|['public']|ALL|(current_setting('app.is_
 reports|tenant_reports|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 risk_items|admin_bypass_risk_items|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 risk_items|tenant_risk_items|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+silver_customers|abac_dept_scope_silver_customers|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR (department_id IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
+silver_customers|isolation_silver_customers|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+silver_employees|abac_dept_scope_silver_employees|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR (department_id IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
+silver_employees|isolation_silver_employees|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+silver_finance_periods|abac_dept_scope_silver_finance_periods|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR (department_id IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
+silver_finance_periods|isolation_silver_finance_periods|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+silver_inventory|abac_dept_scope_silver_inventory|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR (department_id IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
+silver_inventory|isolation_silver_inventory|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+silver_orders|abac_dept_scope_silver_orders|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR (department_id IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
+silver_orders|isolation_silver_orders|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+silver_rows|abac_dept_scope|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
 silver_rows|admin_bypass_silver_rows|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 silver_rows|tenant_silver_rows|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+silver_tickets|abac_dept_scope_silver_tickets|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR (department_id IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
+silver_tickets|isolation_silver_tickets|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 subscription_change_requests|admin_bypass_subscription_change_requests|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 subscription_change_requests|tenant_subscription_change_requests|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 tenant_settings|admin_bypass_tenant_settings|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 tenant_settings|tenant_settings_isolation|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+vendor_contracts|tenant_vendor_contracts|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.current_enterprise_id'::text, true))::uuid)|
+vendors|tenant_vendors|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.current_enterprise_id'::text, true))::uuid)|
+workflow_approvals|workflow_approvals_tenant_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+workflow_cross_links|isolation_workflow_cross_links|PERMISSIVE|['public']|ALL|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))
+workflow_edges|isolation_workflow_edges|PERMISSIVE|['public']|ALL|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))
+workflow_nodes|abac_dept_scope_workflow_nodes|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
+workflow_nodes|isolation_workflow_nodes|PERMISSIVE|['public']|ALL|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))
+workflow_step_documents|abac_dept_scope_workflow_step_documents|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
+workflow_step_documents|isolation_workflow_step_documents|PERMISSIVE|['public']|ALL|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))
+workflow_step_folders|abac_dept_scope_workflow_step_folders|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
+workflow_step_folders|isolation_workflow_step_folders|PERMISSIVE|['public']|ALL|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))
+workflows|abac_dept_scope_workflows|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
+workflows|isolation_workflows|PERMISSIVE|['public']|ALL|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))
 
 ## SEQUENCES (5 rows)
 bronze_rows_row_id_seq|bigint|1|1|1|9223372036854775807

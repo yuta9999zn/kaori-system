@@ -486,6 +486,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/customer-contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Customer Contracts */
+        get: operations["list_customer_contracts_customer_contracts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Customers */
+        get: operations["list_customers_customers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customers/at-risk": {
         parameters: {
             query?: never;
@@ -530,6 +564,23 @@ export interface paths {
          *     Best-effort emit; a Kafka outage doesn't roll back the DB write.
          */
         post: operations["upsert_customer_action_customers__customer_external_id__action_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{customer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Customer */
+        get: operations["get_customer_customers__customer_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1380,6 +1431,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vendor-contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Vendor Contracts */
+        get: operations["list_vendor_contracts_vendor_contracts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vendors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Vendors */
+        get: operations["list_vendors_vendors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vendors/{vendor_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Vendor */
+        get: operations["get_vendor_vendors__vendor_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workflow-cross-links": {
         parameters: {
             query?: never;
@@ -2173,6 +2275,127 @@ export interface components {
             is_actioned: boolean;
             /** Revenue At Risk */
             revenue_at_risk: number;
+        };
+        /** CustomerContractOut */
+        CustomerContractOut: {
+            /** Attachment Uri */
+            attachment_uri: string | null;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Contract No */
+            contract_no: string;
+            /** Contract Type */
+            contract_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Customer Code */
+            customer_code?: string | null;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Customer Signer Title */
+            customer_signer_title: string | null;
+            /** Description */
+            description: string | null;
+            /** End At */
+            end_at: string | null;
+            /** Note */
+            note: string | null;
+            /** Payment Schedule */
+            payment_schedule: string | null;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Renewal Type */
+            renewal_type: string | null;
+            /** Signed At */
+            signed_at: string | null;
+            /** Signed By Customer */
+            signed_by_customer: string | null;
+            /** Signed By Us */
+            signed_by_us: string | null;
+            /** Start At */
+            start_at: string | null;
+            /** Status */
+            status: string;
+            /** Us Signer Title */
+            us_signer_title: string | null;
+            /** Value Vnd */
+            value_vnd: string | null;
+        };
+        /** CustomerDetailOut */
+        CustomerDetailOut: {
+            /** Contracts */
+            contracts: components["schemas"]["CustomerContractOut"][];
+            customer: components["schemas"]["CustomerOut"];
+        };
+        /** CustomerOut */
+        CustomerOut: {
+            /** Address */
+            address: string | null;
+            /** Annual Revenue Vnd */
+            annual_revenue_vnd: string | null;
+            /** Assigned Account Manager */
+            assigned_account_manager: string | null;
+            /** Certifications */
+            certifications: string | null;
+            /** City */
+            city: string | null;
+            /** Code */
+            code: string;
+            /** Contact Person */
+            contact_person: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credit Rating */
+            credit_rating: string | null;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Customer Type */
+            customer_type: string;
+            /** Email */
+            email: string | null;
+            /** Employees Count */
+            employees_count: number | null;
+            /** Experience Summary */
+            experience_summary: string | null;
+            /** First Contact Date */
+            first_contact_date: string | null;
+            /** Industry */
+            industry: string | null;
+            /** Note */
+            note: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Relationship Tier */
+            relationship_tier: string | null;
+            /** Status */
+            status: string;
+            /** Tax Code */
+            tax_code: string | null;
+            /** Titles Awards */
+            titles_awards: string | null;
+            /** Years In Business */
+            years_in_business: number | null;
         };
         /** DecisionActionRequest */
         DecisionActionRequest: {
@@ -3666,6 +3889,131 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VendorContractOut */
+        VendorContractOut: {
+            /** Attachment Uri */
+            attachment_uri: string | null;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Contract No */
+            contract_no: string;
+            /** Contract Type */
+            contract_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Description */
+            description: string | null;
+            /** End At */
+            end_at: string | null;
+            /** Note */
+            note: string | null;
+            /** Payment Schedule */
+            payment_schedule: string | null;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Renewal Type */
+            renewal_type: string | null;
+            /** Signed At */
+            signed_at: string | null;
+            /** Signed By Us */
+            signed_by_us: string | null;
+            /** Signed By Vendor */
+            signed_by_vendor: string | null;
+            /** Start At */
+            start_at: string | null;
+            /** Status */
+            status: string;
+            /** Us Signer Title */
+            us_signer_title: string | null;
+            /** Value Vnd */
+            value_vnd: string | null;
+            /** Vendor Code */
+            vendor_code?: string | null;
+            /**
+             * Vendor Id
+             * Format: uuid
+             */
+            vendor_id: string;
+            /** Vendor Name */
+            vendor_name?: string | null;
+            /** Vendor Signer Title */
+            vendor_signer_title: string | null;
+        };
+        /** VendorDetailOut */
+        VendorDetailOut: {
+            /** Contracts */
+            contracts: components["schemas"]["VendorContractOut"][];
+            vendor: components["schemas"]["VendorOut"];
+        };
+        /** VendorOut */
+        VendorOut: {
+            /** Address */
+            address: string | null;
+            /** Annual Revenue Vnd */
+            annual_revenue_vnd: string | null;
+            /** Certifications */
+            certifications: string | null;
+            /** City */
+            city: string | null;
+            /** Code */
+            code: string;
+            /** Contact Person */
+            contact_person: string | null;
+            /** Country */
+            country: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credit Rating */
+            credit_rating: string | null;
+            /** Email */
+            email: string | null;
+            /** Employees Count */
+            employees_count: number | null;
+            /** Experience Summary */
+            experience_summary: string | null;
+            /** First Contract Date */
+            first_contract_date: string | null;
+            /** Industries Served */
+            industries_served: string | null;
+            /** Managed By */
+            managed_by: string | null;
+            /** Note */
+            note: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Reliability Tier */
+            reliability_tier: string | null;
+            /** Services Offered */
+            services_offered: string | null;
+            /** Status */
+            status: string;
+            /** Tax Code */
+            tax_code: string | null;
+            /** Titles Awards */
+            titles_awards: string | null;
+            /**
+             * Vendor Id
+             * Format: uuid
+             */
+            vendor_id: string;
+            /** Vendor Name */
+            vendor_name: string;
+            /** Vendor Type */
+            vendor_type: string;
+            /** Years In Business */
+            years_in_business: number | null;
+        };
         /** WorkflowCreate */
         WorkflowCreate: {
             /** Branch Id */
@@ -4823,6 +5171,78 @@ export interface operations {
             };
         };
     };
+    list_customer_contracts_customer_contracts_get: {
+        parameters: {
+            query?: {
+                customer_id?: string | null;
+                status?: string | null;
+                contract_type?: string | null;
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerContractOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_customers_customers_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                customer_type?: string | null;
+                relationship_tier?: string | null;
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_at_risk_customers_customers_at_risk_get: {
         parameters: {
             query?: {
@@ -4884,6 +5304,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerActionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_customer_customers__customer_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetailOut"];
                 };
             };
             /** @description Validation Error */
@@ -6094,6 +6547,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_vendor_contracts_vendor_contracts_get: {
+        parameters: {
+            query?: {
+                vendor_id?: string | null;
+                status?: string | null;
+                contract_type?: string | null;
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorContractOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_vendors_vendors_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                vendor_type?: string | null;
+                reliability_tier?: string | null;
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_vendor_vendors__vendor_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                vendor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorDetailOut"];
                 };
             };
             /** @description Validation Error */

@@ -161,6 +161,17 @@ public class RouteConfig {
                       "/api/v1/role-templates",
                       "/api/v1/role-templates/**",
                       "/api/v1/enterprise-users/**",
+                      // P15-S11 — customer/vendor/contract read APIs
+                      // (mig 062/063). All resolve under ai-orchestrator;
+                      // auth-service has no overlap on these paths.
+                      "/api/v1/customers",
+                      "/api/v1/customers/**",
+                      "/api/v1/vendors",
+                      "/api/v1/vendors/**",
+                      "/api/v1/customer-contracts",
+                      "/api/v1/customer-contracts/**",
+                      "/api/v1/vendor-contracts",
+                      "/api/v1/vendor-contracts/**",
                       // org-detail + parent live under enterprises/ but
                       // are served by ai-orchestrator, not auth-service.
                       "/api/v1/enterprises/*/org-detail",

@@ -11,6 +11,7 @@ import {
   LayoutDashboard, Database, PlayCircle, List, LineChart, Settings, FileText,
   Sparkles, Users, ChevronDown, ChevronRight, BarChart2, GitBranch,
   TrendingUp, Layers, PieChart, ScatterChart, Activity, Brain, Banknote,
+  Briefcase, Building2, FileSignature,
 } from 'lucide-react';
 
 interface NavItem {
@@ -93,6 +94,11 @@ export default function Sidebar() {
     { href: '/insights',  label: t('nav.insights'),  icon: Sparkles },
     { href: '/decisions', label: t('nav.decisions'), icon: FileText },
     { href: '/users',     label: t('nav.users'),     icon: Users },
+    // P15-S11 — customer / vendor / contract (mig 062/063). Top-level
+    // entries; FE templates may reshuffle later.
+    { href: '/customers', label: 'Khách hàng',      icon: Briefcase },
+    { href: '/vendors',   label: 'Nhà cung cấp',    icon: Building2 },
+    { href: '/contracts', label: 'Hợp đồng',         icon: FileSignature },
     { href: '/settings',  label: t('nav.settings'),  icon: Settings },
   ];
 

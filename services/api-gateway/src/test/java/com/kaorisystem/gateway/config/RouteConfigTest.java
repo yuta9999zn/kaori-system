@@ -174,6 +174,22 @@ class RouteConfigTest {
     }
 
     @Test
+    @DisplayName("P15-S11 — customer/vendor/contract paths route to ai-orchestrator")
+    void customersAndVendorsGoToOrchestrator() {
+        // Mig 062/063 — customer + vendor + contracts read APIs land on
+        // ai-orchestrator. Regression guard so the FE list/detail pages
+        // don't 404 at the gateway after a deploy.
+        assertResolvesTo("/api/v1/customers",                                   ORCH_URL);
+        assertResolvesTo("/api/v1/customers/" +
+                         "55555555-5555-5555-5555-555555555555",                ORCH_URL);
+        assertResolvesTo("/api/v1/vendors",                                     ORCH_URL);
+        assertResolvesTo("/api/v1/vendors/" +
+                         "66666666-6666-6666-6666-666666666666",                ORCH_URL);
+        assertResolvesTo("/api/v1/customer-contracts?status=active",            ORCH_URL);
+        assertResolvesTo("/api/v1/vendor-contracts?status=active",              ORCH_URL);
+    }
+
+    @Test
     @DisplayName("analytics dashboards land on ai-orchestrator")
     void analyticsPathsGoToOrchestrator() {
         assertResolvesTo("/api/v1/analytics/templates",    ORCH_URL);

@@ -24,7 +24,7 @@ from .shared.outbox import OutboxPublisher
 from .shared.log_context import LogContextMiddleware
 from .shared.tracing import configure_structlog_with_trace, setup_tracing
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, corporate_tree, role_templates, enterprise_users
+from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, corporate_tree, role_templates, enterprise_users, customers_vendors
 from .chat import router as chat_router
 from .agents import router as agents_router
 from .workflow_runtime.worker import run_worker as run_temporal_worker
@@ -200,3 +200,8 @@ app.include_router(role_templates.router, tags=["Role Templates"])
 # assignment + override + audit row. Same router will gain the
 # onboarding approval hook once workflow runtime lands.
 app.include_router(enterprise_users.router, tags=["Enterprise Users"])
+# P15-S11 — customers + vendors + contracts (mig 062/063). Read-only
+# today; CRUD lands when FE flows ask for it. Anh's request 2026-05-16
+# split customer & vendor into separate datasets each with their own
+# contract type vocab.
+app.include_router(customers_vendors.router, tags=["Customers & Vendors"])

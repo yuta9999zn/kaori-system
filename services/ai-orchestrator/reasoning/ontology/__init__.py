@@ -47,6 +47,10 @@ from .types import (
     Relation,
 )
 
+# Neo4j adapter is import-on-demand — neo4j driver is not a hard dep
+# for every consumer (in-memory backend works without it). Tests +
+# production callers explicitly `from .neo4j_store import …`.
+
 __all__ = [
     "Action",
     "Decision",

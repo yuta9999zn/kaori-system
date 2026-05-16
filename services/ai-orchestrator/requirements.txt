@@ -68,3 +68,9 @@ bcrypt==4.2.0
 # Pin matches data-pipeline so the shared/redis client behaviour
 # stays consistent across services.
 redis[hiredis]==5.0.4
+
+# Phase 2 wire (P15-S11 task #18) — Neo4j adapter for Stage 5
+# Ontology 7-Primitives. Cypher with tenant label filter
+# (:Entity:_T<tenant_hash>) per PIPELINE_UNIFIED.md §7.7. Pin
+# follows the latest stable 5.x line.
+neo4j==5.25.0

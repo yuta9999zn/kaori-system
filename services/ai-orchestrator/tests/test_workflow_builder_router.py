@@ -243,6 +243,96 @@ class TestUpdateWorkflow:
         )
         assert resp.status_code == 422
 
+    # Gap 5 — dangling-branch validation on transition to runtime states
+    # ------------------------------------------------------------------
+
+    def test_activate_with_dangling_if_else_returns_400(self, app_client, conn):
+        # decision_if_else with only 1 outgoing edge → IF_TRUE arm wired,
+        # ELSE_FALSE arm dangling. Validator should refuse the transition.
+        conn.fetch.return_value = [
+            _row(
+                node_id=UUID(NODE_ID),
+                node_type="decision_if_else",
+                title="Decide quality",
+                title_vi="Quyết định chất lượng",
+                decision_config=None,
+                outgoing_count=1,
+            ),
+        ]
+        resp = app_client.put(
+            f"/workflows/{WORKFLOW_ID}",
+            headers=HEADERS,
+            json={"state": "ACTIVE_BASELINE"},
+        )
+        assert resp.status_code == 400, resp.text
+        detail = resp.json()["detail"]
+        assert detail["code"] == "WORKFLOW.DANGLING_BRANCH"
+        assert detail["issues"][0]["node_id"]      == NODE_ID
+        assert detail["issues"][0]["node_type"]    == "decision_if_else"
+        assert detail["issues"][0]["expected_edges"] == 2
+        assert detail["issues"][0]["actual_edges"]   == 1
+        # UPDATE must NOT be executed when validation fails — keep fetchrow
+        # awaited 0 times so the workflow stays in its previous state.
+        conn.fetchrow.assert_not_awaited()
+
+    def test_activate_with_dangling_switch_returns_400(self, app_client, conn):
+        # decision_switch with 3 cases but only 2 outgoing edges (missing
+        # default + 1 case wiring). Validator reports expected=4, actual=2.
+        conn.fetch.return_value = [
+            _row(
+                node_id=UUID(NODE_ID),
+                node_type="decision_switch",
+                title="Route by tier",
+                title_vi="Định tuyến theo hạng",
+                decision_config='{"cases": [{"value": "bronze"}, '
+                                '{"value": "silver"}, {"value": "gold"}]}',
+                outgoing_count=2,
+            ),
+        ]
+        resp = app_client.put(
+            f"/workflows/{WORKFLOW_ID}",
+            headers=HEADERS,
+            json={"state": "TESTING"},
+        )
+        assert resp.status_code == 400, resp.text
+        detail = resp.json()["detail"]
+        assert detail["code"] == "WORKFLOW.DANGLING_BRANCH"
+        assert detail["issues"][0]["expected_edges"] == 4
+        assert detail["issues"][0]["actual_edges"]   == 2
+
+    def test_activate_with_healthy_decisions_passes(self, app_client, conn):
+        # decision_if_else with both branches wired → no issues.
+        conn.fetch.return_value = [
+            _row(
+                node_id=UUID(NODE_ID),
+                node_type="decision_if_else",
+                title="Decide quality",
+                title_vi=None,
+                decision_config=None,
+                outgoing_count=2,
+            ),
+        ]
+        conn.fetchrow.return_value = _wf_row(state="ACTIVE_BASELINE")
+        resp = app_client.put(
+            f"/workflows/{WORKFLOW_ID}",
+            headers=HEADERS,
+            json={"state": "ACTIVE_BASELINE"},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["state"] == "ACTIVE_BASELINE"
+
+    def test_draft_state_skips_validation(self, app_client, conn):
+        # Editing name on a draft must not trigger the dangling-branch
+        # query — validator only fires on TESTING / ACTIVE_BASELINE.
+        conn.fetchrow.return_value = _wf_row(state="DRAFT", name="Renamed")
+        resp = app_client.put(
+            f"/workflows/{WORKFLOW_ID}",
+            headers=HEADERS,
+            json={"name": "Renamed"},
+        )
+        assert resp.status_code == 200
+        conn.fetch.assert_not_awaited()
+
 
 class TestDeleteWorkflow:
 

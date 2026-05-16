@@ -372,13 +372,29 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                         sheet_count=len(sheets))
 
         from ...shared import kafka_topics
-        await kafka_producer.send_event(kafka_topics.PIPELINE_BRONZE_COMPLETE, {
+        # Gap 4 — when the upload is attached to a workflow step, include
+        # the workflow/step/dept identifiers in the bronze_complete event
+        # so the ai-orchestrator KPI handler can fire compute_kpi without
+        # an extra round-trip to look them up by run_id.
+        bronze_payload = {
             "run_id": run_id,
             "enterprise_id": enterprise_id,
             "row_count": total_rows,
             "detected_lang": detected_lang,
             "sheet_count": len(sheets),
-        })
+        }
+        if workflow_step_id and workflow_id:
+            bronze_payload["workflow_id"]      = workflow_id
+            bronze_payload["workflow_step_id"] = workflow_step_id
+            if department_id:
+                bronze_payload["department_id"] = department_id
+            if branch_id:
+                bronze_payload["branch_id"] = branch_id
+            if uploaded_by:
+                bronze_payload["uploaded_by"] = uploaded_by
+        await kafka_producer.send_event(
+            kafka_topics.PIPELINE_BRONZE_COMPLETE, bronze_payload,
+        )
 
         # Log event names use snake_case (pipeline.bronze_complete) so they
         # don't collide with the kaori.pipeline.bronze.complete topic name —

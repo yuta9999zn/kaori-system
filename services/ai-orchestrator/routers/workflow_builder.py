@@ -315,6 +315,70 @@ def _row_to_edge(row) -> EdgeOut:
     )
 
 
+# Gap 5 — state transitions that activate the workflow runtime contract.
+# Any state in this set means the workflow can be picked up by Temporal
+# (Phase 2) or by manual "Đang chạy" play; the IF/ELSE/Switch dangling
+# guard runs on the transition.
+_RUNTIME_STATES = frozenset({"TESTING", "ACTIVE_BASELINE"})
+
+
+async def _check_dangling_branches(conn, workflow_id: UUID) -> list[dict]:
+    """Return dangling-branch issues for decision/fan-out nodes.
+
+    decision_if_else      → ≥2 distinct outgoing edges (IF_TRUE + ELSE_FALSE)
+    decision_switch       → ≥(len(cases)+1) outgoing edges (cases + default),
+                            min 2 when decision_config is empty/missing
+    parallel_split        → ≥2 outgoing edges (fan-out branches)
+    """
+    import json as _j
+
+    rows = await conn.fetch(
+        """SELECT n.node_id, n.node_type, n.title, n.title_vi,
+                  n.decision_config,
+                  COALESCE(e.cnt, 0) AS outgoing_count
+           FROM workflow_nodes n
+           LEFT JOIN (
+                 SELECT source_node_id,
+                        COUNT(DISTINCT target_node_id) AS cnt
+                 FROM workflow_edges
+                 WHERE workflow_id = $1
+                 GROUP BY source_node_id
+           ) e ON e.source_node_id = n.node_id
+           WHERE n.workflow_id = $1
+             AND n.node_type IN ('decision_if_else', 'decision_switch',
+                                  'parallel_split')""",
+        workflow_id,
+    )
+
+    issues: list[dict] = []
+    for r in rows:
+        nt = r["node_type"]
+        actual = int(r["outgoing_count"] or 0)
+        if nt == "decision_switch":
+            raw_dc = r["decision_config"]
+            if isinstance(raw_dc, str):
+                try:
+                    dc = _j.loads(raw_dc)
+                except Exception:
+                    dc = {}
+            else:
+                dc = raw_dc or {}
+            cases = dc.get("cases") or []
+            expected = max(len(cases) + 1, 2)   # cases + default, min 2
+        else:
+            expected = 2
+
+        if actual < expected:
+            issues.append({
+                "node_id":        str(r["node_id"]),
+                "node_type":      nt,
+                "title":          r["title_vi"] or r["title"],
+                "expected_edges": expected,
+                "actual_edges":   actual,
+            })
+    return issues
+
+
 # ─── Workflow CRUD ───────────────────────────────────────────────────
 
 
@@ -467,6 +531,22 @@ async def update_workflow(
         f"RETURNING *"
     )
     async with acquire_for_tenant(x_enterprise_id) as conn:
+        # Gap 5 — before flipping a workflow to a runtime state, every
+        # decision/fan-out node must have all branches wired. Otherwise the
+        # K-17 side_effect_class promise breaks: a dangling IF_TRUE arm
+        # would silently fall through past the gate.
+        if body.state in _RUNTIME_STATES:
+            issues = await _check_dangling_branches(conn, workflow_id)
+            if issues:
+                raise HTTPException(
+                    status_code=400,
+                    detail={
+                        "type":   "/problems/workflow-dangling-branch",
+                        "title":  "Workflow has decision nodes with missing branches",
+                        "code":   "WORKFLOW.DANGLING_BRANCH",
+                        "issues": issues,
+                    },
+                )
         row = await conn.fetchrow(sql, *params)
     if row is None:
         raise HTTPException(status_code=404, detail="workflow not found")

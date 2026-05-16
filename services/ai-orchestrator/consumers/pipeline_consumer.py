@@ -41,6 +41,10 @@ async def start_pipeline_consumer() -> None:
     consumer = AIOKafkaConsumer(
         kafka_topics.PIPELINE_SILVER_COMPLETE,
         kafka_topics.PIPELINE_ANALYSIS_COMPLETE,
+        # Gap 4 — listen on bronze_complete to auto-fire KPI compute when
+        # the upload is attached to a workflow step. Routing key carries
+        # workflow_id + workflow_step_id + department_id (see ingestor.py).
+        kafka_topics.PIPELINE_BRONZE_COMPLETE,
         bootstrap_servers=KAFKA_BOOTSTRAP,
         group_id=CONSUMER_GROUP,
         value_deserializer=lambda b: json.loads(b.decode()),
@@ -131,6 +135,8 @@ async def _dispatch(topic: str, payload: dict, message_key: bytes | None) -> Non
 
     if topic == kafka_topics.PIPELINE_SILVER_COMPLETE:
         await _handle_silver_complete(payload)
+    elif topic == kafka_topics.PIPELINE_BRONZE_COMPLETE:
+        await _handle_bronze_complete(payload)
     elif topic == kafka_topics.PIPELINE_ANALYSIS_COMPLETE:
         log.info("orchestrator.analysis.complete_event", run_id=payload.get("run_id"))
 
@@ -176,4 +182,124 @@ async def _handle_silver_complete(payload: dict) -> None:
                 templates=list(row["templates"]) if row["templates"] else [],
                 config=cfg,
             )
+        )
+
+
+async def _handle_bronze_complete(payload: dict) -> None:
+    """
+    Gap 4 — when a workflow-attached upload finishes Bronze landing, run
+    every active KPI for the department's dept_type and persist results
+    to kpi_measurements (the FE Báo cáo tab reads from there).
+
+    Non-workflow uploads (legacy /upload without X-Workflow-Step-ID) are
+    skipped silently — the producer omits workflow_step_id in that case.
+
+    Gold view may not be populated yet on the very first upload; KPI rows
+    with raw_value=None are skipped here and re-computed on a subsequent
+    upload once Gold catches up. The kpi_measurements UNIQUE constraint
+    on (enterprise_id, department_id, kpi_code, period_kind, period_start)
+    makes the upsert idempotent across retries.
+    """
+    workflow_step_id = payload.get("workflow_step_id")
+    workflow_id      = payload.get("workflow_id")
+    enterprise_id    = payload.get("enterprise_id")
+    department_id    = payload.get("department_id")
+    branch_id        = payload.get("branch_id")
+
+    if not (workflow_step_id and workflow_id and enterprise_id and department_id):
+        log.debug(
+            "orchestrator.kpi.skip_not_workflow",
+            run_id=payload.get("run_id"),
+        )
+        return
+
+    from datetime import date
+    from ..reasoning.kpi_engine import compute_kpi, list_kpis_for_dept
+
+    today        = date.today()
+    period_start = today.replace(day=1)
+    period_end   = today
+
+    async with acquire_for_tenant(enterprise_id) as conn:
+        # kpi_definitions is keyed by dept_type, not department_id —
+        # all Sales depts across the enterprise share the same KPIs.
+        dept_row = await conn.fetchrow(
+            "SELECT dept_type FROM departments WHERE department_id = $1",
+            department_id,
+        )
+        if dept_row is None or not dept_row["dept_type"]:
+            log.warning(
+                "orchestrator.kpi.dept_type_missing",
+                department_id=department_id,
+            )
+            return
+        dept_type = dept_row["dept_type"]
+
+        kpis = await list_kpis_for_dept(conn, dept_type=dept_type)
+        if not kpis:
+            log.info(
+                "orchestrator.kpi.no_kpis_for_dept",
+                dept_type=dept_type, department_id=department_id,
+            )
+            return
+
+        ok      = 0
+        skipped = 0
+        for kpi in kpis:
+            try:
+                measurement = await compute_kpi(
+                    conn,
+                    enterprise_id=enterprise_id,
+                    department_id=department_id,
+                    kpi_code=kpi.kpi_code,
+                    dept_type=dept_type,
+                    period_start=period_start,
+                    period_end=period_end,
+                    branch_id=branch_id,
+                    skip_benchmark=True,
+                )
+            except Exception as exc:
+                log.warning(
+                    "orchestrator.kpi.compute_failed",
+                    kpi_code=kpi.kpi_code, error=str(exc),
+                )
+                skipped += 1
+                continue
+
+            if measurement.raw_value is None:
+                skipped += 1
+                continue
+
+            await conn.execute(
+                """INSERT INTO kpi_measurements (
+                       enterprise_id, department_id, branch_id, kpi_code,
+                       period_start, period_end, period_kind,
+                       raw_value, classification,
+                       sql_executed, sql_row_count,
+                       computed_at, computed_by)
+                   VALUES ($1, $2, $3, $4, $5, $6, 'monthly',
+                           $7, $8, $9, $10, NOW(), 'workflow_upload')
+                   ON CONFLICT (enterprise_id, department_id, kpi_code,
+                                period_kind, period_start)
+                   DO UPDATE SET raw_value=$7, classification=$8,
+                                 sql_executed=$9, sql_row_count=$10,
+                                 computed_at=NOW(),
+                                 computed_by='workflow_upload'""",
+                enterprise_id, department_id,
+                branch_id, kpi.kpi_code,
+                period_start, period_end,
+                measurement.raw_value, measurement.classification,
+                measurement.sql_executed, measurement.sql_row_count,
+            )
+            ok += 1
+
+        log.info(
+            "orchestrator.kpi.workflow_upload_done",
+            workflow_id=workflow_id,
+            workflow_step_id=workflow_step_id,
+            department_id=department_id,
+            dept_type=dept_type,
+            measurements_written=ok,
+            measurements_skipped=skipped,
+            total_kpis=len(kpis),
         )

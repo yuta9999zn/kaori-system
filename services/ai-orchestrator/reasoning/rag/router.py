@@ -62,8 +62,17 @@ _SHORT_INSIGHT_KEYWORDS = frozenset({
     "insight", "summary", "tóm tắt", "trends", "xu hướng",
 })
 _MULTI_ENTITY_KEYWORDS = frozenset({
-    "so sánh", "compare", "top ", "ranking", "across all", "all customers",
-    "tất cả khách", "5 customer", "10 customer",
+    # Comparison
+    "so sánh", "compare",
+    # Ranking
+    "top ", "ranking", "xếp hạng", "thứ hạng", "đứng đầu", "đứng cuối",
+    # Aggregation
+    "tổng ", "tổng cộng", "trung bình", "trung vị", "average",
+    "ít nhất", "nhiều nhất", "lớn nhất", "nhỏ nhất", "cao nhất", "thấp nhất",
+    # Relationship / cross-doc
+    "across all", "all customers", "tất cả khách", "tất cả chi nhánh",
+    "5 customer", "10 customer", "khách nào", "chi nhánh nào",
+    "vendor nào", "phòng ban nào", "đơn nào",
 })
 
 ALL_ENGINE_NAMES = ("pgvector", "pageindex", "docsage")

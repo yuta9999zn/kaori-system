@@ -478,11 +478,18 @@ function EnterpriseInspector({
                     <p className="text-sm font-medium text-[var(--text-primary)] truncate">{d.name}</p>
                     <p className="text-[10px] text-[var(--text-secondary)]">{DEPT_LABEL[d.dept_type] || d.dept_type}</p>
                   </div>
-                  <a href={`/p2/workflows/new?department_id=${d.department_id}&enterprise_id=${detail.enterprise.enterprise_id}`}>
-                    <Button size="sm" variant="secondary">
-                      <WorkflowIcon className="w-3 h-3 mr-1" /> Tạo workflow
-                    </Button>
-                  </a>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <a href={`/p2/departments/${d.department_id}/workflows`}>
+                      <Button size="sm" variant="tertiary">
+                        <WorkflowIcon className="w-3 h-3 mr-1" /> Xem workflow
+                      </Button>
+                    </a>
+                    <a href={`/p2/workflows/new?department_id=${d.department_id}&enterprise_id=${detail.enterprise.enterprise_id}`}>
+                      <Button size="sm" variant="secondary">
+                        <Plus className="w-3 h-3 mr-1" /> Tạo mới
+                      </Button>
+                    </a>
+                  </div>
                 </div>
               ))}
             </div>

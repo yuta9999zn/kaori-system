@@ -3812,6 +3812,114 @@
         "title": "RevenueEstimateResponse",
         "type": "object"
       },
+      "RoleChangeRequest": {
+        "description": "Either template-resolved OR explicit-override. Exactly one path\nmust be present:\n\n* template path  — provide `department_id + seniority_level`.\n* override path  — provide `role`.\n\nSending both = 422 (the FE is meant to pick one). Sending neither =\n422 (nothing to do).",
+        "properties": {
+          "department_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "seniority_level": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority Level"
+          }
+        },
+        "title": "RoleChangeRequest",
+        "type": "object"
+      },
+      "RoleChangeResponse": {
+        "properties": {
+          "audit_event_id": {
+            "format": "uuid",
+            "title": "Audit Event Id",
+            "type": "string"
+          },
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "previous_role": {
+            "title": "Previous Role",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "role",
+          "previous_role",
+          "source",
+          "audit_event_id",
+          "enterprise_id"
+        ],
+        "title": "RoleChangeResponse",
+        "type": "object"
+      },
       "RoleTemplateOut": {
         "properties": {
           "default_role": {
@@ -8134,6 +8242,98 @@
         "tags": [
           "Operational Economics",
           "Operational Economics"
+        ]
+      }
+    },
+    "/enterprise-users/{user_id}/role": {
+      "patch": {
+        "description": "Apply a role change to a target user. Either template-derived or\nexplicit override; either way the audit row says which.\n\nThe caller's X-User-Role header is what the gateway forwards from\nthe JWT — auth-service signs JWTs whose claims include `role`. In\nlocal-dev runs where the gateway is bypassed, MANAGER is hard-required.",
+        "operationId": "assign_role_enterprise_users__user_id__role_patch",
+        "parameters": [
+          {
+            "description": "Target user UUID",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "description": "Target user UUID",
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleChangeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assign Role",
+        "tags": [
+          "Enterprise Users"
         ]
       }
     },

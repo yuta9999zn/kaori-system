@@ -157,9 +157,10 @@ public class RouteConfig {
                       // P15-S11 Hướng A — RBAC tĩnh role-template lookup
                       // (mig 061). /departments/{id}/role-template is
                       // already covered by the /departments/** entry above;
-                      // /role-templates needs its own path.
+                      // /role-templates + /enterprise-users need their own.
                       "/api/v1/role-templates",
                       "/api/v1/role-templates/**",
+                      "/api/v1/enterprise-users/**",
                       // org-detail + parent live under enterprises/ but
                       // are served by ai-orchestrator, not auth-service.
                       "/api/v1/enterprises/*/org-detail",

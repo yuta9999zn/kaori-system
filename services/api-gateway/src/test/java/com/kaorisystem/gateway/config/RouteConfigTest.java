@@ -162,6 +162,18 @@ class RouteConfigTest {
     }
 
     @Test
+    @DisplayName("P15-S11 Hướng A — /api/v1/enterprise-users/{id}/role routes to ai-orchestrator")
+    void enterpriseUsersGoToOrchestrator() {
+        // PATCH endpoint that applies a templated or override role +
+        // writes a workspace_audit_log row. Auth-service owns user
+        // CRUD under /api/v1/users, but role-write goes through
+        // ai-orchestrator so the template lookup + audit happen
+        // server-side in one transaction.
+        assertResolvesTo("/api/v1/enterprise-users/" +
+                         "44444444-4444-4444-4444-444444444444/role",           ORCH_URL);
+    }
+
+    @Test
     @DisplayName("analytics dashboards land on ai-orchestrator")
     void analyticsPathsGoToOrchestrator() {
         assertResolvesTo("/api/v1/analytics/templates",    ORCH_URL);

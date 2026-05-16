@@ -845,6 +845,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/enterprise-users/{user_id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Assign Role
+         * @description Apply a role change to a target user. Either template-derived or
+         *     explicit override; either way the audit row says which.
+         *
+         *     The caller's X-User-Role header is what the gateway forwards from
+         *     the JWT — auth-service signs JWTs whose claims include `role`. In
+         *     local-dev runs where the gateway is bypassed, MANAGER is hard-required.
+         */
+        patch: operations["assign_role_enterprise_users__user_id__role_patch"];
+        trace?: never;
+    };
     "/enterprises/{enterprise_id}/org-detail": {
         parameters: {
             query?: never;
@@ -3178,6 +3203,53 @@ export interface components {
             /** Revenue Vnd */
             revenue_vnd: string;
         };
+        /**
+         * RoleChangeRequest
+         * @description Either template-resolved OR explicit-override. Exactly one path
+         *     must be present:
+         *
+         *     * template path  — provide `department_id + seniority_level`.
+         *     * override path  — provide `role`.
+         *
+         *     Sending both = 422 (the FE is meant to pick one). Sending neither =
+         *     422 (nothing to do).
+         */
+        RoleChangeRequest: {
+            /** Department Id */
+            department_id?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Role */
+            role?: string | null;
+            /** Seniority Level */
+            seniority_level?: string | null;
+        };
+        /** RoleChangeResponse */
+        RoleChangeResponse: {
+            /**
+             * Audit Event Id
+             * Format: uuid
+             */
+            audit_event_id: string;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Previous Role */
+            previous_role: string;
+            /** Role */
+            role: string;
+            /** Source */
+            source: string;
+            /** Template Id */
+            template_id?: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** RoleTemplateOut */
         RoleTemplateOut: {
             /** Default Role */
@@ -5267,6 +5339,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevenueEstimateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_role_enterprise_users__user_id__role_patch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path: {
+                /** @description Target user UUID */
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleChangeResponse"];
                 };
             };
             /** @description Validation Error */

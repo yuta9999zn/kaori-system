@@ -110,6 +110,75 @@
         "title": "AnalyzeRequest",
         "type": "object"
       },
+      "AnomaliesRequest": {
+        "properties": {
+          "bypass_sample_limit": {
+            "default": 100,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Bypass Sample Limit",
+            "type": "integer"
+          },
+          "designed_sequence": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Designed Sequence"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/_EventInline"
+            },
+            "maxItems": 50000,
+            "minItems": 1,
+            "title": "Events",
+            "type": "array"
+          },
+          "expected_replay_sequence": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Replay Sequence"
+          },
+          "required_approver_step": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Approver Step"
+          },
+          "rework_min_occurrence": {
+            "default": 2,
+            "maximum": 100.0,
+            "minimum": 2.0,
+            "title": "Rework Min Occurrence",
+            "type": "integer"
+          }
+        },
+        "title": "AnomaliesRequest",
+        "type": "object"
+      },
       "AskRequest": {
         "properties": {
           "consent_external": {
@@ -635,6 +704,32 @@
           "department_id"
         ],
         "title": "CloneFromTemplateRequest",
+        "type": "object"
+      },
+      "CohortCompareRequest": {
+        "properties": {
+          "higher_is_better": {
+            "default": true,
+            "title": "Higher Is Better",
+            "type": "boolean"
+          },
+          "peer_samples": {
+            "items": {
+              "$ref": "#/components/schemas/_HealthSampleIn"
+            },
+            "title": "Peer Samples",
+            "type": "array"
+          },
+          "target_value": {
+            "title": "Target Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "target_value",
+          "peer_samples"
+        ],
+        "title": "CohortCompareRequest",
         "type": "object"
       },
       "CorporateGroupCreate": {
@@ -4929,6 +5024,103 @@
         "title": "RoleTemplateResolveOut",
         "type": "object"
       },
+      "RunAlgorithmRequest": {
+        "properties": {
+          "algorithm": {
+            "description": "'heuristic' | 'inductive' | 'fuzzy'",
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "correlation_threshold": {
+            "default": 0.2,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Correlation Threshold",
+            "type": "number"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/_EventInline"
+            },
+            "maxItems": 50000,
+            "minItems": 1,
+            "title": "Events",
+            "type": "array"
+          },
+          "min_case_support": {
+            "default": 0.0,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Case Support",
+            "type": "number"
+          },
+          "min_frequency": {
+            "default": 1,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Min Frequency",
+            "type": "integer"
+          },
+          "significance_threshold": {
+            "default": 0.1,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Significance Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "algorithm"
+        ],
+        "title": "RunAlgorithmRequest",
+        "type": "object"
+      },
+      "RunAlgorithmResponse": {
+        "properties": {
+          "algorithm": {
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "fuzzy": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuzzy"
+          },
+          "heuristic": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heuristic"
+          },
+          "inductive": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inductive"
+          }
+        },
+        "required": [
+          "algorithm"
+        ],
+        "title": "RunAlgorithmResponse",
+        "type": "object"
+      },
       "RunCreateRequest": {
         "description": "Tier-aware union shape — service layer validates per tier.",
         "properties": {
@@ -6919,6 +7111,103 @@
         "title": "_CostBreakdownOut",
         "type": "object"
       },
+      "_EventInline": {
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "event_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Event Type",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload"
+          },
+          "source": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "source",
+          "event_type",
+          "occurred_at"
+        ],
+        "title": "_EventInline",
+        "type": "object"
+      },
+      "_HealthSampleIn": {
+        "properties": {
+          "metric_value": {
+            "title": "Metric Value",
+            "type": "number"
+          },
+          "sample_window_days": {
+            "default": 30,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Sample Window Days",
+            "type": "integer"
+          },
+          "tenant_id_hashed": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Tenant Id Hashed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenant_id_hashed",
+          "metric_value"
+        ],
+        "title": "_HealthSampleIn",
+        "type": "object"
+      },
       "_PeriodComparisonOut": {
         "properties": {
           "absolute_delta": {
@@ -7117,6 +7406,58 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/adoption/health/cohort-compare": {
+      "post": {
+        "description": "AI-HSC-016 — rank a tenant's health metric against an anonymised\npeer cohort.",
+        "operationId": "cohort_compare_adoption_health_cohort_compare_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortCompareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cohort Compare",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
+        ]
+      }
+    },
     "/adoption/interventions/trigger": {
       "post": {
         "description": "Resolve the per-tenant plan + capture the baseline.\n\nFails-CLOSED on misconfig (I1 self-review fix): if the tenant set\n`requires_manager_approval=true` without binding Telegram, the\nresolver raises and we return 422 — CSM tooling must reconcile\nbefore retrying. Auto-firing the intervention would silently bypass\nthe audit gate the tenant explicitly opted into (K-6 spirit).",
@@ -10889,6 +11230,130 @@
           }
         },
         "summary": "Mine Workflow",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
+        ]
+      }
+    },
+    "/process-mining/sessions/{session_id}/anomalies": {
+      "post": {
+        "description": "PM-ANM-023..027 — run 5 anomaly detectors over inline events.",
+        "operationId": "get_anomalies_process_mining_sessions__session_id__anomalies_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnomaliesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Anomalies",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
+        ]
+      }
+    },
+    "/process-mining/sessions/{session_id}/run-algorithm": {
+      "post": {
+        "description": "PM-ALG-016/017 — dispatch one of 3 algorithms over inline events.",
+        "operationId": "run_algorithm_process_mining_sessions__session_id__run_algorithm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunAlgorithmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunAlgorithmResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Algorithm",
         "tags": [
           "Process Mining",
           "Process Mining"

@@ -5,6 +5,27 @@
  */
 
 export interface paths {
+    "/adoption/health/cohort-compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cohort Compare
+         * @description AI-HSC-016 — rank a tenant's health metric against an anonymised
+         *     peer cohort.
+         */
+        post: operations["cohort_compare_adoption_health_cohort_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/adoption/interventions/trigger": {
         parameters: {
             query?: never;
@@ -1264,6 +1285,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/process-mining/sessions/{session_id}/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get Anomalies
+         * @description PM-ANM-023..027 — run 5 anomaly detectors over inline events.
+         */
+        post: operations["get_anomalies_process_mining_sessions__session_id__anomalies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/process-mining/sessions/{session_id}/run-algorithm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Algorithm
+         * @description PM-ALG-016/017 — dispatch one of 3 algorithms over inline events.
+         */
+        post: operations["run_algorithm_process_mining_sessions__session_id__run_algorithm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rag/answer": {
         parameters: {
             query?: never;
@@ -1946,6 +2007,27 @@ export interface components {
             /** Templates */
             templates: string[];
         };
+        /** AnomaliesRequest */
+        AnomaliesRequest: {
+            /**
+             * Bypass Sample Limit
+             * @default 100
+             */
+            bypass_sample_limit: number;
+            /** Designed Sequence */
+            designed_sequence?: string[] | null;
+            /** Events */
+            events?: components["schemas"]["_EventInline"][];
+            /** Expected Replay Sequence */
+            expected_replay_sequence?: string[] | null;
+            /** Required Approver Step */
+            required_approver_step?: string | null;
+            /**
+             * Rework Min Occurrence
+             * @default 2
+             */
+            rework_min_occurrence: number;
+        };
         /** AskRequest */
         AskRequest: {
             /**
@@ -2126,6 +2208,18 @@ export interface components {
              * Format: uuid
              */
             template_id: string;
+        };
+        /** CohortCompareRequest */
+        CohortCompareRequest: {
+            /**
+             * Higher Is Better
+             * @default true
+             */
+            higher_is_better: boolean;
+            /** Peer Samples */
+            peer_samples: components["schemas"]["_HealthSampleIn"][];
+            /** Target Value */
+            target_value: number;
         };
         /** CorporateGroupCreate */
         CorporateGroupCreate: {
@@ -3753,6 +3847,47 @@ export interface components {
             seniority_level: string;
             template: components["schemas"]["RoleTemplateOut"];
         };
+        /** RunAlgorithmRequest */
+        RunAlgorithmRequest: {
+            /**
+             * Algorithm
+             * @description 'heuristic' | 'inductive' | 'fuzzy'
+             */
+            algorithm: string;
+            /**
+             * Correlation Threshold
+             * @default 0.2
+             */
+            correlation_threshold: number;
+            /** Events */
+            events?: components["schemas"]["_EventInline"][];
+            /**
+             * Min Case Support
+             * @default 0
+             */
+            min_case_support: number;
+            /**
+             * Min Frequency
+             * @default 1
+             */
+            min_frequency: number;
+            /**
+             * Significance Threshold
+             * @default 0.1
+             */
+            significance_threshold: number;
+        };
+        /** RunAlgorithmResponse */
+        RunAlgorithmResponse: {
+            /** Algorithm */
+            algorithm: string;
+            /** Fuzzy */
+            fuzzy?: Record<string, never> | null;
+            /** Heuristic */
+            heuristic?: Record<string, never> | null;
+            /** Inductive */
+            inductive?: Record<string, never> | null;
+        };
         /**
          * RunCreateRequest
          * @description Tier-aware union shape — service layer validates per tier.
@@ -4409,6 +4544,38 @@ export interface components {
             /** Total Vnd */
             total_vnd: string;
         };
+        /** _EventInline */
+        _EventInline: {
+            /** Actor */
+            actor?: string | null;
+            /** Case Id */
+            case_id?: string | null;
+            /** Event Id */
+            event_id: string;
+            /** Event Type */
+            event_type: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Payload */
+            payload?: Record<string, never> | null;
+            /** Source */
+            source: string;
+        };
+        /** _HealthSampleIn */
+        _HealthSampleIn: {
+            /** Metric Value */
+            metric_value: number;
+            /**
+             * Sample Window Days
+             * @default 30
+             */
+            sample_window_days: number;
+            /** Tenant Id Hashed */
+            tenant_id_hashed: string;
+        };
         /** _PeriodComparisonOut */
         _PeriodComparisonOut: {
             /** Absolute Delta */
@@ -4528,6 +4695,41 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    cohort_compare_adoption_health_cohort_compare_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CohortCompareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     trigger_intervention_adoption_interventions_trigger_post: {
         parameters: {
             query?: never;
@@ -6574,6 +6776,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MinedWorkflowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_anomalies_process_mining_sessions__session_id__anomalies_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnomaliesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_algorithm_process_mining_sessions__session_id__run_algorithm_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunAlgorithmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunAlgorithmResponse"];
                 };
             };
             /** @description Validation Error */

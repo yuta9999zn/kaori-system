@@ -1,4 +1,4 @@
-customer_id,customer_name,company,email,phone,deal_value_vnd,credit_days_requested,region,industry,risk_score,requested_by,note
+﻿customer_id,customer_name,company,email,phone,deal_value_vnd,credit_days_requested,region,industry,risk_score,requested_by,note
 KH-2026-001,Nguyễn Văn An,Công ty Vinhomes Riverside,an.nguyen@vhrs.vn,0901234567,150000000,30,Hà Nội,Bất động sản,LOW,sales1@kaori.local,Khách quen 3 năm — gia hạn hợp đồng marketing.
 KH-2026-002,Trần Thị Bình,VinMart Quận 1,binh.tran@vinmart.vn,0912345678,2400000000,60,TP.HCM,Bán lẻ,MEDIUM,sales1@kaori.local,Khách mới — đề xuất gói ENT MAX. Yêu cầu Manager duyệt.
 KH-2026-003,Phạm Quốc Cường,Vinpearl Phú Quốc,cuong.pham@vinpearl.vn,0923456789,890000000,45,Phú Quốc,Du lịch,LOW,sales2@kaori.local,Bổ sung phòng ban Booking — gia hạn dịch vụ.

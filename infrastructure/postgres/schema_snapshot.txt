@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (93 rows)
+## TABLES (94 rows)
 admin_sessions|TABLE|False|False
 agent_sessions|TABLE|True|False
 agent_transcripts|TABLE|True|False
@@ -52,6 +52,7 @@ kpi_measurements|TABLE|True|False
 llm_models|TABLE|False|False
 llm_task_routing|TABLE|False|False
 mapping_templates|TABLE|True|False
+memory_l3|TABLE|True|True
 mfa_challenges|TABLE|False|False
 notification_outbox|TABLE|False|False
 nov_monthly_digests|TABLE|True|False
@@ -97,7 +98,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (1188 rows)
+## COLUMNS (1203 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -693,6 +694,21 @@ mapping_templates|name|5|character varying|200|||NO|
 mapping_templates|source_id|4|uuid||||NO|
 mapping_templates|template_id|1|uuid||||NO|gen_random_uuid()
 mapping_templates|updated_at|15|timestamp with time zone||||NO|now()
+memory_l3|content|4|text||||NO|
+memory_l3|created_at|14|timestamp with time zone||||NO|now()
+memory_l3|embedding_model|6|character varying|64|||YES|
+memory_l3|embedding|5|USER-DEFINED||||YES|
+memory_l3|entity_id|8|uuid||||YES|
+memory_l3|extra_metadata|13|jsonb||||NO|'{}'::jsonb
+memory_l3|linked_outcome_value|11|numeric||14|2|NO|0
+memory_l3|memory_type|3|character varying|20|||NO|
+memory_l3|occurred_at|9|timestamp with time zone||||NO|now()
+memory_l3|record_id|1|uuid||||NO|gen_random_uuid()
+memory_l3|session_appearance_count|12|integer||32|0|NO|0
+memory_l3|session_id|7|character varying|64|||YES|
+memory_l3|tenant_id|2|uuid||||NO|
+memory_l3|updated_at|15|timestamp with time zone||||NO|now()
+memory_l3|user_flagged_important|10|boolean||||NO|false
 mfa_challenges|admin_id|2|uuid||||NO|
 mfa_challenges|attempts|6|integer||32|0|NO|0
 mfa_challenges|challenge_id|1|uuid||||NO|gen_random_uuid()
@@ -1287,7 +1303,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (317 rows)
+## INDEXES (322 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -1461,6 +1477,11 @@ mapping_templates|idx_mapping_templates_pattern_lookup|CREATE INDEX idx_mapping_
 mapping_templates|idx_mapping_templates_recent|CREATE INDEX idx_mapping_templates_recent ON public.mapping_templates USING btree (enterprise_id, department_id, last_used_at DESC NULLS LAST) WHERE (is_active = true)
 mapping_templates|mapping_templates_pkey|CREATE UNIQUE INDEX mapping_templates_pkey ON public.mapping_templates USING btree (template_id)
 mapping_templates|uq_template_name_per_source|CREATE UNIQUE INDEX uq_template_name_per_source ON public.mapping_templates USING btree (enterprise_id, department_id, source_id, name)
+memory_l3|idx_memory_l3_embedding_hnsw|CREATE INDEX idx_memory_l3_embedding_hnsw ON public.memory_l3 USING hnsw (embedding vector_cosine_ops) WITH (m='16', ef_construction='64')
+memory_l3|idx_memory_l3_entity|CREATE INDEX idx_memory_l3_entity ON public.memory_l3 USING btree (tenant_id, entity_id) WHERE (entity_id IS NOT NULL)
+memory_l3|idx_memory_l3_session|CREATE INDEX idx_memory_l3_session ON public.memory_l3 USING btree (tenant_id, session_id) WHERE (session_id IS NOT NULL)
+memory_l3|idx_memory_l3_tenant|CREATE INDEX idx_memory_l3_tenant ON public.memory_l3 USING btree (tenant_id, occurred_at DESC)
+memory_l3|memory_l3_pkey|CREATE UNIQUE INDEX memory_l3_pkey ON public.memory_l3 USING btree (record_id)
 mfa_challenges|idx_mfa_challenges_active|CREATE INDEX idx_mfa_challenges_active ON public.mfa_challenges USING btree (expires_at) WHERE (used_at IS NULL)
 mfa_challenges|idx_mfa_challenges_admin_recent|CREATE INDEX idx_mfa_challenges_admin_recent ON public.mfa_challenges USING btree (admin_id, created_at DESC)
 mfa_challenges|mfa_challenges_challenge_token_hash_key|CREATE UNIQUE INDEX mfa_challenges_challenge_token_hash_key ON public.mfa_challenges USING btree (challenge_token_hash)
@@ -1606,7 +1627,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (390 rows)
+## CONSTRAINTS (393 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 agent_sessions_enterprise_id_fkey|agent_sessions|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -1712,6 +1733,7 @@ chk_kpi_unit|kpi_definitions|c|CHECK (((unit)::text = ANY ((ARRAY['VND'::charact
 chk_llm_models_provider|llm_models|c|CHECK (((provider)::text = ANY ((ARRAY['ollama'::character varying, 'anthropic'::character varying, 'openai'::character varying, 'google'::character varying, 'internal'::character varying])::text[])))
 chk_measurement_classification|kpi_measurements|c|CHECK (((classification)::text = ANY ((ARRAY['good'::character varying, 'warning'::character varying, 'critical'::character varying, 'no_threshold'::character varying])::text[])))
 chk_measurement_period_kind|kpi_measurements|c|CHECK (((period_kind)::text = ANY ((ARRAY['daily'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'quarterly'::character varying, 'ytd'::character varying])::text[])))
+chk_memory_l3_type|memory_l3|c|CHECK (((memory_type)::text = ANY ((ARRAY['EPISODIC'::character varying, 'SEMANTIC'::character varying, 'PROCEDURAL'::character varying, 'OPERATIONAL'::character varying, 'DECISION'::character varying])::text[])))
 chk_mfa_challenge_attempts_nonneg|mfa_challenges|c|CHECK ((attempts >= 0))
 chk_node_category|workflow_nodes|c|CHECK (((category)::text = ANY ((ARRAY['data_input'::character varying, 'processing'::character varying, 'decision'::character varying, 'ai'::character varying, 'action'::character varying, 'output'::character varying, 'wait'::character varying, 'orchestration'::character varying, 'communication'::character varying])::text[])))
 chk_node_side_effect|workflow_nodes|c|CHECK (((side_effect_class)::text = ANY ((ARRAY['pure'::character varying, 'read_only'::character varying, 'write_idempotent'::character varying, 'write_non_idempotent'::character varying, 'external_irreversible'::character varying])::text[])))
@@ -1821,6 +1843,8 @@ mapping_templates_department_id_fkey|mapping_templates|f|FOREIGN KEY (department
 mapping_templates_enterprise_id_fkey|mapping_templates|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 mapping_templates_pkey|mapping_templates|p|PRIMARY KEY (template_id)
 mapping_templates_source_id_fkey|mapping_templates|f|FOREIGN KEY (source_id) REFERENCES data_sources(source_id) ON DELETE CASCADE
+memory_l3_pkey|memory_l3|p|PRIMARY KEY (record_id)
+memory_l3_tenant_id_fkey|memory_l3|f|FOREIGN KEY (tenant_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 mfa_challenges_admin_id_fkey|mfa_challenges|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 mfa_challenges_challenge_token_hash_key|mfa_challenges|u|UNIQUE (challenge_token_hash)
 mfa_challenges_pkey|mfa_challenges|p|PRIMARY KEY (challenge_id)
@@ -1998,7 +2022,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (113 rows)
+## POLICIES (115 rows)
 agent_sessions|admin_bypass_agent_sessions|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 agent_sessions|tenant_agent_sessions|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 agent_transcripts|admin_bypass_agent_transcripts|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
@@ -2068,6 +2092,8 @@ idempotency_records|tenant_idem_records|PERMISSIVE|['public']|ALL|((tenant_id)::
 intervention_outcomes|intervention_outcomes_tenant_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 kpi_measurements|isolation_kpi_measurements|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 mapping_templates|isolation_mapping_templates|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+memory_l3|admin_bypass_memory_l3|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+memory_l3|tenant_memory_l3|PERMISSIVE|['public']|ALL|(tenant_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 nov_monthly_digests|nov_monthly_digests_tenant_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 okr_key_results|admin_bypass_okr_key_results|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 okr_key_results|tenant_okr_key_results|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|

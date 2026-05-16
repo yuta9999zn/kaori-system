@@ -487,6 +487,7 @@ pipeline_runs|file_sha256|6|character|64|||YES|
 pipeline_runs|filename|4|character varying|500|||YES|
 pipeline_runs|mime_type|7|character varying|100|||YES|
 pipeline_runs|original_size_bytes|5|bigint||64|0|YES|
+pipeline_runs|quality_dimensions|17|jsonb||||NO|'{}'::jsonb
 pipeline_runs|quality_score|12|numeric||5|4|YES|
 pipeline_runs|row_count_bronze|10|integer||32|0|YES|
 pipeline_runs|row_count_silver|11|integer||32|0|YES|
@@ -903,7 +904,7 @@ chk_change_request_different_plan|subscription_change_requests|c|CHECK (((curren
 chk_change_request_status|subscription_change_requests|c|CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'CANCELLED'::character varying])::text[])))
 chk_llm_models_provider|llm_models|c|CHECK (((provider)::text = ANY ((ARRAY['ollama'::character varying, 'anthropic'::character varying, 'openai'::character varying, 'google'::character varying, 'internal'::character varying])::text[])))
 chk_mfa_challenge_attempts_nonneg|mfa_challenges|c|CHECK ((attempts >= 0))
-chk_pipeline_status|pipeline_runs|c|CHECK (((status)::text = ANY ((ARRAY['uploading'::character varying, 'bronze_complete'::character varying, 'schema_review'::character varying, 'silver_complete'::character varying, 'analysis_complete'::character varying, 'failed'::character varying, 'cancelled'::character varying])::text[])))
+chk_pipeline_status|pipeline_runs|c|CHECK (((status)::text = ANY ((ARRAY['uploading'::character varying, 'bronze_complete'::character varying, 'schema_review'::character varying, 'silver_complete'::character varying, 'analysis_complete'::character varying, 'unstructured_pending'::character varying, 'failed'::character varying, 'cancelled'::character varying])::text[])))
 chk_platform_role|platform_admins|c|CHECK (((role)::text = ANY ((ARRAY['SUPER_ADMIN'::character varying, 'ADMIN'::character varying, 'SUPPORT'::character varying])::text[])))
 chk_side_effect_class|idempotency_records|c|CHECK (((side_effect_class)::text = ANY ((ARRAY['pure'::character varying, 'read_only'::character varying, 'write_idempotent'::character varying, 'write_non_idempotent'::character varying, 'external'::character varying])::text[])))
 chk_user_role|enterprise_users|c|CHECK (((role)::text = ANY ((ARRAY['MANAGER'::character varying, 'OPERATOR'::character varying, 'ANALYST'::character varying, 'VIEWER'::character varying])::text[])))

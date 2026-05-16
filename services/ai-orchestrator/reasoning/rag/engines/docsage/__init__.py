@@ -22,13 +22,16 @@ from .types import (
     Table,
 )
 from .schema_discovery import SchemaDiscovery
+from .extraction import ExtractionResult, StructuredExtraction
 
 __all__ = [
     "Citation",
     "Column",
+    "ExtractionResult",
     "JoinKey",
     "Row",
     "SchemaDefinition",
     "SchemaDiscovery",
+    "StructuredExtraction",
     "Table",
 ]

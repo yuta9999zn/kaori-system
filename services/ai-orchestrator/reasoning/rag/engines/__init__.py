@@ -19,6 +19,7 @@ from .base import RAGAnswer, RAGCitation, RAGEngine, RAGEngineUnavailable, RAGQu
 from .docsage import DocSageEngine
 from .docsage_stub import DocSageStubEngine
 from .pageindex_engine import PageIndexEngine
+from .pgvector_real import PgVectorRealEngine
 from .pgvector_stub import PGVectorStubEngine
 
 __all__ = [
@@ -31,4 +32,5 @@ __all__ = [
     "DocSageStubEngine",
     "PageIndexEngine",
     "PGVectorStubEngine",
+    "PgVectorRealEngine",
 ]

@@ -219,3 +219,31 @@ class InferResponse(BaseModel):
                     "``attempts`` are forensic signal for caller-side "
                     "metrics. Absent when no output_schema was set.",
     )
+
+
+# ─── P15-S11 — Embedding endpoint (pgvector real impl) ──────────────
+
+
+class EmbedRequest(BaseModel):
+    text: str = Field(
+        ..., max_length=8000,
+        description="Text to embed. Capped at 8000 chars — longer inputs "
+                    "should be chunked by the caller. K-4 invariant: "
+                    "embedding ALWAYS runs locally (Ollama BGE-M3); "
+                    "consent_external has no effect here.",
+    )
+    enterprise_id: str = Field(
+        ..., max_length=64,
+        description="K-1 tenant context for the audit row. Required.",
+    )
+
+
+class EmbedResponse(BaseModel):
+    vector:     list[float] = Field(
+        ...,
+        description="Embedding vector. BGE-M3 default dim = 1024. Empty "
+                    "list when input text was empty.",
+    )
+    dim:        int    = Field(..., description="len(vector) — for caller sanity check.")
+    model_used: str    = Field(..., description="Model id Ollama answered with.")
+    latency_ms: int    = Field(..., description="Round-trip ms.")

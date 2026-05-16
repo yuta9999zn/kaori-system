@@ -37,7 +37,14 @@ from prometheus_client import Counter
 
 from . import audit, pii, providers, routing
 from .db import get_pool
-from .models import InferRequest, InferResponse, OutputValidation, TokenUsage
+from .models import (
+    EmbedRequest,
+    EmbedResponse,
+    InferRequest,
+    InferResponse,
+    OutputValidation,
+    TokenUsage,
+)
 from .output_validator import StructuredOutputError, validate_or_repair
 
 log = structlog.get_logger()
@@ -395,4 +402,48 @@ async def infer(req: InferRequest) -> InferResponse:
         tool_calls=tool_calls,
         finish_reason=finish_reason,
         output_validation=output_validation_meta,
+    )
+
+
+# ─── POST /v1/embed (P15-S11 — pgvector real impl) ──────────────────
+
+
+EMBED_CALLS_TOTAL = _register_counter(
+    "kaori_ai_embed_calls_total",
+    "P15-S11 — total embedding dispatch calls. Labels: model, tenant_id, status.",
+    labelnames=("model", "tenant_id", "status"),
+)
+
+
+@router.post("/v1/embed", response_model=EmbedResponse)
+async def embed(req: EmbedRequest) -> EmbedResponse:
+    """Embed `text` with the local BGE-M3 model and return the vector.
+
+    K-4 invariant: embeddings ALWAYS run locally (Ollama). consent_external
+    has no effect; tenant data does not leave the boundary for embedding
+    work regardless of opt-in flags. Pinecone / managed-vector adapters
+    Phase 2+ land as SEPARATE adapters; this endpoint stays local-only.
+    """
+    t0 = time.monotonic()
+    try:
+        vec = await providers.embed_text(req.text)
+        status_label = "success"
+    except Exception as exc:
+        log.error("llm_gateway.embed.failed",
+                  enterprise_id=req.enterprise_id, error=str(exc))
+        EMBED_CALLS_TOTAL.labels(
+            model=providers.EMBEDDING_MODEL,
+            tenant_id=req.enterprise_id, status="error",
+        ).inc()
+        raise HTTPException(status_code=502, detail="embedding upstream failed") from exc
+
+    EMBED_CALLS_TOTAL.labels(
+        model=providers.EMBEDDING_MODEL,
+        tenant_id=req.enterprise_id, status=status_label,
+    ).inc()
+    return EmbedResponse(
+        vector=vec,
+        dim=len(vec),
+        model_used=providers.EMBEDDING_MODEL,
+        latency_ms=int((time.monotonic() - t0) * 1000),
     )

@@ -1,0 +1,231 @@
+"""
+pgvector engine — REAL implementation (P15-S11 task #11).
+
+Replaces the P15-S10 D6 stub (`pgvector_stub.py`). Wires the existing
+docsage_text-bearing rows in `bronze_files` as the corpus, embeds query
++ doc text via the llm-gateway BGE-M3 endpoint, and returns the top-K
+by cosine similarity.
+
+Why this lands now
+------------------
+- The pgvector store was speced at P1-S5 but never wired to a live
+  embedding endpoint — `/v1/embed` lands in the same P15-S11 batch.
+- Stage 6 D2 (commit `xxx`) populated `bronze_files.metadata.docsage_text`
+  for PDF/DOCX uploads, so a real corpus exists in every Kaori tenant
+  the moment they upload a doc.
+- Without this, the router falls back to the stub for ~80% of queries
+  (default route is pgvector) — engineering-wise the router has been
+  shipping placeholder answers.
+
+Scope (P15-S11 stage)
+---------------------
+- In-memory cosine similarity over the docsage_text corpus.
+- No persistent vector storage YET — Phase 2 follow-up adds an
+  `embedding_vec VECTOR(1024)` column to bronze_files + an index +
+  background embedding job. For Phase 1.5 we embed on every query;
+  acceptable cost for the small Pilot corpus (<100 docs/tenant).
+- LLM synthesis of the answer text: we call llm-gateway /v1/infer with
+  the retrieved snippets concatenated as context, instructing Qwen to
+  answer in Vietnamese with [doc N] citations.
+
+K-3 / K-4 compliance
+--------------------
+- All HTTP calls go to llm-gateway (no direct Ollama or vendor SDK).
+- Embedding endpoint enforces K-4 by design (always local; no consent
+  parameter); the synthesis call default consent_external=False (Qwen).
+- Per K-19 the gateway emits a span around its `/v1/infer` and
+  `/v1/embed` handlers; this module inherits.
+
+Cost guard rail
+---------------
+- MAX_CORPUS_DOCS = 50 (slightly larger than DocSage's 20 since
+  pgvector synthesis is cheaper than DocSage's 4-LLM-call pipeline).
+- Per-query LLM cost: 1 embedding call + N doc embedding calls +
+  1 synthesis call. For N=20 on Qwen local ~ 10 sec total.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import time
+from typing import Optional
+from uuid import UUID
+
+import httpx
+import structlog
+
+from .base import RAGAnswer, RAGCitation, RAGEngine, RAGQuery
+
+log = structlog.get_logger()
+
+
+LLM_GATEWAY_URL = os.getenv("LLM_GATEWAY_URL", "http://llm-gateway:8095")
+MAX_CORPUS_DOCS = 50
+EMBED_TIMEOUT_S = 30.0
+INFER_TIMEOUT_S = 120.0
+
+
+def _cosine(a: list[float], b: list[float]) -> float:
+    """Cosine similarity. Returns 0 when either vector is empty / zero-norm."""
+    if not a or not b:
+        return 0.0
+    dot   = sum(x * y for x, y in zip(a, b))
+    norm_a = math.sqrt(sum(x * x for x in a))
+    norm_b = math.sqrt(sum(y * y for y in b))
+    if norm_a == 0 or norm_b == 0:
+        return 0.0
+    return dot / (norm_a * norm_b)
+
+
+class PgVectorRealEngine(RAGEngine):
+    engine_name = "pgvector"
+
+    def __init__(self, *, db_pool=None, gateway_url: Optional[str] = None):
+        self.db_pool = db_pool
+        self.gateway_url = gateway_url or LLM_GATEWAY_URL
+
+    async def answer(self, query: RAGQuery) -> RAGAnswer:
+        t0 = time.monotonic()
+        tenant_uuid = UUID(query.tenant_id)
+
+        # 1 — load corpus (same SQL as DocSage but capped at 50)
+        corpus = await self._load_corpus(tenant_uuid)
+        if not corpus:
+            return RAGAnswer(
+                engine_name=self.engine_name,
+                answer=(
+                    "Chưa có tài liệu để tìm kiếm — upload file PDF/DOCX hoặc "
+                    "đợi pipeline xử lý xong rồi thử lại."
+                ),
+                citations=(),
+                latency_ms=int((time.monotonic() - t0) * 1000),
+            )
+
+        # 2 — embed query
+        try:
+            query_vec = await self._embed(query.query_text, tenant_id=query.tenant_id)
+        except Exception as e:
+            log.warning("pgvector.embed.query_failed", error=str(e))
+            return RAGAnswer(
+                engine_name=self.engine_name,
+                answer="Không embed được câu hỏi. Vui lòng thử lại.",
+                citations=(),
+                latency_ms=int((time.monotonic() - t0) * 1000),
+            )
+
+        # 3 — embed corpus (no cache YET; Phase 2 adds persistent vec column)
+        scored: list[tuple[str, str, float]] = []  # (doc_id, snippet, score)
+        for doc_id, text in corpus:
+            try:
+                doc_vec = await self._embed(text[:2000], tenant_id=query.tenant_id)
+            except Exception as e:
+                log.warning("pgvector.embed.doc_failed",
+                            doc_id=doc_id, error=str(e))
+                continue
+            score = _cosine(query_vec, doc_vec)
+            scored.append((doc_id, text[:500], score))
+
+        if not scored:
+            return RAGAnswer(
+                engine_name=self.engine_name,
+                answer="Không embed được tài liệu nào trong corpus.",
+                citations=(),
+                latency_ms=int((time.monotonic() - t0) * 1000),
+            )
+
+        # 4 — top-K
+        scored.sort(key=lambda x: x[2], reverse=True)
+        top_k = scored[: max(query.max_citations, 1)]
+
+        # 5 — synthesise answer with Qwen
+        context_block = "\n\n".join(
+            f"[doc {i + 1}]\n{snippet}"
+            for i, (_doc_id, snippet, _score) in enumerate(top_k)
+        )
+        synth_prompt = (
+            "Bạn là trợ lý phân tích dữ liệu. Trả lời câu hỏi của manager bằng "
+            "tiếng Việt 1-3 câu, có inline citation [doc N] cho mỗi số liệu hoặc "
+            "khẳng định chính. KHÔNG markdown, KHÔNG bullet list, KHÔNG từ vô "
+            "nghĩa ('nhìn chung', 'tóm lại').\n\n"
+            f"Câu hỏi: {query.query_text}\n\n"
+            f"Tài liệu (top-{len(top_k)}):\n{context_block}"
+        )
+        try:
+            text = await self._infer(synth_prompt, tenant_id=query.tenant_id)
+        except Exception as e:
+            log.warning("pgvector.synthesise.failed", error=str(e))
+            text = (
+                "Tìm được tài liệu liên quan nhưng không tổng hợp được câu trả lời. "
+                f"Top-{len(top_k)} doc IDs: "
+                + ", ".join(d for d, _, _ in top_k)
+            )
+
+        citations = tuple(
+            RAGCitation(
+                engine_name=self.engine_name,
+                source_id=doc_id,
+                snippet=snippet,
+                similarity=float(round(score, 4)),
+            )
+            for doc_id, snippet, score in top_k
+        )
+        return RAGAnswer(
+            engine_name=self.engine_name,
+            answer=text.strip(),
+            citations=citations,
+            latency_ms=int((time.monotonic() - t0) * 1000),
+        )
+
+    # ─── Internal ────────────────────────────────────────────────
+
+    async def _load_corpus(self, tenant_uuid: UUID) -> list[tuple[str, str]]:
+        """Pull (file_id, docsage_text) for the tenant from bronze_files
+        where Stage 6 D2 left usable text. Caps at MAX_CORPUS_DOCS."""
+        if self.db_pool is None:
+            return []
+        from ...shared.db import acquire_for_tenant  # noqa: E402
+        async with acquire_for_tenant(tenant_uuid) as conn:
+            rows = await conn.fetch(
+                """SELECT file_id::text AS file_id, metadata
+                   FROM bronze_files
+                   WHERE enterprise_id = $1
+                     AND metadata ? 'docsage_status'
+                     AND metadata->>'docsage_status' IN ('ok', 'partial')
+                   ORDER BY created_at DESC
+                   LIMIT $2""",
+                tenant_uuid, MAX_CORPUS_DOCS,
+            )
+        out: list[tuple[str, str]] = []
+        for r in rows:
+            md = r["metadata"]
+            if isinstance(md, str):
+                md = json.loads(md)
+            text = md.get("docsage_text") or ""
+            if text:
+                out.append((r["file_id"], text))
+        return out
+
+    async def _embed(self, text: str, *, tenant_id: str) -> list[float]:
+        async with httpx.AsyncClient(timeout=EMBED_TIMEOUT_S) as client:
+            resp = await client.post(
+                f"{self.gateway_url}/v1/embed",
+                json={"text": text, "enterprise_id": tenant_id},
+            )
+            resp.raise_for_status()
+            return resp.json().get("vector") or []
+
+    async def _infer(self, prompt: str, *, tenant_id: str) -> str:
+        async with httpx.AsyncClient(timeout=INFER_TIMEOUT_S) as client:
+            resp = await client.post(
+                f"{self.gateway_url}/v1/infer",
+                json={
+                    "task":             "rag.pgvector_synthesis",
+                    "prompt":           prompt,
+                    "enterprise_id":    tenant_id,
+                    "consent_external": False,
+                    "max_tokens":       400,
+                },
+            )
+            resp.raise_for_status()
+            return resp.json().get("completion") or ""

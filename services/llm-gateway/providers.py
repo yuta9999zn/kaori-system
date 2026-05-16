@@ -337,3 +337,43 @@ async def _chat_openai(
 
     finish_reason = choice.get("finish_reason") or ("tool_calls" if tool_calls else "stop")
     return content, model, tool_calls, finish_reason
+
+
+# ===========================================================================
+# Embeddings — P15-S11 (pgvector real impl, Phase 1.5)
+# ===========================================================================
+#
+# Single provider — Ollama (BGE-M3 by default per ADR-0015 + CLAUDE.md K-4).
+# Embeddings are ALWAYS local; consent_external is not even an input here
+# because document text NEVER leaves the tenant for embedding work. If a
+# tenant needs a managed vector service Phase 2+, that lands as a sibling
+# adapter (e.g. Pinecone) but NOT as an external API for embedding the
+# raw document text.
+
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "bge-m3")
+
+
+async def embed_text(text: str) -> list[float]:
+    """Return the embedding vector for `text` from the local BGE-M3 model.
+
+    BGE-M3 dimension = 1024 by default (varies if a different model is
+    set via EMBEDDING_MODEL env var). Caller can assert dimension on the
+    first vector + cache the expected dim for sanity checks.
+    """
+    if not text:
+        # An empty string would 400 from Ollama; short-circuit with the
+        # zero vector so the caller's "no content" handling stays uniform.
+        return []
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        resp = await client.post(
+            f"{OLLAMA_HOST}/api/embeddings",
+            json={"model": EMBEDDING_MODEL, "prompt": text},
+        )
+        resp.raise_for_status()
+        payload = resp.json()
+    vec = payload.get("embedding") or []
+    if not isinstance(vec, list):
+        raise RuntimeError(
+            f"Ollama /api/embeddings returned non-list embedding: {type(vec).__name__}"
+        )
+    return [float(x) for x in vec]

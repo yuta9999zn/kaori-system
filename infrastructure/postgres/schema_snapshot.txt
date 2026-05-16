@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (91 rows)
+## TABLES (93 rows)
 admin_sessions|TABLE|False|False
 agent_sessions|TABLE|True|False
 agent_transcripts|TABLE|True|False
@@ -33,6 +33,8 @@ decision_outcomes|TABLE|True|True
 decision_overrides|TABLE|True|False
 department_role_templates|TABLE|False|False
 departments|TABLE|True|False
+docsage_extractions|TABLE|True|True
+docsage_schemas|TABLE|True|True
 enterprise_monthly_billing|TABLE|True|True
 enterprise_users|TABLE|False|False
 enterprises|TABLE|True|False
@@ -95,7 +97,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (1170 rows)
+## COLUMNS (1188 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -473,6 +475,24 @@ departments|name|4|character varying|200|||NO|
 departments|pii_sensitivity|8|character varying|20|||NO|'normal'::character varying
 departments|status|6|character varying|20|||NO|'active'::character varying
 departments|updated_at|11|timestamp with time zone||||NO|now()
+docsage_extractions|created_at|9|timestamp with time zone||||NO|now()
+docsage_extractions|doc_id|4|text||||NO|
+docsage_extractions|enterprise_id|2|uuid||||NO|
+docsage_extractions|error_message|7|text||||YES|
+docsage_extractions|extraction_id|1|uuid||||NO|gen_random_uuid()
+docsage_extractions|extraction_status|6|character varying|20|||NO|'ok'::character varying
+docsage_extractions|rows_json|5|jsonb||||NO|
+docsage_extractions|schema_id|3|uuid||||NO|
+docsage_extractions|token_count|8|integer||32|0|NO|0
+docsage_schemas|corpus_hash|3|text||||NO|
+docsage_schemas|created_at|9|timestamp with time zone||||NO|now()
+docsage_schemas|enterprise_id|2|uuid||||NO|
+docsage_schemas|llm_model|6|character varying|64|||NO|
+docsage_schemas|llm_version|7|character varying|32|||NO|
+docsage_schemas|question_class|4|character varying|20|||NO|
+docsage_schemas|schema_id|1|uuid||||NO|gen_random_uuid()
+docsage_schemas|schema_json|5|jsonb||||NO|
+docsage_schemas|token_count|8|integer||32|0|NO|0
 enterprise_monthly_billing|alert_80_fired|9|boolean||||NO|false
 enterprise_monthly_billing|alert_95_fired|10|boolean||||NO|false
 enterprise_monthly_billing|billing_id|1|uuid||||NO|gen_random_uuid()
@@ -1267,7 +1287,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (311 rows)
+## INDEXES (317 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -1373,6 +1393,12 @@ departments|departments_pkey|CREATE UNIQUE INDEX departments_pkey ON public.depa
 departments|idx_departments_branch|CREATE INDEX idx_departments_branch ON public.departments USING btree (branch_id) WHERE (branch_id IS NOT NULL)
 departments|idx_departments_enterprise_type|CREATE INDEX idx_departments_enterprise_type ON public.departments USING btree (enterprise_id, dept_type, status)
 departments|uq_dept_name_per_branch|CREATE UNIQUE INDEX uq_dept_name_per_branch ON public.departments USING btree (enterprise_id, branch_id, name)
+docsage_extractions|docsage_extractions_pkey|CREATE UNIQUE INDEX docsage_extractions_pkey ON public.docsage_extractions USING btree (extraction_id)
+docsage_extractions|idx_docsage_extractions_lookup|CREATE INDEX idx_docsage_extractions_lookup ON public.docsage_extractions USING btree (enterprise_id, schema_id)
+docsage_extractions|uq_docsage_extractions_cache|CREATE UNIQUE INDEX uq_docsage_extractions_cache ON public.docsage_extractions USING btree (enterprise_id, schema_id, doc_id)
+docsage_schemas|docsage_schemas_pkey|CREATE UNIQUE INDEX docsage_schemas_pkey ON public.docsage_schemas USING btree (schema_id)
+docsage_schemas|idx_docsage_schemas_lookup|CREATE INDEX idx_docsage_schemas_lookup ON public.docsage_schemas USING btree (enterprise_id, corpus_hash, question_class)
+docsage_schemas|uq_docsage_schemas_cache|CREATE UNIQUE INDEX uq_docsage_schemas_cache ON public.docsage_schemas USING btree (enterprise_id, corpus_hash, question_class)
 enterprise_monthly_billing|enterprise_monthly_billing_pkey|CREATE UNIQUE INDEX enterprise_monthly_billing_pkey ON public.enterprise_monthly_billing USING btree (billing_id)
 enterprise_monthly_billing|idx_emb_alert_active|CREATE INDEX idx_emb_alert_active ON public.enterprise_monthly_billing USING btree (enterprise_id, billing_month) WHERE ((alert_80_fired = true) OR (alert_95_fired = true))
 enterprise_monthly_billing|uq_billing_enterprise_month|CREATE UNIQUE INDEX uq_billing_enterprise_month ON public.enterprise_monthly_billing USING btree (enterprise_id, billing_month)
@@ -1580,7 +1606,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (381 rows)
+## CONSTRAINTS (390 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 agent_sessions_enterprise_id_fkey|agent_sessions|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
@@ -1670,6 +1696,8 @@ chk_dept_pii|departments|c|CHECK (((pii_sensitivity)::text = ANY ((ARRAY['low'::
 chk_dept_status|departments|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'archived'::character varying])::text[])))
 chk_dept_type|departments|c|CHECK (((dept_type)::text = ANY ((ARRAY['marketing'::character varying, 'sales'::character varying, 'customer_service'::character varying, 'warehouse'::character varying, 'hr'::character varying, 'finance'::character varying, 'custom'::character varying])::text[])))
 chk_div_status|business_divisions|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'archived'::character varying])::text[])))
+chk_docsage_extract_status|docsage_extractions|c|CHECK (((extraction_status)::text = ANY ((ARRAY['ok'::character varying, 'partial'::character varying, 'failed'::character varying])::text[])))
+chk_docsage_question_class|docsage_schemas|c|CHECK (((question_class)::text = ANY ((ARRAY['comparison'::character varying, 'aggregation'::character varying, 'relationship'::character varying, 'ranking'::character varying])::text[])))
 chk_drt_dept_type|department_role_templates|c|CHECK (((dept_type)::text = ANY ((ARRAY['marketing'::character varying, 'sales'::character varying, 'customer_service'::character varying, 'warehouse'::character varying, 'hr'::character varying, 'finance'::character varying, 'custom'::character varying])::text[])))
 chk_drt_role|department_role_templates|c|CHECK (((default_role)::text = ANY ((ARRAY['MANAGER'::character varying, 'OPERATOR'::character varying, 'ANALYST'::character varying, 'VIEWER'::character varying])::text[])))
 chk_drt_seniority|department_role_templates|c|CHECK (((seniority_level)::text = ANY ((ARRAY['entry'::character varying, 'junior'::character varying, 'mid'::character varying, 'senior'::character varying, 'executive'::character varying])::text[])))
@@ -1741,6 +1769,11 @@ department_role_templates_pkey|department_role_templates|p|PRIMARY KEY (template
 departments_branch_id_fkey|departments|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE SET NULL
 departments_enterprise_id_fkey|departments|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 departments_pkey|departments|p|PRIMARY KEY (department_id)
+docsage_extractions_enterprise_id_fkey|docsage_extractions|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+docsage_extractions_pkey|docsage_extractions|p|PRIMARY KEY (extraction_id)
+docsage_extractions_schema_id_fkey|docsage_extractions|f|FOREIGN KEY (schema_id) REFERENCES docsage_schemas(schema_id) ON DELETE CASCADE
+docsage_schemas_enterprise_id_fkey|docsage_schemas|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+docsage_schemas_pkey|docsage_schemas|p|PRIMARY KEY (schema_id)
 enterprise_monthly_billing_enterprise_id_fkey|enterprise_monthly_billing|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
 enterprise_monthly_billing_pkey|enterprise_monthly_billing|p|PRIMARY KEY (billing_id)
 enterprise_users_enterprise_id_fkey|enterprise_users|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
@@ -1910,6 +1943,8 @@ uq_customer_code_per_enterprise|customers|u|UNIQUE (enterprise_id, code)
 uq_customer_contract_no|customer_contracts|u|UNIQUE (enterprise_id, contract_no)
 uq_dept_name_per_branch|departments|u|UNIQUE (enterprise_id, branch_id, name)
 uq_div_name_per_group|business_divisions|u|UNIQUE (corporate_group_id, name)
+uq_docsage_extractions_cache|docsage_extractions|u|UNIQUE (enterprise_id, schema_id, doc_id)
+uq_docsage_schemas_cache|docsage_schemas|u|UNIQUE (enterprise_id, corpus_hash, question_class)
 uq_edge_pair|workflow_edges|u|UNIQUE (workflow_id, source_node_id, target_node_id)
 uq_kpi_code_per_dept|kpi_definitions|u|UNIQUE (dept_type, kpi_code)
 uq_measurement|kpi_measurements|u|UNIQUE (enterprise_id, department_id, kpi_code, period_kind, period_start)
@@ -1963,7 +1998,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (109 rows)
+## POLICIES (113 rows)
 agent_sessions|admin_bypass_agent_sessions|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 agent_sessions|tenant_agent_sessions|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 agent_transcripts|admin_bypass_agent_transcripts|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
@@ -2010,6 +2045,10 @@ decision_overrides|tenant_decision_overrides|PERMISSIVE|['public']|ALL|(enterpri
 departments|isolation_departments|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) OR (EXISTS ( SELECT 1
    FROM enterprises e
   WHERE ((e.enterprise_id = departments.enterprise_id) AND ((e.workspace_id)::text = current_setting('app.current_workspace_id'::text, true))))))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+docsage_extractions|admin_bypass_docsage_extractions|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+docsage_extractions|tenant_docsage_extractions|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+docsage_schemas|admin_bypass_docsage_schemas|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
+docsage_schemas|tenant_docsage_schemas|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 enterprise_monthly_billing|admin_bypass_enterprise_monthly_billing|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 enterprise_monthly_billing|tenant_billing|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 enterprise_users|tenant_enterprise_users|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|

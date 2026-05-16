@@ -802,6 +802,81 @@
         "title": "CorporateGroupUpdate",
         "type": "object"
       },
+      "CostAmortizeRequest": {
+        "properties": {
+          "months_elapsed": {
+            "default": 1,
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Months Elapsed",
+            "type": "integer"
+          },
+          "term_months": {
+            "default": 12,
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Term Months",
+            "type": "integer"
+          },
+          "total_setup_vnd": {
+            "title": "Total Setup Vnd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "total_setup_vnd"
+        ],
+        "title": "CostAmortizeRequest",
+        "type": "object"
+      },
+      "CostAmortizeResponse": {
+        "properties": {
+          "cumulative_amortized_vnd": {
+            "title": "Cumulative Amortized Vnd",
+            "type": "string"
+          },
+          "fully_amortized": {
+            "title": "Fully Amortized",
+            "type": "boolean"
+          },
+          "monthly_amortized_vnd": {
+            "title": "Monthly Amortized Vnd",
+            "type": "string"
+          },
+          "months_elapsed": {
+            "title": "Months Elapsed",
+            "type": "integer"
+          },
+          "months_remaining": {
+            "title": "Months Remaining",
+            "type": "integer"
+          },
+          "remaining_to_amortize_vnd": {
+            "title": "Remaining To Amortize Vnd",
+            "type": "string"
+          },
+          "term_months": {
+            "title": "Term Months",
+            "type": "integer"
+          },
+          "total_setup_vnd": {
+            "title": "Total Setup Vnd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "total_setup_vnd",
+          "term_months",
+          "monthly_amortized_vnd",
+          "months_elapsed",
+          "months_remaining",
+          "cumulative_amortized_vnd",
+          "remaining_to_amortize_vnd",
+          "fully_amortized"
+        ],
+        "title": "CostAmortizeResponse",
+        "type": "object"
+      },
       "CriticVerdict": {
         "description": "Output of the critic LLM after it reviews the executor transcript.\n\n``action`` is the routing decision. The orchestrator dispatches:\n    accept    → status=completed\n    replan    → loop back to planner (until MAX_REPLAN)\n    escalate  → status=escalated (surface to human)\n\n``reason`` is the critic's narrative — what it judged and why. It\nmust be present (non-empty) regardless of the action so the\ntranscript explains the verdict.",
         "properties": {
@@ -4456,7 +4531,7 @@
         "type": "object"
       },
       "RevenueEstimateRequest": {
-        "description": "POST /economics/revenue/estimate body. Method discriminates which\ninputs are read; the other two are ignored. Decimal-as-str on the\nway in (precision-safe — see _to_month_entry rationale).",
+        "description": "POST /economics/revenue/estimate body. Method discriminates which\ninputs are read; the others are ignored. Decimal-as-str on the way\nin (precision-safe — see _to_month_entry rationale).",
         "properties": {
           "a_b": {
             "anyOf": [
@@ -4479,7 +4554,7 @@
             ]
           },
           "method": {
-            "description": "'pre_post' | 'a_b' | 'industry_benchmark'",
+            "description": "'pre_post' | 'a_b' | 'industry_benchmark' | 'variance'",
             "title": "Method",
             "type": "string"
           },
@@ -4487,6 +4562,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/_PrePostInputs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_VarianceInputs"
               },
               {
                 "type": "null"
@@ -4524,6 +4609,17 @@
           "revenue_vnd": {
             "title": "Revenue Vnd",
             "type": "string"
+          },
+          "variance": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variance"
           }
         },
         "required": [
@@ -6714,6 +6810,30 @@
           "revenue_30d_after_vnd"
         ],
         "title": "_PrePostInputs",
+        "type": "object"
+      },
+      "_VarianceInputs": {
+        "description": "NOV-REV-006 — predicted vs actual variance check.",
+        "properties": {
+          "actual_vnd": {
+            "title": "Actual Vnd",
+            "type": "string"
+          },
+          "predicted_confidence": {
+            "default": "0.7",
+            "title": "Predicted Confidence",
+            "type": "string"
+          },
+          "predicted_vnd": {
+            "title": "Predicted Vnd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "predicted_vnd",
+          "actual_vnd"
+        ],
+        "title": "_VarianceInputs",
         "type": "object"
       },
       "ai_orchestrator__routers__frameworks__GenerateRequest": {
@@ -9611,6 +9731,60 @@
         "summary": "Resolve Role Template",
         "tags": [
           "Role Templates"
+        ]
+      }
+    },
+    "/economics/cost/compute": {
+      "post": {
+        "description": "NOV-CST-012 — straight-line amortization of one-time setup cost.\n\nBody returns the full schedule (monthly allocation + cumulative +\nremaining) so the CFO digest can render the table without a second\ncall. Pure function — no DB access; tenant header parsed for audit.",
+        "operationId": "compute_cost_economics_cost_compute_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CostAmortizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostAmortizeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compute Cost",
+        "tags": [
+          "Operational Economics",
+          "Operational Economics"
         ]
       }
     },

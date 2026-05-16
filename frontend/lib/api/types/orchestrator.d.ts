@@ -827,6 +827,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/economics/cost/compute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compute Cost
+         * @description NOV-CST-012 — straight-line amortization of one-time setup cost.
+         *
+         *     Body returns the full schedule (monthly allocation + cumulative +
+         *     remaining) so the CFO digest can render the table without a second
+         *     call. Pure function — no DB access; tenant header parsed for audit.
+         */
+        post: operations["compute_cost_economics_cost_compute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/economics/nov/current": {
         parameters: {
             query?: never;
@@ -2118,6 +2142,40 @@ export interface components {
             status?: string | null;
             /** Website */
             website?: string | null;
+        };
+        /** CostAmortizeRequest */
+        CostAmortizeRequest: {
+            /**
+             * Months Elapsed
+             * @default 1
+             */
+            months_elapsed: number;
+            /**
+             * Term Months
+             * @default 12
+             */
+            term_months: number;
+            /** Total Setup Vnd */
+            total_setup_vnd: string;
+        };
+        /** CostAmortizeResponse */
+        CostAmortizeResponse: {
+            /** Cumulative Amortized Vnd */
+            cumulative_amortized_vnd: string;
+            /** Fully Amortized */
+            fully_amortized: boolean;
+            /** Monthly Amortized Vnd */
+            monthly_amortized_vnd: string;
+            /** Months Elapsed */
+            months_elapsed: number;
+            /** Months Remaining */
+            months_remaining: number;
+            /** Remaining To Amortize Vnd */
+            remaining_to_amortize_vnd: string;
+            /** Term Months */
+            term_months: number;
+            /** Total Setup Vnd */
+            total_setup_vnd: string;
         };
         /**
          * CriticVerdict
@@ -3524,18 +3582,19 @@ export interface components {
         /**
          * RevenueEstimateRequest
          * @description POST /economics/revenue/estimate body. Method discriminates which
-         *     inputs are read; the other two are ignored. Decimal-as-str on the
-         *     way in (precision-safe — see _to_month_entry rationale).
+         *     inputs are read; the others are ignored. Decimal-as-str on the way
+         *     in (precision-safe — see _to_month_entry rationale).
          */
         RevenueEstimateRequest: {
             a_b?: components["schemas"]["_ABInputs"] | null;
             industry_benchmark?: components["schemas"]["_BenchmarkInputs"] | null;
             /**
              * Method
-             * @description 'pre_post' | 'a_b' | 'industry_benchmark'
+             * @description 'pre_post' | 'a_b' | 'industry_benchmark' | 'variance'
              */
             method: string;
             pre_post?: components["schemas"]["_PrePostInputs"] | null;
+            variance?: components["schemas"]["_VarianceInputs"] | null;
         };
         /** RevenueEstimateResponse */
         RevenueEstimateResponse: {
@@ -3547,6 +3606,8 @@ export interface components {
             note?: string | null;
             /** Revenue Vnd */
             revenue_vnd: string;
+            /** Variance */
+            variance?: Record<string, never> | null;
         };
         /**
          * RoleChangeRequest
@@ -4290,6 +4351,21 @@ export interface components {
             revenue_30d_after_vnd: string;
             /** Revenue 30D Before Vnd */
             revenue_30d_before_vnd: string;
+        };
+        /**
+         * _VarianceInputs
+         * @description NOV-REV-006 — predicted vs actual variance check.
+         */
+        _VarianceInputs: {
+            /** Actual Vnd */
+            actual_vnd: string;
+            /**
+             * Predicted Confidence
+             * @default 0.7
+             */
+            predicted_confidence: string;
+            /** Predicted Vnd */
+            predicted_vnd: string;
         };
         /** GenerateRequest */
         ai_orchestrator__routers__frameworks__GenerateRequest: {
@@ -5814,6 +5890,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleTemplateResolveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compute_cost_economics_cost_compute_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostAmortizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostAmortizeResponse"];
                 };
             };
             /** @description Validation Error */

@@ -13,16 +13,21 @@ Phase 2 extract: services/economics/ (skeleton P15-S9 follow-up).
 """
 
 from .revenue import (
+    INDUSTRY_BENCHMARKS,
+    VarianceAnalysis,
     estimate_revenue_ab_attribution,
     estimate_revenue_industry_benchmark,
     estimate_revenue_pre_post,
-    INDUSTRY_BENCHMARKS,
+    estimate_revenue_variance,
 )
 from .cost import (
+    AmortizedCost,
+    amortize_setup_cost,
     estimate_ai_token_cost,
     estimate_infrastructure_cost,
     estimate_integration_cost,
     estimate_people_cost,
+    monthly_run_rate,
 )
 from .nov import NOVResult, compute_monthly_nov, time_to_payback_months
 from .persistence import (
@@ -33,19 +38,24 @@ from .persistence import (
 )
 
 __all__ = [
-    "estimate_revenue_pre_post",
-    "estimate_revenue_ab_attribution",
-    "estimate_revenue_industry_benchmark",
+    "AmortizedCost",
     "INDUSTRY_BENCHMARKS",
-    "estimate_people_cost",
+    "MonthlyDigestRow",
+    "NOVResult",
+    "VarianceAnalysis",
+    "amortize_setup_cost",
+    "compute_monthly_nov",
     "estimate_ai_token_cost",
     "estimate_infrastructure_cost",
     "estimate_integration_cost",
-    "NOVResult",
-    "compute_monthly_nov",
-    "time_to_payback_months",
-    "MonthlyDigestRow",
-    "upsert_monthly_digest",
+    "estimate_people_cost",
+    "estimate_revenue_ab_attribution",
+    "estimate_revenue_industry_benchmark",
+    "estimate_revenue_pre_post",
+    "estimate_revenue_variance",
     "fetch_current_digest",
     "fetch_trend",
+    "monthly_run_rate",
+    "time_to_payback_months",
+    "upsert_monthly_digest",
 ]

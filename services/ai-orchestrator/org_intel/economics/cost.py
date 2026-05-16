@@ -1,15 +1,18 @@
 """
-NOV cost calculators — 4 components shipped Phase 1 P1-S7.
+NOV cost calculators — 6 components Phase 1.5.
 
-  NOV-CST-007  People cost (time saved × hourly rate)
-  NOV-CST-008  Infrastructure cost (per-tenant compute + storage)
-  NOV-CST-009  AI call cost (token-based)
-  NOV-CST-010  Integration cost (3rd-party API calls)
+  NOV-CST-007  People cost (time saved × hourly rate)            P1-S7
+  NOV-CST-008  Infrastructure cost (per-tenant compute + storage) P1-S7
+  NOV-CST-009  AI call cost (token-based)                         P1-S7
+  NOV-CST-010  Integration cost (3rd-party API calls)             P1-S7
+  NOV-CST-012  Setup cost amortization over N months              P15-S11
+  + monthly_run_rate helper for the CFO quarterly digest
 
 All money returned as Decimal in VND (K-9). Never float.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from decimal import Decimal
 
 
@@ -82,3 +85,89 @@ def estimate_integration_cost(
     if api_calls <= 0:
         return Decimal("0")
     return (Decimal(api_calls) * cost_per_call_vnd).quantize(Decimal("0.0001"))
+
+
+# ─── NOV-CST-012 — Setup cost amortization ─────────────────────────
+
+
+@dataclass(frozen=True)
+class AmortizedCost:
+    """One-time setup cost amortized over `term_months` for CFO reporting.
+
+    For accounting purposes the setup expense lands in month 1; for NOV
+    "monthly cost" we want it spread out so a single setup spike doesn't
+    crush a month's NOV calculation. Straight-line amortization is the
+    simplest defensible method; non-linear methods (DDB, sum-of-years)
+    are Phase 2.
+    """
+    total_setup_vnd:        Decimal
+    term_months:            int
+    monthly_amortized_vnd:  Decimal
+    months_elapsed:         int
+    months_remaining:       int
+    cumulative_amortized_vnd: Decimal
+    remaining_to_amortize_vnd: Decimal
+    fully_amortized:        bool
+
+
+def amortize_setup_cost(
+    *,
+    total_setup_vnd: Decimal,
+    term_months: int = 12,
+    months_elapsed: int = 1,
+) -> AmortizedCost:
+    """NOV-CST-012 — straight-line amortization of one-time setup cost.
+
+    Args:
+      total_setup_vnd:  one-time spend (onboarding, training, custom
+                         integrations) — paid in month 0
+      term_months:      amortization window. 12 default = "absorb over
+                         year 1". Caller can set 24/36 for longer
+                         contracts.
+      months_elapsed:   how many full months have passed since setup.
+                         month_elapsed=1 means the FIRST monthly
+                         allocation lands (i.e. report period is the
+                         end of month 1).
+
+    Returns AmortizedCost with monthly allocation + cumulative + remaining.
+    NOV monthly cost subtracts `monthly_amortized_vnd` (not the lump sum).
+    """
+    if total_setup_vnd < 0:
+        raise ValueError(f"total_setup_vnd must be ≥ 0; got {total_setup_vnd}")
+    if term_months <= 0:
+        raise ValueError(f"term_months must be > 0; got {term_months}")
+    if months_elapsed < 0:
+        raise ValueError(f"months_elapsed must be ≥ 0; got {months_elapsed}")
+
+    # Quantize to 4dp (VND has no fractional unit but we keep precision
+    # for sum-up roll-up math).
+    monthly = (total_setup_vnd / Decimal(term_months)).quantize(Decimal("0.0001"))
+
+    capped_elapsed = min(months_elapsed, term_months)
+    cumulative = (monthly * Decimal(capped_elapsed)).quantize(Decimal("0.0001"))
+    remaining = (total_setup_vnd - cumulative).quantize(Decimal("0.0001"))
+    if remaining < 0:
+        remaining = Decimal("0")
+
+    return AmortizedCost(
+        total_setup_vnd=total_setup_vnd.quantize(Decimal("0.0001")),
+        term_months=term_months,
+        monthly_amortized_vnd=monthly,
+        months_elapsed=months_elapsed,
+        months_remaining=max(0, term_months - months_elapsed),
+        cumulative_amortized_vnd=cumulative,
+        remaining_to_amortize_vnd=remaining,
+        fully_amortized=months_elapsed >= term_months,
+    )
+
+
+def monthly_run_rate(
+    *,
+    monthly_total_costs: list[Decimal],
+) -> Decimal:
+    """Compute the simple monthly run-rate (mean monthly cost) for the
+    CFO quarterly digest (NOV-RPT-020). Empty list → 0."""
+    if not monthly_total_costs:
+        return Decimal("0")
+    total = sum(monthly_total_costs, Decimal("0"))
+    return (total / Decimal(len(monthly_total_costs))).quantize(Decimal("0.0001"))

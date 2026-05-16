@@ -25,15 +25,21 @@ import structlog
 from fastapi import APIRouter, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from ..org_intel.economics.cost import (
+    AmortizedCost,
+    amortize_setup_cost,
+)
 from ..org_intel.economics.persistence import (
     fetch_current_digest,
     fetch_trend,
 )
 from ..org_intel.economics.revenue import (
     RevenueEstimate,
+    VarianceAnalysis,
     estimate_revenue_ab_attribution,
     estimate_revenue_industry_benchmark,
     estimate_revenue_pre_post,
+    estimate_revenue_variance,
 )
 from ..shared.db import acquire_for_tenant
 
@@ -152,18 +158,26 @@ class _BenchmarkInputs(BaseModel):
     annual_revenue_vnd: str
 
 
+class _VarianceInputs(BaseModel):
+    """NOV-REV-006 — predicted vs actual variance check."""
+    predicted_vnd:         str
+    actual_vnd:            str
+    predicted_confidence:  str = "0.7"
+
+
 class RevenueEstimateRequest(BaseModel):
     """POST /economics/revenue/estimate body. Method discriminates which
-    inputs are read; the other two are ignored. Decimal-as-str on the
-    way in (precision-safe — see _to_month_entry rationale)."""
+    inputs are read; the others are ignored. Decimal-as-str on the way
+    in (precision-safe — see _to_month_entry rationale)."""
 
     method: str = Field(
         ...,
-        description="'pre_post' | 'a_b' | 'industry_benchmark'",
+        description="'pre_post' | 'a_b' | 'industry_benchmark' | 'variance'",
     )
     pre_post: _PrePostInputs | None = None
     a_b: _ABInputs | None = None
     industry_benchmark: _BenchmarkInputs | None = None
+    variance: _VarianceInputs | None = None
 
 
 class RevenueEstimateResponse(BaseModel):
@@ -171,6 +185,8 @@ class RevenueEstimateResponse(BaseModel):
     confidence: str
     method: str
     note: str | None = None
+    # NOV-REV-006 — populated ONLY when method='variance'
+    variance: dict | None = None
 
 
 @router.post(
@@ -214,6 +230,36 @@ async def estimate_revenue(
             industry=body.industry_benchmark.industry,
             annual_revenue_vnd=Decimal(body.industry_benchmark.annual_revenue_vnd),
         )
+    elif method == "variance":
+        # NOV-REV-006 — variance analysis. Returns the actual_vnd as
+        # `revenue_vnd` for envelope compatibility; the variance fields
+        # live under .variance.
+        if not body.variance:
+            raise _missing_inputs("variance")
+        v = estimate_revenue_variance(
+            predicted_vnd=Decimal(body.variance.predicted_vnd),
+            actual_vnd=Decimal(body.variance.actual_vnd),
+            predicted_confidence=Decimal(body.variance.predicted_confidence),
+        )
+        log.info(
+            "economics.revenue.variance_computed",
+            tenant_id=str(enterprise_id),
+            verdict=v.verdict,
+            relative_variance=str(v.relative_variance),
+        )
+        return RevenueEstimateResponse(
+            revenue_vnd=_dec_str(v.actual_vnd),
+            confidence=_dec_str(v.confidence),
+            method="variance",
+            note=v.note,
+            variance={
+                "predicted_vnd":     _dec_str(v.predicted_vnd),
+                "actual_vnd":        _dec_str(v.actual_vnd),
+                "variance_vnd":      _dec_str(v.variance_vnd),
+                "relative_variance": _dec_str(v.relative_variance),
+                "verdict":           v.verdict,
+            },
+        )
     else:
         raise HTTPException(
             status_code=400,
@@ -221,7 +267,7 @@ async def estimate_revenue(
                 "type": "https://kaori.ai/errors/bad-revenue-method",
                 "title": "Unknown revenue estimation method",
                 "detail": f"got method={method!r}; expected one of "
-                          "['pre_post', 'a_b', 'industry_benchmark']",
+                          "['pre_post', 'a_b', 'industry_benchmark', 'variance']",
                 "errcode": "USR-ERR4",
             },
         )
@@ -237,6 +283,77 @@ async def estimate_revenue(
         confidence=_dec_str(est.confidence),
         method=est.method,
         note=est.note,
+    )
+
+
+# ─── NOV-CST-012 — Cost amortization endpoint ──────────────────────
+
+
+class CostAmortizeRequest(BaseModel):
+    total_setup_vnd: str
+    term_months:     int = Field(default=12, ge=1, le=120)
+    months_elapsed:  int = Field(default=1, ge=0, le=120)
+
+
+class CostAmortizeResponse(BaseModel):
+    total_setup_vnd:           str
+    term_months:               int
+    monthly_amortized_vnd:     str
+    months_elapsed:            int
+    months_remaining:          int
+    cumulative_amortized_vnd:  str
+    remaining_to_amortize_vnd: str
+    fully_amortized:           bool
+
+
+@router.post(
+    "/economics/cost/compute",
+    response_model=CostAmortizeResponse,
+    tags=["Operational Economics"],
+)
+async def compute_cost(
+    body: CostAmortizeRequest,
+    x_enterprise_id: Annotated[str, Header()],
+):
+    """NOV-CST-012 — straight-line amortization of one-time setup cost.
+
+    Body returns the full schedule (monthly allocation + cumulative +
+    remaining) so the CFO digest can render the table without a second
+    call. Pure function — no DB access; tenant header parsed for audit.
+    """
+    enterprise_id = _parse_enterprise_id(x_enterprise_id)
+    try:
+        result = amortize_setup_cost(
+            total_setup_vnd=Decimal(body.total_setup_vnd),
+            term_months=body.term_months,
+            months_elapsed=body.months_elapsed,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "type":   "https://kaori.ai/errors/bad-amortize-inputs",
+                "title":  "Cost amortization inputs invalid",
+                "detail": str(e),
+                "errcode": "USR-ERR3",
+            },
+        )
+    log.info(
+        "economics.cost.amortized",
+        tenant_id=str(enterprise_id),
+        term_months=body.term_months,
+        months_elapsed=body.months_elapsed,
+        monthly=str(result.monthly_amortized_vnd),
+    )
+    return CostAmortizeResponse(
+        total_setup_vnd=_dec_str(result.total_setup_vnd),
+        term_months=result.term_months,
+        monthly_amortized_vnd=_dec_str(result.monthly_amortized_vnd),
+        months_elapsed=result.months_elapsed,
+        months_remaining=result.months_remaining,
+        cumulative_amortized_vnd=_dec_str(result.cumulative_amortized_vnd),
+        remaining_to_amortize_vnd=_dec_str(result.remaining_to_amortize_vnd),
+        fully_amortized=result.fully_amortized,
     )
 
 

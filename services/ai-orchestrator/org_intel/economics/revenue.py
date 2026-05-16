@@ -1,5 +1,5 @@
 """
-NOV revenue estimators — Phase 1.5 ships 3/3 methods.
+NOV revenue estimators — Phase 1.5 ships 6/6 methods.
 
 Methods:
   NOV-REV-001 ✅ Pre/Post comparison (P1-S7)
@@ -7,6 +7,7 @@ Methods:
   NOV-REV-003 ✅ Industry benchmark fallback (P1-S7)
   NOV-REV-004 ✅ KPI-to-revenue mapper (per industry — INDUSTRY_BENCHMARKS)
   NOV-REV-005 ✅ Confidence scoring on revenue estimates
+  NOV-REV-006 ✅ Variance analysis (predicted vs actual) — P15-S11
 
 All money returned as Decimal in VND (K-9). Never float.
 """
@@ -206,4 +207,83 @@ def estimate_revenue_industry_benchmark(
         method="industry_benchmark",
         note=f"{industry_key} benchmark = {rate * 100}% annual revenue; "
              f"monthly = {monthly} VND",
+    )
+
+
+# ─── NOV-REV-006 — Variance analysis (predicted vs actual) ─────────
+
+
+@dataclass(frozen=True)
+class VarianceAnalysis:
+    """Variance between a predicted revenue estimate (from any of the 3
+    methods above) and the actual measured revenue afterwards.
+
+    A negative variance means we OVER-estimated; positive means we
+    UNDER-estimated. The verdict label is what the FE renders for the
+    CFO digest:
+      |relative_variance| ≤ 0.10  → 'on_target'
+      0.10 < |relative| ≤ 0.30   → 'modest_drift'
+      0.30 < |relative| ≤ 0.50   → 'significant_drift'
+      |relative| > 0.50           → 'estimate_unreliable'
+
+    Confidence is taken from the predicted side — variance can't be
+    more confident than the source estimate.
+    """
+    predicted_vnd:      Decimal
+    actual_vnd:         Decimal
+    variance_vnd:       Decimal     # actual - predicted
+    relative_variance:  Decimal     # variance / predicted (signed; 0 when predicted=0)
+    verdict:            str         # on_target / modest_drift / significant_drift / estimate_unreliable
+    confidence:         Decimal
+    note:               str | None = None
+
+
+def estimate_revenue_variance(
+    *,
+    predicted_vnd: Decimal,
+    actual_vnd: Decimal,
+    predicted_confidence: Decimal = Decimal("0.7"),
+) -> VarianceAnalysis:
+    """NOV-REV-006 — variance between a prior prediction and observed
+    actual. Used by the CFO digest (NOV-RPT-020) to show "we predicted
+    X, actual was Y; verdict = on_target".
+
+    Args:
+      predicted_vnd: the original RevenueEstimate.revenue_vnd
+      actual_vnd:    measured revenue uplift in the same window
+      predicted_confidence: confidence of the original estimate (cap)
+    """
+    variance = actual_vnd - predicted_vnd
+    if predicted_vnd == 0:
+        relative = Decimal("0") if actual_vnd == 0 else Decimal("1")
+        verdict = "on_target" if actual_vnd == 0 else "estimate_unreliable"
+        return VarianceAnalysis(
+            predicted_vnd=predicted_vnd, actual_vnd=actual_vnd,
+            variance_vnd=variance, relative_variance=relative,
+            verdict=verdict, confidence=predicted_confidence,
+            note="predicted=0; variance ratio undefined — verdict from actual only",
+        )
+
+    relative = (variance / predicted_vnd).quantize(Decimal("0.0001"))
+    abs_rel = abs(relative)
+    if abs_rel <= Decimal("0.10"):
+        verdict = "on_target"
+    elif abs_rel <= Decimal("0.30"):
+        verdict = "modest_drift"
+    elif abs_rel <= Decimal("0.50"):
+        verdict = "significant_drift"
+    else:
+        verdict = "estimate_unreliable"
+
+    return VarianceAnalysis(
+        predicted_vnd=predicted_vnd,
+        actual_vnd=actual_vnd,
+        variance_vnd=variance,
+        relative_variance=relative,
+        verdict=verdict,
+        confidence=predicted_confidence,
+        note=(
+            f"actual = {actual_vnd} VND; predicted = {predicted_vnd} VND; "
+            f"Δ = {variance} ({relative * 100:.2f}%)"
+        ),
     )

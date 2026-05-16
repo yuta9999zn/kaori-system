@@ -18,8 +18,26 @@ adoption_signal_dispatch, NOV_monthly_close) follow in D6/D7.
 from __future__ import annotations
 
 from .analyze_pipeline import AnalyzePipelineWorkflow
+from .memory_loop_workflows import (
+    LoopABEvaluateWorkflow,
+    MemoryForgetSweepWorkflow,
+    MemoryMaintenanceWorkflow,
+)
 from .nov_monthly_digest import NovMonthlyDigestWorkflow
 
-ALL_WORKFLOWS = (AnalyzePipelineWorkflow, NovMonthlyDigestWorkflow)
+ALL_WORKFLOWS = (
+    AnalyzePipelineWorkflow,
+    NovMonthlyDigestWorkflow,
+    MemoryMaintenanceWorkflow,
+    MemoryForgetSweepWorkflow,
+    LoopABEvaluateWorkflow,
+)
 
-__all__ = ["ALL_WORKFLOWS", "AnalyzePipelineWorkflow", "NovMonthlyDigestWorkflow"]
+__all__ = [
+    "ALL_WORKFLOWS",
+    "AnalyzePipelineWorkflow",
+    "LoopABEvaluateWorkflow",
+    "MemoryForgetSweepWorkflow",
+    "MemoryMaintenanceWorkflow",
+    "NovMonthlyDigestWorkflow",
+]

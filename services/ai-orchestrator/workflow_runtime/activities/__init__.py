@@ -38,6 +38,13 @@ from .economics import (
     maybe_dispatch_negative_alert,
     persist_nov_digest,
 )
+from .memory_loop import (
+    loop_evaluate_for_tenant,
+    memory_consolidate_for_tenant,
+    memory_embed_pending_for_tenant,
+    memory_forget_sweep_for_tenant,
+    memory_promote_for_tenant,
+)
 
 ALL_ACTIVITIES = (
     parse_input,
@@ -49,6 +56,11 @@ ALL_ACTIVITIES = (
     compute_nov_for_month,
     persist_nov_digest,
     maybe_dispatch_negative_alert,
+    memory_consolidate_for_tenant,
+    memory_promote_for_tenant,
+    memory_forget_sweep_for_tenant,
+    memory_embed_pending_for_tenant,
+    loop_evaluate_for_tenant,
 )
 
 __all__ = [
@@ -62,4 +74,9 @@ __all__ = [
     "compute_nov_for_month",
     "persist_nov_digest",
     "maybe_dispatch_negative_alert",
+    "memory_consolidate_for_tenant",
+    "memory_promote_for_tenant",
+    "memory_forget_sweep_for_tenant",
+    "memory_embed_pending_for_tenant",
+    "loop_evaluate_for_tenant",
 ]

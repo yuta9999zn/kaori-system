@@ -248,12 +248,57 @@ async def ingest_file(
         )
 
         # Unstructured branch — register one bronze_files metadata row +
-        # workflow_step_documents attachment, then short-circuit. We don't
-        # persist the bytes yet (MinIO lands in Phase 1.5+); the row records
-        # filename + size + sha so a future re-upload via DocSage can pick
-        # it up without breaking workflow attachments.
+        # workflow_step_documents attachment, then run D2 Stage 6 text
+        # extraction inline. PDF/DOCX parse is sub-second per file, so we
+        # don't background it; FE gets the docsage_text + page_offsets in
+        # the same response.
         if is_unstructured:
+            # D2 — run extraction BEFORE the INSERT so bronze_files.metadata
+            # is populated in one go. Extraction never raises; it returns
+            # a status field instead.
+            from data_pipeline.data_plane.silver.docsage_extract import (
+                content_fingerprint as _docsage_fingerprint,
+                extract_text as _docsage_extract,
+            )
+            extract = _docsage_extract(
+                content=content,
+                mime_type=_guess_mime(ext),
+                filename=file.filename or "",
+            )
+            # Status downgrade per extract.status:
+            #   ok / partial      → silver_complete (queryable text landed)
+            #   unsupported_today → unstructured_pending (waits on OCR)
+            #   failed            → failed
+            if extract.status in ("ok", "partial"):
+                final_status = "silver_complete"
+            elif extract.status == "unsupported_today":
+                final_status = "unstructured_pending"
+            else:
+                final_status = "failed"
+
             file_id = uuid.uuid4()
+            extraction_meta = {
+                "unstructured":          True,
+                "size_bytes":            len(content),
+                "sha256":                sha256,
+                "ext":                   ext,
+                # D2 extraction result — DocSage (D3-D6) reads this.
+                "docsage_text":          extract.text,
+                "docsage_page_offsets":  extract.page_offsets,
+                "docsage_status":        extract.status,
+                "docsage_error":         extract.error_message,
+                "docsage_page_count":    extract.page_count,
+                "docsage_char_count":    extract.char_count,
+                "docsage_fingerprint":   _docsage_fingerprint(
+                    content, lib_version="pypdf-5.0.1|python-docx-1.1.2"
+                ),
+                "pending_stage": (
+                    None
+                    if extract.status in ("ok", "partial")
+                    else "ocr_phase2" if extract.status == "unsupported_today"
+                    else "extraction_failed"
+                ),
+            }
             await conn.execute(
                 """INSERT INTO bronze_files
                    (file_id, run_id, enterprise_id, sheet_name, sheet_index,
@@ -268,17 +313,15 @@ async def ingest_file(
                 file.filename,
                 "unstructured",
                 ext.lstrip("."),
-                json.dumps({
-                    "unstructured":     True,
-                    "size_bytes":       len(content),
-                    "sha256":           sha256,
-                    "ext":              ext,
-                    "pending_stage":    "knowledge_extraction",
-                    "extraction_note":  "Bytes not persisted yet; Stage 6 (DocSage) pending P15-S11+.",
-                }),
+                json.dumps(extraction_meta, ensure_ascii=False),
                 uuid.UUID(str(org["branch_id"])),
                 uuid.UUID(str(org["department_id"])),
                 uuid.UUID(str(org["source_id"])),
+            )
+            # Advance pipeline_runs.status now that extraction has landed.
+            await conn.execute(
+                "UPDATE pipeline_runs SET status = $1, updated_at = NOW() WHERE run_id = $2",
+                final_status, uuid.UUID(run_id),
             )
             if workflow_step_row is not None:
                 await conn.execute(
@@ -297,21 +340,36 @@ async def ingest_file(
                     ext.lstrip("."),
                     uuid.UUID(uploaded_by),
                 )
-            log.info("pipeline.ingest.unstructured_registered",
+            log.info("pipeline.ingest.unstructured_extracted",
                      run_id=run_id, filename=file.filename, ext=ext,
-                     workflow_step_id=workflow_step_id)
+                     workflow_step_id=workflow_step_id,
+                     docsage_status=extract.status,
+                     docsage_page_count=extract.page_count,
+                     docsage_char_count=extract.char_count,
+                     final_status=final_status)
             response = {
                 "run_id":        run_id,
-                "status":        "unstructured_pending",
+                "status":        final_status,
                 "sha256":        sha256,
                 "department_id": str(org["department_id"]),
                 "branch_id":     str(org["branch_id"]),
                 "source_id":     str(org["source_id"]),
                 "kind":          "unstructured",
                 "extension":     ext,
-                "note":          ("File đã đính kèm thành công vào workflow. "
-                                  "Tự động trích xuất nội dung (DocSage) "
-                                  "sẽ bật ở phiên bản tiếp theo (P15-S11+)."),
+                "docsage": {
+                    "status":      extract.status,
+                    "page_count":  extract.page_count,
+                    "char_count":  extract.char_count,
+                    "error":       extract.error_message,
+                },
+                "note": (
+                    f"Trích xuất thành công — {extract.char_count} ký tự, "
+                    f"{extract.page_count} trang. DocSage QA sẵn sàng."
+                    if extract.status == "ok" else
+                    f"Trích xuất một phần — {extract.error_message}"
+                    if extract.status == "partial" else
+                    extract.error_message or "Trích xuất thất bại."
+                ),
             }
             if workflow_step_row is not None:
                 response["workflow_step_id"]    = str(workflow_step_row["node_id"])

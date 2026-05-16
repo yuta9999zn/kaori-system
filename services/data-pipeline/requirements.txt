@@ -57,3 +57,10 @@ tenacity==8.5.0
 
 # Issue #4 — Kafka event schema validation (infrastructure/kafka/schemas/)
 jsonschema==4.23.0
+
+# P15-S11 D2 — Stage 6 text extraction for the DocSage pipeline. Pure
+# Python, MIT/BSD; OCR (scanned PDFs / images) deferred to Phase 2 when
+# the Qwen2-VL llm-gateway adapter lands. Both libs are read-only on
+# the source bytes — no network calls.
+pypdf==5.0.1
+python-docx==1.1.2

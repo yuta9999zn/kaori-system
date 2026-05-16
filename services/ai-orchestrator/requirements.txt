@@ -62,3 +62,9 @@ pyyaml==6.0.2
 # during password reset. Matches WorkspaceMemberService.invite() in
 # auth-service. Pin matches the version already transitively present.
 bcrypt==4.2.0
+
+# Phase 2 wire (P15-S11 task #17) — Redis L2 adapter for Stage 7
+# Memory hierarchy. Per-tenant key prefix mem:l2:{tenant}: + 24h TTL.
+# Pin matches data-pipeline so the shared/redis client behaviour
+# stays consistent across services.
+redis[hiredis]==5.0.4

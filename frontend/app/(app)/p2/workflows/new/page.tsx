@@ -7,7 +7,7 @@
 // redirects to the builder. Template-based creation lives in the hub picker.
 // ============================================================================
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Workflow, ArrowLeft, Plus, Loader2, Lock } from 'lucide-react';
 
@@ -34,6 +34,14 @@ interface DepartmentSnapshot {
 
 
 export default function NewWorkflowPage() {
+  return (
+    <Suspense fallback={null}>
+      <NewWorkflowPageInner />
+    </Suspense>
+  );
+}
+
+function NewWorkflowPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   // Pre-filled from /p2/org-tree click-through (org-tree always sends both).

@@ -14,7 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from error_codes import default_code_for, VALIDATION_GENERIC
+from .error_codes import default_code_for, VALIDATION_GENERIC
 
 log = structlog.get_logger()
 

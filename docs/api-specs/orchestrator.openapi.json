@@ -453,6 +453,98 @@
         "title": "BusinessDivisionUpdate",
         "type": "object"
       },
+      "CFODigestResponse": {
+        "properties": {
+          "amortized_setup_vnd": {
+            "title": "Amortized Setup Vnd",
+            "type": "string"
+          },
+          "cost_breakdown": {
+            "$ref": "#/components/schemas/_CostBreakdownOut"
+          },
+          "cost_total_vnd": {
+            "title": "Cost Total Vnd",
+            "type": "string"
+          },
+          "enterprise_id": {
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "month_count": {
+            "title": "Month Count",
+            "type": "integer"
+          },
+          "monthly_run_rate_vnd": {
+            "title": "Monthly Run Rate Vnd",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "nov_total_vnd": {
+            "title": "Nov Total Vnd",
+            "type": "string"
+          },
+          "qoq": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_PeriodComparisonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quarter": {
+            "title": "Quarter",
+            "type": "string"
+          },
+          "quarter_end": {
+            "title": "Quarter End",
+            "type": "string"
+          },
+          "quarter_start": {
+            "title": "Quarter Start",
+            "type": "string"
+          },
+          "revenue_total_vnd": {
+            "title": "Revenue Total Vnd",
+            "type": "string"
+          },
+          "yoy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_PeriodComparisonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enterprise_id",
+          "quarter",
+          "quarter_start",
+          "quarter_end",
+          "month_count",
+          "revenue_total_vnd",
+          "cost_total_vnd",
+          "nov_total_vnd",
+          "cost_breakdown",
+          "monthly_run_rate_vnd",
+          "qoq",
+          "yoy",
+          "amortized_setup_vnd",
+          "notes"
+        ],
+        "title": "CFODigestResponse",
+        "type": "object"
+      },
       "ChatRequest": {
         "description": "A single user message. Stateless v0 — caller passes the visible\nhistory each turn so the BE doesn't need a `chat_messages` table.\n\nConversation persistence is intentionally deferred to Phase 2\n(F-NEW4). The trade-off is documented in the Sprint 8 plan: cost\nof stateless = the FE has to keep a sessionStorage rolling buffer;\nbenefit = no migration, no RLS surface, no PII retention question.",
         "properties": {
@@ -6794,6 +6886,72 @@
         "title": "_BenchmarkInputs",
         "type": "object"
       },
+      "_CostBreakdownOut": {
+        "properties": {
+          "ai_vnd": {
+            "title": "Ai Vnd",
+            "type": "string"
+          },
+          "infra_vnd": {
+            "title": "Infra Vnd",
+            "type": "string"
+          },
+          "integration_vnd": {
+            "title": "Integration Vnd",
+            "type": "string"
+          },
+          "people_vnd": {
+            "title": "People Vnd",
+            "type": "string"
+          },
+          "total_vnd": {
+            "title": "Total Vnd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "people_vnd",
+          "ai_vnd",
+          "infra_vnd",
+          "integration_vnd",
+          "total_vnd"
+        ],
+        "title": "_CostBreakdownOut",
+        "type": "object"
+      },
+      "_PeriodComparisonOut": {
+        "properties": {
+          "absolute_delta": {
+            "title": "Absolute Delta",
+            "type": "string"
+          },
+          "other_period_vnd": {
+            "title": "Other Period Vnd",
+            "type": "string"
+          },
+          "relative_delta": {
+            "title": "Relative Delta",
+            "type": "string"
+          },
+          "this_period_vnd": {
+            "title": "This Period Vnd",
+            "type": "string"
+          },
+          "verdict": {
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "this_period_vnd",
+          "other_period_vnd",
+          "absolute_delta",
+          "relative_delta",
+          "verdict"
+        ],
+        "title": "_PeriodComparisonOut",
+        "type": "object"
+      },
       "_PrePostInputs": {
         "properties": {
           "revenue_30d_after_vnd": {
@@ -9884,6 +10042,92 @@
         },
         "summary": "Get Nov Trend",
         "tags": [
+          "Operational Economics"
+        ]
+      }
+    },
+    "/economics/reports/manager-digest": {
+      "get": {
+        "description": "NOV-RPT-020 — CFO-style quarterly digest.\n\nAggregates 3 monthly digests + QoQ + YoY comparisons. Phase 1.5 only\nsupports period='quarterly'; monthly/annual variants land Phase 2.",
+        "operationId": "manager_digest_economics_reports_manager_digest_get",
+        "parameters": [
+          {
+            "description": "'quarterly' only Phase 1.5",
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "quarterly",
+              "description": "'quarterly' only Phase 1.5",
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "description": "ISO-ish 'YYYY-Qn' label. Defaults to the quarter containing today.",
+            "in": "query",
+            "name": "quarter",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO-ish 'YYYY-Qn' label. Defaults to the quarter containing today.",
+              "title": "Quarter"
+            }
+          },
+          {
+            "description": "Monthly-amortized setup cost to fold into the digest (decimal-as-str). Caller computes via /economics/cost/compute then passes the result here.",
+            "in": "query",
+            "name": "setup_monthly_vnd",
+            "required": false,
+            "schema": {
+              "default": "0",
+              "description": "Monthly-amortized setup cost to fold into the digest (decimal-as-str). Caller computes via /economics/cost/compute then passes the result here.",
+              "title": "Setup Monthly Vnd",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CFODigestResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Manager Digest",
+        "tags": [
+          "Operational Economics",
           "Operational Economics"
         ]
       }

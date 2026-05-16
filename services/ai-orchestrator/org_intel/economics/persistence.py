@@ -163,6 +163,31 @@ async def fetch_trend(
     return [_row_to_digest(r) for r in reversed(rows)]
 
 
+async def fetch_quarter_window(
+    conn: Any, *, enterprise_id: UUID, quarter_start: date, quarter_end: date,
+) -> list[MonthlyDigestRow]:
+    """All digests whose month_start falls inside [quarter_start, quarter_end].
+
+    Used by NOV-RPT-020 CFO digest endpoint — typically 3 rows per
+    quarter. The window can be partial (e.g. quarter just started); the
+    digest builder handles 1-3 rows gracefully.
+    """
+    rows = await conn.fetch(
+        """
+        SELECT enterprise_id, month_start, revenue_vnd, cost_vnd, nov_vnd,
+               revenue_method, revenue_confidence,
+               people_cost_vnd, ai_cost_vnd, infra_cost_vnd, integration_cost_vnd,
+               revision
+        FROM nov_monthly_digests
+        WHERE enterprise_id = $1
+          AND month_start BETWEEN $2 AND $3
+        ORDER BY month_start ASC
+        """,
+        enterprise_id, quarter_start, quarter_end,
+    )
+    return [_row_to_digest(r) for r in rows]
+
+
 def _row_to_digest(row: Any) -> MonthlyDigestRow:
     return MonthlyDigestRow(
         enterprise_id=row["enterprise_id"],

@@ -33,17 +33,30 @@ from .nov import NOVResult, compute_monthly_nov, time_to_payback_months
 from .persistence import (
     MonthlyDigestRow,
     fetch_current_digest,
+    fetch_quarter_window,
     fetch_trend,
     upsert_monthly_digest,
+)
+from .cfo_digest import (
+    CFOQuarterlyDigest,
+    CostBreakdown,
+    PeriodComparison,
+    build_quarterly_digest,
+    quarter_bounds,
+    quarter_label,
 )
 
 __all__ = [
     "AmortizedCost",
+    "CFOQuarterlyDigest",
+    "CostBreakdown",
     "INDUSTRY_BENCHMARKS",
     "MonthlyDigestRow",
     "NOVResult",
+    "PeriodComparison",
     "VarianceAnalysis",
     "amortize_setup_cost",
+    "build_quarterly_digest",
     "compute_monthly_nov",
     "estimate_ai_token_cost",
     "estimate_infrastructure_cost",
@@ -54,8 +67,11 @@ __all__ = [
     "estimate_revenue_pre_post",
     "estimate_revenue_variance",
     "fetch_current_digest",
+    "fetch_quarter_window",
     "fetch_trend",
     "monthly_run_rate",
+    "quarter_bounds",
+    "quarter_label",
     "time_to_payback_months",
     "upsert_monthly_digest",
 ]

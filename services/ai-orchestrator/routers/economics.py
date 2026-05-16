@@ -25,12 +25,18 @@ import structlog
 from fastapi import APIRouter, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from ..org_intel.economics.cfo_digest import (
+    build_quarterly_digest,
+    quarter_bounds,
+    quarter_label,
+)
 from ..org_intel.economics.cost import (
     AmortizedCost,
     amortize_setup_cost,
 )
 from ..org_intel.economics.persistence import (
     fetch_current_digest,
+    fetch_quarter_window,
     fetch_trend,
 )
 from ..org_intel.economics.revenue import (
@@ -354,6 +360,169 @@ async def compute_cost(
         cumulative_amortized_vnd=_dec_str(result.cumulative_amortized_vnd),
         remaining_to_amortize_vnd=_dec_str(result.remaining_to_amortize_vnd),
         fully_amortized=result.fully_amortized,
+    )
+
+
+# ─── NOV-RPT-020 — CFO quarterly digest ────────────────────────────
+
+
+class _PeriodComparisonOut(BaseModel):
+    this_period_vnd:  str
+    other_period_vnd: str
+    absolute_delta:   str
+    relative_delta:   str
+    verdict:          str
+
+
+class _CostBreakdownOut(BaseModel):
+    people_vnd:      str
+    ai_vnd:          str
+    infra_vnd:       str
+    integration_vnd: str
+    total_vnd:       str
+
+
+class CFODigestResponse(BaseModel):
+    enterprise_id:        str
+    quarter:              str
+    quarter_start:        str
+    quarter_end:          str
+    month_count:          int
+    revenue_total_vnd:    str
+    cost_total_vnd:       str
+    nov_total_vnd:        str
+    cost_breakdown:       _CostBreakdownOut
+    monthly_run_rate_vnd: str
+    qoq:                  _PeriodComparisonOut | None
+    yoy:                  _PeriodComparisonOut | None
+    amortized_setup_vnd:  str
+    notes:                list[str]
+
+
+def _previous_quarter(q: str) -> str:
+    """'2026-Q2' → '2026-Q1'; '2026-Q1' → '2025-Q4'."""
+    y, n = q.split("-Q")
+    y, n = int(y), int(n)
+    if n == 1:
+        return f"{y - 1}-Q4"
+    return f"{y}-Q{n - 1}"
+
+
+def _same_quarter_last_year(q: str) -> str:
+    y, n = q.split("-Q")
+    return f"{int(y) - 1}-Q{n}"
+
+
+@router.get(
+    "/economics/reports/manager-digest",
+    response_model=CFODigestResponse,
+    tags=["Operational Economics"],
+)
+async def manager_digest(
+    x_enterprise_id: Annotated[str, Header()],
+    period: str = Query("quarterly", description="'quarterly' only Phase 1.5"),
+    quarter: str | None = Query(
+        None,
+        description="ISO-ish 'YYYY-Qn' label. Defaults to the quarter "
+                    "containing today.",
+    ),
+    setup_monthly_vnd: str = Query(
+        "0",
+        description="Monthly-amortized setup cost to fold into the digest "
+                    "(decimal-as-str). Caller computes via "
+                    "/economics/cost/compute then passes the result here.",
+    ),
+):
+    """NOV-RPT-020 — CFO-style quarterly digest.
+
+    Aggregates 3 monthly digests + QoQ + YoY comparisons. Phase 1.5 only
+    supports period='quarterly'; monthly/annual variants land Phase 2.
+    """
+    enterprise_id = _parse_enterprise_id(x_enterprise_id)
+
+    if period != "quarterly":
+        raise HTTPException(
+            status_code=400,
+            detail=f"period={period!r} not supported (Phase 1.5 = 'quarterly' only)",
+        )
+
+    from datetime import date as _date
+    q_label = quarter or quarter_label(_date.today())
+    try:
+        q_start, q_end = quarter_bounds(q_label)
+    except (ValueError, IndexError):
+        raise HTTPException(
+            status_code=400,
+            detail=f"quarter={q_label!r} must be 'YYYY-Qn' where n ∈ 1..4",
+        )
+
+    async with acquire_for_tenant(enterprise_id) as conn:
+        rows = await fetch_quarter_window(
+            conn, enterprise_id=enterprise_id,
+            quarter_start=q_start, quarter_end=q_end,
+        )
+        # QoQ + YoY pull
+        prev_q = _previous_quarter(q_label)
+        prev_start, prev_end = quarter_bounds(prev_q)
+        prev_rows = await fetch_quarter_window(
+            conn, enterprise_id=enterprise_id,
+            quarter_start=prev_start, quarter_end=prev_end,
+        )
+        yoy_q = _same_quarter_last_year(q_label)
+        yoy_start, yoy_end = quarter_bounds(yoy_q)
+        yoy_rows = await fetch_quarter_window(
+            conn, enterprise_id=enterprise_id,
+            quarter_start=yoy_start, quarter_end=yoy_end,
+        )
+
+    digest = build_quarterly_digest(
+        enterprise_id=str(enterprise_id),
+        quarter=q_label,
+        monthly_rows=rows,
+        prev_quarter_rows=prev_rows or None,
+        same_quarter_last_year_rows=yoy_rows or None,
+        amortized_setup_monthly_vnd=Decimal(setup_monthly_vnd),
+    )
+
+    log.info(
+        "economics.cfo_digest.served",
+        tenant_id=str(enterprise_id), quarter=q_label,
+        month_count=digest.month_count,
+        nov_total=str(digest.nov_total_vnd),
+    )
+
+    def _cmp_out(c):
+        if c is None:
+            return None
+        return _PeriodComparisonOut(
+            this_period_vnd=_dec_str(c.this_period_vnd),
+            other_period_vnd=_dec_str(c.other_period_vnd),
+            absolute_delta=_dec_str(c.absolute_delta),
+            relative_delta=_dec_str(c.relative_delta),
+            verdict=c.verdict,
+        )
+
+    return CFODigestResponse(
+        enterprise_id=digest.enterprise_id,
+        quarter=digest.quarter,
+        quarter_start=digest.quarter_start.isoformat(),
+        quarter_end=digest.quarter_end.isoformat(),
+        month_count=digest.month_count,
+        revenue_total_vnd=_dec_str(digest.revenue_total_vnd),
+        cost_total_vnd=_dec_str(digest.cost_total_vnd),
+        nov_total_vnd=_dec_str(digest.nov_total_vnd),
+        cost_breakdown=_CostBreakdownOut(
+            people_vnd=_dec_str(digest.cost_breakdown.people_vnd),
+            ai_vnd=_dec_str(digest.cost_breakdown.ai_vnd),
+            infra_vnd=_dec_str(digest.cost_breakdown.infra_vnd),
+            integration_vnd=_dec_str(digest.cost_breakdown.integration_vnd),
+            total_vnd=_dec_str(digest.cost_breakdown.total_vnd),
+        ),
+        monthly_run_rate_vnd=_dec_str(digest.monthly_run_rate_vnd),
+        qoq=_cmp_out(digest.qoq),
+        yoy=_cmp_out(digest.yoy),
+        amortized_setup_vnd=_dec_str(digest.amortized_setup_vnd),
+        notes=digest.notes,
     )
 
 

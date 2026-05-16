@@ -897,6 +897,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/economics/reports/manager-digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Manager Digest
+         * @description NOV-RPT-020 — CFO-style quarterly digest.
+         *
+         *     Aggregates 3 monthly digests + QoQ + YoY comparisons. Phase 1.5 only
+         *     supports period='quarterly'; monthly/annual variants land Phase 2.
+         */
+        get: operations["manager_digest_economics_reports_manager_digest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/economics/revenue/estimate": {
         parameters: {
             query?: never;
@@ -2029,6 +2052,34 @@ export interface components {
             sort_order?: number | null;
             /** Status */
             status?: string | null;
+        };
+        /** CFODigestResponse */
+        CFODigestResponse: {
+            /** Amortized Setup Vnd */
+            amortized_setup_vnd: string;
+            cost_breakdown: components["schemas"]["_CostBreakdownOut"];
+            /** Cost Total Vnd */
+            cost_total_vnd: string;
+            /** Enterprise Id */
+            enterprise_id: string;
+            /** Month Count */
+            month_count: number;
+            /** Monthly Run Rate Vnd */
+            monthly_run_rate_vnd: string;
+            /** Notes */
+            notes: string[];
+            /** Nov Total Vnd */
+            nov_total_vnd: string;
+            qoq: components["schemas"]["_PeriodComparisonOut"] | null;
+            /** Quarter */
+            quarter: string;
+            /** Quarter End */
+            quarter_end: string;
+            /** Quarter Start */
+            quarter_start: string;
+            /** Revenue Total Vnd */
+            revenue_total_vnd: string;
+            yoy: components["schemas"]["_PeriodComparisonOut"] | null;
         };
         /**
          * ChatRequest
@@ -4345,6 +4396,32 @@ export interface components {
             /** Industry */
             industry: string;
         };
+        /** _CostBreakdownOut */
+        _CostBreakdownOut: {
+            /** Ai Vnd */
+            ai_vnd: string;
+            /** Infra Vnd */
+            infra_vnd: string;
+            /** Integration Vnd */
+            integration_vnd: string;
+            /** People Vnd */
+            people_vnd: string;
+            /** Total Vnd */
+            total_vnd: string;
+        };
+        /** _PeriodComparisonOut */
+        _PeriodComparisonOut: {
+            /** Absolute Delta */
+            absolute_delta: string;
+            /** Other Period Vnd */
+            other_period_vnd: string;
+            /** Relative Delta */
+            relative_delta: string;
+            /** This Period Vnd */
+            this_period_vnd: string;
+            /** Verdict */
+            verdict: string;
+        };
         /** _PrePostInputs */
         _PrePostInputs: {
             /** Revenue 30D After Vnd */
@@ -5990,6 +6067,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NOVTrendResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manager_digest_economics_reports_manager_digest_get: {
+        parameters: {
+            query?: {
+                /** @description 'quarterly' only Phase 1.5 */
+                period?: string;
+                /** @description ISO-ish 'YYYY-Qn' label. Defaults to the quarter containing today. */
+                quarter?: string | null;
+                /** @description Monthly-amortized setup cost to fold into the digest (decimal-as-str). Caller computes via /economics/cost/compute then passes the result here. */
+                setup_monthly_vnd?: string;
+            };
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CFODigestResponse"];
                 };
             };
             /** @description Validation Error */

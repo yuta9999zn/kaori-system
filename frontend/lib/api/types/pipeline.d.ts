@@ -355,6 +355,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/process-mining/connectors/generic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Generic Webhook
+         * @description PM-EVT-008 — generic webhook event-log connector. Tenants register
+         *     the mapping config; the actual webhook receiver endpoint (POST
+         *     /process-mining/webhook/{label}) routes payloads here for mapping.
+         */
+        post: operations["register_generic_webhook_process_mining_connectors_generic_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/process-mining/connectors/gmail-outlook": {
         parameters: {
             query?: never;
@@ -374,6 +396,52 @@ export interface paths {
          *     `TEMPORAL_ENABLE_WORKER=true` flag is set (default false P15-S10).
          */
         post: operations["register_gmail_outlook_process_mining_connectors_gmail_outlook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/process-mining/connectors/microsoft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Microsoft Sharepoint
+         * @description PM-EVT-007 — MS SharePoint file change connector via MS Graph
+         *     delta query.
+         */
+        post: operations["register_microsoft_sharepoint_process_mining_connectors_microsoft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/process-mining/connectors/slack-teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Slack Teams
+         * @description PM-EVT-006 — Slack Enterprise Grid / Teams audit-API connector.
+         *
+         *     Validates channel + workspace via the connector's __init__. Real
+         *     polling fires when TEMPORAL_ENABLE_WORKER=true AND the per-tenant
+         *     OAuth onboarding completes (the Slack admin / Teams Tenant Admin
+         *     consent ships outside this endpoint).
+         */
+        post: operations["register_slack_teams_process_mining_connectors_slack_teams_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -610,6 +678,32 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** GenericWebhookMapping */
+        GenericWebhookMapping: {
+            /** Actor Path */
+            actor_path: string;
+            /** Case Id Path */
+            case_id_path?: string | null;
+            /** Event Id Path */
+            event_id_path?: string | null;
+            /** Event Type Path */
+            event_type_path: string;
+            /** Occurred At Path */
+            occurred_at_path: string;
+            /** Payload Keys */
+            payload_keys?: string[];
+            /** Pii Redact Paths */
+            pii_redact_paths?: string[];
+        };
+        /** GenericWebhookRegisterRequest */
+        GenericWebhookRegisterRequest: {
+            mapping: components["schemas"]["GenericWebhookMapping"];
+            /**
+             * Webhook Label
+             * @description Tenant-friendly label, e.g. 'crm-events' or 'stripe-prod'
+             */
+            webhook_label: string;
+        };
         /**
          * GmailOutlookRegisterRequest
          * @description POST body. enterprise_id is NEVER from here — K-12 header only.
@@ -670,6 +764,37 @@ export interface components {
              * Format: uuid
              */
             run_id: string;
+        };
+        /** SharePointRegisterRequest */
+        SharePointRegisterRequest: {
+            /** Drive Id */
+            drive_id: string;
+            /** Oauth Credential Path */
+            oauth_credential_path?: string | null;
+            /**
+             * Poll Interval Seconds
+             * @default 300
+             */
+            poll_interval_seconds: number;
+            /** Site Id */
+            site_id: string;
+        };
+        /** SlackTeamsRegisterRequest */
+        SlackTeamsRegisterRequest: {
+            /**
+             * Channel
+             * @description 'slack' or 'teams'
+             */
+            channel: string;
+            /** Oauth Credential Path */
+            oauth_credential_path?: string | null;
+            /**
+             * Poll Interval Seconds
+             * @default 300
+             */
+            poll_interval_seconds: number;
+            /** Workspace Id */
+            workspace_id: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1190,6 +1315,41 @@ export interface operations {
             };
         };
     };
+    register_generic_webhook_process_mining_connectors_generic_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenericWebhookRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorRegisterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     register_gmail_outlook_process_mining_connectors_gmail_outlook_post: {
         parameters: {
             query?: never;
@@ -1202,6 +1362,76 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GmailOutlookRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorRegisterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_microsoft_sharepoint_process_mining_connectors_microsoft_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharePointRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorRegisterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_slack_teams_process_mining_connectors_slack_teams_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlackTeamsRegisterRequest"];
             };
         };
         responses: {

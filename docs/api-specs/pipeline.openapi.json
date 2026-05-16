@@ -183,6 +183,85 @@
         "title": "ConnectorRegisterResponse",
         "type": "object"
       },
+      "GenericWebhookMapping": {
+        "properties": {
+          "actor_path": {
+            "title": "Actor Path",
+            "type": "string"
+          },
+          "case_id_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id Path"
+          },
+          "event_id_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id Path"
+          },
+          "event_type_path": {
+            "title": "Event Type Path",
+            "type": "string"
+          },
+          "occurred_at_path": {
+            "title": "Occurred At Path",
+            "type": "string"
+          },
+          "payload_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Payload Keys",
+            "type": "array"
+          },
+          "pii_redact_paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pii Redact Paths",
+            "type": "array"
+          }
+        },
+        "required": [
+          "actor_path",
+          "event_type_path",
+          "occurred_at_path"
+        ],
+        "title": "GenericWebhookMapping",
+        "type": "object"
+      },
+      "GenericWebhookRegisterRequest": {
+        "properties": {
+          "mapping": {
+            "$ref": "#/components/schemas/GenericWebhookMapping"
+          },
+          "webhook_label": {
+            "description": "Tenant-friendly label, e.g. 'crm-events' or 'stripe-prod'",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Webhook Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "webhook_label",
+          "mapping"
+        ],
+        "title": "GenericWebhookRegisterRequest",
+        "type": "object"
+      },
       "GmailOutlookRegisterRequest": {
         "description": "POST body. enterprise_id is NEVER from here — K-12 header only.",
         "properties": {
@@ -295,6 +374,85 @@
           "run_id"
         ],
         "title": "SchemaRequest",
+        "type": "object"
+      },
+      "SharePointRegisterRequest": {
+        "properties": {
+          "drive_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Drive Id",
+            "type": "string"
+          },
+          "oauth_credential_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Credential Path"
+          },
+          "poll_interval_seconds": {
+            "default": 300,
+            "maximum": 3600.0,
+            "minimum": 60.0,
+            "title": "Poll Interval Seconds",
+            "type": "integer"
+          },
+          "site_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Site Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "site_id",
+          "drive_id"
+        ],
+        "title": "SharePointRegisterRequest",
+        "type": "object"
+      },
+      "SlackTeamsRegisterRequest": {
+        "properties": {
+          "channel": {
+            "description": "'slack' or 'teams'",
+            "title": "Channel",
+            "type": "string"
+          },
+          "oauth_credential_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Credential Path"
+          },
+          "poll_interval_seconds": {
+            "default": 300,
+            "maximum": 3600.0,
+            "minimum": 60.0,
+            "title": "Poll Interval Seconds",
+            "type": "integer"
+          },
+          "workspace_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "workspace_id"
+        ],
+        "title": "SlackTeamsRegisterRequest",
         "type": "object"
       },
       "ValidationError": {
@@ -1255,6 +1413,60 @@
         ]
       }
     },
+    "/process-mining/connectors/generic": {
+      "post": {
+        "description": "PM-EVT-008 — generic webhook event-log connector. Tenants register\nthe mapping config; the actual webhook receiver endpoint (POST\n/process-mining/webhook/{label}) routes payloads here for mapping.",
+        "operationId": "register_generic_webhook_process_mining_connectors_generic_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericWebhookRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorRegisterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Generic Webhook",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
+        ]
+      }
+    },
     "/process-mining/connectors/gmail-outlook": {
       "post": {
         "description": "Register a Gmail / Outlook metadata connector for this tenant.\n\nValidates channel + mailbox via the connector's own __init__ so any\nmisconfig surfaces as 422 immediately. Returns a session_id that\nthe worker uses as cursor key. Real polling fires when the\n`TEMPORAL_ENABLE_WORKER=true` flag is set (default false P15-S10).",
@@ -1303,6 +1515,114 @@
           }
         },
         "summary": "Register Gmail Outlook",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
+        ]
+      }
+    },
+    "/process-mining/connectors/microsoft": {
+      "post": {
+        "description": "PM-EVT-007 — MS SharePoint file change connector via MS Graph\ndelta query.",
+        "operationId": "register_microsoft_sharepoint_process_mining_connectors_microsoft_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharePointRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorRegisterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Microsoft Sharepoint",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
+        ]
+      }
+    },
+    "/process-mining/connectors/slack-teams": {
+      "post": {
+        "description": "PM-EVT-006 — Slack Enterprise Grid / Teams audit-API connector.\n\nValidates channel + workspace via the connector's __init__. Real\npolling fires when TEMPORAL_ENABLE_WORKER=true AND the per-tenant\nOAuth onboarding completes (the Slack admin / Teams Tenant Admin\nconsent ships outside this endpoint).",
+        "operationId": "register_slack_teams_process_mining_connectors_slack_teams_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlackTeamsRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorRegisterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Slack Teams",
         "tags": [
           "Process Mining",
           "Process Mining"

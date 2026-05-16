@@ -31,6 +31,15 @@ from ..ingestion.connectors.gmail_outlook.connector import (
 from ..ingestion.connectors.calendar_metadata.connector import (
     CalendarMetadataConnector,
 )
+from ..ingestion.connectors.generic_webhook.connector import (
+    GenericWebhookConnector,
+)
+from ..ingestion.connectors.microsoft_sharepoint.connector import (
+    SharePointConnector,
+)
+from ..ingestion.connectors.slack_teams.connector import (
+    SlackTeamsAuditConnector,
+)
 
 log = structlog.get_logger()
 
@@ -192,6 +201,166 @@ async def register_calendar(
         connector_source=connector.source,
         channel=connector.channel,
         status="registered",
+    )
+
+
+# ---------------------------------------------------------------------------
+# P2-S13 — 3 more connectors
+# ---------------------------------------------------------------------------
+
+
+class SlackTeamsRegisterRequest(BaseModel):
+    channel: str = Field(..., description="'slack' or 'teams'")
+    workspace_id: str = Field(..., min_length=1, max_length=128)
+    oauth_credential_path: Optional[str] = None
+    poll_interval_seconds: int = Field(default=300, ge=60, le=3600)
+
+
+@router.post(
+    "/process-mining/connectors/slack-teams",
+    response_model=ConnectorRegisterResponse,
+    tags=["Process Mining"],
+)
+async def register_slack_teams(
+    body: SlackTeamsRegisterRequest,
+    x_enterprise_id: Annotated[str, Header()],
+):
+    """PM-EVT-006 — Slack Enterprise Grid / Teams audit-API connector.
+
+    Validates channel + workspace via the connector's __init__. Real
+    polling fires when TEMPORAL_ENABLE_WORKER=true AND the per-tenant
+    OAuth onboarding completes (the Slack admin / Teams Tenant Admin
+    consent ships outside this endpoint).
+    """
+    enterprise_id = _parse_enterprise_id(x_enterprise_id)
+    config = {
+        "channel": body.channel.lower(),
+        "workspace_id": body.workspace_id,
+        "oauth_credential_path": body.oauth_credential_path,
+        "poll_interval_seconds": body.poll_interval_seconds,
+    }
+    try:
+        connector = SlackTeamsAuditConnector(tenant_id=enterprise_id, config=config)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "type":  "https://kaori.ai/errors/bad-connector-config",
+                "title": "Slack/Teams connector config invalid",
+                "detail": str(exc),
+                "errcode": "USR-ERR4",
+            },
+        )
+    session_id = str(uuid4())
+    log.info("process_mining.connector.registered",
+             tenant_id=str(enterprise_id), source=connector.source,
+             channel=connector.channel, session_id=session_id)
+    return ConnectorRegisterResponse(
+        session_id=session_id, connector_source=connector.source,
+        channel=connector.channel, status="registered",
+    )
+
+
+class SharePointRegisterRequest(BaseModel):
+    site_id: str = Field(..., min_length=1, max_length=128)
+    drive_id: str = Field(..., min_length=1, max_length=128)
+    oauth_credential_path: Optional[str] = None
+    poll_interval_seconds: int = Field(default=300, ge=60, le=3600)
+
+
+@router.post(
+    "/process-mining/connectors/microsoft",
+    response_model=ConnectorRegisterResponse,
+    tags=["Process Mining"],
+)
+async def register_microsoft_sharepoint(
+    body: SharePointRegisterRequest,
+    x_enterprise_id: Annotated[str, Header()],
+):
+    """PM-EVT-007 — MS SharePoint file change connector via MS Graph
+    delta query."""
+    enterprise_id = _parse_enterprise_id(x_enterprise_id)
+    config = {
+        "site_id": body.site_id,
+        "drive_id": body.drive_id,
+        "oauth_credential_path": body.oauth_credential_path,
+        "poll_interval_seconds": body.poll_interval_seconds,
+    }
+    try:
+        connector = SharePointConnector(tenant_id=enterprise_id, config=config)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "type":  "https://kaori.ai/errors/bad-connector-config",
+                "title": "SharePoint connector config invalid",
+                "detail": str(exc),
+                "errcode": "USR-ERR4",
+            },
+        )
+    session_id = str(uuid4())
+    log.info("process_mining.connector.registered",
+             tenant_id=str(enterprise_id), source=connector.source,
+             channel="microsoft_sharepoint", session_id=session_id)
+    return ConnectorRegisterResponse(
+        session_id=session_id, connector_source=connector.source,
+        channel="microsoft_sharepoint", status="registered",
+    )
+
+
+class GenericWebhookMapping(BaseModel):
+    actor_path:       str
+    event_type_path:  str
+    occurred_at_path: str
+    case_id_path:     Optional[str]      = None
+    event_id_path:    Optional[str]      = None
+    payload_keys:     list[str] = Field(default_factory=list)
+    pii_redact_paths: list[str] = Field(default_factory=list)
+
+
+class GenericWebhookRegisterRequest(BaseModel):
+    webhook_label: str = Field(..., min_length=1, max_length=64,
+                                  description="Tenant-friendly label, e.g. "
+                                              "'crm-events' or 'stripe-prod'")
+    mapping: GenericWebhookMapping
+
+
+@router.post(
+    "/process-mining/connectors/generic",
+    response_model=ConnectorRegisterResponse,
+    tags=["Process Mining"],
+)
+async def register_generic_webhook(
+    body: GenericWebhookRegisterRequest,
+    x_enterprise_id: Annotated[str, Header()],
+):
+    """PM-EVT-008 — generic webhook event-log connector. Tenants register
+    the mapping config; the actual webhook receiver endpoint (POST
+    /process-mining/webhook/{label}) routes payloads here for mapping."""
+    enterprise_id = _parse_enterprise_id(x_enterprise_id)
+    config = {
+        "webhook_label": body.webhook_label,
+        "mapping": body.mapping.model_dump(),
+    }
+    try:
+        connector = GenericWebhookConnector(tenant_id=enterprise_id, config=config)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "type":  "https://kaori.ai/errors/bad-connector-config",
+                "title": "Generic webhook connector config invalid",
+                "detail": str(exc),
+                "errcode": "USR-ERR4",
+            },
+        )
+    session_id = str(uuid4())
+    log.info("process_mining.connector.registered",
+             tenant_id=str(enterprise_id), source=connector.source,
+             webhook_label=connector.webhook_label, session_id=session_id)
+    return ConnectorRegisterResponse(
+        session_id=session_id, connector_source=connector.source,
+        channel=body.webhook_label, status="registered",
     )
 
 

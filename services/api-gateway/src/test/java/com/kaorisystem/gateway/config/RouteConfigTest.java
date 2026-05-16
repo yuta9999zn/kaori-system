@@ -149,6 +149,19 @@ class RouteConfigTest {
     }
 
     @Test
+    @DisplayName("P15-S11 Hướng A — /api/v1/role-templates + /departments/{id}/role-template route to ai-orchestrator")
+    void roleTemplatesGoToOrchestrator() {
+        // mig 061 — onboarding approval flow asks ai-orchestrator for the
+        // suggested role when a new employee record lands. Regression
+        // guard so adding new role-template endpoints under the same root
+        // doesn't accidentally route to auth-service.
+        assertResolvesTo("/api/v1/role-templates",                              ORCH_URL);
+        assertResolvesTo("/api/v1/role-templates?dept_type=finance",            ORCH_URL);
+        assertResolvesTo("/api/v1/departments/" +
+                         "33333333-3333-3333-3333-333333333333/role-template",  ORCH_URL);
+    }
+
+    @Test
     @DisplayName("analytics dashboards land on ai-orchestrator")
     void analyticsPathsGoToOrchestrator() {
         assertResolvesTo("/api/v1/analytics/templates",    ORCH_URL);

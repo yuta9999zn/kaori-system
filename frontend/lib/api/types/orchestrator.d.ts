@@ -725,6 +725,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/departments/{department_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Department
+         * @description Department lookup. Workspace-scoped — Vingroup HQ user can read any
+         *     department in the same workspace (VinMart, VinFast, …). Used by the FE
+         *     department-workflows page to show dept name + parent enterprise.
+         */
+        get: operations["get_department_departments__department_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/departments/{department_id}/role-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resolve Role Template
+         * @description Resolve `(dept_type, seniority_level) → default_role` for an
+         *     onboarding approval flow. FE calls this when the approver opens the
+         *     "duyệt nhân viên" drawer; the response drives the "Đề xuất quyền"
+         *     hint + the writer payload when approve is clicked.
+         *
+         *     Resolution order:
+         *       1. Enterprise-specific override for (enterprise_id, dept_type,
+         *          seniority).
+         *       2. Global default for (dept_type, seniority).
+         *       3. 404 — caller must pick a role manually.
+         */
+        get: operations["resolve_role_template_departments__department_id__role_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/economics/nov/current": {
         parameters: {
             query?: never;
@@ -1209,6 +1260,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/role-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Role Templates
+         * @description List role templates visible to the caller.
+         *
+         *     Default returns 35 global rows. When `include_overrides=true` and the
+         *     caller's enterprise has overrides, those shadow the globals in the
+         *     response (only the override row is returned per `(dept_type,
+         *     seniority)` pair). Set `include_overrides=false` to always read the
+         *     raw global defaults (admin use case).
+         */
+        get: operations["list_role_templates_role_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shared/agents/sessions": {
         parameters: {
             query?: never;
@@ -1419,7 +1496,12 @@ export interface paths {
         /** List Workflows */
         get: operations["list_workflows_workflows_get"];
         put?: never;
-        /** Create Workflow */
+        /**
+         * Create Workflow
+         * @description Create workflow. department_id can be ANY dept in the caller's
+         *     workspace (Vingroup HQ user creating a workflow under a VinMart dept
+         *     is valid). enterprise_id is derived from the dept, not from caller.
+         */
         post: operations["create_workflow_workflows_post"];
         delete?: never;
         options?: never;
@@ -2073,6 +2155,48 @@ export interface components {
             is_actioned: boolean;
             /** Notes */
             notes?: string | null;
+        };
+        /** DepartmentDetailOut */
+        DepartmentDetailOut: {
+            /**
+             * Active Count
+             * @default 0
+             */
+            active_count: number;
+            /** Branch Id */
+            branch_id?: string | null;
+            /** Branch Name */
+            branch_name?: string | null;
+            /**
+             * Department Id
+             * Format: uuid
+             */
+            department_id: string;
+            /** Dept Type */
+            dept_type: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Enterprise Name */
+            enterprise_name?: string | null;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /**
+             * Workflow Count
+             * @default 0
+             */
+            workflow_count: number;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
         };
         /** DistributeRequest */
         DistributeRequest: {
@@ -3053,6 +3177,52 @@ export interface components {
             note?: string | null;
             /** Revenue Vnd */
             revenue_vnd: string;
+        };
+        /** RoleTemplateOut */
+        RoleTemplateOut: {
+            /** Default Role */
+            default_role: string;
+            /** Dept Type */
+            dept_type: string;
+            /** Description Vi */
+            description_vi: string | null;
+            /** Enterprise Id */
+            enterprise_id: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Is Override
+             * @description TRUE when this row was an enterprise-specific override (enterprise_id matched). FALSE when the resolver fell back to a global default row.
+             * @default false
+             */
+            is_override: boolean;
+            /** Overridable */
+            overridable: boolean;
+            /** Seniority Level */
+            seniority_level: string;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+        };
+        /**
+         * RoleTemplateResolveOut
+         * @description Response shape for the dept-scoped resolve endpoint. Bundles the
+         *     chosen template plus the dept info the FE needs to render the
+         *     "đề xuất quyền: MANAGER" hint next to the approve button.
+         */
+        RoleTemplateResolveOut: {
+            /**
+             * Department Id
+             * Format: uuid
+             */
+            department_id: string;
+            /** Dept Type */
+            dept_type: string;
+            /** Seniority Level */
+            seniority_level: string;
+            template: components["schemas"]["RoleTemplateOut"];
         };
         /**
          * RunCreateRequest
@@ -4941,6 +5111,75 @@ export interface operations {
             };
         };
     };
+    get_department_departments__department_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                department_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_role_template_departments__department_id__role_template_get: {
+        parameters: {
+            query: {
+                seniority_level: string;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                /** @description Department UUID */
+                department_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleTemplateResolveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_current_nov_economics_nov_current_get: {
         parameters: {
             query?: never;
@@ -5597,6 +5836,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DistributionListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_role_templates_role_templates_get: {
+        parameters: {
+            query?: {
+                dept_type?: string | null;
+                include_overrides?: boolean;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleTemplateOut"][];
                 };
             };
             /** @description Validation Error */

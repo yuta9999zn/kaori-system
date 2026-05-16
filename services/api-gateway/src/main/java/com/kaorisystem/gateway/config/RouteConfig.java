@@ -154,6 +154,12 @@ public class RouteConfig {
                       "/api/v1/workflow-templates",
                       "/api/v1/workflow-cross-links/**",
                       "/api/v1/workflow-step-folders/**",
+                      // P15-S11 Hướng A — RBAC tĩnh role-template lookup
+                      // (mig 061). /departments/{id}/role-template is
+                      // already covered by the /departments/** entry above;
+                      // /role-templates needs its own path.
+                      "/api/v1/role-templates",
+                      "/api/v1/role-templates/**",
                       // org-detail + parent live under enterprises/ but
                       // are served by ai-orchestrator, not auth-service.
                       "/api/v1/enterprises/*/org-detail",

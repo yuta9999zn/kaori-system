@@ -1388,6 +1388,102 @@
         "title": "DecisionActionRequest",
         "type": "object"
       },
+      "DepartmentDetailOut": {
+        "properties": {
+          "active_count": {
+            "default": 0,
+            "title": "Active Count",
+            "type": "integer"
+          },
+          "branch_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Id"
+          },
+          "branch_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Name"
+          },
+          "department_id": {
+            "format": "uuid",
+            "title": "Department Id",
+            "type": "string"
+          },
+          "dept_type": {
+            "title": "Dept Type",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "enterprise_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enterprise Name"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "workflow_count": {
+            "default": 0,
+            "title": "Workflow Count",
+            "type": "integer"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "department_id",
+          "enterprise_id",
+          "workspace_id",
+          "name",
+          "dept_type",
+          "status"
+        ],
+        "title": "DepartmentDetailOut",
+        "type": "object"
+      },
       "DistributeRequest": {
         "properties": {
           "custom_message": {
@@ -2656,7 +2752,7 @@
           "node_type": {
             "default": "step",
             "maxLength": 50,
-            "pattern": "^(step|decision_if_else|decision_switch|approval_gate)$",
+            "pattern": "^(step|decision_if_else|decision_switch|approval_gate|wait_event|sla_timer|parallel_split|parallel_join|subworkflow|notification)$",
             "title": "Node Type",
             "type": "string"
           },
@@ -2890,7 +2986,7 @@
           "node_type": {
             "anyOf": [
               {
-                "pattern": "^(step|decision_if_else|decision_switch|approval_gate)$",
+                "pattern": "^(step|decision_if_else|decision_switch|approval_gate|wait_event|sla_timer|parallel_split|parallel_join|subworkflow|notification)$",
                 "type": "string"
               },
               {
@@ -2962,7 +3058,6 @@
             "anyOf": [
               {
                 "maxLength": 200,
-                "minLength": 1,
                 "type": "string"
               },
               {
@@ -3715,6 +3810,105 @@
           "method"
         ],
         "title": "RevenueEstimateResponse",
+        "type": "object"
+      },
+      "RoleTemplateOut": {
+        "properties": {
+          "default_role": {
+            "title": "Default Role",
+            "type": "string"
+          },
+          "dept_type": {
+            "title": "Dept Type",
+            "type": "string"
+          },
+          "description_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Vi"
+          },
+          "enterprise_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enterprise Id"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "is_override": {
+            "default": false,
+            "description": "TRUE when this row was an enterprise-specific override (enterprise_id matched). FALSE when the resolver fell back to a global default row.",
+            "title": "Is Override",
+            "type": "boolean"
+          },
+          "overridable": {
+            "title": "Overridable",
+            "type": "boolean"
+          },
+          "seniority_level": {
+            "title": "Seniority Level",
+            "type": "string"
+          },
+          "template_id": {
+            "format": "uuid",
+            "title": "Template Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template_id",
+          "enterprise_id",
+          "dept_type",
+          "seniority_level",
+          "default_role",
+          "overridable",
+          "description_vi",
+          "is_active"
+        ],
+        "title": "RoleTemplateOut",
+        "type": "object"
+      },
+      "RoleTemplateResolveOut": {
+        "description": "Response shape for the dept-scoped resolve endpoint. Bundles the\nchosen template plus the dept info the FE needs to render the\n\"đề xuất quyền: MANAGER\" hint next to the approve button.",
+        "properties": {
+          "department_id": {
+            "format": "uuid",
+            "title": "Department Id",
+            "type": "string"
+          },
+          "dept_type": {
+            "title": "Dept Type",
+            "type": "string"
+          },
+          "seniority_level": {
+            "title": "Seniority Level",
+            "type": "string"
+          },
+          "template": {
+            "$ref": "#/components/schemas/RoleTemplateOut"
+          }
+        },
+        "required": [
+          "department_id",
+          "dept_type",
+          "seniority_level",
+          "template"
+        ],
+        "title": "RoleTemplateResolveOut",
         "type": "object"
       },
       "RunCreateRequest": {
@@ -7668,6 +7862,127 @@
         ]
       }
     },
+    "/departments/{department_id}": {
+      "get": {
+        "description": "Department lookup. Workspace-scoped — Vingroup HQ user can read any\ndepartment in the same workspace (VinMart, VinFast, …). Used by the FE\ndepartment-workflows page to show dept name + parent enterprise.",
+        "operationId": "get_department_departments__department_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "department_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Department Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Department",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
+    "/departments/{department_id}/role-template": {
+      "get": {
+        "description": "Resolve `(dept_type, seniority_level) → default_role` for an\nonboarding approval flow. FE calls this when the approver opens the\n\"duyệt nhân viên\" drawer; the response drives the \"Đề xuất quyền\"\nhint + the writer payload when approve is clicked.\n\nResolution order:\n  1. Enterprise-specific override for (enterprise_id, dept_type,\n     seniority).\n  2. Global default for (dept_type, seniority).\n  3. 404 — caller must pick a role manually.",
+        "operationId": "resolve_role_template_departments__department_id__role_template_get",
+        "parameters": [
+          {
+            "description": "Department UUID",
+            "in": "path",
+            "name": "department_id",
+            "required": true,
+            "schema": {
+              "description": "Department UUID",
+              "format": "uuid",
+              "title": "Department Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seniority_level",
+            "required": true,
+            "schema": {
+              "maxLength": 20,
+              "minLength": 1,
+              "title": "Seniority Level",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleTemplateResolveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Role Template",
+        "tags": [
+          "Role Templates"
+        ]
+      }
+    },
     "/economics/nov/current": {
       "get": {
         "description": "Latest digest for the tenant + classification hint.\n\nTenant scoping: the gateway-supplied ``X-Enterprise-Id`` header\npopulates the RLS GUC via ``acquire_for_tenant``. K-12 — header\nextracted from JWT claims at the gateway, never trusted from the\nbody / query string.",
@@ -8740,6 +9055,81 @@
         ]
       }
     },
+    "/role-templates": {
+      "get": {
+        "description": "List role templates visible to the caller.\n\nDefault returns 35 global rows. When `include_overrides=true` and the\ncaller's enterprise has overrides, those shadow the globals in the\nresponse (only the override row is returned per `(dept_type,\nseniority)` pair). Set `include_overrides=false` to always read the\nraw global defaults (admin use case).",
+        "operationId": "list_role_templates_role_templates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dept_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dept Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_overrides",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Overrides",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RoleTemplateOut"
+                  },
+                  "title": "Response List Role Templates Role Templates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Role Templates",
+        "tags": [
+          "Role Templates"
+        ]
+      }
+    },
     "/shared/agents/sessions": {
       "post": {
         "description": "Start a new agent session for ``body.workflow_id``.\n\nValidates the workflow + input shape, then drives the\nplanner/executor/critic loop synchronously. Returns\nSessionResponse with the full transcript when the loop terminates\n(completed | failed | escalated).",
@@ -9479,6 +9869,7 @@
         ]
       },
       "post": {
+        "description": "Create workflow. department_id can be ANY dept in the caller's\nworkspace (Vingroup HQ user creating a workflow under a VinMart dept\nis valid). enterprise_id is derived from the dept, not from caller.",
         "operationId": "create_workflow_workflows_post",
         "parameters": [
           {

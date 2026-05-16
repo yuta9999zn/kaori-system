@@ -3642,6 +3642,212 @@
         "title": "NorthStarTileResponse",
         "type": "object"
       },
+      "OnboardFromCsvRequest": {
+        "description": "Bronze-tier file to read employees from. Column names default to\nthe canonical layout shipped in `data/sample/users-onboarding-approval.csv`\nbut can be overridden when an enterprise uses a different schema.",
+        "properties": {
+          "bronze_file_id": {
+            "format": "uuid",
+            "title": "Bronze File Id",
+            "type": "string"
+          },
+          "dept_col": {
+            "default": "department",
+            "maxLength": 64,
+            "title": "Dept Col",
+            "type": "string"
+          },
+          "dry_run": {
+            "default": false,
+            "description": "When TRUE, no INSERT happens — the response describes what WOULD be created so the manager can preview before commit.",
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "email_col": {
+            "default": "email",
+            "maxLength": 64,
+            "title": "Email Col",
+            "type": "string"
+          },
+          "name_col": {
+            "default": "full_name",
+            "maxLength": 64,
+            "title": "Name Col",
+            "type": "string"
+          },
+          "seniority_col": {
+            "default": "seniority_level",
+            "maxLength": 64,
+            "title": "Seniority Col",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bronze_file_id"
+        ],
+        "title": "OnboardFromCsvRequest",
+        "type": "object"
+      },
+      "OnboardFromCsvResponse": {
+        "properties": {
+          "bronze_file_id": {
+            "format": "uuid",
+            "title": "Bronze File Id",
+            "type": "string"
+          },
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/OnboardRowOutcome"
+            },
+            "title": "Outcomes",
+            "type": "array"
+          },
+          "skipped_existing": {
+            "title": "Skipped Existing",
+            "type": "integer"
+          },
+          "skipped_no_dept": {
+            "title": "Skipped No Dept",
+            "type": "integer"
+          },
+          "skipped_no_template": {
+            "title": "Skipped No Template",
+            "type": "integer"
+          },
+          "total_rows": {
+            "title": "Total Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bronze_file_id",
+          "enterprise_id",
+          "dry_run",
+          "total_rows",
+          "created",
+          "skipped_existing",
+          "skipped_no_dept",
+          "skipped_no_template",
+          "errors",
+          "outcomes"
+        ],
+        "title": "OnboardFromCsvResponse",
+        "type": "object"
+      },
+      "OnboardRowOutcome": {
+        "properties": {
+          "department_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "dept_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dept Type"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "row_index": {
+            "title": "Row Index",
+            "type": "integer"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "row_index",
+          "outcome"
+        ],
+        "title": "OnboardRowOutcome",
+        "type": "object"
+      },
       "OverrideRequest": {
         "properties": {
           "override_value": {
@@ -9559,6 +9765,86 @@
         "tags": [
           "Operational Economics",
           "Operational Economics"
+        ]
+      }
+    },
+    "/enterprise-users/onboard-from-csv": {
+      "post": {
+        "description": "Bulk-onboard employees from a previously uploaded CSV.\n\nPer row:\n  1. Extract email + full_name + department + seniority_level.\n  2. Classify the dept name (Vietnamese-aware) → dept_type enum.\n  3. Resolve department_id by (enterprise_id, dept_type, status='active').\n  4. Look up department_role_templates → default_role.\n  5. INSERT enterprise_users with status='pending' + random unusable\n     BCrypt hash. ON CONFLICT (enterprise_id, email) DO NOTHING.\n  6. Audit row: enterprise_user.onboarded.\n\nErrors per row do NOT abort the batch — outcomes[] reports each one\nso the manager can fix and re-upload. On `dry_run=true` no INSERT\nhappens; outcome='created' on dry_run means \"would create\".",
+        "operationId": "onboard_from_csv_enterprise_users_onboard_from_csv_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardFromCsvRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardFromCsvResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Onboard From Csv",
+        "tags": [
+          "Enterprise Users"
         ]
       }
     },

@@ -896,6 +896,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/enterprise-users/onboard-from-csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Onboard From Csv
+         * @description Bulk-onboard employees from a previously uploaded CSV.
+         *
+         *     Per row:
+         *       1. Extract email + full_name + department + seniority_level.
+         *       2. Classify the dept name (Vietnamese-aware) → dept_type enum.
+         *       3. Resolve department_id by (enterprise_id, dept_type, status='active').
+         *       4. Look up department_role_templates → default_role.
+         *       5. INSERT enterprise_users with status='pending' + random unusable
+         *          BCrypt hash. ON CONFLICT (enterprise_id, email) DO NOTHING.
+         *       6. Audit row: enterprise_user.onboarded.
+         *
+         *     Errors per row do NOT abort the batch — outcomes[] reports each one
+         *     so the manager can fix and re-upload. On `dry_run=true` no INSERT
+         *     happens; outcome='created' on dry_run means "would create".
+         */
+        post: operations["onboard_from_csv_enterprise_users_onboard_from_csv_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/enterprise-users/{user_id}/role": {
         parameters: {
             query?: never;
@@ -3101,6 +3134,95 @@ export interface components {
              * @description Sum of revenue_at_risk across all flagged customers, actioned or not.
              */
             total_at_risk_vnd: number;
+        };
+        /**
+         * OnboardFromCsvRequest
+         * @description Bronze-tier file to read employees from. Column names default to
+         *     the canonical layout shipped in `data/sample/users-onboarding-approval.csv`
+         *     but can be overridden when an enterprise uses a different schema.
+         */
+        OnboardFromCsvRequest: {
+            /**
+             * Bronze File Id
+             * Format: uuid
+             */
+            bronze_file_id: string;
+            /**
+             * Dept Col
+             * @default department
+             */
+            dept_col: string;
+            /**
+             * Dry Run
+             * @description When TRUE, no INSERT happens — the response describes what WOULD be created so the manager can preview before commit.
+             * @default false
+             */
+            dry_run: boolean;
+            /**
+             * Email Col
+             * @default email
+             */
+            email_col: string;
+            /**
+             * Name Col
+             * @default full_name
+             */
+            name_col: string;
+            /**
+             * Seniority Col
+             * @default seniority_level
+             */
+            seniority_col: string;
+        };
+        /** OnboardFromCsvResponse */
+        OnboardFromCsvResponse: {
+            /**
+             * Bronze File Id
+             * Format: uuid
+             */
+            bronze_file_id: string;
+            /** Created */
+            created: number;
+            /** Dry Run */
+            dry_run: boolean;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Errors */
+            errors: number;
+            /** Outcomes */
+            outcomes: components["schemas"]["OnboardRowOutcome"][];
+            /** Skipped Existing */
+            skipped_existing: number;
+            /** Skipped No Dept */
+            skipped_no_dept: number;
+            /** Skipped No Template */
+            skipped_no_template: number;
+            /** Total Rows */
+            total_rows: number;
+        };
+        /** OnboardRowOutcome */
+        OnboardRowOutcome: {
+            /** Department Id */
+            department_id?: string | null;
+            /** Dept Type */
+            dept_type?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Error */
+            error?: string | null;
+            /** Outcome */
+            outcome: string;
+            /** Role */
+            role?: string | null;
+            /** Row Index */
+            row_index: number;
+            /** Template Id */
+            template_id?: string | null;
+            /** User Id */
+            user_id?: string | null;
         };
         /** OverrideRequest */
         OverrideRequest: {
@@ -5792,6 +5914,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevenueEstimateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    onboard_from_csv_enterprise_users_onboard_from_csv_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardFromCsvRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardFromCsvResponse"];
                 };
             };
             /** @description Validation Error */

@@ -55,3 +55,10 @@ temporalio==1.27.0
 # PyYAML used to safe_dump the doc; also indirectly via Temporal worker
 # config + test_workflow_yaml_alignment. Pin matches workspace baseline.
 pyyaml==6.0.2
+
+# Phase 1.5 P15-S11 Hướng A — onboarding hook (routers/enterprise_users.py:onboard_from_csv).
+# Generates random unusable BCrypt password_hash for newly onboarded users
+# so Spring Security's BCryptPasswordEncoder (strength 10) can validate
+# during password reset. Matches WorkspaceMemberService.invite() in
+# auth-service. Pin matches the version already transitively present.
+bcrypt==4.2.0

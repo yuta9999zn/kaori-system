@@ -12,6 +12,15 @@ Endpoints
         with event_type = `enterprise_user.role.assigned` (template path)
         or `enterprise_user.role.overridden` (override path).
 
+  POST /api/v1/enterprise-users/onboard-from-csv
+      — Bulk-onboard employees from an already-uploaded HR CSV
+        (e.g., users-onboarding-approval.csv at Bronze tier). For each
+        row: classify dept_name → resolve department_id by (enterprise_id,
+        dept_type) → look up template (dept_type, seniority_level) →
+        INSERT enterprise_users with random unusable password_hash +
+        status='pending'. Idempotent via UNIQUE(enterprise_id, email).
+        side_effect_class = write_idempotent.
+
 Authz
 -----
 * Caller must hold MANAGER role (other P2 roles 403).
@@ -40,6 +49,7 @@ Out-of-scope (Hướng B / Phase 2)
 """
 from __future__ import annotations
 
+import json
 from typing import Optional
 from uuid import UUID
 
@@ -49,6 +59,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 
 from ..shared.db import acquire_for_tenant
+from ._onboarding_helpers import classify_dept_name, generate_pending_password_hash
 
 log = structlog.get_logger()
 
@@ -268,4 +279,292 @@ async def assign_role(
         template_id=template_id,
         audit_event_id=audit_row["event_id"],
         enterprise_id=x_enterprise_id,
+    )
+
+
+# ─── Onboard-from-CSV ──────────────────────────────────────────────
+
+
+class OnboardFromCsvRequest(BaseModel):
+    """Bronze-tier file to read employees from. Column names default to
+    the canonical layout shipped in `data/sample/users-onboarding-approval.csv`
+    but can be overridden when an enterprise uses a different schema."""
+    bronze_file_id: UUID
+    dry_run:        bool = Field(
+        default=False,
+        description=(
+            "When TRUE, no INSERT happens — the response describes what "
+            "WOULD be created so the manager can preview before commit."
+        ),
+    )
+    email_col:      str = Field(default='email',           max_length=64)
+    name_col:       str = Field(default='full_name',       max_length=64)
+    dept_col:       str = Field(default='department',      max_length=64)
+    seniority_col:  str = Field(default='seniority_level', max_length=64)
+
+
+class OnboardRowOutcome(BaseModel):
+    row_index:     int
+    email:         Optional[str]   = None
+    outcome:       str
+    """One of: created, skipped_existing, skipped_no_dept, skipped_no_template, error."""
+    role:          Optional[str]   = None
+    dept_type:     Optional[str]   = None
+    department_id: Optional[UUID]  = None
+    template_id:   Optional[UUID]  = None
+    user_id:       Optional[UUID]  = None
+    error:         Optional[str]   = None
+
+
+class OnboardFromCsvResponse(BaseModel):
+    bronze_file_id:       UUID
+    enterprise_id:        UUID
+    dry_run:              bool
+    total_rows:           int
+    created:              int
+    skipped_existing:     int
+    skipped_no_dept:      int
+    skipped_no_template:  int
+    errors:               int
+    outcomes:             list[OnboardRowOutcome]
+
+
+@router.post(
+    "/enterprise-users/onboard-from-csv",
+    response_model=OnboardFromCsvResponse,
+)
+async def onboard_from_csv(
+    body: OnboardFromCsvRequest,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id:       UUID = Header(..., alias="X-User-ID"),
+    x_user_role:     Optional[str] = Header(default=None, alias="X-User-Role"),
+):
+    """Bulk-onboard employees from a previously uploaded CSV.
+
+    Per row:
+      1. Extract email + full_name + department + seniority_level.
+      2. Classify the dept name (Vietnamese-aware) → dept_type enum.
+      3. Resolve department_id by (enterprise_id, dept_type, status='active').
+      4. Look up department_role_templates → default_role.
+      5. INSERT enterprise_users with status='pending' + random unusable
+         BCrypt hash. ON CONFLICT (enterprise_id, email) DO NOTHING.
+      6. Audit row: enterprise_user.onboarded.
+
+    Errors per row do NOT abort the batch — outcomes[] reports each one
+    so the manager can fix and re-upload. On `dry_run=true` no INSERT
+    happens; outcome='created' on dry_run means "would create"."""
+    # Authz: MANAGER only (mirrors the role PATCH endpoint above).
+    if x_user_role and x_user_role != 'MANAGER':
+        raise HTTPException(
+            status_code=403,
+            detail=f"Only MANAGER can onboard users; caller role={x_user_role!r}.",
+        )
+
+    outcomes: list[OnboardRowOutcome] = []
+    created = 0
+    skipped_existing = 0
+    skipped_no_dept = 0
+    skipped_no_template = 0
+    errors = 0
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        # Validate bronze_file ownership.
+        bf = await conn.fetchrow(
+            "SELECT file_id, enterprise_id FROM bronze_files WHERE file_id = $1",
+            body.bronze_file_id,
+        )
+        if bf is None:
+            raise HTTPException(status_code=404, detail="bronze file not found")
+        if bf["enterprise_id"] != x_enterprise_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Bronze file belongs to a different enterprise.",
+            )
+
+        rows = await conn.fetch(
+            """SELECT row_index, raw_data FROM bronze_rows
+               WHERE file_id = $1
+               ORDER BY row_index""",
+            body.bronze_file_id,
+        )
+
+        # Per-batch department lookup cache — same (enterprise, dept_type)
+        # pair is hit many times in a 100-row CSV.
+        dept_cache: dict[str, Optional[dict]] = {}
+
+        # Workspace for audit FK.
+        ws_row = await conn.fetchrow(
+            "SELECT workspace_id FROM enterprises WHERE enterprise_id = $1",
+            x_enterprise_id,
+        )
+        workspace_id = ws_row["workspace_id"] if ws_row else None
+
+        for r in rows:
+            raw = r["raw_data"]
+            row_data = json.loads(raw) if isinstance(raw, str) else (raw or {})
+
+            email_raw = row_data.get(body.email_col) or ''
+            email = email_raw.strip().lower() if isinstance(email_raw, str) else ''
+            full_name_raw = row_data.get(body.name_col) or ''
+            full_name = full_name_raw.strip() if isinstance(full_name_raw, str) else None
+            dept_raw = row_data.get(body.dept_col)
+            seniority_raw = row_data.get(body.seniority_col) or ''
+            seniority = (seniority_raw.strip().lower()
+                         if isinstance(seniority_raw, str) else '')
+
+            if not email or '@' not in email:
+                outcomes.append(OnboardRowOutcome(
+                    row_index=r["row_index"], email=email or None,
+                    outcome='error',
+                    error="missing or invalid email",
+                ))
+                errors += 1
+                continue
+
+            if seniority not in SENIORITY_LEVELS:
+                outcomes.append(OnboardRowOutcome(
+                    row_index=r["row_index"], email=email,
+                    outcome='error',
+                    error=f"invalid seniority_level={seniority!r}; must be one of {SENIORITY_LEVELS}",
+                ))
+                errors += 1
+                continue
+
+            dept_type = classify_dept_name(dept_raw if isinstance(dept_raw, str) else None)
+
+            # Resolve department_id (cache miss → query).
+            if dept_type not in dept_cache:
+                dept_row = await conn.fetchrow(
+                    """SELECT department_id FROM departments
+                       WHERE enterprise_id = $1
+                         AND dept_type = $2
+                         AND status = 'active'
+                       ORDER BY created_at ASC
+                       LIMIT 1""",
+                    x_enterprise_id, dept_type,
+                )
+                dept_cache[dept_type] = dict(dept_row) if dept_row else None
+            dept = dept_cache[dept_type]
+
+            if dept is None:
+                outcomes.append(OnboardRowOutcome(
+                    row_index=r["row_index"], email=email,
+                    outcome='skipped_no_dept', dept_type=dept_type,
+                    error=(
+                        f"no active department of dept_type={dept_type!r} "
+                        f"in enterprise {x_enterprise_id} — create one first."
+                    ),
+                ))
+                skipped_no_dept += 1
+                continue
+
+            tpl = await conn.fetchrow(
+                """SELECT template_id, default_role
+                   FROM department_role_templates
+                   WHERE is_active = TRUE
+                     AND dept_type = $1
+                     AND seniority_level = $2
+                     AND (enterprise_id = $3 OR enterprise_id IS NULL)
+                   ORDER BY enterprise_id NULLS LAST
+                   LIMIT 1""",
+                dept_type, seniority, x_enterprise_id,
+            )
+            if tpl is None:
+                outcomes.append(OnboardRowOutcome(
+                    row_index=r["row_index"], email=email,
+                    outcome='skipped_no_template', dept_type=dept_type,
+                    department_id=dept["department_id"],
+                    error=(
+                        f"no template for ({dept_type!r}, {seniority!r}); "
+                        "seed missing or both global + override inactive."
+                    ),
+                ))
+                skipped_no_template += 1
+                continue
+
+            if body.dry_run:
+                outcomes.append(OnboardRowOutcome(
+                    row_index=r["row_index"], email=email,
+                    outcome='created',  # "would create"
+                    role=tpl["default_role"], dept_type=dept_type,
+                    department_id=dept["department_id"],
+                    template_id=tpl["template_id"],
+                ))
+                created += 1
+                continue
+
+            async with conn.transaction():
+                inserted = await conn.fetchrow(
+                    """INSERT INTO enterprise_users
+                            (enterprise_id, email, password_hash, full_name, role, status)
+                       VALUES ($1, $2, $3, $4, $5, 'pending')
+                       ON CONFLICT (enterprise_id, email) DO NOTHING
+                       RETURNING user_id""",
+                    x_enterprise_id, email,
+                    generate_pending_password_hash(),
+                    full_name, tpl["default_role"],
+                )
+                if inserted is None:
+                    outcomes.append(OnboardRowOutcome(
+                        row_index=r["row_index"], email=email,
+                        outcome='skipped_existing',
+                        role=tpl["default_role"], dept_type=dept_type,
+                        department_id=dept["department_id"],
+                        template_id=tpl["template_id"],
+                    ))
+                    skipped_existing += 1
+                    continue
+
+                # Audit row — append-only per CLAUDE.md K-6 spirit.
+                await conn.execute(
+                    """INSERT INTO workspace_audit_log
+                           (workspace_id, event_type, actor_id, actor_email,
+                            actor_role, resource, detail)
+                       VALUES ($1, 'enterprise_user.onboarded', $2, NULL, 'MANAGER',
+                               $3, $4)""",
+                    workspace_id, x_user_id, email,
+                    (
+                        f"dept_type={dept_type} "
+                        f"seniority={seniority} "
+                        f"role={tpl['default_role']} "
+                        f"template_id={tpl['template_id']} "
+                        f"bronze_file_id={body.bronze_file_id}"
+                    ),
+                )
+
+            outcomes.append(OnboardRowOutcome(
+                row_index=r["row_index"], email=email,
+                outcome='created',
+                role=tpl["default_role"], dept_type=dept_type,
+                department_id=dept["department_id"],
+                template_id=tpl["template_id"],
+                user_id=inserted["user_id"],
+            ))
+            created += 1
+
+    log.info(
+        "enterprise_user.onboard_from_csv.complete",
+        bronze_file_id=str(body.bronze_file_id),
+        dry_run=body.dry_run,
+        total=len(outcomes),
+        created=created,
+        skipped_existing=skipped_existing,
+        skipped_no_dept=skipped_no_dept,
+        skipped_no_template=skipped_no_template,
+        errors=errors,
+        enterprise_id=str(x_enterprise_id),
+        actor_id=str(x_user_id),
+    )
+
+    return OnboardFromCsvResponse(
+        bronze_file_id=body.bronze_file_id,
+        enterprise_id=x_enterprise_id,
+        dry_run=body.dry_run,
+        total_rows=len(outcomes),
+        created=created,
+        skipped_existing=skipped_existing,
+        skipped_no_dept=skipped_no_dept,
+        skipped_no_template=skipped_no_template,
+        errors=errors,
+        outcomes=outcomes,
     )

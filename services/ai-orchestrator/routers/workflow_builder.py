@@ -38,6 +38,7 @@ from uuid import UUID, uuid4
 
 import structlog
 from fastapi import APIRouter, Header, HTTPException, Path, Query
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ..shared.db import acquire_for_tenant
@@ -535,16 +536,24 @@ async def update_workflow(
         # decision/fan-out node must have all branches wired. Otherwise the
         # K-17 side_effect_class promise breaks: a dangling IF_TRUE arm
         # would silently fall through past the gate.
+        #
+        # Returns the RFC 7807 envelope directly (not via HTTPException +
+        # global handler) so the `code` + `issues[]` custom fields survive
+        # — shared/errors.py:73 only honours str detail and would
+        # otherwise rewrite the body to VALIDATION.GENERIC.
         if body.state in _RUNTIME_STATES:
             issues = await _check_dangling_branches(conn, workflow_id)
             if issues:
-                raise HTTPException(
+                return JSONResponse(
                     status_code=400,
-                    detail={
-                        "type":   "/problems/workflow-dangling-branch",
-                        "title":  "Workflow has decision nodes with missing branches",
-                        "code":   "WORKFLOW.DANGLING_BRANCH",
-                        "issues": issues,
+                    media_type="application/problem+json",
+                    content={
+                        "type":     "/problems/workflow-dangling-branch",
+                        "title":    "Workflow has decision nodes with missing branches",
+                        "status":   400,
+                        "code":     "WORKFLOW.DANGLING_BRANCH",
+                        "instance": f"/workflows/{workflow_id}",
+                        "issues":   issues,
                     },
                 )
         row = await conn.fetchrow(sql, *params)

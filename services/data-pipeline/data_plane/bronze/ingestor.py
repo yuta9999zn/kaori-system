@@ -121,11 +121,18 @@ async def ingest_file(
         # mapping_template auto-match. Validate the step belongs to the
         # enterprise before trusting any of its values.
         if workflow_step_id is not None:
+            # branch_id lives on workflows (mig 053), not workflow_nodes
+            # (mig 053 + 058 — workflow_nodes carries dept-level scope only
+            # because cards inherit branch from the parent workflow). Join
+            # so the upload picks up the workflow's branch context when the
+            # card itself doesn't have one.
             workflow_step_row = await conn.fetchrow(
-                """SELECT node_id, workflow_id, department_id, branch_id,
-                          expected_mapping_template_id, title
-                   FROM workflow_nodes
-                   WHERE node_id = $1 AND enterprise_id = $2""",
+                """SELECT n.node_id, n.workflow_id, n.department_id,
+                          w.branch_id, w.workspace_id,
+                          n.expected_mapping_template_id, n.title
+                   FROM workflow_nodes n
+                   JOIN workflows w ON w.workflow_id = n.workflow_id
+                   WHERE n.node_id = $1 AND n.enterprise_id = $2""",
                 uuid.UUID(workflow_step_id), uuid.UUID(enterprise_id),
             )
             if workflow_step_row is None:
@@ -199,6 +206,7 @@ async def ingest_file(
             source_id=str(org["source_id"]),
             workflow_step_id=workflow_step_id,
             workflow_id=str(workflow_step_row["workflow_id"]) if workflow_step_row else None,
+            workspace_id=str(workflow_step_row["workspace_id"]) if workflow_step_row else None,
             uploaded_by=uploaded_by,
         )
     )
@@ -256,6 +264,7 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                            source_id: Optional[str] = None,
                            workflow_step_id: Optional[str] = None,
                            workflow_id: Optional[str] = None,
+                           workspace_id: Optional[str] = None,
                            uploaded_by: Optional[str] = None):
     """Parse file using existing utils/excel_parser.py and land to bronze_rows.
 
@@ -314,18 +323,23 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                 # routed through X-Workflow-Step-ID, link each bronze_file
                 # to that card so the tree viewer can list it (mig 053).
                 if workflow_step_id and workflow_id:
+                    # workspace_id is NOT NULL on workflow_step_documents
+                    # since mig 059 (workspace-scoped workflows). The
+                    # value comes from the caller's workflows.workspace_id
+                    # joined in ingest_file() above.
                     await conn.execute(
                         """INSERT INTO workflow_step_documents
                               (workflow_id, node_id, file_id, enterprise_id,
-                               department_id, document_kind,
+                               department_id, workspace_id, document_kind,
                                uploaded_by, uploaded_at)
-                           VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+                           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
                            ON CONFLICT (workflow_id, node_id, file_id) DO NOTHING""",
                         uuid.UUID(workflow_id),
                         uuid.UUID(workflow_step_id),
                         uuid.UUID(file_id),
                         uuid.UUID(enterprise_id),
                         dept_uuid,
+                        uuid.UUID(workspace_id) if workspace_id else None,
                         ext.lstrip("."),
                         uuid.UUID(uploaded_by) if uploaded_by else None,
                     )

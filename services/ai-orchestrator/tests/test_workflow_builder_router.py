@@ -249,6 +249,8 @@ class TestUpdateWorkflow:
     def test_activate_with_dangling_if_else_returns_400(self, app_client, conn):
         # decision_if_else with only 1 outgoing edge → IF_TRUE arm wired,
         # ELSE_FALSE arm dangling. Validator should refuse the transition.
+        # The endpoint returns an RFC 7807 envelope directly so custom
+        # fields (code, issues[]) survive the global problem handler.
         conn.fetch.return_value = [
             _row(
                 node_id=UUID(NODE_ID),
@@ -265,12 +267,13 @@ class TestUpdateWorkflow:
             json={"state": "ACTIVE_BASELINE"},
         )
         assert resp.status_code == 400, resp.text
-        detail = resp.json()["detail"]
-        assert detail["code"] == "WORKFLOW.DANGLING_BRANCH"
-        assert detail["issues"][0]["node_id"]      == NODE_ID
-        assert detail["issues"][0]["node_type"]    == "decision_if_else"
-        assert detail["issues"][0]["expected_edges"] == 2
-        assert detail["issues"][0]["actual_edges"]   == 1
+        body = resp.json()
+        assert body["code"]   == "WORKFLOW.DANGLING_BRANCH"
+        assert body["status"] == 400
+        assert body["issues"][0]["node_id"]        == NODE_ID
+        assert body["issues"][0]["node_type"]      == "decision_if_else"
+        assert body["issues"][0]["expected_edges"] == 2
+        assert body["issues"][0]["actual_edges"]   == 1
         # UPDATE must NOT be executed when validation fails — keep fetchrow
         # awaited 0 times so the workflow stays in its previous state.
         conn.fetchrow.assert_not_awaited()
@@ -295,10 +298,10 @@ class TestUpdateWorkflow:
             json={"state": "TESTING"},
         )
         assert resp.status_code == 400, resp.text
-        detail = resp.json()["detail"]
-        assert detail["code"] == "WORKFLOW.DANGLING_BRANCH"
-        assert detail["issues"][0]["expected_edges"] == 4
-        assert detail["issues"][0]["actual_edges"]   == 2
+        body = resp.json()
+        assert body["code"] == "WORKFLOW.DANGLING_BRANCH"
+        assert body["issues"][0]["expected_edges"] == 4
+        assert body["issues"][0]["actual_edges"]   == 2
 
     def test_activate_with_healthy_decisions_passes(self, app_client, conn):
         # decision_if_else with both branches wired → no issues.

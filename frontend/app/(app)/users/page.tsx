@@ -9,9 +9,9 @@
  * Only MANAGER can mutate; the BE returns 403 to other roles.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserPlus, ShieldCheck, Eye, Edit3, Loader2, Trash2, Power } from "lucide-react";
+import { UserPlus, ShieldCheck, Eye, Edit3, Loader2, Trash2, Power, Wand2, AlertCircle } from "lucide-react";
 import { api } from "@/lib/api";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Modal } from "@/components/ui/modal";
+import { useAuth } from "@/lib/auth-store";
 import { useT } from "@/lib/i18n/provider";
 import { fmtDateTime } from "@/lib/format";
 
@@ -68,6 +70,11 @@ export default function UsersPage() {
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
   const [showInvite, setShowInvite] = useState(false);
+  // P15-S11 Hướng A — "Áp dụng quyền theo template" modal: target user
+  // captured here, opens TemplateRoleModal which fetches dept list +
+  // resolves template via mig 061 endpoints and applies via the
+  // orchestrator PATCH route.
+  const [templateTarget, setTemplateTarget] = useState<EnterpriseUser | null>(null);
 
   const { data, isLoading, isError } = useQuery<UsersPage>({
     queryKey: ["enterprise-users", page],
@@ -160,6 +167,13 @@ export default function UsersPage() {
       render: (row) => (
         <div className="flex items-center gap-1.5 justify-end">
           <button
+            onClick={() => setTemplateTarget(row)}
+            title="Áp dụng quyền theo template phòng ban + cấp bậc (mig 061)"
+            className="p-1.5 rounded-md hover:bg-surface text-[#8C8173] hover:text-brand-500"
+          >
+            <Wand2 className="w-4 h-4" />
+          </button>
+          <button
             onClick={() =>
               updateMutation.mutate({
                 userId: row.id,
@@ -245,7 +259,268 @@ export default function UsersPage() {
           emptyMessage="Không có người dùng nào."
         />
       )}
+
+      {templateTarget && (
+        <TemplateRoleModal
+          target={templateTarget}
+          onClose={() => setTemplateTarget(null)}
+          onApplied={() => {
+            qc.invalidateQueries({ queryKey: ["enterprise-users"] });
+            setTemplateTarget(null);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+// ─── P15-S11 Hướng A — Apply-role-from-template modal ─────────────────
+//
+// Two cascading selects (phòng ban → cấp bậc). Once both are picked, the
+// modal calls GET /api/v1/departments/{dept_id}/role-template?seniority_level=
+// to fetch the templated default_role and renders the "Đề xuất quyền"
+// preview. Manager clicks "Áp dụng theo template" → PATCH
+// /api/v1/enterprise-users/{user_id}/role with the template path; audit
+// row lands automatically server-side.
+
+const SENIORITY_LEVELS: Array<{ key: string; label: string }> = [
+  { key: 'entry',     label: 'Mới vào / Thực tập' },
+  { key: 'junior',    label: 'Junior' },
+  { key: 'mid',       label: 'Trung cấp (Mid)' },
+  { key: 'senior',    label: 'Senior' },
+  { key: 'executive', label: 'Cấp lãnh đạo (Executive)' },
+];
+
+interface DeptOption {
+  department_id: string;
+  name:          string;
+  dept_type:     string;
+}
+
+interface RoleTemplate {
+  template_id:     string;
+  default_role:    UserRole;
+  is_override:     boolean;
+  description_vi:  string | null;
+  enterprise_id:   string | null;
+}
+
+function TemplateRoleModal({
+  target, onClose, onApplied,
+}: {
+  target:    EnterpriseUser;
+  onClose:   () => void;
+  onApplied: () => void;
+}) {
+  // EnterpriseUser list rows don't expose enterprise_id today — read it
+  // from the auth store instead. Caller + target are guaranteed to share
+  // an enterprise because the list query is RLS-scoped to the caller's.
+  const callerEnterpriseId = useAuth((s) => s.user?.enterprise_id);
+  const [depts, setDepts]               = useState<DeptOption[]>([]);
+  const [deptId, setDeptId]             = useState<string>("");
+  const [seniority, setSeniority]       = useState<string>("");
+  const [preview, setPreview]           = useState<RoleTemplate | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [submitting, setSubmitting]     = useState(false);
+  const [submitError, setSubmitError]   = useState<string | null>(null);
+  const [applied, setApplied]           = useState<{
+    role: UserRole; previous: UserRole; audit_event_id: string;
+  } | null>(null);
+
+  // Load departments under the caller's enterprise. The org-detail
+  // endpoint includes dept name + dept_type for all depts in the
+  // enterprise (cf. routers/corporate_tree.py:451).
+  useEffect(() => {
+    if (!callerEnterpriseId) return;
+    (async () => {
+      try {
+        const detail = await api<any>(
+          `/api/v1/enterprises/${callerEnterpriseId}/org-detail`,
+        ).catch(() => null);
+        if (detail && Array.isArray(detail.departments)) {
+          setDepts(detail.departments.map((d: any) => ({
+            department_id: d.department_id,
+            name:          d.name || d.dept_type || 'Không tên',
+            dept_type:     d.dept_type || 'custom',
+          })));
+        }
+      } catch (e: any) {
+        // Falls back to empty; user can still close.
+      }
+    })();
+  }, [callerEnterpriseId]);
+
+  // When both selects set, fetch the template suggestion.
+  useEffect(() => {
+    setPreview(null);
+    setPreviewError(null);
+    if (!deptId || !seniority) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const resp = await api<any>(
+          `/api/v1/departments/${deptId}/role-template?seniority_level=${encodeURIComponent(seniority)}`,
+        );
+        if (cancelled) return;
+        setPreview(resp.template);
+      } catch (e: any) {
+        if (cancelled) return;
+        setPreviewError(e?.title || 'Không tải được đề xuất quyền.');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [deptId, seniority]);
+
+  async function apply() {
+    if (!deptId || !seniority) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const resp = await api<any>(
+        `/api/v1/enterprise-users/${target.id}/role`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            department_id:   deptId,
+            seniority_level: seniority,
+            reason:          `Áp dụng quyền theo template — ${seniority} của ${depts.find((d) => d.department_id === deptId)?.name ?? 'phòng ban'}.`,
+          }),
+        },
+      );
+      setApplied({
+        role:           resp.role,
+        previous:       resp.previous_role,
+        audit_event_id: resp.audit_event_id,
+      });
+    } catch (e: any) {
+      setSubmitError(e?.title || 'Không áp dụng được. Thử lại sau.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Modal
+      open
+      onClose={submitting ? () => null : onClose}
+      title="Áp dụng quyền theo template"
+      description={
+        <span className="text-tiny text-[#8C8173]">
+          Người dùng: <span className="font-medium text-[#2F2F2F]">{target.full_name || target.email}</span> ·
+          {" "}quyền hiện tại: <Badge tone={target.role === 'MANAGER' ? 'brand' : 'neutral'}>{target.role}</Badge>
+        </span>
+      }
+      footer={
+        applied ? (
+          <div className="flex justify-end">
+            <Button onClick={onApplied}>Đóng</Button>
+          </div>
+        ) : (
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={onClose} disabled={submitting}>Hủy</Button>
+            <Button
+              onClick={apply}
+              disabled={!preview || submitting}
+              loading={submitting}
+            >
+              Áp dụng {preview ? preview.default_role : 'theo template'}
+            </Button>
+          </div>
+        )
+      }
+    >
+      {applied ? (
+        <div className="space-y-3">
+          <div className="flex items-start gap-3 p-3 rounded-md bg-success-50 border border-success-100">
+            <ShieldCheck className="w-5 h-5 text-success-700 mt-0.5 shrink-0" />
+            <div className="flex-1 text-small">
+              <p className="font-medium text-success-700">Đã áp dụng quyền {applied.role}.</p>
+              <p className="text-tiny text-[#8C8173] mt-0.5">
+                {applied.previous === applied.role
+                  ? `Giữ nguyên quyền cũ — audit log đã ghi xác nhận của quản lý.`
+                  : `Chuyển từ ${applied.previous} → ${applied.role}.`}
+              </p>
+              <p className="text-tiny text-[#B0A698] mt-1 font-mono">audit_event_id: {applied.audit_event_id}</p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <label className="block space-y-1">
+            <span className="text-small text-[#8C8173]">Phòng ban</span>
+            <select
+              value={deptId}
+              onChange={(e) => setDeptId(e.target.value)}
+              disabled={depts.length === 0}
+              className="w-full px-3 py-2 rounded-xl border border-subtle bg-surface text-small focus:outline-none focus:ring-2 focus:ring-brand-300"
+            >
+              <option value="">— Chọn phòng ban —</option>
+              {depts.map((d) => (
+                <option key={d.department_id} value={d.department_id}>
+                  {d.name} ({d.dept_type})
+                </option>
+              ))}
+            </select>
+            {depts.length === 0 && (
+              <span className="text-tiny text-[#B0A698]">
+                Đang tải danh sách phòng ban… nếu không có, hãy tạo phòng ban trước.
+              </span>
+            )}
+          </label>
+
+          <label className="block space-y-1">
+            <span className="text-small text-[#8C8173]">Cấp bậc</span>
+            <select
+              value={seniority}
+              onChange={(e) => setSeniority(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-subtle bg-surface text-small focus:outline-none focus:ring-2 focus:ring-brand-300"
+            >
+              <option value="">— Chọn cấp bậc —</option>
+              {SENIORITY_LEVELS.map((s) => (
+                <option key={s.key} value={s.key}>{s.label}</option>
+              ))}
+            </select>
+          </label>
+
+          <div className="rounded-xl border border-subtle bg-surface p-3 min-h-[64px]">
+            {!deptId || !seniority ? (
+              <p className="text-tiny text-[#B0A698]">
+                Chọn phòng ban và cấp bậc để xem quyền đề xuất theo mig 061.
+              </p>
+            ) : previewError ? (
+              <div className="flex items-start gap-2 text-small text-danger-700">
+                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+                <span>{previewError}</span>
+              </div>
+            ) : preview ? (
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-tiny text-[#8C8173]">Đề xuất quyền:</span>
+                  <Badge tone={preview.default_role === 'MANAGER' ? 'brand' : 'neutral'}>
+                    {preview.default_role}
+                  </Badge>
+                  {preview.is_override && (
+                    <Badge tone="info">override của enterprise</Badge>
+                  )}
+                </div>
+                {preview.description_vi && (
+                  <p className="text-tiny text-[#8C8173]">{preview.description_vi}</p>
+                )}
+              </div>
+            ) : (
+              <Loader2 className="w-4 h-4 animate-spin text-[#B0A698]" />
+            )}
+          </div>
+
+          {submitError && (
+            <div className="flex items-start gap-2 p-2 rounded-md bg-danger-50 border border-danger-100 text-small text-danger-700">
+              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>{submitError}</span>
+            </div>
+          )}
+        </div>
+      )}
+    </Modal>
   );
 }
 

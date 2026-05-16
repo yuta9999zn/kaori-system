@@ -134,6 +134,15 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  // UAT #14 — feedback controls for state transitions.
+  const [confirmingTransition, setConfirmingTransition] = useState<string | null>(null);
+  const [transitionBusy, setTransitionBusy] = useState(false);
+  const [toast, setToast] = useState<{ kind: 'success' | 'error'; msg: string } | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4500);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   const loadTree = useCallback(async () => {
     setLoading(true);
@@ -268,6 +277,7 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
 
   async function transitionState(targetState: string) {
     setSuccess(null); setProblem(null);
+    setTransitionBusy(true);
     try {
       await api(`/api/v1/workflows/${workflowId}`, {
         method: 'PUT',
@@ -280,11 +290,54 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
         ACTIVE_BASELINE: 'Đã kích hoạt workflow.',
         ARCHIVED: 'Đã lưu trữ workflow.',
       };
-      setSuccess(label[targetState] || 'Đã cập nhật trạng thái.');
+      const msg = label[targetState] || 'Đã cập nhật trạng thái.';
+      setSuccess(msg);
+      setToast({ kind: 'success', msg });
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e: any) {
       setProblem(e);
+      // RFC 7807 dangling-branch envelope carries .issues[] — surface the
+      // first one in the toast so the manager doesn't have to scroll.
+      const firstIssue = Array.isArray(e?.issues) && e.issues[0]
+        ? `${e.issues[0].node_type ?? 'Node'} cần thêm nhánh`
+        : null;
+      const errMsg = e?.title || firstIssue || 'Không thể cập nhật trạng thái.';
+      setToast({ kind: 'error', msg: errMsg });
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      setTransitionBusy(false);
+      setConfirmingTransition(null);
     }
   }
+
+  // UAT #14 — pre-flight checks for ACTIVE_BASELINE so we can disable the
+  // activate button + tell the manager why. Mirrors the BE dangling-branch
+  // guard (K-17 decision nodes must have all branches wired).
+  const activationBlockers = useMemo<string[]>(() => {
+    if (!tree) return [];
+    const issues: string[] = [];
+    if (sortedCards.length === 0) {
+      issues.push('Workflow chưa có bước nào — thêm ít nhất 1 bước trước khi kích hoạt.');
+      return issues;
+    }
+    const outDegree: Record<string, number> = {};
+    for (const e of tree.edges) {
+      outDegree[e.source_node_id] = (outDegree[e.source_node_id] ?? 0) + 1;
+    }
+    for (const n of sortedCards) {
+      const out = outDegree[n.node_id] ?? 0;
+      const lbl = n.title_vi || n.title || 'Bước chưa đặt tên';
+      if (n.node_type === 'decision_if_else' && out < 2) {
+        issues.push(`"${lbl}" (Quyết định) cần 2 nhánh (Có / Không) — hiện ${out}.`);
+      } else if (n.node_type === 'decision_switch' && out < 2) {
+        issues.push(`"${lbl}" (Phân loại) cần ≥ 2 nhánh — hiện ${out}.`);
+      } else if (n.node_type === 'approval_gate' && out < 1) {
+        issues.push(`"${lbl}" (Phê duyệt) cần ít nhất 1 bước kế tiếp.`);
+      }
+    }
+    return issues;
+  }, [tree, sortedCards]);
+  const canActivate = activationBlockers.length === 0;
 
   async function moveCard(nodeId: string, dir: -1 | 1) {
     const idx = sortedCards.findIndex((n) => n.node_id === nodeId);
@@ -368,13 +421,17 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
                   variant="secondary" size="md"
                   onClick={() => transitionState('TESTING')}
                   title="Chuyển sang trạng thái test trước khi kích hoạt"
+                  disabled={transitionBusy}
                 >
                   <PlayCircle className="w-4 h-4 mr-2" /> Chạy thử
                 </Button>
                 <Button
                   variant="primary" size="md"
-                  onClick={() => transitionState('ACTIVE_BASELINE')}
-                  title="Kết thúc thiết kế và kích hoạt workflow"
+                  onClick={() => setConfirmingTransition('ACTIVE_BASELINE')}
+                  disabled={!canActivate || transitionBusy}
+                  title={canActivate
+                    ? 'Kết thúc thiết kế và kích hoạt workflow'
+                    : `Chưa thể kích hoạt: ${activationBlockers[0]}`}
                 >
                   <CheckCircle2 className="w-4 h-4 mr-2" /> Kết thúc & Kích hoạt
                 </Button>
@@ -386,12 +443,17 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
                 <Button
                   variant="tertiary" size="md"
                   onClick={() => transitionState('DRAFT')}
+                  disabled={transitionBusy}
                 >
                   <RotateCcw className="w-4 h-4 mr-2" /> Quay lại nháp
                 </Button>
                 <Button
                   variant="primary" size="md"
-                  onClick={() => transitionState('ACTIVE_BASELINE')}
+                  onClick={() => setConfirmingTransition('ACTIVE_BASELINE')}
+                  disabled={!canActivate || transitionBusy}
+                  title={canActivate
+                    ? 'Hoàn tất Test và kích hoạt workflow chính thức'
+                    : `Chưa thể kích hoạt: ${activationBlockers[0]}`}
                 >
                   <CheckCircle2 className="w-4 h-4 mr-2" /> Hoàn tất Test → Kích hoạt
                 </Button>
@@ -440,6 +502,26 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
         {problem && <ErrorBanner problem={problem} />}
         {success && <SuccessBanner message={success} />}
 
+        {/* UAT #14 — surface activation blockers inline so the manager
+            sees them without hovering the button. */}
+        {(wf.state === 'DRAFT' || wf.state === 'TESTING') && activationBlockers.length > 0 && (
+          <div
+            role="status"
+            className="flex items-start gap-3 p-3 rounded-md-custom bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/30 text-[#8B6914]"
+          >
+            <AlarmClock className="h-5 w-5 shrink-0 mt-0.5 text-[var(--state-warning)]" />
+            <div className="flex-1 min-w-0 space-y-1">
+              <p className="text-sm font-medium">Cần hoàn thiện trước khi kích hoạt:</p>
+              <ul className="list-disc pl-4 text-xs space-y-0.5">
+                {activationBlockers.slice(0, 5).map((b, i) => <li key={i}>{b}</li>)}
+                {activationBlockers.length > 5 && (
+                  <li className="opacity-70">…và {activationBlockers.length - 5} vấn đề khác.</li>
+                )}
+              </ul>
+            </div>
+          </div>
+        )}
+
         <Tabs tab={tab} onChange={setTab} />
 
         {tab === 'builder' && (
@@ -465,7 +547,105 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
           <ReportsTab workflowId={wf.workflow_id} />
         )}
       </div>
+
+      {/* UAT #14 — confirm modal + toast for state transitions. */}
+      {confirmingTransition && (
+        <ActivateConfirmModal
+          targetState={confirmingTransition}
+          cardsCount={sortedCards.length}
+          onCancel={() => setConfirmingTransition(null)}
+          onConfirm={() => transitionState(confirmingTransition)}
+          busy={transitionBusy}
+        />
+      )}
+      {toast && (
+        <FloatingToast
+          kind={toast.kind}
+          message={toast.msg}
+          onDismiss={() => setToast(null)}
+        />
+      )}
     </AppShell>
+  );
+}
+
+// ─── UAT #14 — Confirm modal + Toast (inline, no extra deps) ─────
+
+function ActivateConfirmModal({
+  targetState, cardsCount, onCancel, onConfirm, busy,
+}: {
+  targetState: string;
+  cardsCount: number;
+  onCancel: () => void;
+  onConfirm: () => void;
+  busy: boolean;
+}) {
+  const isActivate = targetState === 'ACTIVE_BASELINE';
+  return (
+    <div
+      role="dialog" aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 animate-fade-in"
+      onClick={busy ? undefined : onCancel}
+    >
+      <div
+        className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom shadow-soft-lg w-full max-w-md mx-4 p-6 space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-md-custom bg-[var(--primary-gold)]/10 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5 text-[var(--primary-gold-dark)]" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-serif text-base text-[var(--text-primary)]">
+              {isActivate ? 'Kích hoạt workflow?' : 'Xác nhận chuyển trạng thái?'}
+            </h3>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">
+              {isActivate
+                ? `Workflow ${cardsCount} bước sẽ chuyển sang chạy chính thức. Mọi file upload sau khi kích hoạt sẽ chạy theo workflow này. Anh có thể tạm dừng để chỉnh sửa lại bất cứ lúc nào.`
+                : 'Hành động này sẽ thay đổi trạng thái workflow.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]/60">
+          <Button variant="tertiary" size="md" onClick={onCancel} disabled={busy}>
+            Hủy
+          </Button>
+          <Button variant="primary" size="md" onClick={onConfirm} disabled={busy}>
+            {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+            {isActivate ? 'Kích hoạt' : 'Xác nhận'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FloatingToast({
+  kind, message, onDismiss,
+}: { kind: 'success' | 'error'; message: string; onDismiss: () => void }) {
+  const isSuccess = kind === 'success';
+  return (
+    <div
+      role="status" aria-live="polite"
+      className={cn(
+        'fixed top-6 right-6 z-[60] max-w-sm rounded-md-custom border shadow-soft-lg px-4 py-3 flex items-start gap-3 animate-slide-up-fade',
+        isSuccess
+          ? 'bg-[var(--state-success)]/95 border-[var(--state-success)] text-white'
+          : 'bg-[var(--state-error)]/95 border-[var(--state-error)] text-white',
+      )}
+    >
+      <CheckCircle2 className={cn('w-5 h-5 shrink-0', !isSuccess && 'hidden')} />
+      <X className={cn('w-5 h-5 shrink-0', isSuccess && 'hidden')} />
+      <p className="text-sm flex-1">{message}</p>
+      <button
+        onClick={onDismiss}
+        aria-label="Đóng thông báo"
+        className="opacity-70 hover:opacity-100 transition-opacity shrink-0"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
   );
 }
 

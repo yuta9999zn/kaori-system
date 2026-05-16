@@ -143,6 +143,99 @@ Reviewer (anh) will likely ask about these. Either fix before merge, or call out
 
 ---
 
+## 4a. Auth / RBAC roadmap — user onboarding → role assignment (added 2026-05-16)
+
+**Context:** UAT #14 (workflow activate feedback) ship 2026-05-16 also raised a
+follow-up product question — when an HR onboarding workflow approves a new
+employee, how does the system assign them the right permissions per
+`department × position × subsidiary × branch`? Anh chốt 2026-05-16:
+**Hướng A ship trước (RBAC tĩnh), Hướng B note lại deferred (RBAC + ABAC PDP).**
+
+### Hướng A — RBAC tĩnh (ship-fast, Phase 1.5 P15-S11 target)
+
+**Scope** — 1.5-2 ngày dev. Đủ cho pilot demo, không vỡ kiến trúc Phase 2.
+
+```sql
+-- migration 060_department_role_templates.sql (TBD; do NOT create yet —
+-- waiting for anh's go-ahead on column shape + default seeds).
+CREATE TABLE department_role_templates (
+    template_id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    dept_type          dept_type_enum NOT NULL,            -- marketing/sales/cs/warehouse/hr/finance/custom
+    seniority_level    TEXT NOT NULL                       -- entry / junior / mid / senior / executive
+                       CHECK (seniority_level IN
+                              ('entry','junior','mid','senior','executive')),
+    default_role       TEXT NOT NULL                       -- maps to enterprise_users.role
+                       CHECK (default_role IN
+                              ('VIEWER','ANALYST','OPERATOR','MANAGER')),
+    description_vi     TEXT,
+    is_active          BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (dept_type, seniority_level)
+);
+
+-- Seed defaults (illustrative; refine before ship):
+--   marketing × entry|junior  → VIEWER
+--   marketing × mid|senior    → ANALYST
+--   marketing × executive     → MANAGER
+--   sales × entry|junior      → OPERATOR
+--   sales × mid|senior        → ANALYST
+--   sales × executive         → MANAGER
+--   finance × *               → ANALYST (manager required for write paths)
+--   hr × *                    → MANAGER  (HR always has admin scope on people)
+--   warehouse × entry|junior  → OPERATOR
+--   warehouse × mid|senior    → OPERATOR
+--   warehouse × executive     → MANAGER
+--   customer_service × *      → OPERATOR
+--   custom × *                → VIEWER  (forces explicit manager re-grant)
+```
+
+**Endpoints to add:**
+- `GET  /api/v1/departments/{dept_id}/role-template?seniority=<lvl>` →
+  `{ default_role: 'MANAGER', overridable: true }`
+- `PATCH /api/v1/enterprise-users/{user_id}/role` (manager scope) — explicit
+  override when the template doesn't fit. Audit row mandatory.
+- Onboarding approval hook (workflow_step_documents writer): when an approval
+  step transitions to APPROVED, derive `default_role` from template +
+  `users-onboarding-approval.csv:position_level` column, write to
+  `enterprise_users.role`. Side_effect_class = `write_idempotent`.
+
+**Out of scope for A (pushed to B):**
+- Per-permission granularity (just "MANAGER vs OPERATOR" — no fine-grained
+  `approve_invoices` / `view_payroll` toggles).
+- Cross-branch scoping ("user can approve only own branch" — Phase 2).
+- Time-bound roles ("temporary acting MANAGER during vacation cover" —
+  Phase 2 needs effective-from/effective-to).
+- Delegation ("MANAGER can delegate approval to ANALYST for 1 week").
+
+**Migration risk:** Touches `enterprise_users.role` writer paths. Must update
+auth-service Java code (`AuthService.login` reads role for JWT). Phase B-2
+cutover safe — additive table, role column already exists.
+
+### Hướng B — RBAC + ABAC + PDP (Phase 2 v4 SAD alignment, deferred)
+
+**Scope** — 1-2 sprint. Per `docs/strategic/SAD_SKELETON_V2.md` Phần 6.
+Đúng kiến trúc target nhưng không cần cho pilot.
+
+- Policy DSL inline trong YAML (workflow author writes policies):
+  ```yaml
+  policy: approve_invoice_low_risk
+    when: user.dept = 'Finance' AND user.position_level >= 'senior'
+          AND target.amount_vnd <= 100_000_000
+          AND target.branch = user.branch
+    allow: ['approve', 'reject']
+  ```
+- PDP service (probably extracted from auth-service) returns
+  `{ allow: bool, reason: str, policy_id: str, missing_perms: [] }`.
+- Policy evaluation on every protected endpoint via FastAPI/Spring middleware.
+- ABAC attributes pulled from JWT + request context (target_branch_id,
+  amount, ...).
+- Audit row per allow/deny decision.
+
+**Why deferred:** lớn, không cần cho 10-15 pilot khách hàng Phase 1.5.
+Tracking: BACKLOG_V4 Phase 2 Sprint P2-S13+ (security pillar).
+
+---
+
 ## 5. Phase 1.5 remaining plan to draft
 
 Phase 1.5 = 4 sprints (S9-S12). S9 + S10 shipped local; need to plan S11 + S12 next.

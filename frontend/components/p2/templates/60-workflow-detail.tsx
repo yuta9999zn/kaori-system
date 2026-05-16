@@ -863,6 +863,104 @@ function isDecisionType(t: string) {
   return t === 'decision_if_else' || t === 'decision_switch';
 }
 
+// ─── Doc status — required vs attached  ──────────────────────────
+//
+// Cards declare required_document_types[] with {kind, name, required}.
+// We count how many of the required-kinds have at least one attached
+// document, so the card can show "2/3 tài liệu" with colour coding.
+// Kind matching mirrors the BE normaliser in ingestor._normalize_kind:
+//   image / img / jpeg / jpg / png / tiff / webp  → 'image'
+//   word / doc → 'docx'   ·   excel / spreadsheet → 'xlsx'
+
+const _kindAlias: Record<string, string> = {
+  image: 'image', img: 'image', jpeg: 'image', jpg: 'image',
+  png: 'image', tiff: 'image', webp: 'image',
+  word: 'docx', doc: 'docx',
+  excel: 'xlsx', spreadsheet: 'xlsx',
+};
+function normalizeKind(k: string | null | undefined): string {
+  const x = (k ?? '').toLowerCase().replace(/^\./, '').trim();
+  return _kindAlias[x] ?? x;
+}
+
+interface DocStatus {
+  required_count:     number;
+  required_satisfied: number;
+  attached_count:     number;
+  missing_kinds:      string[];
+  is_complete:        boolean;       // all required kinds have ≥1 doc
+  has_unstructured:   boolean;       // any attached doc is unstructured (pdf/image/docx)
+}
+function computeDocStatus(card: CardNode): DocStatus {
+  const required = (card.required_document_types || []).filter((r) => r.required);
+  const attached = card.attached_documents || [];
+  const attachedKinds = new Set(attached.map((d) => normalizeKind(d.document_kind)));
+  const missing: string[] = [];
+  let satisfied = 0;
+  for (const r of required) {
+    if (attachedKinds.has(normalizeKind(r.kind))) satisfied += 1;
+    else missing.push(r.kind);
+  }
+  const unstructuredKinds = new Set(['pdf','docx','image','pptx','md']);
+  const hasUnstructured = attached.some((d) =>
+    unstructuredKinds.has(normalizeKind(d.document_kind)),
+  );
+  return {
+    required_count:     required.length,
+    required_satisfied: satisfied,
+    attached_count:     attached.length,
+    missing_kinds:      missing,
+    is_complete:        required.length === 0 || satisfied === required.length,
+    has_unstructured:   hasUnstructured,
+  };
+}
+
+// Compact tài-liệu badge for the Builder card row + Tree tab header.
+// Renders one of:
+//   "<n> tài liệu"          — no required kinds; informative only
+//   "<m>/<n> tài liệu"      — has required; green if complete, amber if missing
+//   "<n> tài liệu (file scan)" — unstructured docs present (DocSage pending)
+function DocStatusBadge({ card }: { card: CardNode }) {
+  const s = computeDocStatus(card);
+  if (s.required_count === 0 && s.attached_count === 0) return null;
+
+  // No required — pure informational
+  if (s.required_count === 0) {
+    return (
+      <span
+        title={s.has_unstructured
+          ? "Có tài liệu dạng PDF/Word/ảnh — Stage 6 DocSage chưa bật, chưa tự trích nội dung."
+          : `${s.attached_count} tài liệu đã đính kèm`}
+        className="inline-flex items-center text-[10px] font-medium text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded"
+      >
+        <FileText className="w-2.5 h-2.5 mr-0.5" />
+        {s.attached_count} tài liệu
+        {s.has_unstructured && (
+          <span className="ml-1 text-amber-700">(scan)</span>
+        )}
+      </span>
+    );
+  }
+
+  // Has required — colour by completion
+  const cls = s.is_complete
+    ? 'text-emerald-700 bg-emerald-50 border border-emerald-200'
+    : 'text-amber-700 bg-amber-50 border border-amber-200';
+  const tip = s.is_complete
+    ? `Đủ ${s.required_count} tài liệu bắt buộc.`
+    : `Còn thiếu: ${s.missing_kinds.join(', ')}`;
+  return (
+    <span
+      title={tip}
+      className={cn('inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded', cls)}
+    >
+      <FileText className="w-2.5 h-2.5 mr-0.5" />
+      {s.required_satisfied}/{s.required_count} tài liệu
+      {!s.is_complete && <span className="ml-1">· thiếu</span>}
+    </span>
+  );
+}
+
 function decisionSummary(card: CardNode): string | null {
   if (card.node_type === 'decision_if_else') {
     const cfg = card.decision_config ?? {};
@@ -1182,12 +1280,7 @@ function CardBox({
                 #{h}
               </span>
             ))}
-            {card.required_document_types.length > 0 && (
-              <span className="inline-flex items-center text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
-                <FileText className="w-2.5 h-2.5 mr-0.5" />
-                {card.required_document_types.length} tài liệu
-              </span>
-            )}
+            <DocStatusBadge card={card} />
           </div>
         </div>
         <div className="opacity-0 group-hover:opacity-100 flex flex-col gap-1 transition-opacity">
@@ -2375,7 +2468,7 @@ function TreeStep({ index, card, workflowId }: { index: number; card: CardNode; 
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-[var(--text-secondary)]">{docs.length} file</span>
+          <DocStatusBadge card={card} />
           <UploadButton workflowId={workflowId} nodeId={card.node_id} />
         </div>
       </div>

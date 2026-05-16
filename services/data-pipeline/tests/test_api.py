@@ -1258,19 +1258,24 @@ class TestUAT:
         assert second_body["status"] == "duplicate"
         assert second_body["run_id"] == first_run_id
 
-    def test_uat_unsupported_format_rejected(self, app_client, conn):
-        """Uploading a .pdf file must return 400 with a meaningful error message."""
+    def test_uat_truly_unsupported_format_rejected(self, app_client, conn):
+        """Genuinely unknown extension (.exe) must return 400.
+
+        2026-05-17 — PDF/DOCX/image were moved from the rejection list to
+        the Stage 6 placeholder branch (accepted as 'unstructured_pending';
+        DocSage parses them later). The "unsupported" assertion now uses
+        an extension that has no path at all.
+        """
         resp = app_client.post(
             "/upload",
-            files={"file": ("presentation.pdf", b"%PDF-1.4 fake", "application/pdf")},
+            files={"file": ("malware.exe", b"MZ fake binary", "application/octet-stream")},
             headers=HEADERS_A,
         )
         assert resp.status_code == 400
         detail = resp.json()["detail"]
-        # The error should be actionable — mention the unsupported format
         assert any(
             keyword in detail.lower()
-            for keyword in ("unsupported", "pdf", "format", "type")
+            for keyword in ("unsupported", "exe", "format", "type")
         ), f"Expected meaningful error, got: {detail!r}"
 
     def test_uat_tenant_isolation(self, app_client, conn):

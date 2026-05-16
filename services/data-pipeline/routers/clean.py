@@ -1,7 +1,7 @@
 """Clean router — GET /clean/suggestions, POST /clean/apply"""
 import json
 import uuid
-from typing import Any
+from typing import Any, Optional
 from uuid import UUID
 
 import pandas as pd
@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from datetime import datetime, timezone
 
 from ..data_plane.silver.rule_catalog import get_applicable_rules, RULE_BY_ID, apply_rules_to_df
+from ..data_plane.silver.quality import compute_scorecard
 from ..shared.audit import log_decision
 from ..shared.db import acquire_for_tenant
 from ..shared.event_bus import event_bus
@@ -130,6 +131,9 @@ async def apply_cleaning_rules(
     # Process each file separately (different schemas per sheet)
     silver_records: list[dict[str, Any]] = []
     rules_audit: list[dict[str, Any]] = []
+    # Per-file scorecards: file_id -> compute_scorecard() return. Aggregated
+    # into a run-level overall + dimensions for pipeline_runs after the loop.
+    scorecards: dict[uuid.UUID, dict[str, Any]] = {}
 
     for file_id, file_rows in rows_by_file.items():
         col_map = file_col_map.get(file_id, {})
@@ -157,6 +161,10 @@ async def apply_cleaning_rules(
         # Apply requested rules
         applied, rows_changed = apply_rules_to_df(df, req.rule_ids, data_types)
         df = applied
+
+        # Stage 4 — 7-dim quality scorecard on the cleaned sheet. Stored
+        # per-file so the FE can drill from run → file → dimension → issues.
+        scorecards[file_id] = compute_scorecard(df, data_types, purpose)
 
         for rule_id, col, count in rows_changed:
             rules_audit.append({
@@ -235,14 +243,28 @@ async def apply_cleaning_rules(
                 audit["rows_affected"],
             )
 
-        # Advance pipeline status
+        # Aggregate per-file scorecards into a single run-level overall +
+        # dimensions JSON. Row-weighted across files so a big sheet with
+        # many issues drags the run score down, not a tiny config sheet.
+        run_scorecard = _aggregate_scorecards(scorecards)
+
+        # Advance pipeline status + persist scorecard. quality_score now
+        # carries the weighted overall (Stage 4 spec), not the legacy
+        # null-rate stub; quality_dimensions JSON breaks it down per
+        # dimension + issue list for the FE drill-down (mig 065).
         await conn.execute(
             """UPDATE pipeline_runs
                SET status='silver_complete',
                    row_count_silver=$1,
+                   quality_score=$2,
+                   quality_dimensions=$3::jsonb,
                    updated_at=NOW()
-               WHERE run_id=$2 AND enterprise_id=$3""",
-            len(silver_records), run_uuid, enterprise_uuid
+               WHERE run_id=$4 AND enterprise_id=$5""",
+            len(silver_records),
+            run_scorecard["overall"],
+            json.dumps(run_scorecard),
+            run_uuid,
+            enterprise_uuid,
         )
 
     # F-NEW2: notify any open SSE subscriber AFTER the cleaning transaction
@@ -297,8 +319,64 @@ async def apply_cleaning_rules(
 
 
 def _compute_quality(row_data: dict) -> float:
-    """Simple null-rate quality score: fraction of non-null fields."""
+    """Per-row null-rate kept for the legacy silver_rows.quality_score
+    column. The MEANINGFUL Stage 4 score is the run-level scorecard
+    persisted to pipeline_runs.quality_dimensions; this per-row scalar
+    is a coarse filter useful for "show me the worst 10 rows" queries.
+    """
     if not row_data:
         return 0.0
     non_null = sum(1 for v in row_data.values() if v is not None)
     return round(non_null / len(row_data), 4)
+
+
+def _aggregate_scorecards(scorecards: dict) -> dict[str, Any]:
+    """Row-weighted aggregation of per-file scorecards into one run-level
+    scorecard. A file with 6000 rows weighs ~30x more than one with 200.
+
+    Dimensions that are None on a file simply drop out of that file's
+    contribution — the surviving weights re-scale, same as the
+    single-file overall.
+    """
+    if not scorecards:
+        return {"dimensions": {}, "weights": {}, "overall": 0.0,
+                "issues": [], "row_count": 0}
+
+    total_rows = sum(sc["row_count"] for sc in scorecards.values()) or 1
+    # Per-dim weighted sum + active-row count
+    sums:    dict[str, float] = {}
+    rows_for_dim: dict[str, int] = {}
+    issues:  list[dict] = []
+    for sc in scorecards.values():
+        n = sc["row_count"]
+        for dim, val in sc.get("dimensions", {}).items():
+            if val is None or n == 0:
+                continue
+            sums.setdefault(dim, 0.0)
+            rows_for_dim.setdefault(dim, 0)
+            sums[dim] += val * n
+            rows_for_dim[dim] += n
+        issues.extend(sc.get("issues", []))
+
+    dims_out: dict[str, Optional[float]] = {}
+    for dim in {"completeness", "validity", "uniqueness",
+                "consistency", "timeliness", "accuracy", "integrity"}:
+        if dim in sums and rows_for_dim[dim] > 0:
+            dims_out[dim] = round(sums[dim] / rows_for_dim[dim], 4)
+        else:
+            dims_out[dim] = None
+
+    # Default weights — same as quality.py DEFAULT_WEIGHTS
+    weights = {"completeness": 0.25, "validity": 0.20, "uniqueness": 0.15,
+               "consistency": 0.15, "timeliness": 0.10, "accuracy": 0.10,
+               "integrity": 0.05}
+    active = {k: v for k, v in dims_out.items() if v is not None}
+    used_w = sum(weights[k] for k in active) or 1.0
+    overall = sum(active[k] * weights[k] for k in active) / used_w if active else 0.0
+    return {
+        "dimensions": dims_out,
+        "weights":    weights,
+        "overall":    round(overall, 4),
+        "issues":     issues[:50],  # cap so the JSONB column stays small
+        "row_count":  int(total_rows),
+    }

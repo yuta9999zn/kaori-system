@@ -48,6 +48,15 @@ def _publish_status(run_id: str, status: str, **extra) -> None:
 
 SUPPORTED_EXTENSIONS = {".xlsx", ".xlsm", ".xlsb", ".xls", ".csv", ".tsv",
                         ".ods", ".zip", ".txt", ".sql"}
+# Stage 6 placeholder — unstructured docs that we ACCEPT but don't parse
+# until DocSage / Knowledge Extraction lands (P15-S11+). Today the
+# ingestor registers a bronze_files metadata row + workflow_step_documents
+# attachment so the FE can list the file on the workflow card; the actual
+# bytes are NOT yet persisted to MinIO (Phase 1.5+ infra). The status
+# 'unstructured_pending' makes the deferred state explicit.
+UNSTRUCTURED_EXTENSIONS = {".pdf", ".docx", ".doc", ".png", ".jpg",
+                           ".jpeg", ".tiff", ".webp", ".pptx", ".md"}
+ALL_ACCEPTED_EXTENSIONS = SUPPORTED_EXTENSIONS | UNSTRUCTURED_EXTENSIONS
 MAX_FILE_SIZE_BYTES = int(os.getenv("UPLOAD_MAX_SIZE_MB", 100)) * 1024 * 1024
 
 
@@ -79,8 +88,14 @@ async def ingest_file(
     Stage 2C column mapping confirmation.
     """
     ext = Path(file.filename or "").suffix.lower()
-    if ext not in SUPPORTED_EXTENSIONS:
-        raise ValueError(f"Unsupported file type: {ext}. Supported: {', '.join(SUPPORTED_EXTENSIONS)}")
+    if ext not in ALL_ACCEPTED_EXTENSIONS:
+        raise ValueError(
+            f"Unsupported file type: {ext}. "
+            f"Tabular: {', '.join(sorted(SUPPORTED_EXTENSIONS))}. "
+            f"Unstructured (accepted but not yet auto-extracted): "
+            f"{', '.join(sorted(UNSTRUCTURED_EXTENSIONS))}."
+        )
+    is_unstructured = ext in UNSTRUCTURED_EXTENSIONS
 
     # Read file content (chunked to avoid memory issues)
     content = await _read_chunked(file)
@@ -105,21 +120,12 @@ async def ingest_file(
     from ...shared.org_resolver import resolve_org_attribution, match_mapping_template
     workflow_step_row = None
     async with acquire_for_tenant(enterprise_id) as conn:
-        existing = await conn.fetchval(
-            """SELECT run_id FROM pipeline_runs
-               WHERE enterprise_id = $1 AND file_sha256 = $2
-               AND status NOT IN ('failed', 'cancelled')
-               LIMIT 1""",
-            uuid.UUID(enterprise_id), sha256
-        )
-        if existing:
-            log.info("pipeline.ingest.skip_duplicate", existing_run_id=str(existing))
-            return {"run_id": str(existing), "status": "duplicate", "sha256": sha256}
-
-        # P15-S11 Tuần 8 — workflow card attachment. When caller routes
-        # the upload through a workflow step, the card overrides dept +
-        # mapping_template auto-match. Validate the step belongs to the
-        # enterprise before trusting any of its values.
+        # P15-S11 Tuần 8 — workflow card attachment. Resolved BEFORE the
+        # K-8 dedupe check so the required_document_types whitelist can
+        # reject "wrong kind on this card" cleanly — even when the same
+        # file was uploaded under a different card earlier (the dedupe
+        # would otherwise short-circuit with status='duplicate' and
+        # silently hide the kind mismatch from the user).
         if workflow_step_id is not None:
             # branch_id lives on workflows (mig 053), not workflow_nodes
             # (mig 053 + 058 — workflow_nodes carries dept-level scope only
@@ -129,7 +135,8 @@ async def ingest_file(
             workflow_step_row = await conn.fetchrow(
                 """SELECT n.node_id, n.workflow_id, n.department_id,
                           w.branch_id, w.workspace_id,
-                          n.expected_mapping_template_id, n.title
+                          n.expected_mapping_template_id, n.title,
+                          n.required_document_types
                    FROM workflow_nodes n
                    JOIN workflows w ON w.workflow_id = n.workflow_id
                    WHERE n.node_id = $1 AND n.enterprise_id = $2""",
@@ -146,6 +153,67 @@ async def ingest_file(
             if workflow_step_row["branch_id"] is not None and branch_id is None:
                 branch_id = str(workflow_step_row["branch_id"])
 
+            # Stage 1.5 — workflow card declares which document kinds it
+            # accepts via required_document_types[]. We enforce a whitelist
+            # ONLY when the card has at least one required=True entry —
+            # cards with an empty list (or only optional entries) stay
+            # permissive so legacy uploads + ad-hoc attachments keep
+            # working. The whitelist union: required + optional kinds.
+            req_docs_raw = workflow_step_row["required_document_types"]
+            req_docs = _coerce_required_docs(req_docs_raw)
+            has_required = any(d.get("required") for d in req_docs)
+            if has_required:
+                allowed_kinds = {
+                    _normalize_kind(d.get("kind", ""))
+                    for d in req_docs if d.get("kind")
+                }
+                upload_kind = _normalize_kind(ext.lstrip("."))
+                if upload_kind not in allowed_kinds:
+                    raise ValueError(
+                        f"Card '{workflow_step_row['title']}' chỉ chấp nhận "
+                        f"các loại tài liệu: {', '.join(sorted(allowed_kinds))}. "
+                        f"File anh upload có đuôi '{ext}' — không khớp. "
+                        f"Đổi đuôi file hoặc cập nhật required_document_types "
+                        f"trên card nếu loại mới được phép."
+                    )
+
+        # K-8: idempotency check — only AFTER the workflow-card whitelist
+        # has had a chance to reject. Same SHA + same enterprise → return
+        # the existing run_id. Note: we also relink the existing
+        # bronze_files to the new workflow card if one was given, so
+        # re-attach across cards works without re-parsing the file.
+        existing = await conn.fetchval(
+            """SELECT run_id FROM pipeline_runs
+               WHERE enterprise_id = $1 AND file_sha256 = $2
+               AND status NOT IN ('failed', 'cancelled')
+               LIMIT 1""",
+            uuid.UUID(enterprise_id), sha256
+        )
+        if existing:
+            log.info("pipeline.ingest.skip_duplicate", existing_run_id=str(existing))
+            # Re-attach the existing bronze_files to the new workflow card
+            # so the user's "re-upload to a different card" intent works.
+            if workflow_step_row is not None:
+                await conn.execute(
+                    """INSERT INTO workflow_step_documents
+                          (workflow_id, node_id, file_id, enterprise_id,
+                           department_id, workspace_id, document_kind,
+                           uploaded_by, uploaded_at)
+                       SELECT $1, $2, bf.file_id, bf.enterprise_id,
+                              bf.department_id, $3, bf.file_format,
+                              $4, NOW()
+                         FROM bronze_files bf
+                        WHERE bf.run_id = $5 AND bf.enterprise_id = $6
+                       ON CONFLICT (workflow_id, node_id, file_id) DO NOTHING""",
+                    workflow_step_row["workflow_id"],
+                    workflow_step_row["node_id"],
+                    workflow_step_row["workspace_id"],
+                    uuid.UUID(uploaded_by),
+                    existing,
+                    uuid.UUID(enterprise_id),
+                )
+            return {"run_id": str(existing), "status": "duplicate", "sha256": sha256}
+
         # P15-S11 Tuần 8 — resolve dept/branch/source. Defaults filled when
         # caller didn't supply (legacy clients + Pipeline Wizard pre-step-1).
         # Raises ValueError if any caller-supplied ID escapes the enterprise.
@@ -157,12 +225,18 @@ async def ingest_file(
             source_id=source_id,
         )
 
-        # Create pipeline_run record
+        # Create pipeline_run record. Unstructured uploads jump straight to
+        # 'unstructured_pending' — no Bronze parsing today; the
+        # status signals Stage 6 (DocSage) is the next gate. Tabular uploads
+        # follow the normal status chain (uploading → bronze_complete → …).
+        initial_status = (
+            "unstructured_pending" if is_unstructured else "uploading"
+        )
         await conn.execute(
             """INSERT INTO pipeline_runs
                (run_id, enterprise_id, uploaded_by, filename, original_size_bytes,
                 file_sha256, mime_type, status)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, 'uploading')""",
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)""",
             uuid.UUID(run_id),
             uuid.UUID(enterprise_id),
             uuid.UUID(uploaded_by),
@@ -170,7 +244,80 @@ async def ingest_file(
             len(content),
             sha256,
             _guess_mime(ext),
+            initial_status,
         )
+
+        # Unstructured branch — register one bronze_files metadata row +
+        # workflow_step_documents attachment, then short-circuit. We don't
+        # persist the bytes yet (MinIO lands in Phase 1.5+); the row records
+        # filename + size + sha so a future re-upload via DocSage can pick
+        # it up without breaking workflow attachments.
+        if is_unstructured:
+            file_id = uuid.uuid4()
+            await conn.execute(
+                """INSERT INTO bronze_files
+                   (file_id, run_id, enterprise_id, sheet_name, sheet_index,
+                    detected_purpose, detected_language, header_row,
+                    row_count, col_count, file_format, metadata,
+                    branch_id, department_id, source_id)
+                   VALUES ($1, $2, $3, $4, 0, $5, NULL, 0,
+                           0, 0, $6, $7::jsonb, $8, $9, $10)""",
+                file_id,
+                uuid.UUID(run_id),
+                uuid.UUID(enterprise_id),
+                file.filename,
+                "unstructured",
+                ext.lstrip("."),
+                json.dumps({
+                    "unstructured":     True,
+                    "size_bytes":       len(content),
+                    "sha256":           sha256,
+                    "ext":              ext,
+                    "pending_stage":    "knowledge_extraction",
+                    "extraction_note":  "Bytes not persisted yet; Stage 6 (DocSage) pending P15-S11+.",
+                }),
+                uuid.UUID(str(org["branch_id"])),
+                uuid.UUID(str(org["department_id"])),
+                uuid.UUID(str(org["source_id"])),
+            )
+            if workflow_step_row is not None:
+                await conn.execute(
+                    """INSERT INTO workflow_step_documents
+                          (workflow_id, node_id, file_id, enterprise_id,
+                           department_id, workspace_id, document_kind,
+                           uploaded_by, uploaded_at)
+                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+                       ON CONFLICT (workflow_id, node_id, file_id) DO NOTHING""",
+                    workflow_step_row["workflow_id"],
+                    workflow_step_row["node_id"],
+                    file_id,
+                    uuid.UUID(enterprise_id),
+                    uuid.UUID(str(org["department_id"])),
+                    workflow_step_row["workspace_id"],
+                    ext.lstrip("."),
+                    uuid.UUID(uploaded_by),
+                )
+            log.info("pipeline.ingest.unstructured_registered",
+                     run_id=run_id, filename=file.filename, ext=ext,
+                     workflow_step_id=workflow_step_id)
+            response = {
+                "run_id":        run_id,
+                "status":        "unstructured_pending",
+                "sha256":        sha256,
+                "department_id": str(org["department_id"]),
+                "branch_id":     str(org["branch_id"]),
+                "source_id":     str(org["source_id"]),
+                "kind":          "unstructured",
+                "extension":     ext,
+                "note":          ("File đã đính kèm thành công vào workflow. "
+                                  "Tự động trích xuất nội dung (DocSage) "
+                                  "sẽ bật ở phiên bản tiếp theo (P15-S11+)."),
+            }
+            if workflow_step_row is not None:
+                response["workflow_step_id"]    = str(workflow_step_row["node_id"])
+                response["workflow_id"]         = str(workflow_step_row["workflow_id"])
+                response["workflow_step_title"] = workflow_step_row["title"]
+            return response
 
         # Auto-match mapping template — card's expected_mapping_template_id
         # wins if supplied (skips Stage 2C guessing); otherwise filename glob
@@ -452,13 +599,63 @@ async def _read_chunked(file: UploadFile, chunk_size: int = 1024 * 1024) -> byte
     return b"".join(chunks)
 
 
+def _coerce_required_docs(raw) -> list[dict]:
+    """asyncpg returns JSONB as str when no codec is registered; this
+    helper handles both shapes. Returns a list of dicts, or [] on any
+    parse problem (fail-open to keep upload flow resilient)."""
+    if raw is None:
+        return []
+    if isinstance(raw, list):
+        return [d for d in raw if isinstance(d, dict)]
+    if isinstance(raw, str):
+        try:
+            parsed = json.loads(raw)
+            return parsed if isinstance(parsed, list) else []
+        except Exception:
+            return []
+    return []
+
+
+def _normalize_kind(kind: str) -> str:
+    """Folder kinds onto a small canonical set. 'pdf' / '.pdf' / 'PDF' →
+    'pdf'; common image aliases collapsed so a card saying 'image' or
+    'jpg' both accept .png + .jpeg."""
+    k = (kind or "").lower().lstrip(".").strip()
+    aliases = {
+        "image":  "image",
+        "img":    "image",
+        "jpeg":   "image",
+        "jpg":    "image",
+        "png":    "image",
+        "tiff":   "image",
+        "webp":   "image",
+        "word":   "docx",
+        "excel":  "xlsx",
+        "spreadsheet": "xlsx",
+        "doc":    "docx",
+    }
+    return aliases.get(k, k)
+
+
 def _guess_mime(ext: str) -> str:
     return {
         ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        ".xls": "application/vnd.ms-excel",
-        ".csv": "text/csv",
-        ".tsv": "text/tab-separated-values",
-        ".ods": "application/vnd.oasis.opendocument.spreadsheet",
-        ".zip": "application/zip",
-        ".sql": "application/sql",
+        ".xls":  "application/vnd.ms-excel",
+        ".csv":  "text/csv",
+        ".tsv":  "text/tab-separated-values",
+        ".ods":  "application/vnd.oasis.opendocument.spreadsheet",
+        ".zip":  "application/zip",
+        ".sql":  "application/sql",
+        # Unstructured kinds — registered for the FE document tree
+        # even though we don't extract their content yet.
+        ".pdf":  "application/pdf",
+        ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ".doc":  "application/msword",
+        ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        ".png":  "image/png",
+        ".jpg":  "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".tiff": "image/tiff",
+        ".webp": "image/webp",
+        ".md":   "text/markdown",
     }.get(ext, "application/octet-stream")

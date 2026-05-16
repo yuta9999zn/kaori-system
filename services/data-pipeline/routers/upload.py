@@ -84,11 +84,20 @@ async def get_upload_status(
     async with acquire_for_tenant(x_enterprise_id) as conn:
         row = await conn.fetchrow(
             """SELECT run_id, status, filename, detected_language,
-                      sheet_count, row_count_bronze, quality_score, error_message
+                      sheet_count, row_count_bronze, row_count_silver,
+                      quality_score, quality_dimensions, error_message
                FROM pipeline_runs
                WHERE run_id = $1 AND enterprise_id = $2""",
             run_id, x_enterprise_id,
         )
     if not row:
         raise HTTPException(status_code=404, detail="Run not found")
-    return dict(row)
+    result = dict(row)
+    # asyncpg returns JSONB as str — parse so the FE doesn't have to.
+    import json as _j
+    if isinstance(result.get("quality_dimensions"), str):
+        try:
+            result["quality_dimensions"] = _j.loads(result["quality_dimensions"])
+        except Exception:
+            result["quality_dimensions"] = {}
+    return result

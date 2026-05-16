@@ -35,18 +35,23 @@ Read these three locations and confirm the code is present. If any is missing, s
 
 ### Dataset
 
-Use Kaggle dataset **`jackdaoud/marketing-data`** (≈5 MB, 2240 rows). It's a Marketing department's customer + campaign data — fits `dept_type='marketing'` exactly. Columns include `ID, Year_Birth, Education, Income, Recency, MntWines, NumDealsPurchases, AcceptedCmp1..5, Response`.
-
-Download:
+**Primary (preferred):** Kaggle dataset **`jackdaoud/marketing-data`** (≈5 MB, 2240 rows). It's a Marketing department's customer + campaign data — fits `dept_type='marketing'` exactly. Columns: `ID, Year_Birth, Education, Income, Recency, MntWines, NumDealsPurchases, AcceptedCmp1..5, Response`. These columns map cleanly to `gold.customer_360_marketing` so KPIs like `cac`/`ltv`/`roas` produce non-null values.
 
 ```bash
 mkdir -p ./test-data
 kaggle datasets download -d jackdaoud/marketing-data -p ./test-data --unzip
 ls ./test-data   # expect marketing_data.csv
+export CSV_PATH=./test-data/marketing_data.csv
 ```
 
-If `kaggle` CLI not on PATH or not authenticated:
-1. Tell anh: "I need ~/.kaggle/kaggle.json or a manual download from https://www.kaggle.com/datasets/jackdaoud/marketing-data — put `marketing_data.csv` at `./test-data/marketing_data.csv` and resume."
+**Fallback (no Kaggle CLI auth required):** Repo ships with the **Kaggle Olist Brazilian E-Commerce** dataset at `data/kaggle/olist/olist_customers_dataset.csv` (~9 MB, 99441 rows). Columns: `customer_id, customer_unique_id, customer_zip_code_prefix, customer_city, customer_state`. **Caveat:** Olist customers has no revenue/cost/spend columns, so marketing KPIs (cac/ltv/roas) WILL return null values from Gold. That's still a valid PASS for the Gap 4 contract (wire-up fires, handler logs `measurements_skipped=N` for the right reason) — Test B Step 6 expects 0 rows in `kpi_measurements` and the Báo cáo tab shows the "Chưa có lần compute KPI" empty state. Don't fail the test because of null values; only fail if the consumer didn't log `orchestrator.kpi.workflow_upload_done` at all.
+
+```bash
+export CSV_PATH="data/kaggle/olist/olist_customers_dataset.csv"
+```
+
+If neither dataset is available:
+1. Tell anh: "I have no Kaggle CLI auth and `data/kaggle/olist/olist_customers_dataset.csv` is missing. Manual fetch path: https://www.kaggle.com/datasets/jackdaoud/marketing-data — put `marketing_data.csv` at `./test-data/marketing_data.csv` and resume."
 2. Stop until he confirms.
 
 ### Pick a real Marketing dept from the seeded Vingroup demo
@@ -174,8 +179,11 @@ export H="http://localhost:8080/api/v1"
      -H "X-User-ID: $UID" \
      -H "X-Department-ID: $DID" \
      -H "X-Workflow-Step-ID: $S1" \
-     -F "file=@./test-data/marketing_data.csv"
+     -H "Idempotency-Key: $(uuidgen || python -c 'import uuid; print(uuid.uuid4())')" \
+     -F "file=@$CSV_PATH"
    ```
+
+   Note: K-13 requires `Idempotency-Key` on every POST under `/api/v1/`. Add it to every mutating `curl` in this prompt; the shell function below covers it. All POST/PUT calls earlier in this doc also need this header — they were elided for brevity.
 
    **PASS criteria for the response:**
    - HTTP 200
@@ -198,9 +206,18 @@ export H="http://localhost:8080/api/v1"
    psql $DATABASE_URL -c "SELECT kpi_code, raw_value, classification, period_kind, computed_by, computed_at FROM kpi_measurements WHERE department_id = '$DID' AND computed_by = 'workflow_upload' ORDER BY computed_at DESC LIMIT 10"
    ```
 
-   **PASS:** ≥1 row with `computed_by = 'workflow_upload'`.
+   **PASS criteria — pick the right branch based on the dataset chosen at the top:**
 
-   **Expected nuance:** `raw_value` may be NULL on first upload for any KPI whose Gold view isn't yet populated for this enterprise. That's by design — the handler skips the INSERT in that case and re-fires on subsequent uploads. If `measurements_written = 0` and `measurements_skipped == total_kpis`, **that's still PASS for Gap 4** (the wire-up fired correctly). Just note it.
+   - **If using `jackdaoud/marketing-data` (preferred):** ≥1 row with `computed_by = 'workflow_upload'` AND non-null `raw_value` on at least cac/ltv/roas. The Báo cáo tab in Test C will show actual numbers.
+   - **If using `data/kaggle/olist/olist_customers_dataset.csv` (fallback):** 0 rows is the **expected** outcome — the handler logged `measurements_skipped = total_kpis` because Olist customers has no revenue/spend/cost columns for marketing KPI formulas to hit. PASS only if the consumer logged `orchestrator.kpi.workflow_upload_done` (Step 5) without errors. The Báo cáo tab in Test C will show the empty state "Chưa có lần compute KPI".
+
+6b. **Optional — diagnose Gold-empty if you see 0 rows.** Run this query to confirm WHERE the pipeline stopped:
+
+   ```bash
+   psql $DATABASE_URL -c "SELECT 'bronze_rows' AS tier, count(*) FROM bronze_rows WHERE enterprise_id='$EID' UNION ALL SELECT 'silver_rows', count(*) FROM silver_rows WHERE enterprise_id='$EID' UNION ALL SELECT 'gold.customer_360_marketing', count(*) FROM gold.customer_360_marketing WHERE enterprise_id='$EID'"
+   ```
+
+   Known state today (2026-05-16): Bronze→Silver projection does NOT auto-fire after upload — needs explicit `POST /api/v1/clean`. If Silver=0 with Bronze>0, that's the documented gap, not a regression. Note it for follow-up #6 ("Auto Bronze→Silver→Gold trigger").
 
 ---
 
@@ -225,7 +242,7 @@ GAP 4 (auto KPI trigger):    PASS | FAIL — <one-line evidence>
 Workflow E2E happy path:     PASS | FAIL — <one-line evidence>
 FE verification:             PASS | FAIL — <one-line evidence>
 
-Dataset: jackdaoud/marketing-data, <row_count> rows
+Dataset: <jackdaoud/marketing-data | kaggle/olist olist_customers_dataset.csv (fallback)>, <row_count> rows
 Enterprise: <enterprise_name> (<eid>)
 Department: <dept_name> (<did>), dept_type=marketing
 

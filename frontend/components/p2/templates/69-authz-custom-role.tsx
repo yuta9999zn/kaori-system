@@ -25,8 +25,7 @@ import {
   Button, Badge, Checkbox, ErrorBanner, SuccessBanner, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 interface CustomRole {
   id:           string;
   name:         string;
@@ -84,7 +83,7 @@ export default function CustomRolesPage() {
   useEffect(() => { load(); }, []);
 
   return (
-    <AppShell currentPath="/p2/authz/custom-roles">
+    <>
       <PageHeader
         title="Vai trò tuỳ chỉnh"
         description="Định nghĩa role hẹp hơn 4 vai trò chuẩn — phù hợp policy nội bộ doanh nghiệp."
@@ -180,7 +179,7 @@ export default function CustomRolesPage() {
       </div>
 
       {showBuilder && <RoleBuilderPlaceholder onClose={() => setShowBuilder(false)} />}
-    </AppShell>
+    </>
   );
 }
 

@@ -21,8 +21,7 @@ import {
 } from 'lucide-react';
 
 import { Button, Badge, cn } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -126,7 +125,7 @@ export default function ReviewMeetingsPage() {
   const selected = useMemo(() => MEETINGS.find((m) => m.id === selectedId) ?? null, [selectedId]);
 
   return (
-    <AppShell currentPath="/p2/strategy/review-meetings">
+    <>
       <PageHeader
         title="Họp review"
         description="Lịch họp QBR · OKR weekly · Risk monthly với insight pack chuẩn bị sẵn từ Kaori AI."
@@ -187,7 +186,7 @@ export default function ReviewMeetingsPage() {
           )}
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -36,8 +36,7 @@ import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Role  = 'MANAGER' | 'OPERATOR' | 'ANALYST' | 'VIEWER';
 type State = 'active' | 'invited' | 'suspended';
 
@@ -200,7 +199,7 @@ export default function RbacPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/authz/rbac">
+    <>
       <PageHeader
         title="RBAC · Vai trò & thành viên"
         description="Quản lý 4 vai trò chuẩn cho workspace. Chỉ MANAGER chỉnh sửa được."
@@ -353,7 +352,7 @@ export default function RbacPage() {
           onError={setProblem}
         />
       )}
-    </AppShell>
+    </>
   );
 }
 

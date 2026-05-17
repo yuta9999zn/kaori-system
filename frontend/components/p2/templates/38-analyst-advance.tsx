@@ -32,8 +32,7 @@ import {
   Button, Badge, ErrorBanner, Checkbox, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 interface Workspace { id: string; name: string; can_include: boolean; member_role: string; }
 interface Quota     { external_calls_used: number; external_calls_limit: number; period: string; }
 interface Source    { id: string; label: string; layer: 'silver' | 'gold'; row_count?: number; }
@@ -126,7 +125,7 @@ export default function AnalystAdvancedPage() {
     && !dispatching;
 
   return (
-    <AppShell currentPath="/p2/analysis/advanced">
+    <>
       <PageHeader
         title="Phân tích nâng cao"
         description="Cohort cross-workspace · AI bên ngoài · cần MANAGER duyệt nếu workspace ở chế độ strict."
@@ -344,6 +343,6 @@ export default function AnalystAdvancedPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

@@ -27,8 +27,7 @@ import {
   Button, Badge, Input, Checkbox, ErrorBanner, SuccessBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -188,7 +187,7 @@ export default function ReportDistributionPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/reports/distribution">
+    <>
       <PageHeader
         title="Phát hành báo cáo"
         description={`Báo cáo: "${reportName}" · Cấu hình lịch + người nhận + định dạng.`}
@@ -353,7 +352,7 @@ export default function ReportDistributionPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

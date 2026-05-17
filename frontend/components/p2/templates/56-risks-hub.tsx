@@ -24,8 +24,7 @@ import {
 import {
   Button, Badge, ErrorBanner, api, cn, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -138,7 +137,7 @@ export default function RisksHubPage() {
   }, [risks]);
 
   return (
-    <AppShell currentPath="/p2/risks">
+    <>
       <PageHeader
         title="Rủi ro"
         description="Risk register theo ngành. Matrix likelihood × impact giúp ưu tiên xử lý."
@@ -250,7 +249,7 @@ export default function RisksHubPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

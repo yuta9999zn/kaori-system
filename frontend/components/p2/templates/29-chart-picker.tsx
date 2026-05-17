@@ -32,8 +32,7 @@ import {
   api,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type ChartKind =
   | 'bar' | 'column' | 'stacked_bar' | 'line' | 'area'
   | 'pie' | 'donut' | 'treemap' | 'funnel'
@@ -170,7 +169,7 @@ export default function ChartPickerPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/charts/picker">
+    <>
       <PageHeader
         title="Chart Picker"
         description="15 loại biểu đồ — chọn loại phù hợp, preview với dữ liệu thật, thêm vào dashboard."
@@ -322,7 +321,7 @@ export default function ChartPickerPage() {
           </div>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -25,8 +25,7 @@ import {
   api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Role   = 'MANAGER' | 'OPERATOR' | 'ANALYST' | 'VIEWER';
 type Status = 'active' | 'invited' | 'suspended';
 
@@ -126,7 +125,7 @@ export default function UserDetail() {
   }
 
   return (
-    <AppShell currentPath="/p2/users">
+    <>
       <PageHeader
         title={user?.name ?? 'Đang tải...'}
         description={user?.email}
@@ -278,7 +277,7 @@ export default function UserDetail() {
           </div>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }
 

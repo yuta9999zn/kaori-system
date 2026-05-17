@@ -26,8 +26,7 @@ import {
   api, formatVND,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type DashboardState = 'empty' | 'uploading' | 'processing' | 'completed' | 'error';
 
 type RunStatus = 'schema_review' | 'analyzing' | 'analysis_complete';
@@ -99,7 +98,7 @@ export default function DashboardOverview() {
   useEffect(() => { load(); }, []);
 
   return (
-    <AppShell currentPath="/p2/dashboard">
+    <>
       <PageHeader
         title="Bảng điều khiển"
         description="Tổng quan workspace — pipeline, insight, hạn mức gói cước."
@@ -162,7 +161,7 @@ export default function DashboardOverview() {
           </>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }
 

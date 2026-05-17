@@ -29,7 +29,7 @@ import {
   Button, Badge, ErrorBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
 import LineageModal from '@/components/p2/templates/fnew3v1-lineage-modal';
 
 // ============================================================================
@@ -146,7 +146,7 @@ export default function BronzeDrillDownPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/data">
+    <>
       <PageHeader
         title="Bronze — dữ liệu thô"
         description="Append-only · Parquet/CSV/XLSX · K-2 không sửa, không xoá."
@@ -245,7 +245,7 @@ export default function BronzeDrillDownPage() {
       {lineageFor && (
         <LineageModal fileId={lineageFor} onClose={() => setLineageFor(null)} />
       )}
-    </AppShell>
+    </>
   );
 }
 

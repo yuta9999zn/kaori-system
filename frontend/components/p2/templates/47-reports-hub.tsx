@@ -21,8 +21,7 @@ import {
 } from 'lucide-react';
 
 import { Button, Badge, ErrorBanner, api, cn, type ProblemDetails } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types & filters
 // ============================================================================
@@ -171,7 +170,7 @@ export default function ReportsHubPage() {
   }, [reports]);
 
   return (
-    <AppShell currentPath="/p2/reports">
+    <>
       <PageHeader
         title="Báo cáo"
         description="Tạo, lên lịch và chia sẻ báo cáo BI đa-section. Phase 2 (F-038)."
@@ -310,7 +309,7 @@ export default function ReportsHubPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -26,8 +26,7 @@ import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -162,7 +161,7 @@ export default function RiskDetailPage() {
   const mitigationDone = risk.mitigation.filter((s) => s.done).length;
 
   return (
-    <AppShell currentPath="/p2/risks">
+    <>
       <PageHeader
         title={risk.title}
         description={`Risk ID: ${risk.id} · ${risk.category} · score L${risk.likelihood}×I${risk.impact} = ${score}`}
@@ -225,7 +224,7 @@ export default function RiskDetailPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

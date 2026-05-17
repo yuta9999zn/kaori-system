@@ -29,8 +29,7 @@ import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -167,7 +166,7 @@ export default function StrategyOkrPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/strategy">
+    <>
       <PageHeader
         title="OKR"
         description="Objective + Key Results theo quý. Status tự suy ra từ KR progress."
@@ -273,7 +272,7 @@ export default function StrategyOkrPage() {
           }}
         />
       )}
-    </AppShell>
+    </>
   );
 }
 

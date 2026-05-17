@@ -24,8 +24,7 @@ import {
   api, cn, formatVND,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 interface ExplorerSnapshot {
   bronze: { file_count: number; row_count_total: number; size_gb: number; last_ingested_at: string | null; failed_24h: number };
   silver: { dataset_count: number; row_count_total: number; quality_avg_pct: number; last_processed_at: string | null };
@@ -52,7 +51,7 @@ export default function DataExplorer() {
   useEffect(() => { load(); }, []);
 
   return (
-    <AppShell currentPath="/p2/data">
+    <>
       <PageHeader
         title="Khám phá dữ liệu"
         description="Tổng quan 3 lớp Medallion — Bronze (thô) → Silver (sạch) → Gold (chuẩn hoá phân tích)."
@@ -161,7 +160,7 @@ export default function DataExplorer() {
           </>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }
 

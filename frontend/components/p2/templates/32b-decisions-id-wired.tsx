@@ -29,8 +29,7 @@ import {
   Button, Badge, ErrorBanner, SuccessBanner, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types — mirror BE Pydantic shape
 // ============================================================================
@@ -155,7 +154,7 @@ export default function DecisionDetailWiredPage({ decisionId }: { decisionId: st
   }
 
   return (
-    <AppShell currentPath="/p2/decisions">
+    <>
       <PageHeader
         title={d?.subject ?? 'Quyết định'}
         description={d ? `${d.decision_type} · ${formatDateTime(d.created_at)}` : 'Đang tải...'}
@@ -219,7 +218,7 @@ export default function DecisionDetailWiredPage({ decisionId }: { decisionId: st
           onSaved={onOverrideSaved}
         />
       )}
-    </AppShell>
+    </>
   );
 }
 

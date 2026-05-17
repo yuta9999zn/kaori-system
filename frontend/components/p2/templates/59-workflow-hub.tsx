@@ -25,7 +25,7 @@ import {
 import {
   Button, Badge, ErrorBanner, SuccessBanner, api, cn, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
 import { SkeletonCardGrid, SkeletonStatTiles } from '@/components/p2/skeleton';
 import { formatProblem } from '@/lib/i18n/messages';
 
@@ -178,7 +178,7 @@ export default function WorkflowsHubPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/workflows">
+    <>
       <PageHeader
         title="Workflow"
         description="Số hóa quy trình phòng ban — kéo các bước, gắn tài liệu, hệ thống tự lưu theo cây workflow → bước → file."
@@ -251,7 +251,7 @@ export default function WorkflowsHubPage() {
           onClone={onCloneTemplate}
         />
       )}
-    </AppShell>
+    </>
   );
 }
 

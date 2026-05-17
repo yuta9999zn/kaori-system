@@ -25,8 +25,7 @@ import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -153,7 +152,7 @@ export default function SchemaSuggestionPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/auto-db/schema-suggestion">
+    <>
       <PageHeader
         title="Đề xuất schema"
         description="Kaori AI quét file/dataset → đề xuất bảng + cột + kiểu dữ liệu."
@@ -245,7 +244,7 @@ export default function SchemaSuggestionPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

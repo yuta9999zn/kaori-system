@@ -31,8 +31,7 @@ import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types — mirror BE EnterpriseRiskController.toJson()
 // ============================================================================
@@ -166,7 +165,7 @@ export default function RisksHubPage() {
   }, [risks, rollup]);
 
   return (
-    <AppShell currentPath="/p2/risks">
+    <>
       <PageHeader
         title="Rủi ro"
         description="Risk register theo doanh nghiệp. Score = likelihood × impact, severity tự suy ra."
@@ -288,7 +287,7 @@ export default function RisksHubPage() {
           }}
         />
       )}
-    </AppShell>
+    </>
   );
 }
 

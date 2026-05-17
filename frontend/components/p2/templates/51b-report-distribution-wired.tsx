@@ -29,8 +29,7 @@ import {
 import {
   Button, Badge, ErrorBanner, SuccessBanner, api, cn, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -107,7 +106,7 @@ export default function ReportDistributionWiredPage() {
   }, []);
 
   return (
-    <AppShell currentPath="/p2/reports/distribution">
+    <>
       <PageHeader
         title="Phát hành báo cáo"
         description={
@@ -144,7 +143,7 @@ export default function ReportDistributionWiredPage() {
 
         <ImplicitNote />
       </div>
-    </AppShell>
+    </>
   );
 }
 

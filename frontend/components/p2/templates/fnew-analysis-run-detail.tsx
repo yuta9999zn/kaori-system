@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 
 import { Button, Badge, ErrorBanner, cn, api, type ProblemDetails } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
 import FlexibleChart from '@/components/charts/FlexibleChart';
 
 type Tier   = 'basic' | 'intermediate' | 'advanced';
@@ -137,7 +137,7 @@ export default function AnalysisRunDetailPage() {
   }, [run?.status, isPendingApproval]);
 
   return (
-    <AppShell currentPath={`/p2/analysis/runs/${runId}`}>
+    <>
       <PageHeader
         title="Kết quả phân tích"
         description={run ? `${TIER_LABEL[run.tier]} · ${run.scope}${run.framework ? ` · ${run.framework.toUpperCase()}` : ''}` : '—'}
@@ -291,7 +291,7 @@ export default function AnalysisRunDetailPage() {
           </>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }
 

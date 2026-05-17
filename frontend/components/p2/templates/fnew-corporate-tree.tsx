@@ -33,7 +33,7 @@ import {
   Button, Badge, ErrorBanner, SuccessBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
 import { SkeletonOrgTree } from '@/components/p2/skeleton';
 import { SUCCESS } from '@/lib/i18n/messages';
 
@@ -167,7 +167,7 @@ export default function CorporateTreePage() {
   }
 
   return (
-    <AppShell currentPath="/p2/org-tree">
+    <>
       <PageHeader
         title="Cơ cấu tổ chức"
         description="Cây phả hệ tập đoàn → mảng → công ty con → chi nhánh → phòng ban. Click phòng ban để tạo workflow."
@@ -206,7 +206,7 @@ export default function CorporateTreePage() {
           </div>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -29,8 +29,7 @@ import {
   api, formatVND,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Impact   = 'HIGH' | 'MEDIUM' | 'LOW';
 type Status   = 'NEW' | 'REVIEWED' | 'CONVERTED' | 'DISMISSED';
 type Source   = 'bronze' | 'silver' | 'gold';
@@ -171,7 +170,7 @@ export default function InsightDetailPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/insights">
+    <>
       <PageHeader
         title={ins?.title ?? 'Insight'}
         description={ins ? `Khám phá ${ins.created_at} từ ${ins.source_table}` : 'Đang tải...'}
@@ -423,7 +422,7 @@ export default function InsightDetailPage() {
           </div>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -23,8 +23,7 @@ import {
 } from 'lucide-react';
 
 import { Button, Badge, ErrorBanner, cn, api, type ProblemDetails } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Tier  = 'basic' | 'intermediate' | 'advanced';
 type Scope = 'single' | 'multi' | 'cross';
 
@@ -109,7 +108,7 @@ export default function AnalystHubPage() {
   }, []);
 
   return (
-    <AppShell currentPath="/p2/analysis">
+    <>
       <PageHeader
         title="Phân tích"
         description="3 tier × 3 scope. Chọn tier theo độ phức tạp câu hỏi, scope theo phạm vi dữ liệu."
@@ -216,7 +215,7 @@ export default function AnalystHubPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

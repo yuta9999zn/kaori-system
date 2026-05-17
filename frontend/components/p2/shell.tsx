@@ -14,6 +14,7 @@
 // ============================================================================
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   Search, Bell, HelpCircle, Settings, LogOut, Menu, X,
   ChevronRight, ChevronDown, ShieldCheck,
@@ -269,16 +270,21 @@ export function AppShell({
   currentPath,
   children,
 }: {
-  currentPath: string;
+  /** Optional override — defaults to Next.js usePathname(). Layout-level
+   * wrap should omit this and let the shell auto-detect; legacy template
+   * callers that hard-coded their own path still work. */
+  currentPath?: string;
   children: React.ReactNode;
 }) {
+  const detectedPath = usePathname() ?? '/p2';
+  const path = currentPath ?? detectedPath;
   const [sidebarOpen, setSidebarOpen] = useState(false);
   return (
     <>
       <GlobalStyles />
       <div className="flex min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)]">
         <Sidebar
-          currentPath={currentPath}
+          currentPath={path}
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
         />

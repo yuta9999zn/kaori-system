@@ -32,8 +32,7 @@ import {
   api, formatVND, formatVNDLong, PRICING,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type PlanCode = 'PILOT' | 'BASIC' | 'MID' | 'MAX' | 'ROI';
 
 interface Plan {
@@ -189,7 +188,7 @@ export default function SubscriptionUpgradePage() {
   const currentIdx = PLANS.findIndex((p) => p.code === sub?.plan);
 
   return (
-    <AppShell currentPath="/p2/subscription/upgrade">
+    <>
       <PageHeader
         title="Nâng cấp gói cước"
         description="So sánh 5 gói. Quy đổi đơn vị: 1 khách hàng (DISTINCT customer_external_id) / tháng (K-11)."
@@ -259,7 +258,7 @@ export default function SubscriptionUpgradePage() {
           onConfirm={() => submitUpgrade(target)}
         />
       )}
-    </AppShell>
+    </>
   );
 }
 

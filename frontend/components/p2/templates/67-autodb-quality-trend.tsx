@@ -21,8 +21,7 @@ import {
 } from 'lucide-react';
 
 import { Button, Badge, cn } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -124,7 +123,7 @@ export default function QualityTrendPage() {
   }, []);
 
   return (
-    <AppShell currentPath="/p2/auto-db/quality-trend">
+    <>
       <PageHeader
         title="Chất lượng dữ liệu"
         description="Score tổng hợp 4 chiều (null/type/uniqueness/freshness) cho mỗi dataset Gold."
@@ -197,7 +196,7 @@ export default function QualityTrendPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -32,8 +32,7 @@ import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, KaoriLockup, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Plan = 'PILOT' | 'BASIC' | 'MID' | 'MAX' | 'ROI';
 type Role = 'MANAGER' | 'OPERATOR' | 'ANALYST' | 'VIEWER';
 
@@ -202,7 +201,7 @@ export default function BrandingPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/branding">
+    <>
       <PageHeader
         title="Thương hiệu"
         description="Logo + màu sắc + tagline đăng nhập + tên người gửi email."
@@ -453,7 +452,7 @@ export default function BrandingPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -32,8 +32,7 @@ import {
 import {
   Button, Badge, ErrorBanner, api, cn, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -149,7 +148,7 @@ export default function AlertsRulesPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/alerts">
+    <>
       <PageHeader
         title="Cảnh báo"
         description="Quy tắc cảnh báo doanh nghiệp + lịch sử kích hoạt (email tự động khi vượt ngưỡng)."
@@ -204,7 +203,7 @@ export default function AlertsRulesPage() {
           }}
         />
       )}
-    </AppShell>
+    </>
   );
 }
 

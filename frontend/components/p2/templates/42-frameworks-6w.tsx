@@ -18,8 +18,7 @@ import {
   Button, Badge, ErrorBanner, Checkbox, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 interface Source { id: string; label: string; }
 interface SixWResult {
   who:   { text: string; confidence: number };
@@ -71,7 +70,7 @@ export default function SixWPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/frameworks/6w">
+    <>
       <PageHeader
         title="6W"
         description="Who · What · When · Where · Why · How — 6 câu hỏi cấu trúc."
@@ -162,6 +161,6 @@ export default function SixWPage() {
           <p>6 câu = 6 LLM call riêng qua <span className="font-mono">llm_router.py</span>. Audit log K-6 ghi từng call.</p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

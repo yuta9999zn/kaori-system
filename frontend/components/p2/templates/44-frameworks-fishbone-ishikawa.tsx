@@ -18,8 +18,7 @@ import {
   Button, Badge, ErrorBanner, Checkbox, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 interface Source { id: string; label: string; }
 interface FishboneResult {
   effect:    string;
@@ -74,7 +73,7 @@ export default function FishbonePage() {
   }
 
   return (
-    <AppShell currentPath="/p2/frameworks/fishbone">
+    <>
       <PageHeader
         title="Fishbone · Ishikawa"
         description="Truy nguyên gốc rễ theo 6M (Manpower / Method / Machine / Material / Measurement / Mother Nature)."
@@ -166,6 +165,6 @@ export default function FishbonePage() {
           <p>6 nhóm 6M = 6 LLM call qua <span className="font-mono">llm_router.py</span> (K-3). Phase 2 sẽ render visual cá xương SVG đầy đủ.</p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

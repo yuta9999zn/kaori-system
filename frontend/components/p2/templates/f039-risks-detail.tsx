@@ -24,8 +24,7 @@ import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -188,7 +187,7 @@ export default function RiskDetailPage({ riskId }: { riskId: string }) {
 
   if (loading || !risk) {
     return (
-      <AppShell currentPath="/p2/risks">
+      <>
         <PageHeader title="Đang tải..." description="" />
         <div className="px-6 py-12 max-w-[1300px] mx-auto">
           {problem ? (
@@ -199,7 +198,7 @@ export default function RiskDetailPage({ riskId }: { riskId: string }) {
             </div>
           )}
         </div>
-      </AppShell>
+      </>
     );
   }
 
@@ -208,7 +207,7 @@ export default function RiskDetailPage({ riskId }: { riskId: string }) {
   const stt = STATUS_META[status];
 
   return (
-    <AppShell currentPath="/p2/risks">
+    <>
       <PageHeader
         title={risk.title}
         description={`Risk ID: ${risk.risk_id} · ${CATEGORY_LABEL[risk.category]} · Cập nhật ${new Date(risk.updated_at).toLocaleString('vi-VN')}`}
@@ -365,7 +364,7 @@ export default function RiskDetailPage({ riskId }: { riskId: string }) {
           </div>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

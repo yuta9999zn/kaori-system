@@ -28,8 +28,7 @@ import {
   api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type PipelineStatus = 'schema_review' | 'analyzing' | 'analysis_complete' | 'failed';
 
 interface PipelineRun {
@@ -152,7 +151,7 @@ export default function PipelineManager() {
   });
 
   return (
-    <AppShell currentPath="/p2/pipelines">
+    <>
       <PageHeader
         title="Pipeline đã chạy"
         description="Lịch sử pipeline — bấm dòng để mở wizard ở bước hiện tại."
@@ -296,7 +295,7 @@ export default function PipelineManager() {
           )}
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -30,7 +30,7 @@ import {
   api, formatVND,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
 import { WizardStepper, PIPELINE_STATUS_BADGE, type PipelineStatus } from '@/components/p2/foundation-wizard';
 
 interface ChartBlock {
@@ -111,7 +111,7 @@ export default function PipelineStep5Results() {
   }
 
   return (
-    <AppShell currentPath={`/p2/pipelines/${pipelineId}/step-5-results`}>
+    <>
       <PageHeader
         title="Kết quả phân tích"
         description="Bước 5 / 5 — dashboard insight + biểu đồ + khuyến nghị hành động."
@@ -214,7 +214,7 @@ export default function PipelineStep5Results() {
           </Button>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

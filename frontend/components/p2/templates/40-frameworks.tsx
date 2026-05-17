@@ -21,8 +21,7 @@ import {
 } from 'lucide-react';
 
 import { Button, Badge, cn } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 interface Frame {
   code:        string;
   title:       string;
@@ -45,7 +44,7 @@ const FRAMES: Frame[] = [
 
 export default function FrameworksHubPage() {
   return (
-    <AppShell currentPath="/p2/frameworks">
+    <>
       <PageHeader
         title="Khung phân tích"
         description="6 framework + 1 builder. Chọn 1 cho mỗi câu hỏi (K-10)."
@@ -81,7 +80,7 @@ export default function FrameworksHubPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -24,8 +24,7 @@ import {
   Button, Badge, ErrorBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -98,7 +97,7 @@ export default function StrategyHubPage() {
   }, [quarter]);
 
   return (
-    <AppShell currentPath="/p2/strategy">
+    <>
       <PageHeader
         title="Chiến lược"
         description="Tổng quan OKR + Lộ trình + Họp review theo quý."
@@ -211,7 +210,7 @@ export default function StrategyHubPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

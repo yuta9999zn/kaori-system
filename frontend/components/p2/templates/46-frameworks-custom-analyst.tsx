@@ -23,8 +23,7 @@ import {
   Button, Badge, ErrorBanner, SuccessBanner, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 interface Section {
   id:        string;
   title:     string;
@@ -79,7 +78,7 @@ export default function CustomFrameworkPage() {
   const canSave = name.trim() && sections.every((s) => s.title.trim() && s.prompt.trim());
 
   return (
-    <AppShell currentPath="/p2/frameworks/custom">
+    <>
       <PageHeader
         title="Custom Framework"
         description="Tự thiết kế khung phân tích cho industry / domain riêng. Chỉ MANAGER tạo được."
@@ -198,6 +197,6 @@ export default function CustomFrameworkPage() {
           </Button>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

@@ -30,8 +30,7 @@ import {
   api,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type SourceKind = 'gold_feature' | 'pipeline_run';
 type Framework  = 'NONE' | 'SWOT' | '6W' | '2H' | 'Fishbone' | 'MoM' | 'YoY';
 
@@ -90,7 +89,7 @@ export default function InsightGeneratePage() {
   }
 
   return (
-    <AppShell currentPath="/p2/insights/generate">
+    <>
       <PageHeader
         title="Tạo insight mới"
         description="Hỏi câu hỏi kinh doanh — Kaori chọn framework + chạy phân tích bằng Qwen 2.5 nội bộ."
@@ -158,7 +157,7 @@ export default function InsightGeneratePage() {
           )}
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

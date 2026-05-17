@@ -25,8 +25,7 @@ import {
   Button, Badge, Checkbox, ErrorBanner, SuccessBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -119,7 +118,7 @@ export default function RisksExportPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/risks/export">
+    <>
       <PageHeader
         title="Xuất risk register"
         description="Tạo CSV/PDF từ risk hiện tại để gửi ban GĐ hoặc lưu trữ."
@@ -313,7 +312,7 @@ export default function RisksExportPage() {
           </div>
         </Section>
       </div>
-    </AppShell>
+    </>
   );
 }
 

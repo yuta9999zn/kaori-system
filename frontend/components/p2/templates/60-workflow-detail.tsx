@@ -39,7 +39,7 @@ import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
 import { SkeletonWorkflowDetail, SkeletonTreeTab, SkeletonReportsTab } from '@/components/p2/skeleton';
 import { formatProblem, SUCCESS } from '@/lib/i18n/messages';
 
@@ -363,18 +363,18 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
 
   if (loading && !tree) {
     return (
-      <AppShell currentPath="/p2/workflows">
+      <>
         <PageHeader title="Đang tải workflow…" description="" />
         <div className="px-6 lg:px-8 py-6 max-w-[1500px] mx-auto">
           <SkeletonWorkflowDetail />
         </div>
-      </AppShell>
+      </>
     );
   }
 
   if (!tree) {
     return (
-      <AppShell currentPath="/p2/workflows">
+      <>
         <PageHeader title="Không mở được workflow" description="" />
         <div className="px-6 lg:px-8 py-6 max-w-2xl mx-auto">
           <ErrorBanner
@@ -388,14 +388,14 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
             </a>
           </div>
         </div>
-      </AppShell>
+      </>
     );
   }
 
   const wf = tree.workflow;
 
   return (
-    <AppShell currentPath="/p2/workflows">
+    <>
       <PageHeader
         title={wf.name_vi || wf.name}
         description={wf.description || `Workflow · ${sortedCards.length} bước · v${wf.version}`}
@@ -565,7 +565,7 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
           onDismiss={() => setToast(null)}
         />
       )}
-    </AppShell>
+    </>
   );
 }
 

@@ -34,7 +34,7 @@ import {
   api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
 import { WizardStepper } from '@/components/p2/foundation-wizard';
 // (NOTE: file 20-24 share the wizard stepper from _foundation_wizard.tsx.)
 
@@ -280,7 +280,7 @@ export default function PipelineStep1Upload() {
   const advance = items.find((i) => i.status === 'success' || i.status === 'duplicate');
 
   return (
-    <AppShell currentPath="/p2/pipelines/new/upload">
+    <>
       <PageHeader
         title="Upload file"
         description={
@@ -417,7 +417,7 @@ export default function PipelineStep1Upload() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

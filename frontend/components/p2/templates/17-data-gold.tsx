@@ -26,8 +26,7 @@ import {
   api, cn, formatVND,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 interface GoldFeature {
   id:      string;
   name:    string;
@@ -87,7 +86,7 @@ export default function DataGold() {
   );
 
   return (
-    <AppShell currentPath="/p2/data/gold">
+    <>
       <PageHeader
         title="Gold — chuẩn hoá phân tích"
         description="Bảng feature đã tổng hợp + chuẩn hoá. North Star Metric tính từ đây."
@@ -167,7 +166,7 @@ export default function DataGold() {
       </div>
 
       {selected && <GoldDrawer feature={selected} onClose={() => setSelected(null)} />}
-    </AppShell>
+    </>
   );
 }
 

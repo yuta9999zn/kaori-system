@@ -33,7 +33,7 @@ import {
 import {
   Button, Badge, ErrorBanner, SuccessBanner, api, cn, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
 import { SkeletonCardGrid, SkeletonStatTiles } from '@/components/p2/skeleton';
 import { formatProblem } from '@/lib/i18n/messages';
 
@@ -197,7 +197,7 @@ export default function DepartmentWorkflowsPage({ departmentId }: { departmentId
   }`;
 
   return (
-    <AppShell currentPath="/p2/workflows">
+    <>
       <PageHeader
         title={dept ? `${meta.icon} ${meta.label_vi}` : 'Phòng ban'}
         description={
@@ -314,7 +314,7 @@ export default function DepartmentWorkflowsPage({ departmentId }: { departmentId
           <CrossLinkPanel links={crossLinks} ownWorkflowIds={new Set(workflows.map((w) => w.workflow_id))} />
         )}
       </div>
-    </AppShell>
+    </>
   );
 }
 

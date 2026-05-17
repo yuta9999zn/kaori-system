@@ -33,8 +33,7 @@ import {
 import {
   Button, Badge, Checkbox, ErrorBanner, api, cn, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types — mirror BE Pydantic models in services/ai-orchestrator/routers/frameworks.py
 // ============================================================================
@@ -118,7 +117,7 @@ export function FrameworksHub() {
   }, []);
 
   return (
-    <AppShell currentPath="/p2/frameworks">
+    <>
       <PageHeader
         title="Khung phân tích"
         description="4 framework nền tảng + 2 placeholder. Một câu hỏi = một khung (K-10)."
@@ -271,7 +270,7 @@ export function FrameworksHub() {
           </div>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 
@@ -388,7 +387,7 @@ export function FrameworkRunPage({ code, routeSegment }: FrameworkPageProps) {
   const Icon = m.icon;
 
   return (
-    <AppShell currentPath={`/p2/frameworks/${routeSegment}`}>
+    <>
       <PageHeader
         title={m.title}
         description={m.subtitle}
@@ -499,7 +498,7 @@ export function FrameworkRunPage({ code, routeSegment }: FrameworkPageProps) {
           />
         )}
       </div>
-    </AppShell>
+    </>
   );
 }
 

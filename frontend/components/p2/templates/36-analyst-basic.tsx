@@ -22,8 +22,7 @@ import {
 } from 'lucide-react';
 
 import { Button, Badge, ErrorBanner, cn, api, type ProblemDetails } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 interface PipelineRun  { id: string; title: string; finished_at?: string; }
 interface Template     { id: string; name: string; description: string; }
 
@@ -95,7 +94,7 @@ export default function AnalystBasicPage() {
   const canRun = pipelineId && picked.size > 0 && !creating;
 
   return (
-    <AppShell currentPath="/p2/analysis/basic">
+    <>
       <PageHeader
         title="Phân tích cơ bản"
         description="1 pipeline · template + Qwen nội bộ. Phù hợp câu hỏi nhanh."
@@ -218,6 +217,6 @@ export default function AnalystBasicPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

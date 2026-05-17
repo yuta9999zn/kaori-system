@@ -18,8 +18,7 @@ import {
   Button, Badge, ErrorBanner, Checkbox, cn,
   api, formatVND, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Granularity = 'mom' | 'yoy';
 
 interface MetricChoice { id: string; label: string; unit: 'vnd' | 'count' | 'pct'; }
@@ -76,7 +75,7 @@ export default function MoMYoYPage() {
   const trendIcon = trendUp ? TrendingUp : TrendingDown;
 
   return (
-    <AppShell currentPath="/p2/frameworks/mom-yoy">
+    <>
       <PageHeader
         title="MoM / YoY"
         description="So sánh tháng-trên-tháng + năm-trên-năm cho 1 metric với AI narrative."
@@ -207,6 +206,6 @@ export default function MoMYoYPage() {
           <p>MoM / YoY luôn chạy trên Gold feature đã aggregated (F-032). Stale &gt; 24h sẽ cảnh báo.</p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

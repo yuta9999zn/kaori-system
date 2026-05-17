@@ -18,8 +18,7 @@ import {
 } from 'lucide-react';
 
 import { Button, Badge, ErrorBanner, api, cn, type ProblemDetails } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 interface Widget {
   id:      string;
   type:    'kpi' | 'chart' | 'pipeline_runs' | 'alerts' | 'insights' | 'quota' | 'users' | 'billing';
@@ -114,7 +113,7 @@ export default function DashboardCustomize() {
   }
 
   return (
-    <AppShell currentPath="/p2/dashboard/customize">
+    <>
       <PageHeader
         title="Tuỳ chỉnh dashboard"
         description="Kéo thả để sắp lại thứ tự, đổi kích thước, ẩn/hiện widget."
@@ -194,7 +193,7 @@ export default function DashboardCustomize() {
           </div>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

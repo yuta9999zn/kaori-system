@@ -21,8 +21,7 @@ import {
   Button, Badge, ErrorBanner, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 interface SimulateRequest {
   subject:  Record<string, string>;
   resource: Record<string, string>;
@@ -94,7 +93,7 @@ export default function AbacSimulatePage() {
   }
 
   return (
-    <AppShell currentPath="/p2/authz/abac/simulate">
+    <>
       <PageHeader
         title="ABAC Simulator"
         description="Test chính sách bằng cặp subject + resource giả. Không gây side-effect lên dữ liệu thật."
@@ -233,7 +232,7 @@ export default function AbacSimulatePage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

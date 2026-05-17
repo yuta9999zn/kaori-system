@@ -207,7 +207,21 @@ Rule: Sales pitch → wedge specific. Onboarding → comprehensive visibility. A
 CSM chuẩn bị folder: - Welcome PDF (10 trang) — giới thiệu Kaori, key concepts (Medallion, 3-tuyến insights, North Star), expectations 90 ngày - Video onboarding 15 phút (recorded by Product team) - D1 agenda (60 phút call) - Calendar invite — recurring milestones (D1, D3, D7, D14, D30, D60, D90) - Slack/Email channel created với customer team - Wedge brief — 1-pager về wedge đã chọn + expected outcome 90 ngày - Archetype-specific FAQ — 5-10 questions phổ biến cho archetype này
 
 # Phần 2. WEEK 1 — Foundation (D1-7)
-Goal: Workspace running. Department structure. ≥1 file uploaded. Bronze layer alive.
+
+> **Onboarding order revised 2026-05-17 (ADR-0022):** corporate hierarchy first → smallest department → workflow design → workflow-step-aware data upload. Original v3.0 order (`workspace → flat depts → upload → validate`) is now archived; org-first is the default for Mid-Enterprise + Conglomerate archetypes. "Simple SME" archetype retains a flattened path via the `single-enterprise mode` toggle in §2.2.
+
+**Goal:** Workspace running. **Corporate hierarchy mapped** (group → divisions → subsidiaries → enterprise units). **≥1 workflow designed for smallest dept** (template-driven from mig 069 catalog). **≥1 data file uploaded INTO a workflow step** (not free-form). Bronze layer alive only for the step that needed it.
+
+```
+D1    Workspace + first login                    (unchanged from v3.0)
+D2    Corporate hierarchy setup (group → div → sub → enterprise)
+D3    Drill down — departments + sub-departments per smallest unit
+D4-5  Workflow design for ONE smallest department first
+        (pick from mig 069 catalog filtered by industry_vertical)
+D6    Workflow-step-aware data upload
+        (each step's required_document_types triggers an upload prompt)
+D7    Bronze + Silver landing validation per workflow step + quality scorecard
+```
 ## 2.1 D1 — Workspace Creation & First Login
 ### Auto + manual actions:
 Step 1 (auto, sau khi customer ký):
@@ -240,32 +254,167 @@ Confirm/edit department list
 ☐ Branding setup (≥logo)
 ☐ Department list confirmed
 ☐ Wedge focus agreed verbal
-## 2.2 D2-3 — Organizational Structure Setup
-Triết lý: Mỗi phòng ban = 1 folder ở mức tổ chức. Folder có quota riêng (storage, files, users) phân bổ từ tổng quota của workspace. Map all departments, không chỉ wedge.
-### Department setup flow
-/p2/organization
-  → "Tạo phòng ban mới"
-  → Form:
-     - Tên phòng ban (e.g., "Marketing", "Sales", "Vận hành")
-     - Mô tả ngắn
-     - Manager assignment (MANAGER role per dept)
-     - Storage quota (% của workspace total)
-     - File count quota
-     - User count limit
-     - Default reports cadence (daily/weekly/monthly)
-     - Data sensitivity tag (PUBLIC / INTERNAL / CONFIDENTIAL / RESTRICTED)
-  → Submit → folder created in /data/{tenant_id}/{department_id}/
-### Quota allocation example (PLAN: ENT MID, 4 departments)
+## 2.2 D2 — Corporate Hierarchy Setup
 
-| Department | Storage | Files | Users | Reports/month | Workflows |
-|---|---|---|---|---|---|
-| Marketing (wedge) | 40% (200GB) | 30% (3,000) | 7 | 20 | 8 |
-| Sales | 25% (125GB) | 25% (2,500) | 6 | 12 | 5 |
-| Operations | 25% (125GB) | 25% (2,500) | 4 | 10 | 5 |
-| Finance | 10% (50GB) | 20% (2,000) | 3 | 8 | 2 |
-| Total | 100% (500GB) | 100% (10,000) | 20 | 50 | 20 |
+Triết lý mới (ADR-0022): khách hàng Tập đoàn không có "danh sách phòng ban phẳng" — họ có **sơ đồ phả hệ tổ chức** (group → divisions → subsidiaries → enterprise). Map hierarchy TRƯỚC; phòng ban là leaf của tree, không phải root.
 
-Department có wedge focus được allocate quota cao hơn — vì đây là active intervention department.
+### Archetype branching
+
+**Conglomerate / Mid-Enterprise:** dùng full corporate tree wizard (theo Vingroup demo mig 055-057). Group level → divisions → subsidiaries → enterprise root.
+
+**Simple SME (≤ 30 nhân viên, 1 văn phòng):** dùng `single-enterprise mode` toggle ở D2 — bỏ qua group/division/subsidiary, đi thẳng vào D3 dept setup. Toggle này được Discovery Questionnaire (§1.2) capture trước, không hỏi lại customer.
+
+### Corporate tree wizard (Conglomerate path)
+
+```
+/p2/organization/hierarchy
+  → "Tạo Corporate Group"  (level 1)
+    Form:
+      - Tên group (e.g., "Vingroup", "FPT Corporation")
+      - Quốc gia trụ sở
+      - Industry verticals chính (multi-select từ mig 069 catalog:
+        general / retail / manufacturing / fintech / logistics /
+        healthcare / fmcg / saas)
+      - CEO/Chairman name (ABAC seed)
+    → Submit → corporate_groups row created
+  
+  → "Thêm Division"  (level 2 — repeat per division)
+    Form:
+      - Tên division (e.g., "VinFast", "VinHomes", "VinMart")
+      - Group parent (auto)
+      - Industry vertical (1 per division — narrows template catalog later)
+      - Division Director (ABAC seed)
+    → Submit → business_divisions row
+  
+  → "Thêm Subsidiary / Enterprise"  (level 3-4 — repeat per subsidiary)
+    Form:
+      - Tên subsidiary (e.g., "VinFast Vietnam", "VinFast Singapore")
+      - Division parent (auto)
+      - Country
+      - Industry vertical (inherit from division by default)
+    → Submit → enterprises row with FK chain (group_id, division_id)
+```
+
+Cross-link option: khi 1 enterprise có **chéo division** (vd. VinTechAcademy thuộc VinTech division nhưng cũng serve VinFast operations) — dùng `workflow_cross_links` (mig 057) để tag relationship sau D6.
+
+### M2a Gate (end of D2):
+☐ Corporate group + ≥1 division + ≥1 enterprise unit created
+☐ Industry vertical(s) tagged per division
+☐ Manager/Director ABAC seeds assigned
+
+## 2.3 D3 — Department Drill-down (smallest unit first)
+
+Triết lý: trong 1 enterprise lớn (vd "VinFast Vietnam"), có 5-50 phòng ban. Đừng map hết — **pick 1 phòng ban nhỏ nhất + đau nhất** (wedge canonical từ §1.4) làm điểm xuất phát. Các phòng còn lại defer đến Week 3-4.
+
+### Why smallest-dept-first?
+
+- Cognitive load: customer focus 1 việc, làm cho thật tốt → confidence build sớm.
+- Wedge alignment: phòng ban đau nhất = ROI demonstrable ngay D14 (first insight gate M5).
+- Workflow tractability: smallest dept thường có 1-3 quy trình core → fit hoàn toàn 5-card template từ mig 069.
+
+### Department setup flow (per smallest enterprise unit)
+
+```
+/p2/enterprises/{enterprise_id}/departments
+  → "Thêm phòng ban"  (focus on smallest dept first)
+    Form:
+      - Tên phòng ban (e.g., "Marketing Performance", "Sales Lead Qualification",
+                       "Quality Control Line 3")
+      - Mô tả ngắn (1-2 câu — nỗi đau hiện tại)
+      - Department type (marketing / sales / customer_service / warehouse / hr /
+                       finance / custom — enum cố định cho template filter)
+      - Manager assignment (MANAGER role per dept)
+      - Storage quota (% của enterprise total — initial 30%, adjust khi workflow live)
+      - User count limit
+      - Data sensitivity tag (PUBLIC / INTERNAL / CONFIDENTIAL / RESTRICTED)
+    → Submit → folder created /data/{tenant_id}/{enterprise_id}/{department_id}/
+```
+
+### M2b Gate (end of D3):
+☐ ≥1 smallest department created in target enterprise unit
+☐ Department type + manager + sensitivity tag set
+☐ Wedge canonical confirmed in dept descriptor (alignment with §1.4)
+
+## 2.4 D4-5 — Workflow Design for Smallest Department
+
+Critical: thay vì upload data trước, ta **thiết kế workflow trước** dựa trên template catalog. Workflow là contract — nó quyết định step nào cần document gì, nên data upload ở D6 sẽ vào đúng chỗ.
+
+### Pre-flight: pick template from catalog (mig 069)
+
+CSM screen-share `/p2/workflow-templates?industry=<vertical>&department_type=<type>`:
+- Filter by industry_vertical (từ D2 corporate setup) + department_type (từ D3 dept setup)
+- 25 production templates × 5 verticals — customer thấy 3-5 templates phù hợp
+- Mỗi template hiện preview: 5 cards × node_type + estimated_setup_minutes
+
+### Template instantiation flow
+
+```
+/p2/workflow-templates → "Áp dụng template này"
+  → POST /api/v1/workflows/from-template
+      body: { template_id, department_id, branch_id (optional), custom_name }
+  → Clone template's workflow_definition → real workflow + nodes + edges
+  → Customer lands on /p2/workflows/{workflow_id}/builder (drag-drop view)
+```
+
+### D4-5 builder customization (CSM-guided, customer-driven)
+
+CSM 60-min call walk through 5 cards:
+1. **Adapt step 1 intake** — connector chọn (read_table / read_email / read_form_submission / read_webhook).
+2. **Adapt step 2 processing/AI** — node_type catalog 45 lựa chọn (mig 068); palette curated per dept.
+3. **Adapt step 3 decision** — if_else / switch / approval_gate threshold.
+4. **Adapt step 4 action** — send_email template / create_task assignee.
+5. **Adapt step 5 output** — publish_insight audience / display_dashboard tile.
+
+Each step có `required_document_types` — đây là **contract** nói cho hệ thống biết step này cần file gì (mig 053 `workflow_step_documents`).
+
+### M3 Gate (end of D5):
+☐ ≥1 workflow live (state = DRAFT or ACTIVE) for smallest dept
+☐ All 5 steps customized (not raw template defaults)
+☐ required_document_types defined for each step that needs input data
+☐ Workflow tree viewer at `/p2/workflows/{id}/tree` renders correctly
+
+## 2.4a D6 — Workflow-Step-Aware Data Upload
+
+Critical change: upload không còn là "drag file vào dept folder". Upload là **đáp ứng required_document_types của 1 step cụ thể**.
+
+### Workflow-step-driven upload flow
+
+```
+/p2/workflows/{workflow_id}/builder
+  → Click vào step có required_document_types
+  → Modal "Step này cần documents:"
+       - csv "Lead list" (required)
+       - pdf "Source contract" (optional)
+  → User upload file
+  → POST /api/v1/upload với header X-Workflow-Step-ID = {step_node_id}
+  → Backend:
+       - Validate file đáp ứng required_document_type (kind whitelist Stage 4 mig 065)
+       - SHA-256 dedupe (K-8)
+       - Write Bronze + workflow_step_documents row link
+       - Emit Kafka kaori.ingest.bronze.upload_complete WITH step_node_id context
+  → Step's `has_input_data` flag flips TRUE — UI shows green checkmark
+```
+
+### Pre-flight checklist (customer-side):
+□ Data đã export ra format đúng (required_document_type.kind)
+□ ≥1 cột stable identity (customer_id / order_id / employee_id)
+□ ≥1 cột thời gian (transaction_date, created_at, ...)
+□ Có ≥500 records (target ≥3 tháng history) cho step có aggregate / forecasting
+□ Encoding UTF-8 (KHÔNG dùng Excel default Win-1258 với tiếng Việt)
+
+### Schema detection (Stage 2 — automatic)
+
+Schema mapping flow giữ nguyên từ v3.0 (LLM column detection per domain) — nhưng giờ context là **step-bound**, không phải dept-bound. Nghĩa là step `aggregate` chỉ chấp nhận columns map vào aggregation schema; step `read_table` chấp nhận generic table read.
+
+### M3b Gate (end of D6):
+☐ ≥1 step có data uploaded successfully
+☐ Schema mapping confirmed per step
+☐ Bronze layer có data link đúng workflow_step_documents row
+☐ `has_input_data` green checkmark visible trên builder UI
+
+## 2.4b D7 — Bronze + Silver Validation per Workflow Step + Quality Scorecard
+
+**Same as v3.0 §2.4** below — but quality scorecard runs **per workflow step** instead of per file dump, scoped to the step's required_document_types whitelist.
 ## 2.3 D4-5 — First Data Upload
 Critical: Data quality D4 quyết định success cả 90 ngày.
 ### Pre-flight checklist:

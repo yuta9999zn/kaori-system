@@ -21,6 +21,7 @@ from .docsage_stub import DocSageStubEngine
 from .pageindex_engine import PageIndexEngine
 from .pgvector_real import PgVectorRealEngine
 from .pgvector_stub import PGVectorStubEngine
+from .trace_recall import TraceRecallEngine
 
 __all__ = [
     "RAGAnswer",
@@ -33,4 +34,5 @@ __all__ = [
     "PageIndexEngine",
     "PGVectorStubEngine",
     "PgVectorRealEngine",
+    "TraceRecallEngine",
 ]

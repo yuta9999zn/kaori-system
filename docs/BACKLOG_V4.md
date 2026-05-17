@@ -862,6 +862,8 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 ### P2-S18 — SSO + MFA + field-level encryption  
 *Batch:* `B2.3 — Mobile + SSO + Security`  ·  *Window:* Week 35-36  ·  *Features:* 3
 
+> **Sprint status (2026-05-17):** ✅ shipped. **Note: row title is misleading — actual features below are observability (OBS-018/021/023), NOT SSO/MFA.** Em ship đúng theo feature list canonical. SSO/MFA/field-encryption is separate scope (no row in BACKLOG_V4 with those features). 36 tests, 3 endpoints under `/platform/observability/*`, mig 073 session_replay tables.
+
 **Cross-cutting (3)**  
 
 | Code | Feature | Layer | API | NEW |

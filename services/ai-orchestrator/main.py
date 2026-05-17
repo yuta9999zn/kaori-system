@@ -243,3 +243,8 @@ app.include_router(okr.router, tags=["OKR"])
 # comments, lock — optimistic K-13 anti-IDOR pattern).
 from .routers import workflow_collab  # noqa: E402
 app.include_router(workflow_collab.router, tags=["Workflow Collaboration"])
+# P2-S18 cross-cutting observability — OBS-018 anomaly detection +
+# OBS-021 capacity planning + OBS-023 session replay (opt-in, mig 073).
+# Mounted at /platform/observability/*.
+from .routers import observability  # noqa: E402
+app.include_router(observability.router, tags=["Observability"])

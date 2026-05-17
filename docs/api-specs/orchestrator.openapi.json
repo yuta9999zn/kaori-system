@@ -179,6 +179,60 @@
         "title": "AnomaliesRequest",
         "type": "object"
       },
+      "AnomalyAlertOut": {
+        "properties": {
+          "algorithm": {
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "baseline": {
+            "title": "Baseline",
+            "type": "number"
+          },
+          "deviation": {
+            "title": "Deviation",
+            "type": "number"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "z_score": {
+            "title": "Z Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "timestamp",
+          "metric",
+          "value",
+          "baseline",
+          "deviation",
+          "severity",
+          "algorithm",
+          "z_score",
+          "threshold"
+        ],
+        "title": "AnomalyAlertOut",
+        "type": "object"
+      },
       "AskRequest": {
         "properties": {
           "consent_external": {
@@ -614,6 +668,72 @@
         "title": "CFODigestResponse",
         "type": "object"
       },
+      "CapacityForecastOut": {
+        "properties": {
+          "capacity_limit": {
+            "title": "Capacity Limit",
+            "type": "number"
+          },
+          "current_usage": {
+            "title": "Current Usage",
+            "type": "number"
+          },
+          "horizon_days": {
+            "title": "Horizon Days",
+            "type": "integer"
+          },
+          "projected_date_to_limit": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projected Date To Limit"
+          },
+          "projected_usage_horizon": {
+            "title": "Projected Usage Horizon",
+            "type": "number"
+          },
+          "r_squared": {
+            "title": "R Squared",
+            "type": "number"
+          },
+          "recommendation": {
+            "title": "Recommendation",
+            "type": "string"
+          },
+          "resource": {
+            "title": "Resource",
+            "type": "string"
+          },
+          "slope_per_day": {
+            "title": "Slope Per Day",
+            "type": "number"
+          },
+          "usage_pct_now": {
+            "title": "Usage Pct Now",
+            "type": "number"
+          }
+        },
+        "required": [
+          "resource",
+          "current_usage",
+          "capacity_limit",
+          "usage_pct_now",
+          "slope_per_day",
+          "projected_usage_horizon",
+          "projected_date_to_limit",
+          "r_squared",
+          "recommendation",
+          "horizon_days"
+        ],
+        "title": "CapacityForecastOut",
+        "type": "object"
+      },
       "ChatRequest": {
         "description": "A single user message. Stateless v0 — caller passes the visible\nhistory each turn so the BE doesn't need a `chat_messages` table.\n\nConversation persistence is intentionally deferred to Phase 2\n(F-NEW4). The trade-off is documented in the Sprint 8 plan: cost\nof stateless = the FE has to keep a sessionStorage rolling buffer;\nbenefit = no migration, no RLS surface, no PII retention question.",
         "properties": {
@@ -906,6 +1026,94 @@
           }
         },
         "title": "CommentUpdate",
+        "type": "object"
+      },
+      "ConsentOut": {
+        "properties": {
+          "consent_id": {
+            "format": "uuid",
+            "title": "Consent Id",
+            "type": "string"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "granted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted At"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "consent_id",
+          "user_id",
+          "granted",
+          "granted_at",
+          "revoked_at",
+          "notes"
+        ],
+        "title": "ConsentOut",
+        "type": "object"
+      },
+      "ConsentRequest": {
+        "properties": {
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "required": [
+          "granted"
+        ],
+        "title": "ConsentRequest",
         "type": "object"
       },
       "CorporateGroupCreate": {
@@ -5748,6 +5956,183 @@
           "actioned_at"
         ],
         "title": "RecentActionItem",
+        "type": "object"
+      },
+      "RecordingOut": {
+        "properties": {
+          "duration_seconds": {
+            "title": "Duration Seconds",
+            "type": "integer"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "event_count": {
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "page_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Url"
+          },
+          "recording_id": {
+            "format": "uuid",
+            "title": "Recording Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recording_id",
+          "user_id",
+          "session_id",
+          "started_at",
+          "ended_at",
+          "duration_seconds",
+          "page_url",
+          "expires_at",
+          "event_count"
+        ],
+        "title": "RecordingOut",
+        "type": "object"
+      },
+      "RecordingSubmit": {
+        "properties": {
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "events": {
+            "items": {
+              "type": "object"
+            },
+            "maxItems": 10000,
+            "title": "Events",
+            "type": "array"
+          },
+          "page_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Url"
+          },
+          "retention_days": {
+            "default": 30,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Retention Days",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "user_agent": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Agent"
+          }
+        },
+        "required": [
+          "started_at"
+        ],
+        "title": "RecordingSubmit",
+        "type": "object"
+      },
+      "ReplayOut": {
+        "properties": {
+          "duration_seconds": {
+            "title": "Duration Seconds",
+            "type": "integer"
+          },
+          "events": {
+            "items": {
+              "type": "object"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "recording_id": {
+            "format": "uuid",
+            "title": "Recording Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recording_id",
+          "session_id",
+          "started_at",
+          "duration_seconds",
+          "events"
+        ],
+        "title": "ReplayOut",
         "type": "object"
       },
       "ReportDetail": {
@@ -13536,6 +13921,443 @@
         "summary": "Unlink Workflow",
         "tags": [
           "OKR"
+        ]
+      }
+    },
+    "/platform/observability/capacity": {
+      "get": {
+        "description": "Project resource usage `horizon_days` ahead via linear regression.",
+        "operationId": "capacity_forecast_platform_observability_capacity_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "resource",
+            "required": true,
+            "schema": {
+              "pattern": "^(storage_gb|connections|cpu_pct|memory_pct)$",
+              "title": "Resource",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "horizon_days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 180,
+              "minimum": 1,
+              "title": "Horizon Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lookback_days",
+            "required": false,
+            "schema": {
+              "default": 60,
+              "maximum": 365,
+              "minimum": 7,
+              "title": "Lookback Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapacityForecastOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Capacity Forecast",
+        "tags": [
+          "Observability"
+        ]
+      }
+    },
+    "/platform/observability/metric-anomalies": {
+      "get": {
+        "description": "Detect anomalies in a recent window of a metric's time series.\n\nPhase 1.5 reads from api_request_log + etl_run_log aggregations.\nPhase 2 will plumb through OTel/Prometheus directly.",
+        "operationId": "detect_metric_anomalies_platform_observability_metric_anomalies_get",
+        "parameters": [
+          {
+            "description": "Metric name to scan, e.g. 'api_p95_ms'",
+            "in": "query",
+            "name": "metric",
+            "required": true,
+            "schema": {
+              "description": "Metric name to scan, e.g. 'api_p95_ms'",
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Metric",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 200,
+              "minimum": 10,
+              "title": "Window",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "algorithm",
+            "required": false,
+            "schema": {
+              "default": "zscore",
+              "pattern": "^(zscore|ewma)$",
+              "title": "Algorithm",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "severity_min",
+            "required": false,
+            "schema": {
+              "default": "info",
+              "pattern": "^(info|warning|critical)$",
+              "title": "Severity Min",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lookback_hours",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "maximum": 720,
+              "minimum": 1,
+              "title": "Lookback Hours",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnomalyAlertOut"
+                  },
+                  "title": "Response Detect Metric Anomalies Platform Observability Metric Anomalies Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detect Metric Anomalies",
+        "tags": [
+          "Observability"
+        ]
+      }
+    },
+    "/platform/observability/sessions/consent": {
+      "get": {
+        "description": "Return current consent state for the calling user, or null if\nno consent record exists yet (implies not-opted-in).",
+        "operationId": "get_consent_platform_observability_sessions_consent_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConsentOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Consent Platform Observability Sessions Consent Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Consent",
+        "tags": [
+          "Observability"
+        ]
+      },
+      "post": {
+        "description": "Grant or revoke session-replay consent for the calling user.",
+        "operationId": "set_consent_platform_observability_sessions_consent_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Consent",
+        "tags": [
+          "Observability"
+        ]
+      }
+    },
+    "/platform/observability/sessions/{session_id}/record": {
+      "post": {
+        "description": "Submit a redacted session recording. Server re-applies redaction\n(defense-in-depth) before persisting.",
+        "operationId": "submit_recording_platform_observability_sessions__session_id__record_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordingSubmit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Recording",
+        "tags": [
+          "Observability"
+        ]
+      }
+    },
+    "/platform/observability/sessions/{session_id}/replay": {
+      "get": {
+        "description": "Fetch the recorded event stream. Returns redacted events\n(K-5) — the raw was never stored.",
+        "operationId": "get_replay_platform_observability_sessions__session_id__replay_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Replay",
+        "tags": [
+          "Observability"
         ]
       }
     },

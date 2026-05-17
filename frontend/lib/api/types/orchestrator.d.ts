@@ -1427,6 +1427,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform/observability/capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Capacity Forecast
+         * @description Project resource usage `horizon_days` ahead via linear regression.
+         */
+        get: operations["capacity_forecast_platform_observability_capacity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/observability/metric-anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Detect Metric Anomalies
+         * @description Detect anomalies in a recent window of a metric's time series.
+         *
+         *     Phase 1.5 reads from api_request_log + etl_run_log aggregations.
+         *     Phase 2 will plumb through OTel/Prometheus directly.
+         */
+        get: operations["detect_metric_anomalies_platform_observability_metric_anomalies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/observability/sessions/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Consent
+         * @description Return current consent state for the calling user, or null if
+         *     no consent record exists yet (implies not-opted-in).
+         */
+        get: operations["get_consent_platform_observability_sessions_consent_get"];
+        put?: never;
+        /**
+         * Set Consent
+         * @description Grant or revoke session-replay consent for the calling user.
+         */
+        post: operations["set_consent_platform_observability_sessions_consent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/observability/sessions/{session_id}/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Recording
+         * @description Submit a redacted session recording. Server re-applies redaction
+         *     (defense-in-depth) before persisting.
+         */
+        post: operations["submit_recording_platform_observability_sessions__session_id__record_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/observability/sessions/{session_id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Replay
+         * @description Fetch the recorded event stream. Returns redacted events
+         *     (K-5) — the raw was never stored.
+         */
+        get: operations["get_replay_platform_observability_sessions__session_id__replay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/process-mining/mine": {
         parameters: {
             query?: never;
@@ -2391,6 +2501,30 @@ export interface components {
              */
             rework_min_occurrence: number;
         };
+        /** AnomalyAlertOut */
+        AnomalyAlertOut: {
+            /** Algorithm */
+            algorithm: string;
+            /** Baseline */
+            baseline: number;
+            /** Deviation */
+            deviation: number;
+            /** Metric */
+            metric: string;
+            /** Severity */
+            severity: string;
+            /** Threshold */
+            threshold: number;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Value */
+            value: number;
+            /** Z Score */
+            z_score: number;
+        };
         /** AskRequest */
         AskRequest: {
             /**
@@ -2526,6 +2660,29 @@ export interface components {
             revenue_total_vnd: string;
             yoy: components["schemas"]["_PeriodComparisonOut"] | null;
         };
+        /** CapacityForecastOut */
+        CapacityForecastOut: {
+            /** Capacity Limit */
+            capacity_limit: number;
+            /** Current Usage */
+            current_usage: number;
+            /** Horizon Days */
+            horizon_days: number;
+            /** Projected Date To Limit */
+            projected_date_to_limit: string | null;
+            /** Projected Usage Horizon */
+            projected_usage_horizon: number;
+            /** R Squared */
+            r_squared: number;
+            /** Recommendation */
+            recommendation: string;
+            /** Resource */
+            resource: string;
+            /** Slope Per Day */
+            slope_per_day: number;
+            /** Usage Pct Now */
+            usage_pct_now: number;
+        };
         /**
          * ChatRequest
          * @description A single user message. Stateless v0 — caller passes the visible
@@ -2636,6 +2793,34 @@ export interface components {
             body?: string | null;
             /** Resolved */
             resolved?: boolean | null;
+        };
+        /** ConsentOut */
+        ConsentOut: {
+            /**
+             * Consent Id
+             * Format: uuid
+             */
+            consent_id: string;
+            /** Granted */
+            granted: boolean;
+            /** Granted At */
+            granted_at: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** ConsentRequest */
+        ConsentRequest: {
+            /** Granted */
+            granted: boolean;
+            /** Notes */
+            notes?: string | null;
         };
         /** CorporateGroupCreate */
         CorporateGroupCreate: {
@@ -4453,6 +4638,85 @@ export interface components {
             customer_external_id: string;
             /** Revenue At Risk */
             revenue_at_risk: number;
+        };
+        /** RecordingOut */
+        RecordingOut: {
+            /** Duration Seconds */
+            duration_seconds: number;
+            /** Ended At */
+            ended_at: string | null;
+            /** Event Count */
+            event_count: number;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Page Url */
+            page_url: string | null;
+            /**
+             * Recording Id
+             * Format: uuid
+             */
+            recording_id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** RecordingSubmit */
+        RecordingSubmit: {
+            /** Ended At */
+            ended_at?: string | null;
+            /** Events */
+            events?: Record<string, never>[];
+            /** Page Url */
+            page_url?: string | null;
+            /**
+             * Retention Days
+             * @default 30
+             */
+            retention_days: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** User Agent */
+            user_agent?: string | null;
+        };
+        /** ReplayOut */
+        ReplayOut: {
+            /** Duration Seconds */
+            duration_seconds: number;
+            /** Events */
+            events: Record<string, never>[];
+            /**
+             * Recording Id
+             * Format: uuid
+             */
+            recording_id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
         };
         /**
          * ReportDetail
@@ -8138,6 +8402,218 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    capacity_forecast_platform_observability_capacity_get: {
+        parameters: {
+            query: {
+                resource: string;
+                horizon_days?: number;
+                lookback_days?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapacityForecastOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detect_metric_anomalies_platform_observability_metric_anomalies_get: {
+        parameters: {
+            query: {
+                /** @description Metric name to scan, e.g. 'api_p95_ms' */
+                metric: string;
+                window?: number;
+                algorithm?: string;
+                severity_min?: string;
+                lookback_hours?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalyAlertOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_consent_platform_observability_sessions_consent_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_consent_platform_observability_sessions_consent_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_recording_platform_observability_sessions__session_id__record_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordingSubmit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_replay_platform_observability_sessions__session_id__replay_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayOut"];
+                };
             };
             /** @description Validation Error */
             422: {

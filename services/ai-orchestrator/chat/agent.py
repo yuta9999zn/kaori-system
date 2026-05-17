@@ -29,6 +29,8 @@ from typing import AsyncIterator
 
 import structlog
 
+import os
+
 from ..engine.llm_router import llm_router
 from .registry import ToolRegistry, ToolDispatchError, get_default_registry
 from .schemas import SSEEvent
@@ -221,7 +223,73 @@ async def run_tool_loop(
         final_text = "Mình chưa có câu trả lời dứt khoát cho câu hỏi này."
 
     yield SSEEvent(type="message", text=final_text)
+
+    # ─── End-of-turn fact extraction (mem0 port — ADR-0024) ──────────
+    # Opportunistic write to SEMANTIC L4 memory. Fire-and-forget per
+    # turn; failures swallowed to never affect chat hot path.
+    # Gated by CHAT_FACT_EXTRACTION_ENABLED env (default false) — em
+    # ship the wiring but keep disabled until anh opts in per tenant.
+    if _fact_extraction_enabled() and ctx.enterprise_id:
+        try:
+            await _seed_facts_from_turn(
+                user_message=user_message,
+                assistant_response=final_text,
+                ctx=ctx,
+            )
+        except Exception:  # noqa: BLE001 — never crash chat over memory
+            log.exception("chat.fact_extraction.failed",
+                          tenant_id=ctx.enterprise_id)
+
     yield SSEEvent(type="done")
+
+
+def _fact_extraction_enabled() -> bool:
+    return os.getenv("CHAT_FACT_EXTRACTION_ENABLED", "false").strip().lower() in {
+        "1", "true", "yes", "on"
+    }
+
+
+async def _seed_facts_from_turn(
+    *,
+    user_message: str,
+    assistant_response: str,
+    ctx: ToolContext,
+) -> None:
+    """Extract 0-5 facts from the user-assistant exchange and persist
+    each as MemoryType.SEMANTIC record in L4 (ADR-0024 follow-up wire).
+
+    Uses TCubeTransformer.extract_and_store_facts with the LLM gateway
+    client. Stub-friendly: caller can override LLM via env stub if needed.
+    """
+    from uuid import UUID
+
+    from ..reasoning.memory.service import MemoryService
+    from ..reasoning.trace_distiller.runner import _build_llm_client
+    from ..reasoning.trace_distiller.transformer import TCubeTransformer
+
+    # Build combined turn text — caller-side context separates user from
+    # assistant. Per-turn budget caps at ~4K chars to stay within
+    # extract_facts truncation guard.
+    combined = (
+        f"USER: {user_message[:1500]}\n\n"
+        f"ASSISTANT: {assistant_response[:2500]}"
+    )
+    # ToolContext doesn't carry session_id today; tag with user_id +
+    # scope so retrieve() can still differentiate per-user threads.
+    context = f"chat turn (scope={ctx.scope}, user={ctx.user_id or '-'})"
+
+    transformer = TCubeTransformer(_build_llm_client())
+    memsvc = MemoryService()  # InMemory default per Phase 1.5
+    tenant_uuid = UUID(ctx.enterprise_id) if ctx.enterprise_id else None
+    if tenant_uuid is None:
+        return
+    await transformer.extract_and_store_facts(
+        combined,
+        tenant_id=tenant_uuid,
+        memory_service=memsvc,
+        context=context,
+        source_ref=f"chat:user:{ctx.user_id or 'adhoc'}",
+    )
 
 
 def _make_preview(value, limit: int = 200) -> str:

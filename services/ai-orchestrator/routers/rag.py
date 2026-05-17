@@ -39,10 +39,28 @@ _TREE_BUILDER_SINGLETON: Optional[StubPageIndexTreeBuilder] = None
 def _get_router() -> RAGRouter:
     """Lazily-built singleton — stubs construct quickly but a future
     real PageIndex builder opens a Postgres pool + LLM client, both of
-    which we want to share."""
+    which we want to share.
+
+    P2-S21 follow-up: when env `RAG_TRACE_RECALL_ENABLED=true`, register
+    the TraceRecallEngine (P2-S21 D2 / ADR-0021) so reasoning-task
+    queries route to it per RAGRouter Rule 4. Otherwise the default
+    3-engine bundle (pgvector + pageindex + docsage) is kept.
+    """
     global _ROUTER_SINGLETON
     if _ROUTER_SINGLETON is None:
-        _ROUTER_SINGLETON = RAGRouter()
+        import os
+        trace_recall_engine = None
+        if os.getenv("RAG_TRACE_RECALL_ENABLED", "false").strip().lower() in {
+            "1", "true", "yes", "on"
+        }:
+            try:
+                from ..reasoning.memory.service import MemoryService
+                from ..reasoning.rag.engines.trace_recall import TraceRecallEngine
+                trace_recall_engine = TraceRecallEngine(MemoryService())
+                log.info("rag.trace_recall.registered")
+            except Exception:
+                log.exception("rag.trace_recall.register_failed")
+        _ROUTER_SINGLETON = RAGRouter(trace_recall=trace_recall_engine)
     return _ROUTER_SINGLETON
 
 

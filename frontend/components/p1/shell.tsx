@@ -179,7 +179,7 @@ function Header({ onMenuToggle }: { onMenuToggle: () => void }) {
 
   function logout() {
     clear();
-    router.replace('/login');
+    router.replace('/platform/login');
   }
 
   return (
@@ -253,7 +253,7 @@ function Header({ onMenuToggle }: { onMenuToggle: () => void }) {
                 </p>
               </div>
               <Link
-                href="/p1/account/sessions"
+                href="/platform/security/sessions"
                 onClick={() => setOpenMenu(false)}
                 className="flex items-center px-4 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-app)]"
               >

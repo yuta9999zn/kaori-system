@@ -58,6 +58,50 @@ def _tenant_ctx(conn):
     return _fake
 
 
+_DEFAULT_WS = UUID("99999999-aaaa-aaaa-aaaa-999999999999")
+
+
+def _dept_row(*, enterprise_id=None, workspace_id=None, caller_workspace_id=None):
+    """Mock row for the dept guard query in workflow_builder.
+
+    After mig 059 + the workspace-aware dept lookup helper
+    `_resolve_dept_workspace_match`, the dept guard query returns
+    (enterprise_id, workspace_id, caller_workspace_id). All three must
+    be present or the helper raises KeyError on row access.
+
+    Defaults pick the same workspace_id for both enterprise + caller
+    so the same-workspace check passes.
+    """
+    ws_id = workspace_id or _DEFAULT_WS
+    return _row(
+        enterprise_id=enterprise_id or UUID(ENTERPRISE),
+        workspace_id=ws_id,
+        caller_workspace_id=caller_workspace_id or ws_id,
+    )
+
+
+def _ws_aware_lookup_row(
+    *,
+    department_id=None,
+    enterprise_id=None,
+    workspace_id=None,
+    extra=None,
+):
+    """Mock row for workflow / node lookup queries that read enterprise_id +
+    workspace_id + department_id after the mig 059 workspace_id ALTER.
+
+    Use this anywhere `_row(department_id=UUID(DEPT_ID))` was used pre-059.
+    """
+    base = dict(
+        department_id=department_id or UUID(DEPT_ID),
+        enterprise_id=enterprise_id or UUID(ENTERPRISE),
+        workspace_id=workspace_id or _DEFAULT_WS,
+    )
+    if extra:
+        base.update(extra)
+    return _row(**base)
+
+
 def _row(**kwargs) -> MagicMock:
     r = MagicMock()
     r.__getitem__ = lambda _self, k: kwargs[k]
@@ -179,7 +223,7 @@ class TestCreateWorkflow:
     def test_happy_path_creates_workflow(self, app_client, conn):
         # 1st fetchrow = dept guard, 2nd = INSERT RETURNING
         conn.fetchrow.side_effect = [
-            _row(exists=1),     # dept guard
+            _dept_row(),        # dept guard (workspace-aware after mig 059)
             _wf_row(),          # INSERT RETURNING *
         ]
         resp = app_client.post(
@@ -190,14 +234,18 @@ class TestCreateWorkflow:
         assert resp.status_code == 201, resp.text
         assert resp.json()["state"] == "DRAFT"
 
-    def test_dept_not_in_enterprise_returns_400(self, app_client, conn):
+    def test_dept_not_in_enterprise_returns_404(self, app_client, conn):
+        """After mig 059 + _resolve_dept_workspace_match, missing dept
+        is a 404 (resource not found) — not 400. The semantic is more
+        accurate: dept doesn't exist anywhere, not "in wrong tenant"."""
         conn.fetchrow.side_effect = [None]   # dept guard fails
         resp = app_client.post(
             "/workflows",
             headers=HEADERS,
             json={"name": "Test", "department_id": DEPT_ID},
         )
-        assert resp.status_code == 400
+        assert resp.status_code == 404
+        assert "department_id not found" in resp.json()["detail"]
         assert "department_id" in resp.json()["detail"]
 
     def test_missing_name_returns_422(self, app_client):
@@ -357,8 +405,8 @@ class TestCreateNode:
 
     def test_creates_node_with_card_fields(self, app_client, conn):
         conn.fetchrow.side_effect = [
-            _row(department_id=UUID(DEPT_ID)),  # workflow lookup
-            _node_row(),                         # INSERT RETURNING
+            _ws_aware_lookup_row(),  # workflow lookup (ws-aware after mig 059)
+            _node_row(),              # INSERT RETURNING
         ]
         resp = app_client.post(
             f"/workflows/{WORKFLOW_ID}/nodes",
@@ -427,6 +475,8 @@ class TestCreateEdge:
         assert "self-loop" in resp.json()["detail"]
 
     def test_endpoints_outside_workflow_returns_400(self, app_client, conn):
+        # First fetchrow: workflow lookup (ws-aware after mig 059)
+        conn.fetchrow.return_value = _ws_aware_lookup_row()
         conn.fetch.return_value = []  # 0 endpoints found
         resp = app_client.post(
             f"/workflows/{WORKFLOW_ID}/edges",
@@ -436,11 +486,15 @@ class TestCreateEdge:
         assert resp.status_code == 400
 
     def test_happy_path_inserts_edge(self, app_client, conn):
-        conn.fetch.return_value = [
-            _row(node_id=UUID(NODE_ID)),
-            _row(node_id=UUID(NODE_ID_2)),
+        # fetchrow side_effect: 1st = workflow lookup, 2nd = INSERT RETURNING
+        conn.fetchrow.side_effect = [
+            _ws_aware_lookup_row(),   # workflow exists + ws-aware fields
+            _edge_row(),              # INSERT RETURNING
         ]
-        conn.fetchrow.return_value = _edge_row()
+        conn.fetch.return_value = [
+            _ws_aware_lookup_row(extra={"node_id": UUID(NODE_ID)}),
+            _ws_aware_lookup_row(extra={"node_id": UUID(NODE_ID_2)}),
+        ]
         resp = app_client.post(
             f"/workflows/{WORKFLOW_ID}/edges",
             headers=HEADERS,
@@ -536,7 +590,7 @@ class TestCloneFromTemplate:
         #   2) template lookup
         #   3) workflow INSERT RETURNING
         conn.fetchrow.side_effect = [
-            _row(exists=1),                                                  # dept guard
+            _dept_row(),                                                     # dept guard
             _row(                                                            # template lookup
                 template_id=UUID(TEMPLATE_ID),
                 display_name="Lead Qualification Workflow",
@@ -571,7 +625,7 @@ class TestCloneFromTemplate:
 
     def test_clone_template_not_found_returns_404(self, app_client, conn):
         conn.fetchrow.side_effect = [
-            _row(exists=1),                  # dept guard
+            _dept_row(),                     # dept guard
             None,                            # template lookup fails
         ]
         resp = app_client.post(
@@ -730,7 +784,7 @@ class TestDecisionNodes:
 
     def test_create_if_else_node(self, app_client, conn):
         conn.fetchrow.side_effect = [
-            _row(department_id=UUID(DEPT_ID)),
+            _ws_aware_lookup_row(),
             _node_row(
                 node_type="decision_if_else",
                 category="decision",
@@ -784,7 +838,7 @@ class TestFolderCRUD:
 
     def test_create_folder_happy_path(self, app_client, conn):
         conn.fetchrow.side_effect = [
-            _row(department_id=UUID(DEPT_ID)),                # node lookup
+            _ws_aware_lookup_row(),                # node lookup
             _row(folder_id=UUID(FOLDER_ID), workflow_id=UUID(WORKFLOW_ID),
                  node_id=UUID(NODE_ID), parent_folder_id=None,
                  name='Hợp đồng 2026', sort_order=0, status='active'),
@@ -803,7 +857,7 @@ class TestFolderCRUD:
 
     def test_create_subfolder_validates_parent(self, app_client, conn):
         conn.fetchrow.side_effect = [
-            _row(department_id=UUID(DEPT_ID)),    # node lookup
+            _ws_aware_lookup_row(),    # node lookup
             None,                                  # parent folder lookup fails
         ]
         resp = app_client.post(

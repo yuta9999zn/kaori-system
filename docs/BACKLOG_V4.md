@@ -859,10 +859,12 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 ### P2-S17 — Mobile app (read + approve)  
 *Batch:* `B2.3 — Mobile + SSO + Security`  ·  *Window:* Week 33-34  ·  *Features:* 0
 
-### P2-S18 — SSO + MFA + field-level encryption  
+### P2-S18 — Observability deep-dive (anomaly + capacity + session replay)  
 *Batch:* `B2.3 — Mobile + SSO + Security`  ·  *Window:* Week 35-36  ·  *Features:* 3
 
-> **Sprint status (2026-05-17):** ✅ shipped. **Note: row title is misleading — actual features below are observability (OBS-018/021/023), NOT SSO/MFA.** Em ship đúng theo feature list canonical. SSO/MFA/field-encryption is separate scope (no row in BACKLOG_V4 with those features). 36 tests, 3 endpoints under `/platform/observability/*`, mig 073 session_replay tables.
+> **Row renamed 2026-05-17.** Original title "SSO + MFA + field-level encryption" did not match the 3 OBS-* features listed below; em rename to reflect actual scope. **Security features (SSO/MFA/field-encryption) carved out to NEW row P2-S25** below.
+
+> **Sprint status (2026-05-17):** ✅ shipped (`1886ca8`). 3 features: OBS-018 anomaly detection (z-score + EWMA) + OBS-021 capacity planning (linear regression forecast) + OBS-023 session replay (opt-in + PII redaction, mig 073). 36 tests, 5 endpoints under `/platform/observability/*`.
 
 **Cross-cutting (3)**  
 
@@ -1264,6 +1266,21 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 
 ### P2-S24 — 100 customer milestone + Phase 2 retro  
 *Batch:* `B2.6 — Internationalization + Phase 2 Wrap`  ·  *Window:* Week 47-48  ·  *Features:* 0
+
+### P2-S25 ⭐ NEW — SSO + MFA + field-level encryption  
+*Batch:* `B2.6 — Internationalization + Phase 2 Wrap`  ·  *Window:* Week 47-48 (parallel to S24)  ·  *Features:* 3
+
+> **Added 2026-05-17.** Carved out from P2-S18 — the original title there ("SSO + MFA + field-level encryption") didn't match its OBS-* feature list. Em consolidate the security work into this new row so the title-vs-features mismatch is resolved. NOT shipped yet.
+
+**Cross-cutting (3 — proposed codes; rename when sprint plan lands)**
+
+| Code | Feature | Layer | API | NEW |
+|---|---|---|---|---|
+| `P2-AUTH-001` | SSO via OAuth (Google + Microsoft) cho enterprise users | L3 + L5 | `POST /p2/auth/sso/:provider/start`, `GET /p2/auth/sso/:provider/callback` | ⭐ |
+| `P2-AUTH-002` | MFA enforce: TOTP + email backup code, per-tenant policy | L5 | `POST /p2/auth/mfa/enroll`, `POST /p2/auth/mfa/verify` | ⭐ |
+| `P2-ENC-001` | Field-level encryption cho PII columns (cccd, salary, contact details) — AES-256 key per tenant via Vault | Cross | `(internal; transparent via shared/crypto layer)` | ⭐ |
+
+> **Anh chốt khi nào ship.** Đề xuất Week 47-48 song song với P2-S24 retro (security là blocking cho SOC 2 Type 1 Phase 2 acceptance criteria — ≥10 KH có thể yêu cầu SSO/MFA).
 
 ---
 

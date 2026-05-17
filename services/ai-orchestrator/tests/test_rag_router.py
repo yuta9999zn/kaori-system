@@ -93,11 +93,17 @@ def test_route_empty_whitelist_treated_as_no_restriction():
 
 
 def test_all_engine_names_constant_matches_router_dict():
-    """Catch typos: ALL_ENGINE_NAMES module-level constant must match
-    the router's instantiated engine dict so the audit log + whitelist
-    validation share one source of truth."""
+    """Catch typos: ALL_ENGINE_NAMES module-level constant must include
+    every engine the router instantiates. Note `trace_recall` (P2-S21)
+    is opt-in via constructor arg — it's listed in ALL_ENGINE_NAMES but
+    NOT in default RAGRouter().engines. The default router must be a
+    SUBSET of ALL_ENGINE_NAMES."""
     router = RAGRouter()
-    assert set(ALL_ENGINE_NAMES) == set(router.engines.keys())
+    assert set(router.engines.keys()).issubset(set(ALL_ENGINE_NAMES))
+    # Required-always engines (default bundle): pgvector + pageindex + docsage
+    assert {"pgvector", "pageindex", "docsage"}.issubset(set(router.engines.keys()))
+    # trace_recall must appear in the constant for whitelist validation
+    assert "trace_recall" in ALL_ENGINE_NAMES
 
 
 # ---------------------------------------------------------------------------

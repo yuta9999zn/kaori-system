@@ -27,10 +27,22 @@ from .transformer import (
     TCubeTransformer,
     ThinkingTrace,
 )
+from .worker import (
+    DEFAULT_BATCH_SIZE,
+    DEFAULT_CONFIDENCE_THRESHOLD,
+    DEFAULT_MAX_RETRIES,
+    TraceDistillerWorker,
+    WorkerStats,
+)
 
 __all__ = [
     "TCubeForm",
     "TCubeOutput",
     "TCubeTransformer",
     "ThinkingTrace",
+    "TraceDistillerWorker",
+    "WorkerStats",
+    "DEFAULT_BATCH_SIZE",
+    "DEFAULT_CONFIDENCE_THRESHOLD",
+    "DEFAULT_MAX_RETRIES",
 ]

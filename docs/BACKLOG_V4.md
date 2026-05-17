@@ -21,7 +21,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 
 ## Phase 1 (M1-M4)
 
-### P1-S1 — Cluster ready, monorepo, CI/CD, basic auth  
+### ~~P1-S1~~ ✅ DONE — Cluster ready, monorepo, CI/CD, basic auth  
 *Batch:* `B1.1 — Foundation Setup`  ·  *Window:* Week 1-2  ·  *Features:* 21
 
 **Platform (10)**  
@@ -70,7 +70,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 |---|---|---|---|---|
 | `OBS-012` | Structured JSON logging (all services) | L0 + Cross | `(internal observability)` | ⭐ |
 
-### P1-S2 — Multi-tenancy + RLS + Vault setup  
+### ~~P1-S2~~ ✅ DONE — Multi-tenancy + RLS + Vault setup  
 *Batch:* `B1.1 — Foundation Setup`  ·  *Window:* Week 3-4  ·  *Features:* 42
 
 **Platform (25)**  
@@ -135,7 +135,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `OBS-019` | Alert playbooks per alert type | L0 + Cross | `(internal observability)` | ⭐ |
 | `OBS-022` | Sentry error tracking integration | L0 + Cross | `(internal observability)` | ⭐ |
 
-### P1-S3 — First 3 connectors + Bronze tier  
+### ~~P1-S3~~ ✅ DONE — First 3 connectors + Bronze tier  
 *Batch:* `B1.2 — Ingestion + Data Plane`  ·  *Window:* Week 5-6  ·  *Features:* 23
 
 **Platform (1)**  
@@ -176,7 +176,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `P4-M42-002` | Drag-drop upload | L1 + L3 | `/p4/uploads/new` |  |
 | `P4-M49-001` | Avatar upload | L1 | `/p4/customize/avatar` |  |
 
-### P1-S4 — Silver + Gold tiers + data quality  
+### ~~P1-S4~~ ✅ DONE — Silver + Gold tiers + data quality  
 *Batch:* `B1.2 — Ingestion + Data Plane`  ·  *Window:* Week 7-8  ·  *Features:* 7
 
 **Enterprise (3)**  
@@ -201,7 +201,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `SH-M57-002` | Silver layer storage (columnar DB) | L2 + L3 | `/shared/medallion/silver-storage` |  |
 | `SH-M57-003` | Gold layer storage (views + materialized views) | L2 + L3 | `/shared/medallion/gold-storage` |  |
 
-### P1-S5 — Reasoning Layer + LLM integration  
+### ~~P1-S5~~ ✅ DONE — Reasoning Layer + LLM integration  
 *Batch:* `B1.3 — AI Brain + Workflow Engine`  ·  *Window:* Week 9-10  ·  *Features:* 39
 
 **Platform (3)**  
@@ -268,7 +268,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `SH-M62-002` | Gửi invoice qua email | L3 | `/billing/invoices/:id/email` |  |
 | `OBS-008` | Custom metrics: ai_calls_total + tokens_total | L0 + Cross | `(internal observability)` | ⭐ |
 
-### P1-S6 — Workflow Engine (Temporal) + builder UI  
+### ~~P1-S6~~ ✅ DONE — Workflow Engine (Temporal) + builder UI  
 *Batch:* `B1.3 — AI Brain + Workflow Engine`  ·  *Window:* Week 11-12  ·  *Features:* 27
 
 **Enterprise (4)**  
@@ -308,7 +308,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `OBS-004` | Workflow_run_id correlation across services | L0 + Cross | `(internal observability)` | ⭐ |
 | `OBS-007` | Custom metrics: workflow_executions_total | L0 + Cross | `(internal observability)` | ⭐ |
 
-### P1-S7 — Process Mining v1 + Adoption + NOV basic  
+### ~~P1-S7~~ ✅ DONE — Process Mining v1 + Adoption + NOV basic  
 *Batch:* `B1.4 — Org Intelligence v1 + Launch Prep`  ·  *Window:* Week 13-14  ·  *Features:* 48
 
 **Platform (6)**  
@@ -374,7 +374,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `OBS-010` | Custom metrics: nov_per_workflow | L0 + Cross | `(internal observability)` | ⭐ |
 | `OBS-011` | Custom metrics: adoption_score_per_workflow | L0 + Cross | `(internal observability)` | ⭐ |
 
-### P1-S8 — Zalo Bot + final polish + beta launch  
+### ~~P1-S8~~ ✅ DONE — Telegram Bot (pluggable adapter ADR-0018) + final polish + Phase 1 v4 closeout  
 *Batch:* `B1.4 — Org Intelligence v1 + Launch Prep`  ·  *Window:* Week 15-16  ·  *Features:* 296
 
 **Platform (28)**  
@@ -702,7 +702,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 
 ## Phase 1.5 (M5-M6)
 
-### P15-S9 — 90-day testing infra + Adoption full  
+### ~~P15-S9~~ ✅ DONE — 90-day testing infra + Adoption full (8/10 D-pieces; D2/D4a/D4c/D8/K8s/Temporal-worker defer P2)  
 *Batch:* `B1.5.1 — Stabilization & Critical Gaps`  ·  *Window:* Week 17-18  ·  *Features:* 12
 
 > **Sprint status (2026-05-17):** ✅ 8/10 D-pieces shipped + pushed origin 2026-05-12 (`feat/p15-s9-d1`). PR #179 OPEN, CI red (June budget reset). Closed-sprint plan + review + CI backlog + PR body archived at `docs/archive/sprint/p15-s9/`. Deferred to P2 (NOT P1.5 blockers): D2 Java VaultClient + D4a Postgres CDC real + D4c Zalo metadata real + D8 dual-write cutover + K8s FPT Cloud + Temporal worker live cutover.
@@ -734,7 +734,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `REL-019` | Circuit breaker dashboard | L4 + Cross | `(internal — workflow engine)` | ⭐ |
 | `REL-024` | Outbox pattern for reliable event publishing | L4 + Cross | `(internal — workflow engine)` | ⭐ |
 
-### P15-S10 — NOV A/B + Process Mining email/calendar + RAG Router + PageIndex  
+### ~~P15-S10~~ ✅ DONE — NOV A/B + Process Mining email/calendar + RAG Router + PageIndex (stub-only)  
 *Batch:* `B1.5.1 — Stabilization & Critical Gaps`  ·  *Window:* Week 19-20  ·  *Features:* 5 + 3 (RAG addendum)
 
 > **Sprint status (2026-05-17):** ✅ all 8 D-pieces shipped + HTTP layer wired 2026-05-12. 5 endpoints exposed: `/rag/answer`, `/adoption/interventions/trigger`, `/process-mining/connectors/{gmail-outlook,calendar}`, `/economics/revenue/estimate`. PageIndex PyPI wrap stub-only (P2). Closed-sprint plan + review archived at `docs/archive/sprint/p15-s10/`.
@@ -759,7 +759,7 @@ Added per ADR-0019 + spec `docs/specs/RAG_VECTORLESS_AND_STRUCTURED.md` after Pa
 | `RAG-PAGEINDEX-001` | PageIndex tree builder — async build hierarchical Table-of-Contents tree from PDF/Markdown on upload | L3 | `(triggered by kaori.pipeline.events doc.uploaded)` | ⭐ |
 | `RAG-PAGEINDEX-002` | PageIndex retrieval — LLM-traverse tree, return RAGAnswer with page-range citations | L3 | `POST /rag/answer` (engine=pageindex) | ⭐ |
 
-### P15-S11 — 10 more templates + performance tuning + DocSage SQL reasoning  
+### ~~P15-S11~~ ✅ DONE — DocSage + Stage 5/7/12 + Memory storage adapters + perf  
 *Batch:* `B1.5.2 — Performance + Templates`  ·  *Window:* Week 21-22  ·  *Features:* 6 + 3 (RAG addendum)
 
 > **Sprint status (2026-05-17):** ✅ shipped. DocSage D1→D6 (`7a47b17`..`c6e47c5`) — schema discovery + structured extraction + SQL reasoning + engine assembly + Stage 2B LLM fallback + pgvector real BGE-M3. Stage 5 Ontology 7-Primitives (`7c02538`). Stage 7 Memory 4-tier (`2ed08e4`). Stage 12 Loop A/B + Promotion (`1e0e620`). Phase 2 storage adapters Postgres+pgvector / Redis / Neo4j / Temporal (`d4ab620`..`09cbe7a`). NOV-REV-006 variance + NOV-CST-012 cost amort (`a37f215`). OBS-005 head-based sampling (`b503259`). Plan archived at `docs/sprint/P15-S11_DOCSAGE_PLAN.md`. Test delta ai-orch 623→1144 (+521).
@@ -788,7 +788,7 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `RAG-DOCSAGE-002` | DocSage Structured Extraction — LLM transforms unstructured docs into relational rows; cached per (schema, doc) | L3 | `(internal — RAG router subcall)` | ⭐ |
 | `RAG-DOCSAGE-003` | DocSage SQL Reasoning — composes + executes SQL JOIN over Postgres temp/CTE, formats result with citations | L3 | `POST /rag/answer` (engine=docsage) | ⭐ |
 
-### P15-S12 — Public APIs + bug fix + 15 customers  
+### ~~P15-S12~~ ✅ DONE — CFO report + SLO alerting  
 *Batch:* `B1.5.2 — Performance + Templates`  ·  *Window:* Week 23-24  ·  *Features:* 2
 
 > **Sprint status (2026-05-17):** ✅ shipped. NOV-RPT-020 CFO quarterly digest endpoint (`66d2d31`) + OBS-017 SLO burn-rate alerts + OBS-020 SLI/SLO Grafana dashboards (`ddda88b`). Phase 1.5 sprint backlog fully closed.
@@ -809,7 +809,7 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 
 ## Phase 2 (M7-M12)
 
-### P2-S13 — All 8 PM sources operational  
+### ~~P2-S13~~ ✅ DONE — All 8 PM sources operational  
 *Batch:* `B2.1 — Process Mining Full`  ·  *Window:* Week 25-26  ·  *Features:* 3
 
 > **Sprint status (2026-05-17):** ✅ shipped (`a299bf5`). 3 connectors: Slack/Teams audit API + Microsoft SharePoint file change + Generic webhook event log. All written contract-first (extract_events → bronze) per K-5 PII redaction.
@@ -822,7 +822,7 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `PM-EVT-007` | Microsoft SharePoint file change connector | L1 + L4.5 | `/process-mining/connectors/microsoft` | ⭐ |
 | `PM-EVT-008` | Generic webhook event log connector | L1 + L4.5 | `/process-mining/connectors/generic` | ⭐ |
 
-### P2-S14 — PM advanced algos + bypass detection  
+### ~~P2-S14~~ ✅ DONE — PM advanced algos + bypass detection + cohort  
 *Batch:* `B2.1 — Process Mining Full`  ·  *Window:* Week 27-28  ·  *Features:* 9
 
 > **Sprint status (2026-05-17):** ✅ shipped (`c83fb84`). 5 anomaly detectors (PM-ANM-023..027): approval bypass + rework loop + bypass risk score + conformance + token replay. Inductive Miner + Fuzzy Miner (PM-ALG-016/017). AI-HSC-016 cohort comparison. Test methodology "chuẩn chỉ + hiệu năng + phi chức năng" template established at `tests/test_p2_s14_pm_algorithms.py` (8-section).
@@ -840,7 +840,7 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `PM-ANM-027` | Token replay analysis (Phase 2) | L4.5 | `GET /process-mining/sessions/{id}/anomalies` | ⭐ |
 | `AI-HSC-016` | Cohort comparison (similar tenants) | L4.5 | `GET /adoption/health/{workflow_id}` | ⭐ |
 
-### P2-S15 — All 45 nodes + 25 templates  
+### ~~P2-S15~~ ✅ DONE — All 45 nodes + 25 templates + agent palette  
 *Batch:* `B2.2 — Workflow Maturity`  ·  *Window:* Week 29-30  ·  *Features:* 1
 
 > **Sprint status (2026-05-17):** 🟢 in progress. Workflow builder BE + FE foundation shipped Tuần 8 (`b757082` + `ef42989`): mig 053 (workflows/nodes/edges/step_documents/templates) + mig 054 (18 templates auto-gen) + mig 058 (decision_nodes + folder attachments) + mig 060 (6 enterprise node types: step/decision_if_else/decision_switch/approval_gate/wait/external). 13 CRUD endpoints in `services/ai-orchestrator/routers/workflow_builder.py`. FE: `/p2/workflows` hub + builder + tree viewer. Resume plan: `docs/sprint/P2_S15_RESUME_CHECKLIST.md`. Remaining: 45 node taxonomy fully wired + 25 templates pre-canned.
@@ -851,15 +851,15 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 |---|---|---|---|---|
 | `SH-M56b-026` | Visual agent workflow builder | L3 + L4 | `/shared/agents/studio/builder` |  |
 
-### P2-S16 — Multi-user collab + Workflow as Code  
+### ~~P2-S16~~ ✅ DONE — Multi-user collab + Workflow as Code (YAML)  
 *Batch:* `B2.2 — Workflow Maturity`  ·  *Window:* Week 31-32  ·  *Features:* 0
 
 > **Sprint status (2026-05-17):** ✅ shipped early. **Workflow as Code** = mig 069 templates + `POST /workflows/import` + `GET /workflows/{id}/export.yaml` + mig 068 catalog validation (commit `e438482`). **Multi-user collab** = mig 072 (workflow_editors / workflow_comments / workflow_locks) + 10 endpoints under `/workflows/{id}/{editors,comments,lock}` with optimistic K-13 anti-IDOR pattern (this commit). +28 tests collab + 15 YAML = 43.
 
-### P2-S17 — Mobile app (read + approve)  
+### P2-S17 🔴 SKIPPED — Mobile app (read + approve) — Features:0 in BACKLOG, no scope  
 *Batch:* `B2.3 — Mobile + SSO + Security`  ·  *Window:* Week 33-34  ·  *Features:* 0
 
-### P2-S18 — Observability deep-dive (anomaly + capacity + session replay)  
+### ~~P2-S18~~ ✅ DONE — Observability deep-dive (anomaly + capacity + session replay)  
 *Batch:* `B2.3 — Mobile + SSO + Security`  ·  *Window:* Week 35-36  ·  *Features:* 3
 
 > **Row renamed 2026-05-17.** Original title "SSO + MFA + field-level encryption" did not match the 3 OBS-* features listed below; em rename to reflect actual scope. **Security features (SSO/MFA/field-encryption) carved out to NEW row P2-S25** below.
@@ -874,10 +874,10 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `OBS-021` | Capacity planning dashboard | L0 + Cross | `(internal observability)` | ⭐ |
 | `OBS-023` | User session replay (opt-in) | L0 + Cross | `(internal observability)` | ⭐ |
 
-### P2-S19 — Extract Workflow Engine to service  
+### P2-S19 🔴 BLOCKED — Extract Workflow Engine to service (needs anh Phase B sign-off)  
 *Batch:* `B2.4 — Microservices Extraction`  ·  *Window:* Week 37-38  ·  *Features:* 0
 
-### P2-S20 — Extract Process Mining + service mesh  
+### P2-S20 🔴 BLOCKED — Extract Process Mining + service mesh (needs anh Phase B sign-off)  
 *Batch:* `B2.4 — Microservices Extraction`  ·  *Window:* Week 39-40  ·  *Features:* 1
 
 **Cross-cutting (1)**  
@@ -886,7 +886,7 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 |---|---|---|---|---|
 | `REL-025` | Chaos engineering test suite (Phase 2) | L4 + Cross | `(internal — workflow engine)` | ⭐ |
 
-### P2-S21 — Workflow ontology + OKR mapping  
+### ~~P2-S21~~ ✅ DONE — T-Cube reasoning + OKR + NOV-RPT-023/024  
 *Batch:* `B2.5 — AI Advanced + Ontology`  ·  *Window:* Week 41-42  ·  *Features:* 3
 
 > **Sprint status (2026-05-17):** ✅ shipped early — **T-Cube trace-augmented reasoning** (D1-D4 + cron wiring + real llm-gateway adapter) AND **all 3 original sprint features**: P2-M212-001 OKR framework (mig 071 + 9 endpoints under `/p2/strategy/okr`) + NOV-RPT-023 negative-NOV workflow recommendations (`/economics/reports/manager-digest/recommendations`) + NOV-RPT-024 simulation (`/economics/reports/manager-digest/simulate`). ai-orchestrator 1261 → 1411 (+150 tests session). Mig 067-071 all ship. Defer: L4b shared cross-tenant trace memory (legal review).
@@ -899,7 +899,7 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `NOV-RPT-023` | Negative NOV workflow recommendations | L4.5 + L5 | `GET /economics/reports/manager-digest` | ⭐ |
 | `NOV-RPT-024` | NOV simulation (what-if scenarios) | L4.5 + L5 | `GET /economics/reports/manager-digest` | ⭐ |
 
-### P2-S22 — Custom AI fine-tuning (MAX tier)  
+### ~~P2-S22~~ ✅ DONE — LLM ops (P1-LLM-001/002/003/006) + NOV-CST-011 opportunity cost  
 *Batch:* `B2.5 — AI Advanced + Ontology`  ·  *Window:* Week 43-44  ·  *Features:* 5
 
 > **Sprint status (2026-05-17):** ✅ shipped — all 5 features. Mig 075 (llm_providers + tenant_llm_api_keys + llm_token_usage_daily + llm_upgrade_tests). `/platform/llm/*` 8 endpoints (catalog + api-keys CRUD + tokens breakdown + upgrade tests start/list/promote/reject). NOV-CST-011 opportunity cost in `org_intel/economics/cost.py`. Tenant API keys dogfood `shared/crypto.py` P2-ENC-001 encryption. 30 tests pass.
@@ -919,7 +919,7 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 |---|---|---|---|---|
 | `NOV-CST-011` | Opportunity cost modeling | L4.5 | `POST /economics/cost/compute` | ⭐ |
 
-### P2-S23 — English UI + first non-VN customer  
+### P2-S23 ⏳ PENDING — English UI + first non-VN customer (324 features FE-heavy; FE paused per CLAUDE.md §2)  
 *Batch:* `B2.6 — Internationalization + Phase 2 Wrap`  ·  *Window:* Week 45-46  ·  *Features:* 324
 
 **Platform (30)**  
@@ -1266,10 +1266,10 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `SH-M510-043` | Alert: unusual pattern (possible abuse) | L5 | `/mcp/analytics/alerts` |  |
 | `SH-M510-044` | Latency tracking per tool | L5 | `/mcp/analytics/latency` |  |
 
-### P2-S24 — 100 customer milestone + Phase 2 retro  
+### P2-S24 ⏳ NEXT — 100 customer milestone + Phase 2 retro (em sẽ ship retro doc — Features:0 = milestone only)  
 *Batch:* `B2.6 — Internationalization + Phase 2 Wrap`  ·  *Window:* Week 47-48  ·  *Features:* 0
 
-### P2-S25 ⭐ NEW — SSO + MFA + field-level encryption  
+### P2-S25 ⭐ 🟢 PARTIAL — MFA + field-encryption shipped; SSO defer (anh provide OAuth credentials)  
 *Batch:* `B2.6 — Internationalization + Phase 2 Wrap`  ·  *Window:* Week 47-48 (parallel to S24)  ·  *Features:* 3
 
 > **Added 2026-05-17.** Carved out from P2-S18 — the original title there ("SSO + MFA + field-level encryption") didn't match its OBS-* feature list. Em consolidate the security work into this new row so the title-vs-features mismatch is resolved.

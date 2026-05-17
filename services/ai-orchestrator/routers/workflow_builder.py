@@ -858,6 +858,7 @@ class WorkflowTemplateOut(BaseModel):
     description:        Optional[str]
     department_type:    str
     category:           Optional[str]
+    industry_vertical:  Optional[str]
     estimated_setup_minutes: int
     node_count:         int
     edge_count:         int
@@ -870,19 +871,27 @@ async def list_workflow_templates(
         None,
         pattern=r"^(marketing|sales|customer_service|warehouse|hr|finance|custom)$",
     ),
+    industry: Optional[str] = Query(
+        None,
+        pattern=r"^(general|retail|manufacturing|fintech|logistics|healthcare|fmcg|saas)$",
+        description="P2-S15: filter by industry_vertical for cohort-style template discovery (AI-HSC-016).",
+    ),
 ):
-    """List global workflow templates. Filter by dept_type for the
-    'New Workflow' picker UI."""
+    """List global workflow templates. Filter by dept_type and/or
+    industry for the 'New Workflow' picker UI."""
     async with acquire_for_tenant(x_enterprise_id) as conn:
         sql = """SELECT template_id, display_name, display_name_vi, description,
-                        department_type, category, estimated_setup_minutes,
-                        workflow_definition
+                        department_type, category, industry_vertical,
+                        estimated_setup_minutes, workflow_definition
                  FROM workflow_templates
                  WHERE is_active = TRUE"""
         params: list[Any] = []
         if department_type is not None:
             params.append(department_type)
             sql += f" AND department_type = ${len(params)}"
+        if industry is not None:
+            params.append(industry)
+            sql += f" AND industry_vertical = ${len(params)}"
         sql += " ORDER BY department_type, display_name"
         rows = await conn.fetch(sql, *params)
     out = []
@@ -898,9 +907,81 @@ async def list_workflow_templates(
             description=r["description"],
             department_type=r["department_type"],
             category=r["category"],
+            industry_vertical=r["industry_vertical"],
             estimated_setup_minutes=r["estimated_setup_minutes"],
             node_count=len(wf_def.get("nodes", [])),
             edge_count=len(wf_def.get("edges", [])),
+        ))
+    return out
+
+
+# ─── P2-S15: node_type_catalog endpoints (mig 068) ───────────────────
+
+
+class NodeTypeCatalogOut(BaseModel):
+    """One row of mig 068 node_type_catalog — drives builder palette + retry policy."""
+    node_type_key:          str
+    category:               str
+    side_effect_class:      str
+    is_irreversible:        bool
+    requires_saga:          bool
+    default_retry_policy:   dict
+    config_schema_json:     dict
+    cost_band:              str
+    pricing_tier_required:  Optional[str]
+    rate_limit_json:        Optional[dict]
+    compensating_action:    Optional[str]
+    description_vi:         str
+    sort_order:             int
+
+
+@router.get("/workflow-node-types", response_model=list[NodeTypeCatalogOut])
+async def list_node_types(
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    category: Optional[str] = Query(
+        None,
+        pattern=r"^(data_input|processing|decision|ai|action|output)$",
+        description="Filter to one of the 6 categories. Omit to get all 45 rows.",
+    ),
+):
+    """List the 45-row node_type_catalog (mig 068). FE builder palette
+    reads this to render draggable node options."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        sql = """SELECT node_type_key, category, side_effect_class,
+                        is_irreversible, requires_saga, default_retry_policy,
+                        config_schema_json, cost_band, pricing_tier_required,
+                        rate_limit_json, compensating_action, description_vi,
+                        sort_order
+                 FROM node_type_catalog"""
+        params: list[Any] = []
+        if category is not None:
+            params.append(category)
+            sql += f" WHERE category = ${len(params)}"
+        sql += " ORDER BY sort_order"
+        rows = await conn.fetch(sql, *params)
+    import json
+    out = []
+    for r in rows:
+        def _maybe_load(v):
+            if v is None:
+                return None
+            if isinstance(v, str):
+                return json.loads(v)
+            return v
+        out.append(NodeTypeCatalogOut(
+            node_type_key=r["node_type_key"],
+            category=r["category"],
+            side_effect_class=r["side_effect_class"],
+            is_irreversible=r["is_irreversible"],
+            requires_saga=r["requires_saga"],
+            default_retry_policy=_maybe_load(r["default_retry_policy"]),
+            config_schema_json=_maybe_load(r["config_schema_json"]),
+            cost_band=r["cost_band"],
+            pricing_tier_required=r["pricing_tier_required"],
+            rate_limit_json=_maybe_load(r["rate_limit_json"]),
+            compensating_action=r["compensating_action"],
+            description_vi=r["description_vi"],
+            sort_order=r["sort_order"],
         ))
     return out
 

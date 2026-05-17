@@ -1528,6 +1528,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shared/agents/studio/builder/palette": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Agent Builder Palette
+         * @description Return curated palette for the agent workflow builder.
+         *
+         *     Reads mig 068 node_type_catalog and joins with the AGENT_PALETTE_BUCKETS
+         *     curation. Tenant-isolated via JWT header (K-12) though the catalog
+         *     itself is global (no tenant_id column) — `acquire_for_tenant` still
+         *     enforces the GUC for downstream RLS calls in same session.
+         */
+        get: operations["get_agent_builder_palette_shared_agents_studio_builder_palette_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shared/agents/workflows/{workflow_id}/invoke": {
         parameters: {
             query?: never;
@@ -1670,6 +1695,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workflow-node-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Node Types
+         * @description List the 45-row node_type_catalog (mig 068). FE builder palette
+         *     reads this to render draggable node options.
+         */
+        get: operations["list_node_types_workflow_node_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workflow-step-folders": {
         parameters: {
             query?: never;
@@ -1722,8 +1768,8 @@ export interface paths {
         };
         /**
          * List Workflow Templates
-         * @description List global workflow templates. Filter by dept_type for the
-         *     'New Workflow' picker UI.
+         * @description List global workflow templates. Filter by dept_type and/or
+         *     industry for the 'New Workflow' picker UI.
          */
         get: operations["list_workflow_templates_workflow_templates_get"];
         put?: never;
@@ -3282,6 +3328,38 @@ export interface components {
              */
             workflow_id: string;
         };
+        /**
+         * NodeTypeCatalogOut
+         * @description One row of mig 068 node_type_catalog — drives builder palette + retry policy.
+         */
+        NodeTypeCatalogOut: {
+            /** Category */
+            category: string;
+            /** Compensating Action */
+            compensating_action: string | null;
+            /** Config Schema Json */
+            config_schema_json: Record<string, never>;
+            /** Cost Band */
+            cost_band: string;
+            /** Default Retry Policy */
+            default_retry_policy: Record<string, never>;
+            /** Description Vi */
+            description_vi: string;
+            /** Is Irreversible */
+            is_irreversible: boolean;
+            /** Node Type Key */
+            node_type_key: string;
+            /** Pricing Tier Required */
+            pricing_tier_required: string | null;
+            /** Rate Limit Json */
+            rate_limit_json: Record<string, never> | null;
+            /** Requires Saga */
+            requires_saga: boolean;
+            /** Side Effect Class */
+            side_effect_class: string;
+            /** Sort Order */
+            sort_order: number;
+        };
         /** NodeUpdate */
         NodeUpdate: {
             /** Config */
@@ -3447,6 +3525,46 @@ export interface components {
              * @description Optional — why the override is being revoked.
              */
             reason?: string | null;
+        };
+        /**
+         * PaletteNode
+         * @description Single palette entry — catalog row + agent-specific bucket label.
+         */
+        PaletteNode: {
+            /** Bucket */
+            bucket: string;
+            /** Category */
+            category: string;
+            /** Cost Band */
+            cost_band: string;
+            /** Description Vi */
+            description_vi: string;
+            /** Is Irreversible */
+            is_irreversible: boolean;
+            /** Node Type Key */
+            node_type_key: string;
+            /** Pricing Tier Required */
+            pricing_tier_required: string | null;
+            /** Requires Saga */
+            requires_saga: boolean;
+            /** Side Effect Class */
+            side_effect_class: string;
+            /** Sort Order */
+            sort_order: number;
+        };
+        /**
+         * PaletteResponse
+         * @description Full palette grouped by bucket. FE renders bucket sections.
+         */
+        PaletteResponse: {
+            /** Buckets */
+            buckets: {
+                [key: string]: components["schemas"]["PaletteNode"][];
+            };
+            /** Catalog Total */
+            catalog_total: number;
+            /** Total Nodes */
+            total_nodes: number;
         };
         /**
          * Plan
@@ -4463,6 +4581,8 @@ export interface components {
             edge_count: number;
             /** Estimated Setup Minutes */
             estimated_setup_minutes: number;
+            /** Industry Vertical */
+            industry_vertical: string | null;
             /** Node Count */
             node_count: number;
             /**
@@ -7146,6 +7266,40 @@ export interface operations {
             };
         };
     };
+    get_agent_builder_palette_shared_agents_studio_builder_palette_get: {
+        parameters: {
+            query?: {
+                /** @description Filter to one bucket. Omit to get full palette. */
+                bucket?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaletteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     invoke_workflow_shared_agents_workflows__workflow_id__invoke_post: {
         parameters: {
             query?: never;
@@ -7426,6 +7580,40 @@ export interface operations {
             };
         };
     };
+    list_node_types_workflow_node_types_get: {
+        parameters: {
+            query?: {
+                /** @description Filter to one of the 6 categories. Omit to get all 45 rows. */
+                category?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeTypeCatalogOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_folder_workflow_step_folders_post: {
         parameters: {
             query?: never;
@@ -7497,6 +7685,8 @@ export interface operations {
         parameters: {
             query?: {
                 department_type?: string | null;
+                /** @description P2-S15: filter by industry_vertical for cohort-style template discovery (AI-HSC-016). */
+                industry?: string | null;
             };
             header: {
                 "X-Enterprise-ID": string;

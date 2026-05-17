@@ -205,3 +205,9 @@ app.include_router(enterprise_users.router, tags=["Enterprise Users"])
 # split customer & vendor into separate datasets each with their own
 # contract type vocab.
 app.include_router(customers_vendors.router, tags=["Customers & Vendors"])
+# P2-S15 SH-M56b-026 — Visual agent workflow builder palette.
+# Curated subset of mig 068 node_type_catalog (28 of 45) grouped by
+# use-case bucket (intake/reasoning/decision/action/output) for agent
+# builder FE. Mounted at /shared/agents/studio/builder/palette.
+from .routers import agents_studio_builder  # noqa: E402
+app.include_router(agents_studio_builder.router, tags=["Agent Studio Builder"])

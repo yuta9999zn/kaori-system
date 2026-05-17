@@ -3711,6 +3711,101 @@
         "title": "NodeOut",
         "type": "object"
       },
+      "NodeTypeCatalogOut": {
+        "description": "One row of mig 068 node_type_catalog — drives builder palette + retry policy.",
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "compensating_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compensating Action"
+          },
+          "config_schema_json": {
+            "title": "Config Schema Json",
+            "type": "object"
+          },
+          "cost_band": {
+            "title": "Cost Band",
+            "type": "string"
+          },
+          "default_retry_policy": {
+            "title": "Default Retry Policy",
+            "type": "object"
+          },
+          "description_vi": {
+            "title": "Description Vi",
+            "type": "string"
+          },
+          "is_irreversible": {
+            "title": "Is Irreversible",
+            "type": "boolean"
+          },
+          "node_type_key": {
+            "title": "Node Type Key",
+            "type": "string"
+          },
+          "pricing_tier_required": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pricing Tier Required"
+          },
+          "rate_limit_json": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Limit Json"
+          },
+          "requires_saga": {
+            "title": "Requires Saga",
+            "type": "boolean"
+          },
+          "side_effect_class": {
+            "title": "Side Effect Class",
+            "type": "string"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "node_type_key",
+          "category",
+          "side_effect_class",
+          "is_irreversible",
+          "requires_saga",
+          "default_retry_policy",
+          "config_schema_json",
+          "cost_band",
+          "pricing_tier_required",
+          "rate_limit_json",
+          "compensating_action",
+          "description_vi",
+          "sort_order"
+        ],
+        "title": "NodeTypeCatalogOut",
+        "type": "object"
+      },
       "NodeUpdate": {
         "properties": {
           "config": {
@@ -4151,6 +4246,102 @@
           }
         },
         "title": "OverrideRevokeRequest",
+        "type": "object"
+      },
+      "PaletteNode": {
+        "description": "Single palette entry — catalog row + agent-specific bucket label.",
+        "properties": {
+          "bucket": {
+            "title": "Bucket",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "cost_band": {
+            "title": "Cost Band",
+            "type": "string"
+          },
+          "description_vi": {
+            "title": "Description Vi",
+            "type": "string"
+          },
+          "is_irreversible": {
+            "title": "Is Irreversible",
+            "type": "boolean"
+          },
+          "node_type_key": {
+            "title": "Node Type Key",
+            "type": "string"
+          },
+          "pricing_tier_required": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pricing Tier Required"
+          },
+          "requires_saga": {
+            "title": "Requires Saga",
+            "type": "boolean"
+          },
+          "side_effect_class": {
+            "title": "Side Effect Class",
+            "type": "string"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "node_type_key",
+          "bucket",
+          "category",
+          "side_effect_class",
+          "is_irreversible",
+          "requires_saga",
+          "cost_band",
+          "pricing_tier_required",
+          "description_vi",
+          "sort_order"
+        ],
+        "title": "PaletteNode",
+        "type": "object"
+      },
+      "PaletteResponse": {
+        "description": "Full palette grouped by bucket. FE renders bucket sections.",
+        "properties": {
+          "buckets": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/PaletteNode"
+              },
+              "type": "array"
+            },
+            "title": "Buckets",
+            "type": "object"
+          },
+          "catalog_total": {
+            "title": "Catalog Total",
+            "type": "integer"
+          },
+          "total_nodes": {
+            "title": "Total Nodes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "buckets",
+          "total_nodes",
+          "catalog_total"
+        ],
+        "title": "PaletteResponse",
         "type": "object"
       },
       "Plan": {
@@ -6852,6 +7043,17 @@
             "title": "Estimated Setup Minutes",
             "type": "integer"
           },
+          "industry_vertical": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry Vertical"
+          },
           "node_count": {
             "title": "Node Count",
             "type": "integer"
@@ -6869,6 +7071,7 @@
           "description",
           "department_type",
           "category",
+          "industry_vertical",
           "estimated_setup_minutes",
           "node_count",
           "edge_count"
@@ -11902,6 +12105,69 @@
         ]
       }
     },
+    "/shared/agents/studio/builder/palette": {
+      "get": {
+        "description": "Return curated palette for the agent workflow builder.\n\nReads mig 068 node_type_catalog and joins with the AGENT_PALETTE_BUCKETS\ncuration. Tenant-isolated via JWT header (K-12) though the catalog\nitself is global (no tenant_id column) — `acquire_for_tenant` still\nenforces the GUC for downstream RLS calls in same session.",
+        "operationId": "get_agent_builder_palette_shared_agents_studio_builder_palette_get",
+        "parameters": [
+          {
+            "description": "Filter to one bucket. Omit to get full palette.",
+            "in": "query",
+            "name": "bucket",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(intake|reasoning|decision|action|output)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter to one bucket. Omit to get full palette.",
+              "title": "Bucket"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaletteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Agent Builder Palette",
+        "tags": [
+          "Agent Studio Builder"
+        ]
+      }
+    },
     "/shared/agents/workflows/{workflow_id}/invoke": {
       "post": {
         "description": "Same orchestrator, workflow_id pinned by the URL.\n\nBody's ``workflow_id`` field is ignored — the path always wins.\nThis makes the URL the source of truth for which workflow ran,\nwhich is what audit / dashboards expect.",
@@ -12500,6 +12766,73 @@
         ]
       }
     },
+    "/workflow-node-types": {
+      "get": {
+        "description": "List the 45-row node_type_catalog (mig 068). FE builder palette\nreads this to render draggable node options.",
+        "operationId": "list_node_types_workflow_node_types_get",
+        "parameters": [
+          {
+            "description": "Filter to one of the 6 categories. Omit to get all 45 rows.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(data_input|processing|decision|ai|action|output)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter to one of the 6 categories. Omit to get all 45 rows.",
+              "title": "Category"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NodeTypeCatalogOut"
+                  },
+                  "title": "Response List Node Types Workflow Node Types Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Node Types",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
     "/workflow-step-folders": {
       "post": {
         "description": "Create a folder under a workflow card. Optional parent_folder_id\nfor nested sub-folders Windows-style. Per anh's directive 'sắp xếp\nngăn nắp giống folder Win' 2026-05-15.",
@@ -12613,7 +12946,7 @@
     },
     "/workflow-templates": {
       "get": {
-        "description": "List global workflow templates. Filter by dept_type for the\n'New Workflow' picker UI.",
+        "description": "List global workflow templates. Filter by dept_type and/or\nindustry for the 'New Workflow' picker UI.",
         "operationId": "list_workflow_templates_workflow_templates_get",
         "parameters": [
           {
@@ -12631,6 +12964,25 @@
                 }
               ],
               "title": "Department Type"
+            }
+          },
+          {
+            "description": "P2-S15: filter by industry_vertical for cohort-style template discovery (AI-HSC-016).",
+            "in": "query",
+            "name": "industry",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(general|retail|manufacturing|fintech|logistics|healthcare|fmcg|saas)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "P2-S15: filter by industry_vertical for cohort-style template discovery (AI-HSC-016).",
+              "title": "Industry"
             }
           },
           {

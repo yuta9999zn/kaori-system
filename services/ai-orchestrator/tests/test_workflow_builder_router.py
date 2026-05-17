@@ -506,6 +506,7 @@ class TestListTemplates:
                 description="5-step pipeline",
                 department_type="sales",
                 category="pipeline",
+                industry_vertical=None,
                 estimated_setup_minutes=12,
                 workflow_definition={
                     "nodes": [{"client_id": "n1"}, {"client_id": "n2"}],

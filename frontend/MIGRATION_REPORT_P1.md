@@ -150,3 +150,31 @@ Fix landed in `globals.css :root`: alias each template token to the
 corresponding global token (`--primary-gold: var(--brand-500)` etc.).
 Now every page renders cream/gold regardless of whether the shell is
 mounted.
+
+## Turbopack 500 on dynamic routes — `dev` script switched to webpack
+
+Smoke-testing the 21 platform routes uncovered a Next.js 16.2.4
+Turbopack bug: every `[id]` dynamic route under `/platform/*` returned
+HTTP 500 with `"Jest worker encountered 2 child process exceptions,
+exceeding retry limit"` in the dev log. The worker crash hides the
+real error so there is nothing actionable to grep for.
+
+Reproducer:
+```
+curl -o /dev/null -w "%{http_code}\n" \
+  http://localhost:3000/platform/workspaces/00000000-0000-0000-0000-000000000001
+# → 500 (with Turbopack)
+# → 200 (with webpack)
+```
+
+The 14 static routes compile fine under Turbopack; only routes that
+combine `params: Promise<{id}>` + `use(params)` + react-query inside a
+sub-layout trip the worker.
+
+Fix: `package.json` `dev` script now defaults to `next dev --webpack`.
+Slower cold compile but stable. Turbopack remains available as the
+`dev:turbo` script for occasional benchmarking once upstream stabilises
+(track `vercel/next.js` issue queue under the "Turbopack" label).
+
+Production builds (`npm run build`) do not use Turbopack and are
+unaffected.

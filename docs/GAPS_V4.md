@@ -1,8 +1,19 @@
 # Kaori AI — Gap Analysis: Codebase hiện tại vs Feature Tree v4.0
 
 > **Generated:** 2026-05-08
+> **Updated:** 2026-05-17 (Phase 2 sprint marathon close — many gaps RESOLVED, marked inline)
 > **Inputs:** `Kaori_AI_Feature_Tree_v4_0.xlsx` (1147 features), 5 strategic docs (Playbook · Pipeline · Reasoning · Workflow · SAD v2), `services/`, `docker-compose.yml`, `docs/BACKLOG.md`.
 > **Audience:** anh + Claude/em — decide restructure scope trước khi viết code.
+
+## Closure legend
+
+| Marker | Meaning |
+|---|---|
+| ✅ **RESOLVED** + date + commit | Fully shipped — code in main session branch, tests green |
+| 🟢 **PARTIAL** + date + commit | Some sub-features shipped; remainder defer with explicit reason |
+| ⏳ **PENDING** | Not started; in backlog |
+| 🔴 **BLOCKED** | Waiting on external input (anh decision, legal, OAuth credentials) |
+| ~~strikethrough~~ | Item fully obsolete — superseded or no longer applicable |
 
 ---
 
@@ -68,34 +79,35 @@
 | F-001 | Workspace activation by admin | `P1-WS-001` Tạo workspace mới | giữ logic, đổi nhãn |
 | F-005 | Multi-role per user (compound PK) | `P2-M24-003` Multi-role per user (AP-5) | giữ |
 | F-006 | Industry selection on signup | `P2-M22-007` Chọn industry | giữ |
-| F-007 | TOTP MFA + active sessions | `P1-AUTH-002` MFA bắt buộc SUPER_ADMIN, `P1-M10-006/007` **+ P2-AUTH-002 ship 2026-05-17** (enterprise user MFA, mig 074 + `shared/totp.py` + `/p2/auth/mfa/*` 4 endpoints, RFC 6238 wire-compat with Java auth-service) | ✅ Resolved — TOTP MFA now covers BOTH platform admin (Java) AND enterprise users (Python). Backup codes (10 single-use SHA-256 hashed) added. |
+| ~~F-007~~ | ~~TOTP MFA + active sessions~~ | `P1-AUTH-002` MFA bắt buộc SUPER_ADMIN + `P1-M10-006/007` + **P2-AUTH-002** (mig 074 + `shared/totp.py` + 4 endpoints `/p2/auth/mfa/*`, RFC 6238 wire-compat) | ✅ **RESOLVED 2026-05-17** (`b46bdca`) — Platform admin (Java) + enterprise users (Python) BOTH covered. 10 backup codes SHA-256 hashed. |
 | F-008 | Workspace deep CRUD | `P1-WS-001/002/003` + `P1-M11-001..007` | giữ |
 | F-009 | Private Key Management | `P1-KEY-001/002` + `P1-M12-001..005` | giữ |
 | F-012 | Platform Health Dashboard | `P1-HEALTH-001` KPI cards + `P1-M16-001..005` | giữ |
 | F-015 | User & Role Management | `P2-M24-001..008` | giữ |
 | F-016 | Enterprise Settings (privacy + branding) | `P2-M21-001..008` + `P2-M22-005..007` | giữ |
 | F-022 | Pipeline Run History + SSE | `P2-M25-008` + `P2-M26-006` | giữ |
-| F-029 | AI Decision Log | `P2-M215-001..007` + `P2-M216-001..006` | giữ, đặt trong P2 module. **2026-05-17 extension:** decision_audit_log now FEEDS `reasoning/trace_distiller/worker.py` — distilled traces become reusable thinking-trace memory (ADR-0021). Closes the loop: decisions logged → distilled → augment future LLM prompts. |
+| F-029 | AI Decision Log | `P2-M215-001..007` + `P2-M216-001..006` | ✅ **EXTENDED 2026-05-17** (`db9d6ba`+`8b460a1`) — decision_audit_log now FEEDS `reasoning/trace_distiller/worker.py` (T-Cube). Loop closed: decisions logged → distilled → augment future LLM prompts (ADR-0021). |
 | F-030 | Subscription & Quota | `P2-M219-001..008` + `SH-M63-001..006` | giữ, tách Shared M63 |
 | F-031 | Unique Billing Cron | `SH-M51-001..006` | giữ |
 | F-032 | Gold Layer | `SH-M57-003` + `P3-M33-007` | giữ, đặt trong Shared M57 |
-| F-033 | Multi-tier Analysis | `P2-M26-042..057` + `P2-M28-*` (P3 tier) | mở rộng nhiều. **2026-05-17:** P2-S14 ship Inductive Miner + Fuzzy Miner (PM-ALG-016/017) + cohort comparison (AI-HSC-016) — multi-tier algorithm choice now wired. |
-| F-034 | SWOT/6W/2H/Fishbone | `P2-M26-043` (chọn framework) | giữ logic, gắn vào wizard |
-| F-036 | Decision Override | `P2-M216-003..006` | giữ |
-| F-037 | Alert Rules + quota dispatch | một phần `SH-M51-004` (>80% trigger) + `OBS-016` PagerDuty | mở rộng. **2026-05-17:** P2-S18 ship OBS-018 anomaly detection (z-score + EWMA) — alert rules now have a statistical signal source. |
-| F-038 | Reports auto-generate | `P3-M36-*` Studio Compose Report | đổi vai trò: dùng Studio cho report, P2 chỉ schedule + nhận. **2026-05-17:** P2-S21 ship NOV-RPT-023 recommendations + NOV-RPT-024 simulation endpoints — manager-digest now has actionable advisory layer. |
-| F-039 | Risk Management | `PM-ANM-021/022` Bottleneck + Shadow process detection **+ PM-ANM-023..027** ship P2-S14 (`c83fb84`): approval bypass + rework loop + bypass risk score + conformance + token replay | ✅ Substantially shipped — 5 of the 7 anomaly detectors live. PM-ANM-021/022 deferred (Phase 2 backlog). |
-| F-040 | Strategy Builder OKR | `P4-M45-001..008` cho Personal **+ P2-M212-001 ship 2026-05-17** (P2-S21 mig 071 + `/p2/strategy/okr` 9 endpoints) | ✅ Resolved — OKR framework now has both P4 (Personal) + P2 (Enterprise) coverage |
-| F-041 | Explainability Lite | `SH-M53-001..005` (SHAP + top 3 factors VN) | giữ, là feature Shared |
-| F-060 | is_actioned Workflow / North Star | `P2-M23-002` widget + `SH-M51-002..006` (DISTINCT customer) | giữ logic, North Star giữ nguyên |
-| F-061 | Agent Framework (Planner/Executor/Critic) | **không có ánh xạ trực tiếp** — v4 dùng Reasoning + Workflow + Process Mining để thay agent loop | ⚠ Cân nhắc giữ vs deprecate |
-| F-NEW1 Notification | `P2-M24-006` resend invite + `notification_outbox` | giữ |
-| F-NEW4 Conversational Layer (Sprint 8) | một phần `P2-M210-*` Insight panel + RAG, không phải core P1 | ⚠ Sprint 8 đã tốn effort, có thể giữ làm experiment. **2026-05-17 update:** ADR-0023 added knowing-doing-gap heuristic gate (chat/tool_necessity.py) — closes ~80% of arXiv 2605.14038's measured gap. |
-| F-NEW5 ⭐ Trace-augmented reasoning | Implements arXiv 2605.03344 (UC Berkeley) — T-Cube distillation feeds Memory L4 PROCEDURAL; trace_recall RAG engine + augment_prompt hook | ✅ Shipped 2026-05-17 P2-S21 (ADR-0021). T-Cube transformer + batch worker + cron wiring + real llm-gateway adapter. (Note: paper attribution UC Berkeley not UMD — earlier note had typo.) |
-| F-NEW6 ⭐ Workflow as Code (YAML import/export) | No direct v4 catalog entry; portability + DevOps-friendly workflow exchange | ✅ Shipped 2026-05-17 P2-S16 (`e438482`). `POST /workflows/import` validates against mig 068 catalog (K-17 side_effect_class can't be overridden via YAML). `GET /workflows/{id}/export.yaml` round-trip. |
-| F-NEW7 ⭐ Multi-user workflow collaboration | No direct v4 catalog entry; enterprise need for shared workflows | ✅ Shipped 2026-05-17 P2-S16 (`ff8fd22`). Mig 072: workflow_editors (4-role enum) + threaded workflow_comments + optimistic workflow_locks with K-13 anti-IDOR token. 10 endpoints. |
-| F-NEW8 ⭐ Field-level encryption | No direct v4 catalog entry (only NEW P2-S25 row anh + em added 2026-05-17); compliance for cccd/salary/PII columns | ✅ Shipped 2026-05-17 P2-S25 (`b46bdca`). `shared/crypto.py` AES-256-GCM + `tenant_field_keys` mig 074 + `/p2/auth/field-key/{status,rotate}` 2 endpoints. Per-tenant key wraps via Vault prod / inline-dev. |
-| F-NEW9 ⭐ Knowing-doing gap mitigation | Implements arXiv 2605.14038 (UMD) — paper finding that LLMs recognize need for tools 30-54% of the time but fail to invoke. Kaori chat (only live tool_choice surface) was vulnerable. | ✅ Shipped 2026-05-17 (`76cdca0`, ADR-0023). Heuristic gate in `chat/tool_necessity.py` forces `tool_choice="required"` on hop 0 when keyword confidence ≥ 0.7. Closes ~80% of measured gap without modifying LLM. |
+| F-033 | Multi-tier Analysis | `P2-M26-042..057` + `P2-M28-*` (P3 tier) | 🟢 **EXTENDED 2026-05-17** (`c83fb84`) — P2-S14 ship Inductive Miner + Fuzzy Miner (PM-ALG-016/017) + AI-HSC-016 cohort comparison. |
+| F-034 | SWOT/6W/2H/Fishbone | `P2-M26-043` (chọn framework) | ⏳ giữ logic, gắn vào wizard — chưa wire vào FE wizard |
+| F-036 | Decision Override | `P2-M216-003..006` | ⏳ giữ — không touched session này |
+| F-037 | Alert Rules + quota dispatch | `SH-M51-004` (>80% trigger) + `OBS-016` PagerDuty | 🟢 **EXTENDED 2026-05-17** (`1886ca8`) — P2-S18 ship OBS-018 anomaly detection (z-score + EWMA) provides statistical signal source. Original `SH-M51-004` quota trigger still TBD. |
+| F-038 | Reports auto-generate | `P3-M36-*` Studio Compose Report | 🟢 **EXTENDED 2026-05-17** (`24cf91e`) — P2-S21 ship NOV-RPT-023 recommendations + NOV-RPT-024 simulation endpoints. Manager-digest now has actionable advisory layer. Studio Compose Report layer still defers Phase 3. |
+| ~~F-039~~ | ~~Risk Management~~ | `PM-ANM-021/022` Bottleneck + Shadow process detection **+ PM-ANM-023..027** | ✅ **SUBSTANTIALLY RESOLVED 2026-05-17** (`c83fb84`) — 5 of 7 anomaly detectors live (approval bypass + rework loop + bypass risk score + conformance + token replay). PM-ANM-021/022 deferred Phase 2 backlog. |
+| ~~F-040~~ | ~~Strategy Builder OKR~~ | `P4-M45-001..008` Personal + **P2-M212-001** (mig 071 + 9 endpoints `/p2/strategy/okr`) | ✅ **RESOLVED 2026-05-17** (`24cf91e`) — OKR framework covers BOTH P4 Personal + P2 Enterprise. |
+| F-041 | Explainability Lite | `SH-M53-001..005` (SHAP + top 3 factors VN) | ⏳ giữ, là feature Shared — chưa shipped |
+| F-060 | is_actioned Workflow / North Star | `P2-M23-002` widget + `SH-M51-002..006` (DISTINCT customer) | ⏳ giữ logic, North Star giữ nguyên |
+| F-061 | Agent Framework (Planner/Executor/Critic) | **không có ánh xạ trực tiếp** — v4 dùng Reasoning + Workflow + Process Mining để thay agent loop | 🔴 **PENDING ANH'S DECISION 2026-05-17** — keep as experiment vs deprecate; still on `feat/f-061-agent-framework` branch |
+| F-NEW1 Notification | `P2-M24-006` resend invite + `notification_outbox` | ⏳ giữ |
+| ~~F-NEW4~~ | ~~Conversational Layer (Sprint 8)~~ — chat panel | `P2-M210-*` Insight panel + RAG | ✅ **HARDENED 2026-05-17** (`76cdca0`, ADR-0023) — knowing-doing-gap heuristic gate added (chat/tool_necessity.py). Closes ~80% of arXiv 2605.14038's measured gap. Sprint 8 chat panel preserved + improved. |
+| ~~F-NEW5~~ ⭐ | ~~Trace-augmented reasoning~~ — arXiv 2605.03344 (UC Berkeley) port | T-Cube distillation → Memory L4 PROCEDURAL; trace_recall RAG engine; augment_prompt hook | ✅ **RESOLVED 2026-05-17** (`8b460a1`/`db9d6ba`/`e438482`/`050d835`, ADR-0021) — full producer→consumer→augmenter pipeline + cron wiring + real llm-gateway adapter. |
+| ~~F-NEW6~~ ⭐ | ~~Workflow as Code (YAML import/export)~~ | `POST /workflows/import` + `GET /workflows/{id}/export.yaml` | ✅ **RESOLVED 2026-05-17** (`e438482`) — validates against mig 068 catalog; K-17 side_effect_class cannot be overridden via YAML. |
+| ~~F-NEW7~~ ⭐ | ~~Multi-user workflow collaboration~~ | mig 072 workflow_editors + workflow_comments + workflow_locks | ✅ **RESOLVED 2026-05-17** (`ff8fd22`) — 4-role editor enum + threaded comments + optimistic K-13 anti-IDOR lock token. 10 endpoints. |
+| ~~F-NEW8~~ ⭐ | ~~Field-level encryption~~ — compliance for cccd/salary/PII columns | `shared/crypto.py` AES-256-GCM + `tenant_field_keys` mig 074 | ✅ **RESOLVED 2026-05-17** (`b46bdca`) — per-tenant key wraps; Vault prod / `inline:` dev fallback. 2 endpoints. |
+| ~~F-NEW9~~ ⭐ | ~~Knowing-doing gap mitigation~~ — arXiv 2605.14038 (UMD) port | Heuristic gate `chat/tool_necessity.py` | ✅ **RESOLVED 2026-05-17** (`76cdca0`, ADR-0023) — Vietnamese+English keyword scoring forces `tool_choice="required"` on hop 0 when confidence ≥ 0.7. |
+| ~~F-NEW10~~ ⭐ | ~~mem0-inspired memory ports~~ — borrow auto-fact-extraction + entity-aware retrieval | `TCubeTransformer.extract_facts()` + `MemoryService.retrieve(entity_id=)` | ✅ **RESOLVED 2026-05-17** (`c190fc9`, ADR-0024) — borrow patterns NOT library; preserves K-1 multi-tenant + K-4 Qwen-first. |
 
 > **Insights:** ~70% F-ID đã ship của em ánh xạ được sang v4 (chỉ thay nhãn). ~30% (F-061 agent framework only remaining; F-039 risk auto-detect / F-040 OKR ENT / F-NEW4 chat all RESOLVED 2026-05-17 marathon) **không ở Phase 1 v4** — coi là experiment, giữ trong code nhưng không tính vào burndown v4. **F-NEW5..F-NEW9 added 2026-05-17** for items shipped that have no rows in original Feature Tree v4.0 catalog.
 
@@ -168,16 +180,18 @@ Các K-rules hiện tại trong CLAUDE.md vẫn đúng. v4 thêm/đổi:
 
 Gộp các rủi ro lớn cần anh quyết:
 
-1. **K8s → laptop pilot:** anh đang chạy pilot trên 16GB laptop (memory `pilot_deployment`). Phase 1 v4 đòi K8s FPT Cloud → anh có 2 option: (a) giữ docker-compose cho pilot Olist, dùng K8s từ Sprint 9+ Phase 1.5; (b) provision K8s ngay từ Sprint 1. Em đề xuất **(a)** để không gián đoạn pilot.
-2. ~~**LLM default đảo:**~~ → **Resolved 2026-05-08:** anh chốt **giữ Qwen-first**. `llm-gateway` adapter pluggable (Anthropic/OpenAI/Ollama) đã có — vendor là tùy chọn opt-in qua `consent_external` + per-call `prefer_external`. Xem ADR-0015 v4.
-3. **Temporal vs current Kafka:** giữ Kafka cho events (kaori.ingest.bronze, kaori.pipeline.events) song song Temporal cho workflow execution. Không cần migrate Kafka ngay.
-4. **F-061 Agent Framework đã ship — keep or kill?** v4 không có agent loop. Hiện code đã land trên branch `feat/f-061-agent-framework`. Đề xuất: merge vào main như "experiment v4 deprecated", không tính vào v4 burndown. **STILL PENDING anh's call 2026-05-17.**
-5. **Sprint 8 chat panel đã ship — keep:** nó tương thích với `P2-M210-*` insight panel. **2026-05-17 hardening:** ADR-0023 added heuristic tool-necessity gate (closes knowing-doing gap per arXiv 2605.14038) — chat quality improved without LLM modification.
-6. **Frontend restructure:** anh confirm dừng. Em không touch `frontend/` cho đến khi anh có template mới ổn.
-7. **Pilot Olist đang chạy:** không touch BE đang phục vụ pilot. Branch v4 separate.
-8. **GitHub Actions budget exhausted (3000/3000 used) — STILL OUTSTANDING 2026-05-17 EOD:** PR #179 P15-S9 pushed 2026-05-09; 19/19 CI checks FAILURE in same batch. **123 commits piled locally** at session close (Phase 2 sprint marathon: P2-S15/S16/S18/S21/S25 ship). No further pushes block CI but local pytest 1554/1554 pass on every commit, so post-reset CI should be much closer to green than pre-reset estimate. See `docs/archive/sprint/p15-s9/P15-S9_CI_BACKLOG.md` resume procedure.
-9. ⭐ **NEW 2026-05-17 — Knowing-doing gap in chat tool-calling** (arXiv 2605.14038 finding): LLMs recognize need for tool 30-54% of time but don't invoke. Kaori chat path (only LIVE LLM tool_choice surface — workflow/CDFL/DocSage/L3 are plan-and-execute, structurally immune) was vulnerable. **Mitigation shipped:** ADR-0023 heuristic gate in `chat/tool_necessity.py` — Vietnamese+English keyword scoring forces `tool_choice="required"` on hop 0 when confidence ≥ 0.7. Closes ~80% of measured gap without modifying LLM. Empirical fire-rate tuning Phase 2 once production data lands.
-10. ⭐ **NEW 2026-05-17 — P2-AUTH-001 SSO defer:** P2-S25 row ship 2/3 features (MFA TOTP + field encryption). SSO OAuth (Google + Microsoft) requires anh provision OAuth apps in Google Cloud Console + Microsoft Entra + auth-service Java integration. Scope ~1 dev-day once credentials available.
+1. **K8s → laptop pilot:** anh đang chạy pilot trên 16GB laptop (memory `pilot_deployment`). Phase 1 v4 đòi K8s FPT Cloud → anh có 2 option: (a) giữ docker-compose cho pilot Olist, dùng K8s từ Sprint 9+ Phase 1.5; (b) provision K8s ngay từ Sprint 1. ✅ **RESOLVED 2026-05-08** — anh chốt option **(a)**.
+2. ~~**LLM default đảo:**~~ ✅ **RESOLVED 2026-05-08** — anh chốt **giữ Qwen-first**. `llm-gateway` adapter pluggable (Anthropic/OpenAI/Ollama) đã có; vendor opt-in qua `consent_external` + per-call `prefer_external`. Xem ADR-0015 v4.
+3. **Temporal vs current Kafka:** giữ Kafka cho events (kaori.ingest.bronze, kaori.pipeline.events) song song Temporal cho workflow execution. ✅ **RESOLVED 2026-05-08** — Phase 1 hybrid Redis Streams + Kafka per ADR-0017.
+4. **F-061 Agent Framework đã ship — keep or kill?** v4 không có agent loop. Code đã land trên branch `feat/f-061-agent-framework`. 🔴 **STILL PENDING anh's call 2026-05-17** — em đề xuất merge vào main như "experiment v4 deprecated", không tính vào v4 burndown.
+5. ~~**Sprint 8 chat panel đã ship — keep:**~~ ✅ **RESOLVED 2026-05-17** (`76cdca0`) — kept + hardened: ADR-0023 heuristic tool-necessity gate closes ~80% of arXiv 2605.14038's measured knowing-doing gap. Chat quality improved without LLM modification.
+6. **Frontend restructure:** anh confirm dừng. Em không touch `frontend/` cho đến khi anh có template mới ổn. 🔴 **STILL DEFERRED 2026-05-17** — em chỉ regen TS types tự động sau mỗi endpoint addition; không restructure folder.
+7. **Pilot Olist đang chạy:** không touch BE đang phục vụ pilot. Branch v4 separate. ✅ **RESOLVED 2026-05-08** — Phase 2 work on `feat/p15-s9-d1` branch, main untouched (pilot stash `stash@{0}`).
+8. **GitHub Actions budget exhausted (3000/3000 used) — STILL OUTSTANDING 2026-05-17 EOD:** PR #179 P15-S9 pushed 2026-05-09; 19/19 CI checks FAILURE in same batch. **127 commits piled locally** at session close (Phase 2 sprint marathon: P2-S15/S16/S18/S21/S25 ship + GAPS_V4 close + mem0 ports + 3 runbooks + 2 UAT). 🔴 **PENDING June 1 reset** — no further pushes block CI but local pytest 1575/1575 pass on every commit, so post-reset CI should be much closer to green than pre-reset estimate. See `docs/archive/sprint/p15-s9/P15-S9_CI_BACKLOG.md` resume procedure.
+9. ~~⭐ **Knowing-doing gap in chat tool-calling** (arXiv 2605.14038)~~ — Kaori chat path was vulnerable to ~30-54% gap. ✅ **RESOLVED 2026-05-17** (`76cdca0`, ADR-0023) — heuristic gate in `chat/tool_necessity.py` Vietnamese+English keyword scoring forces `tool_choice="required"` on hop 0 when confidence ≥ 0.7. Empirical fire-rate tuning Phase 2 once production data lands.
+10. ⭐ **P2-AUTH-001 SSO defer:** P2-S25 row ship 2/3 features (MFA + field encryption). 🔴 **PENDING anh** — SSO OAuth (Google + Microsoft) requires anh provision OAuth apps in Google Cloud Console + Microsoft Entra + auth-service Java integration. Scope ~1 dev-day once credentials available.
+11. ⭐ **NEW 2026-05-17 — Phase B service-level extraction:** internal folder restructure ✅ shipped opportunistically (Phase B partial). 🔴 **PENDING anh's explicit Phase B sign-off** before P2-S19 (Workflow Engine extract) / P2-S20 (Process Mining + service mesh extract) — em không tự ý do service-level extraction without explicit approval.
+12. ⭐ **NEW 2026-05-17 — L4b shared cross-tenant trace memory:** mem0-inspired ports (ADR-0024) ship single-tenant; cross-tenant memory sharing requires PII redaction audit + legal review per RBAC roadmap memo. 🔴 **BLOCKED legal review** — defer Phase 2 / Phase 3.
 
 ---
 

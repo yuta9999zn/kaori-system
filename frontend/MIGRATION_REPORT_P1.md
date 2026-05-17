@@ -47,8 +47,42 @@ Auth flows (login/MFA/forgot/reset) already exist in `app/(auth)/` (P2 had same 
 
 Per `user enterprise/REVIEW_REPORT.md` convention:
 - All 31 source files are auto-converted from JSX (`convert_jsx_to_tsx.py`) — carry `@ts-nocheck` + lazy `any` types.
-- Currently they ARE the source-of-truth design system (cream/gold/Playfair) per REVIEW_REPORT §0.
-- Next pass (separate sprint): integrate with `components/p2/foundation.tsx` + `components/p2/shell.tsx` for shared API surface. For now, each P1 template is self-contained (mirrors how P2 templates started).
+- They are NOT shipped UI — see "Shell consolidation" below for the production pattern. Templates serve as design reference only.
+
+## Shell consolidation — landed 2026-05-18
+
+| File | Purpose |
+|---|---|
+| `components/p1/foundation.tsx` | Re-export of `components/p2/foundation.tsx` (single design-system source — same cream/gold/Playfair tokens). |
+| `components/p1/navigation.ts` | P1 sidebar `NAV_TREE` (Workspaces / API Keys / Admins / Billing / Bảo mật) with role-gated children (SUPER_ADMIN). |
+| `components/p1/shell.tsx` | Strict TS `<AppShell>` (Sidebar + Header) using Next.js `<Link>` + `usePathname()`. Reads user from `useAuth`. No `@ts-nocheck`. |
+| `app/(app)/p1/layout.tsx` | Wraps every `/p1/*` route in `<AppShell>` automatically. |
+
+The grandparent `app/(app)/layout.tsx` already skips the global enterprise shell for `/p1/*` (commit `a5611ca`), so the P1 shell is the sole nav frame for the platform-admin tree.
+
+## Page graduation pattern — copy `/p1/workspaces` for each remaining page
+
+`app/(app)/p1/workspaces/page.tsx` is the **canonical example** of a "graduated" P1 page:
+- Strict TS, no `@ts-nocheck`
+- Imports primitives from `components/p1/foundation`
+- Uses `PageHeader` from `components/p1/shell` (the surrounding shell comes from layout, so don't re-render it)
+- Calls real backend via `workspaceApi.list()` from `lib/api/platform`
+- RFC 7807 errors surface through `<ErrorBanner problem={...} />`
+- Role-gated controls via `useAuth((s) => s.canSee([...]))`
+- Vietnamese UX copy
+
+When wiring a new P1 page:
+1. Identify the typed API client in `lib/api/platform.ts` (most P1 endpoints already stubbed).
+2. Rewrite `app/(app)/p1/<route>/page.tsx` following the workspaces shape — drop the `<Template />` shim.
+3. `npx tsc --noEmit` must exit 0.
+
+## Pages still on template shim (20)
+
+These keep the auto-converted template default-export as a design preview. Each one becomes a real strict-TS page when its backend wiring lands:
+
+`/p1/account/sessions` · `/p1/admins` · `/p1/admins/detail` · `/p1/admins/invite` · `/p1/admins/reset-password` · `/p1/billing/enterprise` · `/p1/billing/export` · `/p1/billing/monitor` · `/p1/billing/quota` · `/p1/health` · `/p1/health/customize` · `/p1/keys` · `/p1/keys/detail` · `/p1/keys/new` · `/p1/workspaces/audit` · `/p1/workspaces/billing` · `/p1/workspaces/edit` · `/p1/workspaces/members` · `/p1/workspaces/new` · `/p1/workspaces/overview`
+
+Visiting these shows the template's own embedded shell stacked inside the P1 shell (= temporary shell-in-shell, called out in `layout.tsx` JSDoc). Resolves the moment each page graduates.
 
 ## Route map summary
 

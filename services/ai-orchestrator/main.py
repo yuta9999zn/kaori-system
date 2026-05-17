@@ -28,6 +28,7 @@ from .routers import analytics, strategy, dashboard, health, decisions, reports,
 from .chat import router as chat_router
 from .agents import router as agents_router
 from .workflow_runtime.worker import run_worker as run_temporal_worker
+from .reasoning.trace_distiller.runner import run_distiller_loop
 
 # Phase 2 #2/#5 — structlog with trace_id/span_id enrichment. MUST run
 # before the first ``structlog.get_logger()`` call so the configured
@@ -38,11 +39,12 @@ log = structlog.get_logger()
 
 _outbox_publisher: OutboxPublisher | None = None
 _temporal_stop_event: asyncio.Event | None = None
+_distiller_stop_event: asyncio.Event | None = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global _outbox_publisher, _temporal_stop_event
+    global _outbox_publisher, _temporal_stop_event, _distiller_stop_event
     log.info("kaori.orchestrator.starting")
     await init_db_pool()
     await init_kafka()
@@ -53,8 +55,22 @@ async def lifespan(app: FastAPI):
     # truthy (default Phase 1.5 — opt-in until cluster verified stable).
     _temporal_stop_event = asyncio.Event()
     temporal_task = asyncio.create_task(run_temporal_worker(_temporal_stop_event))
+    # P2-S21 D4 — TraceDistillerWorker poll loop. No-op when
+    # TRACE_DISTILLER_ENABLED not truthy. Reads decision_audit_log →
+    # T-Cube distill → Memory L4 PROCEDURAL on a schedule (default 5min).
+    _distiller_stop_event = asyncio.Event()
+    distiller_task = asyncio.create_task(run_distiller_loop(_distiller_stop_event))
     yield
     log.info("kaori.orchestrator.stopping")
+    if _distiller_stop_event is not None:
+        _distiller_stop_event.set()
+    try:
+        await asyncio.wait_for(distiller_task, timeout=10.0)
+    except asyncio.TimeoutError:
+        log.warning("trace_distiller.shutdown_timeout")
+        distiller_task.cancel()
+    except Exception:
+        log.exception("trace_distiller.shutdown_error")
     if _temporal_stop_event is not None:
         _temporal_stop_event.set()
     try:
@@ -211,3 +227,8 @@ app.include_router(customers_vendors.router, tags=["Customers & Vendors"])
 # builder FE. Mounted at /shared/agents/studio/builder/palette.
 from .routers import agents_studio_builder  # noqa: E402
 app.include_router(agents_studio_builder.router, tags=["Agent Studio Builder"])
+# P2-S16 — Workflow as Code. YAML import/export of workflows.
+# /workflows/{id}/export.yaml + POST /workflows/import. Validates
+# against mig 068 node_type_catalog at the boundary.
+from .routers import workflow_yaml  # noqa: E402
+app.include_router(workflow_yaml.router, tags=["Workflow YAML"])

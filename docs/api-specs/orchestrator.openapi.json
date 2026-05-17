@@ -6892,6 +6892,68 @@
         "title": "WorkflowCreate",
         "type": "object"
       },
+      "WorkflowImportRequest": {
+        "properties": {
+          "branch_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Id"
+          },
+          "department_id": {
+            "format": "uuid",
+            "title": "Department Id",
+            "type": "string"
+          },
+          "yaml_content": {
+            "maxLength": 200000,
+            "minLength": 1,
+            "title": "Yaml Content",
+            "type": "string"
+          }
+        },
+        "required": [
+          "yaml_content",
+          "department_id"
+        ],
+        "title": "WorkflowImportRequest",
+        "type": "object"
+      },
+      "WorkflowImportResponse": {
+        "properties": {
+          "edges_created": {
+            "title": "Edges Created",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nodes_created": {
+            "title": "Nodes Created",
+            "type": "integer"
+          },
+          "workflow_id": {
+            "format": "uuid",
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id",
+          "name",
+          "nodes_created",
+          "edges_created"
+        ],
+        "title": "WorkflowImportResponse",
+        "type": "object"
+      },
       "WorkflowOut": {
         "properties": {
           "branch_id": {
@@ -13301,6 +13363,70 @@
         ]
       }
     },
+    "/workflows/import": {
+      "post": {
+        "description": "Parse YAML → validate against mig 068 catalog → create workflow.\n\nFailure modes (RFC 7807 400):\n  - YAML parse error\n  - Missing required top-level keys\n  - Unknown node_type (not in mig 068 catalog)\n  - Edge references undefined node id\n  - Duplicate node id",
+        "operationId": "import_workflow_yaml_workflows_import_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowImportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Workflow Yaml",
+        "tags": [
+          "Workflow YAML"
+        ]
+      }
+    },
     "/workflows/{workflow_id}": {
       "delete": {
         "operationId": "delete_workflow_workflows__workflow_id__delete",
@@ -13585,6 +13711,56 @@
         "summary": "Delete Edge",
         "tags": [
           "Workflow Builder"
+        ]
+      }
+    },
+    "/workflows/{workflow_id}/export.yaml": {
+      "get": {
+        "description": "Render the workflow + its nodes + edges as YAML for round-trip\nportability. Joins workflow_nodes with node_type_catalog so the\nexported `node_type` is the catalog key (not the row id).",
+        "operationId": "export_workflow_yaml_workflows__workflow_id__export_yaml_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/x-yaml": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Workflow Yaml",
+        "tags": [
+          "Workflow YAML"
         ]
       }
     },

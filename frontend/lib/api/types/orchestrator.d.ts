@@ -1847,6 +1847,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workflows/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Workflow Yaml
+         * @description Parse YAML → validate against mig 068 catalog → create workflow.
+         *
+         *     Failure modes (RFC 7807 400):
+         *       - YAML parse error
+         *       - Missing required top-level keys
+         *       - Unknown node_type (not in mig 068 catalog)
+         *       - Edge references undefined node id
+         *       - Duplicate node id
+         */
+        post: operations["import_workflow_yaml_workflows_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workflows/{workflow_id}": {
         parameters: {
             query?: never;
@@ -1895,6 +1922,28 @@ export interface paths {
         post?: never;
         /** Delete Edge */
         delete: operations["delete_edge_workflows__workflow_id__edges__edge_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/export.yaml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Workflow Yaml
+         * @description Render the workflow + its nodes + edges as YAML for round-trip
+         *     portability. Joins workflow_nodes with node_type_catalog so the
+         *     exported `node_type` is the catalog key (not the row id).
+         */
+        get: operations["export_workflow_yaml_workflows__workflow_id__export_yaml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4520,6 +4569,32 @@ export interface components {
             name: string;
             /** Name Vi */
             name_vi?: string | null;
+        };
+        /** WorkflowImportRequest */
+        WorkflowImportRequest: {
+            /** Branch Id */
+            branch_id?: string | null;
+            /**
+             * Department Id
+             * Format: uuid
+             */
+            department_id: string;
+            /** Yaml Content */
+            yaml_content: string;
+        };
+        /** WorkflowImportResponse */
+        WorkflowImportResponse: {
+            /** Edges Created */
+            edges_created: number;
+            /** Name */
+            name: string;
+            /** Nodes Created */
+            nodes_created: number;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
         };
         /** WorkflowOut */
         WorkflowOut: {
@@ -7858,6 +7933,42 @@ export interface operations {
             };
         };
     };
+    import_workflow_yaml_workflows_import_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowImportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_workflow_workflows__workflow_id__get: {
         parameters: {
             query?: never;
@@ -8017,6 +8128,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_workflow_yaml_workflows__workflow_id__export_yaml_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-yaml": unknown;
+                };
             };
             /** @description Validation Error */
             422: {

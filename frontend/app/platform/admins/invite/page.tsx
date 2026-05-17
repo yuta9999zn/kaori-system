@@ -5,13 +5,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Mail, ShieldCheck, Headphones, UserCog } from 'lucide-react';
-import { platformAdminApi, type PlatformRole } from '@/lib/api/platform';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input, Label } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
 
-const ROLE_DESCRIPTIONS: Record<PlatformRole, { icon: any; description: string }> = {
+import { platformAdminApi, type PlatformRole } from '@/lib/api/platform';
+import {
+  Button, Input, Label, ErrorBanner, type ProblemDetails,
+} from '@/components/p1/foundation';
+import { PageHeader } from '@/components/p1/shell';
+
+const ROLE_DESCRIPTIONS: Record<PlatformRole, {
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  description: string;
+}> = {
   SUPER_ADMIN: {
     icon: ShieldCheck,
     description: 'Toàn quyền vận hành nền tảng. Bắt buộc bật MFA.',
@@ -28,44 +32,43 @@ const ROLE_DESCRIPTIONS: Record<PlatformRole, { icon: any; description: string }
 
 export default function InviteAdminPage() {
   const router = useRouter();
-  const qc = useQueryClient();
+  const qc     = useQueryClient();
 
-  const [email, setEmail]       = useState('');
+  const [email,    setEmail]    = useState('');
   const [fullName, setFullName] = useState('');
-  const [role, setRole]         = useState<PlatformRole>('SUPPORT');
-  const [error, setError]       = useState('');
+  const [role,     setRole]     = useState<PlatformRole>('SUPPORT');
+  const [error,    setError]    = useState<ProblemDetails | null>(null);
 
   const inviteMut = useMutation({
-    mutationFn: () =>
-      platformAdminApi.invite({ email, full_name: fullName, role }),
+    mutationFn: () => platformAdminApi.invite({ email, full_name: fullName, role }),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['platform-admins'] });
       router.push(`/platform/admins/${res.data.id}`);
     },
-    onError: (e: any) => setError(e?.message ?? 'Không thể gửi lời mời.'),
+    onError: (e: unknown) => setError(e as ProblemDetails),
   });
 
   const RoleIcon = ROLE_DESCRIPTIONS[role].icon;
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <Link
-        href="/platform/admins"
-        className="inline-flex items-center gap-1.5 text-small text-[#8C8173] hover:text-[#2F2F2F]"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" />
-        Tất cả quản trị viên
-      </Link>
+    <>
+      <div className="px-6 lg:px-8 pt-6">
+        <Link
+          href="/platform/admins"
+          className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Tất cả quản trị viên
+        </Link>
+      </div>
 
-      <header>
-        <h1 className="text-h1 font-serif text-[#2F2F2F]">Mời quản trị viên</h1>
-        <p className="text-small text-[#8C8173] mt-1">
-          Gửi email mời tham gia với quyền quản trị nền tảng.
-        </p>
-      </header>
+      <PageHeader
+        title="Mời quản trị viên"
+        description="Gửi email mời tham gia với quyền quản trị nền tảng."
+      />
 
-      <Card>
-        <CardContent className="pt-6 space-y-5">
+      <div className="px-6 lg:px-8 py-6 max-w-2xl">
+        <section className="rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] shadow-soft-sm p-6 space-y-5">
           <div className="space-y-1.5">
             <Label htmlFor="full-name">Họ tên</Label>
             <Input
@@ -92,43 +95,40 @@ export default function InviteAdminPage() {
 
           <div className="space-y-1.5">
             <Label htmlFor="role">Vai trò</Label>
-            <Select
+            <select
               id="role"
               value={role}
               onChange={(e) => setRole(e.target.value as PlatformRole)}
+              className="h-10 w-full rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
             >
               <option value="SUPPORT">Hỗ trợ kỹ thuật (SUPPORT)</option>
               <option value="ADMIN">Quản trị viên (ADMIN)</option>
               <option value="SUPER_ADMIN">Super Admin (SUPER_ADMIN — yêu cầu MFA)</option>
-            </Select>
+            </select>
           </div>
 
-          <div className="flex items-start gap-2.5 text-small text-[#2F2F2F] bg-info-50/50 border border-info-100 rounded-xl px-3 py-2.5">
-            <RoleIcon className="w-4 h-4 text-info-600 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2.5 text-sm text-[var(--text-primary)] bg-[var(--state-info)]/10 border border-[var(--state-info)]/30 rounded-md-custom px-3 py-2.5">
+            <RoleIcon className="w-4 h-4 text-[#52647D] shrink-0 mt-0.5" />
             <span>{ROLE_DESCRIPTIONS[role].description}</span>
           </div>
 
-          {error && (
-            <div className="bg-danger-50 border border-danger-100 rounded-xl px-3 py-2 text-small text-danger-700">
-              {error}
-            </div>
-          )}
+          {error && <ErrorBanner problem={error} />}
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => router.push('/platform/admins')}>
+            <Button variant="secondary" onClick={() => router.push('/platform/admins')}>
               Hủy
             </Button>
             <Button
-              loading={inviteMut.isPending}
+              isLoading={inviteMut.isPending}
               disabled={!email || !fullName}
-              onClick={() => { setError(''); inviteMut.mutate(); }}
+              onClick={() => { setError(null); inviteMut.mutate(); }}
             >
-              <Mail className="w-4 h-4" />
+              <Mail className="w-4 h-4 mr-1.5" />
               Gửi lời mời
             </Button>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        </section>
+      </div>
+    </>
   );
 }

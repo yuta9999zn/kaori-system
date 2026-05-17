@@ -171,3 +171,63 @@ def monthly_run_rate(
         return Decimal("0")
     total = sum(monthly_total_costs, Decimal("0"))
     return (total / Decimal(len(monthly_total_costs))).quantize(Decimal("0.0001"))
+
+
+# ─── NOV-CST-011 — Opportunity cost modeling (P2-S22 ship 2026-05-17) ─
+
+
+@dataclass(frozen=True)
+class OpportunityCost:
+    """Difference between the chosen path's cost+value vs. the best
+    alternative path's cost+value, expressed in VND.
+
+    Sign convention: positive opportunity_cost_vnd means the chosen
+    path is COSTLIER in net (we lost value vs. alt). Negative means
+    chosen path was actually a win (rare — usually means baseline was
+    wrong)."""
+    chosen_total_cost_vnd:      Decimal
+    chosen_realized_value_vnd:  Decimal
+    alt_total_cost_vnd:         Decimal
+    alt_projected_value_vnd:    Decimal
+    opportunity_cost_vnd:       Decimal
+    confidence:                 Decimal   # 0..1
+    method:                     str       # historical_baseline | industry_benchmark | manual_estimate
+
+
+def estimate_opportunity_cost(
+    *,
+    chosen_total_cost_vnd: Decimal,
+    chosen_realized_value_vnd: Decimal,
+    alt_total_cost_vnd: Decimal,
+    alt_projected_value_vnd: Decimal,
+    confidence: Decimal = Decimal("0.7"),
+    method: str = "manual_estimate",
+) -> OpportunityCost:
+    """NOV-CST-011 — opportunity cost of chosen path vs. alt.
+
+    opportunity_cost = alt_net - chosen_net
+        where net = (realized_or_projected_value - total_cost).
+
+    Positive → alt would have been better → opportunity cost paid.
+    Negative → chosen was the right call.
+
+    Confidence guards over-claiming on speculative alternatives.
+    """
+    if not (Decimal("0") <= confidence <= Decimal("1")):
+        raise ValueError("confidence must be in [0, 1]")
+    if method not in ("historical_baseline", "industry_benchmark", "manual_estimate"):
+        raise ValueError(f"unsupported method {method!r}")
+
+    chosen_net = chosen_realized_value_vnd - chosen_total_cost_vnd
+    alt_net    = alt_projected_value_vnd - alt_total_cost_vnd
+    opp_cost   = (alt_net - chosen_net).quantize(Decimal("0.0001"))
+
+    return OpportunityCost(
+        chosen_total_cost_vnd=chosen_total_cost_vnd.quantize(Decimal("0.0001")),
+        chosen_realized_value_vnd=chosen_realized_value_vnd.quantize(Decimal("0.0001")),
+        alt_total_cost_vnd=alt_total_cost_vnd.quantize(Decimal("0.0001")),
+        alt_projected_value_vnd=alt_projected_value_vnd.quantize(Decimal("0.0001")),
+        opportunity_cost_vnd=opp_cost,
+        confidence=confidence,
+        method=method,
+    )

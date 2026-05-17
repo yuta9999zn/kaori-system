@@ -1556,6 +1556,157 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform/llm/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tenant Keys */
+        get: operations["list_tenant_keys_platform_llm_api_keys_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/api-keys/{provider_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disable Tenant Key */
+        delete: operations["disable_tenant_key_platform_llm_api_keys__provider_key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/api-keys/{provider_key}/new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Tenant Key
+         * @description Encrypt the raw API key with the tenant's field-encryption key
+         *     (mig 074 dogfood) + upsert one row per (tenant, provider).
+         */
+        post: operations["add_tenant_key_platform_llm_api_keys__provider_key__new_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/catalog/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Providers
+         * @description Global provider catalog. Tenant header still required (K-12)
+         *     for audit trail.
+         */
+        get: operations["list_providers_platform_llm_catalog_providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/tokens/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Token Breakdown */
+        get: operations["token_breakdown_platform_llm_tokens_breakdown_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/versions/upgrade-test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Upgrade Tests */
+        get: operations["list_upgrade_tests_platform_llm_versions_upgrade_test_get"];
+        put?: never;
+        /**
+         * Start Upgrade Test
+         * @description Start a 90-day shadow A/B test (P1-LLM-006). The candidate
+         *     runs alongside `current_model` — the orchestrator decides whether
+         *     to mirror calls to it based on tenant's `shadow_sample_rate` setting
+         *     (default 5% — implemented in llm-gateway adapter, not here).
+         */
+        post: operations["start_upgrade_test_platform_llm_versions_upgrade_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/versions/upgrade-test/{test_id}/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Promote Upgrade Test */
+        post: operations["promote_upgrade_test_platform_llm_versions_upgrade_test__test_id__promote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/versions/upgrade-test/{test_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Upgrade Test */
+        post: operations["reject_upgrade_test_platform_llm_versions_upgrade_test__test_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/platform/observability/capacity": {
         parameters: {
             query?: never;
@@ -4781,6 +4932,30 @@ export interface components {
             /** Tool Name */
             tool_name: string;
         };
+        /** ProviderOut */
+        ProviderOut: {
+            /** Cost Per 1K Input */
+            cost_per_1k_input: string;
+            /** Cost Per 1K Output */
+            cost_per_1k_output: string;
+            /** Default Models */
+            default_models: string[];
+            /** Display Name */
+            display_name: string;
+            /** Is External */
+            is_external: boolean;
+            /**
+             * Provider Id
+             * Format: uuid
+             */
+            provider_id: string;
+            /** Provider Key */
+            provider_key: string;
+            /** Requires Api Key */
+            requires_api_key: boolean;
+            /** Supports Streaming */
+            supports_streaming: boolean;
+        };
         /**
          * RAGAnswerRequest
          * @description POST /rag/answer body. tenant_id is NEVER read from here — K-12.
@@ -5530,6 +5705,39 @@ export interface components {
             /** Items */
             items: components["schemas"]["TemplateCatalogueItem"][];
         };
+        /** TenantKeyCreate */
+        TenantKeyCreate: {
+            /**
+             * Api Key
+             * @description Raw API key — server encrypts before persist.
+             */
+            api_key: string;
+            /** Label */
+            label?: string | null;
+        };
+        /** TenantKeyOut */
+        TenantKeyOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Key Id
+             * Format: uuid
+             */
+            key_id: string;
+            /** Label */
+            label: string | null;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Provider Key */
+            provider_key: string;
+            /** Rotated At */
+            rotated_at: string | null;
+        };
         /**
          * TenantSettingsIn
          * @description Subset of tenant settings the resolver needs. Caller (CSM tooling)
@@ -5555,6 +5763,30 @@ export interface components {
              * @default false
              */
             zalo_oa_configured: boolean;
+        };
+        /** TokenBreakdownRow */
+        TokenBreakdownRow: {
+            /** Cache Hit Count */
+            cache_hit_count: number;
+            /** Call Count */
+            call_count: number;
+            /** Cost Usd */
+            cost_usd: string;
+            /** Cost Vnd */
+            cost_vnd: string;
+            /** Error Count */
+            error_count: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /**
+             * Period Day
+             * Format: date
+             */
+            period_day: string;
+            /** Provider Key */
+            provider_key: string;
         };
         /** TopFactor */
         TopFactor: {
@@ -5624,6 +5856,64 @@ export interface components {
              * Format: uuid
              */
             workspace_id: string;
+        };
+        /** UpgradeTestCreate */
+        UpgradeTestCreate: {
+            /** Candidate Model */
+            candidate_model: string;
+            /** Candidate Version */
+            candidate_version: string;
+            /** Current Model */
+            current_model: string;
+            /** Current Version */
+            current_version: string;
+            /** Notes */
+            notes?: string | null;
+            /** Provider Key */
+            provider_key: string;
+            /**
+             * Test Days
+             * @default 90
+             */
+            test_days: number;
+        };
+        /** UpgradeTestOut */
+        UpgradeTestOut: {
+            /** Agreement Rate */
+            agreement_rate: string | null;
+            /** Avg Cost Delta Usd */
+            avg_cost_delta_usd: string | null;
+            /** Candidate Model */
+            candidate_model: string;
+            /** Candidate Version */
+            candidate_version: string;
+            /** Current Model */
+            current_model: string;
+            /** Current Version */
+            current_version: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Notes */
+            notes: string | null;
+            /** Provider Key */
+            provider_key: string;
+            /** Shadow Call Count */
+            shadow_call_count: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Status */
+            status: string;
+            /**
+             * Test Id
+             * Format: uuid
+             */
+            test_id: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -8816,6 +9106,307 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tenant_keys_platform_llm_api_keys_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantKeyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_tenant_key_platform_llm_api_keys__provider_key__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                provider_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_tenant_key_platform_llm_api_keys__provider_key__new_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                provider_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantKeyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantKeyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_providers_platform_llm_catalog_providers_get: {
+        parameters: {
+            query?: {
+                include_inactive?: boolean;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    token_breakdown_platform_llm_tokens_breakdown_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                provider?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenBreakdownRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_upgrade_tests_platform_llm_versions_upgrade_test_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpgradeTestOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_upgrade_test_platform_llm_versions_upgrade_test_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpgradeTestCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpgradeTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    promote_upgrade_test_platform_llm_versions_upgrade_test__test_id__promote_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpgradeTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_upgrade_test_platform_llm_versions_upgrade_test__test_id__reject_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpgradeTestOut"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -22,10 +22,12 @@ from .revenue import (
 )
 from .cost import (
     AmortizedCost,
+    OpportunityCost,
     amortize_setup_cost,
     estimate_ai_token_cost,
     estimate_infrastructure_cost,
     estimate_integration_cost,
+    estimate_opportunity_cost,
     estimate_people_cost,
     monthly_run_rate,
 )
@@ -48,6 +50,7 @@ from .cfo_digest import (
 
 __all__ = [
     "AmortizedCost",
+    "OpportunityCost",
     "CFOQuarterlyDigest",
     "CostBreakdown",
     "INDUSTRY_BENCHMARKS",
@@ -61,6 +64,7 @@ __all__ = [
     "estimate_ai_token_cost",
     "estimate_infrastructure_cost",
     "estimate_integration_cost",
+    "estimate_opportunity_cost",
     "estimate_people_cost",
     "estimate_revenue_ab_attribution",
     "estimate_revenue_industry_benchmark",

@@ -5950,6 +5950,63 @@
         "title": "PlanStep",
         "type": "object"
       },
+      "ProviderOut": {
+        "properties": {
+          "cost_per_1k_input": {
+            "title": "Cost Per 1K Input",
+            "type": "string"
+          },
+          "cost_per_1k_output": {
+            "title": "Cost Per 1K Output",
+            "type": "string"
+          },
+          "default_models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Default Models",
+            "type": "array"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "is_external": {
+            "title": "Is External",
+            "type": "boolean"
+          },
+          "provider_id": {
+            "format": "uuid",
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "provider_key": {
+            "title": "Provider Key",
+            "type": "string"
+          },
+          "requires_api_key": {
+            "title": "Requires Api Key",
+            "type": "boolean"
+          },
+          "supports_streaming": {
+            "title": "Supports Streaming",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "provider_id",
+          "provider_key",
+          "display_name",
+          "requires_api_key",
+          "supports_streaming",
+          "is_external",
+          "default_models",
+          "cost_per_1k_input",
+          "cost_per_1k_output"
+        ],
+        "title": "ProviderOut",
+        "type": "object"
+      },
       "RAGAnswerRequest": {
         "description": "POST /rag/answer body. tenant_id is NEVER read from here — K-12.\nThe router extracts it from the X-Enterprise-Id header.",
         "properties": {
@@ -7836,6 +7893,102 @@
         "title": "TemplateCatalogueResponse",
         "type": "object"
       },
+      "TenantKeyCreate": {
+        "properties": {
+          "api_key": {
+            "description": "Raw API key — server encrypts before persist.",
+            "maxLength": 500,
+            "minLength": 8,
+            "title": "Api Key",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "api_key"
+        ],
+        "title": "TenantKeyCreate",
+        "type": "object"
+      },
+      "TenantKeyOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "key_id": {
+            "format": "uuid",
+            "title": "Key Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "provider_key": {
+            "title": "Provider Key",
+            "type": "string"
+          },
+          "rotated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotated At"
+          }
+        },
+        "required": [
+          "key_id",
+          "provider_key",
+          "label",
+          "enabled",
+          "last_used_at",
+          "created_at",
+          "rotated_at"
+        ],
+        "title": "TenantKeyOut",
+        "type": "object"
+      },
       "TenantSettingsIn": {
         "description": "Subset of tenant settings the resolver needs. Caller (CSM tooling)\nloads from tenant config + posts; we don't read DB here so the\nendpoint stays pure-function testable.",
         "properties": {
@@ -7868,6 +8021,60 @@
           }
         },
         "title": "TenantSettingsIn",
+        "type": "object"
+      },
+      "TokenBreakdownRow": {
+        "properties": {
+          "cache_hit_count": {
+            "title": "Cache Hit Count",
+            "type": "integer"
+          },
+          "call_count": {
+            "title": "Call Count",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "string"
+          },
+          "cost_vnd": {
+            "title": "Cost Vnd",
+            "type": "string"
+          },
+          "error_count": {
+            "title": "Error Count",
+            "type": "integer"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "period_day": {
+            "format": "date",
+            "title": "Period Day",
+            "type": "string"
+          },
+          "provider_key": {
+            "title": "Provider Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_key",
+          "period_day",
+          "input_tokens",
+          "output_tokens",
+          "cost_usd",
+          "cost_vnd",
+          "call_count",
+          "cache_hit_count",
+          "error_count"
+        ],
+        "title": "TokenBreakdownRow",
         "type": "object"
       },
       "TopFactor": {
@@ -8031,6 +8238,162 @@
           "sort_order"
         ],
         "title": "TreeNodeOut",
+        "type": "object"
+      },
+      "UpgradeTestCreate": {
+        "properties": {
+          "candidate_model": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Candidate Model",
+            "type": "string"
+          },
+          "candidate_version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Candidate Version",
+            "type": "string"
+          },
+          "current_model": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Current Model",
+            "type": "string"
+          },
+          "current_version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Current Version",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "provider_key": {
+            "title": "Provider Key",
+            "type": "string"
+          },
+          "test_days": {
+            "default": 90,
+            "maximum": 180.0,
+            "minimum": 7.0,
+            "title": "Test Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "provider_key",
+          "current_model",
+          "current_version",
+          "candidate_model",
+          "candidate_version"
+        ],
+        "title": "UpgradeTestCreate",
+        "type": "object"
+      },
+      "UpgradeTestOut": {
+        "properties": {
+          "agreement_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement Rate"
+          },
+          "avg_cost_delta_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Cost Delta Usd"
+          },
+          "candidate_model": {
+            "title": "Candidate Model",
+            "type": "string"
+          },
+          "candidate_version": {
+            "title": "Candidate Version",
+            "type": "string"
+          },
+          "current_model": {
+            "title": "Current Model",
+            "type": "string"
+          },
+          "current_version": {
+            "title": "Current Version",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "provider_key": {
+            "title": "Provider Key",
+            "type": "string"
+          },
+          "shadow_call_count": {
+            "title": "Shadow Call Count",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "test_id": {
+            "format": "uuid",
+            "title": "Test Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "test_id",
+          "provider_key",
+          "current_model",
+          "current_version",
+          "candidate_model",
+          "candidate_version",
+          "started_at",
+          "ends_at",
+          "status",
+          "shadow_call_count",
+          "agreement_rate",
+          "avg_cost_delta_usd",
+          "notes"
+        ],
+        "title": "UpgradeTestOut",
         "type": "object"
       },
       "ValidationError": {
@@ -14451,6 +14814,531 @@
         "summary": "Unlink Workflow",
         "tags": [
           "OKR"
+        ]
+      }
+    },
+    "/platform/llm/api-keys": {
+      "get": {
+        "operationId": "list_tenant_keys_platform_llm_api_keys_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TenantKeyOut"
+                  },
+                  "title": "Response List Tenant Keys Platform Llm Api Keys Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Tenant Keys",
+        "tags": [
+          "LLM Operations"
+        ]
+      }
+    },
+    "/platform/llm/api-keys/{provider_key}": {
+      "delete": {
+        "operationId": "disable_tenant_key_platform_llm_api_keys__provider_key__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider_key",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "minLength": 1,
+              "title": "Provider Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disable Tenant Key",
+        "tags": [
+          "LLM Operations"
+        ]
+      }
+    },
+    "/platform/llm/api-keys/{provider_key}/new": {
+      "post": {
+        "description": "Encrypt the raw API key with the tenant's field-encryption key\n(mig 074 dogfood) + upsert one row per (tenant, provider).",
+        "operationId": "add_tenant_key_platform_llm_api_keys__provider_key__new_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider_key",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "minLength": 1,
+              "title": "Provider Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantKeyCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantKeyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Tenant Key",
+        "tags": [
+          "LLM Operations"
+        ]
+      }
+    },
+    "/platform/llm/catalog/providers": {
+      "get": {
+        "description": "Global provider catalog. Tenant header still required (K-12)\nfor audit trail.",
+        "operationId": "list_providers_platform_llm_catalog_providers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_inactive",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Inactive",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderOut"
+                  },
+                  "title": "Response List Providers Platform Llm Catalog Providers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Providers",
+        "tags": [
+          "LLM Operations"
+        ]
+      }
+    },
+    "/platform/llm/tokens/breakdown": {
+      "get": {
+        "operationId": "token_breakdown_platform_llm_tokens_breakdown_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TokenBreakdownRow"
+                  },
+                  "title": "Response Token Breakdown Platform Llm Tokens Breakdown Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Token Breakdown",
+        "tags": [
+          "LLM Operations"
+        ]
+      }
+    },
+    "/platform/llm/versions/upgrade-test": {
+      "get": {
+        "operationId": "list_upgrade_tests_platform_llm_versions_upgrade_test_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(RUNNING|PROMOTED|REJECTED|CANCELLED)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UpgradeTestOut"
+                  },
+                  "title": "Response List Upgrade Tests Platform Llm Versions Upgrade Test Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Upgrade Tests",
+        "tags": [
+          "LLM Operations"
+        ]
+      },
+      "post": {
+        "description": "Start a 90-day shadow A/B test (P1-LLM-006). The candidate\nruns alongside `current_model` — the orchestrator decides whether\nto mirror calls to it based on tenant's `shadow_sample_rate` setting\n(default 5% — implemented in llm-gateway adapter, not here).",
+        "operationId": "start_upgrade_test_platform_llm_versions_upgrade_test_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpgradeTestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpgradeTestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Upgrade Test",
+        "tags": [
+          "LLM Operations"
+        ]
+      }
+    },
+    "/platform/llm/versions/upgrade-test/{test_id}/promote": {
+      "post": {
+        "operationId": "promote_upgrade_test_platform_llm_versions_upgrade_test__test_id__promote_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "test_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Test Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpgradeTestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Promote Upgrade Test",
+        "tags": [
+          "LLM Operations"
+        ]
+      }
+    },
+    "/platform/llm/versions/upgrade-test/{test_id}/reject": {
+      "post": {
+        "operationId": "reject_upgrade_test_platform_llm_versions_upgrade_test__test_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "test_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Test Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpgradeTestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject Upgrade Test",
+        "tags": [
+          "LLM Operations"
         ]
       }
     },

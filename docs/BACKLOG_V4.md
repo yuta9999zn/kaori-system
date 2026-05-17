@@ -902,6 +902,8 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 ### P2-S22 — Custom AI fine-tuning (MAX tier)  
 *Batch:* `B2.5 — AI Advanced + Ontology`  ·  *Window:* Week 43-44  ·  *Features:* 5
 
+> **Sprint status (2026-05-17):** ✅ shipped — all 5 features. Mig 075 (llm_providers + tenant_llm_api_keys + llm_token_usage_daily + llm_upgrade_tests). `/platform/llm/*` 8 endpoints (catalog + api-keys CRUD + tokens breakdown + upgrade tests start/list/promote/reject). NOV-CST-011 opportunity cost in `org_intel/economics/cost.py`. Tenant API keys dogfood `shared/crypto.py` P2-ENC-001 encryption. 30 tests pass.
+
 **Platform (4)**  
 
 | Code | Feature | Layer | API | NEW |

@@ -253,3 +253,8 @@ app.include_router(observability.router, tags=["Observability"])
 # Mounted at /p2/auth/{mfa,field-key}.
 from .routers import auth_security  # noqa: E402
 app.include_router(auth_security.router, tags=["Auth Security"])
+# P2-S22 — LLM ops (MAX tier): catalog + tenant API keys + token
+# monitoring + 90-day shadow upgrade tests. Mig 075. Dogfoods
+# shared/crypto.py for API key encryption.
+from .routers import llm_ops  # noqa: E402
+app.include_router(llm_ops.router, tags=["LLM Operations"])

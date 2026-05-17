@@ -32,6 +32,11 @@ import structlog
 from ..engine.llm_router import llm_router
 from .registry import ToolRegistry, ToolDispatchError, get_default_registry
 from .schemas import SSEEvent
+from .tool_necessity import (
+    HIGH_CONFIDENCE,
+    log_necessity_decision,
+    needs_tool_heuristic,
+)
 from .tools.base import ToolContext
 
 log = structlog.get_logger()
@@ -88,14 +93,31 @@ async def run_tool_loop(
 
     tools = reg.openai_tools_for_scope(ctx.scope)
 
+    # Knowing-doing gap mitigation (ADR-0023, paper arXiv 2605.14038).
+    # Heuristic on hop 0 only: if user message strongly indicates a
+    # tool is needed, force tool_choice="required" so the LLM cannot
+    # silently drop the tool call. Subsequent hops use 'auto' so the
+    # model can choose to stop the loop with a plain-text answer.
+    assessment = needs_tool_heuristic(user_message, scope=ctx.scope)
+    log_necessity_decision(
+        user_message=user_message,
+        assessment=assessment,
+        tenant_id=ctx.enterprise_id,
+    )
+    forced_tool_choice = (
+        "required" if assessment.confidence >= HIGH_CONFIDENCE else "auto"
+    )
+
     final_text = ""
     for hop in range(MAX_HOPS):
+        # Only force on hop 0; subsequent hops should be free to answer.
+        tool_choice_for_hop = forced_tool_choice if hop == 0 else "auto"
         try:
             payload = await llm_router.chat(
                 messages=messages,
                 task=f"chat.{ctx.scope}",
                 tools=tools,
-                tool_choice="auto",
+                tool_choice=tool_choice_for_hop,
                 # K-4: chat default Qwen local. Plan §10 Q4 chốt cứng.
                 consent_external=False,
                 enterprise_id=ctx.enterprise_id or "",

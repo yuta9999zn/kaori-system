@@ -43,30 +43,36 @@ now 50 lines):
   `/platform/workspaces/[id]` keep rendering their own section headers
   and tab bars inside the AppShell's `<main>`.
 
-## Graduated pages (cream/gold + uses components/p1)
+## Graduated pages — all 21 done as of 2026-05-18
 
-- `/platform/workspaces` — canonical example. React-query + cursor pagination
-  retained from the prior version; search/status/plan filters and
-  cream/gold table styling are new. Detail-page link to
-  `/platform/workspaces/[id]`.
+Every `/platform/*` route now uses the cream/gold `--primary-gold` /
+`--bg-sidebar` / `--text-primary` token vocab via `components/p1/foundation`
++ `components/p1/shell`. Data fetching, mutations, react-query keys,
+route logic preserved across the migration; only the visual layer
+changed.
 
-## Pages still on old visual primitives (re-skin per sprint)
+| Route group | Pages | Commit |
+|---|---|---|
+| Dashboard          | `/platform`                                                            | `065324a` |
+| Workspaces detail  | `new` · `[id]` · `[id]/{audit,billing,edit,keys,members}` (+ `[id]/layout`) | `0c4c1c4` |
+| Admins             | list · `invite` · `[id]` · `[id]/reset-password`                       | `9eebe01` |
+| Billing            | `overview` · `quota` · `export` · `enterprises/[id]` (+ `layout`)      | `c0b272d` |
+| Security           | `mfa` · `sessions` (+ `layout`)                                         | `c72a5de` |
+| Login + MFA        | `login` · `login/mfa`                                                   | `89371fd` |
 
-These 20 routes already wire backend; they just need a visual pass —
-swap `@/components/ui/{data-table,card,badge,skeleton}` for primitives
-from `@/components/p1/foundation`, wrap headers in `<PageHeader>`, and
-match the table shape from `/platform/workspaces`:
+(plus `/platform/workspaces` list itself in earlier commit `2b0d164`.)
 
-`/platform` · `/platform/workspaces/new` · `/platform/workspaces/[id]` ·
-`/platform/workspaces/[id]/audit` · `/platform/workspaces/[id]/billing` ·
-`/platform/workspaces/[id]/edit` · `/platform/workspaces/[id]/keys` ·
-`/platform/workspaces/[id]/members` · `/platform/admins` ·
-`/platform/admins/invite` · `/platform/admins/[id]` ·
-`/platform/admins/[id]/reset-password` · `/platform/billing/overview` ·
-`/platform/billing/quota` · `/platform/billing/export` ·
-`/platform/billing/enterprises/[id]` · `/platform/security/mfa` ·
-`/platform/security/sessions` · `/platform/login` ·
-`/platform/login/mfa`
+Anywhere the old code used `ui/data-table` / `ui/card` / `ui/skeleton`
+/ `ui/badge` / `ui/modal` it now uses:
+- inline `<table>` with cream/gold rows + hover
+- `<section>` with `rounded-md-custom border bg-[var(--bg-card)] shadow-soft-sm`
+- `animate-pulse` div tiles
+- `Badge` (variant: operational / warning / error / current / info / default)
+- one-off `<Modal>` component declared at the bottom of pages that need it
+
+Plan code constants updated PILOT/ENT_BASIC/ENT_MID/ENT_MAX/ENT_ROI
+across all touch points (matches CLAUDE.md §10 pricing matrix; replaces
+the older TRIAL/STARTER/BUSINESS/ENTERPRISE strings).
 
 ## Login
 

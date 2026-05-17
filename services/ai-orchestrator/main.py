@@ -248,3 +248,8 @@ app.include_router(workflow_collab.router, tags=["Workflow Collaboration"])
 # Mounted at /platform/observability/*.
 from .routers import observability  # noqa: E402
 app.include_router(observability.router, tags=["Observability"])
+# P2-S25 — enterprise auth security: MFA TOTP + field-level encryption.
+# Mig 074 tables: mfa_secrets + mfa_backup_codes + tenant_field_keys.
+# Mounted at /p2/auth/{mfa,field-key}.
+from .routers import auth_security  # noqa: E402
+app.include_router(auth_security.router, tags=["Auth Security"])

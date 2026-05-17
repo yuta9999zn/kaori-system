@@ -1306,6 +1306,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/p2/auth/field-key/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate Field Key
+         * @description Rotate the tenant's field-encryption key. Increments version;
+         *     existing ciphertext stays decryptable until a separate re-encrypt
+         *     job runs (Phase 2 background worker).
+         *
+         *     In dev profile, generates a fresh inline:base64 key. Production
+         *     swaps to writing to Vault path.
+         */
+        post: operations["rotate_field_key_p2_auth_field_key_rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/field-key/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Field Key Status */
+        get: operations["field_key_status_p2_auth_field_key_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disable Mfa
+         * @description Disable MFA — wipes secret + all backup codes. Caller is
+         *     expected to require a recent re-verification before invoking this
+         *     (frontend gate); router does NOT re-check here for simplicity.
+         */
+        delete: operations["disable_mfa_p2_auth_mfa_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/mfa/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enroll Mfa
+         * @description Generate a fresh TOTP secret + 10 backup codes. Stores
+         *     encrypted secret + hashed codes; returns the secret (base32 +
+         *     otpauth URL) and PLAINTEXT codes so the user can save them.
+         *
+         *     Re-enroll overwrites existing secret. enabled flips back to FALSE
+         *     until /verify succeeds.
+         */
+        post: operations["enroll_mfa_p2_auth_mfa_enroll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/mfa/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Mfa Status */
+        get: operations["get_mfa_status_p2_auth_mfa_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/mfa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Mfa
+         * @description Verify a TOTP code (6 digits) OR a backup code (10 alphanumeric).
+         *
+         *     On first successful TOTP verify after /enroll, flips enabled=TRUE.
+         *     Backup-code verify marks the code as used (single-use).
+         */
+        post: operations["verify_mfa_p2_auth_mfa_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/p2/strategy/okr": {
         parameters: {
             query?: never;
@@ -3575,6 +3704,47 @@ export interface components {
              */
             period: string;
         };
+        /** FieldKeyRotateOut */
+        FieldKeyRotateOut: {
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** New Version */
+            new_version: number;
+            /** Old Version */
+            old_version: number;
+            /**
+             * Rotated At
+             * Format: date-time
+             */
+            rotated_at: string;
+        };
+        /** FieldKeyStatusOut */
+        FieldKeyStatusOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /**
+             * Key Id
+             * Format: uuid
+             */
+            key_id: string;
+            /** Key Ref Kind */
+            key_ref_kind: string;
+            /** Rotated At */
+            rotated_at: string | null;
+            /** Version */
+            version: number;
+        };
         /** FolderCreate */
         FolderCreate: {
             /** Name */
@@ -3884,6 +4054,57 @@ export interface components {
              * Format: uuid
              */
             lock_token: string;
+        };
+        /** MFAEnrollOut */
+        MFAEnrollOut: {
+            /**
+             * Backup Codes
+             * @description Show ONCE; user records.
+             */
+            backup_codes: string[];
+            /**
+             * Enrolled
+             * @default false
+             */
+            enrolled: boolean;
+            /** Otpauth Url */
+            otpauth_url: string;
+            /** Qr Payload Size */
+            qr_payload_size: number;
+            /** Secret B32 */
+            secret_b32: string;
+        };
+        /** MFAStatusOut */
+        MFAStatusOut: {
+            /** Backup Codes Remaining */
+            backup_codes_remaining: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Enrolled */
+            enrolled: boolean;
+            /** Enrolled At */
+            enrolled_at: string | null;
+            /** Last Verified At */
+            last_verified_at: string | null;
+        };
+        /** MFAVerifyOut */
+        MFAVerifyOut: {
+            /** Backup Codes Remaining */
+            backup_codes_remaining: number;
+            /** Enabled After */
+            enabled_after: boolean;
+            /** Used Backup Code */
+            used_backup_code: boolean;
+            /** Verified */
+            verified: boolean;
+        };
+        /** MFAVerifyRequest */
+        MFAVerifyRequest: {
+            /**
+             * Code
+             * @description 6-digit TOTP code OR a backup code (10 chars).
+             */
+            code: string;
         };
         /**
          * MineRequest
@@ -8063,6 +8284,199 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    rotate_field_key_p2_auth_field_key_rotate_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldKeyRotateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    field_key_status_p2_auth_field_key_status_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldKeyStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_mfa_p2_auth_mfa_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enroll_mfa_p2_auth_mfa_enroll_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+                "X-User-Email"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MFAEnrollOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_mfa_status_p2_auth_mfa_status_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MFAStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_mfa_p2_auth_mfa_verify_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MFAVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MFAVerifyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

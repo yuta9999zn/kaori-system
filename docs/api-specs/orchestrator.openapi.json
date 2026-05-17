@@ -3367,6 +3367,85 @@
         "title": "ExternalQuotaResponse",
         "type": "object"
       },
+      "FieldKeyRotateOut": {
+        "properties": {
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "new_version": {
+            "title": "New Version",
+            "type": "integer"
+          },
+          "old_version": {
+            "title": "Old Version",
+            "type": "integer"
+          },
+          "rotated_at": {
+            "format": "date-time",
+            "title": "Rotated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enterprise_id",
+          "old_version",
+          "new_version",
+          "rotated_at"
+        ],
+        "title": "FieldKeyRotateOut",
+        "type": "object"
+      },
+      "FieldKeyStatusOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "key_id": {
+            "format": "uuid",
+            "title": "Key Id",
+            "type": "string"
+          },
+          "key_ref_kind": {
+            "title": "Key Ref Kind",
+            "type": "string"
+          },
+          "rotated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotated At"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enterprise_id",
+          "key_id",
+          "version",
+          "rotated_at",
+          "created_at",
+          "key_ref_kind"
+        ],
+        "title": "FieldKeyStatusOut",
+        "type": "object"
+      },
       "FolderCreate": {
         "properties": {
           "name": {
@@ -4120,6 +4199,136 @@
           "lock_token"
         ],
         "title": "LockRelease",
+        "type": "object"
+      },
+      "MFAEnrollOut": {
+        "properties": {
+          "backup_codes": {
+            "description": "Show ONCE; user records.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Backup Codes",
+            "type": "array"
+          },
+          "enrolled": {
+            "default": false,
+            "title": "Enrolled",
+            "type": "boolean"
+          },
+          "otpauth_url": {
+            "title": "Otpauth Url",
+            "type": "string"
+          },
+          "qr_payload_size": {
+            "title": "Qr Payload Size",
+            "type": "integer"
+          },
+          "secret_b32": {
+            "title": "Secret B32",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret_b32",
+          "otpauth_url",
+          "backup_codes",
+          "qr_payload_size"
+        ],
+        "title": "MFAEnrollOut",
+        "type": "object"
+      },
+      "MFAStatusOut": {
+        "properties": {
+          "backup_codes_remaining": {
+            "title": "Backup Codes Remaining",
+            "type": "integer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "enrolled": {
+            "title": "Enrolled",
+            "type": "boolean"
+          },
+          "enrolled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrolled At"
+          },
+          "last_verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Verified At"
+          }
+        },
+        "required": [
+          "enabled",
+          "enrolled",
+          "enrolled_at",
+          "last_verified_at",
+          "backup_codes_remaining"
+        ],
+        "title": "MFAStatusOut",
+        "type": "object"
+      },
+      "MFAVerifyOut": {
+        "properties": {
+          "backup_codes_remaining": {
+            "title": "Backup Codes Remaining",
+            "type": "integer"
+          },
+          "enabled_after": {
+            "title": "Enabled After",
+            "type": "boolean"
+          },
+          "used_backup_code": {
+            "title": "Used Backup Code",
+            "type": "boolean"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "verified",
+          "enabled_after",
+          "used_backup_code",
+          "backup_codes_remaining"
+        ],
+        "title": "MFAVerifyOut",
+        "type": "object"
+      },
+      "MFAVerifyRequest": {
+        "properties": {
+          "code": {
+            "description": "6-digit TOTP code OR a backup code (10 chars).",
+            "maxLength": 10,
+            "minLength": 6,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "MFAVerifyRequest",
         "type": "object"
       },
       "MineRequest": {
@@ -13301,6 +13510,327 @@
           }
         },
         "summary": "Metrics"
+      }
+    },
+    "/p2/auth/field-key/rotate": {
+      "post": {
+        "description": "Rotate the tenant's field-encryption key. Increments version;\nexisting ciphertext stays decryptable until a separate re-encrypt\njob runs (Phase 2 background worker).\n\nIn dev profile, generates a fresh inline:base64 key. Production\nswaps to writing to Vault path.",
+        "operationId": "rotate_field_key_p2_auth_field_key_rotate_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldKeyRotateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rotate Field Key",
+        "tags": [
+          "Auth Security"
+        ]
+      }
+    },
+    "/p2/auth/field-key/status": {
+      "get": {
+        "operationId": "field_key_status_p2_auth_field_key_status_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldKeyStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Field Key Status",
+        "tags": [
+          "Auth Security"
+        ]
+      }
+    },
+    "/p2/auth/mfa": {
+      "delete": {
+        "description": "Disable MFA — wipes secret + all backup codes. Caller is\nexpected to require a recent re-verification before invoking this\n(frontend gate); router does NOT re-check here for simplicity.",
+        "operationId": "disable_mfa_p2_auth_mfa_delete",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disable Mfa",
+        "tags": [
+          "Auth Security"
+        ]
+      }
+    },
+    "/p2/auth/mfa/enroll": {
+      "post": {
+        "description": "Generate a fresh TOTP secret + 10 backup codes. Stores\nencrypted secret + hashed codes; returns the secret (base32 +\notpauth URL) and PLAINTEXT codes so the user can save them.\n\nRe-enroll overwrites existing secret. enabled flips back to FALSE\nuntil /verify succeeds.",
+        "operationId": "enroll_mfa_p2_auth_mfa_enroll_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Email",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MFAEnrollOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enroll Mfa",
+        "tags": [
+          "Auth Security"
+        ]
+      }
+    },
+    "/p2/auth/mfa/status": {
+      "get": {
+        "operationId": "get_mfa_status_p2_auth_mfa_status_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MFAStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Mfa Status",
+        "tags": [
+          "Auth Security"
+        ]
+      }
+    },
+    "/p2/auth/mfa/verify": {
+      "post": {
+        "description": "Verify a TOTP code (6 digits) OR a backup code (10 alphanumeric).\n\nOn first successful TOTP verify after /enroll, flips enabled=TRUE.\nBackup-code verify marks the code as used (single-use).",
+        "operationId": "verify_mfa_p2_auth_mfa_verify_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MFAVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MFAVerifyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Mfa",
+        "tags": [
+          "Auth Security"
+        ]
       }
     },
     "/p2/strategy/okr": {

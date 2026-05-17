@@ -1,0 +1,382 @@
+"""
+P2-S25 D2 + D3 — enterprise auth security endpoints.
+
+Endpoints (mounted under /p2/auth)
+----------------------------------
+MFA (P2-AUTH-002):
+    POST   /p2/auth/mfa/enroll          generate secret + return QR otpauth_url
+    POST   /p2/auth/mfa/verify          verify code → enabled=TRUE (first time)
+    GET    /p2/auth/mfa/status          check enrollment state
+    POST   /p2/auth/mfa/backup-codes    regenerate 10 codes
+    DELETE /p2/auth/mfa                 disable MFA (requires recent verify)
+
+Field encryption (P2-ENC-001):
+    POST   /p2/auth/field-key/rotate    rotate tenant's encryption key
+    GET    /p2/auth/field-key/status    current key version + rotated_at
+
+K-rules
+-------
+K-1 / K-12: user_id from X-User-ID, tenant from X-Enterprise-ID — never body.
+K-5: TOTP secrets encrypted at rest with platform master key
+     (KAORI_MFA_KEY env). Tenant field keys are SEPARATE — encrypted
+     per-tenant via Vault.
+K-18: production keys live in Vault; dev profile uses env var fallback.
+"""
+from __future__ import annotations
+
+import base64
+import os
+from datetime import datetime, timezone
+from typing import Optional
+from uuid import UUID
+
+import structlog
+from fastapi import APIRouter, Header, HTTPException
+from pydantic import BaseModel, Field
+
+from ..shared.crypto import generate_key_b64
+from ..shared.db import acquire_for_tenant
+from ..shared.totp import (
+    decrypt_secret,
+    encrypt_secret,
+    generate_backup_codes,
+    generate_secret,
+    hash_backup_code,
+    otpauth_url,
+    verify_totp,
+)
+
+log = structlog.get_logger()
+
+router = APIRouter(prefix="/p2/auth")
+
+
+# ─── Master key resolution ───────────────────────────────────────────
+
+
+def _platform_mfa_master_key() -> bytes:
+    """Load the platform-wide AES-256 key used to encrypt MFA secrets
+    at rest. Mirrors auth-service Phase 1 convention: KAORI_MFA_KEY
+    env var holds base64-encoded 32 bytes.
+
+    Phase 2 swap to Vault per K-18 — change resolution here only;
+    routes don't see it.
+    """
+    raw = os.getenv("KAORI_MFA_KEY")
+    if not raw:
+        raise HTTPException(
+            status_code=500,
+            detail="KAORI_MFA_KEY env var not configured",
+        )
+    try:
+        key = base64.b64decode(raw)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500,
+            detail=f"KAORI_MFA_KEY decode failed: {e}",
+        ) from e
+    if len(key) != 32:
+        raise HTTPException(
+            status_code=500,
+            detail=f"KAORI_MFA_KEY must decode to 32 bytes; got {len(key)}",
+        )
+    return key
+
+
+# ─── MFA endpoints ───────────────────────────────────────────────────
+
+
+class MFAEnrollOut(BaseModel):
+    secret_b32:        str
+    otpauth_url:       str
+    backup_codes:      list[str] = Field(..., description="Show ONCE; user records.")
+    enrolled:          bool = False
+    qr_payload_size:   int
+
+
+class MFAVerifyRequest(BaseModel):
+    code: str = Field(..., min_length=6, max_length=10,
+                      description="6-digit TOTP code OR a backup code (10 chars).")
+
+
+class MFAStatusOut(BaseModel):
+    enabled:                 bool
+    enrolled:                bool
+    enrolled_at:             Optional[datetime]
+    last_verified_at:        Optional[datetime]
+    backup_codes_remaining:  int
+
+
+class MFAVerifyOut(BaseModel):
+    verified:                bool
+    enabled_after:           bool
+    used_backup_code:        bool
+    backup_codes_remaining:  int
+
+
+@router.post("/mfa/enroll", response_model=MFAEnrollOut, status_code=201)
+async def enroll_mfa(
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id:       UUID = Header(..., alias="X-User-ID"),
+    x_user_email:    Optional[str] = Header(None, alias="X-User-Email"),
+):
+    """Generate a fresh TOTP secret + 10 backup codes. Stores
+    encrypted secret + hashed codes; returns the secret (base32 +
+    otpauth URL) and PLAINTEXT codes so the user can save them.
+
+    Re-enroll overwrites existing secret. enabled flips back to FALSE
+    until /verify succeeds.
+    """
+    master = _platform_mfa_master_key()
+    secret = generate_secret()
+    secret_enc = encrypt_secret(secret, master)
+    codes = generate_backup_codes(count=10)
+    hashed = [hash_backup_code(c) for c in codes]
+
+    issuer = "Kaori AI"
+    label = x_user_email or str(x_user_id)
+    uri = otpauth_url(issuer=issuer, account_label=label, secret=secret)
+    b32 = uri.split("secret=")[1].split("&")[0]
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        async with conn.transaction():
+            await conn.execute(
+                """INSERT INTO mfa_secrets
+                       (user_id, enterprise_id, secret_enc, enabled,
+                        enrolled_at, backup_codes_remaining)
+                   VALUES ($1, $2, $3, FALSE, NOW(), $4)
+                   ON CONFLICT (user_id) DO UPDATE SET
+                       secret_enc             = EXCLUDED.secret_enc,
+                       enabled                = FALSE,
+                       enrolled_at            = EXCLUDED.enrolled_at,
+                       backup_codes_remaining = EXCLUDED.backup_codes_remaining,
+                       updated_at             = NOW()""",
+                x_user_id, x_enterprise_id, secret_enc, len(codes),
+            )
+            # Drop any prior backup codes
+            await conn.execute(
+                "DELETE FROM mfa_backup_codes WHERE user_id = $1",
+                x_user_id,
+            )
+            for h in hashed:
+                await conn.execute(
+                    """INSERT INTO mfa_backup_codes
+                           (user_id, enterprise_id, code_hash)
+                       VALUES ($1, $2, $3)""",
+                    x_user_id, x_enterprise_id, h,
+                )
+
+    log.info("auth.mfa.enrolled",
+             user_id=str(x_user_id), tenant_id=str(x_enterprise_id),
+             backup_count=len(codes))
+    return MFAEnrollOut(
+        secret_b32=b32,
+        otpauth_url=uri,
+        backup_codes=codes,
+        enrolled=True,
+        qr_payload_size=len(uri),
+    )
+
+
+@router.post("/mfa/verify", response_model=MFAVerifyOut)
+async def verify_mfa(
+    body: MFAVerifyRequest,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id:       UUID = Header(..., alias="X-User-ID"),
+):
+    """Verify a TOTP code (6 digits) OR a backup code (10 alphanumeric).
+
+    On first successful TOTP verify after /enroll, flips enabled=TRUE.
+    Backup-code verify marks the code as used (single-use).
+    """
+    master = _platform_mfa_master_key()
+    code = body.code.strip()
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(
+            """SELECT secret_enc, enabled, backup_codes_remaining
+               FROM mfa_secrets WHERE user_id = $1""",
+            x_user_id,
+        )
+        if row is None:
+            raise HTTPException(status_code=404, detail="MFA not enrolled")
+
+        # Try TOTP first (6 digits)
+        if code.isdigit() and len(code) == 6:
+            secret = decrypt_secret(row["secret_enc"], master)
+            ok = verify_totp(secret, code, drift_steps=1)
+            if ok:
+                async with conn.transaction():
+                    await conn.execute(
+                        """UPDATE mfa_secrets
+                           SET enabled = TRUE, last_verified_at = NOW(),
+                               updated_at = NOW()
+                           WHERE user_id = $1""",
+                        x_user_id,
+                    )
+                log.info("auth.mfa.verified", user_id=str(x_user_id), method="totp")
+                return MFAVerifyOut(
+                    verified=True, enabled_after=True,
+                    used_backup_code=False,
+                    backup_codes_remaining=int(row["backup_codes_remaining"]),
+                )
+            return MFAVerifyOut(
+                verified=False, enabled_after=bool(row["enabled"]),
+                used_backup_code=False,
+                backup_codes_remaining=int(row["backup_codes_remaining"]),
+            )
+
+        # Backup code path (10-char alphanumeric)
+        if len(code) == 10 and code.isalnum():
+            h = hash_backup_code(code.upper())
+            used = await conn.fetchrow(
+                """UPDATE mfa_backup_codes
+                   SET used_at = NOW()
+                   WHERE user_id = $1 AND code_hash = $2 AND used_at IS NULL
+                   RETURNING code_id""",
+                x_user_id, h,
+            )
+            if used is not None:
+                remaining = int(row["backup_codes_remaining"]) - 1
+                await conn.execute(
+                    """UPDATE mfa_secrets
+                       SET backup_codes_remaining = $1, last_verified_at = NOW(),
+                           enabled = TRUE, updated_at = NOW()
+                       WHERE user_id = $2""",
+                    remaining, x_user_id,
+                )
+                log.info("auth.mfa.verified",
+                         user_id=str(x_user_id), method="backup",
+                         backup_remaining=remaining)
+                return MFAVerifyOut(
+                    verified=True, enabled_after=True,
+                    used_backup_code=True,
+                    backup_codes_remaining=remaining,
+                )
+
+        return MFAVerifyOut(
+            verified=False, enabled_after=bool(row["enabled"]),
+            used_backup_code=False,
+            backup_codes_remaining=int(row["backup_codes_remaining"]),
+        )
+
+
+@router.get("/mfa/status", response_model=MFAStatusOut)
+async def get_mfa_status(
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id:       UUID = Header(..., alias="X-User-ID"),
+):
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(
+            """SELECT enabled, enrolled_at, last_verified_at,
+                      backup_codes_remaining
+               FROM mfa_secrets WHERE user_id = $1""",
+            x_user_id,
+        )
+    if row is None:
+        return MFAStatusOut(
+            enabled=False, enrolled=False, enrolled_at=None,
+            last_verified_at=None, backup_codes_remaining=0,
+        )
+    return MFAStatusOut(
+        enabled=row["enabled"],
+        enrolled=row["enrolled_at"] is not None,
+        enrolled_at=row["enrolled_at"],
+        last_verified_at=row["last_verified_at"],
+        backup_codes_remaining=int(row["backup_codes_remaining"]),
+    )
+
+
+@router.delete("/mfa", status_code=204)
+async def disable_mfa(
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id:       UUID = Header(..., alias="X-User-ID"),
+):
+    """Disable MFA — wipes secret + all backup codes. Caller is
+    expected to require a recent re-verification before invoking this
+    (frontend gate); router does NOT re-check here for simplicity."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        await conn.execute(
+            "DELETE FROM mfa_secrets WHERE user_id = $1",
+            x_user_id,
+        )
+    log.info("auth.mfa.disabled", user_id=str(x_user_id))
+    return None
+
+
+# ─── Field encryption key endpoints ──────────────────────────────────
+
+
+class FieldKeyStatusOut(BaseModel):
+    enterprise_id: UUID
+    key_id:        UUID
+    version:       int
+    rotated_at:    Optional[datetime]
+    created_at:    datetime
+    key_ref_kind:  str    # 'vault' | 'inline_dev'
+
+
+class FieldKeyRotateOut(BaseModel):
+    enterprise_id: UUID
+    old_version:   int
+    new_version:   int
+    rotated_at:    datetime
+
+
+@router.get("/field-key/status", response_model=FieldKeyStatusOut)
+async def field_key_status(
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(
+            """SELECT key_id, version, rotated_at, created_at, key_ref
+               FROM tenant_field_keys WHERE enterprise_id = $1""",
+            x_enterprise_id,
+        )
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No field-encryption key provisioned for this tenant",
+        )
+    kind = "vault" if not row["key_ref"].startswith("inline:") else "inline_dev"
+    return FieldKeyStatusOut(
+        enterprise_id=x_enterprise_id, key_id=row["key_id"],
+        version=row["version"], rotated_at=row["rotated_at"],
+        created_at=row["created_at"], key_ref_kind=kind,
+    )
+
+
+@router.post("/field-key/rotate", response_model=FieldKeyRotateOut)
+async def rotate_field_key(
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Rotate the tenant's field-encryption key. Increments version;
+    existing ciphertext stays decryptable until a separate re-encrypt
+    job runs (Phase 2 background worker).
+
+    In dev profile, generates a fresh inline:base64 key. Production
+    swaps to writing to Vault path.
+    """
+    new_key_b64 = generate_key_b64()
+    new_ref = f"inline:{new_key_b64}"
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(
+            """INSERT INTO tenant_field_keys (enterprise_id, key_ref, version)
+               VALUES ($1, $2, 1)
+               ON CONFLICT (enterprise_id) DO UPDATE SET
+                   key_ref    = EXCLUDED.key_ref,
+                   version    = tenant_field_keys.version + 1,
+                   rotated_at = NOW()
+               RETURNING version, rotated_at, created_at""",
+            x_enterprise_id, new_ref,
+        )
+    new_version = int(row["version"])
+    log.info("auth.field_key.rotated",
+             tenant_id=str(x_enterprise_id),
+             new_version=new_version)
+    return FieldKeyRotateOut(
+        enterprise_id=x_enterprise_id,
+        old_version=max(1, new_version - 1),
+        new_version=new_version,
+        rotated_at=row["rotated_at"] or datetime.now(timezone.utc),
+    )

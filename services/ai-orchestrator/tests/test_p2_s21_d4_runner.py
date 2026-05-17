@@ -97,7 +97,8 @@ class TestLoopLifecycle:
 class TestStubLLM:
 
     @pytest.mark.asyncio
-    async def test_stub_returns_for_each_prompt_type(self):
+    async def test_stub_returns_for_each_prompt_type(self, monkeypatch):
+        monkeypatch.setenv("LLM_GATEWAY_USE_STUB", "true")
         llm = runner._build_llm_client()
         struct = await llm.complete(tenant_id="t1", prompt="5 BƯỚC SẠCH",
                                     max_tokens=100)
@@ -108,3 +109,119 @@ class TestStubLLM:
         assert struct.startswith("1.")
         assert "Khi" in semantic
         assert "BẪY" in reflect
+
+
+# ─── llm-gateway adapter (HTTP path) ─────────────────────────────────
+
+
+class TestLLMGatewayClient:
+
+    def test_factory_defaults_to_gateway_client(self, monkeypatch):
+        monkeypatch.delenv("LLM_GATEWAY_USE_STUB", raising=False)
+        client = runner._build_llm_client()
+        assert isinstance(client, runner._LLMGatewayClient)
+        # Default URL is the docker-compose service name
+        assert client._base_url.endswith(":8095")
+        assert client._task == "trace_distillation"
+
+    def test_factory_respects_url_override(self, monkeypatch):
+        monkeypatch.delenv("LLM_GATEWAY_USE_STUB", raising=False)
+        monkeypatch.setenv("LLM_GATEWAY_URL", "http://custom:9999/")
+        monkeypatch.setenv("LLM_GATEWAY_TASK", "custom_task")
+        monkeypatch.setenv("LLM_GATEWAY_TIMEOUT_SECONDS", "30")
+        client = runner._build_llm_client()
+        assert client._base_url == "http://custom:9999"   # trailing slash stripped
+        assert client._task == "custom_task"
+        assert client._timeout == 30.0
+
+    def test_factory_use_stub_env_returns_stub(self, monkeypatch):
+        monkeypatch.setenv("LLM_GATEWAY_USE_STUB", "true")
+        client = runner._build_llm_client()
+        assert isinstance(client, runner._StubLLM)
+
+    @pytest.mark.asyncio
+    async def test_gateway_client_posts_to_v1_infer(self, monkeypatch):
+        """Verify the HTTP body shape: K-3 task name, K-4 consent_external
+        default False, K-20 pinned_model passed through when model arg set."""
+        from unittest.mock import AsyncMock, MagicMock, patch as mock_patch
+
+        captured: dict = {}
+
+        class _FakeResponse:
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return {"completion": "fake answer", "model_used": "qwen2.5:14b",
+                        "method": "internal", "cache_hit": False,
+                        "tokens": {"prompt_chars": 1, "completion_chars": 1},
+                        "latency_ms": 5}
+
+        class _FakeClient:
+            def __init__(self, **_kw):
+                pass
+            async def __aenter__(self):
+                return self
+            async def __aexit__(self, *_a):
+                return False
+            async def post(self, url, json=None):
+                captured["url"] = url
+                captured["body"] = json
+                return _FakeResponse()
+
+        client = runner._LLMGatewayClient(
+            base_url="http://x:8095", task="trace_distillation", timeout=10.0
+        )
+        with mock_patch("httpx.AsyncClient", _FakeClient):
+            result = await client.complete(
+                tenant_id="11111111-1111-1111-1111-111111111111",
+                prompt="test prompt",
+                max_tokens=600,
+                model="qwen2.5:14b",
+            )
+        assert result == "fake answer"
+        assert captured["url"] == "http://x:8095/v1/infer"
+        body = captured["body"]
+        # K-3
+        assert body["task"] == "trace_distillation"
+        # K-4 — consent_external defaults False (distillation stays Qwen-local)
+        assert body["consent_external"] is False
+        # K-20 — pinned_model + pinned_version when model arg supplied
+        assert body["pinned_model"] == "qwen2.5:14b"
+        assert "pinned_version" in body
+        # tenant_id stringified
+        assert body["enterprise_id"] == "11111111-1111-1111-1111-111111111111"
+        assert body["max_tokens"] == 600
+
+    @pytest.mark.asyncio
+    async def test_gateway_client_omits_pinned_when_no_model(self, monkeypatch):
+        from unittest.mock import patch as mock_patch
+
+        captured: dict = {}
+
+        class _FakeResponse:
+            def raise_for_status(self): return None
+            def json(self):
+                return {"completion": "x", "model_used": "qwen2.5:14b",
+                        "method": "internal", "cache_hit": False,
+                        "tokens": {"prompt_chars": 1, "completion_chars": 1},
+                        "latency_ms": 5}
+
+        class _FakeClient:
+            def __init__(self, **_kw): pass
+            async def __aenter__(self): return self
+            async def __aexit__(self, *_a): return False
+            async def post(self, url, json=None):
+                captured["body"] = json
+                return _FakeResponse()
+
+        client = runner._LLMGatewayClient(
+            base_url="http://x:8095", task="trace_distillation", timeout=10.0
+        )
+        with mock_patch("httpx.AsyncClient", _FakeClient):
+            await client.complete(tenant_id="11111111-1111-1111-1111-111111111111",
+                                  prompt="x", max_tokens=100)
+        # K-20 — when no model pin, body must NOT include pinned_* keys.
+        # llm-gateway's contract: either both pinned_model + pinned_version,
+        # or neither.
+        assert "pinned_model" not in captured["body"]
+        assert "pinned_version" not in captured["body"]

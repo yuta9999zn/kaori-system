@@ -8,10 +8,18 @@ Postgres adapter.
 
 Env vars
 --------
-TRACE_DISTILLER_ENABLED      "true" / "1" → start the runner (default off)
+TRACE_DISTILLER_ENABLED       "true" / "1" → start the runner (default off)
 TRACE_DISTILLER_POLL_SECONDS  poll interval (default 300 = 5 min)
 TRACE_DISTILLER_BATCH_SIZE    rows per batch (default 20)
 TRACE_DISTILLER_CONFIDENCE    confidence threshold (default 0.6)
+
+LLM_GATEWAY_URL               base URL of llm-gateway service
+                              (default http://llm-gateway:8095)
+LLM_GATEWAY_TASK              task name forwarded to the gateway router
+                              (default "trace_distillation")
+LLM_GATEWAY_TIMEOUT_SECONDS   per-call HTTP timeout (default 60.0)
+LLM_GATEWAY_USE_STUB          "true" → bypass HTTP, use in-process stub
+                              (default off; useful for local dev / tests)
 
 Side-effect class (K-17): the loop body is `write_idempotent` per
 worker docstring. The runner itself is plumbing — no decisions, no
@@ -134,19 +142,83 @@ async def run_distiller_loop(stop_event: asyncio.Event) -> None:
     log.info("trace_distiller.stopped")
 
 
-def _build_llm_client():
-    """Returns a thin async stub for the llm-gateway adapter.
+_DEFAULT_LLM_GATEWAY_URL      = "http://llm-gateway:8095"
+_DEFAULT_LLM_GATEWAY_TIMEOUT  = 60.0  # seconds
+_DEFAULT_LLM_GATEWAY_TASK     = "trace_distillation"
 
-    Production path: import from `services/llm-gateway/...` once that
-    adapter exposes an async Python client (P2-S21 follow-up). For now,
-    the stub returns short canned strings so the loop runs without
-    blocking on a live LLM call.
+
+def _build_llm_client():
+    """Build the LLM client used by TCubeTransformer.
+
+    Production path: returns a thin httpx-based async client that calls
+    POST /v1/infer on llm-gateway. Reads URL from env var
+    LLM_GATEWAY_URL (default http://llm-gateway:8095).
+
+    Fallback path: when env var LLM_GATEWAY_USE_STUB is truthy, returns
+    a stub that emits canned per-form text. Used by unit tests + local
+    dev when llm-gateway isn't running.
+
+    K-3: every LLM call goes through llm-gateway (never direct provider SDK).
+    K-4: consent_external=False in the body → Qwen-local by default.
+    K-20: optional `model` arg becomes pinned_model in the request body.
     """
-    class _StubLLM:
-        async def complete(self, *, tenant_id, prompt, max_tokens, model=None):
-            if "5 BƯỚC" in prompt or "5 BUOC" in prompt:
-                return "1. Đọc data\n2. Xử lý\n3. Quyết định\n4. Hành động\n5. Đo lường"
-            if "INSIGHT" in prompt:
-                return "Khi tình huống X, làm Y để đạt Z."
-            return "- BẪY: chưa có pattern nổi bật | TRÁNH: theo dõi step đầu."
-    return _StubLLM()
+    if _env_truthy("LLM_GATEWAY_USE_STUB"):
+        return _StubLLM()
+
+    return _LLMGatewayClient(
+        base_url=os.getenv("LLM_GATEWAY_URL", _DEFAULT_LLM_GATEWAY_URL),
+        task=os.getenv("LLM_GATEWAY_TASK", _DEFAULT_LLM_GATEWAY_TASK),
+        timeout=_env_float("LLM_GATEWAY_TIMEOUT_SECONDS",
+                           _DEFAULT_LLM_GATEWAY_TIMEOUT),
+    )
+
+
+class _StubLLM:
+    """Local-dev / test stub. Returns canned text per prompt marker so
+    the distillation pipeline runs E2E without a live LLM."""
+
+    async def complete(self, *, tenant_id, prompt, max_tokens, model=None):
+        if "5 BƯỚC" in prompt or "5 BUOC" in prompt:
+            return "1. Đọc data\n2. Xử lý\n3. Quyết định\n4. Hành động\n5. Đo lường"
+        if "INSIGHT" in prompt:
+            return "Khi tình huống X, làm Y để đạt Z."
+        return "- BẪY: chưa có pattern nổi bật | TRÁNH: theo dõi step đầu."
+
+
+class _LLMGatewayClient:
+    """Async adapter satisfying trace_distiller._LLMClient Protocol.
+
+    Wraps POST /v1/infer on llm-gateway. The endpoint enforces routing
+    (Qwen-local default per K-4), token budget, and audit logging — all
+    cross-cutting concerns we don't repeat here.
+    """
+
+    def __init__(self, *, base_url: str, task: str, timeout: float):
+        self._base_url = base_url.rstrip("/")
+        self._task     = task
+        self._timeout  = timeout
+
+    async def complete(self, *, tenant_id, prompt, max_tokens, model=None):
+        import httpx
+        body = {
+            "task":             self._task,
+            "prompt":           prompt,
+            "enterprise_id":    str(tenant_id),
+            "consent_external": False,        # K-4: distillation stays internal
+            "max_tokens":       max_tokens,
+        }
+        if model is not None:
+            body["pinned_model"]   = model    # K-20
+            # pinned_model REQUIRES pinned_version per llm-gateway contract;
+            # we ship a static date stamp matching the distiller's model pin.
+            # When TCubeTransformer is given an explicit distiller_version,
+            # callers should plumb it through here. For now, use the
+            # current month as a coarse-grained stamp.
+            from datetime import date
+            body["pinned_version"] = date.today().strftime("%Y-%m")
+
+        async with httpx.AsyncClient(timeout=self._timeout) as client:
+            r = await client.post(f"{self._base_url}/v1/infer", json=body)
+            r.raise_for_status()
+            data = r.json()
+            return data["completion"]

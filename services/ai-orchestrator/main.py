@@ -232,3 +232,8 @@ app.include_router(agents_studio_builder.router, tags=["Agent Studio Builder"])
 # against mig 068 node_type_catalog at the boundary.
 from .routers import workflow_yaml  # noqa: E402
 app.include_router(workflow_yaml.router, tags=["Workflow YAML"])
+# P2-S21 D5 P2-M212-001 — OKR framework (Objectives + Key Results).
+# Mig 071 tables: okrs + key_results + workflow_okr_links.
+# Mounted at /p2/strategy/okr.
+from .routers import okr  # noqa: E402
+app.include_router(okr.router, tags=["OKR"])

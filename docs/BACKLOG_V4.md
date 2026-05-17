@@ -883,7 +883,7 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 ### P2-S21 — Workflow ontology + OKR mapping  
 *Batch:* `B2.5 — AI Advanced + Ontology`  ·  *Window:* Week 41-42  ·  *Features:* 3
 
-> **Sprint status (2026-05-17):** 🟢 partial — **T-Cube trace-augmented reasoning** D1-D4 shipped early ahead of sprint window (ADR-0021 + paper arXiv 2605.03344). D1 transformer (`8b460a1`) + D2 trace_recall RAG engine + D3 augment hook + D4 batch worker with mig 070 cache table. ai-orchestrator +41 tests (P2-S21 D1-D3: 25 + D4 worker: 16). Original P2-S21 features (OKR + NOV recommendations + NOV simulation) still pending.
+> **Sprint status (2026-05-17):** ✅ shipped early — **T-Cube trace-augmented reasoning** (D1-D4 + cron wiring + real llm-gateway adapter) AND **all 3 original sprint features**: P2-M212-001 OKR framework (mig 071 + 9 endpoints under `/p2/strategy/okr`) + NOV-RPT-023 negative-NOV workflow recommendations (`/economics/reports/manager-digest/recommendations`) + NOV-RPT-024 simulation (`/economics/reports/manager-digest/simulate`). ai-orchestrator 1261 → 1411 (+150 tests session). Mig 067-071 all ship. Defer: L4b shared cross-tenant trace memory (legal review).
 
 **Enterprise (3)**  
 

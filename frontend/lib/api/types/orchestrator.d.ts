@@ -941,6 +941,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/economics/reports/manager-digest/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Manager Digest Recommendations
+         * @description NOV-RPT-023 — top-K underperforming workflows + suggested
+         *     replacement templates + blocked OKRs.
+         *
+         *     Triggered when CFO digest shows negative NOV. Pure read endpoint —
+         *     suggestions are advisory, not auto-applied.
+         */
+        get: operations["manager_digest_recommendations_economics_reports_manager_digest_recommendations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/reports/manager-digest/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manager Digest Simulate
+         * @description NOV-RPT-024 — what-if simulation of NOV under a scenario change.
+         *
+         *     Loads the baseline monthly digest by period_label, applies the
+         *     scenario, returns projected NOV + 95% CI + assumptions.
+         */
+        post: operations["manager_digest_simulate_economics_reports_manager_digest_simulate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/economics/revenue/estimate": {
         parameters: {
             query?: never;
@@ -1254,6 +1301,127 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/strategy/okr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Okrs
+         * @description List OKRs with optional period / status / department filter.
+         */
+        get: operations["list_okrs_p2_strategy_okr_get"];
+        put?: never;
+        /**
+         * Create Okr
+         * @description Create OKR + optional inline KRs. Progress recomputed on commit.
+         */
+        post: operations["create_okr_p2_strategy_okr_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/strategy/okr/{okr_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Okr
+         * @description Detail with KRs + linked workflows.
+         */
+        get: operations["get_okr_p2_strategy_okr__okr_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Okr */
+        delete: operations["delete_okr_p2_strategy_okr__okr_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Okr
+         * @description Patch objective/status/notes — never KRs (use sub-endpoint).
+         */
+        patch: operations["update_okr_p2_strategy_okr__okr_id__patch"];
+        trace?: never;
+    };
+    "/p2/strategy/okr/{okr_id}/key-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Key Result */
+        post: operations["add_key_result_p2_strategy_okr__okr_id__key_results_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/strategy/okr/{okr_id}/key-results/{kr_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Key Result */
+        delete: operations["delete_key_result_p2_strategy_okr__okr_id__key_results__kr_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Key Result */
+        patch: operations["update_key_result_p2_strategy_okr__okr_id__key_results__kr_id__patch"];
+        trace?: never;
+    };
+    "/p2/strategy/okr/{okr_id}/link-workflow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Workflow
+         * @description Link a workflow to this OKR with a contribution weight.
+         */
+        post: operations["link_workflow_p2_strategy_okr__okr_id__link_workflow_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/strategy/okr/{okr_id}/link-workflow/{workflow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink Workflow */
+        delete: operations["unlink_workflow_p2_strategy_okr__okr_id__link_workflow__workflow_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3197,6 +3365,81 @@ export interface components {
             /** Workflow Id */
             workflow_id: string;
         };
+        /** KeyResultIn */
+        KeyResultIn: {
+            /**
+             * Baseline Value
+             * @default 0
+             */
+            baseline_value: number | string;
+            /**
+             * Current Value
+             * @default 0
+             */
+            current_value: number | string;
+            /** Kr Text */
+            kr_text: string;
+            /** Kr Text Vi */
+            kr_text_vi?: string | null;
+            /** Metric Type */
+            metric_type: string;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /** Target Value */
+            target_value: number | string;
+            /** Unit */
+            unit?: string | null;
+            /**
+             * Weight
+             * @default 0.25
+             */
+            weight: number | string;
+        };
+        /** KeyResultOut */
+        KeyResultOut: {
+            /** Baseline Value */
+            baseline_value: string;
+            /** Current Value */
+            current_value: string;
+            /**
+             * Kr Id
+             * Format: uuid
+             */
+            kr_id: string;
+            /** Kr Text */
+            kr_text: string;
+            /** Kr Text Vi */
+            kr_text_vi: string | null;
+            /** Metric Type */
+            metric_type: string;
+            /**
+             * Okr Id
+             * Format: uuid
+             */
+            okr_id: string;
+            /** Sort Order */
+            sort_order: number;
+            /** Target Value */
+            target_value: string;
+            /** Unit */
+            unit: string | null;
+            /** Weight */
+            weight: string;
+        };
+        /** KeyResultUpdate */
+        KeyResultUpdate: {
+            /** Current Value */
+            current_value?: number | string | null;
+            /** Kr Text */
+            kr_text?: string | null;
+            /** Target Value */
+            target_value?: number | string | null;
+            /** Weight */
+            weight?: number | string | null;
+        };
         /**
          * MineRequest
          * @description Inline mine request — caller passes events directly.
@@ -3464,6 +3707,146 @@ export interface components {
              * @description Sum of revenue_at_risk across all flagged customers, actioned or not.
              */
             total_at_risk_vnd: number;
+        };
+        /** OKRCreate */
+        OKRCreate: {
+            /** Department Id */
+            department_id?: string | null;
+            /** Key Results */
+            key_results?: components["schemas"]["KeyResultIn"][];
+            /** Notes */
+            notes?: string | null;
+            /** Objective Text */
+            objective_text: string;
+            /** Objective Text Vi */
+            objective_text_vi?: string | null;
+            /** Owner User Id */
+            owner_user_id?: string | null;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Workspace Id */
+            workspace_id?: string | null;
+        };
+        /** OKRDetailOut */
+        OKRDetailOut: {
+            /** Department Id */
+            department_id: string | null;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Key Results */
+            key_results?: components["schemas"]["KeyResultOut"][];
+            /** Linked Workflows */
+            linked_workflows?: components["schemas"]["WorkflowLinkOut"][];
+            /** Notes */
+            notes: string | null;
+            /** Objective Text */
+            objective_text: string;
+            /** Objective Text Vi */
+            objective_text_vi: string | null;
+            /**
+             * Okr Id
+             * Format: uuid
+             */
+            okr_id: string;
+            /** Owner User Id */
+            owner_user_id: string | null;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Progress */
+            progress: string;
+            /** Status */
+            status: string;
+            /** Workspace Id */
+            workspace_id: string | null;
+        };
+        /** OKROut */
+        OKROut: {
+            /** Department Id */
+            department_id: string | null;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Notes */
+            notes: string | null;
+            /** Objective Text */
+            objective_text: string;
+            /** Objective Text Vi */
+            objective_text_vi: string | null;
+            /**
+             * Okr Id
+             * Format: uuid
+             */
+            okr_id: string;
+            /** Owner User Id */
+            owner_user_id: string | null;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Progress */
+            progress: string;
+            /** Status */
+            status: string;
+            /** Workspace Id */
+            workspace_id: string | null;
+        };
+        /** OKRRefOut */
+        OKRRefOut: {
+            /** Contribution Weight */
+            contribution_weight: string;
+            /** Objective Text */
+            objective_text: string;
+            /**
+             * Okr Id
+             * Format: uuid
+             */
+            okr_id: string;
+            /** Progress */
+            progress: string;
+        };
+        /** OKRUpdate */
+        OKRUpdate: {
+            /** Notes */
+            notes?: string | null;
+            /** Objective Text */
+            objective_text?: string | null;
+            /** Objective Text Vi */
+            objective_text_vi?: string | null;
+            /** Status */
+            status?: string | null;
         };
         /**
          * OnboardFromCsvRequest
@@ -4276,6 +4659,67 @@ export interface components {
             /** Workflow Id */
             workflow_id: string;
         };
+        /**
+         * SimulateRequest
+         * @description What-if scenario request. period_label identifies the baseline
+         *     digest row to load; all change fields default to 0 so the request
+         *     is partial-friendly.
+         */
+        SimulateRequest: {
+            /**
+             * Ai Cost Change Pct
+             * @description Decimal-as-str
+             * @default 0
+             */
+            ai_cost_change_pct: string;
+            /**
+             * Cost Reduction Pct
+             * @description Decimal-as-str
+             * @default 0
+             */
+            cost_reduction_pct: string;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * People Cost Change Pct
+             * @description Decimal-as-str
+             * @default 0
+             */
+            people_cost_change_pct: string;
+            /**
+             * Period Label
+             * @description 'YYYY-MM' baseline month
+             */
+            period_label: string;
+            /**
+             * Revenue Uplift Pct
+             * @description Decimal-as-str
+             * @default 0
+             */
+            revenue_uplift_pct: string;
+            /**
+             * User Count Change
+             * @default 0
+             */
+            user_count_change: number;
+        };
+        /** SimulationResultOut */
+        SimulationResultOut: {
+            /** Assumptions */
+            assumptions: string[];
+            /** Baseline Nov Vnd */
+            baseline_nov_vnd: string;
+            /** Confidence High Vnd */
+            confidence_high_vnd: string;
+            /** Confidence Low Vnd */
+            confidence_low_vnd: string;
+            /** Delta Pct */
+            delta_pct: string;
+            /** Delta Vnd */
+            delta_vnd: string;
+            /** Projected Nov Vnd */
+            projected_nov_vnd: string;
+        };
         /** SourceItem */
         SourceItem: {
             /** Id */
@@ -4306,6 +4750,26 @@ export interface components {
         SourcesResponse: {
             /** Items */
             items: components["schemas"]["SourceItem"][];
+        };
+        /** TemplateCandidateOut */
+        TemplateCandidateOut: {
+            /** Category */
+            category: string | null;
+            /** Department Type */
+            department_type: string;
+            /** Display Name */
+            display_name: string;
+            /** Display Name Vi */
+            display_name_vi: string;
+            /** Estimated Setup Minutes */
+            estimated_setup_minutes: number;
+            /** Industry Vertical */
+            industry_vertical: string | null;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
         };
         /** TemplateCatalogueItem */
         TemplateCatalogueItem: {
@@ -4596,6 +5060,43 @@ export interface components {
              */
             workflow_id: string;
         };
+        /** WorkflowLinkCreate */
+        WorkflowLinkCreate: {
+            /**
+             * Contribution Weight
+             * @default 0.5
+             */
+            contribution_weight: number | string;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
+        /** WorkflowLinkOut */
+        WorkflowLinkOut: {
+            /** Contribution Weight */
+            contribution_weight: string;
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Okr Id
+             * Format: uuid
+             */
+            okr_id: string;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
         /** WorkflowOut */
         WorkflowOut: {
             /** Branch Id */
@@ -4639,6 +5140,29 @@ export interface components {
              * Format: uuid
              */
             workflow_id: string;
+        };
+        /** WorkflowRecommendationOut */
+        WorkflowRecommendationOut: {
+            /** Blocked Okrs */
+            blocked_okrs: components["schemas"]["OKRRefOut"][];
+            /** Current Roi */
+            current_roi: string;
+            /** Department Type */
+            department_type: string;
+            /** Nov Vnd */
+            nov_vnd: string;
+            /** Reason Vi */
+            reason_vi: string;
+            /** Severity */
+            severity: string;
+            suggested_template: components["schemas"]["TemplateCandidateOut"] | null;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+            /** Workflow Name */
+            workflow_name: string;
         };
         /** WorkflowTemplateOut */
         WorkflowTemplateOut: {
@@ -6515,6 +7039,76 @@ export interface operations {
             };
         };
     };
+    manager_digest_recommendations_economics_reports_manager_digest_recommendations_get: {
+        parameters: {
+            query?: {
+                /** @description ISO 'YYYY-Qn' (defaults to current) */
+                quarter?: string | null;
+                top_k?: number;
+            };
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRecommendationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manager_digest_simulate_economics_reports_manager_digest_simulate_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     estimate_revenue_economics_revenue_estimate_post: {
         parameters: {
             query?: never;
@@ -6945,6 +7539,353 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    list_okrs_p2_strategy_okr_get: {
+        parameters: {
+            query?: {
+                period?: string | null;
+                status?: string | null;
+                department_id?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OKROut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_okr_p2_strategy_okr_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OKRCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OKRDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_okr_p2_strategy_okr__okr_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OKRDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_okr_p2_strategy_okr__okr_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_okr_p2_strategy_okr__okr_id__patch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OKRUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OKROut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_key_result_p2_strategy_okr__okr_id__key_results_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyResultIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_key_result_p2_strategy_okr__okr_id__key_results__kr_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+                kr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_key_result_p2_strategy_okr__okr_id__key_results__kr_id__patch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+                kr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyResultUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_workflow_p2_strategy_okr__okr_id__link_workflow_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_workflow_p2_strategy_okr__okr_id__link_workflow__workflow_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

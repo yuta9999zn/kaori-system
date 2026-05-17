@@ -588,3 +588,273 @@ def _dec_str(value: Decimal | float | int | str) -> str:
     if isinstance(value, Decimal):
         return str(value)
     return str(value)
+
+
+# ═════════════════════════════════════════════════════════════════════
+# P2-S21 D6 + D7 — NOV-RPT-023 recommendations + NOV-RPT-024 simulation
+# ═════════════════════════════════════════════════════════════════════
+
+
+from ..org_intel.economics.recommendations import (  # noqa: E402
+    OKRRef,
+    TemplateCandidate,
+    WorkflowRecommendation,
+    WorkflowRoiRow,
+    recommend_workflow_fixes,
+)
+from ..org_intel.economics.simulation import (  # noqa: E402
+    BaselineDigest,
+    ScenarioChange,
+    SimulationResult,
+    simulate_nov,
+)
+from typing import Optional  # noqa: E402
+
+
+# ─── D6 Recommendations endpoint ─────────────────────────────────────
+
+
+class OKRRefOut(BaseModel):
+    okr_id:              UUID
+    objective_text:      str
+    progress:            str
+    contribution_weight: str
+
+
+class TemplateCandidateOut(BaseModel):
+    template_id:        UUID
+    display_name:       str
+    display_name_vi:    str
+    department_type:    str
+    industry_vertical:  Optional[str]
+    category:           Optional[str]
+    estimated_setup_minutes: int
+
+
+class WorkflowRecommendationOut(BaseModel):
+    workflow_id:       UUID
+    workflow_name:     str
+    department_type:   str
+    current_roi:       str
+    nov_vnd:           str
+    severity:          str
+    reason_vi:         str
+    suggested_template: Optional[TemplateCandidateOut]
+    blocked_okrs:      list[OKRRefOut]
+
+
+@router.get(
+    "/economics/reports/manager-digest/recommendations",
+    response_model=list[WorkflowRecommendationOut],
+    tags=["Operational Economics"],
+)
+async def manager_digest_recommendations(
+    x_enterprise_id: Annotated[str, Header()],
+    quarter: Optional[str] = Query(None, description="ISO 'YYYY-Qn' (defaults to current)"),
+    top_k: int = Query(3, ge=1, le=10),
+):
+    """NOV-RPT-023 — top-K underperforming workflows + suggested
+    replacement templates + blocked OKRs.
+
+    Triggered when CFO digest shows negative NOV. Pure read endpoint —
+    suggestions are advisory, not auto-applied.
+    """
+    enterprise_id = _parse_enterprise_id(x_enterprise_id)
+    from datetime import date as _date
+    q_label = quarter or quarter_label(_date.today())
+    try:
+        q_start, q_end = quarter_bounds(q_label)
+    except (ValueError, IndexError):
+        raise HTTPException(status_code=400,
+                            detail=f"quarter={q_label!r} must be 'YYYY-Qn' where n ∈ 1..4")
+
+    async with acquire_for_tenant(enterprise_id) as conn:
+        wf_rows = await conn.fetch(
+            """SELECT
+                  w.workflow_id, w.name AS workflow_name,
+                  d.department_type,
+                  COALESCE(SUM(m.revenue_vnd), 0) AS revenue_vnd,
+                  COALESCE(SUM(m.people_cost_vnd + m.ai_cost_vnd
+                              + m.infra_cost_vnd + m.integration_cost_vnd), 0) AS cost_vnd
+               FROM workflows w
+               LEFT JOIN departments d ON d.department_id = w.department_id
+               LEFT JOIN nov_monthly_digests m
+                  ON m.enterprise_id = w.enterprise_id
+                  AND m.period_month >= $1 AND m.period_month <= $2
+               WHERE w.enterprise_id = $3
+               GROUP BY w.workflow_id, w.name, d.department_type""",
+            q_start, q_end, enterprise_id,
+        )
+        workflows = []
+        for r in wf_rows:
+            revenue = Decimal(r["revenue_vnd"] or 0)
+            cost = Decimal(r["cost_vnd"] or 0)
+            nov = revenue - cost
+            roi = (nov / cost) if cost > 0 else Decimal("0")
+            workflows.append(WorkflowRoiRow(
+                workflow_id=r["workflow_id"],
+                workflow_name=r["workflow_name"] or "(unnamed)",
+                department_type=r["department_type"] or "custom",
+                revenue_vnd=revenue, cost_vnd=cost,
+                nov_vnd=nov, roi=roi,
+            ))
+
+        # Templates pool — all active mig 069 templates
+        tpl_rows = await conn.fetch(
+            """SELECT template_id, display_name, display_name_vi,
+                      department_type, industry_vertical, category,
+                      estimated_setup_minutes
+               FROM workflow_templates WHERE is_active = TRUE"""
+        )
+        templates = [
+            TemplateCandidate(
+                template_id=t["template_id"],
+                display_name=t["display_name"],
+                display_name_vi=t["display_name_vi"],
+                department_type=t["department_type"],
+                industry_vertical=t["industry_vertical"],
+                category=t["category"],
+                estimated_setup_minutes=t["estimated_setup_minutes"],
+            )
+            for t in tpl_rows
+        ]
+
+        # Linked OKRs per workflow — join workflow_okr_links → okrs
+        link_rows = await conn.fetch(
+            """SELECT l.workflow_id, l.contribution_weight,
+                      o.okr_id, o.objective_text, o.progress
+               FROM workflow_okr_links l
+               JOIN okrs o ON o.okr_id = l.okr_id
+               WHERE l.enterprise_id = $1 AND o.status IN ('DRAFT', 'ACTIVE')""",
+            enterprise_id,
+        )
+        linked: dict[UUID, list[OKRRef]] = {}
+        for r in link_rows:
+            linked.setdefault(r["workflow_id"], []).append(OKRRef(
+                okr_id=r["okr_id"],
+                objective_text=r["objective_text"],
+                progress=Decimal(r["progress"]),
+                contribution_weight=Decimal(r["contribution_weight"]),
+            ))
+
+    recs = recommend_workflow_fixes(
+        workflows=workflows,
+        available_templates=templates,
+        linked_okrs_by_workflow=linked,
+        top_k=top_k,
+    )
+    return [_serialize_recommendation(r) for r in recs]
+
+
+def _serialize_recommendation(r: WorkflowRecommendation) -> WorkflowRecommendationOut:
+    return WorkflowRecommendationOut(
+        workflow_id=r.workflow_id,
+        workflow_name=r.workflow_name,
+        department_type=r.department_type,
+        current_roi=str(r.current_roi),
+        nov_vnd=str(r.nov_vnd),
+        severity=r.severity,
+        reason_vi=r.reason_vi,
+        suggested_template=(
+            TemplateCandidateOut(**r.suggested_template.__dict__)
+            if r.suggested_template else None
+        ),
+        blocked_okrs=[
+            OKRRefOut(
+                okr_id=o.okr_id,
+                objective_text=o.objective_text,
+                progress=str(o.progress),
+                contribution_weight=str(o.contribution_weight),
+            )
+            for o in r.blocked_okrs
+        ],
+    )
+
+
+# ─── D7 Simulation endpoint ──────────────────────────────────────────
+
+
+class SimulateRequest(BaseModel):
+    """What-if scenario request. period_label identifies the baseline
+    digest row to load; all change fields default to 0 so the request
+    is partial-friendly."""
+    period_label:           str = Field(..., min_length=4, max_length=16,
+                                         description="'YYYY-MM' baseline month")
+    revenue_uplift_pct:     str = Field("0", description="Decimal-as-str")
+    cost_reduction_pct:     str = Field("0", description="Decimal-as-str")
+    people_cost_change_pct: str = Field("0", description="Decimal-as-str")
+    ai_cost_change_pct:     str = Field("0", description="Decimal-as-str")
+    user_count_change:      int = 0
+    notes:                  Optional[str] = None
+
+
+class SimulationResultOut(BaseModel):
+    baseline_nov_vnd:    str
+    projected_nov_vnd:   str
+    delta_vnd:           str
+    delta_pct:           str
+    confidence_low_vnd:  str
+    confidence_high_vnd: str
+    assumptions:         list[str]
+
+
+@router.post(
+    "/economics/reports/manager-digest/simulate",
+    response_model=SimulationResultOut,
+    tags=["Operational Economics"],
+)
+async def manager_digest_simulate(
+    body: SimulateRequest,
+    x_enterprise_id: Annotated[str, Header()],
+):
+    """NOV-RPT-024 — what-if simulation of NOV under a scenario change.
+
+    Loads the baseline monthly digest by period_label, applies the
+    scenario, returns projected NOV + 95% CI + assumptions.
+    """
+    enterprise_id = _parse_enterprise_id(x_enterprise_id)
+    async with acquire_for_tenant(enterprise_id) as conn:
+        row = await conn.fetchrow(
+            """SELECT enterprise_id, period_month, revenue_vnd,
+                      people_cost_vnd, ai_cost_vnd, infra_cost_vnd,
+                      integration_cost_vnd,
+                      COALESCE(setup_amortized_vnd, 0) AS setup_amortized_vnd,
+                      COALESCE(user_count, 1) AS user_count
+               FROM nov_monthly_digests
+               WHERE enterprise_id = $1 AND period_label = $2""",
+            enterprise_id, body.period_label,
+        )
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"no monthly digest for period_label={body.period_label!r}",
+        )
+    baseline = BaselineDigest(
+        enterprise_id=row["enterprise_id"],
+        period_label=body.period_label,
+        revenue_vnd=Decimal(row["revenue_vnd"]),
+        people_cost_vnd=Decimal(row["people_cost_vnd"]),
+        ai_cost_vnd=Decimal(row["ai_cost_vnd"]),
+        infra_cost_vnd=Decimal(row["infra_cost_vnd"]),
+        integration_cost_vnd=Decimal(row["integration_cost_vnd"]),
+        setup_amortized_vnd=Decimal(row["setup_amortized_vnd"]),
+        user_count=int(row["user_count"]),
+    )
+    scenario = ScenarioChange(
+        revenue_uplift_pct=Decimal(body.revenue_uplift_pct),
+        cost_reduction_pct=Decimal(body.cost_reduction_pct),
+        people_cost_change_pct=Decimal(body.people_cost_change_pct),
+        ai_cost_change_pct=Decimal(body.ai_cost_change_pct),
+        user_count_change=body.user_count_change,
+        notes=body.notes,
+    )
+    result = simulate_nov(baseline, scenario)
+    return SimulationResultOut(
+        baseline_nov_vnd=str(result.baseline_nov_vnd),
+        projected_nov_vnd=str(result.projected_nov_vnd),
+        delta_vnd=str(result.delta_vnd),
+        delta_pct=str(result.delta_pct),
+        confidence_low_vnd=str(result.confidence_low_vnd),
+        confidence_high_vnd=str(result.confidence_high_vnd),
+        assumptions=list(result.assumptions),
+    )

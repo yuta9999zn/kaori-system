@@ -3309,6 +3309,246 @@
         "title": "InterventionTriggerResponse",
         "type": "object"
       },
+      "KeyResultIn": {
+        "properties": {
+          "baseline_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Baseline Value"
+          },
+          "current_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Current Value"
+          },
+          "kr_text": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Kr Text",
+            "type": "string"
+          },
+          "kr_text_vi": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kr Text Vi"
+          },
+          "metric_type": {
+            "pattern": "^(count|percentage|currency|score|duration|binary)$",
+            "title": "Metric Type",
+            "type": "string"
+          },
+          "sort_order": {
+            "default": 0,
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "target_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Target Value"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0.25",
+            "title": "Weight"
+          }
+        },
+        "required": [
+          "kr_text",
+          "metric_type",
+          "target_value"
+        ],
+        "title": "KeyResultIn",
+        "type": "object"
+      },
+      "KeyResultOut": {
+        "properties": {
+          "baseline_value": {
+            "title": "Baseline Value",
+            "type": "string"
+          },
+          "current_value": {
+            "title": "Current Value",
+            "type": "string"
+          },
+          "kr_id": {
+            "format": "uuid",
+            "title": "Kr Id",
+            "type": "string"
+          },
+          "kr_text": {
+            "title": "Kr Text",
+            "type": "string"
+          },
+          "kr_text_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kr Text Vi"
+          },
+          "metric_type": {
+            "title": "Metric Type",
+            "type": "string"
+          },
+          "okr_id": {
+            "format": "uuid",
+            "title": "Okr Id",
+            "type": "string"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "target_value": {
+            "title": "Target Value",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kr_id",
+          "okr_id",
+          "kr_text",
+          "kr_text_vi",
+          "metric_type",
+          "target_value",
+          "current_value",
+          "baseline_value",
+          "weight",
+          "unit",
+          "sort_order"
+        ],
+        "title": "KeyResultOut",
+        "type": "object"
+      },
+      "KeyResultUpdate": {
+        "properties": {
+          "current_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Value"
+          },
+          "kr_text": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kr Text"
+          },
+          "target_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Value"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          }
+        },
+        "title": "KeyResultUpdate",
+        "type": "object"
+      },
       "MineRequest": {
         "description": "Inline mine request — caller passes events directly.\n\nFor session-id-backed mode (load from Bronze) use `session_id` —\ninline `events` MUST be empty in that case. Either mode required.",
         "properties": {
@@ -3997,6 +4237,434 @@
           "at_risk_count"
         ],
         "title": "NorthStarTileResponse",
+        "type": "object"
+      },
+      "OKRCreate": {
+        "properties": {
+          "department_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "key_results": {
+            "items": {
+              "$ref": "#/components/schemas/KeyResultIn"
+            },
+            "maxItems": 20,
+            "title": "Key Results",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "objective_text": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Objective Text",
+            "type": "string"
+          },
+          "objective_text_vi": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Text Vi"
+          },
+          "owner_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner User Id"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_label": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Period Label",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "workspace_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Id"
+          }
+        },
+        "required": [
+          "objective_text",
+          "period_label",
+          "period_start",
+          "period_end"
+        ],
+        "title": "OKRCreate",
+        "type": "object"
+      },
+      "OKRDetailOut": {
+        "properties": {
+          "department_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "key_results": {
+            "items": {
+              "$ref": "#/components/schemas/KeyResultOut"
+            },
+            "title": "Key Results",
+            "type": "array"
+          },
+          "linked_workflows": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowLinkOut"
+            },
+            "title": "Linked Workflows",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "objective_text": {
+            "title": "Objective Text",
+            "type": "string"
+          },
+          "objective_text_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Text Vi"
+          },
+          "okr_id": {
+            "format": "uuid",
+            "title": "Okr Id",
+            "type": "string"
+          },
+          "owner_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner User Id"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "workspace_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Id"
+          }
+        },
+        "required": [
+          "okr_id",
+          "enterprise_id",
+          "department_id",
+          "workspace_id",
+          "objective_text",
+          "objective_text_vi",
+          "period_label",
+          "period_start",
+          "period_end",
+          "owner_user_id",
+          "status",
+          "progress",
+          "notes"
+        ],
+        "title": "OKRDetailOut",
+        "type": "object"
+      },
+      "OKROut": {
+        "properties": {
+          "department_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "objective_text": {
+            "title": "Objective Text",
+            "type": "string"
+          },
+          "objective_text_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Text Vi"
+          },
+          "okr_id": {
+            "format": "uuid",
+            "title": "Okr Id",
+            "type": "string"
+          },
+          "owner_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner User Id"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "workspace_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Id"
+          }
+        },
+        "required": [
+          "okr_id",
+          "enterprise_id",
+          "department_id",
+          "workspace_id",
+          "objective_text",
+          "objective_text_vi",
+          "period_label",
+          "period_start",
+          "period_end",
+          "owner_user_id",
+          "status",
+          "progress",
+          "notes"
+        ],
+        "title": "OKROut",
+        "type": "object"
+      },
+      "OKRRefOut": {
+        "properties": {
+          "contribution_weight": {
+            "title": "Contribution Weight",
+            "type": "string"
+          },
+          "objective_text": {
+            "title": "Objective Text",
+            "type": "string"
+          },
+          "okr_id": {
+            "format": "uuid",
+            "title": "Okr Id",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "string"
+          }
+        },
+        "required": [
+          "okr_id",
+          "objective_text",
+          "progress",
+          "contribution_weight"
+        ],
+        "title": "OKRRefOut",
+        "type": "object"
+      },
+      "OKRUpdate": {
+        "properties": {
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "objective_text": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Text"
+          },
+          "objective_text_vi": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Text Vi"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "pattern": "^(DRAFT|ACTIVE|ACHIEVED|MISSED|CANCELLED)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "OKRUpdate",
         "type": "object"
       },
       "OnboardFromCsvRequest": {
@@ -5930,6 +6598,109 @@
         "title": "SessionResponse",
         "type": "object"
       },
+      "SimulateRequest": {
+        "description": "What-if scenario request. period_label identifies the baseline\ndigest row to load; all change fields default to 0 so the request\nis partial-friendly.",
+        "properties": {
+          "ai_cost_change_pct": {
+            "default": "0",
+            "description": "Decimal-as-str",
+            "title": "Ai Cost Change Pct",
+            "type": "string"
+          },
+          "cost_reduction_pct": {
+            "default": "0",
+            "description": "Decimal-as-str",
+            "title": "Cost Reduction Pct",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "people_cost_change_pct": {
+            "default": "0",
+            "description": "Decimal-as-str",
+            "title": "People Cost Change Pct",
+            "type": "string"
+          },
+          "period_label": {
+            "description": "'YYYY-MM' baseline month",
+            "maxLength": 16,
+            "minLength": 4,
+            "title": "Period Label",
+            "type": "string"
+          },
+          "revenue_uplift_pct": {
+            "default": "0",
+            "description": "Decimal-as-str",
+            "title": "Revenue Uplift Pct",
+            "type": "string"
+          },
+          "user_count_change": {
+            "default": 0,
+            "title": "User Count Change",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "period_label"
+        ],
+        "title": "SimulateRequest",
+        "type": "object"
+      },
+      "SimulationResultOut": {
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "baseline_nov_vnd": {
+            "title": "Baseline Nov Vnd",
+            "type": "string"
+          },
+          "confidence_high_vnd": {
+            "title": "Confidence High Vnd",
+            "type": "string"
+          },
+          "confidence_low_vnd": {
+            "title": "Confidence Low Vnd",
+            "type": "string"
+          },
+          "delta_pct": {
+            "title": "Delta Pct",
+            "type": "string"
+          },
+          "delta_vnd": {
+            "title": "Delta Vnd",
+            "type": "string"
+          },
+          "projected_nov_vnd": {
+            "title": "Projected Nov Vnd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "baseline_nov_vnd",
+          "projected_nov_vnd",
+          "delta_vnd",
+          "delta_pct",
+          "confidence_low_vnd",
+          "confidence_high_vnd",
+          "assumptions"
+        ],
+        "title": "SimulationResultOut",
+        "type": "object"
+      },
       "SourceItem": {
         "properties": {
           "id": {
@@ -6007,6 +6778,64 @@
           "items"
         ],
         "title": "SourcesResponse",
+        "type": "object"
+      },
+      "TemplateCandidateOut": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "department_type": {
+            "title": "Department Type",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "display_name_vi": {
+            "title": "Display Name Vi",
+            "type": "string"
+          },
+          "estimated_setup_minutes": {
+            "title": "Estimated Setup Minutes",
+            "type": "integer"
+          },
+          "industry_vertical": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry Vertical"
+          },
+          "template_id": {
+            "format": "uuid",
+            "title": "Template Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template_id",
+          "display_name",
+          "display_name_vi",
+          "department_type",
+          "industry_vertical",
+          "category",
+          "estimated_setup_minutes"
+        ],
+        "title": "TemplateCandidateOut",
         "type": "object"
       },
       "TemplateCatalogueItem": {
@@ -6954,6 +7783,88 @@
         "title": "WorkflowImportResponse",
         "type": "object"
       },
+      "WorkflowLinkCreate": {
+        "properties": {
+          "contribution_weight": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0.5",
+            "title": "Contribution Weight"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "workflow_id": {
+            "format": "uuid",
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id"
+        ],
+        "title": "WorkflowLinkCreate",
+        "type": "object"
+      },
+      "WorkflowLinkOut": {
+        "properties": {
+          "contribution_weight": {
+            "title": "Contribution Weight",
+            "type": "string"
+          },
+          "link_id": {
+            "format": "uuid",
+            "title": "Link Id",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "okr_id": {
+            "format": "uuid",
+            "title": "Okr Id",
+            "type": "string"
+          },
+          "workflow_id": {
+            "format": "uuid",
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "link_id",
+          "workflow_id",
+          "okr_id",
+          "contribution_weight",
+          "notes"
+        ],
+        "title": "WorkflowLinkOut",
+        "type": "object"
+      },
       "WorkflowOut": {
         "properties": {
           "branch_id": {
@@ -7059,6 +7970,69 @@
           "last_modified_at"
         ],
         "title": "WorkflowOut",
+        "type": "object"
+      },
+      "WorkflowRecommendationOut": {
+        "properties": {
+          "blocked_okrs": {
+            "items": {
+              "$ref": "#/components/schemas/OKRRefOut"
+            },
+            "title": "Blocked Okrs",
+            "type": "array"
+          },
+          "current_roi": {
+            "title": "Current Roi",
+            "type": "string"
+          },
+          "department_type": {
+            "title": "Department Type",
+            "type": "string"
+          },
+          "nov_vnd": {
+            "title": "Nov Vnd",
+            "type": "string"
+          },
+          "reason_vi": {
+            "title": "Reason Vi",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "suggested_template": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplateCandidateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workflow_id": {
+            "format": "uuid",
+            "title": "Workflow Id",
+            "type": "string"
+          },
+          "workflow_name": {
+            "title": "Workflow Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id",
+          "workflow_name",
+          "department_type",
+          "current_roi",
+          "nov_vnd",
+          "severity",
+          "reason_vi",
+          "suggested_template",
+          "blocked_okrs"
+        ],
+        "title": "WorkflowRecommendationOut",
         "type": "object"
       },
       "WorkflowTemplateOut": {
@@ -10738,6 +11712,138 @@
         ]
       }
     },
+    "/economics/reports/manager-digest/recommendations": {
+      "get": {
+        "description": "NOV-RPT-023 — top-K underperforming workflows + suggested\nreplacement templates + blocked OKRs.\n\nTriggered when CFO digest shows negative NOV. Pure read endpoint —\nsuggestions are advisory, not auto-applied.",
+        "operationId": "manager_digest_recommendations_economics_reports_manager_digest_recommendations_get",
+        "parameters": [
+          {
+            "description": "ISO 'YYYY-Qn' (defaults to current)",
+            "in": "query",
+            "name": "quarter",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 'YYYY-Qn' (defaults to current)",
+              "title": "Quarter"
+            }
+          },
+          {
+            "in": "query",
+            "name": "top_k",
+            "required": false,
+            "schema": {
+              "default": 3,
+              "maximum": 10,
+              "minimum": 1,
+              "title": "Top K",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowRecommendationOut"
+                  },
+                  "title": "Response Manager Digest Recommendations Economics Reports Manager Digest Recommendations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Manager Digest Recommendations",
+        "tags": [
+          "Operational Economics",
+          "Operational Economics"
+        ]
+      }
+    },
+    "/economics/reports/manager-digest/simulate": {
+      "post": {
+        "description": "NOV-RPT-024 — what-if simulation of NOV under a scenario change.\n\nLoads the baseline monthly digest by period_label, applies the\nscenario, returns projected NOV + 95% CI + assumptions.",
+        "operationId": "manager_digest_simulate_economics_reports_manager_digest_simulate_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Manager Digest Simulate",
+        "tags": [
+          "Operational Economics",
+          "Operational Economics"
+        ]
+      }
+    },
     "/economics/revenue/estimate": {
       "post": {
         "description": "Dispatch to one of 3 revenue estimators (NOV-REV-001/002/003).\n\nPure function — no DB access. Tenant header is still parsed for\naudit logging + future per-tenant override hooks (vendor cap, etc.).",
@@ -11445,6 +12551,627 @@
           }
         },
         "summary": "Metrics"
+      }
+    },
+    "/p2/strategy/okr": {
+      "get": {
+        "description": "List OKRs with optional period / status / department filter.",
+        "operationId": "list_okrs_p2_strategy_okr_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(DRAFT|ACTIVE|ACHIEVED|MISSED|CANCELLED)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "department_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OKROut"
+                  },
+                  "title": "Response List Okrs P2 Strategy Okr Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Okrs",
+        "tags": [
+          "OKR"
+        ]
+      },
+      "post": {
+        "description": "Create OKR + optional inline KRs. Progress recomputed on commit.",
+        "operationId": "create_okr_p2_strategy_okr_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OKRCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OKRDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Okr",
+        "tags": [
+          "OKR"
+        ]
+      }
+    },
+    "/p2/strategy/okr/{okr_id}": {
+      "delete": {
+        "operationId": "delete_okr_p2_strategy_okr__okr_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "okr_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Okr Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Okr",
+        "tags": [
+          "OKR"
+        ]
+      },
+      "get": {
+        "description": "Detail with KRs + linked workflows.",
+        "operationId": "get_okr_p2_strategy_okr__okr_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "okr_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Okr Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OKRDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Okr",
+        "tags": [
+          "OKR"
+        ]
+      },
+      "patch": {
+        "description": "Patch objective/status/notes — never KRs (use sub-endpoint).",
+        "operationId": "update_okr_p2_strategy_okr__okr_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "okr_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Okr Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OKRUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OKROut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Okr",
+        "tags": [
+          "OKR"
+        ]
+      }
+    },
+    "/p2/strategy/okr/{okr_id}/key-results": {
+      "post": {
+        "operationId": "add_key_result_p2_strategy_okr__okr_id__key_results_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "okr_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Okr Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyResultIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Key Result",
+        "tags": [
+          "OKR"
+        ]
+      }
+    },
+    "/p2/strategy/okr/{okr_id}/key-results/{kr_id}": {
+      "delete": {
+        "operationId": "delete_key_result_p2_strategy_okr__okr_id__key_results__kr_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "okr_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Okr Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kr_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kr Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Key Result",
+        "tags": [
+          "OKR"
+        ]
+      },
+      "patch": {
+        "operationId": "update_key_result_p2_strategy_okr__okr_id__key_results__kr_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "okr_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Okr Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kr_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kr Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyResultUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Key Result",
+        "tags": [
+          "OKR"
+        ]
+      }
+    },
+    "/p2/strategy/okr/{okr_id}/link-workflow": {
+      "post": {
+        "description": "Link a workflow to this OKR with a contribution weight.",
+        "operationId": "link_workflow_p2_strategy_okr__okr_id__link_workflow_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "okr_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Okr Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowLinkCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link Workflow",
+        "tags": [
+          "OKR"
+        ]
+      }
+    },
+    "/p2/strategy/okr/{okr_id}/link-workflow/{workflow_id}": {
+      "delete": {
+        "operationId": "unlink_workflow_p2_strategy_okr__okr_id__link_workflow__workflow_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "okr_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Okr Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unlink Workflow",
+        "tags": [
+          "OKR"
+        ]
       }
     },
     "/process-mining/mine": {

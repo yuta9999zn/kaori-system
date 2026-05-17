@@ -24,6 +24,30 @@
   --brand-700: #9E814D;   /* darker text on gold tint */
   --brand-800: #7A6438;
   --brand-900: #4F4126;
+
+  /* ── Template token aliases ─────────────────────────────────────────
+   * components/p1/foundation re-exports use these `--primary-gold` /
+   * `--bg-sidebar` / `--text-primary` names verbatim (from the
+   * platform-tenant templates). p2/foundation's <GlobalStyles> injects
+   * the same set, but that runs only inside <AppShell>. Defining them
+   * at :root here makes every page (including the public /login + the
+   * platform login screen) render in cream/gold without depending on
+   * GlobalStyles being mounted. */
+  --primary-gold:      var(--brand-500);
+  --primary-gold-dark: var(--brand-600);
+
+  --bg-app:     #FAF7F2;
+  --bg-sidebar: #F5F1EA;
+  --bg-card:    #FFFFFF;
+
+  --border-color:   #E9E7E2;
+  --text-primary:   #2F2F2F;
+  --text-secondary: #8C8173;
+
+  --state-success: #8FBFA0;
+  --state-warning: #E6C07B;
+  --state-error:   #D97C7C;
+  --state-info:    #A5B4CB;
 }
 
 @theme inline {

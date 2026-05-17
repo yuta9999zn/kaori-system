@@ -96,3 +96,57 @@ to `/platform/workspaces` to see the cream/gold re-skin against real BE.
 ## Validation
 
 `npx tsc --noEmit` exits 0 after every commit in this thread.
+
+## Dev-loop gotcha — docker `frontend` container shadows `npm run dev` on port 3000
+
+`docker-compose.yml` defines a `frontend` service that builds from
+`./frontend/Dockerfile` and maps `3000:3000`. When you bring up the
+stack via `.\kaori-start.bat`, this container starts with whatever
+code was bundled at last `docker compose build` time and **silently
+holds port 3000 for the rest of the session**.
+
+The trap:
+1. You edit FE code and run `npm run dev`.
+2. Next.js sees port 3000 is taken, auto-falls back to 3002 (or
+   whatever is free) and prints `- Local: http://localhost:3002` in
+   the dev terminal.
+3. You open `http://localhost:3000` (the URL you always use) → that
+   request hits the **docker container**, not the dev server.
+4. Code edits never show up. New routes return 404. Auth-store
+   hydration bugs you already fixed still "reproduce" because the
+   container has the old layout.
+
+Spotting it:
+- Browser DevTools → Network tab → response header. A live dev server
+  emits `link:` preload headers for Turbopack-built fonts; the docker
+  container's pre-built bundle does not.
+- Powershell `Get-NetTCPConnection -LocalPort 3000 -State Listen`
+  returns `com.docker.backend` as `ProcessName` when the container is
+  the one listening.
+
+Fix (every time you start FE dev):
+```powershell
+docker compose stop frontend
+cd frontend
+npm run dev          # binds 3000 cleanly
+```
+
+Or test on whatever port Next.js falls back to (look at the dev
+terminal banner — it always prints `Local: http://localhost:<port>`).
+
+## Token aliases for public pages
+
+`components/p1/foundation` re-exports from `p2/foundation`, which uses
+template tokens (`--primary-gold`, `--bg-sidebar`, `--text-primary`,
+etc.). These are injected at runtime by `<GlobalStyles />` — but that
+component renders only inside `<AppShell>`.
+
+Public pages outside the shell (the `/login`, `/forgot-password`,
+`/reset-password` family, plus `/platform/login` and `/platform/login/
+mfa`) therefore had a transparent button background and missing card
+borders.
+
+Fix landed in `globals.css :root`: alias each template token to the
+corresponding global token (`--primary-gold: var(--brand-500)` etc.).
+Now every page renders cream/gold regardless of whether the shell is
+mounted.

@@ -854,6 +854,8 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 ### P2-S16 — Multi-user collab + Workflow as Code  
 *Batch:* `B2.2 — Workflow Maturity`  ·  *Window:* Week 31-32  ·  *Features:* 0
 
+> **Sprint status (2026-05-17):** ✅ shipped early. **Workflow as Code** = mig 069 templates + `POST /workflows/import` + `GET /workflows/{id}/export.yaml` + mig 068 catalog validation (commit `e438482`). **Multi-user collab** = mig 072 (workflow_editors / workflow_comments / workflow_locks) + 10 endpoints under `/workflows/{id}/{editors,comments,lock}` with optimistic K-13 anti-IDOR pattern (this commit). +28 tests collab + 15 YAML = 43.
+
 ### P2-S17 — Mobile app (read + approve)  
 *Batch:* `B2.3 — Mobile + SSO + Security`  ·  *Window:* Week 33-34  ·  *Features:* 0
 

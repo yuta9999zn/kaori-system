@@ -237,3 +237,9 @@ app.include_router(workflow_yaml.router, tags=["Workflow YAML"])
 # Mounted at /p2/strategy/okr.
 from .routers import okr  # noqa: E402
 app.include_router(okr.router, tags=["OKR"])
+# P2-S16 — Multi-user workflow collaboration. Mig 072 tables:
+# workflow_editors + workflow_comments + workflow_locks.
+# 10 endpoints mounted under /workflows/{workflow_id}/* (editors,
+# comments, lock — optimistic K-13 anti-IDOR pattern).
+from .routers import workflow_collab  # noqa: E402
+app.include_router(workflow_collab.router, tags=["Workflow Collaboration"])

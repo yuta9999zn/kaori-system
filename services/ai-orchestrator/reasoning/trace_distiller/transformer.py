@@ -29,6 +29,17 @@ from . import prompts
 log = structlog.get_logger()
 
 
+@dataclass(frozen=True)
+class ExtractedFact:
+    """One fact returned by extract_facts(). subject-predicate-object
+    triple with confidence + source snippet for traceability."""
+    subject:        str
+    predicate:      str
+    object:         str
+    confidence:     float
+    source_snippet: str
+
+
 class TCubeForm(str, Enum):
     STRUCT   = "struct"
     SEMANTIC = "semantic"
@@ -182,3 +193,125 @@ class TCubeTransformer:
                 },
             )
         return out
+
+    # ─── Mem0-inspired fact extraction (ship 2026-05-17) ─────────────
+
+    async def extract_facts(
+        self,
+        text:            str,
+        *,
+        tenant_id,
+        context:         str = "",
+        max_tokens:      int = 800,
+    ) -> list[ExtractedFact]:
+        """Single LLM call → 0-5 subject-predicate-object facts.
+
+        Inspired by mem0's `memory.add(text)` pattern, ported to Kaori's
+        T-Cube infrastructure. Output writes to L3/L4 as MemoryType.SEMANTIC
+        (vs. PROCEDURAL for full thinking-trace distillation).
+
+        Returns empty list if LLM returns empty / unparseable JSON.
+        Does NOT raise on bad JSON — fact extraction is opportunistic;
+        a malformed turn just yields zero facts.
+        """
+        import json
+        rendered = prompts.render(
+            prompts.PROMPT_EXTRACT_FACTS,
+            problem_context=context or "(no specific context)",
+            raw_trace=text,
+        )
+        try:
+            raw = await self._llm.complete(
+                tenant_id=tenant_id,
+                prompt=rendered,
+                max_tokens=max_tokens,
+                model=self._model,
+            )
+        except Exception as exc:  # noqa: BLE001
+            log.warning("tcube.extract_facts.llm_failed",
+                        tenant_id=str(tenant_id), error=str(exc))
+            return []
+
+        cleaned = raw.strip()
+        # Some LLMs prefix with ```json fences
+        if cleaned.startswith("```"):
+            cleaned = cleaned.strip("`")
+            if cleaned.lower().startswith("json"):
+                cleaned = cleaned[4:]
+        cleaned = cleaned.strip()
+
+        try:
+            arr = json.loads(cleaned)
+        except json.JSONDecodeError:
+            log.warning("tcube.extract_facts.bad_json",
+                        tenant_id=str(tenant_id),
+                        sample=cleaned[:200])
+            return []
+        if not isinstance(arr, list):
+            return []
+
+        facts: list[ExtractedFact] = []
+        for item in arr[:10]:    # hard cap regardless of model's output
+            if not isinstance(item, dict):
+                continue
+            try:
+                conf = float(item.get("confidence", 0))
+            except (TypeError, ValueError):
+                continue
+            if conf < 0.5:
+                continue
+            subj = str(item.get("subject", "")).strip()
+            pred = str(item.get("predicate", "")).strip()
+            obj  = str(item.get("object", "")).strip()
+            if not (subj and pred and obj):
+                continue
+            facts.append(ExtractedFact(
+                subject=subj[:200],
+                predicate=pred[:200],
+                object=obj[:500],
+                confidence=min(1.0, conf),
+                source_snippet=text[:300],
+            ))
+        log.info("tcube.extract_facts.ok",
+                 tenant_id=str(tenant_id),
+                 fact_count=len(facts),
+                 raw_text_len=len(text))
+        return facts
+
+    async def extract_and_store_facts(
+        self,
+        text:           str,
+        *,
+        tenant_id,
+        memory_service,        # MemoryService
+        context:        str = "",
+        session_id:     Optional[str] = None,
+        source_ref:     Optional[str] = None,
+    ) -> list[ExtractedFact]:
+        """Extract + persist each high-confidence fact as a SEMANTIC
+        memory record. SEMANTIC type lands in L4 by default (see
+        MemoryService._DEFAULT_TIER) — durable + retrievable across
+        sessions.
+        """
+        facts = await self.extract_facts(
+            text, tenant_id=tenant_id, context=context,
+        )
+        for fact in facts:
+            content = f"{fact.subject} — {fact.predicate} — {fact.object}"
+            await memory_service.write(
+                tenant_id=tenant_id,
+                memory_type=MemoryType.SEMANTIC,
+                content=content,
+                session_id=session_id,
+                metadata={
+                    "source": "fact_extraction",
+                    "subject":    fact.subject,
+                    "predicate":  fact.predicate,
+                    "object":     fact.object,
+                    "confidence": fact.confidence,
+                    "snippet":    fact.source_snippet,
+                    "source_ref": source_ref,
+                    "extractor_model": self._model,
+                },
+            )
+        return facts

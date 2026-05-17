@@ -22,6 +22,7 @@ K-rules touched
   in trace metadata so retrieval can filter by version compatibility.
 """
 from .transformer import (
+    ExtractedFact,
     TCubeForm,
     TCubeOutput,
     TCubeTransformer,
@@ -36,6 +37,7 @@ from .worker import (
 )
 
 __all__ = [
+    "ExtractedFact",
     "TCubeForm",
     "TCubeOutput",
     "TCubeTransformer",

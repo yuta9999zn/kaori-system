@@ -97,11 +97,20 @@ class MemoryService:
         self, tenant_id: UUID, query: str, *,
         top_k: int = 5, tier: str = "auto",
         session_id: Optional[str] = None,
+        entity_id: Optional[UUID] = None,
+        entity_boost: float = 2.0,
     ) -> list[MemoryRecord]:
         """RAG-style retrieval across tiers per §7.4.
 
         tier='auto' walks L2 → L3 → L4 in spec order; an explicit tier
         name (e.g. 'L3_EPISODIC') restricts the scan.
+
+        Mem0-inspired (ship 2026-05-17):
+        - `entity_id`: when set, records whose ``entity_id`` matches get
+          their text-match score multiplied by ``entity_boost`` (default
+          2.0). Records WITHOUT entity_id still surface but ranked lower.
+          This is "entity-aware retrieval" — caller resolves entity from
+          the query via Stage 5 Ontology (Neo4j) and passes the UUID in.
         """
         # 1. Resolve tier list
         if tier == "auto":
@@ -124,6 +133,10 @@ class MemoryService:
                     continue
                 score = cheap_text_match(query, r.content)
                 if score > 0:
+                    # Entity-aware boost — records matching the entity get
+                    # bumped so they rank above generic matches.
+                    if entity_id is not None and r.entity_id == entity_id:
+                        score *= entity_boost
                     # Bump appearance count on retrieve — feeds importance.
                     r.session_appearance_count += 1
                     scored.append((score, r))

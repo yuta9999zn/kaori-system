@@ -84,3 +84,33 @@ def render(template: str, *, problem_context: str, raw_trace: str) -> str:
     if len(problem_context) > 1000:
         problem_context = problem_context[:1000] + "\n[... truncated ...]"
     return template.format(problem_context=problem_context, raw_trace=raw_trace)
+
+
+# ─── Fact extraction (mem0-inspired, T-Cube extension) ──────────────
+
+
+PROMPT_EXTRACT_FACTS = """\
+Bạn là chuyên gia trích xuất sự kiện (facts). Phía dưới là một đoạn \
+văn bản (chat turn, document chunk, hoặc quyết định) trong ngữ cảnh \
+doanh nghiệp. Nhiệm vụ: trích 0-5 SỰ KIỆN có thể tái sử dụng cho các \
+truy vấn về sau.
+
+QUY TẮC:
+- Mỗi sự kiện = 1 JSON object trong array, dạng:
+  {{"subject": "...", "predicate": "...", "object": "...", "confidence": 0.0-1.0}}
+- subject: tên thực thể (khách hàng, sản phẩm, nhân viên, dự án).
+- predicate: quan hệ ngắn (vd: "thích", "phụ trách", "có doanh thu", "không hài lòng vì").
+- object: giá trị / thực thể khác / mô tả.
+- confidence: 1.0 nếu rõ trong text; 0.5 nếu suy luận; <0.5 thì BỎ.
+- KHÔNG trích sự kiện về Kaori AI, hệ thống, hoặc nội dung mơ hồ.
+- KHÔNG trích PII trực tiếp (email/phone/CCCD). Nếu thấy → bỏ hoặc mask.
+- Output CHỈ là JSON array. Nếu không có sự kiện đáng giá → `[]`.
+
+NGỮ CẢNH:
+{problem_context}
+
+VĂN BẢN:
+{raw_trace}
+
+JSON ARRAY:
+"""

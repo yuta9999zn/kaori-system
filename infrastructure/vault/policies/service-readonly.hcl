@@ -12,7 +12,7 @@
 # requests a SEPARATE policy with narrow write scope, audited
 # explicitly.
 #
-# Reference: docs/sprint/P15-S9_PLAN.md D2; ADR-0013
+# Reference: docs/archive/sprint/p15-s9/P15-S9_PLAN.md D2; ADR-0013
 
 # ---------------- Platform secrets — read only ----------------
 

@@ -1,7 +1,7 @@
 # `kaori-vault` Helm chart — Vault HA on K8s
 
 > **Status:** Phase 1.5 P15-S9 D2 scaffold (Helm values + policies, not deployed)
-> **Reference:** `docs/sprint/P15-S9_PLAN.md` D2
+> **Reference:** `docs/archive/sprint/p15-s9/P15-S9_PLAN.md` D2
 > **Invariant:** K-18 (Phase 1.5+ — Vault is the only secret store)
 
 ## What this chart deploys

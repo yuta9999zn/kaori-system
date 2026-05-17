@@ -8,7 +8,7 @@
 # scoped policy). NOT granted: sys/* root operations (use root token
 # checked out from KMS-encrypted vault for that, audited separately).
 #
-# Reference: docs/sprint/P15-S9_PLAN.md D2; ADR-0013
+# Reference: docs/archive/sprint/p15-s9/P15-S9_PLAN.md D2; ADR-0013
 
 # ---------------- Platform secrets — full CRUD ----------------
 

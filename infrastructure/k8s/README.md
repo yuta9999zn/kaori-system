@@ -1,7 +1,7 @@
 # `infrastructure/k8s/` — Kubernetes manifests (P15-S9 onwards)
 
 > **Status:** D1 scaffolding landed 2026-05-08 (kaori-services umbrella chart + Kustomize overlays). Cluster deploy pending FPT Cloud commercial contract activation.
-> **Sprint:** P15-S9 (Phase 1.5 Sprint 9) — see `docs/sprint/P15-S9_PLAN.md` D1.
+> **Sprint:** P15-S9 (Phase 1.5 Sprint 9) — see `docs/archive/sprint/p15-s9/P15-S9_PLAN.md` D1.
 > **Decision:** ADR-0016 (FPT/Viettel VN hosting); ADR-0010 (modular monolith Phase 1 — K8s onboard Phase 1.5 to avoid pilot disruption).
 
 ## Why deferred to Phase 1.5

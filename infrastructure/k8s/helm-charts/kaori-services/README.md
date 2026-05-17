@@ -2,7 +2,7 @@
 
 > **Status:** Phase 1.5 P15-S9 D1 scaffold (no production deploy yet)
 > **Owner:** anh
-> **Reference:** `docs/sprint/P15-S9_PLAN.md` D1
+> **Reference:** `docs/archive/sprint/p15-s9/P15-S9_PLAN.md` D1
 
 This chart deploys the 6 application services (api-gateway, auth-service,
 data-pipeline, ai-orchestrator, llm-gateway, notification-service) onto a
@@ -105,7 +105,7 @@ per release.
 
 ## See also
 
-- `docs/sprint/P15-S9_PLAN.md` D1 deliverable
+- `docs/archive/sprint/p15-s9/P15-S9_PLAN.md` D1 deliverable
 - `docs/adr/0010-modular-monolith-then-microservices.md` — extraction strategy (Phase 2 microservices live separately, this chart is for Phase 1 modular monolith)
 - `docs/adr/0016-fpt-viettel-vn-hosting.md` — VN region hosting choice
 - `infrastructure/k8s/README.md` — overall K8s plan

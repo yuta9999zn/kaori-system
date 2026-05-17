@@ -1,13 +1,13 @@
 # Chat Tool Registry — v4 context refresh
 
 > **Status:** ✅ shipped 2026-04-29 (Sprint 8 v3, F-NEW4); **classified as v4 utility** — kept working, but **NOT counted in v4 burndown** (no direct mapping in `BACKLOG_V4.md`).
-> **Replaces:** `docs/specs/CHAT_TOOL_REGISTRY.md` (v3 spec) — vẫn đọc được, nhưng K-rules + LLM routing dưới này là phiên bản hiện hành.
+> **Replaces:** `docs/archive/specs-v3/CHAT_TOOL_REGISTRY.md` (v3 spec, archived 2026-05-17) — vẫn đọc được, nhưng K-rules + LLM routing dưới này là phiên bản hiện hành.
 > **Code path:** `services/ai-orchestrator/chat/` (intra-process, modular monolith Phase 1 — ADR-0010).
 > **Updated:** 2026-05-08 — anh chốt "update lại trước khi thực thi tiếp" + chọn option (a) spec/doc only.
 
 This v4 doc **does not change behaviour**. Its job is to explain how Sprint 8 chat fits the v4 narrative (where chat layer sits, what's burndown vs utility, where it overlaps with Insight Panel `P2-M210-*`).
 
-If you're touching `services/ai-orchestrator/chat/**`, read this **and** the v3 spec (`CHAT_TOOL_REGISTRY.md`) — v3 is still the implementation contract.
+If you're touching `services/ai-orchestrator/chat/**`, read this **and** the v3 spec (`docs/archive/specs-v3/CHAT_TOOL_REGISTRY.md`) — v3 is still the implementation contract.
 
 ---
 
@@ -122,7 +122,7 @@ Khi anh OK option (b) ở phiên sau, em refactor code theo:
 
 ## 7. References
 
-- **v3 spec (still authoritative for code wiring):** `docs/specs/CHAT_TOOL_REGISTRY.md`
+- **v3 spec (still authoritative for code wiring):** `docs/archive/specs-v3/CHAT_TOOL_REGISTRY.md`
 - **v4 architecture:** `docs/strategic/SAD_SKELETON_V2.md` Phần 25-28 (User Layer)
 - **v4 LLM routing:** `CLAUDE.md` §8 + `docs/adr/0015-qwen-first-with-pluggable-vendor-adapters.md`
 - **v4 K-rules:** `CLAUDE.md` §4 (K-1..K-20)

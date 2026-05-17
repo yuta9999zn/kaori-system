@@ -22,7 +22,7 @@ Net new this sprint:
 | **BACKLOG_V4 P1-S8 "Zalo Bot" supersedes to Telegram Bot via pluggable adapter** | Zalo OA needs tax registration 2025; Telegram is free + open. Anh chốt design adapter so swap to Zalo / Line / Slack later is config-only (`KAORI_BOT_PROVIDER=...`). | `services/notification-service/bot/{__init__.py, base.py, telegram.py, README.md}` — `BotAdapter` ABC + `TelegramBotAdapter` impl + `WorkflowApprovalMarkup`/`ApprovalButton`/`BotSendError` dataclasses + `get_bot_adapter()` factory |
 | ADR-0018 | Telegram over Zalo + adapter pattern rationale | `docs/adr/0018-pluggable-bot-adapter-telegram-default.md` |
 | 16 unit tests | Adapter contract + factory dispatch + Telegram impl + MarkdownV2 escaping | `services/notification-service/tests/test_bot.py` |
-| Phase 1 v4 closeout doc | 8-sprint summary + cumulative tests + deferred-to-P15 list | `docs/PHASE1_V4_CLOSEOUT.md` |
+| Phase 1 v4 closeout doc | 8-sprint summary + cumulative tests + deferred-to-P15 list | `docs/archive/PHASE1_V4_CLOSEOUT.md` |
 | CLAUDE.md §14 update | All 8 P1 v4 sprints ticked done; tech stack §2 mentions bot adapter | `CLAUDE.md` modified |
 | Tag | `v4.0-phase1-complete` annotated tag at the closeout commit | `git tag -a v4.0-phase1-complete` |
 
@@ -81,7 +81,7 @@ docs/adr/
   0018-pluggable-bot-adapter-telegram-default.md   NEW
 
 docs/sprint/P1-S8_ACCEPTANCE.md           NEW (this file)
-docs/PHASE1_V4_CLOSEOUT.md                NEW (Phase 1 v4 closeout summary)
+docs/archive/PHASE1_V4_CLOSEOUT.md                NEW (Phase 1 v4 closeout summary)
 
 CLAUDE.md                                 MODIFIED (§14 sprint tracker → all 8 done; §2 bot adapter mention)
 ```
@@ -103,7 +103,7 @@ CLAUDE.md                                 MODIFIED (§14 sprint tracker → all 
 
 ## Phase 1 v4 status after Sprint P1-S8
 
-**8/8 sprints complete.** See `docs/PHASE1_V4_CLOSEOUT.md` for the comprehensive closeout summary.
+**8/8 sprints complete.** See `docs/archive/PHASE1_V4_CLOSEOUT.md` for the comprehensive closeout summary.
 
 Tag created: `v4.0-phase1-complete` annotated at this commit.
 
@@ -118,7 +118,7 @@ Next milestone: Phase 1.5 (M5-M6) — 4 sprints stabilisation + critical gaps. P
 ## References
 
 - `docs/BACKLOG_V4.md` Phase 1 P1-S8 (296 features)
-- `docs/PHASE1_V4_CLOSEOUT.md` (this sprint's bigger sibling — full Phase 1 v4 retro)
+- `docs/archive/PHASE1_V4_CLOSEOUT.md` (this sprint's bigger sibling — full Phase 1 v4 retro)
 - `docs/adr/0018-pluggable-bot-adapter-telegram-default.md`
 - `services/notification-service/bot/README.md`
 - `docs/_v4_extract/sprint_phase1.json` — raw 296-feature list

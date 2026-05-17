@@ -3,7 +3,7 @@
 > **Status:** accepted
 > **Date:** 2026-04-29
 > **Deciders:** Nguyen Truong An
-> **Related:** ADR-0006 · `docs/specs/CHAT_TOOL_REGISTRY.md` · `CLAUDE.md` K-1, K-12, K-16 · Sprint 8 PR A
+> **Related:** ADR-0006 · `docs/archive/specs-v3/CHAT_TOOL_REGISTRY.md` · `CLAUDE.md` K-1, K-12, K-16 · Sprint 8 PR A
 
 ## Context
 
@@ -50,7 +50,7 @@ The registry **refuses dispatch** if tool args contain any of: `enterprise_id`, 
 ### Neutral / follow-ups
 
 - **Trigger to revisit**: pilot UAT shows users routinely asking for data the catalog can't answer, AND adding a curated tool would require ≥10 tool variants. At that scale, a parameterised query builder (still curated, still tenant-scoped) is the next step — never an arbitrary SQL executor.
-- **F-NEW4 catalog growth path** documented in `docs/specs/CHAT_TOOL_REGISTRY.md` §2 "Adding a new tool".
+- **F-NEW4 catalog growth path** documented in `docs/archive/specs-v3/CHAT_TOOL_REGISTRY.md` §2 "Adding a new tool".
 
 ## Alternatives considered
 
@@ -60,7 +60,7 @@ The registry **refuses dispatch** if tool args contain any of: `enterprise_id`, 
 
 ## References
 
-- `docs/specs/CHAT_TOOL_REGISTRY.md`
+- `docs/archive/specs-v3/CHAT_TOOL_REGISTRY.md`
 - ADR-0006 (MCP server deferred)
 - `CLAUDE.md` K-12, K-16
 - Sprint 8 PR A — `services/ai-orchestrator/chat/registry.py:_FORBIDDEN_ARG_KEYS`

@@ -11,7 +11,7 @@
     "# Pass role-id + secret-id to the service as env (VAULT_ROLE_ID +",
     "# VAULT_SECRET_ID) — kaori_vault.py exchanges them for a token."
   ],
-  "_reference": "docs/sprint/P15-S9_PLAN.md D2 + infrastructure/vault/policies/service-readonly.hcl",
+  "_reference": "docs/archive/sprint/p15-s9/P15-S9_PLAN.md D2 + infrastructure/vault/policies/service-readonly.hcl",
 
   "roles": {
 

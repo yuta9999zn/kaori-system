@@ -16,7 +16,7 @@ unit-tested without a Postgres or FastAPI fixture:
                                       Mirrors WorkspaceMemberService.invite()
                                       in auth-service.
 
-Hướng A scope (per docs/sprint/JUNE_2026_RESUME_CHECKLIST.md §4a):
+Hướng A scope (per docs/archive/sprint/resume-checklists/JUNE_2026_RESUME_CHECKLIST.md §4a):
 - This module derives ONLY the (dept_type, seniority_level) → default_role
   mapping. Per-permission granularity, cross-branch scoping, time-bound
   roles, and delegation are Hướng B / Phase 2 work.

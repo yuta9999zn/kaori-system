@@ -705,7 +705,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 ### P15-S9 — 90-day testing infra + Adoption full  
 *Batch:* `B1.5.1 — Stabilization & Critical Gaps`  ·  *Window:* Week 17-18  ·  *Features:* 12
 
-> **Sprint status (2026-05-08):** 🟡 7/10 D-deliverables shipped on local branch `feat/p15-s9-d1` (commits c2b2f85..2892cfe; not pushed — CI budget). See `docs/sprint/P15-S9_PLAN.md` for D-by-D status. Listed-feature column **Status** below tracks per-feature shipping.
+> **Sprint status (2026-05-17):** ✅ 8/10 D-pieces shipped + pushed origin 2026-05-12 (`feat/p15-s9-d1`). PR #179 OPEN, CI red (June budget reset). Closed-sprint plan + review + CI backlog + PR body archived at `docs/archive/sprint/p15-s9/`. Deferred to P2 (NOT P1.5 blockers): D2 Java VaultClient + D4a Postgres CDC real + D4c Zalo metadata real + D8 dual-write cutover + K8s FPT Cloud + Temporal worker live cutover.
 
 **Platform (2)**  
 
@@ -737,6 +737,8 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 ### P15-S10 — NOV A/B + Process Mining email/calendar + RAG Router + PageIndex  
 *Batch:* `B1.5.1 — Stabilization & Critical Gaps`  ·  *Window:* Week 19-20  ·  *Features:* 5 + 3 (RAG addendum)
 
+> **Sprint status (2026-05-17):** ✅ all 8 D-pieces shipped + HTTP layer wired 2026-05-12. 5 endpoints exposed: `/rag/answer`, `/adoption/interventions/trigger`, `/process-mining/connectors/{gmail-outlook,calendar}`, `/economics/revenue/estimate`. PageIndex PyPI wrap stub-only (P2). Closed-sprint plan + review archived at `docs/archive/sprint/p15-s10/`.
+
 **Enterprise (5)**  
 
 | Code | Feature | Layer | API | NEW |
@@ -759,6 +761,8 @@ Added per ADR-0019 + spec `docs/specs/RAG_VECTORLESS_AND_STRUCTURED.md` after Pa
 
 ### P15-S11 — 10 more templates + performance tuning + DocSage SQL reasoning  
 *Batch:* `B1.5.2 — Performance + Templates`  ·  *Window:* Week 21-22  ·  *Features:* 6 + 3 (RAG addendum)
+
+> **Sprint status (2026-05-17):** ✅ shipped. DocSage D1→D6 (`7a47b17`..`c6e47c5`) — schema discovery + structured extraction + SQL reasoning + engine assembly + Stage 2B LLM fallback + pgvector real BGE-M3. Stage 5 Ontology 7-Primitives (`7c02538`). Stage 7 Memory 4-tier (`2ed08e4`). Stage 12 Loop A/B + Promotion (`1e0e620`). Phase 2 storage adapters Postgres+pgvector / Redis / Neo4j / Temporal (`d4ab620`..`09cbe7a`). NOV-REV-006 variance + NOV-CST-012 cost amort (`a37f215`). OBS-005 head-based sampling (`b503259`). Plan archived at `docs/sprint/P15-S11_DOCSAGE_PLAN.md`. Test delta ai-orch 623→1144 (+521).
 
 **Enterprise (2)**  
 
@@ -787,6 +791,8 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 ### P15-S12 — Public APIs + bug fix + 15 customers  
 *Batch:* `B1.5.2 — Performance + Templates`  ·  *Window:* Week 23-24  ·  *Features:* 2
 
+> **Sprint status (2026-05-17):** ✅ shipped. NOV-RPT-020 CFO quarterly digest endpoint (`66d2d31`) + OBS-017 SLO burn-rate alerts + OBS-020 SLI/SLO Grafana dashboards (`ddda88b`). Phase 1.5 sprint backlog fully closed.
+
 **Enterprise (1)**  
 
 | Code | Feature | Layer | API | NEW |
@@ -806,6 +812,8 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 ### P2-S13 — All 8 PM sources operational  
 *Batch:* `B2.1 — Process Mining Full`  ·  *Window:* Week 25-26  ·  *Features:* 3
 
+> **Sprint status (2026-05-17):** ✅ shipped (`a299bf5`). 3 connectors: Slack/Teams audit API + Microsoft SharePoint file change + Generic webhook event log. All written contract-first (extract_events → bronze) per K-5 PII redaction.
+
 **Enterprise (3)**  
 
 | Code | Feature | Layer | API | NEW |
@@ -816,6 +824,8 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 
 ### P2-S14 — PM advanced algos + bypass detection  
 *Batch:* `B2.1 — Process Mining Full`  ·  *Window:* Week 27-28  ·  *Features:* 9
+
+> **Sprint status (2026-05-17):** ✅ shipped (`c83fb84`). 5 anomaly detectors (PM-ANM-023..027): approval bypass + rework loop + bypass risk score + conformance + token replay. Inductive Miner + Fuzzy Miner (PM-ALG-016/017). AI-HSC-016 cohort comparison. Test methodology "chuẩn chỉ + hiệu năng + phi chức năng" template established at `tests/test_p2_s14_pm_algorithms.py` (8-section).
 
 **Enterprise (8)**  
 
@@ -832,6 +842,8 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 
 ### P2-S15 — All 45 nodes + 25 templates  
 *Batch:* `B2.2 — Workflow Maturity`  ·  *Window:* Week 29-30  ·  *Features:* 1
+
+> **Sprint status (2026-05-17):** 🟢 in progress. Workflow builder BE + FE foundation shipped Tuần 8 (`b757082` + `ef42989`): mig 053 (workflows/nodes/edges/step_documents/templates) + mig 054 (18 templates auto-gen) + mig 058 (decision_nodes + folder attachments) + mig 060 (6 enterprise node types: step/decision_if_else/decision_switch/approval_gate/wait/external). 13 CRUD endpoints in `services/ai-orchestrator/routers/workflow_builder.py`. FE: `/p2/workflows` hub + builder + tree viewer. Resume plan: `docs/sprint/P2_S15_RESUME_CHECKLIST.md`. Remaining: 45 node taxonomy fully wired + 25 templates pre-canned.
 
 **Cross-cutting (1)**  
 

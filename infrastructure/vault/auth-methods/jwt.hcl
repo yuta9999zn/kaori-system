@@ -7,7 +7,7 @@
 # secret tree without a separate Vault token exchange. AppRole stays
 # for backend services; JWT is for human users via UI.
 #
-# Reference: docs/sprint/P15-S9_PLAN.md D2
+# Reference: docs/archive/sprint/p15-s9/P15-S9_PLAN.md D2
 
 auth "jwt" {
   type = "jwt"

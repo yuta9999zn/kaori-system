@@ -87,7 +87,7 @@ docker exec kaori-kafka-1 kafka-consumer-groups.sh \
 
 ## Permanent fix
 
-- **DLQ admin UI** — P15-S10 D2 backlog item per `docs/sprint/P15-S10_PLAN.md` open question 4. Manual replay should not require kafka CLI commands.
+- **DLQ admin UI** — P15-S10 D2 backlog item per `docs/archive/sprint/p15-s10/P15-S10_PLAN.md` open question 4. Manual replay should not require kafka CLI commands.
 - **Per-error-class metrics** — current `dlq.publish` event lacks structured `error_class` label; add so Grafana can break down "what type of failure dominates DLQ".
 - **Tenant-aware DLQ alerts** — escalate per-tenant (a single flooding tenant is a real customer issue) separately from infra-wide DLQ flood.
 - **Idempotency-key dedup** — REL-005 idempotency_records cache prevents duplicate side-effects on replay; verify the replay path uses it (it should; spot-check after the next replay).

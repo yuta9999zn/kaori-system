@@ -8,7 +8,7 @@
 # Cross-tenant read is impossible at the Vault layer (deeper than
 # Postgres RLS — even root token can't bypass without policy change).
 #
-# Reference: docs/sprint/P15-S9_PLAN.md D2; ADR-0013
+# Reference: docs/archive/sprint/p15-s9/P15-S9_PLAN.md D2; ADR-0013
 
 # ---------------- Own tenant secrets — full CRUD ----------------
 

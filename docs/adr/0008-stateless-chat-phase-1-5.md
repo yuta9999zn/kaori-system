@@ -3,7 +3,7 @@
 > **Status:** accepted
 > **Date:** 2026-04-29
 > **Deciders:** Nguyen Truong An
-> **Related:** ADR-0007 · `docs/specs/CHAT_TOOL_REGISTRY.md` · Sprint 8 PR B
+> **Related:** ADR-0007 · `docs/archive/specs-v3/CHAT_TOOL_REGISTRY.md` · Sprint 8 PR B
 
 ## Context
 
@@ -52,6 +52,6 @@ Persistence ships as **F-NEW5 in Phase 2** with the full spec: RLS policies, ret
 
 ## References
 
-- `docs/specs/CHAT_TOOL_REGISTRY.md` §5 "Out of scope" — Conversation persistence
+- `docs/archive/specs-v3/CHAT_TOOL_REGISTRY.md` §5 "Out of scope" — Conversation persistence
 - `frontend/components/chat/useChatStream.ts` — sessionStorage-only history
 - ADR-0007 (curated tool registry — chat scope)

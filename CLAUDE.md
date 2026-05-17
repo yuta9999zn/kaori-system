@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 3.1.0 | **Updated:** 2026-05-12 (FE prep — 3 new specs imported)
+> **Version:** 3.2.0 | **Updated:** 2026-05-17 (sprint sync + docs consolidation)
 > **Source-of-truth docs:** `docs/strategic/` (5 docs converted from Feature Tree v4.0 + Playbook + Pipeline + Reasoning + Workflow + SAD v2)
 > **Backlog:** `docs/BACKLOG_V4.md` — 36 sprints, ~1147 features, status truth
 > **Architecture:** `docs/strategic/SAD_SKELETON_V2.md` — kiến trúc tổng thể v4
@@ -102,12 +102,11 @@ D:\Kaori System\
 │   │   └── VALIDATION_RULES.md        ← ★ FE+BE: per-field input constraints (2026-05-12)
 │   ├── runbooks/                      ← ops playbooks (+ v4: temporal-down, dlq-flooding, vault-rotation, ck-replication-lag)
 │   ├── api-specs/                     ← committed OpenAPI snapshots
-│   ├── tasks/                         ← legacy v3 task scope (replace by BACKLOG_V4)
-│   ├── architecture/                  ← v3 architecture review (history)
+│   ├── sprint/                        ← active sprint artefacts (acceptance + plans + checklists)
 │   ├── product/                       ← BRD/PRD/Feature Tree source (.docx/.xlsx) — gitignored
 │   ├── uat/                           ← UAT scripts per feature
 │   ├── _v4_extract/                   ← raw JSON dump 25 Excel sheets
-│   └── archive/                       ← v3 trackers + BACKLOG_v3.md + CLAUDE_v2.5.0.md
+│   └── archive/                       ← history: v3 trackers + BACKLOG_v3 + CLAUDE_v2.5.0 + architecture-v3/ + sprint/{p15-s9,p15-s10,resume-checklists}/ + specs-v3/CHAT_TOOL_REGISTRY.md + PHASE1_V4_CLOSEOUT.md
 ├── services/
 │   ├── api-gateway/                   ← Java SCG (8080)
 │   ├── auth-service/                  ← Java Spring Boot (8091)
@@ -415,16 +414,23 @@ Khi mỗi sprint v4 ship: tick status trong `docs/BACKLOG_V4.md` row tương ứ
 | P1-S7 — Process Mining v1 + Adoption + NOV basic | ✅ 5b7c153 (3 NEW org_intel modules; runtime → P15-S9) |
 | P1-S8 — Telegram Bot pluggable adapter + closeout | ✅ Phase 1 v4 complete; tag `v4.0-phase1-complete` |
 
-**Phase 1 v4 closeout 2026-05-08** — see `docs/PHASE1_V4_CLOSEOUT.md`. 1003 Python pass + 31 Java AuthService + 3 Java IT compile. 8 sprints × 9 commits on linear branch chain `docs/v4-reset` → `feat/v4-p1-s8`. drift Olist stashed `stash@{0}` since P1-S3.
+**Phase 1 v4 closeout 2026-05-08** — see `docs/archive/PHASE1_V4_CLOSEOUT.md`. 1003 Python pass + 31 Java AuthService + 3 Java IT compile. 8 sprints × 9 commits on linear branch chain `docs/v4-reset` → `feat/v4-p1-s8`. drift Olist stashed `stash@{0}` since P1-S3.
 
 | Phase 1.5 (M5-M6) | Status |
 |---|---|
-| P15-S9 — K8s + Vault HA + Temporal + Telegram + Adoption full + NOV cron + ClickHouse | 🟢 8/10 D-pieces ship local + pushed origin 2026-05-12 (`feat/p15-s9-d1` HEAD `af62482`). PR #179 OPEN, CI red (budget exhausted, June reset). |
-| P15-S10 — NOV A/B + PM email/cal + RAG router + PageIndex | 🟢 8/8 D-pieces ship + ✅ HTTP layer wired 2026-05-12. 5 endpoints exposed: `/rag/answer`, `/adoption/interventions/trigger`, `/process-mining/connectors/{gmail-outlook,calendar}`, `/economics/revenue/estimate`. R1 + I1 CRITICAL fixed. |
-| P15-S11 — DocSage + perf + cleanups | ⏳ plan stub only — see `docs/sprint/JUNE_2026_RESUME_CHECKLIST.md` §5 |
-| P15-S12 — CFO report + SLO alerting | ⏳ plan stub only |
+| P15-S9 — K8s + Vault HA + Temporal + Telegram + Adoption full + NOV cron + ClickHouse | ✅ 8/10 D-pieces ship + pushed origin 2026-05-12 (`feat/p15-s9-d1`). PR #179 OPEN, CI red (budget exhausted → June reset). Defer to P2: D2 Java VaultClient, D4a Postgres CDC real, D4c Zalo metadata real, D8 dual-write cutover, K8s FPT Cloud provision, Temporal worker cutover. |
+| P15-S10 — NOV A/B + PM email/cal + RAG router + PageIndex | ✅ 8/8 D-pieces ship + HTTP layer wired 2026-05-12. 5 endpoints exposed: `/rag/answer`, `/adoption/interventions/trigger`, `/process-mining/connectors/{gmail-outlook,calendar}`, `/economics/revenue/estimate`. PageIndex PyPI wrap stub-only (defer to P2). |
+| P15-S11 — DocSage + Stage 5/7/12 + Memory storage adapters + perf | ✅ shipped 2026-05-17. DocSage D1→D6 end-to-end (`7a47b17`..`c6e47c5`) + Stage 5 Ontology 7-Primitives (`7c02538`) + Stage 7 Memory 4-tier (`2ed08e4`) + Stage 12 Loop A/B+Promotion (`1e0e620`) + Phase 2 storage adapters Postgres/Redis/Neo4j/Temporal (`d4ab620`..`09cbe7a`) + NOV-REV-006 variance + NOV-CST-012 cost amort (`a37f215`) + OBS-005 head-based sampling (`b503259`). ai-orch 623→1144 (+521 tests). |
+| P15-S12 — CFO report + SLO alerting | ✅ shipped 2026-05-17. NOV-RPT-020 CFO quarterly digest (`66d2d31`) + OBS-017 SLO burn-rate alerts + OBS-020 SLI/SLO Grafana dashboards (`ddda88b`). |
 
-**P15-S9 + S10 progress 2026-05-12** — branch `feat/p15-s9-d1` origin HEAD `af62482`. 17 commits over main. Test deltas: ai-orchestrator 514→623, notification-service 31→58, data-pipeline 366→416. Defer to S11+: D2 Java VaultClient, D4a Postgres CDC connector real, D4c Zalo metadata connector real, D8 dual-write cutover, PageIndex PyPI wrap (stub today), DocSage retriever, K8s FPT Cloud cluster provision, Temporal worker live cutover.
+**Phase 1.5 closeout 2026-05-17** — branch `feat/p15-s9-d1` HEAD `3d434e4`, 110+ commits ahead of `main`. All 4 sprints ship. Test deltas through Phase 1.5: ai-orchestrator 514→1261, notification-service 31→58, data-pipeline 366→~510, llm-gateway 96→102. **Deferred to Phase 2** (carried forward, NOT Phase 1.5 blockers): D2 Java VaultClient, D4a Postgres CDC connector real, D4c Zalo metadata connector real, D8 dual-write cutover, PageIndex PyPI wrap, K8s FPT Cloud cluster provision, Temporal worker live cutover (worker code ready, gated behind `TEMPORAL_ENABLE_WORKER=true`).
+
+| Phase 2 (M7-M12) | Status |
+|---|---|
+| P2-S13 — All 8 PM sources operational | ✅ shipped 2026-05-17 (`a299bf5`). PM-EVT-006 Slack/Teams + PM-EVT-007 Microsoft SharePoint + PM-EVT-008 Generic webhook connectors. |
+| P2-S14 — PM advanced algos + bypass detection + cohort | ✅ shipped 2026-05-17 (`c83fb84`). 5 anomaly detectors (PM-ANM-023..027) + Inductive/Fuzzy Miners (PM-ALG-016/017) + AI-HSC-016 cohort comparison. Established 8-section test methodology template at `tests/test_p2_s14_pm_algorithms.py`. |
+| P2-S15 — Visual workflow builder (45 nodes + 25 templates) | 🟢 in progress. Workflow builder BE + FE shipped Tuần 8 (`b757082` + `ef42989`): mig 053/054/058/060, 13 CRUD endpoints, FE `/p2/workflows`. Resume plan at `docs/sprint/P2_S15_RESUME_CHECKLIST.md` (created 2026-05-17). |
+| P2-S16..S24 | ⏳ not started |
 
 ### 14a. ✅ P15-S10 endpoint wiring complete (2026-05-12)
 

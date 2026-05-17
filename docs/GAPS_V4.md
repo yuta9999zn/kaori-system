@@ -51,7 +51,7 @@
 | `services/economics` (NOV) 🟡 | skeleton (P15-S9 follow-up) | L4.5 — Operational Economics | Code lives in `ai-orchestrator/org_intel/economics/` + `workflow_runtime/activities/economics.py` + `routers/economics.py` (P15-S9 D7 NOV monthly + ROI dashboard shipped). Extract Phase 2. Port 8098 reserved. |
 | `services/workflow-engine` 🟡 | skeleton (P15-S9 follow-up) | L4 — Temporal worker + builder backend | Code lives in `ai-orchestrator/workflow_runtime/` (Temporal client + worker + 4 activities + 2 reference workflows shipped P15-S9 D3 + D7). Extract Phase 2 per ADR-0010. Port 8099 reserved. |
 | `infrastructure/k8s` 🟡 | Helm umbrella chart `kaori-services/` + Kustomize `{base,overlays/{dev,staging,production}}/` shipped P15-S9 D1 (`c2b2f85`). Cluster deploy waits on FPT Cloud account active. | L0 — K8s manifests | Helm chart land; cutover Phase 1.5 once FPT Cloud provisioned. |
-| `infrastructure/clickhouse` 🟡 | Helm chart + docker-compose + 3 reference Silver schemas shipped P15-S9 D8 (`2892cfe`). Dual-write writer + cutover P15-S10. | Silver tier columnar | Phase 1.5 D8 cutover deferred per `docs/sprint/P15-S9_CI_BACKLOG.md`. |
+| `infrastructure/clickhouse` 🟡 | Helm chart + docker-compose + 3 reference Silver schemas shipped P15-S9 D8 (`2892cfe`). Dual-write writer + cutover P15-S10. | Silver tier columnar | Phase 1.5 D8 cutover deferred per `docs/archive/sprint/p15-s9/P15-S9_CI_BACKLOG.md` (sprint closed; deferred to P2). |
 | `infrastructure/minio` ❌ | **chưa có** | Bronze object storage | **NEW Sprint 3** (P1-S3 — Bronze tier). |
 | `infrastructure/temporal` 🟡 | docker-compose + Helm chart + dynamic-config + first workflow YAML shipped P15-S9 D3 (`0b9041a`). Cluster deploy waits on D1 K8s. | Workflow orchestrator | ai-orchestrator worker scaffolded; gated behind `TEMPORAL_ENABLE_WORKER` (default false Phase 1.5). |
 | `infrastructure/vault` 🟡 | HA Helm chart + 3 policies + AppRole/JWT auth methods + import script shipped P15-S9 D2 (`7cbb904`+`4042096`). K-18 `get_or_env` fallback chain on 4 Python services. Java `VaultClient.java` deferred. | Secrets HA | Per ADR-0013; fallback Vault → env → fail per K-18. |
@@ -139,17 +139,16 @@ Các K-rules hiện tại trong CLAUDE.md vẫn đúng. v4 thêm/đổi:
 | `docs/specs/` | per-feature contracts | Giữ, đổi tên file theo mã mới v4 (`P2-M26-043_framework_picker.md` chẳng hạn) |
 | `docs/runbooks/` | ops playbooks | Giữ. P15-S9 follow-up shipped 4 mới: `temporal-down.md`, `dlq-flooding.md`, `vault-rotation.md`, `ck-replication-lag.md` (+ `telegram-bridge.md` shipped D1). README index updated. |
 | `docs/api-specs/` | OpenAPI snapshots | Giữ, cần sinh thêm specs cho 5 service mới (workflow-engine / process-mining / adoption-intel / economics / reasoning-service) |
-| `docs/architecture/` | review v3 | Giữ làm history, chính xác hóa link sang `docs/strategic/SAD_SKELETON_V2.md` |
+| `docs/archive/architecture-v3/` | review v3 (archived 2026-05-17) | History only; link sang `docs/strategic/SAD_SKELETON_V2.md` cho kiến trúc hiện hành |
 | `docs/strategic/` ⭐ NEW | converted từ 5 docx | tạo xong: `PLAYBOOK_90DAY.md` · `PIPELINE_UNIFIED.md` · `REASONING_LAYER.md` · `WORKFLOW_SYSTEM.md` · `SAD_SKELETON_V2.md` |
-| `docs/BACKLOG_V4.md` ⭐ NEW | sprint-by-sprint catalog | tạo xong (1543 lines, 1147 features) |
+| `docs/BACKLOG_V4.md` ⭐ NEW | sprint-by-sprint catalog | maintained (P15-S9 → P2-S15 status synced 2026-05-17) |
 | `docs/API_CATALOG_V4.md` ⭐ NEW | 169 endpoints + 42 dependency edges | tạo xong |
-| `docs/GAPS_V4.md` ⭐ NEW | file này — last refresh 2026-05-10 reflects P15-S9 progress | maintained |
+| `docs/GAPS_V4.md` ⭐ NEW | file này — last refresh 2026-05-17 reflects Phase 1.5 closeout + Phase 2 S13/S14 ship | maintained |
 | `docs/RESTRUCTURE_PROPOSAL.md` ⭐ NEW | path từ v3 → v4 | shipped Phase A |
-| `docs/sprint/P15-S9_PLAN.md` ⭐ NEW | 8/10 deliverables breakdown + acceptance criteria | shipped P15-S9 D1 (`c2b2f85`) |
-| `docs/sprint/P15-S9_PR_BODY.md` ⭐ NEW | umbrella PR body draft | shipped 2026-05-08 (`22571a0`) |
-| `docs/sprint/P15-S9_CI_BACKLOG.md` ⭐ NEW | 19 CI fail checks + resume procedure for June reset; 4 fixes landed local 2026-05-10 | shipped 2026-05-10 (`ca82a24`+`fd42ce7`) |
-| `docs/sprint/P15-S9_REVIEW.md` ⭐ NEW | self-review of 11 commits — 2 CRITICAL fixed (W4+W7) + 5 MEDIUM + 12 LOW noted for reviewer | shipped 2026-05-10 (`964a64a`) |
-| `docs/sprint/P15-S10_PLAN.md` ⭐ NEW | pre-work plan for next sprint — 5 Enterprise + 3 RAG addendum features | shipped 2026-05-10 (`dfa2f41`) |
+| `docs/archive/sprint/p15-s9/` (4 files) | P15-S9 PLAN + PR_BODY + CI_BACKLOG + REVIEW (sprint closed, archived 2026-05-17) | sprint status now in `BACKLOG_V4.md` P15-S9 row |
+| `docs/archive/sprint/p15-s10/` (2 files) | P15-S10 PLAN + REVIEW (sprint closed, archived 2026-05-17) | sprint status now in `BACKLOG_V4.md` P15-S10 row |
+| `docs/sprint/P15-S11_DOCSAGE_PLAN.md` ⭐ NEW | DocSage 6 D-pieces / 7 dev-days plan; sprint shipped 2026-05-17 | reference doc for archive |
+| `docs/sprint/P2_S15_RESUME_CHECKLIST.md` ⭐ NEW | current resume checklist for next session | active |
 
 ---
 
@@ -164,7 +163,7 @@ Gộp các rủi ro lớn cần anh quyết:
 5. **Sprint 8 chat panel đã ship — keep:** nó tương thích với `P2-M210-*` insight panel. Refactor nhẹ.
 6. **Frontend restructure:** anh confirm dừng. Em không touch `frontend/` cho đến khi anh có template mới ổn.
 7. **Pilot Olist đang chạy:** không touch BE đang phục vụ pilot. Branch v4 separate.
-8. **GitHub Actions budget exhausted (3000/3000 used) — UPDATED 2026-05-10:** PR #179 P15-S9 pushed 2026-05-09; 19/19 CI checks FAILURE in same batch. No further pushes until ~1st June reset (per billing cycle). Pre-emptive local fixes shipped to reduce expected red count post-reset 19 → ~10. See `docs/sprint/P15-S9_CI_BACKLOG.md` resume procedure.
+8. **GitHub Actions budget exhausted (3000/3000 used) — STILL OUTSTANDING 2026-05-17:** PR #179 P15-S9 pushed 2026-05-09; 19/19 CI checks FAILURE in same batch. Further commits piling locally during May (110 commits ahead `main` at sprint marathon close). No further pushes until ~1st June reset (per billing cycle). Pre-emptive local fixes shipped to reduce expected red count post-reset 19 → ~10. See `docs/archive/sprint/p15-s9/P15-S9_CI_BACKLOG.md` resume procedure (archived sprint, but procedure still applies).
 
 ---
 

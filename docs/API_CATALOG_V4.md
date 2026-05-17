@@ -719,3 +719,65 @@
 | EDGE-037 | `GET /platform/adoption/renewal-risk/{tenant_id}` | `GET /enterprise/economics/nov/tenant/total` | sync | on CSM check |
 | EDGE-038 | `All /enterprise/** APIs` | `GET /platform/billing/tier-check` | sync | every API call |
 | EDGE-039 | `All authenticated APIs` | `POST /platform/authz/pdp/decide` | sync | every authenticated request |
+
+---
+
+## Appendix A — Session-shipped endpoints not in original Feature Tree v4.0 catalog
+
+> Added 2026-05-17. The 169-endpoint master catalog above came from `Kaori_AI_Feature_Tree_v4_0.xlsx`. During Phase 2 sprint marathon 2026-05-17 (P2-S15/S16/S18/S21/S25), em ship 30+ endpoints that don't have a row in the original spec. Listed here so the catalog stays a single point of truth.
+
+### P2-S15 workflow node catalog + agent palette (mig 068, ship `d0e959f`)
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/workflow-node-types` | GET | List 45-row mig 068 catalog with category filter |
+| `/shared/agents/studio/builder/palette` | GET | SH-M56b-026: curated 28-node agent palette grouped by bucket |
+| `/workflow-templates?industry=` | GET | Extension — industry_vertical filter (P2-S15) |
+
+### P2-S16 Workflow as Code + Multi-user collab (mig 072, ship `e438482`/`ff8fd22`)
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/workflows/import` | POST | YAML import → validates mig 068 catalog → creates workflow |
+| `/workflows/{workflow_id}/export.yaml` | GET | YAML export (round-trip) |
+| `/workflows/{workflow_id}/editors` | POST/GET | Multi-user assign + list |
+| `/workflows/{workflow_id}/editors/{user_id}` | PATCH/DELETE | Role update + remove |
+| `/workflows/{workflow_id}/comments` | POST/GET | Threaded comments (workflow or node anchored) |
+| `/workflows/{workflow_id}/comments/{comment_id}` | PATCH | Edit body / resolve |
+| `/workflows/{workflow_id}/lock` | POST/GET/DELETE | Optimistic edit lock (K-13 anti-IDOR token) |
+
+### P2-S18 Observability deep-dive (mig 073, ship `1886ca8`)
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/platform/observability/metric-anomalies` | GET | OBS-018 z-score + EWMA on api/etl metrics |
+| `/platform/observability/capacity` | GET | OBS-021 linear regression capacity forecast |
+| `/platform/observability/sessions/consent` | POST/GET | OBS-023 per-user opt-in consent |
+| `/platform/observability/sessions/{session_id}/record` | POST | Submit recording (K-5 PII re-redacted) |
+| `/platform/observability/sessions/{session_id}/replay` | GET | Fetch redacted event stream |
+
+### P2-S21 OKR + NOV recommendations + simulation (mig 071, ship `24cf91e`)
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/p2/strategy/okr` | POST/GET | P2-M212-001: create + list OKRs |
+| `/p2/strategy/okr/{okr_id}` | GET/PATCH/DELETE | OKR detail with KRs + workflows; update meta |
+| `/p2/strategy/okr/{okr_id}/key-results` | POST | Add KR (triggers progress recalc) |
+| `/p2/strategy/okr/{okr_id}/key-results/{kr_id}` | PATCH/DELETE | Update / remove KR |
+| `/p2/strategy/okr/{okr_id}/link-workflow` | POST | Link workflow with contribution_weight |
+| `/p2/strategy/okr/{okr_id}/link-workflow/{workflow_id}` | DELETE | Unlink |
+| `/economics/reports/manager-digest/recommendations` | GET | NOV-RPT-023 top-K underperforming workflows + replacement templates |
+| `/economics/reports/manager-digest/simulate` | POST | NOV-RPT-024 what-if scenario simulation |
+
+### P2-S25 MFA + field encryption (mig 074, ship `b46bdca`)
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/p2/auth/mfa/enroll` | POST | P2-AUTH-002: TOTP secret + 10 backup codes (one-time view) |
+| `/p2/auth/mfa/verify` | POST | Verify 6-digit TOTP or 10-char backup code (±30s drift) |
+| `/p2/auth/mfa/status` | GET | Enrollment + last verified + backup count |
+| `/p2/auth/mfa` | DELETE | Disable MFA |
+| `/p2/auth/field-key/status` | GET | P2-ENC-001: current key version + ref_kind |
+| `/p2/auth/field-key/rotate` | POST | Bump key version (Vault prod / inline dev) |
+
+**OpenAPI total at session close:** 115 paths (was 89 at session start). Drift artefacts regenerated each commit; `docs/api-specs/orchestrator.openapi.json` is the authoritative wire spec.

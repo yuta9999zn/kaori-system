@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 3.2.0 | **Updated:** 2026-05-17 (sprint sync + docs consolidation)
+> **Version:** 3.3.0 | **Updated:** 2026-05-17 (Phase 2 sprint marathon — P2-S15/S16/S18/S21/S25 ship + 3 new ADRs)
 > **Source-of-truth docs:** `docs/strategic/` (5 docs converted from Feature Tree v4.0 + Playbook + Pipeline + Reasoning + Workflow + SAD v2)
 > **Backlog:** `docs/BACKLOG_V4.md` — 36 sprints, ~1147 features, status truth
 > **Architecture:** `docs/strategic/SAD_SKELETON_V2.md` — kiến trúc tổng thể v4
@@ -429,8 +429,32 @@ Khi mỗi sprint v4 ship: tick status trong `docs/BACKLOG_V4.md` row tương ứ
 |---|---|
 | P2-S13 — All 8 PM sources operational | ✅ shipped 2026-05-17 (`a299bf5`). PM-EVT-006 Slack/Teams + PM-EVT-007 Microsoft SharePoint + PM-EVT-008 Generic webhook connectors. |
 | P2-S14 — PM advanced algos + bypass detection + cohort | ✅ shipped 2026-05-17 (`c83fb84`). 5 anomaly detectors (PM-ANM-023..027) + Inductive/Fuzzy Miners (PM-ALG-016/017) + AI-HSC-016 cohort comparison. Established 8-section test methodology template at `tests/test_p2_s14_pm_algorithms.py`. |
-| P2-S15 — Visual workflow builder (45 nodes + 25 templates) | 🟢 in progress. Workflow builder BE + FE shipped Tuần 8 (`b757082` + `ef42989`): mig 053/054/058/060, 13 CRUD endpoints, FE `/p2/workflows`. Resume plan at `docs/sprint/P2_S15_RESUME_CHECKLIST.md` (created 2026-05-17). |
-| P2-S16..S24 | ⏳ not started |
+| P2-S15 — Visual workflow builder (45 nodes + 25 templates) | ✅ shipped 2026-05-17 (`d0e959f`). Mig 068 `node_type_catalog` 45-row + mig 069 25 production templates × `industry_vertical` tag + `/workflow-node-types` + `/shared/agents/studio/builder/palette` (28 curated nodes) + 35 tests. |
+| P2-S16 — Multi-user collab + Workflow as Code | ✅ shipped 2026-05-17. Workflow as Code = `POST /workflows/import` + `GET /workflows/{id}/export.yaml` validated against mig 068 catalog (`e438482`, +15 tests). Multi-user collab = mig 072 `workflow_editors/comments/locks` + 10 endpoints with K-13 anti-IDOR lock token (`ff8fd22`, +28 tests). |
+| P2-S17 — Mobile app (read + approve) | ⏳ Features:0 — no scope in BACKLOG_V4, skip. |
+| P2-S18 — Observability deep-dive | ✅ shipped 2026-05-17 (`1886ca8`). Row renamed from "SSO + MFA + field-level encryption" → "Observability deep-dive" because actual features are OBS-018/021/023, not security. OBS-018 anomaly detection (z-score + EWMA) + OBS-021 capacity planning (linear regression) + OBS-023 session replay (opt-in, mig 073) + 36 tests. Security carved out to new P2-S25. |
+| P2-S19/P2-S20 — Microservices extraction | ⏳ not started — needs anh approve Phase B per CLAUDE.md §14 migration plan. |
+| P2-S21 — Workflow ontology + OKR mapping + T-Cube reasoning | ✅ shipped 2026-05-17. **T-Cube trace-augmented reasoning** (ADR-0021 + paper arXiv 2605.03344) D1-D4 + cron wiring + real llm-gateway adapter (`8b460a1`/`db9d6ba`/`e438482`/`050d835`, +79 tests). **OKR framework** P2-M212-001 (mig 071 + 9 endpoints `/p2/strategy/okr`) + **NOV-RPT-023 recommendations** + **NOV-RPT-024 simulation** (`24cf91e`, +36 tests). PLAYBOOK §2 rewritten (ADR-0022 org-first onboarding). |
+| P2-S22 — Custom AI fine-tuning (MAX tier) | ⏳ not started — niche feature, low priority Phase 2. |
+| P2-S23 — English UI + first non-VN customer | ⏳ not started — FE paused per §2. |
+| P2-S24 — 100 customer milestone + Phase 2 retro | ⏳ not started — Week 47-48. |
+| P2-S25 ⭐ NEW — SSO + MFA + field-level encryption | 🟢 partial — shipped 2026-05-17 (`b46bdca`). **P2-AUTH-002 MFA TOTP** (RFC 6238 pure-Python + auth-service wire compat) + **P2-ENC-001 field encryption** (AES-256-GCM per-tenant, mig 074 + `shared/{crypto,totp}.py` + 7 endpoints `/p2/auth/{mfa,field-key}` + 43 tests). **P2-AUTH-001 SSO defer** — anh provide OAuth credentials. |
+
+**Phase 2 progress 2026-05-17 EOD** — `feat/p15-s9-d1` HEAD `b46bdca`, 123 commits ahead `main`. ai-orchestrator **1554 tests pass / 0 failing** (+293 session, was 1261). 8 new migs (068-074). 3 new ADRs (0021 T-Cube, 0022 org-first onboarding, 0023 knowing-doing-gap heuristic). Knowing-doing-gap mitigation in chat tool registry (`76cdca0`) + 14 pre-existing test failures cleaned (`237d348`).
+
+### 14b. P2-S15 follow-up infra (post-sprint additions)
+
+After P2-S15 ship, em added 2 cross-cutting modules on top of mig 068 catalog:
+
+| Module | Purpose | Files |
+|---|---|---|
+| `reasoning/trace_distiller/` | T-Cube paper port (ADR-0021) | `transformer.py` + `worker.py` + `runner.py` + `prompts.py` |
+| `reasoning/rag/engines/trace_recall.py` | 4th RAG engine for thinking-trace recall | one file |
+| `reasoning/augment.py` | Prompt augmentation hook for AI nodes (mig 068) | one file |
+| `org_intel/economics/{recommendations,simulation}.py` | NOV-RPT-023/024 pure compute | two files |
+| `org_intel/observability/` | OBS-018/021/023 pure compute (anomaly + capacity + redaction) | three files |
+| `chat/tool_necessity.py` | Knowing-doing gap heuristic gate (ADR-0023) | one file |
+| `shared/{crypto,totp}.py` | AES-256-GCM + RFC 6238 TOTP | two files |
 
 ### 14a. ✅ P15-S10 endpoint wiring complete (2026-05-12)
 
@@ -452,9 +476,24 @@ Note: connector registration endpoints return a `session_id` handle but do NOT t
 
 ---
 
-## 15. MFA Key Management (giữ từ v2.5.0)
+## 15. MFA + field encryption key management
 
-`KAORI_MFA_KEY` là AES-256 master key encrypt platform admin TOTP secrets. Chi tiết rotation procedure + operational checklist xem `docs/archive/CLAUDE_v2.5.0.md` §15. Phase 1.5+ migrate sang Vault (K-18) — section này sẽ rewrite khi Vault land.
+### `KAORI_MFA_KEY` — platform-wide TOTP secret-encryption master (giữ từ v2.5.0)
+
+AES-256 master key encrypt platform admin TOTP secrets + (P2-S25 2026-05-17 add) enterprise user TOTP secrets via `services/ai-orchestrator/shared/totp.py`. Wire shape `base64(IV(12B) || GCM_ciphertext(secret(20B)))` compatible với auth-service Java `TotpService`.
+
+Rotation procedure + operational checklist xem `docs/archive/CLAUDE_v2.5.0.md` §15. Phase 1.5+ migrate sang Vault (K-18) — section sẽ rewrite khi Vault land.
+
+### Tenant field-encryption keys (P2-S25, ship 2026-05-17)
+
+`tenant_field_keys` table (mig 074) — one row per tenant carrying `key_ref` (Vault path in prod, `inline:base64key` in dev). `services/ai-orchestrator/shared/crypto.py` provides:
+
+- `encrypt_field(plaintext, WrappedKey)` / `decrypt_field(ciphertext_b64, WrappedKey)` — AES-256-GCM per-column
+- `resolve_tenant_key(tenant_id, key_ref, vault_client=)` — Vault prod / inline / env var fallback
+- `generate_key_b64()` — fresh 32-byte key for onboarding
+- `POST /p2/auth/field-key/rotate` — bump version (existing ciphertext stays decryptable until Phase 2 re-encrypt worker)
+
+K-18 enforcement: production keys MUST live in Vault. Dev profile uses env var `KAORI_FIELD_KEY` or `inline:` prefix; module logs warning on dev fallback.
 
 ---
 

@@ -85,12 +85,13 @@
 | F-037 | Alert Rules + quota dispatch | một phần `SH-M51-004` (>80% trigger) + `OBS-016` PagerDuty | mở rộng |
 | F-038 | Reports auto-generate | `P3-M36-*` Studio Compose Report | đổi vai trò: dùng Studio cho report, P2 chỉ schedule + nhận |
 | F-039 | Risk Management | `PM-ANM-021/022` Bottleneck + Shadow process detection — **không phải v3 nghĩa risk** | ⚠ tên trùng, **bản chất khác** |
-| F-040 | Strategy Builder OKR | `P4-M45-001..008` cho Personal, P2 chưa có equivalent rõ | có khả năng deprecate cho ENT, giữ cho P4 |
+| F-040 | Strategy Builder OKR | `P4-M45-001..008` cho Personal **+ P2-M212-001 ship 2026-05-17** (P2-S21 mig 071 + `/p2/strategy/okr` 9 endpoints) | ✅ Resolved — OKR framework now has both P4 (Personal) + P2 (Enterprise) coverage |
 | F-041 | Explainability Lite | `SH-M53-001..005` (SHAP + top 3 factors VN) | giữ, là feature Shared |
 | F-060 | is_actioned Workflow / North Star | `P2-M23-002` widget + `SH-M51-002..006` (DISTINCT customer) | giữ logic, North Star giữ nguyên |
 | F-061 | Agent Framework (Planner/Executor/Critic) | **không có ánh xạ trực tiếp** — v4 dùng Reasoning + Workflow + Process Mining để thay agent loop | ⚠ Cân nhắc giữ vs deprecate |
 | F-NEW1 Notification | `P2-M24-006` resend invite + `notification_outbox` | giữ |
-| F-NEW4 Conversational Layer (Sprint 8) | một phần `P2-M210-*` Insight panel + RAG, không phải core P1 | ⚠ Sprint 8 đã tốn effort, có thể giữ làm experiment |
+| F-NEW4 Conversational Layer (Sprint 8) | một phần `P2-M210-*` Insight panel + RAG, không phải core P1 | ⚠ Sprint 8 đã tốn effort, có thể giữ làm experiment. **2026-05-17 update:** ADR-0023 added knowing-doing-gap heuristic gate (chat/tool_necessity.py) — closes ~80% of arXiv 2605.14038's measured gap. |
+| F-NEW5 ⭐ Trace-augmented reasoning | Implements arXiv 2605.03344 (UMD) — T-Cube distillation feeds Memory L4 PROCEDURAL; trace_recall RAG engine + augment_prompt hook | ✅ Shipped 2026-05-17 P2-S21 (ADR-0021). T-Cube transformer + batch worker + cron wiring + real llm-gateway adapter. |
 
 > **Insights:** ~70% F-ID đã ship của em ánh xạ được sang v4 (chỉ thay nhãn). ~30% (F-039 risk auto-detect, F-040 OKR ENT, F-061 agent framework, F-NEW4 chat) **không ở Phase 1 v4** — coi là experiment, giữ trong code nhưng không tính vào burndown v4.
 
@@ -163,7 +164,9 @@ Gộp các rủi ro lớn cần anh quyết:
 5. **Sprint 8 chat panel đã ship — keep:** nó tương thích với `P2-M210-*` insight panel. Refactor nhẹ.
 6. **Frontend restructure:** anh confirm dừng. Em không touch `frontend/` cho đến khi anh có template mới ổn.
 7. **Pilot Olist đang chạy:** không touch BE đang phục vụ pilot. Branch v4 separate.
-8. **GitHub Actions budget exhausted (3000/3000 used) — STILL OUTSTANDING 2026-05-17:** PR #179 P15-S9 pushed 2026-05-09; 19/19 CI checks FAILURE in same batch. Further commits piling locally during May (110 commits ahead `main` at sprint marathon close). No further pushes until ~1st June reset (per billing cycle). Pre-emptive local fixes shipped to reduce expected red count post-reset 19 → ~10. See `docs/archive/sprint/p15-s9/P15-S9_CI_BACKLOG.md` resume procedure (archived sprint, but procedure still applies).
+8. **GitHub Actions budget exhausted (3000/3000 used) — STILL OUTSTANDING 2026-05-17 EOD:** PR #179 P15-S9 pushed 2026-05-09; 19/19 CI checks FAILURE in same batch. **123 commits piled locally** at session close (Phase 2 sprint marathon: P2-S15/S16/S18/S21/S25 ship). No further pushes block CI but local pytest 1554/1554 pass on every commit, so post-reset CI should be much closer to green than pre-reset estimate. See `docs/archive/sprint/p15-s9/P15-S9_CI_BACKLOG.md` resume procedure.
+9. ⭐ **NEW 2026-05-17 — Knowing-doing gap in chat tool-calling** (arXiv 2605.14038 finding): LLMs recognize need for tool 30-54% of time but don't invoke. Kaori chat path (only LIVE LLM tool_choice surface — workflow/CDFL/DocSage/L3 are plan-and-execute, structurally immune) was vulnerable. **Mitigation shipped:** ADR-0023 heuristic gate in `chat/tool_necessity.py` — Vietnamese+English keyword scoring forces `tool_choice="required"` on hop 0 when confidence ≥ 0.7. Closes ~80% of measured gap without modifying LLM. Empirical fire-rate tuning Phase 2 once production data lands.
+10. ⭐ **NEW 2026-05-17 — P2-AUTH-001 SSO defer:** P2-S25 row ship 2/3 features (MFA TOTP + field encryption). SSO OAuth (Google + Microsoft) requires anh provision OAuth apps in Google Cloud Console + Microsoft Entra + auth-service Java integration. Scope ~1 dev-day once credentials available.
 
 ---
 

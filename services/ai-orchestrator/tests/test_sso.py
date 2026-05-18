@@ -355,11 +355,37 @@ class TestMicrosoftProvider:
     def test_authorize_url_uses_common_tenant(self, monkeypatch):
         monkeypatch.setenv("MICROSOFT_CLIENT_ID", "ms-id")
         monkeypatch.setenv("MICROSOFT_CLIENT_SECRET", "ms-secret")
+        monkeypatch.delenv("MICROSOFT_TENANT_ID", raising=False)
         p = MicrosoftProvider.from_env()
         url = p.authorize_url(state="s")
         assert "login.microsoftonline.com/common/oauth2/v2.0/authorize" in url
         assert "client_id=ms-id" in url
         assert "scope=openid+profile+email+offline_access" in url
+
+    def test_authorize_url_uses_specific_tenant(self, monkeypatch):
+        """MICROSOFT_TENANT_ID env routes auth to the tenant-specific
+        authority instead of /common/."""
+        monkeypatch.setenv("MICROSOFT_CLIENT_ID", "ms-id")
+        monkeypatch.setenv("MICROSOFT_CLIENT_SECRET", "ms-secret")
+        monkeypatch.setenv("MICROSOFT_TENANT_ID",
+                            "abc12345-6789-0000-0000-000000000000")
+        p = MicrosoftProvider.from_env()
+        url = p.authorize_url(state="s")
+        assert ("login.microsoftonline.com/"
+                "abc12345-6789-0000-0000-000000000000"
+                "/oauth2/v2.0/authorize") in url
+        assert "/common/" not in url
+
+    def test_empty_tenant_id_falls_back_to_common(self, monkeypatch):
+        """An empty-string env var should NOT produce
+        login.microsoftonline.com//oauth2/... — em fall back to "common".
+        """
+        monkeypatch.setenv("MICROSOFT_CLIENT_ID", "ms-id")
+        monkeypatch.setenv("MICROSOFT_CLIENT_SECRET", "ms-secret")
+        monkeypatch.setenv("MICROSOFT_TENANT_ID", "   ")  # whitespace
+        p = MicrosoftProvider.from_env()
+        assert p.tenant == "common"
+        assert "/common/" in p.authorize_url(state="s")
 
     @pytest.mark.asyncio
     async def test_exchange_uses_oid_when_sub_missing(self, monkeypatch):

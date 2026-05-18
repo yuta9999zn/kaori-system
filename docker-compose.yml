@@ -274,6 +274,10 @@ services:
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
       MICROSOFT_REDIRECT_URI: ${MICROSOFT_REDIRECT_URI:-http://localhost:8080/api/v1/p2/auth/sso/microsoft/callback}
+      # Optional single-tenant restriction. Leave empty for multi-tenant
+      # "common" authority (default — accepts any Entra ID + personal
+      # Microsoft account). Set to a tenant GUID to restrict.
+      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-}
       KAORI_INTERNAL_SVC_TOKEN: ${KAORI_INTERNAL_SVC_TOKEN:-}
     ports:
       - "8093:8093"

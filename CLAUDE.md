@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 3.3.4 | **Updated:** 2026-05-18 (path A — Vault prod wiring K-18, MFA + field-key migrate)
+> **Version:** 3.3.5 | **Updated:** 2026-05-18 (P2-AUTH-001 SSO Google ship — Python OAuth flow + Java contract spec, mig 079)
 > **Source-of-truth docs:** `docs/strategic/` (5 docs converted from Feature Tree v4.0 + Playbook + Pipeline + Reasoning + Workflow + SAD v2)
 > **Backlog:** `docs/BACKLOG_V4.md` — 36 sprints, ~1147 features, status truth
 > **Architecture:** `docs/strategic/SAD_SKELETON_V2.md` — kiến trúc tổng thể v4

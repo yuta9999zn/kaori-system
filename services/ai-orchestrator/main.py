@@ -263,3 +263,10 @@ app.include_router(llm_ops.router, tags=["LLM Operations"])
 # opt-in tier, capped 20M/month, requires ≥3 months of data. Mig 077.
 from .routers import roi_billing  # noqa: E402
 app.include_router(roi_billing.router, tags=["ROI Billing"])
+
+# P2-AUTH-001 SSO — Google + Microsoft OAuth 2.0. Mig 079.
+# Pre-auth endpoints under /p2/auth/sso/* — no JWT required for
+# /start + /callback. Internal /exchange-info gated by
+# X-Internal-Service-Token (shared with auth-service Java).
+from .routers import sso  # noqa: E402
+app.include_router(sso.router, tags=["SSO"])

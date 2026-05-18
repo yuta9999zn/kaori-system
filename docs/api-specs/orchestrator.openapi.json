@@ -3547,6 +3547,61 @@
         "title": "EventIn",
         "type": "object"
       },
+      "ExchangeRequest": {
+        "properties": {
+          "sso_code": {
+            "title": "Sso Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sso_code"
+        ],
+        "title": "ExchangeRequest",
+        "type": "object"
+      },
+      "ExchangeResponse": {
+        "properties": {
+          "consumed_at": {
+            "format": "date-time",
+            "title": "Consumed At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "sso_identity_id": {
+            "format": "uuid",
+            "title": "Sso Identity Id",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enterprise_id",
+          "user_id",
+          "sso_identity_id",
+          "provider",
+          "email",
+          "consumed_at"
+        ],
+        "title": "ExchangeResponse",
+        "type": "object"
+      },
       "ExplainRequest": {
         "properties": {
           "consent_external": {
@@ -8295,6 +8350,24 @@
           "items"
         ],
         "title": "SourcesResponse",
+        "type": "object"
+      },
+      "StartResponse": {
+        "properties": {
+          "authorize_url": {
+            "title": "Authorize Url",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorize_url",
+          "state"
+        ],
+        "title": "StartResponse",
         "type": "object"
       },
       "SubscriptionOut": {
@@ -15247,6 +15320,217 @@
         "summary": "Verify Mfa",
         "tags": [
           "Auth Security"
+        ]
+      }
+    },
+    "/p2/auth/sso/exchange-info": {
+      "post": {
+        "description": "INTERNAL — auth-service Java side calls this to translate an\nsso_code into the matched user, then mints a real JWT and returns\nit to the FE.\n\nRequires X-Internal-Service-Token == KAORI_INTERNAL_SVC_TOKEN env\nvar. The token is a shared secret between the two services; rotate\nvia Vault path `platform/auth/internal_service_token` Phase 2.5+.",
+        "operationId": "sso_exchange_info_p2_auth_sso_exchange_info_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Internal-Service-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Service-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sso Exchange Info",
+        "tags": [
+          "SSO",
+          "SSO"
+        ]
+      }
+    },
+    "/p2/auth/sso/{provider}/callback": {
+      "get": {
+        "description": "Handle the provider's redirect after user authorization.\n\nValidates state (CSRF), exchanges code for userinfo, matches by\nemail to an enterprise_users row, persists/refreshes the sso_identity,\nissues a one-shot exchange code, redirects the browser to\nreturn_url with ?sso_code=<code>.\n\nBrowser flow → FE picks up sso_code → POSTs to auth-service\n/auth/sso/exchange (Java side TO BUILD) → gets JWT.",
+        "operationId": "sso_callback_p2_auth_sso__provider__callback_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sso Callback",
+        "tags": [
+          "SSO",
+          "SSO"
+        ]
+      }
+    },
+    "/p2/auth/sso/{provider}/start": {
+      "get": {
+        "description": "Issue a state token and return the provider's authorization URL.\nFE redirects the browser there next.\n\nPre-auth endpoint — no tenant header required (we don't know which\nenterprise the user belongs to until callback resolves the email).",
+        "operationId": "sso_start_p2_auth_sso__provider__start_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "return_url",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Return Url"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sso Start",
+        "tags": [
+          "SSO",
+          "SSO"
         ]
       }
     },

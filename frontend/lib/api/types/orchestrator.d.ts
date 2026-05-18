@@ -1634,6 +1634,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/p2/auth/sso/exchange-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sso Exchange Info
+         * @description INTERNAL — auth-service Java side calls this to translate an
+         *     sso_code into the matched user, then mints a real JWT and returns
+         *     it to the FE.
+         *
+         *     Requires X-Internal-Service-Token == KAORI_INTERNAL_SVC_TOKEN env
+         *     var. The token is a shared secret between the two services; rotate
+         *     via Vault path `platform/auth/internal_service_token` Phase 2.5+.
+         */
+        post: operations["sso_exchange_info_p2_auth_sso_exchange_info_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/sso/{provider}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sso Callback
+         * @description Handle the provider's redirect after user authorization.
+         *
+         *     Validates state (CSRF), exchanges code for userinfo, matches by
+         *     email to an enterprise_users row, persists/refreshes the sso_identity,
+         *     issues a one-shot exchange code, redirects the browser to
+         *     return_url with ?sso_code=<code>.
+         *
+         *     Browser flow → FE picks up sso_code → POSTs to auth-service
+         *     /auth/sso/exchange (Java side TO BUILD) → gets JWT.
+         */
+        get: operations["sso_callback_p2_auth_sso__provider__callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/sso/{provider}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sso Start
+         * @description Issue a state token and return the provider's authorization URL.
+         *     FE redirects the browser there next.
+         *
+         *     Pre-auth endpoint — no tenant header required (we don't know which
+         *     enterprise the user belongs to until callback resolves the email).
+         */
+        get: operations["sso_start_p2_auth_sso__provider__start_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/p2/strategy/okr": {
         parameters: {
             query?: never;
@@ -4125,6 +4203,38 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** ExchangeRequest */
+        ExchangeRequest: {
+            /** Sso Code */
+            sso_code: string;
+        };
+        /** ExchangeResponse */
+        ExchangeResponse: {
+            /**
+             * Consumed At
+             * Format: date-time
+             */
+            consumed_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Sso Identity Id
+             * Format: uuid
+             */
+            sso_identity_id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** ExplainRequest */
         ExplainRequest: {
             /**
@@ -6075,6 +6185,13 @@ export interface components {
         SourcesResponse: {
             /** Items */
             items: components["schemas"]["SourceItem"][];
+        };
+        /** StartResponse */
+        StartResponse: {
+            /** Authorize Url */
+            authorize_url: string;
+            /** State */
+            state: string;
         };
         /** SubscriptionOut */
         SubscriptionOut: {
@@ -9478,6 +9595,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MFAVerifyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sso_exchange_info_p2_auth_sso_exchange_info_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Internal-Service-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExchangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sso_callback_p2_auth_sso__provider__callback_get: {
+        parameters: {
+            query?: {
+                code?: string | null;
+                state?: string | null;
+                error?: string | null;
+            };
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sso_start_p2_auth_sso__provider__start_get: {
+        parameters: {
+            query?: {
+                return_url?: string | null;
+            };
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartResponse"];
                 };
             };
             /** @description Validation Error */

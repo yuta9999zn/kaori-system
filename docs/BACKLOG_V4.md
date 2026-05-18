@@ -1163,32 +1163,32 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 
 | Code | Feature | Layer | API | NEW |
 |---|---|---|---|---|
-| `SH-M56a-001` | DetectPII (mask EMAIL/PHONE/PERSON/CCCD_VN/CREDIT_CARD) | L3 | `/shared/llm/guardrails/input/pii` |  |
-| `SH-M56a-002` | PromptInjectionDetector (jailbreak detection) | L3 | `/shared/llm/guardrails/input/prompt-injection` |  |
-| `SH-M56a-003` | TopicRestriction (business context only) | L3 | `/shared/llm/guardrails/input/topic-restriction` |  |
-| `SH-M56a-004` | ToxicLanguage threshold 0.7 | L3 | `/shared/llm/guardrails/input/toxic` |  |
-| `SH-M56a-005` | Rate limit per-user per-enterprise (Redis token bucket) | L0 + L3 | `/shared/llm/guardrails/input/rate-limit` |  |
-| `SH-M56a-006` | Input length check (< context window limit) | L3 | `/shared/llm/guardrails/input/length-check` |  |
-| `SH-M56a-007` | ValidJson schema enforcement (Pydantic) | L3 | `/shared/llm/guardrails/output/json-schema` |  |
-| `SH-M56a-008` | ValidLength (min/max chars) | L3 | `/shared/llm/guardrails/output/length` |  |
-| `SH-M56a-009` | ToxicLanguage threshold 0.5 (stricter than input) | L3 | `/shared/llm/guardrails/output/toxic` |  |
-| `SH-M56a-010` | ProfanityFree check | L3 | `/shared/llm/guardrails/output/profanity` |  |
-| `SH-M56a-011` | CompetitorCheck (không mention competitor) | L3 | `/shared/llm/guardrails/output/competitor` |  |
-| `SH-M56a-012` | Kaori: TopFactorsMinLength (array ≥3) | L3 | `/shared/llm/guardrails/output/top-factors` |  |
-| `SH-M56a-013` | Kaori: CitationRequired (citations array ≥1) | L3 + L5 | `/shared/llm/guardrails/output/citations` |  |
-| `SH-M56a-014` | Kaori: BusinessLanguage (banned: SHAP/ETL/API calls/tokens) | L3 | `/shared/llm/guardrails/output/business-language` |  |
-| `SH-M56a-015` | Kaori: NumericPrecisionCheck (probability [0,1]) | L3 | `/shared/llm/guardrails/output/numeric-precision` |  |
-| `SH-M56a-016` | Kaori: HallucinationDetector (cross-check with data citations) | L3 | `/shared/llm/guardrails/output/hallucination` |  |
-| `SH-M56a-017` | EXCEPTION — block request/response hoàn toàn | L3 | `/shared/llm/guardrails/on-fail/exception` |  |
-| `SH-M56a-018` | REASK — retry LLM với feedback | L3 | `/shared/llm/guardrails/on-fail/reask` |  |
-| `SH-M56a-019` | FIX — auto-correct (mask PII, replace jargon) | L3 | `/shared/llm/guardrails/on-fail/fix` |  |
-| `SH-M56a-020` | NOOP — log only, không block | L3 | `/shared/llm/guardrails/on-fail/noop` |  |
-| `SH-M56a-021` | guardrail_violations PARTITIONED monthly | L3 | `/shared/llm/guardrails/violations/partitioning` |  |
-| `SH-M56a-022` | Dashboard patterns: top violations, policy fail rate | L3 + L5 | `/shared/llm/guardrails/violations/dashboard` |  |
-| `SH-M56a-023` | Alert ops khi CRITICAL violation | L3 | `/shared/llm/guardrails/violations/alerts` |  |
-| `SH-M56a-024` | Retention 180 ngày | L3 | `/shared/llm/guardrails/violations/retention` |  |
-| `SH-M56a-025` | Implement trong app/llm_gateway/guardrails/ | L3 | `/shared/llm/guardrails/custom/code` |  |
-| `SH-M56a-026` | Contribute lên Guardrails Hub (Phase 3) | L3 | `/shared/llm/guardrails/custom/hub` |  |
+| ~~`SH-M56a-001`~~ | ~~DetectPII~~ ✅ 2026-05-18 (PIIDetectRule wraps `pii.py`) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-002`~~ | ~~PromptInjectionDetector~~ ✅ 2026-05-18 (PromptInjectionRule — 7 jailbreak regex patterns) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-003`~~ | ~~TopicRestriction~~ ✅ 2026-05-18 (TopicRestrictionRule, tenant_config['business_topics']) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-004`~~ | ~~ToxicLanguage threshold 0.7~~ ✅ 2026-05-18 (ToxicLanguageInputRule + `score_toxic`) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-005`~~ | ~~Rate limit per-user per-enterprise~~ ✅ 2026-05-18 (RateLimitRule, in-mem token bucket; Redis Phase 2.5) | L0 + L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-006`~~ | ~~Input length check~~ ✅ 2026-05-18 (InputLengthRule, default 32K chars) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-007`~~ | ~~ValidJson schema enforcement~~ ✅ 2026-05-18 (ValidJsonRule, JSON-Schema Draft 2020-12) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-008`~~ | ~~ValidLength min/max chars~~ ✅ 2026-05-18 (OutputLengthRule) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-009`~~ | ~~ToxicLanguage threshold 0.5~~ ✅ 2026-05-18 (ToxicLanguageOutputRule) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-010`~~ | ~~ProfanityFree~~ ✅ 2026-05-18 (ProfanityFreeRule) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-011`~~ | ~~CompetitorCheck~~ ✅ 2026-05-18 (CompetitorCheckRule with FIX → `[competitor]`) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-012`~~ | ~~Kaori: TopFactorsMinLength~~ ✅ 2026-05-18 (TopFactorsMinLengthRule) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-013`~~ | ~~Kaori: CitationRequired~~ ✅ 2026-05-18 (CitationRequiredRule) | L3 + L5 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-014`~~ | ~~Kaori: BusinessLanguage~~ ✅ 2026-05-18 (BusinessLanguageRule with FIX) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-015`~~ | ~~Kaori: NumericPrecisionCheck~~ ✅ 2026-05-18 (NumericPrecisionCheckRule, JSON tree walk) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-016`~~ | ~~Kaori: HallucinationDetector~~ ✅ 2026-05-18 (HallucinationDetectorRule, entity+number cross-check) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-017`~~ | ~~EXCEPTION~~ ✅ 2026-05-18 (OnFailAction.EXCEPTION → GuardrailBlockedError) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-018`~~ | ~~REASK~~ ✅ 2026-05-18 (OnFailAction.REASK → feedback list propagated) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-019`~~ | ~~FIX~~ ✅ 2026-05-18 (OnFailAction.FIX → rule.fixed_text swap) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-020`~~ | ~~NOOP~~ ✅ 2026-05-18 (OnFailAction.NOOP → log + persist + continue) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-021`~~ | ~~guardrail_violations PARTITIONED monthly~~ ✅ 2026-05-18 (mig 078, monthly RANGE partitions) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-022`~~ | ~~Dashboard top violations~~ ✅ 2026-05-18 (`GET /guardrails/violations[/top]`) | L3 + L5 | `/guardrails/violations` |  |
+| `SH-M56a-023` | Alert ops khi CRITICAL violation — defer (Prometheus alert rule, Phase 2.5 ops) | L3 | `(future)` |  |
+| ~~`SH-M56a-024`~~ | ~~Retention 180 ngày~~ ✅ 2026-05-18 (`run_retention` DROP PARTITION, `POST /guardrails/retention/run`) | L3 | `/guardrails/retention/run` |  |
+| ~~`SH-M56a-025`~~ | ~~Implement in app/llm_gateway/guardrails/~~ ✅ 2026-05-18 (`services/llm-gateway/guardrails/`) | L3 | (internal) |  |
+| `SH-M56a-026` | Contribute lên Guardrails Hub — defer Phase 3 per BACKLOG | L3 | `(future)` |  |
 | `SH-M56b-001` | Planner Agent (phân tách task phức tạp) | L5 | `/shared/agents/configs/planner` |  |
 | `SH-M56b-002` | Retriever Agent (RAG + graph query) | L3 | `/shared/agents/configs/retriever` |  |
 | `SH-M56b-003` | Analyzer Agent (run Basic/Intermediate/Advanced analysis) | L3 | `/shared/agents/configs/analyzer` |  |

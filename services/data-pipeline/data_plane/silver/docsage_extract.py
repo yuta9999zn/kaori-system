@@ -39,6 +39,10 @@ from docx import Document as DocxDocument
 
 from .blocks import Block, BlockType
 from .header_footer_strip import strip_repeating_lines
+from .reading_order import (
+    extract_reading_order_from_pdf,
+    multi_column_page_count,
+)
 from .table_extractor import extract_tables_from_pdf
 
 
@@ -73,6 +77,10 @@ class ExtractResult:
     # read it for structural signal.
     blocks:        Optional[list[Block]] = field(default=None)
     header_footer_lines_stripped: int = 0
+    # Pattern 4 — count of pages where multi-column reading-order
+    # reconstruction kicked in. 0 = every page was single-column or
+    # pdfplumber unavailable.
+    multi_column_pages_reordered: int = 0
 
 
 # ─── Public API ─────────────────────────────────────────────────────
@@ -161,6 +169,22 @@ def _extract_pdf(content: bytes) -> ExtractResult:
             t = ""
             failures += 1
         pages_text.append(t)
+
+    # MinerU Pattern 4 — multi-column reading-order reconstruction.
+    # pypdf walks the PDF content stream in raw order which interleaves
+    # left/right columns line-by-line for 2-column layouts (VN
+    # regulations, financial reports). Em ask pdfplumber for word-level
+    # bbox + reorder ONLY the pages it detects as multi-column.
+    # Single-column pages keep the pypdf output (zero extra cost). If
+    # pdfplumber is unavailable, em skip silently — caller still gets
+    # the raw pypdf text + Pattern 2/3 work as before.
+    reordered_pages = 0
+    reorder_result = extract_reading_order_from_pdf(content)
+    if reorder_result is not None:
+        for entry in reorder_result:
+            if entry.column_count >= 2 and entry.text and entry.page_idx < len(pages_text):
+                pages_text[entry.page_idx] = entry.text
+        reordered_pages = multi_column_page_count(reorder_result)
 
     # MinerU pattern 2 — strip repeating header/footer/page-number lines.
     # Pure-Python heuristic, no extra dep. Tracks how much we stripped
@@ -253,6 +277,7 @@ def _extract_pdf(content: bytes) -> ExtractResult:
             char_count=char_count,
             blocks=blocks,
             header_footer_lines_stripped=stripped_count,
+            multi_column_pages_reordered=reordered_pages,
             error_message=f"{failures}/{page_count} trang lỗi extract; còn lại OK.",
         )
 
@@ -264,6 +289,7 @@ def _extract_pdf(content: bytes) -> ExtractResult:
         char_count=char_count,
         blocks=blocks,
         header_footer_lines_stripped=stripped_count,
+        multi_column_pages_reordered=reordered_pages,
     )
 
 

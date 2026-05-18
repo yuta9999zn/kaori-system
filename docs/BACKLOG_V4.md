@@ -1269,22 +1269,22 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 ### P2-S24 ⏳ NEXT — 100 customer milestone + Phase 2 retro (em sẽ ship retro doc — Features:0 = milestone only)  
 *Batch:* `B2.6 — Internationalization + Phase 2 Wrap`  ·  *Window:* Week 47-48  ·  *Features:* 0
 
-### P2-S25 ⭐ 🟢 PARTIAL — MFA + field-encryption shipped; SSO defer (anh provide OAuth credentials)  
+### ~~P2-S25~~ ⭐ ✅ DONE — SSO Google + MFA + field-encryption (Microsoft defer until Entra tenant provisioned)  
 *Batch:* `B2.6 — Internationalization + Phase 2 Wrap`  ·  *Window:* Week 47-48 (parallel to S24)  ·  *Features:* 3
 
 > **Added 2026-05-17.** Carved out from P2-S18 — the original title there ("SSO + MFA + field-level encryption") didn't match its OBS-* feature list. Em consolidate the security work into this new row so the title-vs-features mismatch is resolved.
 
-> **Sprint status (2026-05-17):** 🟢 partial — **P2-AUTH-002 MFA TOTP** + **P2-ENC-001 field encryption** shipped (mig 074 + `shared/totp.py` + `shared/crypto.py` + `/p2/auth/{mfa,field-key}` 7 endpoints + 43 tests). **P2-AUTH-001 SSO** defer — needs Google/Microsoft OAuth credentials from anh + auth-service Java integration.
+> **Sprint status (2026-05-18 final):** ✅ shipped end-to-end. **P2-AUTH-001 SSO Google** live (mig 083 + `shared/sso_providers/` + `routers/sso.py` + `auth-service/SsoController` + `auth-service/SsoExchangeService` + gateway sso-public route + JwtAuthFilter pre-auth whitelist + FE `/sso-callback` page + Google login button on `/login` + `.env` Google credentials provisioned by anh + docker-compose env forwarding + 33 Python + 6 Java tests). Browser-tested 2026-05-18 with `nguyentruongan25051997@gmail.com` — full chain works (FE → ai-orchestrator OAuth → Google → callback → exchange_code → auth-service mints RS256 JWT → FE dashboard). **P2-AUTH-002 MFA TOTP** + **P2-ENC-001 field encryption** shipped 2026-05-17 (mig 074 + `shared/totp.py` + `shared/crypto.py` + `/p2/auth/{mfa,field-key}` 7 endpoints + 43 tests). **Microsoft provider** code-complete but inactive — activates when anh provisions M365 Dev Program tenant + sets `MICROSOFT_CLIENT_ID/SECRET` env.
 >
-> **Follow-up 2026-05-18 (F-NEW11):** P2 retro defer item 6 — **field-key rotation history + re-encrypt worker**. Mig 076 `tenant_field_key_versions` history table (+4 status cols on `tenant_field_keys`) + `shared/field_key_rotation.py` worker (column registry + decrypt-with-history fallback) + 2 endpoints `POST /p2/auth/field-key/reencrypt` + `GET /p2/auth/field-key/reencrypt/status` + 41 tests. **Closes latent bug** where rotation overwrote `key_ref` in-place leaving prior ciphertext permanently undecryptable; the new lifecycle is `rotate → pending → trigger worker → completed`, with full key history retained for audit.
+> **Follow-up 2026-05-18 (F-NEW11):** P2 retro defer item 6 — **field-key rotation history + re-encrypt worker**. Mig 080 `tenant_field_key_versions` history table (+4 status cols on `tenant_field_keys`) + `shared/field_key_rotation.py` worker (column registry + decrypt-with-history fallback) + 2 endpoints `POST /p2/auth/field-key/reencrypt` + `GET /p2/auth/field-key/reencrypt/status` + 41 tests. **Closes latent bug** where rotation overwrote `key_ref` in-place leaving prior ciphertext permanently undecryptable; the new lifecycle is `rotate → pending → trigger worker → completed`, with full key history retained for audit.
 
 **Cross-cutting (3 — proposed codes; rename when sprint plan lands)**
 
 | Code | Feature | Layer | API | NEW |
 |---|---|---|---|---|
-| `P2-AUTH-001` | SSO via OAuth (Google + Microsoft) cho enterprise users | L3 + L5 | `POST /p2/auth/sso/:provider/start`, `GET /p2/auth/sso/:provider/callback` | ⭐ |
-| `P2-AUTH-002` | MFA enforce: TOTP + email backup code, per-tenant policy | L5 | `POST /p2/auth/mfa/enroll`, `POST /p2/auth/mfa/verify` | ⭐ |
-| `P2-ENC-001` | Field-level encryption cho PII columns (cccd, salary, contact details) — AES-256 key per tenant via Vault | Cross | `(internal; transparent via shared/crypto layer)` | ⭐ |
+| ~~`P2-AUTH-001`~~ | ~~SSO via OAuth (Google + Microsoft)~~ ✅ 2026-05-18 — Google live end-to-end; Microsoft inactive pending tenant | L3 + L5 | `/p2/auth/sso/{provider}/{start,callback}` + `/auth/sso/exchange` | ⭐ |
+| ~~`P2-AUTH-002`~~ | ~~MFA enforce: TOTP + email backup code~~ ✅ 2026-05-17 | L5 | `/p2/auth/mfa/{enroll,verify}` | ⭐ |
+| ~~`P2-ENC-001`~~ | ~~Field-level encryption~~ ✅ 2026-05-17 (mig 074 + 2026-05-18 mig 080 history) | Cross | `(internal via shared/crypto.py)` | ⭐ |
 
 > **Anh chốt khi nào ship.** Đề xuất Week 47-48 song song với P2-S24 retro (security là blocking cho SOC 2 Type 1 Phase 2 acceptance criteria — ≥10 KH có thể yêu cầu SSO/MFA).
 

@@ -35,6 +35,7 @@
 | F-NEW9 ⭐ | Knowing-doing gap heuristic gate (arXiv 2605.14038) | ADR-0023 / `76cdca0` |
 | F-NEW10 ⭐ | Mem0-inspired memory ports (fact extraction + entity boost) | ADR-0024 / `c190fc9` |
 | F-NEW11 ⭐ | Field-key rotation history + re-encrypt worker (closes P2 retro defer item 6) | mig 080 + `shared/field_key_rotation.py` + 2 endpoints |
+| F-NEW12 ⭐ | SSO OAuth Google end-to-end (closes P2-AUTH-001 Google half) | mig 083 + `shared/sso_providers/` + `SsoController` + `SsoExchangeService` + gateway sso-public + FE `/sso-callback` |
 
 ## Numbers at Phase 2 close
 
@@ -85,7 +86,7 @@
 Order by priority (anh decides):
 
 1. 🔴 **F-061 Agent Framework keep/kill** — em proposed merge as "experiment v4 deprecated". Branch `feat/f-061-agent-framework` open.
-2. 🔴 **P2-AUTH-001 SSO** — needs anh provision OAuth apps (Google Cloud Console + Microsoft Entra) + auth-service Java integration. ~1 dev-day.
+2. ✅ **P2-AUTH-001 SSO Google** — shipped 2026-05-18 end-to-end (anh provisioned Google Cloud OAuth client + paste creds into local `.env`). Browser-tested with Gmail account, full chain works. Microsoft provider code-complete, inactive pending M365 Dev Program tenant. F-NEW12.
 3. 🔴 **Phase B service-level extraction (P2-S19/S20)** — explicit Phase B sign-off → em ship Workflow Engine + Process Mining as separate services. ~3-4 dev-days each.
 4. 🔴 **L4b shared cross-tenant trace memory** — legal review per RBAC roadmap memo. Defer Phase 3.
 5. 🟡 **Vault wiring prod for field encryption + MFA key** — replace `inline:` prefix + env vars with Vault paths. Phase 2.5 infra task.

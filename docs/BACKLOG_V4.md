@@ -1216,11 +1216,11 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `SH-M56b-025` | mcp_proxy (relay to external MCP servers) | L5 | `/shared/agents/tools/mcp-proxy` |  |
 | `SH-M56b-027` | Test agent responses | L5 | `/shared/agents/studio/test` |  |
 | `SH-M56b-028` | Deploy custom agents | L5 | `/shared/agents/studio/deploy` |  |
-| `SH-M59-001` | Cron monthly aggregate | L4.5 | `/shared/roi-billing/cron` |  |
-| `SH-M59-002` | 0.015 × SUM(revenue_at_risk WHERE is_actioned=true) | L4 + L4.5 | `/shared/roi-billing/formula` |  |
-| `SH-M59-003` | Cap 20M/tháng | L4.5 | `/shared/roi-billing/cap` |  |
-| `SH-M59-004` | Chỉ áp dụng ENT MAX opt-in | L4.5 | `/shared/roi-billing/eligibility` |  |
-| `SH-M59-005` | Yêu cầu ≥3 tháng data | L4.5 | `/shared/roi-billing/min-data` |  |
+| ~~`SH-M59-001`~~ | ~~Cron monthly aggregate~~ ✅ 2026-05-18 (mig 077 + `org_intel/economics/roi_billing.py` + `POST /economics/roi/cron/compute`) | L4.5 | `/economics/roi/cron/compute` |  |
+| ~~`SH-M59-002`~~ | ~~0.015 × SUM(revenue_at_risk WHERE is_actioned=true)~~ ✅ 2026-05-18 (`compute_roi_addon` pure compute) | L4 + L4.5 | `/economics/roi/cron/compute` |  |
+| ~~`SH-M59-003`~~ | ~~Cap 20M/tháng~~ ✅ 2026-05-18 (`chk_roi_cap_consistency` + `apply_cap` logic) | L4.5 | `/economics/roi/cron/compute` |  |
+| ~~`SH-M59-004`~~ | ~~Chỉ áp dụng ENT MAX opt-in~~ ✅ 2026-05-18 (`enterprise_roi_subscriptions` + `POST /economics/roi/opt-in[out]`) | L4.5 | `/economics/roi/{opt-in,opt-out,subscription}` |  |
+| ~~`SH-M59-005`~~ | ~~Yêu cầu ≥3 tháng data~~ ✅ 2026-05-18 (`MIN_MONTHS_OF_DATA=3` + `fetch_months_of_data` gate) | L4.5 | `(internal compute)` |  |
 | `SH-M510-001` | Implement MCP spec (JSON-RPC 2.0 over stdio/HTTP/SSE) | L5 | `/mcp/core/transport` |  |
 | `SH-M510-002` | Auth bằng API key per enterprise/user | L5 | `/mcp/core/auth` |  |
 | `SH-M510-003` | Rate limit theo gói subscription | Cross | `/mcp/core/rate-limit` |  |

@@ -1011,6 +1011,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/economics/roi/billing-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Billing Lines */
+        get: operations["list_billing_lines_economics_roi_billing_lines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/roi/billing-lines/{billing_month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Billing Line */
+        get: operations["get_billing_line_economics_roi_billing_lines__billing_month__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/roi/cron/compute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cron Compute One
+         * @description SH-M59-001 — synchronously compute + persist the billing line
+         *     for the calling tenant for the given month. Idempotent: re-running
+         *     skips an existing line for the same (enterprise_id, billing_month).
+         *
+         *     Phase 2.5+ moves this onto a platform-admin endpoint that iterates
+         *     all opted-in tenants in one run.
+         */
+        post: operations["cron_compute_one_economics_roi_cron_compute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/roi/opt-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Opt In Roi
+         * @description SH-M59-004 — opt the calling tenant into ENT ROI tier. Eligibility
+         *     (≥3 months of data, SH-M59-005) is reported but not blocking — the
+         *     monthly cron will skip charging until it confirms.
+         */
+        post: operations["opt_in_roi_economics_roi_opt_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/roi/opt-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Opt Out Roi
+         * @description Opt back out. Existing billing lines stay untouched (K-2).
+         */
+        post: operations["opt_out_roi_economics_roi_opt_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/roi/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Month
+         * @description Compute without persisting. Useful for FE "how much would I
+         *     have been charged?" widgets.
+         */
+        post: operations["preview_month_economics_roi_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/roi/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Subscription */
+        get: operations["get_subscription_economics_roi_subscription_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/enterprise-users/onboard-from-csv": {
         parameters: {
             query?: never;
@@ -2906,6 +3045,49 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** BillingLineOut */
+        BillingLineOut: {
+            /** Actioned Revenue At Risk Vnd */
+            actioned_revenue_at_risk_vnd: string;
+            /**
+             * Billing Month
+             * Format: date
+             */
+            billing_month: string;
+            /** Cap Applied */
+            cap_applied: boolean;
+            /** Cap Threshold Vnd */
+            cap_threshold_vnd: string;
+            /** Capped Roi Addon Vnd */
+            capped_roi_addon_vnd: string;
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /** Computed By Run Id */
+            computed_by_run_id: string | null;
+            /** Eligibility Met */
+            eligibility_met: boolean;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Months Of Data */
+            months_of_data: number;
+            /** Notes */
+            notes: string | null;
+            /** Rate */
+            rate: string;
+            /** Raw Roi Addon Vnd */
+            raw_roi_addon_vnd: string;
+        };
         /** BusinessDivisionCreate */
         BusinessDivisionCreate: {
             /**
@@ -3134,6 +3316,34 @@ export interface components {
             /** Resolved */
             resolved?: boolean | null;
         };
+        /** ComputationOut */
+        ComputationOut: {
+            /** Actioned Revenue At Risk Vnd */
+            actioned_revenue_at_risk_vnd: string;
+            /** Cap Applied */
+            cap_applied: boolean;
+            /** Cap Threshold Vnd */
+            cap_threshold_vnd: string;
+            /** Capped Roi Addon Vnd */
+            capped_roi_addon_vnd: string;
+            /** Eligibility Met */
+            eligibility_met: boolean;
+            /** Months Of Data */
+            months_of_data: number;
+            /** Rate */
+            rate: string;
+            /** Raw Roi Addon Vnd */
+            raw_roi_addon_vnd: string;
+        };
+        /** ComputeRequest */
+        ComputeRequest: {
+            /**
+             * Billing Month
+             * Format: date
+             * @description First day of the month to bill.
+             */
+            billing_month: string;
+        };
         /** ConsentOut */
         ConsentOut: {
             /**
@@ -3289,6 +3499,47 @@ export interface components {
             issues?: string[];
             /** Reason */
             reason: string;
+        };
+        /** CronOutcomeOut */
+        CronOutcomeOut: {
+            computation: components["schemas"]["ComputationOut"] | null;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Status */
+            status: string;
+        };
+        /** CronRunOut */
+        CronRunOut: {
+            /**
+             * Billing Month
+             * Format: date
+             */
+            billing_month: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Outcomes */
+            outcomes: components["schemas"]["CronOutcomeOut"][];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Run Kind */
+            run_kind: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Total Addon Vnd */
+            total_addon_vnd: string;
+            /** Total Computed */
+            total_computed: number;
+            /** Total Skipped */
+            total_skipped: number;
         };
         /** CrossLinkCreate */
         CrossLinkCreate: {
@@ -4814,6 +5065,38 @@ export interface components {
             /** User Id */
             user_id?: string | null;
         };
+        /** OptInOut */
+        OptInOut: {
+            /** Eligibility Confirmed At */
+            eligibility_confirmed_at: string | null;
+            /** Eligibility Met */
+            eligibility_met: boolean;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Months Of Data */
+            months_of_data: number;
+            /**
+             * Opted In At
+             * Format: date-time
+             */
+            opted_in_at: string;
+        };
+        /** OptOutOut */
+        OptOutOut: {
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /**
+             * Opted Out At
+             * Format: date-time
+             */
+            opted_out_at: string;
+        };
         /** OverrideRequest */
         OverrideRequest: {
             /**
@@ -5792,6 +6075,28 @@ export interface components {
         SourcesResponse: {
             /** Items */
             items: components["schemas"]["SourceItem"][];
+        };
+        /** SubscriptionOut */
+        SubscriptionOut: {
+            /** Eligibility Confirmed At */
+            eligibility_confirmed_at: string | null;
+            /** Eligibility Met */
+            eligibility_met: boolean;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Months Of Data */
+            months_of_data: number;
+            /** Notes */
+            notes: string | null;
+            /** Opted In */
+            opted_in: boolean;
+            /** Opted In At */
+            opted_in_at: string | null;
+            /** Opted Out At */
+            opted_out_at: string | null;
         };
         /** TemplateCandidateOut */
         TemplateCandidateOut: {
@@ -8288,6 +8593,237 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevenueEstimateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_billing_lines_economics_roi_billing_lines_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                from?: string | null;
+                to?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingLineOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_billing_line_economics_roi_billing_lines__billing_month__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                billing_month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingLineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cron_compute_one_economics_roi_cron_compute_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComputeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CronRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    opt_in_roi_economics_roi_opt_in_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptInOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    opt_out_roi_economics_roi_opt_out_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptOutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_month_economics_roi_preview_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComputeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CronRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_subscription_economics_roi_subscription_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
                 };
             };
             /** @description Validation Error */

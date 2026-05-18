@@ -258,3 +258,8 @@ app.include_router(auth_security.router, tags=["Auth Security"])
 # shared/crypto.py for API key encryption.
 from .routers import llm_ops  # noqa: E402
 app.include_router(llm_ops.router, tags=["LLM Operations"])
+
+# SH-M59 ROI-Hybrid billing — +1.5% revenue saved add-on for ENT ROI
+# opt-in tier, capped 20M/month, requires ≥3 months of data. Mig 077.
+from .routers import roi_billing  # noqa: E402
+app.include_router(roi_billing.router, tags=["ROI Billing"])

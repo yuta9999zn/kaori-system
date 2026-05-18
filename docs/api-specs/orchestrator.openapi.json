@@ -359,6 +359,103 @@
         "title": "AtRiskListResponse",
         "type": "object"
       },
+      "BillingLineOut": {
+        "properties": {
+          "actioned_revenue_at_risk_vnd": {
+            "title": "Actioned Revenue At Risk Vnd",
+            "type": "string"
+          },
+          "billing_month": {
+            "format": "date",
+            "title": "Billing Month",
+            "type": "string"
+          },
+          "cap_applied": {
+            "title": "Cap Applied",
+            "type": "boolean"
+          },
+          "cap_threshold_vnd": {
+            "title": "Cap Threshold Vnd",
+            "type": "string"
+          },
+          "capped_roi_addon_vnd": {
+            "title": "Capped Roi Addon Vnd",
+            "type": "string"
+          },
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "computed_by_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed By Run Id"
+          },
+          "eligibility_met": {
+            "title": "Eligibility Met",
+            "type": "boolean"
+          },
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "line_id": {
+            "format": "uuid",
+            "title": "Line Id",
+            "type": "string"
+          },
+          "months_of_data": {
+            "title": "Months Of Data",
+            "type": "integer"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          },
+          "raw_roi_addon_vnd": {
+            "title": "Raw Roi Addon Vnd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line_id",
+          "enterprise_id",
+          "billing_month",
+          "actioned_revenue_at_risk_vnd",
+          "rate",
+          "cap_threshold_vnd",
+          "raw_roi_addon_vnd",
+          "capped_roi_addon_vnd",
+          "cap_applied",
+          "months_of_data",
+          "eligibility_met",
+          "computed_at",
+          "computed_by_run_id",
+          "notes"
+        ],
+        "title": "BillingLineOut",
+        "type": "object"
+      },
       "BusinessDivisionCreate": {
         "properties": {
           "corporate_group_id": {
@@ -1028,6 +1125,69 @@
         "title": "CommentUpdate",
         "type": "object"
       },
+      "ComputationOut": {
+        "properties": {
+          "actioned_revenue_at_risk_vnd": {
+            "title": "Actioned Revenue At Risk Vnd",
+            "type": "string"
+          },
+          "cap_applied": {
+            "title": "Cap Applied",
+            "type": "boolean"
+          },
+          "cap_threshold_vnd": {
+            "title": "Cap Threshold Vnd",
+            "type": "string"
+          },
+          "capped_roi_addon_vnd": {
+            "title": "Capped Roi Addon Vnd",
+            "type": "string"
+          },
+          "eligibility_met": {
+            "title": "Eligibility Met",
+            "type": "boolean"
+          },
+          "months_of_data": {
+            "title": "Months Of Data",
+            "type": "integer"
+          },
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          },
+          "raw_roi_addon_vnd": {
+            "title": "Raw Roi Addon Vnd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actioned_revenue_at_risk_vnd",
+          "rate",
+          "cap_threshold_vnd",
+          "raw_roi_addon_vnd",
+          "capped_roi_addon_vnd",
+          "cap_applied",
+          "months_of_data",
+          "eligibility_met"
+        ],
+        "title": "ComputationOut",
+        "type": "object"
+      },
+      "ComputeRequest": {
+        "properties": {
+          "billing_month": {
+            "description": "First day of the month to bill.",
+            "format": "date",
+            "title": "Billing Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "billing_month"
+        ],
+        "title": "ComputeRequest",
+        "type": "object"
+      },
       "ConsentOut": {
         "properties": {
           "consent_id": {
@@ -1481,6 +1641,103 @@
           "reason"
         ],
         "title": "CriticVerdict",
+        "type": "object"
+      },
+      "CronOutcomeOut": {
+        "properties": {
+          "computation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComputationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enterprise_id",
+          "status",
+          "computation"
+        ],
+        "title": "CronOutcomeOut",
+        "type": "object"
+      },
+      "CronRunOut": {
+        "properties": {
+          "billing_month": {
+            "format": "date",
+            "title": "Billing Month",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/CronOutcomeOut"
+            },
+            "title": "Outcomes",
+            "type": "array"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "run_kind": {
+            "title": "Run Kind",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "total_addon_vnd": {
+            "title": "Total Addon Vnd",
+            "type": "string"
+          },
+          "total_computed": {
+            "title": "Total Computed",
+            "type": "integer"
+          },
+          "total_skipped": {
+            "title": "Total Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "billing_month",
+          "run_id",
+          "run_kind",
+          "started_at",
+          "finished_at",
+          "total_computed",
+          "total_skipped",
+          "total_addon_vnd",
+          "outcomes"
+        ],
+        "title": "CronRunOut",
         "type": "object"
       },
       "CrossLinkCreate": {
@@ -5655,6 +5912,69 @@
         "title": "OnboardRowOutcome",
         "type": "object"
       },
+      "OptInOut": {
+        "properties": {
+          "eligibility_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eligibility Confirmed At"
+          },
+          "eligibility_met": {
+            "title": "Eligibility Met",
+            "type": "boolean"
+          },
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "months_of_data": {
+            "title": "Months Of Data",
+            "type": "integer"
+          },
+          "opted_in_at": {
+            "format": "date-time",
+            "title": "Opted In At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enterprise_id",
+          "opted_in_at",
+          "eligibility_confirmed_at",
+          "months_of_data",
+          "eligibility_met"
+        ],
+        "title": "OptInOut",
+        "type": "object"
+      },
+      "OptOutOut": {
+        "properties": {
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "opted_out_at": {
+            "format": "date-time",
+            "title": "Opted Out At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enterprise_id",
+          "opted_out_at"
+        ],
+        "title": "OptOutOut",
+        "type": "object"
+      },
       "OverrideRequest": {
         "properties": {
           "override_value": {
@@ -7975,6 +8295,86 @@
           "items"
         ],
         "title": "SourcesResponse",
+        "type": "object"
+      },
+      "SubscriptionOut": {
+        "properties": {
+          "eligibility_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eligibility Confirmed At"
+          },
+          "eligibility_met": {
+            "title": "Eligibility Met",
+            "type": "boolean"
+          },
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "months_of_data": {
+            "title": "Months Of Data",
+            "type": "integer"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "opted_in": {
+            "title": "Opted In",
+            "type": "boolean"
+          },
+          "opted_in_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opted In At"
+          },
+          "opted_out_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opted Out At"
+          }
+        },
+        "required": [
+          "enterprise_id",
+          "opted_in",
+          "opted_in_at",
+          "opted_out_at",
+          "eligibility_confirmed_at",
+          "months_of_data",
+          "eligibility_met",
+          "notes"
+        ],
+        "title": "SubscriptionOut",
         "type": "object"
       },
       "TemplateCandidateOut": {
@@ -13398,6 +13798,391 @@
         "tags": [
           "Operational Economics",
           "Operational Economics"
+        ]
+      }
+    },
+    "/economics/roi/billing-lines": {
+      "get": {
+        "operationId": "list_billing_lines_economics_roi_billing_lines_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "maximum": 120,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BillingLineOut"
+                  },
+                  "title": "Response List Billing Lines Economics Roi Billing Lines Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Billing Lines",
+        "tags": [
+          "ROI Billing"
+        ]
+      }
+    },
+    "/economics/roi/billing-lines/{billing_month}": {
+      "get": {
+        "operationId": "get_billing_line_economics_roi_billing_lines__billing_month__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "billing_month",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Billing Month",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingLineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Billing Line",
+        "tags": [
+          "ROI Billing"
+        ]
+      }
+    },
+    "/economics/roi/cron/compute": {
+      "post": {
+        "description": "SH-M59-001 — synchronously compute + persist the billing line\nfor the calling tenant for the given month. Idempotent: re-running\nskips an existing line for the same (enterprise_id, billing_month).\n\nPhase 2.5+ moves this onto a platform-admin endpoint that iterates\nall opted-in tenants in one run.",
+        "operationId": "cron_compute_one_economics_roi_cron_compute_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComputeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CronRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cron Compute One",
+        "tags": [
+          "ROI Billing"
+        ]
+      }
+    },
+    "/economics/roi/opt-in": {
+      "post": {
+        "description": "SH-M59-004 — opt the calling tenant into ENT ROI tier. Eligibility\n(≥3 months of data, SH-M59-005) is reported but not blocking — the\nmonthly cron will skip charging until it confirms.",
+        "operationId": "opt_in_roi_economics_roi_opt_in_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptInOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Opt In Roi",
+        "tags": [
+          "ROI Billing"
+        ]
+      }
+    },
+    "/economics/roi/opt-out": {
+      "post": {
+        "description": "Opt back out. Existing billing lines stay untouched (K-2).",
+        "operationId": "opt_out_roi_economics_roi_opt_out_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptOutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Opt Out Roi",
+        "tags": [
+          "ROI Billing"
+        ]
+      }
+    },
+    "/economics/roi/preview": {
+      "post": {
+        "description": "Compute without persisting. Useful for FE \"how much would I\nhave been charged?\" widgets.",
+        "operationId": "preview_month_economics_roi_preview_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComputeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CronRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Month",
+        "tags": [
+          "ROI Billing"
+        ]
+      }
+    },
+    "/economics/roi/subscription": {
+      "get": {
+        "operationId": "get_subscription_economics_roi_subscription_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Subscription",
+        "tags": [
+          "ROI Billing"
         ]
       }
     },

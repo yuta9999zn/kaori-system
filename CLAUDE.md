@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 3.3.1 | **Updated:** 2026-05-18 (P2 retro defer item 6 ship — field-key history + re-encrypt worker, mig 076)
+> **Version:** 3.3.2 | **Updated:** 2026-05-18 (path D — SH-M59 ROI-Hybrid billing ship, 5 features closed, mig 077)
 > **Source-of-truth docs:** `docs/strategic/` (5 docs converted from Feature Tree v4.0 + Playbook + Pipeline + Reasoning + Workflow + SAD v2)
 > **Backlog:** `docs/BACKLOG_V4.md` — 36 sprints, ~1147 features, status truth
 > **Architecture:** `docs/strategic/SAD_SKELETON_V2.md` — kiến trúc tổng thể v4

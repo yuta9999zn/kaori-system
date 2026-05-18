@@ -96,6 +96,30 @@ class JwtAuthFilterTest {
         assertThat(forwarded.getFirst("X-Enterprise-ID")).isNull();
     }
 
+    @Test
+    @DisplayName("P2-AUTH-001 — /api/v1/p2/auth/sso/google/start bypasses JWT (pre-auth)")
+    void ssoStartBypassesJwt() {
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/v1/p2/auth/sso/google/start")
+        );
+
+        filter.filter(exchange, chain).block();
+
+        assertThat(capturedExchange.get()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("P2-AUTH-001 — /auth/sso/exchange bypasses JWT (FE has sso_code, not JWT yet)")
+    void ssoExchangeBypassesJwt() {
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.post("/auth/sso/exchange")
+        );
+
+        filter.filter(exchange, chain).block();
+
+        assertThat(capturedExchange.get()).isNotNull();
+    }
+
     // ─── 401 paths ───────────────────────────────────────────────────────
 
     @Test

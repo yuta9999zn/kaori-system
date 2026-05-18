@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
+from typing import Any, Optional, Tuple
 
 
 class BlockType(str, Enum):
@@ -42,6 +42,33 @@ class BlockType(str, Enum):
 
 
 @dataclass(frozen=True)
+class Bbox:
+    """MUST match data-pipeline/silver/blocks.py Bbox exactly.
+
+    PDF user-space points, (x0, top, x1, bottom) — pdfplumber convention.
+    """
+    x0:     float
+    top:    float
+    x1:     float
+    bottom: float
+
+    @property
+    def width(self) -> float:
+        return self.x1 - self.x0
+
+    @property
+    def height(self) -> float:
+        return self.bottom - self.top
+
+    @property
+    def area(self) -> float:
+        return self.width * self.height
+
+    def as_tuple(self) -> Tuple[float, float, float, float]:
+        return (self.x0, self.top, self.x1, self.bottom)
+
+
+@dataclass(frozen=True)
 class Block:
     """MUST match data-pipeline/silver/blocks.py Block exactly."""
     type:        BlockType
@@ -50,6 +77,7 @@ class Block:
     char_end:    int
     text:        str
     metadata:    dict[str, Any] = field(default_factory=dict)
+    bbox:        Optional[Bbox] = None    # Pattern 5 (BE foundation 2026-05-19)
 
     @property
     def char_length(self) -> int:

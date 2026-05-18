@@ -62,6 +62,11 @@ class ExtractedTable:
     rows:      list[list[str]]    # cell strings; empty cells = ""
     markdown:  str                # rendered for LLM prompts
     html:      str                # minimal table HTML for FE
+    # Pattern 5 (BE foundation 2026-05-19) — pdfplumber's table.bbox
+    # tuple (x0, top, x1, bottom) in PDF user-space points. None when
+    # pdfplumber couldn't compute (rare; falls through extract_tables
+    # success path without find_tables sidecar data).
+    bbox:      Optional[tuple[float, float, float, float]] = None
 
     @property
     def n_rows(self) -> int:
@@ -93,21 +98,42 @@ def extract_tables_from_pdf(content: bytes) -> list[ExtractedTable]:
     try:
         with pdfplumber.open(io.BytesIO(content)) as pdf:
             for page_idx, page in enumerate(pdf.pages):
+                # Pattern 5 BE — em fetch find_tables() in parallel with
+                # extract_tables() so em get both the rows + the bbox
+                # per table. extract_tables alone returns nested lists
+                # without coords; find_tables returns Table objects with
+                # .bbox + .rows in the same order as extract_tables
+                # output (pdfplumber API contract). Em zip the two.
                 try:
-                    page_tables = page.extract_tables() or []
+                    page_tables_rows = page.extract_tables() or []
                 except Exception as e:   # noqa: BLE001
                     log.warning("table_extractor.page_failed",
                                 page_idx=page_idx, error=str(e))
                     continue
-                for raw_rows in page_tables:
+                try:
+                    page_tables_objs = page.find_tables() or []
+                except Exception:   # noqa: BLE001
+                    # find_tables is enrichment; if it fails em still
+                    # get the rows just without bbox.
+                    page_tables_objs = []
+                for tbl_idx, raw_rows in enumerate(page_tables_rows):
                     cleaned = _clean_rows(raw_rows)
                     if not _is_useful_table(cleaned):
                         continue
+                    bbox: Optional[tuple[float, float, float, float]] = None
+                    if tbl_idx < len(page_tables_objs):
+                        try:
+                            raw_bbox = page_tables_objs[tbl_idx].bbox
+                            bbox = (float(raw_bbox[0]), float(raw_bbox[1]),
+                                     float(raw_bbox[2]), float(raw_bbox[3]))
+                        except Exception:   # noqa: BLE001
+                            bbox = None
                     tables_out.append(ExtractedTable(
                         page_idx=page_idx,
                         rows=cleaned,
                         markdown=rows_to_markdown(cleaned),
                         html=rows_to_html(cleaned),
+                        bbox=bbox,
                     ))
     except Exception as e:   # noqa: BLE001
         log.warning("table_extractor.open_failed", error=str(e))

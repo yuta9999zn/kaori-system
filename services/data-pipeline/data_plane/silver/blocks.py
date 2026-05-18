@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Optional
+from typing import Any, Optional, Tuple
 
 
 class BlockType(str, Enum):
@@ -60,6 +60,47 @@ class BlockType(str, Enum):
 
 
 @dataclass(frozen=True)
+class Bbox:
+    """Bounding box in PDF user-space points (origin = top-left of
+    page per pdfplumber convention; x grows right, y grows down).
+
+    Fields match pdfplumber's word/object bbox shape so populated
+    values can flow through without coordinate transforms:
+      x0    — left edge
+      top   — top edge (distance from page top)
+      x1    — right edge
+      bottom — bottom edge (distance from page top, > top)
+
+    Em normalise on (x0, top, x1, bottom) — same order pdfplumber
+    returns from `page.find_tables()[i].bbox` and from
+    `page.extract_words()[i]`. FE bbox highlight (Pattern 5 FE half
+    when restructure resumes) consumes this shape directly.
+    """
+    x0:     float
+    top:    float
+    x1:     float
+    bottom: float
+
+    @property
+    def width(self) -> float:
+        return self.x1 - self.x0
+
+    @property
+    def height(self) -> float:
+        return self.bottom - self.top
+
+    @property
+    def area(self) -> float:
+        return self.width * self.height
+
+    def as_tuple(self) -> Tuple[float, float, float, float]:
+        """Return (x0, top, x1, bottom) — compatible with PIL.Image.crop
+        + pdfplumber's bbox tuple convention so callers can pass straight
+        through to image cropping for FE preview generation."""
+        return (self.x0, self.top, self.x1, self.bottom)
+
+
+@dataclass(frozen=True)
 class Block:
     """One unit of content in a document. The 5 mandatory fields are
     enough for DocSage Schema Discovery; richer extractors fill
@@ -70,6 +111,12 @@ class Block:
     char_end:    int          # exclusive
     text:        str          # plain-text snippet of this block
     metadata:    dict[str, Any] = field(default_factory=dict)
+    # Pattern 5 (BE foundation 2026-05-19). Optional — populated by
+    # extractors that have bbox source (pdfplumber-driven TABLE blocks
+    # today; per-paragraph TEXT blocks when chunking lands as Phase 2.6
+    # follow-up). Backward-compat: existing callers + tests that don't
+    # care about bbox keep working because em default to None.
+    bbox:        Optional[Bbox] = None
 
     @property
     def char_length(self) -> int:

@@ -37,7 +37,7 @@ from typing import Optional
 import pypdf
 from docx import Document as DocxDocument
 
-from .blocks import Block, BlockType
+from .blocks import Bbox, Block, BlockType
 from .header_footer_strip import strip_repeating_lines
 from .reading_order import (
     extract_reading_order_from_pdf,
@@ -238,6 +238,16 @@ def _extract_pdf(content: bytes) -> ExtractResult:
         # (Pattern 5 will add proper bbox if FE needs it).
         block_start = page_offsets[tbl.page_idx]
         block_end = page_offsets[tbl.page_idx + 1] - 1
+        # Pattern 5 (BE foundation 2026-05-19) — pdfplumber gives table
+        # bbox via find_tables(); em pass it through. FE bbox highlight
+        # (Pattern 5 FE half when restructure resumes) consumes this
+        # via Block.bbox. None when pdfplumber couldn't compute.
+        table_bbox: Optional[Bbox] = None
+        if tbl.bbox is not None:
+            table_bbox = Bbox(
+                x0=tbl.bbox[0], top=tbl.bbox[1],
+                x1=tbl.bbox[2], bottom=tbl.bbox[3],
+            )
         blocks.append(Block(
             type=BlockType.TABLE,
             page_idx=tbl.page_idx,
@@ -250,6 +260,7 @@ def _extract_pdf(content: bytes) -> ExtractResult:
                 "n_rows": tbl.n_rows,
                 "n_cols": tbl.n_cols,
             },
+            bbox=table_bbox,
         ))
 
     # If every page returned empty string the PDF is image-only —

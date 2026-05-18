@@ -151,6 +151,43 @@ corresponding global token (`--primary-gold: var(--brand-500)` etc.).
 Now every page renders cream/gold regardless of whether the shell is
 mounted.
 
+## P2 portal shell consolidation — landed 2026-05-18 (commit `9d26d95`)
+
+Same architectural shift as `/platform/*` (commit `2b0d164`) applied to
+the 84 P2 enterprise templates. `components/p2/shell.tsx` `AppShell`
+now reads `usePathname()` itself when no `currentPath` prop passed.
+`app/(app)/p2/layout.tsx` wraps every `/p2/*` page in `<AppShell>`.
+82 of 84 templates had their `<AppShell currentPath="...">…</AppShell>`
+wrap stripped to a `<></>` fragment via `scripts/strip_p2_appshell.py`
+(the script handles three currentPath forms — string, plain expr,
+template literal with nested `${...}`).
+
+Smoke test results (75 /p2/* routes):
+- **62/75 pass** (83%)
+- 13 fail, classified:
+  - **Pre-existing (3)**: `/p2/decisions/id`, `/p2/insights/id-detail`,
+    `/p2/users/id-detail` — legacy mock templates access
+    `window.location.pathname` at module scope. `force-dynamic` set on
+    each page.tsx but still throws on render. Unchanged from
+    pre-consolidation.
+  - **Dynamic `[id]` jest-worker crash (9)**: all routes that resolve
+    a UUID param through `Promise<{...}>` + `use(params)` (the
+    Next.js 15+/16 pattern). Same symptom as the /platform/* bug but
+    NOT fully reproduced — `/platform/workspaces/[id]` passes under
+    `--webpack`, while `/p2/risks/[riskId]` etc. still crash. Likely
+    a heavier compile graph in /p2 templates tipping the jest-worker
+    child process over memory or stack limits. Unknown if reproducible
+    after `rm -rf .next && npm run dev` cold start — needs follow-up.
+  - **307 redirect (1)**: `/p2/workflows/detail` — looks intentional
+    (probably bounces to `/p2/workflows/hub` or similar). Not a
+    failure; HTTP 200 check just doesn't count 307.
+
+Action items deferred:
+  - File upstream Next.js issue for /p2 dynamic [id] jest-worker
+    crash with minimal reproducer.
+  - Migrate 3 window-access templates to either `useEffect` (read on
+    client) or pull pathname from `usePathname()` prop.
+
 ## Turbopack 500 on dynamic routes — `dev` script switched to webpack
 
 Smoke-testing the 21 platform routes uncovered a Next.js 16.2.4

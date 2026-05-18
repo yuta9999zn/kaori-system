@@ -114,9 +114,11 @@ export const authApi = {
     api.post("/auth/reset-password", { token, newPassword }),
   /** P2-AUTH-001 SSO — start the provider's authorize flow. Returns the
    *  URL the browser should navigate to next. `provider` is 'google' |
-   *  'microsoft'. `return_url` is where the SSO callback page lives. */
+   *  'microsoft'. `return_url` is where the SSO callback page lives.
+   *  Path uses /api/v1 prefix to match gateway "sso-public" route which
+   *  strips /api/v1 before forwarding to ai-orchestrator. */
   ssoStart: (provider: "google" | "microsoft", returnUrl: string) =>
-    api.get(`/p2/auth/sso/${provider}/start`, { params: { return_url: returnUrl } }),
+    api.get(`/api/v1/p2/auth/sso/${provider}/start`, { params: { return_url: returnUrl } }),
   /** P2-AUTH-001 SSO — swap the one-shot sso_code (from the provider
    *  callback's ?sso_code= query) for a real JWT. Mirrors the password-
    *  login response shape so the FE can re-use the same setAuth logic. */

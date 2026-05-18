@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 3.3.7 | **Updated:** 2026-05-18 (P2-AUTH-001 SSO Google live end-to-end — browser-tested with Gmail; auth-service mints RS256 JWT; F-NEW12)
+> **Version:** 3.3.8 | **Updated:** 2026-05-18 (defer-queue closeout: P2-S19/S20 defer Phase 3 + F-061 keep/branch-cleanup; ADR-0010 updated)
 > **Source-of-truth docs:** `docs/strategic/` (5 docs converted from Feature Tree v4.0 + Playbook + Pipeline + Reasoning + Workflow + SAD v2)
 > **Backlog:** `docs/BACKLOG_V4.md` — 36 sprints, ~1147 features, status truth
 > **Architecture:** `docs/strategic/SAD_SKELETON_V2.md` — kiến trúc tổng thể v4
@@ -433,7 +433,7 @@ Khi mỗi sprint v4 ship: tick status trong `docs/BACKLOG_V4.md` row tương ứ
 | P2-S16 — Multi-user collab + Workflow as Code | ✅ shipped 2026-05-17. Workflow as Code = `POST /workflows/import` + `GET /workflows/{id}/export.yaml` validated against mig 068 catalog (`e438482`, +15 tests). Multi-user collab = mig 072 `workflow_editors/comments/locks` + 10 endpoints with K-13 anti-IDOR lock token (`ff8fd22`, +28 tests). |
 | P2-S17 — Mobile app (read + approve) | ⏳ Features:0 — no scope in BACKLOG_V4, skip. |
 | P2-S18 — Observability deep-dive | ✅ shipped 2026-05-17 (`1886ca8`). Row renamed from "SSO + MFA + field-level encryption" → "Observability deep-dive" because actual features are OBS-018/021/023, not security. OBS-018 anomaly detection (z-score + EWMA) + OBS-021 capacity planning (linear regression) + OBS-023 session replay (opt-in, mig 073) + 36 tests. Security carved out to new P2-S25. |
-| P2-S19/P2-S20 — Microservices extraction | ⏳ not started — needs anh approve Phase B per CLAUDE.md §14 migration plan. |
+| P2-S19/P2-S20 — Microservices extraction | ⏭ **DEFERRED Phase 3** (decision 2026-05-18). Monolith sufficient at 100-customer scale; Phase B-2 internal boundaries already clean → Phase 3 extraction = file move. ADR-0010 updated. |
 | P2-S21 — Workflow ontology + OKR mapping + T-Cube reasoning | ✅ shipped 2026-05-17. **T-Cube trace-augmented reasoning** (ADR-0021 + paper arXiv 2605.03344) D1-D4 + cron wiring + real llm-gateway adapter (`8b460a1`/`db9d6ba`/`e438482`/`050d835`, +79 tests). **OKR framework** P2-M212-001 (mig 071 + 9 endpoints `/p2/strategy/okr`) + **NOV-RPT-023 recommendations** + **NOV-RPT-024 simulation** (`24cf91e`, +36 tests). PLAYBOOK §2 rewritten (ADR-0022 org-first onboarding). |
 | P2-S22 — Custom AI fine-tuning (MAX tier) | ⏳ not started — niche feature, low priority Phase 2. |
 | P2-S23 — English UI + first non-VN customer | ⏳ not started — FE paused per §2. |

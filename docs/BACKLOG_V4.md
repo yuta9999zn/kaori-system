@@ -874,17 +874,21 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `OBS-021` | Capacity planning dashboard | L0 + Cross | `(internal observability)` | ⭐ |
 | `OBS-023` | User session replay (opt-in) | L0 + Cross | `(internal observability)` | ⭐ |
 
-### P2-S19 🔴 BLOCKED — Extract Workflow Engine to service (needs anh Phase B sign-off)  
-*Batch:* `B2.4 — Microservices Extraction`  ·  *Window:* Week 37-38  ·  *Features:* 0
+### P2-S19 ⏭ DEFERRED Phase 3 — Extract Workflow Engine to service  
+*Batch:* `B2.4 — Microservices Extraction`  ·  *Original window:* Week 37-38  ·  *Features:* 0
 
-### P2-S20 🔴 BLOCKED — Extract Process Mining + service mesh (needs anh Phase B sign-off)  
-*Batch:* `B2.4 — Microservices Extraction`  ·  *Window:* Week 39-40  ·  *Features:* 1
+> **Decision 2026-05-18 (anh):** Defer to Phase 3. Rationale: Phase 2 target = 100 customers, modular monolith provides sufficient throughput. Internal split (Phase B-2) already established clean boundaries inside `services/ai-orchestrator/workflow_runtime/` so the eventual Phase 3 extraction will be a file move, not a logic rewrite. Extracting now adds K8s + service mesh complexity for no acceptance-criteria benefit. Revisit when multi-region deployment lands (Phase 3 P3-S26+).
 
-**Cross-cutting (1)**  
+### P2-S20 ⏭ DEFERRED Phase 3 — Extract Process Mining + service mesh  
+*Batch:* `B2.4 — Microservices Extraction`  ·  *Original window:* Week 39-40  ·  *Features:* 1
+
+> **Decision 2026-05-18 (anh):** Defer to Phase 3 alongside P2-S19. Same rationale: `org_intel/process_mining/` boundary already clean in monolith; service mesh infrastructure (Istio/Linkerd) only pays off at multi-region scale; chaos engineering (REL-025) is more valuable when there ARE distributed services to break.
+
+**Cross-cutting (1 — deferred to Phase 3)**  
 
 | Code | Feature | Layer | API | NEW |
 |---|---|---|---|---|
-| `REL-025` | Chaos engineering test suite (Phase 2) | L4 + Cross | `(internal — workflow engine)` | ⭐ |
+| `REL-025` | Chaos engineering test suite (Phase 2 → Phase 3) | L4 + Cross | `(internal — workflow engine)` | ⭐ |
 
 ### ~~P2-S21~~ ✅ DONE — T-Cube reasoning + OKR + NOV-RPT-023/024  
 *Batch:* `B2.5 — AI Advanced + Ontology`  ·  *Window:* Week 41-42  ·  *Features:* 3

@@ -85,9 +85,9 @@
 
 Order by priority (anh decides):
 
-1. 🔴 **F-061 Agent Framework keep/kill** — em proposed merge as "experiment v4 deprecated". Branch `feat/f-061-agent-framework` open.
+1. ✅ **F-061 Agent Framework** — resolved 2026-05-18 keep. Already merged via PR #173; branch deleted. Co-exists with Studio Builder (different bounded contexts).
 2. ✅ **P2-AUTH-001 SSO Google** — shipped 2026-05-18 end-to-end (anh provisioned Google Cloud OAuth client + paste creds into local `.env`). Browser-tested with Gmail account, full chain works. Microsoft provider code-complete, inactive pending M365 Dev Program tenant. F-NEW12.
-3. 🔴 **Phase B service-level extraction (P2-S19/S20)** — explicit Phase B sign-off → em ship Workflow Engine + Process Mining as separate services. ~3-4 dev-days each.
+3. ⏭ **Phase B service-level extraction (P2-S19/S20)** — DEFERRED Phase 3 (decision 2026-05-18). Modular monolith provides sufficient throughput for 100-customer Phase 2 target; extraction will be a file move (boundaries already clean from Phase B-2). ADR-0010 updated.
 4. 🔴 **L4b shared cross-tenant trace memory** — legal review per RBAC roadmap memo. Defer Phase 3.
 5. 🟡 **Vault wiring prod for field encryption + MFA key** — replace `inline:` prefix + env vars with Vault paths. Phase 2.5 infra task.
 6. ✅ **Background re-encrypt worker** — shipped 2026-05-18. mig 080 `tenant_field_key_versions` history table + 4 status cols on `tenant_field_keys` + `shared/field_key_rotation.py` worker (column registry + decrypt-with-history fallback) + `/p2/auth/field-key/reencrypt` (trigger) + `/p2/auth/field-key/reencrypt/status`. Rotate endpoint now archives prior key in history table BEFORE bumping version — previously the old key_ref was overwritten in-place leaving prior ciphertext undecryptable. 41 worker tests. F-NEW11.

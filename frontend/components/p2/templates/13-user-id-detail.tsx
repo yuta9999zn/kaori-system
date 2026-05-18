@@ -15,6 +15,7 @@
 // ============================================================================
 
 import React, { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   ArrowLeft, User, Lock, Activity as ActivityIcon, ShieldCheck,
   Edit2, Save, Ban, Trash2, KeyRound,
@@ -55,7 +56,10 @@ const ROLE_BADGE: Record<Role, any> = {
 };
 
 export default function UserDetail() {
-  const userId = window.location.pathname.match(/\/users\/([^\/?]+)/)?.[1] ?? '';
+  // usePathname() works in SSR + client; reading `window.location.pathname`
+  // at component body crashes Next prerender with "window is not defined".
+  const pathname = usePathname() ?? '';
+  const userId   = pathname.match(/\/users\/([^\/?]+)/)?.[1] ?? '';
   const [user,    setUser]    = useState<UserDetail | null>(null);
   const [audit,   setAudit]   = useState<AuditEvent[]>([]);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);

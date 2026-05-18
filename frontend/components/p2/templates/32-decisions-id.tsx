@@ -21,6 +21,7 @@
 // ============================================================================
 
 import React, { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   ChevronLeft, Gavel, ShieldCheck, AlertTriangle, CheckCircle2,
   CheckSquare, Square, Loader2, FileText, Activity, Lightbulb,
@@ -92,7 +93,10 @@ const PROVIDER_BADGE: Record<Decision['llm_provider'], { variant: any; label: st
 };
 
 export default function DecisionDetailPage() {
-  const decisionId = window.location.pathname.split('/').filter(Boolean).pop() ?? '';
+  // usePathname() works in SSR + client; reading `window.location.pathname`
+  // at component body crashes Next prerender with "window is not defined".
+  const pathname   = usePathname() ?? '';
+  const decisionId = pathname.split('/').filter(Boolean).pop() ?? '';
 
   const [d,        setD]        = useState<Decision | null>(null);
   const [loading,  setLoading]  = useState(true);

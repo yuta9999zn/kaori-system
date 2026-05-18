@@ -325,9 +325,44 @@ async def ingest_file(
                 mime_type=_guess_mime(ext),
                 filename=file.filename or "",
             )
+
+            # Phase 2.5 — OCR escape hatch. If pypdf/python-docx couldn't
+            # handle the file (image PDF, image upload), try Qwen2.5-VL
+            # via llm-gateway. Failure here is non-fatal — keeps the file
+            # in `unstructured_pending` for manual queue or future retry.
+            # K-4: gateway enforces local-only for OCR; em pass no
+            # consent flag.
+            ocr_text = ""
+            ocr_status = ""
+            if extract.status == "unsupported_today":
+                from data_pipeline.data_plane.silver.ocr_client import (
+                    is_ocr_candidate, ocr_image_to_text,
+                )
+                if is_ocr_candidate(mime_type=_guess_mime(ext), ext=ext):
+                    ocr = await ocr_image_to_text(
+                        content=content,
+                        enterprise_id=enterprise_id,
+                        mime_type=_guess_mime(ext),
+                        ext=ext,
+                    )
+                    ocr_status = ocr.status
+                    if ocr.status == "ok":
+                        ocr_text = ocr.text
+                        # Promote extract to look like a successful read
+                        # so the downstream status logic + metadata fields
+                        # treat it identically to a native-text doc.
+                        extract = type(extract)(
+                            text=ocr.text,
+                            page_offsets=[0, len(ocr.text) + 1],
+                            status="ok",
+                            page_count=1,
+                            char_count=len(ocr.text),
+                        )
+
             # Status downgrade per extract.status:
             #   ok / partial      → silver_complete (queryable text landed)
-            #   unsupported_today → unstructured_pending (waits on OCR)
+            #   unsupported_today → unstructured_pending (waits on OCR /
+            #                        manual)
             #   failed            → failed
             if extract.status in ("ok", "partial"):
                 final_status = "silver_complete"
@@ -358,6 +393,12 @@ async def ingest_file(
                     else "ocr_phase2" if extract.status == "unsupported_today"
                     else "extraction_failed"
                 ),
+                # Phase 2.5 OCR audit trail. Empty string when not attempted
+                # (non-image, native-text PDF). 'ok' when Qwen2.5-VL filled
+                # in for the upload; otherwise the failure reason routes the
+                # file into the manual queue.
+                "ocr_status":            ocr_status,
+                "ocr_char_count":        len(ocr_text),
             }
             await conn.execute(
                 """INSERT INTO bronze_files

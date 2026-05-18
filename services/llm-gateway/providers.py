@@ -353,6 +353,65 @@ async def _chat_openai(
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "bge-m3")
 
 
+# ===========================================================================
+# OCR / vision (Phase 2.5 — Qwen2.5-VL via Ollama, local-only per K-4)
+# ===========================================================================
+#
+# OCR_MODEL must be a vision-capable Ollama model. Qwen2.5-VL 7B is the
+# default — small enough to coexist with qwen2.5:14b on a 16 GB box;
+# good Vietnamese receipt + form OCR per the model card. Alternative:
+# llama3.2-vision:11b for English-heavy workloads.
+#
+# K-4 INVARIANT — em do NOT expose a consent_external path for OCR in
+# Phase 2.5. Image bytes routinely carry PII (CCCD, hợp đồng scan,
+# receipts) that PII redaction can't strip at the byte level — sending
+# to Anthropic/OpenAI Vision would be a privacy escape hatch K-4 was
+# designed to prevent. Vendor vision adapters are explicitly Phase 3
+# (separate ADR required).
+
+OCR_MODEL = os.getenv("OCR_MODEL", "qwen2.5vl:7b")
+
+DEFAULT_OCR_PROMPT = (
+    "Trích xuất TOÀN BỘ văn bản trong ảnh, giữ thứ tự đọc tự nhiên "
+    "(trái-phải, trên-dưới). Bảng giữ định dạng cột tách nhau bằng "
+    "dấu '|'. Số tiền giữ định dạng gốc (1.000.000 hoặc 1,000,000). "
+    "Không thêm bình luận, không giải thích — chỉ văn bản trích xuất."
+)
+
+
+async def ocr_image(
+    *,
+    image_b64: str,
+    prompt: str = "",
+    max_tokens: int = 2000,
+) -> str:
+    """Run OCR on a base64-encoded image via the local vision model.
+
+    K-4 invariant: ALWAYS local (no consent_external opt-in path).
+    Image bytes never leave the Kaori boundary; vendor vision providers
+    are Phase 3 + require a separate ADR before any wire-in.
+
+    Returns the extracted text, in natural reading order per the
+    default Vietnamese-first prompt. Caller can override `prompt` for
+    structured extraction (e.g. "Trích xuất chỉ mã số thuế từ hóa đơn").
+    """
+    if not image_b64:
+        return ""
+    payload = {
+        "model": OCR_MODEL,
+        "prompt": prompt or DEFAULT_OCR_PROMPT,
+        "stream": False,
+        "images": [image_b64],
+        "options": {"num_predict": max_tokens, "temperature": 0.0},
+    }
+    # OCR is heavier than chat completion — give it a longer timeout
+    # (180s) for a large multi-page invoice scan.
+    async with httpx.AsyncClient(timeout=180.0) as client:
+        resp = await client.post(f"{OLLAMA_HOST}/api/generate", json=payload)
+        resp.raise_for_status()
+        return resp.json().get("response", "")
+
+
 async def embed_text(text: str) -> list[float]:
     """Return the embedding vector for `text` from the local BGE-M3 model.
 

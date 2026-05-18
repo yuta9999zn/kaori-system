@@ -42,6 +42,8 @@ from .models import (
     EmbedResponse,
     InferRequest,
     InferResponse,
+    OcrRequest,
+    OcrResponse,
     OutputValidation,
     TokenUsage,
 )
@@ -445,5 +447,58 @@ async def embed(req: EmbedRequest) -> EmbedResponse:
         vector=vec,
         dim=len(vec),
         model_used=providers.EMBEDDING_MODEL,
+        latency_ms=int((time.monotonic() - t0) * 1000),
+    )
+
+
+# ─── POST /v1/ocr (Phase 2.5 — Qwen2.5-VL local-only) ───────────────
+
+
+OCR_CALLS_TOTAL = _register_counter(
+    "kaori_ai_ocr_calls_total",
+    "Phase 2.5 — total OCR dispatch calls. Labels: model, tenant_id, status.",
+    labelnames=("model", "tenant_id", "status"),
+)
+
+
+@router.post("/v1/ocr", response_model=OcrResponse)
+async def ocr(req: OcrRequest) -> OcrResponse:
+    """Extract text from a base64-encoded image via the local Qwen2.5-VL.
+
+    K-4 invariant: OCR is ALWAYS local in Phase 2.5. No consent_external
+    opt-in path — image bytes carry PII that byte-level redaction can't
+    strip before send (CCCD photos, contract scans, receipts). Vendor
+    vision adapters are Phase 3 + require a separate ADR. The strict
+    `data_residency_strict=true` tenants would refuse external OCR
+    anyway; em surface a uniform behavior across tiers.
+
+    Mirrors /v1/embed: timer + try/except + 502 on upstream failure,
+    Prometheus counter labelled by model × tenant × status.
+    """
+    t0 = time.monotonic()
+    try:
+        text = await providers.ocr_image(
+            image_b64=req.image_b64,
+            prompt=req.prompt,
+            max_tokens=req.max_tokens,
+        )
+        status_label = "success"
+    except Exception as exc:
+        log.error("llm_gateway.ocr.failed",
+                  enterprise_id=req.enterprise_id, error=str(exc))
+        OCR_CALLS_TOTAL.labels(
+            model=providers.OCR_MODEL,
+            tenant_id=req.enterprise_id, status="error",
+        ).inc()
+        raise HTTPException(status_code=502, detail="OCR upstream failed") from exc
+
+    OCR_CALLS_TOTAL.labels(
+        model=providers.OCR_MODEL,
+        tenant_id=req.enterprise_id, status=status_label,
+    ).inc()
+    return OcrResponse(
+        text=text,
+        char_count=len(text),
+        model_used=providers.OCR_MODEL,
         latency_ms=int((time.monotonic() - t0) * 1000),
     )

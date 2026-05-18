@@ -52,8 +52,15 @@ class CryptoError(Exception):
 
 @dataclass(frozen=True)
 class WrappedKey:
-    """Container for a tenant key + its version. Returned by Vault
-    resolver; consumed by encrypt/decrypt."""
+    """Container for a tenant key + the tenant_field_keys.version it
+    came from. Returned by Vault resolver; consumed by encrypt/decrypt
+    + the re-encrypt worker.
+
+    .version is the TENANT key version (1, 2, 3, ... bumped per
+    rotation). It is NOT the AES scheme version — that is a wire-format
+    constant (_VERSION_V1) and stays the leading byte of every
+    ciphertext regardless of which tenant key produced it.
+    """
     key_bytes: bytes
     version:   int
 
@@ -61,6 +68,10 @@ class WrappedKey:
         if len(self.key_bytes) != _KEY_BYTES:
             raise ValueError(
                 f"AES-256-GCM key must be {_KEY_BYTES} bytes; got {len(self.key_bytes)}"
+            )
+        if self.version < 1:
+            raise ValueError(
+                f"WrappedKey.version must be >= 1 (tenant key version); got {self.version}"
             )
 
 
@@ -72,6 +83,50 @@ def _aesgcm(key: bytes) -> AESGCM:
     return AESGCM(key)
 
 
+def _try_decrypt(ciphertext_b64: str, key: WrappedKey) -> Optional[str]:
+    """Internal helper for history-fallback decrypt. Returns plaintext
+    on success, None on ANY CryptoError (GCM tag mismatch, corrupt
+    wire format, unsupported scheme version). The caller (worker /
+    decrypt_field_with_history) is expected to try the next key when
+    None is returned; only after ALL keys fail does the caller raise.
+    """
+    try:
+        return decrypt_field(ciphertext_b64, key)
+    except CryptoError:
+        return None
+
+
+def decrypt_field_with_history(
+    ciphertext_b64: str,
+    keys: list[WrappedKey],
+) -> tuple[str, int]:
+    """Decrypt by trying each candidate key in order, returning the
+    plaintext + version of the key that worked.
+
+    Caller supplies keys ordered by likelihood (typically: current
+    version first, then history descending). Used by the re-encrypt
+    worker (P2 retro item 6) and by any read path that must tolerate
+    rows still under a previous key version after a rotation.
+
+    Raises CryptoError if NO key in the list decrypts. The empty-string
+    short-circuit from decrypt_field() still applies (returns "", -1
+    to signal "no decryption attempted").
+    """
+    if ciphertext_b64 is None or ciphertext_b64 == "":
+        return "", -1
+    if not keys:
+        raise CryptoError("decrypt_field_with_history: no candidate keys")
+
+    for key in keys:
+        pt = _try_decrypt(ciphertext_b64, key)
+        if pt is not None:
+            return pt, key.version
+    raise CryptoError(
+        f"All {len(keys)} candidate keys failed to decrypt ciphertext "
+        f"(versions tried: {[k.version for k in keys]})"
+    )
+
+
 def encrypt_field(plaintext: str, key: WrappedKey) -> str:
     """Encrypt plaintext → base64 string suitable for TEXT column.
 
@@ -80,8 +135,6 @@ def encrypt_field(plaintext: str, key: WrappedKey) -> str:
     """
     if plaintext is None or plaintext == "":
         return ""
-    if key.version != _VERSION_V1:
-        raise ValueError(f"Unsupported key version {key.version}; expected {_VERSION_V1}")
     aes = _aesgcm(key.key_bytes)
     iv = os.urandom(_IV_BYTES)
     ct = aes.encrypt(iv, plaintext.encode("utf-8"), associated_data=None)
@@ -121,6 +174,7 @@ def resolve_tenant_key(
     *,
     tenant_id: str,
     key_ref: str,
+    version: int = 1,
     vault_client: Optional[object] = None,
     dev_inline_key_env: str = "KAORI_FIELD_KEY",
 ) -> WrappedKey:
@@ -129,6 +183,12 @@ def resolve_tenant_key(
     Production: `vault_client` reads from `key_ref` (Vault KV path).
     Development: `key_ref` may be the literal base64 key; or fall back
     to env var `KAORI_FIELD_KEY` (single-tenant test mode).
+
+    `version` is the TENANT key version (from tenant_field_keys.version
+    or tenant_field_key_versions.version). Caller passes the version
+    that owns this key_ref; the returned WrappedKey carries it through
+    to encrypt_field/decrypt_field so the worker can track which key
+    produced which ciphertext.
 
     Logs a warning if dev fallback is used — production deployments
     must wire vault_client.
@@ -141,7 +201,7 @@ def resolve_tenant_key(
             key_b64 = raw if isinstance(raw, str) else raw.decode("utf-8")
             return WrappedKey(
                 key_bytes=base64.b64decode(key_b64),
-                version=_VERSION_V1,
+                version=version,
             )
         except Exception as e:  # noqa: BLE001
             log.error("crypto.vault_resolve_failed",
@@ -156,7 +216,7 @@ def resolve_tenant_key(
                     note="inline key is DEV-ONLY; provision Vault for prod")
         return WrappedKey(
             key_bytes=base64.b64decode(key_b64),
-            version=_VERSION_V1,
+            version=version,
         )
     env_val = os.getenv(dev_inline_key_env)
     if env_val:
@@ -166,7 +226,7 @@ def resolve_tenant_key(
                     note="env-var key is DEV-ONLY; provision Vault for prod")
         return WrappedKey(
             key_bytes=base64.b64decode(env_val),
-            version=_VERSION_V1,
+            version=version,
         )
     raise CryptoError(
         f"No key source available for tenant {tenant_id}: "

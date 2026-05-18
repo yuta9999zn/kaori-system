@@ -415,17 +415,23 @@ class TestEndpointSmoke:
     def test_field_key_rotate_creates_or_bumps(self):
         from ai_orchestrator.routers import auth_security
         conn = _make_conn()
-        conn.fetchrow.return_value = _row(
+        # Rotate now does two fetchrow calls:
+        #   1. SELECT version, key_ref FROM tenant_field_keys (existence probe)
+        #   2. UPDATE ... RETURNING (or INSERT ... RETURNING for first time)
+        existing_row = _row(version=1, key_ref="inline:OLDKEYREF")
+        bumped_row = _row(
             version=2,
             rotated_at=datetime.now(timezone.utc),
             created_at=datetime.now(timezone.utc),
         )
+        conn.fetchrow.side_effect = [existing_row, bumped_row]
         with patch.object(auth_security, "acquire_for_tenant", _tenant_ctx(conn)):
             client = TestClient(_make_app())
             r = client.post("/p2/auth/field-key/rotate", headers=ENT_HEADERS)
         assert r.status_code == 200
         body = r.json()
         assert body["new_version"] == 2
+        assert body["old_version"] == 1
 
 
 # ═════════════════════════════════════════════════════════════════════

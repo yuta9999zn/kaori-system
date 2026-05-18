@@ -1275,6 +1275,8 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 > **Added 2026-05-17.** Carved out from P2-S18 — the original title there ("SSO + MFA + field-level encryption") didn't match its OBS-* feature list. Em consolidate the security work into this new row so the title-vs-features mismatch is resolved.
 
 > **Sprint status (2026-05-17):** 🟢 partial — **P2-AUTH-002 MFA TOTP** + **P2-ENC-001 field encryption** shipped (mig 074 + `shared/totp.py` + `shared/crypto.py` + `/p2/auth/{mfa,field-key}` 7 endpoints + 43 tests). **P2-AUTH-001 SSO** defer — needs Google/Microsoft OAuth credentials from anh + auth-service Java integration.
+>
+> **Follow-up 2026-05-18 (F-NEW11):** P2 retro defer item 6 — **field-key rotation history + re-encrypt worker**. Mig 076 `tenant_field_key_versions` history table (+4 status cols on `tenant_field_keys`) + `shared/field_key_rotation.py` worker (column registry + decrypt-with-history fallback) + 2 endpoints `POST /p2/auth/field-key/reencrypt` + `GET /p2/auth/field-key/reencrypt/status` + 41 tests. **Closes latent bug** where rotation overwrote `key_ref` in-place leaving prior ciphertext permanently undecryptable; the new lifecycle is `rotate → pending → trigger worker → completed`, with full key history retained for audit.
 
 **Cross-cutting (3 — proposed codes; rename when sprint plan lands)**
 

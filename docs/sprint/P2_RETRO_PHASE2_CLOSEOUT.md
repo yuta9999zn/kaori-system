@@ -34,6 +34,7 @@
 | F-NEW8 ⭐ | Field-level encryption AES-256-GCM | `b46bdca` |
 | F-NEW9 ⭐ | Knowing-doing gap heuristic gate (arXiv 2605.14038) | ADR-0023 / `76cdca0` |
 | F-NEW10 ⭐ | Mem0-inspired memory ports (fact extraction + entity boost) | ADR-0024 / `c190fc9` |
+| F-NEW11 ⭐ | Field-key rotation history + re-encrypt worker (closes P2 retro defer item 6) | mig 076 + `shared/field_key_rotation.py` + 2 endpoints |
 
 ## Numbers at Phase 2 close
 
@@ -88,7 +89,7 @@ Order by priority (anh decides):
 3. 🔴 **Phase B service-level extraction (P2-S19/S20)** — explicit Phase B sign-off → em ship Workflow Engine + Process Mining as separate services. ~3-4 dev-days each.
 4. 🔴 **L4b shared cross-tenant trace memory** — legal review per RBAC roadmap memo. Defer Phase 3.
 5. 🟡 **Vault wiring prod for field encryption + MFA key** — replace `inline:` prefix + env vars with Vault paths. Phase 2.5 infra task.
-6. 🟡 **Background re-encrypt worker** — after `/p2/auth/field-key/rotate`, walks existing ciphertext + re-encrypts under new key version. Phase 2 follow-up.
+6. ✅ **Background re-encrypt worker** — shipped 2026-05-18. mig 076 `tenant_field_key_versions` history table + 4 status cols on `tenant_field_keys` + `shared/field_key_rotation.py` worker (column registry + decrypt-with-history fallback) + `/p2/auth/field-key/reencrypt` (trigger) + `/p2/auth/field-key/reencrypt/status`. Rotate endpoint now archives prior key in history table BEFORE bumping version — previously the old key_ref was overwritten in-place leaving prior ciphertext undecryptable. 41 worker tests. F-NEW11.
 7. 🟡 **Vector + BM25 hybrid retrieval** — Kaori has pgvector + Neo4j entity; add BM25 if telemetry shows retrieval precision drops. Phase 3.
 8. 🟢 **CHAT_FACT_EXTRACTION_ENABLED rollout** — wire is shipped (commit Step 3a); flip env var per tenant after observe rate metrics for a week.
 9. 🟢 **RAG_TRACE_RECALL_ENABLED rollout** — same pattern as fact extraction; env-gated singleton registration.

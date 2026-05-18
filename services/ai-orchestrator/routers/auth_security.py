@@ -36,6 +36,7 @@ from pydantic import BaseModel, Field
 
 from ..shared.crypto import generate_key_b64
 from ..shared.db import acquire_for_tenant
+from ..shared.field_key_rotation import reencrypt_tenant
 from ..shared.totp import (
     decrypt_secret,
     encrypt_secret,
@@ -350,9 +351,21 @@ async def field_key_status(
 async def rotate_field_key(
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
 ):
-    """Rotate the tenant's field-encryption key. Increments version;
-    existing ciphertext stays decryptable until a separate re-encrypt
-    job runs (Phase 2 background worker).
+    """Rotate the tenant's field-encryption key. Increments version
+    and archives the prior key into tenant_field_key_versions so
+    existing ciphertext stays decryptable until the re-encrypt worker
+    (POST /field-key/reencrypt) rewrites every row under the new key.
+
+    Lifecycle:
+      1. Capture current (version, key_ref) — both old + new go into
+         tenant_field_key_versions so history fallback can decrypt
+         pre-rotation ciphertext.
+      2. Bump version on tenant_field_keys; install new key_ref.
+      3. Mark reencrypt_status='pending' so the worker (manual trigger
+         or scheduled) picks the tenant up.
+
+    First call for a new tenant inserts version=1 (no rotation; just
+    provisions the initial key) and skips the pending flag.
 
     In dev profile, generates a fresh inline:base64 key. Production
     swaps to writing to Vault path.
@@ -360,23 +373,190 @@ async def rotate_field_key(
     new_key_b64 = generate_key_b64()
     new_ref = f"inline:{new_key_b64}"
     async with acquire_for_tenant(x_enterprise_id) as conn:
-        row = await conn.fetchrow(
-            """INSERT INTO tenant_field_keys (enterprise_id, key_ref, version)
-               VALUES ($1, $2, 1)
-               ON CONFLICT (enterprise_id) DO UPDATE SET
-                   key_ref    = EXCLUDED.key_ref,
-                   version    = tenant_field_keys.version + 1,
-                   rotated_at = NOW()
-               RETURNING version, rotated_at, created_at""",
-            x_enterprise_id, new_ref,
-        )
-    new_version = int(row["version"])
-    log.info("auth.field_key.rotated",
-             tenant_id=str(x_enterprise_id),
-             new_version=new_version)
+        async with conn.transaction():
+            existing = await conn.fetchrow(
+                """SELECT version, key_ref FROM tenant_field_keys
+                   WHERE enterprise_id = $1""",
+                x_enterprise_id,
+            )
+
+            if existing is None:
+                row = await conn.fetchrow(
+                    """INSERT INTO tenant_field_keys
+                           (enterprise_id, key_ref, version, reencrypt_status)
+                       VALUES ($1, $2, 1, 'idle')
+                       RETURNING version, rotated_at, created_at""",
+                    x_enterprise_id, new_ref,
+                )
+                await conn.execute(
+                    """INSERT INTO tenant_field_key_versions
+                           (enterprise_id, version, key_ref)
+                       VALUES ($1, $2, $3)
+                       ON CONFLICT (enterprise_id, version) DO NOTHING""",
+                    x_enterprise_id, 1, new_ref,
+                )
+                new_version = 1
+                old_version = 0
+                log.info("auth.field_key.provisioned",
+                         tenant_id=str(x_enterprise_id), version=1)
+            else:
+                old_version = int(existing["version"])
+                new_version = old_version + 1
+
+                # Make sure the old key is mirrored in history (idempotent
+                # — backfill in mig 076 may have already done this).
+                await conn.execute(
+                    """INSERT INTO tenant_field_key_versions
+                           (enterprise_id, version, key_ref)
+                       VALUES ($1, $2, $3)
+                       ON CONFLICT (enterprise_id, version) DO NOTHING""",
+                    x_enterprise_id, old_version, existing["key_ref"],
+                )
+                # Mark the prior version as superseded.
+                await conn.execute(
+                    """UPDATE tenant_field_key_versions
+                       SET superseded_at = NOW()
+                       WHERE enterprise_id = $1
+                         AND version = $2
+                         AND superseded_at IS NULL""",
+                    x_enterprise_id, old_version,
+                )
+
+                # Bump current row + record the new version in history.
+                row = await conn.fetchrow(
+                    """UPDATE tenant_field_keys
+                       SET key_ref           = $2,
+                           version           = $3,
+                           rotated_at        = NOW(),
+                           reencrypt_status  = 'pending',
+                           reencrypt_error   = NULL
+                       WHERE enterprise_id = $1
+                       RETURNING version, rotated_at, created_at""",
+                    x_enterprise_id, new_ref, new_version,
+                )
+                await conn.execute(
+                    """INSERT INTO tenant_field_key_versions
+                           (enterprise_id, version, key_ref)
+                       VALUES ($1, $2, $3)
+                       ON CONFLICT (enterprise_id, version) DO NOTHING""",
+                    x_enterprise_id, new_version, new_ref,
+                )
+                log.info("auth.field_key.rotated",
+                         tenant_id=str(x_enterprise_id),
+                         old_version=old_version,
+                         new_version=new_version)
+
     return FieldKeyRotateOut(
         enterprise_id=x_enterprise_id,
-        old_version=max(1, new_version - 1),
+        old_version=old_version,
         new_version=new_version,
         rotated_at=row["rotated_at"] or datetime.now(timezone.utc),
+    )
+
+
+# ─── Re-encrypt worker endpoints (P2 retro item 6) ───────────────────
+
+
+class ReencryptColumnOut(BaseModel):
+    column:               str
+    rows_scanned:         int
+    rows_already_current: int
+    rows_reencrypted:     int
+    rows_failed:          int
+    failed_pks:           list[str]
+
+
+class ReencryptRunOut(BaseModel):
+    enterprise_id:       UUID
+    status:              str          # running | completed | failed
+    current_version:     int
+    started_at:          datetime
+    finished_at:         Optional[datetime]
+    total_reencrypted:   int
+    total_failed:        int
+    columns:             list[ReencryptColumnOut]
+    error:               Optional[str]
+
+
+class ReencryptStatusOut(BaseModel):
+    enterprise_id:           UUID
+    reencrypt_status:        str
+    reencrypt_started_at:    Optional[datetime]
+    reencrypt_completed_at:  Optional[datetime]
+    reencrypt_error:         Optional[str]
+    current_version:         int
+    history_depth:           int
+
+
+@router.post("/field-key/reencrypt", response_model=ReencryptRunOut, status_code=200)
+async def trigger_reencrypt(
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Run the field-key re-encrypt worker for the calling tenant.
+    Walks every registered encrypted column, decrypts via key history,
+    rewrites under the current key version. Idempotent — safe to call
+    repeatedly; rows already under current key are skipped.
+
+    Synchronous in this Phase 2 implementation. Phase 2.5+ moves the
+    work onto a Temporal worker (TEMPORAL_ENABLE_WORKER=true) for
+    tenants with high row counts.
+    """
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        report = await reencrypt_tenant(conn, x_enterprise_id)
+
+    return ReencryptRunOut(
+        enterprise_id=x_enterprise_id,
+        status=report.status,
+        current_version=report.current_version,
+        started_at=report.started_at,
+        finished_at=report.finished_at,
+        total_reencrypted=report.total_reencrypted,
+        total_failed=report.total_failed,
+        columns=[
+            ReencryptColumnOut(
+                column=c.column,
+                rows_scanned=c.rows_scanned,
+                rows_already_current=c.rows_already_current,
+                rows_reencrypted=c.rows_reencrypted,
+                rows_failed=c.rows_failed,
+                failed_pks=c.failed_pks,
+            )
+            for c in report.columns
+        ],
+        error=report.error,
+    )
+
+
+@router.get("/field-key/reencrypt/status", response_model=ReencryptStatusOut)
+async def get_reencrypt_status(
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Report the tenant's current re-encrypt worker state. Returns
+    404 if the tenant has no field-encryption key provisioned yet."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        cur = await conn.fetchrow(
+            """SELECT version, reencrypt_status, reencrypt_started_at,
+                      reencrypt_completed_at, reencrypt_error
+               FROM tenant_field_keys WHERE enterprise_id = $1""",
+            x_enterprise_id,
+        )
+        if cur is None:
+            raise HTTPException(
+                status_code=404,
+                detail="No field-encryption key provisioned for this tenant",
+            )
+        depth = await conn.fetchval(
+            """SELECT COUNT(*) FROM tenant_field_key_versions
+               WHERE enterprise_id = $1 AND purged_at IS NULL""",
+            x_enterprise_id,
+        )
+
+    return ReencryptStatusOut(
+        enterprise_id=x_enterprise_id,
+        reencrypt_status=cur["reencrypt_status"],
+        reencrypt_started_at=cur["reencrypt_started_at"],
+        reencrypt_completed_at=cur["reencrypt_completed_at"],
+        reencrypt_error=cur["reencrypt_error"],
+        current_version=int(cur["version"]),
+        history_depth=int(depth or 0),
     )

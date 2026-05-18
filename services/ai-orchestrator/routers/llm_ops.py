@@ -125,9 +125,12 @@ class UpgradeTestOut(BaseModel):
 
 
 async def _resolve_tenant_field_key(conn, tenant_id: UUID):
-    """Look up tenant_field_keys.key_ref, hand off to shared/crypto."""
+    """Look up tenant_field_keys.{key_ref,version}, hand off to shared/crypto.
+
+    `version` flows through to WrappedKey so re-encrypt worker can
+    track which key produced which ciphertext."""
     row = await conn.fetchrow(
-        "SELECT key_ref FROM tenant_field_keys WHERE enterprise_id = $1",
+        "SELECT key_ref, version FROM tenant_field_keys WHERE enterprise_id = $1",
         tenant_id,
     )
     if row is None:
@@ -138,7 +141,11 @@ async def _resolve_tenant_field_key(conn, tenant_id: UUID):
                 "POST /p2/auth/field-key/rotate first to provision."
             ),
         )
-    return resolve_tenant_key(tenant_id=str(tenant_id), key_ref=row["key_ref"])
+    return resolve_tenant_key(
+        tenant_id=str(tenant_id),
+        key_ref=row["key_ref"],
+        version=int(row["version"]),
+    )
 
 
 # ─── P1-LLM-001 catalog ──────────────────────────────────────────────

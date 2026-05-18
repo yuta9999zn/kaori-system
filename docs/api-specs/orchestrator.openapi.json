@@ -6362,6 +6362,187 @@
         "title": "RecordingSubmit",
         "type": "object"
       },
+      "ReencryptColumnOut": {
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "failed_pks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failed Pks",
+            "type": "array"
+          },
+          "rows_already_current": {
+            "title": "Rows Already Current",
+            "type": "integer"
+          },
+          "rows_failed": {
+            "title": "Rows Failed",
+            "type": "integer"
+          },
+          "rows_reencrypted": {
+            "title": "Rows Reencrypted",
+            "type": "integer"
+          },
+          "rows_scanned": {
+            "title": "Rows Scanned",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "column",
+          "rows_scanned",
+          "rows_already_current",
+          "rows_reencrypted",
+          "rows_failed",
+          "failed_pks"
+        ],
+        "title": "ReencryptColumnOut",
+        "type": "object"
+      },
+      "ReencryptRunOut": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ReencryptColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "current_version": {
+            "title": "Current Version",
+            "type": "integer"
+          },
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_failed": {
+            "title": "Total Failed",
+            "type": "integer"
+          },
+          "total_reencrypted": {
+            "title": "Total Reencrypted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enterprise_id",
+          "status",
+          "current_version",
+          "started_at",
+          "finished_at",
+          "total_reencrypted",
+          "total_failed",
+          "columns",
+          "error"
+        ],
+        "title": "ReencryptRunOut",
+        "type": "object"
+      },
+      "ReencryptStatusOut": {
+        "properties": {
+          "current_version": {
+            "title": "Current Version",
+            "type": "integer"
+          },
+          "enterprise_id": {
+            "format": "uuid",
+            "title": "Enterprise Id",
+            "type": "string"
+          },
+          "history_depth": {
+            "title": "History Depth",
+            "type": "integer"
+          },
+          "reencrypt_completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reencrypt Completed At"
+          },
+          "reencrypt_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reencrypt Error"
+          },
+          "reencrypt_started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reencrypt Started At"
+          },
+          "reencrypt_status": {
+            "title": "Reencrypt Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enterprise_id",
+          "reencrypt_status",
+          "reencrypt_started_at",
+          "reencrypt_completed_at",
+          "reencrypt_error",
+          "current_version",
+          "history_depth"
+        ],
+        "title": "ReencryptStatusOut",
+        "type": "object"
+      },
       "ReplayOut": {
         "properties": {
           "duration_seconds": {
@@ -13875,9 +14056,97 @@
         "summary": "Metrics"
       }
     },
+    "/p2/auth/field-key/reencrypt": {
+      "post": {
+        "description": "Run the field-key re-encrypt worker for the calling tenant.\nWalks every registered encrypted column, decrypts via key history,\nrewrites under the current key version. Idempotent — safe to call\nrepeatedly; rows already under current key are skipped.\n\nSynchronous in this Phase 2 implementation. Phase 2.5+ moves the\nwork onto a Temporal worker (TEMPORAL_ENABLE_WORKER=true) for\ntenants with high row counts.",
+        "operationId": "trigger_reencrypt_p2_auth_field_key_reencrypt_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReencryptRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trigger Reencrypt",
+        "tags": [
+          "Auth Security"
+        ]
+      }
+    },
+    "/p2/auth/field-key/reencrypt/status": {
+      "get": {
+        "description": "Report the tenant's current re-encrypt worker state. Returns\n404 if the tenant has no field-encryption key provisioned yet.",
+        "operationId": "get_reencrypt_status_p2_auth_field_key_reencrypt_status_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReencryptStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Reencrypt Status",
+        "tags": [
+          "Auth Security"
+        ]
+      }
+    },
     "/p2/auth/field-key/rotate": {
       "post": {
-        "description": "Rotate the tenant's field-encryption key. Increments version;\nexisting ciphertext stays decryptable until a separate re-encrypt\njob runs (Phase 2 background worker).\n\nIn dev profile, generates a fresh inline:base64 key. Production\nswaps to writing to Vault path.",
+        "description": "Rotate the tenant's field-encryption key. Increments version\nand archives the prior key into tenant_field_key_versions so\nexisting ciphertext stays decryptable until the re-encrypt worker\n(POST /field-key/reencrypt) rewrites every row under the new key.\n\nLifecycle:\n  1. Capture current (version, key_ref) — both old + new go into\n     tenant_field_key_versions so history fallback can decrypt\n     pre-rotation ciphertext.\n  2. Bump version on tenant_field_keys; install new key_ref.\n  3. Mark reencrypt_status='pending' so the worker (manual trigger\n     or scheduled) picks the tenant up.\n\nFirst call for a new tenant inserts version=1 (no rotation; just\nprovisions the initial key) and skips the pending flag.\n\nIn dev profile, generates a fresh inline:base64 key. Production\nswaps to writing to Vault path.",
         "operationId": "rotate_field_key_p2_auth_field_key_rotate_post",
         "parameters": [
           {

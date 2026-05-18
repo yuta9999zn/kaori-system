@@ -1306,6 +1306,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/p2/auth/field-key/reencrypt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trigger Reencrypt
+         * @description Run the field-key re-encrypt worker for the calling tenant.
+         *     Walks every registered encrypted column, decrypts via key history,
+         *     rewrites under the current key version. Idempotent — safe to call
+         *     repeatedly; rows already under current key are skipped.
+         *
+         *     Synchronous in this Phase 2 implementation. Phase 2.5+ moves the
+         *     work onto a Temporal worker (TEMPORAL_ENABLE_WORKER=true) for
+         *     tenants with high row counts.
+         */
+        post: operations["trigger_reencrypt_p2_auth_field_key_reencrypt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/field-key/reencrypt/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Reencrypt Status
+         * @description Report the tenant's current re-encrypt worker state. Returns
+         *     404 if the tenant has no field-encryption key provisioned yet.
+         */
+        get: operations["get_reencrypt_status_p2_auth_field_key_reencrypt_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/p2/auth/field-key/rotate": {
         parameters: {
             query?: never;
@@ -1317,9 +1365,21 @@ export interface paths {
         put?: never;
         /**
          * Rotate Field Key
-         * @description Rotate the tenant's field-encryption key. Increments version;
-         *     existing ciphertext stays decryptable until a separate re-encrypt
-         *     job runs (Phase 2 background worker).
+         * @description Rotate the tenant's field-encryption key. Increments version
+         *     and archives the prior key into tenant_field_key_versions so
+         *     existing ciphertext stays decryptable until the re-encrypt worker
+         *     (POST /field-key/reencrypt) rewrites every row under the new key.
+         *
+         *     Lifecycle:
+         *       1. Capture current (version, key_ref) — both old + new go into
+         *          tenant_field_key_versions so history fallback can decrypt
+         *          pre-rotation ciphertext.
+         *       2. Bump version on tenant_field_keys; install new key_ref.
+         *       3. Mark reencrypt_status='pending' so the worker (manual trigger
+         *          or scheduled) picks the tenant up.
+         *
+         *     First call for a new tenant inserts version=1 (no rotation; just
+         *     provisions the initial key) and skips the pending flag.
          *
          *     In dev profile, generates a fresh inline:base64 key. Production
          *     swaps to writing to Vault path.
@@ -5092,6 +5152,68 @@ export interface components {
             /** User Agent */
             user_agent?: string | null;
         };
+        /** ReencryptColumnOut */
+        ReencryptColumnOut: {
+            /** Column */
+            column: string;
+            /** Failed Pks */
+            failed_pks: string[];
+            /** Rows Already Current */
+            rows_already_current: number;
+            /** Rows Failed */
+            rows_failed: number;
+            /** Rows Reencrypted */
+            rows_reencrypted: number;
+            /** Rows Scanned */
+            rows_scanned: number;
+        };
+        /** ReencryptRunOut */
+        ReencryptRunOut: {
+            /** Columns */
+            columns: components["schemas"]["ReencryptColumnOut"][];
+            /** Current Version */
+            current_version: number;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Status */
+            status: string;
+            /** Total Failed */
+            total_failed: number;
+            /** Total Reencrypted */
+            total_reencrypted: number;
+        };
+        /** ReencryptStatusOut */
+        ReencryptStatusOut: {
+            /** Current Version */
+            current_version: number;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** History Depth */
+            history_depth: number;
+            /** Reencrypt Completed At */
+            reencrypt_completed_at: string | null;
+            /** Reencrypt Error */
+            reencrypt_error: string | null;
+            /** Reencrypt Started At */
+            reencrypt_started_at: string | null;
+            /** Reencrypt Status */
+            reencrypt_status: string;
+        };
         /** ReplayOut */
         ReplayOut: {
             /** Duration Seconds */
@@ -8574,6 +8696,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    trigger_reencrypt_p2_auth_field_key_reencrypt_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReencryptRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reencrypt_status_p2_auth_field_key_reencrypt_status_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReencryptStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

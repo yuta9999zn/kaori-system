@@ -82,6 +82,8 @@ class RouteConfigTest {
         Set<String> ids = routes().stream().map(Route::getId).collect(Collectors.toSet());
         assertThat(ids).containsExactlyInAnyOrder(
             "auth-public",
+            // P2-AUTH-001 SSO — OAuth start + callback for /api/v1/p2/auth/sso/**.
+            "sso-public",
             "health",
             "pipeline",
             "analytics",
@@ -102,6 +104,10 @@ class RouteConfigTest {
             "insights",
             "dashboard-billing",
             "users",
+            // P15-S11 Tuần 8 — corporate hierarchy + workflow builder +
+            // RBAC role templates + customer/vendor read APIs on
+            // ai-orchestrator. Single big route bucket.
+            "corporate-tree",
             // 3.2.b — single catchall replaces platform-keys + platform-workspaces.
             // Covers /api/v1/platform/{keys,workspaces,admins,billing,security,...}/**
             "platform"
@@ -116,6 +122,17 @@ class RouteConfigTest {
         assertResolvesTo("/auth/login",                    AUTH_URL);
         assertResolvesTo("/auth/forgot-password",          AUTH_URL);
         assertResolvesTo("/auth/workspace/activate/abc",   AUTH_URL);
+        // P2-AUTH-001 — exchange endpoint also lives on auth-service
+        assertResolvesTo("/auth/sso/exchange",             AUTH_URL);
+    }
+
+    @Test
+    @DisplayName("P2-AUTH-001 SSO start/callback land on ai-orchestrator")
+    void ssoOauthPathsGoToOrchestrator() {
+        assertResolvesTo("/api/v1/p2/auth/sso/google/start",     ORCH_URL);
+        assertResolvesTo("/api/v1/p2/auth/sso/google/callback",  ORCH_URL);
+        assertResolvesTo("/api/v1/p2/auth/sso/microsoft/start",  ORCH_URL);
+        assertResolvesTo("/api/v1/p2/auth/sso/exchange-info",    ORCH_URL);
     }
 
     @Test

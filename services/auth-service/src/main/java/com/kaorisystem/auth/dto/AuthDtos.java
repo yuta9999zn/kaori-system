@@ -118,4 +118,30 @@ public class AuthDtos {
         @NotBlank @Size(min = 6, max = 6)
         private String code;
     }
+
+    /**
+     * P2-AUTH-001 SSO — FE → auth-service swap of the one-shot
+     * {@code sso_code} (from /p2/auth/sso/{provider}/callback redirect)
+     * for a real RS256 JWT.
+     */
+    @Data
+    public static class SsoExchangeRequest {
+        @NotBlank
+        private String ssoCode;
+    }
+
+    /**
+     * P2-AUTH-001 SSO — ai-orchestrator's response to the internal
+     * {@code POST /p2/auth/sso/exchange-info} call. Used internally by
+     * {@code SsoExchangeService}; not exposed on any REST surface.
+     */
+    @Data
+    public static class SsoExchangeInfoResponse {
+        private String enterpriseId;
+        private String userId;
+        private String ssoIdentityId;
+        private String provider;
+        private String email;
+        private String consumedAt;
+    }
 }

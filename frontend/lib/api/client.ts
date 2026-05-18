@@ -112,6 +112,16 @@ export const authApi = {
   forgotPassword: (email: string) => api.post("/auth/forgot-password", { email }),
   resetPassword: (token: string, newPassword: string) =>
     api.post("/auth/reset-password", { token, newPassword }),
+  /** P2-AUTH-001 SSO — start the provider's authorize flow. Returns the
+   *  URL the browser should navigate to next. `provider` is 'google' |
+   *  'microsoft'. `return_url` is where the SSO callback page lives. */
+  ssoStart: (provider: "google" | "microsoft", returnUrl: string) =>
+    api.get(`/p2/auth/sso/${provider}/start`, { params: { return_url: returnUrl } }),
+  /** P2-AUTH-001 SSO — swap the one-shot sso_code (from the provider
+   *  callback's ?sso_code= query) for a real JWT. Mirrors the password-
+   *  login response shape so the FE can re-use the same setAuth logic. */
+  ssoExchange: (ssoCode: string) =>
+    api.post("/auth/sso/exchange", { ssoCode }),
   /** Phase 3 Batch 3.1.a + B3 PR #8 — separate platform admin login.
    *  Backend returns RFC 7807 problem+json on 401/423 and one of:
    *    - Full session: {data:{access_token, refresh_token, session_id,

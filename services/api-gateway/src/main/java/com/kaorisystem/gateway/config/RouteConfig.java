@@ -45,6 +45,19 @@ public class RouteConfig {
                 .path("/auth/**")
                 .uri(authUrl))
 
+            // ---- P2-AUTH-001 SSO (OAuth start + callback — pre-auth) ----
+            // ai-orchestrator owns the OAuth dance. /start issues state +
+            // returns authorize_url. /callback consumes provider code,
+            // matches user by email, issues one-shot exchange code, 302s
+            // back to FE. auth-service /auth/sso/exchange then swaps the
+            // code for a real RS256 JWT (handled by the auth-public route
+            // above).
+            .route("sso-public", r -> r
+                .path("/api/v1/p2/auth/sso/**")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
             // ---- Health check ----
             .route("health", r -> r
                 .path("/health")

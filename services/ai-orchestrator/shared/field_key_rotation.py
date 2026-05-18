@@ -4,7 +4,7 @@ P2 retro item 6 — background re-encrypt worker for field-key rotation.
 After /p2/auth/field-key/rotate bumps a tenant's encryption-key version,
 existing ciphertext is still encrypted under the prior key. This module
 walks every registered encrypted column for the tenant, decrypts using
-the historical key (mig 076 tenant_field_key_versions), and re-encrypts
+the historical key (mig 080 tenant_field_key_versions), and re-encrypts
 under the current version.
 
 Lifecycle (driven by tenant_field_keys.reencrypt_status):

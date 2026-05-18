@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 3.3.5 | **Updated:** 2026-05-18 (P2-AUTH-001 SSO Google ship — Python OAuth flow + Java contract spec, mig 079)
+> **Version:** 3.3.6 | **Updated:** 2026-05-18 (mig renumber 076-079 → 080-083 — collision with workflow-viz mig 076; SSO + ROI + Guardrails + field-key history all bumped)
 > **Source-of-truth docs:** `docs/strategic/` (5 docs converted from Feature Tree v4.0 + Playbook + Pipeline + Reasoning + Workflow + SAD v2)
 > **Backlog:** `docs/BACKLOG_V4.md` — 36 sprints, ~1147 features, status truth
 > **Architecture:** `docs/strategic/SAD_SKELETON_V2.md` — kiến trúc tổng thể v4
@@ -438,7 +438,7 @@ Khi mỗi sprint v4 ship: tick status trong `docs/BACKLOG_V4.md` row tương ứ
 | P2-S22 — Custom AI fine-tuning (MAX tier) | ⏳ not started — niche feature, low priority Phase 2. |
 | P2-S23 — English UI + first non-VN customer | ⏳ not started — FE paused per §2. |
 | P2-S24 — 100 customer milestone + Phase 2 retro | ⏳ not started — Week 47-48. |
-| P2-S25 ⭐ NEW — SSO + MFA + field-level encryption | 🟢 partial — shipped 2026-05-17 (`b46bdca`). **P2-AUTH-002 MFA TOTP** (RFC 6238 pure-Python + auth-service wire compat) + **P2-ENC-001 field encryption** (AES-256-GCM per-tenant, mig 074 + `shared/{crypto,totp}.py` + 7 endpoints `/p2/auth/{mfa,field-key}` + 43 tests). **P2-AUTH-001 SSO defer** — anh provide OAuth credentials. **2026-05-18 follow-up:** P2 retro defer item 6 — field-key history (mig 076 `tenant_field_key_versions`) + re-encrypt worker (`shared/field_key_rotation.py`) + 2 endpoints `/p2/auth/field-key/reencrypt[/status]` + 41 tests. Closes a latent bug where rotation overwrote `key_ref` in-place leaving prior ciphertext undecryptable. |
+| P2-S25 ⭐ NEW — SSO + MFA + field-level encryption | 🟢 partial — shipped 2026-05-17 (`b46bdca`). **P2-AUTH-002 MFA TOTP** (RFC 6238 pure-Python + auth-service wire compat) + **P2-ENC-001 field encryption** (AES-256-GCM per-tenant, mig 074 + `shared/{crypto,totp}.py` + 7 endpoints `/p2/auth/{mfa,field-key}` + 43 tests). **P2-AUTH-001 SSO defer** — anh provide OAuth credentials. **2026-05-18 follow-up:** P2 retro defer item 6 — field-key history (mig 080 `tenant_field_key_versions`) + re-encrypt worker (`shared/field_key_rotation.py`) + 2 endpoints `/p2/auth/field-key/reencrypt[/status]` + 41 tests. Closes a latent bug where rotation overwrote `key_ref` in-place leaving prior ciphertext undecryptable. |
 
 **Phase 2 progress 2026-05-17 EOD** — `feat/p15-s9-d1` HEAD `b46bdca`, 123 commits ahead `main`. ai-orchestrator **1554 tests pass / 0 failing** (+293 session, was 1261). 8 new migs (068-074). 3 new ADRs (0021 T-Cube, 0022 org-first onboarding, 0023 knowing-doing-gap heuristic). Knowing-doing-gap mitigation in chat tool registry (`76cdca0`) + 14 pre-existing test failures cleaned (`237d348`).
 

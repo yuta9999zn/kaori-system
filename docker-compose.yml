@@ -183,6 +183,12 @@ services:
       # `kaori.orchestrator-base-url`.
       KAORI_INTERNAL_SVC_TOKEN: ${KAORI_INTERNAL_SVC_TOKEN:-}
       KAORI_ORCHESTRATOR_BASE_URL: ${KAORI_ORCHESTRATOR_BASE_URL:-http://ai-orchestrator:8093}
+      # Dev env: many migrations were applied manually outside Flyway
+      # (the dev DB pre-dates Flyway adoption for migs 042+). Repair
+      # syncs the history checksums to whatever the JAR ships. Production
+      # uses Flyway from day 1 so repair is a no-op there.
+      SPRING_FLYWAY_REPAIR_ON_MIGRATE: ${SPRING_FLYWAY_REPAIR_ON_MIGRATE:-true}
+      SPRING_FLYWAY_VALIDATE_ON_MIGRATE: ${SPRING_FLYWAY_VALIDATE_ON_MIGRATE:-false}
     ports:
       - "8091:8091"
     # B3 PR #9 — same memory budget as api-gateway (Spring Boot baseline).

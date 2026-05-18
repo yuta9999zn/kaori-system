@@ -462,7 +462,7 @@ async def rotate_field_key(
                 new_version = old_version + 1
 
                 # Make sure the old key is mirrored in history (idempotent
-                # — backfill in mig 076 may have already done this).
+                # — backfill in mig 080 may have already done this).
                 await conn.execute(
                     """INSERT INTO tenant_field_key_versions
                            (enterprise_id, version, key_ref)

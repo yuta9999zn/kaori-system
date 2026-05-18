@@ -2,7 +2,7 @@
 P2-S23 SH-M56a-021..024 — guardrail_violations DB layer.
 
 Three concerns:
-  - record_violation()           — insert one row (mig 078 partitioned)
+  - record_violation()           — insert one row (mig 082 partitioned)
   - list_violations()            — paginated read for dashboard
   - top_patterns() + per_rule()  — aggregations for SH-M56a-022 dashboard
   - run_retention()              — SH-M56a-024 drop partitions > 180d

@@ -86,11 +86,11 @@ def _ctx(text: str, *, layer=Layer.INPUT, tenant_config=None, **kw) -> RuleConte
 # ═════════════════════════════════════════════════════════════════════
 
 
-class TestMig078Shape:
+class TestMig082Shape:
 
     @pytest.fixture(scope="class")
     def mig(self) -> str:
-        return (MIG_DIR / "078_guardrail_violations.sql").read_text(encoding="utf-8")
+        return (MIG_DIR / "082_guardrail_violations.sql").read_text(encoding="utf-8")
 
     def test_table_partitioned(self, mig):
         assert "PARTITION BY RANGE (created_at)" in mig

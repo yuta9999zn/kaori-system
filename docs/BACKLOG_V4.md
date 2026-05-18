@@ -1183,7 +1183,7 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | ~~`SH-M56a-018`~~ | ~~REASK~~ ✅ 2026-05-18 (OnFailAction.REASK → feedback list propagated) | L3 | `(llm-gateway guardrails)` |  |
 | ~~`SH-M56a-019`~~ | ~~FIX~~ ✅ 2026-05-18 (OnFailAction.FIX → rule.fixed_text swap) | L3 | `(llm-gateway guardrails)` |  |
 | ~~`SH-M56a-020`~~ | ~~NOOP~~ ✅ 2026-05-18 (OnFailAction.NOOP → log + persist + continue) | L3 | `(llm-gateway guardrails)` |  |
-| ~~`SH-M56a-021`~~ | ~~guardrail_violations PARTITIONED monthly~~ ✅ 2026-05-18 (mig 078, monthly RANGE partitions) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-021`~~ | ~~guardrail_violations PARTITIONED monthly~~ ✅ 2026-05-18 (mig 082, monthly RANGE partitions) | L3 | `(llm-gateway guardrails)` |  |
 | ~~`SH-M56a-022`~~ | ~~Dashboard top violations~~ ✅ 2026-05-18 (`GET /guardrails/violations[/top]`) | L3 + L5 | `/guardrails/violations` |  |
 | `SH-M56a-023` | Alert ops khi CRITICAL violation — defer (Prometheus alert rule, Phase 2.5 ops) | L3 | `(future)` |  |
 | ~~`SH-M56a-024`~~ | ~~Retention 180 ngày~~ ✅ 2026-05-18 (`run_retention` DROP PARTITION, `POST /guardrails/retention/run`) | L3 | `/guardrails/retention/run` |  |
@@ -1216,7 +1216,7 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `SH-M56b-025` | mcp_proxy (relay to external MCP servers) | L5 | `/shared/agents/tools/mcp-proxy` |  |
 | `SH-M56b-027` | Test agent responses | L5 | `/shared/agents/studio/test` |  |
 | `SH-M56b-028` | Deploy custom agents | L5 | `/shared/agents/studio/deploy` |  |
-| ~~`SH-M59-001`~~ | ~~Cron monthly aggregate~~ ✅ 2026-05-18 (mig 077 + `org_intel/economics/roi_billing.py` + `POST /economics/roi/cron/compute`) | L4.5 | `/economics/roi/cron/compute` |  |
+| ~~`SH-M59-001`~~ | ~~Cron monthly aggregate~~ ✅ 2026-05-18 (mig 081 + `org_intel/economics/roi_billing.py` + `POST /economics/roi/cron/compute`) | L4.5 | `/economics/roi/cron/compute` |  |
 | ~~`SH-M59-002`~~ | ~~0.015 × SUM(revenue_at_risk WHERE is_actioned=true)~~ ✅ 2026-05-18 (`compute_roi_addon` pure compute) | L4 + L4.5 | `/economics/roi/cron/compute` |  |
 | ~~`SH-M59-003`~~ | ~~Cap 20M/tháng~~ ✅ 2026-05-18 (`chk_roi_cap_consistency` + `apply_cap` logic) | L4.5 | `/economics/roi/cron/compute` |  |
 | ~~`SH-M59-004`~~ | ~~Chỉ áp dụng ENT MAX opt-in~~ ✅ 2026-05-18 (`enterprise_roi_subscriptions` + `POST /economics/roi/opt-in[out]`) | L4.5 | `/economics/roi/{opt-in,opt-out,subscription}` |  |

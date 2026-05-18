@@ -249,11 +249,11 @@ def _seed_months(conn, ent, n):
 # ═════════════════════════════════════════════════════════════════════
 
 
-class TestMig077Shape:
+class TestMig081Shape:
 
     @pytest.fixture(scope="class")
     def mig(self) -> str:
-        return (MIG_DIR / "077_roi_billing.sql").read_text(encoding="utf-8")
+        return (MIG_DIR / "081_roi_billing.sql").read_text(encoding="utf-8")
 
     def test_subscriptions_table_present(self, mig):
         assert "CREATE TABLE IF NOT EXISTS enterprise_roi_subscriptions" in mig

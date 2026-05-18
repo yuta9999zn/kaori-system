@@ -264,11 +264,11 @@ def _make_app(conn: _FakeConn):
 # ═════════════════════════════════════════════════════════════════════
 
 
-class TestMig076Shape:
+class TestMig080Shape:
 
     @pytest.fixture(scope="class")
     def mig(self) -> str:
-        return (MIG_DIR / "076_field_key_history.sql").read_text(encoding="utf-8")
+        return (MIG_DIR / "080_field_key_history.sql").read_text(encoding="utf-8")
 
     def test_history_table_exists(self, mig):
         assert "CREATE TABLE IF NOT EXISTS tenant_field_key_versions" in mig

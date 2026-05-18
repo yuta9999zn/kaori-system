@@ -20,7 +20,7 @@ Three rule families:
   - kaori_rules/  — domain rules (TopFactors, Citation, BusinessLanguage,
                     NumericPrecision, Hallucination)
 
-All violations write to `guardrail_violations` (mig 078, partitioned
+All violations write to `guardrail_violations` (mig 082, partitioned
 monthly) via `violations.record_violation()`.
 
 K-rules

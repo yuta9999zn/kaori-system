@@ -16,7 +16,7 @@ Per-rule on_fail:
   FIX       → engine uses rule.fixed_text as the new prompt/completion
   NOOP      → log + persist + continue
 
-Every failed rule writes one row to guardrail_violations (mig 078)
+Every failed rule writes one row to guardrail_violations (mig 082)
 via violations.record_violation().
 """
 from __future__ import annotations

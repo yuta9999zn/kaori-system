@@ -178,11 +178,11 @@ def _make_app(conn: _FakeConn) -> FastAPI:
 # ═════════════════════════════════════════════════════════════════════
 
 
-class TestMig079Shape:
+class TestMig083Shape:
 
     @pytest.fixture(scope="class")
     def mig(self) -> str:
-        return (MIG_DIR / "079_sso_identities.sql").read_text(encoding="utf-8")
+        return (MIG_DIR / "083_sso_identities.sql").read_text(encoding="utf-8")
 
     def test_three_tables_present(self, mig):
         for t in ("sso_identities", "sso_oauth_state", "sso_exchange_codes"):

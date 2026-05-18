@@ -92,6 +92,7 @@ Order by priority (anh decides):
 5. 🟡 **Vault wiring prod for field encryption + MFA key** — replace `inline:` prefix + env vars with Vault paths. Phase 2.5 infra task.
 6. ✅ **Background re-encrypt worker** — shipped 2026-05-18. mig 080 `tenant_field_key_versions` history table + 4 status cols on `tenant_field_keys` + `shared/field_key_rotation.py` worker (column registry + decrypt-with-history fallback) + `/p2/auth/field-key/reencrypt` (trigger) + `/p2/auth/field-key/reencrypt/status`. Rotate endpoint now archives prior key in history table BEFORE bumping version — previously the old key_ref was overwritten in-place leaving prior ciphertext undecryptable. 41 worker tests. F-NEW11.
 7. 🟡 **Vector + BM25 hybrid retrieval** — Kaori has pgvector + Neo4j entity; add BM25 if telemetry shows retrieval precision drops. Phase 3.
+10. ✅ **PageIndex PyPI wrap re-decision 2026-05-18** — vendor lib classified as "pattern borrowed not wrapped" per ADR-0024 (same model as mem0). LiteLLM bridge to llm-gateway adds 50 MB dep for marginal value. Stub builder + retriever covers RAG contract; future native impl will call llm-gateway directly. BACKLOG P15-S10 row updated.
 8. 🟢 **CHAT_FACT_EXTRACTION_ENABLED rollout** — wire is shipped (commit Step 3a); flip env var per tenant after observe rate metrics for a week.
 9. 🟢 **RAG_TRACE_RECALL_ENABLED rollout** — same pattern as fact extraction; env-gated singleton registration.
 

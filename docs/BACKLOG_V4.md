@@ -738,6 +738,8 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 *Batch:* `B1.5.1 — Stabilization & Critical Gaps`  ·  *Window:* Week 19-20  ·  *Features:* 5 + 3 (RAG addendum)
 
 > **Sprint status (2026-05-17):** ✅ all 8 D-pieces shipped + HTTP layer wired 2026-05-12. 5 endpoints exposed: `/rag/answer`, `/adoption/interventions/trigger`, `/process-mining/connectors/{gmail-outlook,calendar}`, `/economics/revenue/estimate`. PageIndex PyPI wrap stub-only (P2). Closed-sprint plan + review archived at `docs/archive/sprint/p15-s10/`.
+>
+> **PageIndex PyPI wrap re-decision 2026-05-18:** vendor lib `pageindex==0.2.8` exists but ships hardcoded `openai>=1.70.0` + LiteLLM bridging to other LLMs. Bridging LiteLLM → Kaori's `llm-gateway` (K-3 + K-4 Qwen-first) adds ~50 MB dep + complex routing for marginal value over the existing stub. **Decision:** keep stub implementation, classify PageIndex as "pattern borrowed not lib wrapped" per ADR-0024 (same model as mem0). The stub builder + retriever (`reasoning/rag/pageindex/`) covers the contract; future swap to a real impl will be a native Kaori implementation calling `llm-gateway` directly, not a LiteLLM bridge.
 
 **Enterprise (5)**  
 

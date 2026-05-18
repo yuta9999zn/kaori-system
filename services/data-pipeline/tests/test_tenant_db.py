@@ -33,6 +33,12 @@ def mock_conn() -> AsyncMock:
     """A connection mock with the right context-manager wiring."""
     conn = AsyncMock()
     conn.execute = AsyncMock(return_value=None)
+    # P15-S11 mig 059 wire-in 2026-05-15 added a workspace lookup
+    # inside acquire_for_tenant. Default fetchrow to None so the
+    # workspace SET happens with empty string and no MagicMock leak
+    # into the second execute call's args. Tests that care about the
+    # workspace path override this on their own.
+    conn.fetchrow = AsyncMock(return_value=None)
 
     # `async with conn.transaction():` — transaction() is a SYNC method
     # returning an async context manager. AsyncMock would auto-make it
@@ -67,15 +73,23 @@ async def test_acquire_for_tenant_sets_app_enterprise_id_via_set_config(mock_poo
         async with db.acquire_for_tenant(eid) as conn:
             assert conn is mock_conn
 
-    # set_config call expected exactly once, with is_local=true (the third arg)
-    mock_conn.execute.assert_awaited_once()
-    args = mock_conn.execute.await_args.args
-    sql = args[0]
+    # P15-S11 mig 059 (2026-05-15) — acquire_for_tenant now issues 2
+    # set_config calls: enterprise_id first, workspace_id second
+    # (after a fetchrow workspace lookup). Pin both:
+    assert mock_conn.execute.await_count == 2
+    first_call_args = mock_conn.execute.await_args_list[0].args
+    sql = first_call_args[0]
     assert "set_config('app.enterprise_id'" in sql, f"unexpected SQL: {sql}"
     # Third positional arg in SQL is `true` — verify the SQL form not a parameter
     assert "true" in sql, f"set_config must use is_local=true: {sql}"
     # Second arg is the tenant id (parameter $1)
-    assert args[1] == str(eid)
+    assert first_call_args[1] == str(eid)
+
+    # Second execute is the workspace_id SET — confirm it fired with
+    # an empty workspace (mock_conn.fetchrow returns None → ws_str='').
+    second_call_args = mock_conn.execute.await_args_list[1].args
+    assert "set_config('app.current_workspace_id'" in second_call_args[0]
+    assert second_call_args[1] == ""
 
 
 @pytest.mark.asyncio
@@ -104,7 +118,8 @@ async def test_acquire_for_tenant_accepts_string(mock_pool, mock_conn):
     with patch("data_pipeline.shared.db.get_pool", return_value=mock_pool):
         async with db.acquire_for_tenant(eid_str) as _:
             pass
-    args = mock_conn.execute.await_args.args
+    # First execute is the enterprise_id SET — workspace SET comes second.
+    args = mock_conn.execute.await_args_list[0].args
     assert args[1] == eid_str
 
 
@@ -114,7 +129,7 @@ async def test_acquire_for_tenant_accepts_uuid_object(mock_pool, mock_conn):
     with patch("data_pipeline.shared.db.get_pool", return_value=mock_pool):
         async with db.acquire_for_tenant(eid) as _:
             pass
-    args = mock_conn.execute.await_args.args
+    args = mock_conn.execute.await_args_list[0].args
     assert args[1] == "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 
 
@@ -175,8 +190,31 @@ async def test_tenant_conn_forwards_header_to_acquire(mock_pool, mock_conn):
         except StopAsyncIteration:
             pass
 
-    args = mock_conn.execute.await_args.args
+    args = mock_conn.execute.await_args_list[0].args
     assert args[1] == str(eid)
+
+
+# ---------------------------------------------------------------------------
+# Workspace lookup (P15-S11 mig 059 — added 2026-05-15)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_acquire_for_tenant_propagates_workspace_id_when_found(mock_pool, mock_conn):
+    """When the enterprise has a workspace, the second SET fires with
+    the workspace UUID string — this is what mig 059 wired in."""
+    ws_id = uuid4()
+    mock_conn.fetchrow = AsyncMock(return_value={"workspace_id": ws_id})
+
+    eid = uuid4()
+    with patch("data_pipeline.shared.db.get_pool", return_value=mock_pool):
+        async with db.acquire_for_tenant(eid) as _:
+            pass
+
+    # Second execute carries the workspace_id SET
+    ws_call_args = mock_conn.execute.await_args_list[1].args
+    assert "set_config('app.current_workspace_id'" in ws_call_args[0]
+    assert ws_call_args[1] == str(ws_id)
 
 
 # ---------------------------------------------------------------------------

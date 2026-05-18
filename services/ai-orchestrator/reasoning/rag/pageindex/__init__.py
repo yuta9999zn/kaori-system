@@ -35,6 +35,8 @@ from .tree_builder import (
     PageIndexTree,
     PageIndexTreeBuilder,
     StubPageIndexTreeBuilder,
+    UpstreamPageIndexTreeBuilder,
+    UpstreamPageIndexUnavailable,
     node_to_dict,
 )
 
@@ -45,5 +47,7 @@ __all__ = [
     "PageIndexTree",
     "PageIndexTreeBuilder",
     "StubPageIndexTreeBuilder",
+    "UpstreamPageIndexTreeBuilder",
+    "UpstreamPageIndexUnavailable",
     "node_to_dict",
 ]

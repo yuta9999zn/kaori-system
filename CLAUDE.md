@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 3.3.9 | **Updated:** 2026-05-18 (Vault dev container live; K-18 production enforcement verified end-to-end; mig 084 grants + bootstrap script + runbook)
+> **Version:** 3.4.0 | **Updated:** 2026-05-19 (Phase 2.5 BE complete 9/10 — 4 MinerU patterns + 9 AI/processing nodes + OCR Qwen2-VL adapter + mig 085-087; only Pattern 5 bbox FE-paused)
 > **Source-of-truth docs:** `docs/strategic/` (5 docs converted from Feature Tree v4.0 + Playbook + Pipeline + Reasoning + Workflow + SAD v2)
 > **Backlog:** `docs/BACKLOG_V4.md` — 36 sprints, ~1147 features, status truth
 > **Architecture:** `docs/strategic/SAD_SKELETON_V2.md` — kiến trúc tổng thể v4
@@ -154,7 +154,7 @@ D:\Kaori System\
 | K-1 | Every SELECT filters `WHERE tenant_id = $1` (or `enterprise_id`); RLS enforced via `acquire_for_tenant` GUC | Multi-tenant isolation (ADR-0013) |
 | K-2 | Bronze tables append-only — no UPDATE/DELETE | Immutable source of truth |
 | K-3 | All LLM calls via `llm-gateway` — never direct SDK | Cost governance + consent + drift |
-| K-4 | External AI only with `consent_external=True` flag — **Qwen is default** (ADR-0015). Per-call `prefer_external=True` opt-in còn cần thêm. `data_residency_strict=true` tenant override consent — luôn Qwen. | Privacy + cost — vendor adapter pluggable nhưng không tự ý dùng |
+| K-4 | External AI only with `consent_external=True` flag — **Qwen is default** (ADR-0015). Per-call `prefer_external=True` opt-in còn cần thêm. `data_residency_strict=true` tenant override consent — luôn Qwen. **OCR + embedding endpoints REFUSE consent_external entirely** (no field in OcrRequest / EmbedRequest, schema-level pin via tests) — image bytes + raw text carry PII byte-level redaction can't strip; vendor vision / vendor embed = Phase 3 + separate ADR. | Privacy + cost — vendor adapter pluggable nhưng không tự ý dùng |
 | K-5 | PII redaction before any external API call | Email/phone/ID/name → `[redacted]` (Vietnamese-aware Phase 1.5) |
 | K-6 | Decision audit log at every automated decision | `decision_audit_log` table |
 | K-7 | JWT claims forwarded as X-* headers to all services | `enterprise_id`, `user_id`, `role`, `tenant_id` |
@@ -439,8 +439,9 @@ Khi mỗi sprint v4 ship: tick status trong `docs/BACKLOG_V4.md` row tương ứ
 | P2-S23 — English UI + first non-VN customer | ⏳ not started — FE paused per §2. |
 | P2-S24 — 100 customer milestone + Phase 2 retro | ⏳ not started — Week 47-48. |
 | P2-S25 ⭐ NEW — SSO + MFA + field-level encryption | ✅ shipped 2026-05-17→18. **P2-AUTH-001 SSO Google** live end-to-end 2026-05-18 (mig 083 + `shared/sso_providers/` + `routers/sso.py` + Java `SsoController/SsoExchangeService` + gateway sso-public route + JwtAuthFilter pre-auth whitelist + FE `/sso-callback` page + login button; browser-tested with `nguyentruongan25051997@gmail.com` Google account). Microsoft provider code-complete but inactive (anh provision M365 Dev tenant when ready). **P2-AUTH-002 MFA TOTP** + **P2-ENC-001 field encryption** shipped 2026-05-17 (`b46bdca`, mig 074, 43 tests). **F-NEW11 follow-up 2026-05-18:** field-key history (mig 080) + re-encrypt worker (`shared/field_key_rotation.py`) + 2 endpoints `/p2/auth/field-key/reencrypt[/status]` + 41 tests. Closes latent bug where rotation overwrote `key_ref` in-place. **F-NEW12 2026-05-18:** SSO Google end-to-end (this row). |
+| P2.5 ⭐ NEW — MinerU pattern borrow + AI node catalog | ✅ shipped 2026-05-18→19 (9/10 BE done; Pattern 5 bbox FE-paused). **Patterns 1+2** block taxonomy + header/footer strip (`25e82be`). **Detection wire-in + spoof guard** ingestor whitelist by magic-byte-aware document_type (`7dfa2b1`). **Pattern 3** pdfplumber tables → TABLE blocks with markdown+html+rows metadata (`34afe4b`). **classify_document + extract_structured_data** AI nodes (`2792f21`, mig 085 catalog). **summarise_document + sentiment_analysis + dedup_records** (3 light nodes, `99471cd`, mig 086 — dedup is K-17 PURE, others read_only LLM). **Pattern 4** multi-column reading-order reconstruction via pdfplumber bbox + X-histogram bimodality detection (`be6867a`). **OCR Qwen2-VL adapter** /v1/ocr in llm-gateway + data-pipeline ocr_client + ingestor escape hatch on `unsupported_today`; K-4 ENFORCED at schema level (no consent_external on OcrRequest, pinned by test) — vendor vision = Phase 3 + ADR (`1c4667c`). **compare_to_template** RAG-backed contract diff with clause extraction → BGE-M3 embed → cosine match → per-pair LLM diff → 17-keyword risk bump → risk score 0..1 (`0ce5115`, mig 087). Test deltas: ai-orchestrator 1554→1874 (+320), data-pipeline 519→663 (+144), llm-gateway 102→178 (+76). ⏭ Pattern 5 bbox citation = FE-paused (wait for FE restructure). |
 
-**Phase 2 progress 2026-05-17 EOD** — `feat/p15-s9-d1` HEAD `b46bdca`, 123 commits ahead `main`. ai-orchestrator **1554 tests pass / 0 failing** (+293 session, was 1261). 8 new migs (068-074). 3 new ADRs (0021 T-Cube, 0022 org-first onboarding, 0023 knowing-doing-gap heuristic). Knowing-doing-gap mitigation in chat tool registry (`76cdca0`) + 14 pre-existing test failures cleaned (`237d348`).
+**Phase 2 + 2.5 progress 2026-05-19 EOD** — `feat/p15-s9-d1` HEAD `0ce5115`, **185 commits ahead `main`**. ai-orchestrator **1874 tests pass / 0 failing**, llm-gateway 178, data-pipeline 663 (minus 4 pre-existing test_tenant_db.py MagicMock failures noted, unrelated). 12 new migs (068-074 P2; 080+083 SSO; 084 Vault grants; 085-087 P2.5 catalog extensions; 086 = node_type_catalog rows for the 9 P2.5 nodes). 3 new ADRs (0021 T-Cube, 0022 org-first onboarding, 0023 knowing-doing-gap heuristic; ADR-0024 MinerU "borrow patterns NOT lib" model referenced but not yet authored — file before next FE restructure session).
 
 ### 14b. P2-S15 follow-up infra (post-sprint additions)
 
@@ -455,6 +456,30 @@ After P2-S15 ship, em added 2 cross-cutting modules on top of mig 068 catalog:
 | `org_intel/observability/` | OBS-018/021/023 pure compute (anomaly + capacity + redaction) | three files |
 | `chat/tool_necessity.py` | Knowing-doing gap heuristic gate (ADR-0023) | one file |
 | `shared/{crypto,totp}.py` | AES-256-GCM + RFC 6238 TOTP | two files |
+
+### 14c. P2.5 MinerU + AI node catalog map (2026-05-18 → 19)
+
+9 new modules behind catalog rows in mig 085-087. All read_only or pure per K-17 — caller persists results.
+
+| Module | Catalog mig | Side-effect | What |
+|---|---|---|---|
+| `data-pipeline/data_plane/silver/blocks.py` | — (taxonomy only) | n/a | MinerU-style Block + BlockType enum (text/title/list/table/header/footer/page_number/image_ref/caption/code/quote/equation) |
+| `data-pipeline/data_plane/silver/header_footer_strip.py` | — | pure | Pattern 2 — repeating-line detection across pages |
+| `data-pipeline/data_plane/silver/table_extractor.py` | — | pure | Pattern 3 — pdfplumber tables → TABLE blocks with markdown+html+rows |
+| `data-pipeline/data_plane/silver/reading_order.py` | — | pure | Pattern 4 — X-histogram bimodality detection + per-column reorder; single-col pages skip (zero cost) |
+| `data-pipeline/data_plane/silver/ocr_client.py` | — | external | Thin async wrapper over llm-gateway `/v1/ocr`; pre-flight gates (empty / oversize / non-image short-circuit); never raises |
+| `llm-gateway/providers.py:ocr_image` + `/v1/ocr` route | — | external (Ollama Qwen2.5-VL local) | K-4 ENFORCED at schema (no consent_external on OcrRequest); vendor vision = Phase 3 + ADR; pinned by test |
+| `ai-orchestrator/reasoning/document_classifier.py` | 085 | read_only | 1 LLM call → category + confidence + reasoning; OOV coerced to 'uncertain' |
+| `ai-orchestrator/reasoning/structured_extractor.py` | 085 | read_only | Per-TABLE LLM call → typed rows with provenance (page + block_id); per-table failure isolated |
+| `ai-orchestrator/reasoning/document_summariser.py` | 086 | read_only | 1 LLM call → summary + bullets + next-action hint + reading_time_seconds |
+| `ai-orchestrator/reasoning/sentiment_analyser.py` | 086 | read_only | 5-point symmetric scale + per-aspect; "unknown" sentinel for aspects not mentioned; PII smoke alarm |
+| `ai-orchestrator/reasoning/record_dedup.py` | 086 | **PURE** | Deterministic dedup w/ VN normalisers (vn_phone, vn_name strip diacritics+đ, email, lower, raw); fuzzy gated to keys-with-vn_name; conflict policies first/last/longest_non_empty or caller merge_fn |
+| `ai-orchestrator/reasoning/template_comparator.py` | 087 | read_only | RAG-backed contract diff — clause extraction → BGE-M3 embed → cosine match → per-pair LLM diff → 17-keyword risk bump (VN + EN business terms) → score 0..1; LLM diff failure falls back per-pair, never aborts run |
+| `ai-orchestrator/data_plane_shim.py` | — | n/a | Cross-service Block + BlockType re-export (data-pipeline owns the canonical defs; ai-orchestrator dupes for compile-independence per Phase B-2 boundary) |
+
+**Pattern em can lift to new nodes**: per-item LLM failure ≠ abort run. ocr_client, extract_structured_data, and template_comparator all return their result envelope with a degraded entry for failing items + a warning, not a 5xx. Caller's manual queue widens; pipeline completes.
+
+**K-4 enforcement at schema level** (em pin via test): OcrRequest has no `consent_external` / `prefer_external`. Future vendor vision adapter MUST add the field → test fails before regression lands → forces deliberate ADR review.
 
 ### 14a. ✅ P15-S10 endpoint wiring complete (2026-05-12)
 

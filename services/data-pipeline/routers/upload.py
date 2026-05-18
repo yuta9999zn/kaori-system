@@ -62,6 +62,19 @@ async def upload_file(
         )
         return result
     except ValueError as e:
+        # MinerU wire-in 2026-05-18 — surface workflow whitelist
+        # rejections with the specific error code so the FE can render
+        # the friendly Vietnamese copy from MESSAGE_DEFINITIONS.md.
+        msg = str(e)
+        if "chỉ chấp nhận các loại tài liệu" in msg or "required_document_types" in msg:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "code":    "USR-ERR-DOC-TYPE-MISMATCH",
+                    "message": msg,
+                    "hint":    "Kiểm tra danh sách loại tài liệu cho bước này trên trình duyệt workflow.",
+                },
+            )
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         import structlog as _sl

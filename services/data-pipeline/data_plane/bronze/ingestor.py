@@ -103,6 +103,24 @@ async def ingest_file(
     if len(content) > MAX_FILE_SIZE_BYTES:
         raise ValueError(f"File too large: {len(content) / 1024 / 1024:.1f}MB (max {MAX_FILE_SIZE_BYTES // 1024 // 1024}MB)")
 
+    # MinerU pattern wire-in 2026-05-18 — magic-byte-aware detection.
+    # We keep the legacy `ext`-based gates above (back-compat) but
+    # ALSO compute the typed DocumentType so the workflow whitelist
+    # check below catches "wrong content type in correct ext" (e.g.
+    # a renamed .pdf that's actually a Word doc inside).
+    from ..silver.document_type import detect_document_type as _detect_dt
+    detection = _detect_dt(
+        content=content,
+        mime_type=file.content_type,
+        filename=file.filename,
+    )
+    log.info("pipeline.ingest.detected",
+             run_id=run_id,
+             ext=ext,
+             detected_type=detection.document_type.value,
+             confidence=detection.confidence,
+             evidence=detection.evidence)
+
     sha256 = hashlib.sha256(content).hexdigest()
 
     log.info("pipeline.ingest.start",
@@ -167,14 +185,56 @@ async def ingest_file(
                     _normalize_kind(d.get("kind", ""))
                     for d in req_docs if d.get("kind")
                 }
-                upload_kind = _normalize_kind(ext.lstrip("."))
-                if upload_kind not in allowed_kinds:
+                # MinerU pattern wire-in 2026-05-18 — detected kind is
+                # AUTHORITATIVE; ext is fallback only when detection
+                # returns UNKNOWN. Rationale: a renamed file
+                # (invoice.xlsx → invoice.pdf) MUST fail when the card
+                # wants pdf — otherwise the spoof attack succeeds.
+                # Octet-stream uploads with no clear ext still work
+                # because detected = correct via magic bytes.
+                upload_kind_ext = _normalize_kind(ext.lstrip("."))
+                upload_kind_detected = _normalize_kind(
+                    _detected_kind(detection.document_type)
+                )
+                # If detection produced "unknown", fall back to ext.
+                if upload_kind_detected == "unknown":
+                    effective_kind = upload_kind_ext
+                    decision_source = "ext_fallback"
+                else:
+                    effective_kind = upload_kind_detected
+                    decision_source = "detected"
+
+                if effective_kind not in allowed_kinds:
+                    # Telemetry on the rejection path
+                    log.info(
+                        "pipeline.ingest.whitelist_reject",
+                        run_id=run_id,
+                        ext_kind=upload_kind_ext,
+                        detected_kind=upload_kind_detected,
+                        effective_kind=effective_kind,
+                        decision_source=decision_source,
+                        allowed_kinds=sorted(allowed_kinds),
+                    )
                     raise ValueError(
                         f"Card '{workflow_step_row['title']}' chỉ chấp nhận "
                         f"các loại tài liệu: {', '.join(sorted(allowed_kinds))}. "
-                        f"File anh upload có đuôi '{ext}' — không khớp. "
+                        f"File anh upload đuôi '{ext}' (phát hiện nội dung: "
+                        f"'{upload_kind_detected}') — không khớp. "
                         f"Đổi đuôi file hoặc cập nhật required_document_types "
                         f"trên card nếu loại mới được phép."
+                    )
+                # Telemetry when ext + detected disagree (potential spoof
+                # that happened to pass because detected matched anyway).
+                if upload_kind_ext and upload_kind_ext != upload_kind_detected \
+                        and upload_kind_detected != "unknown":
+                    log.warning(
+                        "pipeline.ingest.kind_mismatch",
+                        run_id=run_id,
+                        ext_kind=upload_kind_ext,
+                        detected_kind=upload_kind_detected,
+                        detection_confidence=detection.confidence,
+                        detection_evidence=detection.evidence,
+                        accepted_via=decision_source,
                     )
 
         # K-8: idempotency check — only AFTER the workflow-card whitelist
@@ -693,6 +753,29 @@ def _normalize_kind(kind: str) -> str:
         "doc":    "docx",
     }
     return aliases.get(k, k)
+
+
+def _detected_kind(document_type) -> str:
+    """Map a DocumentType (from silver/document_type.detect) onto the
+    same canonical kind string the whitelist uses. Lets the workflow
+    whitelist compare upload-kind correctly when filename/mime are
+    untrustworthy (octet-stream, renamed extensions) but magic bytes
+    reveal the real format."""
+    # Import lazily to keep this module importable from bare paths.
+    from ..silver.document_type import DocumentType
+    mapping = {
+        DocumentType.STRUCTURED_CSV:    "csv",
+        DocumentType.STRUCTURED_TSV:    "tsv",
+        DocumentType.STRUCTURED_XLSX:   "xlsx",
+        DocumentType.STRUCTURED_XLS:    "xlsx",
+        DocumentType.STRUCTURED_JSON:   "json",
+        DocumentType.UNSTRUCTURED_PDF:  "pdf",
+        DocumentType.UNSTRUCTURED_DOCX: "docx",
+        DocumentType.UNSTRUCTURED_TXT:  "txt",
+        DocumentType.IMAGE_RASTER:      "image",
+        DocumentType.IMAGE_VECTOR:      "image",
+    }
+    return mapping.get(document_type, "unknown")
 
 
 def _guess_mime(ext: str) -> str:

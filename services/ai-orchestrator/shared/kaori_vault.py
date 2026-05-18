@@ -114,6 +114,51 @@ class KaoriVault:
     # KV v2 operations
     # ------------------------------------------------------------------
 
+    def read_sync(self, path: str) -> dict[str, Any]:
+        """Synchronous KV v2 read for callers that can't await.
+
+        Used by shared/crypto.py (field-key resolver — called from sync
+        helper paths that the worker invokes from inside async DB calls,
+        but the worker itself doesn't want to plumb async through every
+        rule). Same network shape as async get() — separate httpx
+        Client so the two paths don't share connection pools.
+        """
+        url = f"{self.addr}/v1/{self.kv_mount}/data/{path}"
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                resp = client.get(url, headers=self._auth_headers())
+        except httpx.HTTPError as exc:
+            raise VaultError(f"Vault network error reading {path}: {exc}") from exc
+
+        if resp.status_code == 404:
+            raise VaultError(f"Vault path not found: {path}")
+        if resp.status_code == 403:
+            raise VaultError(f"Vault forbidden for {path} (token lacks read capability)")
+        if resp.status_code != 200:
+            raise VaultError(
+                f"Vault unexpected status {resp.status_code} reading {path}: {resp.text[:200]}"
+            )
+        body = resp.json()
+        try:
+            return body["data"]["data"]
+        except (KeyError, TypeError) as exc:
+            raise VaultError(f"Vault response shape unexpected for {path}: {exc}") from exc
+
+    def write_sync(self, path: str, data: dict[str, Any]) -> None:
+        """Synchronous KV v2 write — used by field-key rotation to
+        store a freshly-generated tenant key under a Vault path."""
+        url = f"{self.addr}/v1/{self.kv_mount}/data/{path}"
+        payload = {"data": data}
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                resp = client.post(url, headers=self._auth_headers(), json=payload)
+        except httpx.HTTPError as exc:
+            raise VaultError(f"Vault network error writing {path}: {exc}") from exc
+        if resp.status_code not in (200, 204):
+            raise VaultError(
+                f"Vault write {path} failed status {resp.status_code}: {resp.text[:200]}"
+            )
+
     async def get(self, path: str) -> dict[str, Any]:
         """Read latest version of a KV v2 secret.
 

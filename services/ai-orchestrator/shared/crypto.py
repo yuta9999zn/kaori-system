@@ -170,6 +170,10 @@ def decrypt_field(ciphertext_b64: str, key: WrappedKey) -> str:
 # ─── Key resolver — Vault prod / env dev ─────────────────────────────
 
 
+def _is_production() -> bool:
+    return os.getenv("KAORI_PROFILE", "dev") in ("production", "prod")
+
+
 def resolve_tenant_key(
     *,
     tenant_id: str,
@@ -178,24 +182,65 @@ def resolve_tenant_key(
     vault_client: Optional[object] = None,
     dev_inline_key_env: str = "KAORI_FIELD_KEY",
 ) -> WrappedKey:
-    """Resolve a tenant's field-encryption key.
+    """Resolve a tenant's field-encryption key. K-18 — production MUST
+    resolve via Vault; dev profile falls back to inline:/env var.
 
-    Production: `vault_client` reads from `key_ref` (Vault KV path).
-    Development: `key_ref` may be the literal base64 key; or fall back
-    to env var `KAORI_FIELD_KEY` (single-tenant test mode).
+    Three key_ref formats:
+      - "vault:<path>"     — read from Vault at <path>; expects {"key": "<b64>"}
+      - "inline:<b64>"     — literal dev key (DEV ONLY — refused in prod)
+      - "" (or env var)    — KAORI_FIELD_KEY env var (DEV ONLY — refused in prod)
 
     `version` is the TENANT key version (from tenant_field_keys.version
-    or tenant_field_key_versions.version). Caller passes the version
-    that owns this key_ref; the returned WrappedKey carries it through
-    to encrypt_field/decrypt_field so the worker can track which key
-    produced which ciphertext.
+    or tenant_field_key_versions.version). Returned WrappedKey carries
+    it through to encrypt_field/decrypt_field.
 
-    Logs a warning if dev fallback is used — production deployments
-    must wire vault_client.
+    Custom `vault_client` may be injected for tests; defaults to the
+    process-global KaoriVault singleton. Pass a non-None vault_client
+    even when key_ref starts with `vault:` only when you need test
+    isolation — production uses the global.
     """
-    if vault_client is not None:
+    is_prod = _is_production()
+
+    # ---- Vault path ----
+    if key_ref and key_ref.startswith("vault:"):
+        path = key_ref[len("vault:"):]
+        client = vault_client
+        if client is None:
+            try:
+                from .kaori_vault import get_default_client
+                client = get_default_client()
+            except Exception as e:   # noqa: BLE001
+                raise CryptoError(
+                    f"K-18: vault: ref requires kaori_vault module; import "
+                    f"failed: {e}"
+                ) from e
         try:
-            raw = vault_client.read(key_ref)   # implementation-defined
+            # KaoriVault.read_sync returns the data dict {"key": "..."} or
+            # for back-compat injected mocks may return raw base64 string.
+            raw = client.read_sync(path) if hasattr(client, "read_sync") \
+                else client.read(path)
+        except Exception as e:   # noqa: BLE001
+            log.error("crypto.vault_resolve_failed",
+                      tenant_id=tenant_id, key_ref=key_ref, error=str(e))
+            raise
+        if isinstance(raw, dict):
+            if "key" not in raw:
+                raise CryptoError(
+                    f"Vault path '{path}' missing required 'key' field; "
+                    f"got keys {sorted(raw.keys())}"
+                )
+            key_b64 = raw["key"]
+        else:
+            key_b64 = raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
+        return WrappedKey(
+            key_bytes=base64.b64decode(key_b64),
+            version=version,
+        )
+
+    # ---- Legacy custom vault_client path (kept for test compat) ----
+    if vault_client is not None and (not key_ref or not key_ref.startswith(("inline:", "vault:"))):
+        try:
+            raw = vault_client.read(key_ref)
             if not raw:
                 raise ValueError(f"Vault returned empty key at {key_ref}")
             key_b64 = raw if isinstance(raw, str) else raw.decode("utf-8")
@@ -203,12 +248,19 @@ def resolve_tenant_key(
                 key_bytes=base64.b64decode(key_b64),
                 version=version,
             )
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:   # noqa: BLE001
             log.error("crypto.vault_resolve_failed",
                       tenant_id=tenant_id, key_ref=key_ref, error=str(e))
             raise
 
-    # Dev fallbacks
+    # ---- Dev fallbacks (refused under KAORI_PROFILE=production) ----
+    if is_prod:
+        raise CryptoError(
+            f"K-18: production profile requires key_ref starting with "
+            f"'vault:' for tenant {tenant_id}; got "
+            f"{'<empty>' if not key_ref else key_ref[:20] + '...'}"
+        )
+
     if key_ref and key_ref.startswith("inline:"):
         key_b64 = key_ref[len("inline:"):]
         log.warning("crypto.using_inline_key",
@@ -230,7 +282,7 @@ def resolve_tenant_key(
         )
     raise CryptoError(
         f"No key source available for tenant {tenant_id}: "
-        f"no Vault client, no inline: prefix, no {dev_inline_key_env} env var."
+        f"no Vault path, no inline: prefix, no {dev_inline_key_env} env var."
     )
 
 

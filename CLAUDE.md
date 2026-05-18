@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 3.3.3 | **Updated:** 2026-05-18 (path B — SH-M56a Guardrails ship, 24/26 features closed on llm-gateway, mig 078)
+> **Version:** 3.3.4 | **Updated:** 2026-05-18 (path A — Vault prod wiring K-18, MFA + field-key migrate)
 > **Source-of-truth docs:** `docs/strategic/` (5 docs converted from Feature Tree v4.0 + Playbook + Pipeline + Reasoning + Workflow + SAD v2)
 > **Backlog:** `docs/BACKLOG_V4.md` — 36 sprints, ~1147 features, status truth
 > **Architecture:** `docs/strategic/SAD_SKELETON_V2.md` — kiến trúc tổng thể v4
@@ -482,11 +482,13 @@ Note: connector registration endpoints return a `session_id` handle but do NOT t
 
 AES-256 master key encrypt platform admin TOTP secrets + (P2-S25 2026-05-17 add) enterprise user TOTP secrets via `services/ai-orchestrator/shared/totp.py`. Wire shape `base64(IV(12B) || GCM_ciphertext(secret(20B)))` compatible với auth-service Java `TotpService`.
 
-Rotation procedure + operational checklist xem `docs/archive/CLAUDE_v2.5.0.md` §15. Phase 1.5+ migrate sang Vault (K-18) — section sẽ rewrite khi Vault land.
+Rotation procedure + operational checklist xem `docs/archive/CLAUDE_v2.5.0.md` §15.
+
+**Vault wiring (K-18, ship 2026-05-18):** `_platform_mfa_master_key()` reads from Vault path `platform/encryption/mfa_master_key` (expects `{"key": "<base64>"}`) before falling back to `KAORI_MFA_KEY` env var. Production profile (`KAORI_PROFILE=production`) refuses env fallback — Vault must resolve or the endpoint 500s. Dev/staging keep transparent fallback with a warning log.
 
 ### Tenant field-encryption keys (P2-S25, ship 2026-05-17)
 
-`tenant_field_keys` table (mig 074) — one row per tenant carrying `key_ref` (Vault path in prod, `inline:base64key` in dev). `services/ai-orchestrator/shared/crypto.py` provides:
+`tenant_field_keys` table (mig 074) — one row per tenant carrying `key_ref`. **2026-05-18 K-18 wiring:** three formats handled by `resolve_tenant_key`: `vault:<path>` (production — reads via `KaoriVault.read_sync` expecting `{"key":"<b64>"}`), `inline:<b64>` (dev only — refused under `KAORI_PROFILE=production`), `""` (env fallback to `KAORI_FIELD_KEY` — dev only). Rotate endpoint writes to `tenant/<id>/encryption/field_key_<timestamp>` in Vault under prod profile, returns `vault:<path>` for storage. `services/ai-orchestrator/shared/crypto.py` provides:
 
 - `encrypt_field(plaintext, WrappedKey)` / `decrypt_field(ciphertext_b64, WrappedKey)` — AES-256-GCM per-column
 - `resolve_tenant_key(tenant_id, key_ref, vault_client=)` — Vault prod / inline / env var fallback

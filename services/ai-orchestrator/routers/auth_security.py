@@ -55,31 +55,64 @@ router = APIRouter(prefix="/p2/auth")
 # ─── Master key resolution ───────────────────────────────────────────
 
 
+_MFA_VAULT_PATH = "platform/encryption/mfa_master_key"
+
+
 def _platform_mfa_master_key() -> bytes:
     """Load the platform-wide AES-256 key used to encrypt MFA secrets
-    at rest. Mirrors auth-service Phase 1 convention: KAORI_MFA_KEY
-    env var holds base64-encoded 32 bytes.
+    at rest. K-18 — production resolves via Vault at
+    `platform/encryption/mfa_master_key` (expects {"key": "<b64>"});
+    dev/staging fall back to KAORI_MFA_KEY env var with a warning.
 
-    Phase 2 swap to Vault per K-18 — change resolution here only;
-    routes don't see it.
+    Phase 1 callsites didn't change shape — this is a swap-in.
     """
-    raw = os.getenv("KAORI_MFA_KEY")
-    if not raw:
-        raise HTTPException(
-            status_code=500,
-            detail="KAORI_MFA_KEY env var not configured",
-        )
+    is_prod = os.getenv("KAORI_PROFILE", "dev") in ("production", "prod")
+    key_b64: Optional[str] = None
+
+    # 1. Vault first
     try:
-        key = base64.b64decode(raw)
+        from ..shared.kaori_vault import VaultError, get_default_client
+        client = get_default_client()
+        data = client.read_sync(_MFA_VAULT_PATH)
+        if "key" not in data:
+            raise VaultError(
+                f"Vault path '{_MFA_VAULT_PATH}' missing 'key' field"
+            )
+        key_b64 = str(data["key"])
+        log.info("auth.mfa_master_key.from_vault", path=_MFA_VAULT_PATH)
+    except Exception as e:  # noqa: BLE001
+        if is_prod:
+            raise HTTPException(
+                status_code=500,
+                detail=(
+                    f"K-18: production requires Vault path "
+                    f"'{_MFA_VAULT_PATH}' to resolve MFA master key. "
+                    f"Vault error: {e}"
+                ),
+            ) from e
+        # Non-prod: log + env fallback
+        log.warning("auth.mfa_master_key.vault_fallback",
+                    error=str(e),
+                    note="dev profile — falling back to KAORI_MFA_KEY env")
+        raw = os.getenv("KAORI_MFA_KEY")
+        if not raw:
+            raise HTTPException(
+                status_code=500,
+                detail="KAORI_MFA_KEY env var not configured (and Vault unavailable)",
+            ) from e
+        key_b64 = raw
+
+    try:
+        key = base64.b64decode(key_b64)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(
             status_code=500,
-            detail=f"KAORI_MFA_KEY decode failed: {e}",
+            detail=f"MFA master key decode failed: {e}",
         ) from e
     if len(key) != 32:
         raise HTTPException(
             status_code=500,
-            detail=f"KAORI_MFA_KEY must decode to 32 bytes; got {len(key)}",
+            detail=f"MFA master key must decode to 32 bytes; got {len(key)}",
         )
     return key
 
@@ -371,7 +404,32 @@ async def rotate_field_key(
     swaps to writing to Vault path.
     """
     new_key_b64 = generate_key_b64()
-    new_ref = f"inline:{new_key_b64}"
+    # K-18: production stores in Vault and returns the path. Dev keeps
+    # inline:base64 for transparent local testing.
+    is_prod = os.getenv("KAORI_PROFILE", "dev") in ("production", "prod")
+    if is_prod:
+        try:
+            from ..shared.kaori_vault import get_default_client
+            client = get_default_client()
+            # Each rotation gets a unique versioned path so old keys
+            # stay readable until the re-encrypt worker confirms purge.
+            from datetime import datetime as _dt
+            stamp = _dt.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+            path = f"tenant/{x_enterprise_id}/encryption/field_key_{stamp}"
+            client.write_sync(path, {"key": new_key_b64})
+            new_ref = f"vault:{path}"
+            log.info("auth.field_key.vault_written",
+                     tenant_id=str(x_enterprise_id), path=path)
+        except Exception as e:   # noqa: BLE001
+            raise HTTPException(
+                status_code=500,
+                detail=(
+                    f"K-18: production requires Vault write to succeed; "
+                    f"refusing to rotate with inline: fallback. Error: {e}"
+                ),
+            ) from e
+    else:
+        new_ref = f"inline:{new_key_b64}"
     async with acquire_for_tenant(x_enterprise_id) as conn:
         async with conn.transaction():
             existing = await conn.fetchrow(

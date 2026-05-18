@@ -1270,8 +1270,10 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `SH-M510-043` | Alert: unusual pattern (possible abuse) | L5 | `/mcp/analytics/alerts` |  |
 | `SH-M510-044` | Latency tracking per tool | L5 | `/mcp/analytics/latency` |  |
 
-### P2-S24 ⏳ NEXT — 100 customer milestone + Phase 2 retro (em sẽ ship retro doc — Features:0 = milestone only)  
+### ~~P2-S24~~ ✅ DONE — Phase 2 retro doc shipped (Features:0 = milestone only)  
 *Batch:* `B2.6 — Internationalization + Phase 2 Wrap`  ·  *Window:* Week 47-48  ·  *Features:* 0
+
+> **Sprint status (2026-05-17 shipped `68233e0`):** retro doc landed at `docs/sprint/P2_RETRO_PHASE2_CLOSEOUT.md`. The 100-customer milestone is a business KPI tracked separately, not a code deliverable — sprint slot is closed.
 
 ### ~~P2-S25~~ ⭐ ✅ DONE — SSO Google + MFA + field-encryption (Microsoft defer until Entra tenant provisioned)  
 *Batch:* `B2.6 — Internationalization + Phase 2 Wrap`  ·  *Window:* Week 47-48 (parallel to S24)  ·  *Features:* 3

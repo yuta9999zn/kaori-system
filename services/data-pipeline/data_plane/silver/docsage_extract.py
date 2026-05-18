@@ -31,11 +31,14 @@ from __future__ import annotations
 
 import hashlib
 import io
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 import pypdf
 from docx import Document as DocxDocument
+
+from .blocks import Block, BlockType
+from .header_footer_strip import strip_repeating_lines
 
 
 # ─── Shape ──────────────────────────────────────────────────────────
@@ -63,6 +66,12 @@ class ExtractResult:
     error_message: Optional[str] = None
     page_count:    int             = 0
     char_count:    int             = 0
+    # MinerU pattern 1+2 (P2-05-18) — optional block taxonomy + header
+    # /footer stripping. Old callers ignore `blocks`; new callers (FE
+    # bbox highlight, DocSage Schema Discovery v2, Pattern 3 tables)
+    # read it for structural signal.
+    blocks:        Optional[list[Block]] = field(default=None)
+    header_footer_lines_stripped: int = 0
 
 
 # ─── Public API ─────────────────────────────────────────────────────
@@ -143,7 +152,6 @@ def _extract_pdf(content: bytes) -> ExtractResult:
             )
 
     pages_text: list[str] = []
-    page_offsets: list[int] = [0]
     failures = 0
     for page in reader.pages:
         try:
@@ -152,11 +160,46 @@ def _extract_pdf(content: bytes) -> ExtractResult:
             t = ""
             failures += 1
         pages_text.append(t)
+
+    # MinerU pattern 2 — strip repeating header/footer/page-number lines.
+    # Pure-Python heuristic, no extra dep. Tracks how much we stripped
+    # so callers can see if it kicked in.
+    original_total_lines = sum(len(p.splitlines()) for p in pages_text)
+    pages_text_clean = strip_repeating_lines(pages_text)
+    cleaned_total_lines = sum(len(p.splitlines()) for p in pages_text_clean)
+    stripped_count = max(0, original_total_lines - cleaned_total_lines)
+
+    # Rebuild page_offsets from CLEANED text so citation contract stays
+    # accurate against the post-strip text.
+    page_offsets: list[int] = [0]
+    for t in pages_text_clean:
         page_offsets.append(page_offsets[-1] + len(t) + 1)  # +1 = newline separator
 
-    text = "\n".join(pages_text)
+    text = "\n".join(pages_text_clean)
     char_count = len(text)
-    page_count = len(pages_text)
+    page_count = len(pages_text_clean)
+
+    # MinerU pattern 1 — emit blocks list with TYPE=text + page_idx +
+    # offset range. Phase 2.5 swaps to pdfplumber + table/title
+    # detection; today every page = one text block. Backwards-compat
+    # callers can ignore `blocks`.
+    blocks: list[Block] = []
+    cursor = 0
+    for idx, page_text in enumerate(pages_text_clean):
+        block_text = page_text.strip()
+        if not block_text:
+            cursor = page_offsets[idx + 1]
+            continue
+        block_start = page_offsets[idx]
+        block_end = page_offsets[idx + 1] - 1   # -1 for the joining '\n'
+        blocks.append(Block(
+            type=BlockType.TEXT,
+            page_idx=idx,
+            char_start=block_start,
+            char_end=block_end,
+            text=block_text,
+        ))
+        cursor = block_end
 
     # If every page returned empty string the PDF is image-only —
     # extract_text() on a scanned PDF returns "" for every page. Mark
@@ -181,6 +224,8 @@ def _extract_pdf(content: bytes) -> ExtractResult:
             status="partial",
             page_count=page_count,
             char_count=char_count,
+            blocks=blocks,
+            header_footer_lines_stripped=stripped_count,
             error_message=f"{failures}/{page_count} trang lỗi extract; còn lại OK.",
         )
 
@@ -190,6 +235,8 @@ def _extract_pdf(content: bytes) -> ExtractResult:
         status="ok",
         page_count=page_count,
         char_count=char_count,
+        blocks=blocks,
+        header_footer_lines_stripped=stripped_count,
     )
 
 

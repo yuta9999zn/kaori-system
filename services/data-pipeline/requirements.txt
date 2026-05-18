@@ -64,3 +64,9 @@ jsonschema==4.23.0
 # the source bytes — no network calls.
 pypdf==5.0.1
 python-docx==1.1.2
+# 2026-05-18 Pattern 3 (MinerU borrow) — pdfplumber adds table
+# extraction. pypdf alone returns plain text per page with no layout
+# awareness; pdfplumber parses the layer tree + reconstructs tables
+# as nested lists. ~5 MB install; pure Python so no native build
+# chain.
+pdfplumber==0.11.9

@@ -39,6 +39,7 @@ from docx import Document as DocxDocument
 
 from .blocks import Block, BlockType
 from .header_footer_strip import strip_repeating_lines
+from .table_extractor import extract_tables_from_pdf
 
 
 # ─── Shape ──────────────────────────────────────────────────────────
@@ -179,16 +180,11 @@ def _extract_pdf(content: bytes) -> ExtractResult:
     char_count = len(text)
     page_count = len(pages_text_clean)
 
-    # MinerU pattern 1 — emit blocks list with TYPE=text + page_idx +
-    # offset range. Phase 2.5 swaps to pdfplumber + table/title
-    # detection; today every page = one text block. Backwards-compat
-    # callers can ignore `blocks`.
+    # MinerU Pattern 1 — emit TEXT blocks per page.
     blocks: list[Block] = []
-    cursor = 0
     for idx, page_text in enumerate(pages_text_clean):
         block_text = page_text.strip()
         if not block_text:
-            cursor = page_offsets[idx + 1]
             continue
         block_start = page_offsets[idx]
         block_end = page_offsets[idx + 1] - 1   # -1 for the joining '\n'
@@ -199,7 +195,38 @@ def _extract_pdf(content: bytes) -> ExtractResult:
             char_end=block_end,
             text=block_text,
         ))
-        cursor = block_end
+
+    # MinerU Pattern 3 — extract tables via pdfplumber, emit TABLE blocks
+    # alongside the TEXT blocks. Best-effort: if pdfplumber unavailable
+    # or table extraction raises, fall through with no tables (TEXT
+    # blocks still cover the page content via pypdf — tables flatten
+    # into prose, less ideal but doesn't lose content).
+    tables = extract_tables_from_pdf(content)
+    for tbl in tables:
+        if tbl.page_idx >= len(page_offsets) - 1:
+            continue
+        # TABLE block carries its markdown rendering as `text` so
+        # callers that walk blocks with `text_from_blocks()` get a
+        # readable serialization. Raw rows + html live in metadata.
+        # char_start/char_end point at the parent page's range — the
+        # table is logically located on that page, even though its
+        # markdown isn't physically inside the merged `text` string
+        # (Pattern 5 will add proper bbox if FE needs it).
+        block_start = page_offsets[tbl.page_idx]
+        block_end = page_offsets[tbl.page_idx + 1] - 1
+        blocks.append(Block(
+            type=BlockType.TABLE,
+            page_idx=tbl.page_idx,
+            char_start=block_start,
+            char_end=block_end,
+            text=tbl.markdown,
+            metadata={
+                "rows":   tbl.rows,
+                "html":   tbl.html,
+                "n_rows": tbl.n_rows,
+                "n_cols": tbl.n_cols,
+            },
+        ))
 
     # If every page returned empty string the PDF is image-only —
     # extract_text() on a scanned PDF returns "" for every page. Mark

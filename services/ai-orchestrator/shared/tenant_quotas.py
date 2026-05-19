@@ -99,17 +99,9 @@ async def check_and_consume(
     quota_type:    str,
     amount:        int = 1,
     fail_open_if_unconfigured: bool = True,
-    fail_open_on_infra_error:  bool = True,
+    fail_open_on_infra_error:  Optional[bool] = None,
 ) -> QuotaCheck:
     """Atomic check + UPSERT increment within one transaction.
-
-    Strategy:
-      1. SELECT max_value from tenant_quotas (cached at request edge in
-         future — for v0 we hit DB every call).
-      2. Compute window bounds for the row's period.
-      3. UPSERT tenant_quota_usage adding `amount`. If result exceeds
-         max_value, RAISE QuotaExceeded (raises before commit so the
-         increment rolls back).
 
     Returns QuotaCheck with remaining headroom.
 
@@ -117,13 +109,23 @@ async def check_and_consume(
       QuotaNotConfigured — no row in tenant_quotas (unless fail_open).
       QuotaExceeded      — increment would exceed max_value.
 
-    `fail_open_on_infra_error=True` (default) absorbs DB / pool /
-    timeout errors and returns a sentinel QuotaCheck so the caller's
-    primary path proceeds. Mirror of the llm-gateway tenant_quotas
-    shape — keeps semantics consistent across services.
+    `fail_open_on_infra_error` (F2 follow-up 2026-05-20):
+      None    — read the `fail_open` column on tenant_quotas (per-quota
+                self-declared policy: default TRUE in mig 100;
+                workflow_concurrent flipped to FALSE).
+      True    — force fail-open regardless of DB column.
+      False   — force fail-closed regardless of DB column.
     """
     if amount < 0:
         raise ValueError("amount must be >= 0")
+
+    # Single-element list used as a mutable container so the inner
+    # function can populate the per-quota policy after it reads the
+    # tenant_quotas row. Avoids a second DB round-trip + lets the
+    # outer except see the policy regardless of where the inner raises.
+    policy_holder: list[Optional[bool]] = [None]
+    if fail_open_on_infra_error is not None:
+        policy_holder[0] = bool(fail_open_on_infra_error)
 
     try:
         return await _check_and_consume_inner(
@@ -131,20 +133,25 @@ async def check_and_consume(
             quota_type=quota_type,
             amount=amount,
             fail_open_if_unconfigured=fail_open_if_unconfigured,
+            policy_holder=policy_holder,
         )
     except (QuotaExceeded, QuotaNotConfigured):
-        # INTENTIONAL — propagate so callers can 429 / 422.
         raise
     except ValueError:
-        # Shape error (negative amount, etc.) — propagate.
         raise
     except Exception as exc:  # noqa: BLE001
-        # Gap 5 catch — Postgres lock_timeout / statement_timeout
-        # both surface as asyncpg.QueryCanceledError; pool exhaustion
-        # surfaces as TooManyConnectionsError; DB outage as
-        # PostgresConnectionError. All become "fail-open" so the
-        # primary call (workflow start, LLM dispatch) proceeds.
-        if not fail_open_on_infra_error:
+        # Apply policy. When the inner failed BEFORE reading the row,
+        # policy_holder[0] is still None → default to TRUE (preserve
+        # uptime; matches pre-F2 behaviour).
+        effective = policy_holder[0] if policy_holder[0] is not None else True
+        if not effective:
+            log.warning(
+                "tenant_quota.infra_error.fail_closed",
+                quota_type=quota_type,
+                enterprise_id=str(enterprise_id),
+                error=type(exc).__name__,
+                detail=str(exc),
+            )
             raise
         log.warning(
             "tenant_quota.infra_error.fail_open",
@@ -165,6 +172,7 @@ async def _check_and_consume_inner(
     quota_type:    str,
     amount:        int,
     fail_open_if_unconfigured: bool,
+    policy_holder: Optional[list] = None,
 ) -> QuotaCheck:
     from shared.db import acquire_for_tenant
 
@@ -174,18 +182,17 @@ async def _check_and_consume_inner(
             # indefinitely if another worker holds the row lock. Set
             # txn-local timeouts so a slow path fails fast → existing
             # try/except (caller) → fail-open → primary call proceeds.
-            #
-            # lock_timeout (2s): give up waiting for the row lock.
-            # statement_timeout (5s): give up waiting for any single query.
-            #
-            # On QueryCanceledError → asyncpg raises → caller's wrapper
-            # absorbs (it sees a non-QuotaExceeded exception and either
-            # raises QuotaNotConfigured if no row, or just re-raises).
             await conn.execute("SET LOCAL lock_timeout = '2s'")
             await conn.execute("SET LOCAL statement_timeout = '5s'")
 
+            # F2 — SELECT fail_open along with the existing columns so
+            # the outer wrapper can apply per-quota policy without a
+            # second round trip. Tolerates absent column (mig 100 not
+            # yet applied) via dict-access guard.
             quota_row = await conn.fetchrow(
-                """SELECT max_value, period FROM tenant_quotas
+                """SELECT max_value, period,
+                          COALESCE(fail_open, TRUE) AS fail_open
+                   FROM tenant_quotas
                    WHERE enterprise_id = $1 AND quota_type = $2 AND enabled = TRUE
                    ORDER BY period LIMIT 1""",
                 enterprise_id, quota_type,
@@ -202,6 +209,16 @@ async def _check_and_consume_inner(
                 raise QuotaNotConfigured(
                     f"No tenant_quotas row for {quota_type!r}"
                 )
+
+            # F2 — populate policy holder so the outer wrapper sees it
+            # if a subsequent failure fires. Test rows that DON'T set
+            # the column fall through to the COALESCE default (TRUE).
+            try:
+                row_fail_open = bool(quota_row["fail_open"])
+            except (KeyError, TypeError):
+                row_fail_open = True
+            if policy_holder is not None and policy_holder[0] is None:
+                policy_holder[0] = row_fail_open
 
             max_value = int(quota_row["max_value"])
             period = quota_row["period"]

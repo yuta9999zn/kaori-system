@@ -161,8 +161,8 @@ async def test_quota_exceeded_still_propagates_even_with_fail_open(monkeypatch):
     conn.execute = AsyncMock(return_value=None)
 
     fetched = [
-        {"max_value": 100, "period": "rolling"},
-        {"usage_id": uuid4(), "current_value": 95},
+        {"max_value": 100, "period": "rolling", "fail_open": True},  # quota
+        {"usage_id": uuid4(), "current_value": 95},                  # usage
     ]
 
     async def _fr(*a, **k):

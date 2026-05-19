@@ -124,10 +124,16 @@ async def test_ensure_pool_alive_returns_existing_when_open(monkeypatch):
 @pytest.mark.asyncio
 async def test_acquire_retries_on_connection_error(monkeypatch):
     """When ensure_pool_alive() raises a connection-class error on
-    first attempt but succeeds on second, acquire_with_retry returns
-    the acquire CM."""
+    first attempt but succeeds on second, `async with
+    acquire_with_retry() as conn` yields the conn from the second
+    attempt's pool."""
     fresh_pool = MagicMock(_closed=False)
-    fresh_pool.acquire = MagicMock(return_value="acquired_cm_sentinel")
+    # asyncpg-style: pool.acquire() returns an async-CM that yields conn
+    sentinel_conn = MagicMock(name="conn_from_fresh_pool")
+    acquired_cm = MagicMock()
+    acquired_cm.__aenter__ = AsyncMock(return_value=sentinel_conn)
+    acquired_cm.__aexit__ = AsyncMock(return_value=False)
+    fresh_pool.acquire = MagicMock(return_value=acquired_cm)
 
     call_count = {"n": 0}
     async def _flaky_ensure():
@@ -138,8 +144,8 @@ async def test_acquire_retries_on_connection_error(monkeypatch):
 
     monkeypatch.setattr(db, "ensure_pool_alive", _flaky_ensure)
 
-    result = await db.acquire_with_retry()
-    assert result == "acquired_cm_sentinel"
+    async with db.acquire_with_retry() as conn:
+        assert conn is sentinel_conn
     assert call_count["n"] == 2
 
 
@@ -153,7 +159,8 @@ async def test_acquire_exhaustion_propagates_last_exc(monkeypatch):
     monkeypatch.setattr(db, "ensure_pool_alive", _always_fail)
 
     with pytest.raises(ConnectionRefusedError):
-        await db.acquire_with_retry()
+        async with db.acquire_with_retry() as _:
+            pass
 
 
 # ─── G4.5: caller-bug exceptions propagate immediately ──────────────
@@ -169,7 +176,8 @@ async def test_acquire_value_error_not_retried(monkeypatch):
     monkeypatch.setattr(db, "ensure_pool_alive", _bug)
 
     with pytest.raises(ValueError):
-        await db.acquire_with_retry()
+        async with db.acquire_with_retry() as _:
+            pass
     assert call_count["n"] == 1  # no wasted retries
 
 

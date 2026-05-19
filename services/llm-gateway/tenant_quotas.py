@@ -79,7 +79,7 @@ def _window_bounds(period: str, now: Optional[datetime] = None) -> tuple[datetim
 
 
 async def check_and_consume(
-    pool: asyncpg.Pool,
+    pool: Optional[asyncpg.Pool] = None,
     *,
     enterprise_id: str | UUID,
     quota_type:    str,
@@ -103,8 +103,20 @@ async def check_and_consume(
 
     ent_uuid = enterprise_id if isinstance(enterprise_id, UUID) else UUID(str(enterprise_id))
 
+    # F1 follow-up — prefer retry helper but honor explicit pool.
+    if pool is not None:
+        from contextlib import asynccontextmanager
+        @asynccontextmanager
+        async def _cm():
+            async with pool.acquire() as c:
+                yield c
+        acquire_cm = _cm()
+    else:
+        from .db import acquire_with_retry
+        acquire_cm = acquire_with_retry()
+
     try:
-        async with pool.acquire() as conn:
+        async with acquire_cm as conn:
             async with conn.transaction():
                 await conn.execute(
                     "SELECT set_config('app.enterprise_id', $1, true)",

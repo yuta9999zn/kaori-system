@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+from contextlib import asynccontextmanager
 from typing import Optional
 
 import asyncpg
@@ -125,23 +126,17 @@ def _is_pool_retryable(exc: BaseException) -> bool:
     return False
 
 
-async def acquire_with_retry():
-    """Async context manager wrapping pool.acquire() with retries.
-
-    Usage:
-        async with acquire_with_retry() as conn:
-            await conn.execute("SELECT 1")
-
-    On exhaustion, raises the last exception so the caller sees the
-    real failure type (don't disguise as RuntimeError — auditors can
-    distinguish "pool dead" from "query failed" from the trace)."""
+async def _resolve_acquire_cm():
+    """Internal — fetch the asyncpg-native acquire context manager with
+    retries on connection-class failures. Returns the CM uncalled so
+    `acquire_with_retry` can re-yield it."""
     last_exc: Optional[BaseException] = None
     for i, delay in enumerate((0.0,) + _ACQUIRE_RETRY_DELAYS_S):
         if delay > 0:
             await asyncio.sleep(delay)
         try:
             pool = await ensure_pool_alive()
-            return pool.acquire()  # caller awaits + `async with`s this
+            return pool.acquire()
         except BaseException as exc:  # noqa: BLE001
             last_exc = exc
             if not _is_pool_retryable(exc):
@@ -158,3 +153,21 @@ async def acquire_with_retry():
         last_error_type=type(last_exc).__name__ if last_exc else None,
     )
     raise last_exc  # type: ignore[misc]
+
+
+@asynccontextmanager
+async def acquire_with_retry():
+    """Async context manager wrapping pool.acquire() with retries.
+
+    Usage:
+        async with acquire_with_retry() as conn:
+            await conn.execute("SELECT 1")
+
+    On exhaustion, raises the ORIGINAL exception type so the caller
+    sees the real failure (PostgresConnectionError / TooManyConnections /
+    etc.) — don't disguise as RuntimeError. Auditors can distinguish
+    'pool dead' from 'query failed' from the trace.
+    """
+    cm = await _resolve_acquire_cm()
+    async with cm as conn:
+        yield conn

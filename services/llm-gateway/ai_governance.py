@@ -42,7 +42,7 @@ def hash_output(output: str) -> str:
 
 
 async def record_ai_call(
-    pool: asyncpg.Pool,
+    pool: Optional[asyncpg.Pool] = None,
     *,
     enterprise_id:       str | UUID,
     task_kind:           str,
@@ -81,8 +81,23 @@ async def record_ai_call(
     output_h = hash_output(output) if output else None
     refs_json = json.dumps(context_refs or [], ensure_ascii=False, default=str)
 
+    # F1 follow-up — prefer the retry helper but honor an explicit pool
+    # passed by callers (tests + edge cases). When pool is None (the
+    # default), use acquire_with_retry so transient pool blips don't
+    # lose the gov row on first try.
+    if pool is not None:
+        from contextlib import asynccontextmanager
+        @asynccontextmanager
+        async def _cm():
+            async with pool.acquire() as c:
+                yield c
+        acquire_cm = _cm()
+    else:
+        from .db import acquire_with_retry
+        acquire_cm = acquire_with_retry()
+
     try:
-        async with pool.acquire() as conn:
+        async with acquire_cm as conn:
             async with conn.transaction():
                 # RLS GUC scoped to this txn — `true` 3rd arg = LOCAL.
                 await conn.execute(

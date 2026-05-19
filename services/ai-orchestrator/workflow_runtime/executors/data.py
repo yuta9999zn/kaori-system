@@ -133,6 +133,103 @@ class ReadTableExecutor(NodeExecutor):
         )
 
 
+class ReadEmailExecutor(NodeExecutor):
+    """read_email — pull the next pending email from workflow_email_intake.
+
+    Webhook / IMAP fetcher INSERTs rows into workflow_email_intake; this
+    executor claims the next pending row for a queue_key + flips status to
+    'consumed'. The claim is K-12 RLS-scoped + uses SELECT FOR UPDATE to
+    avoid two concurrent runs grabbing the same row.
+
+    Config:
+      queue_key:     'ap_invoices' | 'support_tickets' | ...  (required)
+      consume:       True  (default — flip status to 'consumed')
+                      False — peek without claim (testing)
+      latest_first:  False  (default = FIFO; True = LIFO)
+    Output:
+      found=False if no pending row.
+      found=True with {email_id, sender, subject, body_text, body_html,
+                       attachments, received_at, claimed: bool}
+    """
+    node_type_key = "read_email"
+    side_effect_class = SideEffectClass.READ_ONLY
+
+    async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
+        queue_key = config.get("queue_key")
+        if not isinstance(queue_key, str) or not queue_key.strip():
+            raise NodeExecutorError("read_email.queue_key required (non-empty string)")
+        queue_key = queue_key.strip()[:64]
+
+        consume = bool(config.get("consume", True))
+        latest_first = bool(config.get("latest_first"))
+        order_dir = "DESC" if latest_first else "ASC"
+
+        from shared.db import acquire_for_tenant
+
+        async with acquire_for_tenant(ctx.enterprise_id) as conn:
+            async with conn.transaction():
+                row = await conn.fetchrow(
+                    f"""SELECT email_id, sender, recipients, subject,
+                              body_text, body_html, attachments,
+                              received_at, message_id
+                       FROM workflow_email_intake
+                       WHERE queue_key = $1 AND status = 'pending'
+                       ORDER BY received_at {order_dir}
+                       LIMIT 1
+                       FOR UPDATE SKIP LOCKED""",
+                    queue_key,
+                )
+                if row is None:
+                    return NodeResult(
+                        status="completed",
+                        output_data={
+                            "found":      False,
+                            "queue_key":  queue_key,
+                            "email_id":   None,
+                        },
+                    )
+                if consume:
+                    await conn.execute(
+                        """UPDATE workflow_email_intake
+                           SET status = 'consumed',
+                               consumed_at = NOW(),
+                               consumed_by_run_id = $1
+                           WHERE email_id = $2""",
+                        ctx.run_id, row["email_id"],
+                    )
+
+        attachments = row["attachments"]
+        if isinstance(attachments, str):
+            import json as _j
+            try:
+                attachments = _j.loads(attachments) if attachments else []
+            except Exception:  # noqa: BLE001
+                attachments = []
+
+        log.info("read_email.claimed" if consume else "read_email.peeked",
+                  email_id=str(row["email_id"]),
+                  queue_key=queue_key,
+                  enterprise_id=str(ctx.enterprise_id))
+
+        return NodeResult(
+            status="completed",
+            output_data={
+                "found":        True,
+                "queue_key":    queue_key,
+                "email_id":     str(row["email_id"]),
+                "message_id":   row["message_id"],
+                "sender":       row["sender"],
+                "recipients":   list(row["recipients"] or []),
+                "subject":      row["subject"],
+                "body_text":    row["body_text"] or "",
+                "body_html":    row["body_html"] or "",
+                "attachments":  attachments,
+                "received_at":  row["received_at"].isoformat(),
+                "claimed":      consume,
+            },
+        )
+
+
 class UpdateRecordExecutor(NodeExecutor):
     """update_record — write_idempotent UPDATE on a whitelisted table.
 

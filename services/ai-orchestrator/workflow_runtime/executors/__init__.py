@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from ..node_executor import REGISTRY
 from .pure import AggregateExecutor, IfElseExecutor, SwitchExecutor
-from .data import ReadTableExecutor, UpdateRecordExecutor
+from .data import ReadEmailExecutor, ReadTableExecutor, UpdateRecordExecutor
 from .external import SendEmailExecutor
 from .approval import ApprovalGateExecutor, ReadFormSubmissionExecutor
 from .ai import (
@@ -25,6 +25,19 @@ from .ai import (
     GenerateNarrativeExecutor,
     RagQueryExecutor,
 )
+from .output import (
+    CreateTaskExecutor,
+    DisplayDashboardExecutor,
+    PublishAlertExecutor,
+    PublishInsightExecutor,
+    SaveToDatabaseExecutor,
+)
+from .action import (
+    CallApiExecutor,
+    GenerateReportExecutor,
+    TriggerWorkflowExecutor,
+)
+from .validate_exec import ValidateExecutor
 
 
 def register_builtin_executors() -> None:
@@ -50,6 +63,17 @@ def register_builtin_executors() -> None:
         CallForecastingExecutor(),
         ExtractEntitiesExecutor(),
         CallRecommendationEngineExecutor(),
+        # Wave 3 (commit 6): 10 output/action/validation/data nodes
+        PublishInsightExecutor(),
+        PublishAlertExecutor(),
+        CreateTaskExecutor(),
+        DisplayDashboardExecutor(),
+        SaveToDatabaseExecutor(),
+        CallApiExecutor(),
+        TriggerWorkflowExecutor(),
+        GenerateReportExecutor(),
+        ValidateExecutor(),
+        ReadEmailExecutor(),
     ):
         REGISTRY.register(executor)
 
@@ -77,4 +101,15 @@ __all__ = [
     "CallForecastingExecutor",
     "ExtractEntitiesExecutor",
     "CallRecommendationEngineExecutor",
+    # Wave 3
+    "PublishInsightExecutor",
+    "PublishAlertExecutor",
+    "CreateTaskExecutor",
+    "DisplayDashboardExecutor",
+    "SaveToDatabaseExecutor",
+    "CallApiExecutor",
+    "TriggerWorkflowExecutor",
+    "GenerateReportExecutor",
+    "ValidateExecutor",
+    "ReadEmailExecutor",
 ]

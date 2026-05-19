@@ -75,9 +75,11 @@ class TestAIWaveRegistry:
         for k in keys:
             assert REGISTRY.has(k), f"{k} missing from registry"
 
-    def test_total_registry_at_16_first_wave_plus_2b(self):
-        # 6 wave1 + 2 wave2a + 8 wave2b = 16
-        assert len(REGISTRY.list_keys()) == 16
+    def test_total_registry_includes_ai_wave(self):
+        # 6 wave1 + 2 wave2a + 8 wave2b = 16 minimum after wave 2b.
+        # Subsequent waves can add more; this test only pins the
+        # lower bound + that all wave-2b keys are present.
+        assert len(REGISTRY.list_keys()) >= 16
 
     def test_all_ai_executors_read_only(self):
         # Every AI executor MUST be read_only per K-17 — they emit LLM

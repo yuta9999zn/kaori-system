@@ -1,9 +1,35 @@
 # FEATURE_EXECUTION_FLOWS.md
 
 > **Mục đích:** mỗi chức năng đã ship được viết lại thành **quy trình chạy step-by-step + cases + sub-cases + non-functional** để anh review song song với code.
-> **Ngày tạo:** 2026-05-19 (after Phase 2.5 BE close 10/10 — HEAD `8bb944c`).
+> **Ngày tạo:** 2026-05-19 (after Phase 2.5 BE close 10/10 — HEAD `8bb944c`). **Updated 2026-05-19** với full Phase 2.6 closeout below.
 >
-> **Workflow execution closeout 2026-05-19** (commits `d77cccd` → `def7a4f` → `f8ca879`) — 8 of 45 catalog node executors registered, in-process runner ship (`POST /workflows/{id}/run`), approval pause/resume ship, adoption hourly Temporal cron ship. Per-workflow executable status: see `docs/sprint/feature-workflows.html` summary table or `docs/runbooks/workflow-execution-enable.md` §2d.
+> ### Workflow execution closeout 2026-05-19 (catalog + hardening)
+>
+> **Step 1 — Catalog coverage (5 waves, 8 commits):**
+> - W1 `d77cccd` — Node executor registry + 6 first-wave (if_else/switch/aggregate/read_table/update_record/send_email) + `POST /workflows/{id}/run` + mig 088.
+> - W2a `def7a4f` — approval_gate + read_form_submission + resume-aware runner + mig 089.
+> - Cron+runbook `f8ca879` — adoption hourly Temporal cron + activation runbook + mig 090.
+> - Docs `835269c` — CLAUDE.md 3.5.0 + status badges + FE Run button.
+> - W2b `f433fff` — 8 AI nodes (classify/generate/rag/insight/risk/forecast/extract/recommend) + mig (none).
+> - W3 `cd2b460` — 10 output/action/validate/data nodes + mig 091 (insights/alerts/tasks/dashboard_tiles/email_intake).
+> - W4 `bf2aa0d` — 8 utility nodes (scheduled_trigger/filter/transform/split/join/log/send_chat_message/read_webhook) + mig 092 (chat_outbox/webhook_intake).
+> - W5 `8d40099` — final 11 nodes (sort/merge/dedupe/enrich/wait_for_condition/read_api/read_calendar/read_chat/read_file_upload/send_sms/export_file) + mig 093 (calendar_intake/chat_intake/export_files).
+>
+> **Result:** 45/45 catalog executors registered. 25/25 mig-069 business templates fully LIVE 5/5 nodes.
+>
+> **Step 2 — Phase 2.6 Operational hardening (8 commits, +151 tests, 2128 → 2279):**
+> - P0.1 `c4eb59d` — Event sourcing (`workflow_events` mig 094).
+> - P0.2 `1b3e9ae` — Formal state machine (`state_machine.py`).
+> - P0.3 `e68f841` — Persistent idempotency (`workflow_idempotency_records` mig 095).
+> - P0.4 `8d54230` — Replay harness (drift detection + deterministic test).
+> - P1.1 + P1.4 `54caed7` — Module split (runner→state_store) + Saga compensation runtime.
+> - P1.2 + P2.2 + P2.3 `6ddb099` — Queue routing + Lifecycle FSM + Edge taxonomy (mig 096).
+> - Docs `370309b` — CLAUDE.md 3.7.0 + HTML closeout banner.
+>
+> **Deferred (infra-gated):** P1.3 Gold incremental (Kafka/Debezium/ClickHouse) · P2.1 ClickHouse cutover · P2.4 Streaming pipeline. Full design in `docs/sprint/PHASE_2_6_DEFER_QUEUE.md`.
+>
+> **Per-workflow executable status:** `docs/sprint/feature-workflows.html` summary table.
+> **Activation runbook:** `docs/runbooks/workflow-execution-enable.md` §2d.
 > **Scope:** Phase 2.5 (10/10 BE) trước, Phase 2 sprints sau, Phase 1.5 cuối.
 > **Convention:**
 > - **Golden case** = đường happy-path tối ưu.

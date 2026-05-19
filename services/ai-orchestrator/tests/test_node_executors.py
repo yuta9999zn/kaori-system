@@ -55,13 +55,13 @@ class TestRegistry:
             assert REGISTRY.has(key), f"{key!r} missing from registry"
 
     def test_coverage_report(self):
-        catalog = ["if_else", "send_email", "classify_text", "call_api"]
+        catalog = ["if_else", "send_email", "call_api", "read_email"]
         report = REGISTRY.coverage_report(catalog)
         assert "if_else" in report["registered"]
         assert "send_email" in report["registered"]
-        # classify_text + call_api aren't implemented yet
-        assert "classify_text" in report["missing"]
+        # call_api + read_email aren't implemented yet (wave 3)
         assert "call_api" in report["missing"]
+        assert "read_email" in report["missing"]
 
     def test_unknown_key_raises(self):
         with pytest.raises(NodeExecutorError):

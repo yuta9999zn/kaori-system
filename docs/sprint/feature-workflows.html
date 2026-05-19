@@ -705,7 +705,7 @@ flowchart TD
   <header>
     <h3>B.1 Campaign Launch — Khởi chạy chiến dịch marketing</h3>
     <span class="badge dept-marketing">marketing/campaign</span>
-    <span class="badge exec-seed">✗ SEED</span>
+    <span class="badge exec-partial">~ PARTIAL — needs publish_insight</span>
     <span class="badge industry">general</span>
     <span class="badge setup">~10 min setup</span>
   </header>
@@ -725,6 +725,7 @@ flowchart LR
   <header>
     <h3>B.2 Churn Intervention — Can thiệp khách rời</h3>
     <span class="badge dept-marketing">marketing/retention</span>
+    <span class="badge exec-partial">~ PARTIAL — needs publish_insight</span>
     <span class="badge industry">saas</span>
     <span class="badge setup">~12 min setup</span>
   </header>
@@ -763,6 +764,7 @@ flowchart LR
   <header>
     <h3>B.4 Lead Nurture Sequence — Chuỗi nuôi dưỡng lead</h3>
     <span class="badge dept-marketing">marketing/lead_gen</span>
+    <span class="badge exec-partial">~ PARTIAL — needs trigger_workflow</span>
     <span class="badge industry">general</span>
     <span class="badge setup">~8 min setup</span>
   </header>
@@ -805,6 +807,7 @@ flowchart LR
   <header>
     <h3>C.1 Lead Qualification — Đánh giá lead</h3>
     <span class="badge dept-sales">sales/qualification</span>
+    <span class="badge exec-partial">~ PARTIAL — needs create_task</span>
     <span class="badge industry">general</span>
     <span class="badge setup">~8 min setup</span>
   </header>
@@ -883,6 +886,7 @@ flowchart LR
   <header>
     <h3>C.5 Pipeline Review — Review pipeline</h3>
     <span class="badge dept-sales">sales/reporting</span>
+    <span class="badge exec-partial">~ PARTIAL — needs display_dashboard</span>
     <span class="badge industry">general</span>
     <span class="badge setup">~5 min setup</span>
   </header>
@@ -944,7 +948,7 @@ flowchart LR
   <header>
     <h3>D.3 NPS Follow-up — Follow-up NPS</h3>
     <span class="badge dept-cs">customer_service/feedback</span>
-    <span class="badge exec-partial">~ PARTIAL — needs extract_entities executor</span>
+    <span class="badge exec-live">✓ EXECUTABLE — all 5 nodes ship after wave 2b</span>
     <span class="badge industry">saas</span>
     <span class="badge setup">~7 min setup</span>
   </header>
@@ -983,6 +987,7 @@ flowchart LR
   <header>
     <h3>D.5 Churn Save — Cứu khách rời</h3>
     <span class="badge dept-cs">customer_service/retention</span>
+    <span class="badge exec-partial">~ PARTIAL — needs publish_insight</span>
     <span class="badge industry">saas</span>
     <span class="badge setup">~10 min setup</span>
   </header>
@@ -1006,7 +1011,7 @@ flowchart LR
   <header>
     <h3>E.1 Inventory Restock — Nhập kho khi sắp hết</h3>
     <span class="badge dept-warehouse">warehouse/restock</span>
-    <span class="badge exec-partial">~ PARTIAL — needs generate_narrative executor</span>
+    <span class="badge exec-live">✓ EXECUTABLE — all 5 nodes ship after wave 2b</span>
     <span class="badge industry">retail</span>
     <span class="badge setup">~10 min setup</span>
   </header>
@@ -1064,6 +1069,7 @@ flowchart LR
   <header>
     <h3>E.4 Shipment Dispatch — Điều phối giao hàng</h3>
     <span class="badge dept-warehouse">warehouse/logistics</span>
+    <span class="badge exec-partial">~ PARTIAL — needs call_api</span>
     <span class="badge industry">logistics</span>
     <span class="badge setup">~8 min setup</span>
   </header>
@@ -1357,7 +1363,7 @@ flowchart TD
     <h3>Executable Status Summary — 39 workflows (post commits 1-3, 2026-05-19)</h3>
     <span class="badge dept-system">Summary</span>
   </header>
-  <div class="purpose"><strong>Tổng kết:</strong> Audit 2026-05-19 phát hiện 25/39 (64%) chỉ là DB seed. Commits 1-3 closeout đã ship 8 of 45 catalog executors + in-process runner + adoption Temporal cron + runbook → trên giấy LIVE/PARTIAL bây giờ 13/39 (33%), SEED còn 26/39 (67%). Phần SEED đa số chờ AI node wrappers (classify_text, rag_query, call_insight_engine) — mỗi cái là 1 executor class + llm-gateway wrap.</div>
+  <div class="purpose"><strong>Tổng kết (post wave 2b 2026-05-19):</strong> Audit phát hiện 25/39 SEED-only. Commits 1-3 + wave 2b đã ship <strong>16/45 catalog executors</strong> + in-process runner + adoption Temporal cron + 8 AI node wrappers. <strong>2 templates fully LIVE (D.3 NPS, E.1 Restock)</strong>, 9 PARTIAL (4/5 nodes), 14 SEED (≤3/5 nodes). Phần SEED còn lại chờ wave 3 (action/output/data-connector nodes: read_email, call_api, validate, save_to_database, publish_insight, ...).</div>
   <table style="width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px;">
     <tr style="background: #f1f5f9;">
       <th style="padding: 8px; text-align: left; border-bottom: 2px solid #cbd5e1;">Group</th>
@@ -1367,15 +1373,15 @@ flowchart TD
       <th style="padding: 8px; text-align: left; border-bottom: 2px solid #cbd5e1;">Note</th>
     </tr>
     <tr><td style="padding: 6px;">A. System pipelines (9)</td><td style="text-align: center; color: #15803d; font-weight: 700;">4</td><td style="text-align: center; color: #b45309; font-weight: 700;">5</td><td style="text-align: center; color: #991b1b; font-weight: 700;">0</td><td style="padding: 6px; font-size: 11px;">A.2 Upload, A.5 Stage 6 KE, A.6 Memory, A.9 WF Lifecycle = LIVE</td></tr>
-    <tr><td style="padding: 6px;">B. Marketing templates (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">0</td><td style="text-align: center; color: #b45309; font-weight: 700;">0</td><td style="text-align: center; color: #991b1b; font-weight: 700;">5</td><td style="padding: 6px; font-size: 11px;">Need generate_narrative + call_risk_detection + rag_query + classify_text executors</td></tr>
-    <tr><td style="padding: 6px;">C. Sales templates (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">0</td><td style="text-align: center; color: #b45309; font-weight: 700;">2</td><td style="text-align: center; color: #991b1b; font-weight: 700;">3</td><td style="padding: 6px; font-size: 11px;">C.2 Proposal (-publish_alert), C.4 Discount (-validate) = PARTIAL</td></tr>
-    <tr><td style="padding: 6px;">D. Customer Service (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">0</td><td style="text-align: center; color: #b45309; font-weight: 700;">1</td><td style="text-align: center; color: #991b1b; font-weight: 700;">4</td><td style="padding: 6px; font-size: 11px;">D.3 NPS (-extract_entities) = PARTIAL</td></tr>
-    <tr><td style="padding: 6px;">E. Warehouse (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">0</td><td style="text-align: center; color: #b45309; font-weight: 700;">1</td><td style="text-align: center; color: #991b1b; font-weight: 700;">4</td><td style="padding: 6px; font-size: 11px;">E.1 Restock (-generate_narrative) = PARTIAL</td></tr>
+    <tr><td style="padding: 6px;">B. Marketing templates (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">0</td><td style="text-align: center; color: #b45309; font-weight: 700;">3</td><td style="text-align: center; color: #991b1b; font-weight: 700;">2</td><td style="padding: 6px; font-size: 11px;">B.1/B.2/B.4 PARTIAL after wave 2b (need publish_insight + trigger_workflow)</td></tr>
+    <tr><td style="padding: 6px;">C. Sales templates (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">0</td><td style="text-align: center; color: #b45309; font-weight: 700;">4</td><td style="text-align: center; color: #991b1b; font-weight: 700;">1</td><td style="padding: 6px; font-size: 11px;">C.1/C.2/C.4/C.5 PARTIAL (need publish_alert, validate, create_task, display_dashboard)</td></tr>
+    <tr><td style="padding: 6px;">D. Customer Service (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">1</td><td style="text-align: center; color: #b45309; font-weight: 700;">1</td><td style="text-align: center; color: #991b1b; font-weight: 700;">3</td><td style="padding: 6px; font-size: 11px;">D.3 NPS Follow-up LIVE 5/5 nodes after wave 2b</td></tr>
+    <tr><td style="padding: 6px;">E. Warehouse (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">1</td><td style="text-align: center; color: #b45309; font-weight: 700;">1</td><td style="text-align: center; color: #991b1b; font-weight: 700;">3</td><td style="padding: 6px; font-size: 11px;">E.1 Inventory Restock LIVE 5/5; E.4 Shipment PARTIAL (-call_api)</td></tr>
     <tr><td style="padding: 6px;">F. Finance (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">0</td><td style="text-align: center; color: #b45309; font-weight: 700;">0</td><td style="text-align: center; color: #991b1b; font-weight: 700;">5</td><td style="padding: 6px; font-size: 11px;">All need read_email/join/validate/call_api/generate_report executors</td></tr>
     <tr><td style="padding: 6px;">G. Auxiliary (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">3</td><td style="text-align: center; color: #b45309; font-weight: 700;">2</td><td style="text-align: center; color: #991b1b; font-weight: 700;">0</td><td style="padding: 6px; font-size: 11px;">SSO/MFA/Adoption-cron LIVE; PM session + CFO digest PARTIAL (TEMPORAL flag)</td></tr>
-    <tr style="background: #f1f5f9; font-weight: 700;"><td style="padding: 8px;">TOTAL 39</td><td style="text-align: center; padding: 8px; color: #15803d;">7 (18%)</td><td style="text-align: center; padding: 8px; color: #b45309;">11 (28%)</td><td style="text-align: center; padding: 8px; color: #991b1b;">21 (54%)</td><td style="padding: 6px; font-size: 11px;">Pre-closeout: 5+9+25 = LIVE+PARTIAL+SEED</td></tr>
+    <tr style="background: #f1f5f9; font-weight: 700;"><td style="padding: 8px;">TOTAL 39</td><td style="text-align: center; padding: 8px; color: #15803d;">9 (23%)</td><td style="text-align: center; padding: 8px; color: #b45309;">16 (41%)</td><td style="text-align: center; padding: 8px; color: #991b1b;">14 (36%)</td><td style="padding: 6px; font-size: 11px;">Pre-closeout: 5/9/25 → wave 1+2a: 7/11/21 → <b>post wave 2b: 9/16/14</b></td></tr>
   </table>
-  <p style="margin-top: 12px; font-size: 12px; color: #52606d;"><strong>Next unlock:</strong> 8-12 hours of executor work (AI node wrappers around llm-gateway, classify_text/extract_entities/generate_narrative/rag_query) → +12 templates flip SEED → PARTIAL or LIVE. See <code>docs/runbooks/workflow-execution-enable.md</code> §2d for the missing-37 inventory.</p>
+  <p style="margin-top: 12px; font-size: 12px; color: #52606d;"><strong>Next unlock (wave 3):</strong> ~10 missing nodes blocking the 16 PARTIAL templates: <code>publish_insight</code> (in 6 templates), <code>publish_alert</code>, <code>validate</code>, <code>create_task</code>, <code>display_dashboard</code>, <code>trigger_workflow</code>, <code>read_email</code>, <code>call_api</code>, <code>save_to_database</code>, <code>generate_report</code>. Most are thin wrappers — estimate 8-12h to flip 16 PARTIAL → LIVE (full 25/25 templates executable). See <code>docs/runbooks/workflow-execution-enable.md</code> §2d for the missing-29 inventory.</p>
 </section>
 
 <section class="workflow-card s-aux" id="wf-cfo-digest">

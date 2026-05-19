@@ -58,6 +58,7 @@ from .node_executor import (
     REGISTRY,
 )
 from .side_effect import SideEffectClass
+from .event_store import EventType, append_event
 
 # Force builtin executors to register at import.
 from . import executors as _executors  # noqa: F401
@@ -195,7 +196,27 @@ class WorkflowRunner:
                 triggered_by, trigger_source,
                 json.dumps(input_data), idempotency_key,
             )
-        return row["run_id"]
+        run_id = row["run_id"]
+        # P0.1 event sourcing — emit workflow_created on creation. Errors
+        # during event append are non-fatal at this stage (the run row
+        # already exists; admin reconciliation can backfill).
+        try:
+            await append_event(
+                enterprise_id=enterprise_id,
+                run_id=run_id,
+                event_type=EventType.WORKFLOW_CREATED,
+                payload={
+                    "workflow_id":     str(workflow_id),
+                    "trigger_source":  trigger_source,
+                    "idempotency_key": idempotency_key,
+                    "input_keys":      sorted(input_data.keys()) if isinstance(input_data, dict) else [],
+                },
+                actor_user_id=triggered_by,
+            )
+        except Exception:  # noqa: BLE001
+            log.exception("workflow_event.create_failed",
+                           run_id=str(run_id), enterprise_id=str(enterprise_id))
+        return run_id
 
     @staticmethod
     async def _update_run_status(
@@ -285,7 +306,16 @@ class WorkflowRunner:
         outputs reloaded into prior_outputs. approval_gate nodes with a
         resolved workflow_approvals row are treated as 'completed' before
         the executor runs."""
+        # Determine if this is a fresh start or a resume (for event tagging)
+        current = await self._fetch_run_status(run_id, enterprise_id)
+        is_resume = current in ("awaiting_approval", "running")
+
         await self._update_run_status(run_id, enterprise_id, status="running")
+        await self._emit(
+            run_id, enterprise_id,
+            EventType.WORKFLOW_RESUMED if is_resume else EventType.WORKFLOW_STARTED,
+            actor_user_id=user_id,
+        )
 
         try:
             run_row = await self._load_run(run_id, enterprise_id)
@@ -296,6 +326,8 @@ class WorkflowRunner:
                 run_id, enterprise_id,
                 status="failed", error_summary=str(e), ended=True,
             )
+            await self._emit(run_id, enterprise_id, EventType.WORKFLOW_FAILED,
+                              payload={"error": str(e)})
             return {"status": "failed", "error": str(e)}
 
         # Preload completed nodes + resolved approvals for resume safety
@@ -312,6 +344,11 @@ class WorkflowRunner:
 
             # Skip nodes already completed in a prior run() invocation.
             if node_key in prior_completed:
+                await self._emit(
+                    run_id, enterprise_id, EventType.NODE_SKIPPED,
+                    node_id=node["node_id"],
+                    payload={"output_data": prior_completed[node_key]},
+                )
                 continue
 
             # approval_gate: if workflow_approvals.status='approved',
@@ -336,14 +373,42 @@ class WorkflowRunner:
                         input_data={},
                         output_data=output,
                     )
+                    await self._emit(
+                        run_id, enterprise_id, EventType.APPROVAL_RESOLVED,
+                        node_id=node["node_id"],
+                        payload={
+                            "decision":     "approved",
+                            "approval_id":  str(resolved["approval_id"]),
+                            "decision_note": resolved["decision_note"] or "",
+                        },
+                        actor_user_id=resolved["resolved_by_user_id"],
+                    )
+                    await self._emit(
+                        run_id, enterprise_id, EventType.NODE_COMPLETED,
+                        node_id=node["node_id"],
+                        payload={"output_data": output},
+                    )
                     prior_outputs[node_key] = output
                     continue
                 if resolved and resolved["status"] == "rejected":
+                    await self._emit(
+                        run_id, enterprise_id, EventType.APPROVAL_RESOLVED,
+                        node_id=node["node_id"],
+                        payload={"decision": "rejected",
+                                  "approval_id": str(resolved["approval_id"]),
+                                  "decision_note": resolved["decision_note"] or ""},
+                        actor_user_id=resolved["resolved_by_user_id"],
+                    )
                     await self._update_run_status(
                         run_id, enterprise_id,
                         status="failed",
                         error_summary=f"Approval rejected at node {node_key}",
                         ended=True,
+                    )
+                    await self._emit(
+                        run_id, enterprise_id, EventType.WORKFLOW_FAILED,
+                        payload={"error": "approval_rejected",
+                                  "stalled_node": node_key},
                     )
                     return {"status": "failed",
                              "error": "approval_rejected",
@@ -362,6 +427,17 @@ class WorkflowRunner:
                     status="failed",
                     error_summary=f"No executor for {node_type_key!r}",
                     ended=True,
+                )
+                await self._emit(
+                    run_id, enterprise_id, EventType.NODE_FAILED,
+                    node_id=node["node_id"],
+                    payload={"error": f"No executor for {node_type_key!r}",
+                              "node_type_key": node_type_key},
+                )
+                await self._emit(
+                    run_id, enterprise_id, EventType.WORKFLOW_FAILED,
+                    payload={"error": f"No executor for {node_type_key!r}",
+                              "stalled_node": str(node["node_id"])},
                 )
                 return {"status": "failed",
                          "error": f"No executor for {node_type_key!r}",
@@ -382,6 +458,13 @@ class WorkflowRunner:
             if isinstance(config, str):
                 config = json.loads(config) if config else {}
 
+            await self._emit(
+                run_id, enterprise_id, EventType.NODE_STARTED,
+                node_id=node["node_id"],
+                payload={"node_type_key": node_type_key,
+                          "side_effect_class": executor.side_effect_class.value},
+            )
+
             try:
                 result: NodeResult = await executor.execute(ctx, config)
             except NodeExecutorError as e:
@@ -392,9 +475,20 @@ class WorkflowRunner:
                     input_data=config,
                     error_message=str(e),
                 )
+                await self._emit(
+                    run_id, enterprise_id, EventType.NODE_FAILED,
+                    node_id=node["node_id"],
+                    payload={"error": str(e),
+                              "error_type": type(e).__name__},
+                )
                 await self._update_run_status(
                     run_id, enterprise_id,
                     status="failed", error_summary=str(e), ended=True,
+                )
+                await self._emit(
+                    run_id, enterprise_id, EventType.WORKFLOW_FAILED,
+                    payload={"error": str(e),
+                              "stalled_node": str(node["node_id"])},
                 )
                 return {"status": "failed", "error": str(e),
                          "stalled_node": str(node["node_id"])}
@@ -408,11 +502,22 @@ class WorkflowRunner:
                     input_data=config,
                     error_message=f"{type(e).__name__}: {e}",
                 )
+                await self._emit(
+                    run_id, enterprise_id, EventType.NODE_FAILED,
+                    node_id=node["node_id"],
+                    payload={"error": f"{type(e).__name__}: {e}",
+                              "error_type": type(e).__name__},
+                )
                 await self._update_run_status(
                     run_id, enterprise_id,
                     status="failed",
                     error_summary=f"{type(e).__name__}: {e}",
                     ended=True,
+                )
+                await self._emit(
+                    run_id, enterprise_id, EventType.WORKFLOW_FAILED,
+                    payload={"error": f"{type(e).__name__}: {e}",
+                              "stalled_node": str(node["node_id"])},
                 )
                 return {"status": "failed",
                          "error": f"{type(e).__name__}: {e}",
@@ -429,22 +534,48 @@ class WorkflowRunner:
             prior_outputs[str(node["node_id"])] = result.output_data
 
             if result.status == "awaiting_approval":
+                await self._emit(
+                    run_id, enterprise_id, EventType.NODE_PAUSED,
+                    node_id=node["node_id"],
+                    payload={"output_data": result.output_data},
+                )
                 await self._update_run_status(
                     run_id, enterprise_id,
                     status="awaiting_approval",
                 )
+                await self._emit(
+                    run_id, enterprise_id, EventType.WORKFLOW_PAUSED,
+                    payload={"paused_at_node": str(node["node_id"])},
+                )
                 return {"status": "awaiting_approval",
                          "paused_at_node": str(node["node_id"])}
             if result.status == "failed":
+                await self._emit(
+                    run_id, enterprise_id, EventType.NODE_FAILED,
+                    node_id=node["node_id"],
+                    payload={"error": result.error_message},
+                )
                 await self._update_run_status(
                     run_id, enterprise_id,
                     status="failed",
                     error_summary=result.error_message,
                     ended=True,
                 )
+                await self._emit(
+                    run_id, enterprise_id, EventType.WORKFLOW_FAILED,
+                    payload={"error": result.error_message,
+                              "stalled_node": str(node["node_id"])},
+                )
                 return {"status": "failed",
                          "error": result.error_message,
                          "stalled_node": str(node["node_id"])}
+
+            # Success path
+            await self._emit(
+                run_id, enterprise_id, EventType.NODE_COMPLETED,
+                node_id=node["node_id"],
+                payload={"output_data": result.output_data},
+            )
 
         await self._update_run_status(
             run_id, enterprise_id,
@@ -452,7 +583,51 @@ class WorkflowRunner:
             output_data=prior_outputs,
             ended=True,
         )
+        await self._emit(
+            run_id, enterprise_id, EventType.WORKFLOW_COMPLETED,
+            payload={"nodes_executed": len(ordered),
+                      "output_data":   prior_outputs},
+        )
         return {"status": "completed", "nodes_executed": len(ordered)}
+
+    # ─── Event store integration (P0.1) ─────────────────────────────
+
+    @staticmethod
+    async def _emit(
+        run_id:         UUID,
+        enterprise_id:  UUID,
+        event_type:     EventType,
+        *,
+        node_id:        Optional[UUID] = None,
+        payload:        Optional[dict[str, Any]] = None,
+        actor_user_id:  Optional[UUID] = None,
+    ) -> None:
+        """Best-effort event emission. Failures logged but don't block
+        the runner — workflow_runs.status remains the immediate view of
+        truth; events provide the audit + replay trail."""
+        try:
+            await append_event(
+                enterprise_id=enterprise_id,
+                run_id=run_id,
+                event_type=event_type,
+                node_id=node_id,
+                payload=payload or {},
+                actor_user_id=actor_user_id,
+            )
+        except Exception:  # noqa: BLE001
+            log.exception("workflow_event.emit_failed",
+                           run_id=str(run_id),
+                           event_type=event_type.value)
+
+    @staticmethod
+    async def _fetch_run_status(run_id: UUID, enterprise_id: UUID) -> Optional[str]:
+        from shared.db import acquire_for_tenant
+        async with acquire_for_tenant(enterprise_id) as conn:
+            row = await conn.fetchrow(
+                "SELECT status FROM workflow_runs WHERE run_id = $1",
+                run_id,
+            )
+        return row["status"] if row else None
 
     @staticmethod
     async def _load_run(run_id: UUID, enterprise_id: UUID) -> dict[str, Any]:

@@ -1415,6 +1415,18 @@ flowchart TD
     </ul>
     <b>Closeout:</b> 9 code-only items shipped today. 3 infra-gated items fully designed for "drop-in when cluster provisioned" activation. Per anh's review §6: "distributed operational correctness, not AI quality" — now systematically addressed at every layer the runtime touches.
   </div>
+  <div style="margin-top: 12px; padding: 14px 16px; background: #ecfeff; border-left: 4px solid #0e7490; border-radius: 4px; font-size: 12.5px;">
+    <strong>Phase 2.7 — Production-Readiness Governance Layer (anh's 3-dim review 2026-05-19):</strong>
+    <br><b>5 OF 5 ITEMS SHIPPED</b> (+71 tests, 2279 → 2350 across 2 commits):
+    <ul style="margin: 8px 0 0 18px; line-height: 1.6;">
+      <li>✅ <strong>P1 Data lineage tracking</strong> — mig 097 <code>data_lineage_edges</code> with 12 ObjectKind enum (bronze_file → silver_row → ontology_entity → ai_decision → workflow_run → insight/alert/task → document_chunk → embedding_vector). <code>shared/lineage.py</code> record_edge/walk_upstream/walk_downstream (BFS + cycle detection + depth/node caps). 2 endpoints <code>GET /lineage/{kind}/{id}/{upstream,downstream}</code>. <code>011965b</code></li>
+      <li>✅ <strong>P1 DLQ recovery console</strong> — <code>routers/dlq_console.py</code> unifies 5 failure sources (Kafka DLQ + Redis stream DLQ + workflow_run failed + idempotency expired + compensation logs). Admin endpoints <code>GET /admin/dlq</code> paginated + <code>POST /admin/dlq/{source}/{id}/{retry,replay,requeue,discard}</code>. BackgroundTasks for non-blocking replay. Admin-role-gated. <code>011965b</code></li>
+      <li>✅ <strong>P3 AI governance audit</strong> — mig 098 <code>ai_decision_audit</code> with conditional immutability trigger (only override fields mutable; DELETE blocked). Captures model_version + model_provider + prompt_hash + context_refs + confidence + output_validated + consent_external + pii_redacted + cost_cents. <code>shared/ai_governance.py</code>: hash_prompt (SHA-256 + 1MB truncate) + record_ai_call + record_human_override + list_for_tenant. <code>5e750b2</code></li>
+      <li>✅ <strong>P3 Declarative policy engine</strong> — mig 099 <code>policy_rules</code> (scope global/tenant/role + priority + condition_json + action allow/deny/require_approval/rate_limit/audit). Seeded 3 K-rule conversions: k4_consent_external_required + finance_invoice_cfo_threshold + mfa_required_super_admin. <code>shared/policy_engine.py</code>: evaluate_condition (==/!=/&gt;/&lt;/in/notin + and/or compound) + evaluate (priority order, first match wins, scope-filtered). 60s TTL cache. <code>5e750b2</code></li>
+      <li>✅ <strong>P2 Tenant quotas</strong> — mig 099 <code>tenant_quotas</code> + <code>tenant_quota_usage</code>. 5 default quota types seeded per enterprise (llm_tokens_external/local + workflow_concurrent + api_calls + export_files). <code>shared/tenant_quotas.py</code>: _window_bounds pure math (per_minute/hour/day/month/rolling + December rollover) + check_and_consume atomic SELECT FOR UPDATE + UPSERT (rolls back on QuotaExceeded BEFORE commit). fail_open_if_unconfigured flag for graceful degradation. <code>5e750b2</code></li>
+    </ul>
+    <b>Closeout:</b> 5 of 5 shipped, 0 deferred. Production-readiness gap closed for governance/observability layer per anh's 2026-05-19 3-dim review (Data Pipeline / Distributed Runtime / Observability-Governance). K-rules now declaratively enforced; every LLM call audited; every tenant quota'd; every data object lineage-traceable; every failure operationally recoverable.
+  </div>
 </section>
 
 <section class="workflow-card s-aux" id="wf-cfo-digest">

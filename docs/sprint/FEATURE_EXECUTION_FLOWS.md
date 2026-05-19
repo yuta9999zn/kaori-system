@@ -1,7 +1,7 @@
 # FEATURE_EXECUTION_FLOWS.md
 
 > **Mục đích:** mỗi chức năng đã ship được viết lại thành **quy trình chạy step-by-step + cases + sub-cases + non-functional** để anh review song song với code.
-> **Ngày tạo:** 2026-05-19 (after Phase 2.5 BE close 10/10 — HEAD `8bb944c`). **Updated 2026-05-19** với full Phase 2.6 closeout below.
+> **Ngày tạo:** 2026-05-19 (after Phase 2.5 BE close 10/10 — HEAD `8bb944c`). **Updated 2026-05-19** với full Phase 2.6 closeout + Phase 2.7 governance closeout below.
 >
 > ### Workflow execution closeout 2026-05-19 (catalog + hardening)
 >
@@ -27,6 +27,12 @@
 > - Docs `370309b` — CLAUDE.md 3.7.0 + HTML closeout banner.
 >
 > **Deferred (infra-gated):** P1.3 Gold incremental (Kafka/Debezium/ClickHouse) · P2.1 ClickHouse cutover · P2.4 Streaming pipeline. Full design in `docs/sprint/PHASE_2_6_DEFER_QUEUE.md`.
+>
+> **Step 3 — Phase 2.7 Production-readiness governance layer (2 commits, +71 tests, 2279 → 2350):**
+> - P1 + P1 `011965b` — Data lineage tracking (mig 097 `data_lineage_edges` + `shared/lineage.py` walk_upstream/downstream + 2 endpoints) + DLQ recovery console (`routers/dlq_console.py` unifying 5 failure sources + admin retry/replay/requeue/discard).
+> - P3 + P3 + P2 `5e750b2` — AI governance audit (mig 098 `ai_decision_audit` with conditional immutability trigger + `shared/ai_governance.py` hash/record/override/list) + Declarative policy engine (mig 099 `policy_rules` with 3 K-rule seed + `shared/policy_engine.py` evaluate_condition / evaluate with priority + 60s TTL cache) + Tenant quotas (mig 099 `tenant_quotas`+`tenant_quota_usage` + `shared/tenant_quotas.py` atomic check_and_consume with 5 window periods).
+>
+> **Result:** 5/5 governance items shipped, 0 deferred. K-rules now declaratively enforced; every LLM call audited; every tenant quota'd; every data object lineage-traceable; every failure operationally recoverable.
 >
 > **Per-workflow executable status:** `docs/sprint/feature-workflows.html` summary table.
 > **Activation runbook:** `docs/runbooks/workflow-execution-enable.md` §2d.

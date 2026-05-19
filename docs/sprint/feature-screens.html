@@ -1,0 +1,2472 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kaori AI — All Screens (70 màn hình)</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #fafaf7;
+  --bg-card: #ffffff;
+  --text: #1f2933;
+  --text-soft: #52606d;
+  --border: #e4e7eb;
+  --accent: #d64545;
+  --accent-soft: #fff5f5;
+  --p1: #7c2d12;
+  --p1-bg: #fed7aa;
+  --p2: #166534;
+  --p2-bg: #dcfce7;
+  --p3: #1e40af;
+  --p3-bg: #dbeafe;
+  --p4: #581c87;
+  --p4-bg: #ede9fe;
+  --bil: #b45309;
+  --bil-bg: #fef3c7;
+  --sh: #1e293b;
+  --sh-bg: #e2e8f0;
+  --code-bg: #f7fafc;
+  --shadow: 0 1px 3px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06);
+  --wf-bg: #f8fafc;
+  --wf-border: #cbd5e1;
+  --wf-region: #ffffff;
+  --wf-region-stroke: #94a3b8;
+  --wf-region-soft: #f1f5f9;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  font-size: 14px;
+}
+.app { display: grid; grid-template-columns: 290px 1fr; min-height: 100vh; }
+aside.sidebar {
+  background: var(--bg-card);
+  border-right: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 18px 0;
+}
+.brand {
+  padding: 0 20px 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.brand h1 { font-size: 17px; color: var(--accent); font-weight: 700; }
+.brand .sub { font-size: 10px; color: var(--text-soft); margin-top: 4px; font-family: ui-monospace, monospace; }
+.search-box {
+  margin: 0 16px 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 13px;
+  width: calc(100% - 32px);
+}
+nav ul { list-style: none; }
+nav li.section-header {
+  font-weight: 700;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  padding: 14px 20px 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+nav li.section-header::before {
+  content: "";
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+nav li.section-header.s-p1 { color: var(--p1); }
+nav li.section-header.s-p2 { color: var(--p2); }
+nav li.section-header.s-p3 { color: var(--p3); }
+nav li.section-header.s-p4 { color: var(--p4); }
+nav li.section-header.s-bil { color: var(--bil); }
+nav li.section-header.s-sh { color: var(--sh); }
+nav a {
+  display: block;
+  padding: 4px 20px 4px 28px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 12.5px;
+  border-left: 3px solid transparent;
+}
+nav a:hover { background: var(--accent-soft); border-left-color: var(--accent); }
+nav a.active { background: var(--accent-soft); color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+main { padding: 28px 44px; max-width: 1200px; }
+.intro {
+  background: var(--bg-card);
+  padding: 22px 26px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin-bottom: 24px;
+  box-shadow: var(--shadow);
+}
+.intro h2 { font-size: 22px; margin-bottom: 8px; }
+.intro p { color: var(--text-soft); margin-bottom: 8px; }
+.intro .meta { font-size: 12px; color: var(--text-soft); margin-top: 10px; font-family: ui-monospace, monospace; }
+.priority-list { background: var(--accent-soft); padding: 12px 16px; border-radius: 6px; border-left: 3px solid var(--accent); margin-top: 12px; font-size: 13px; }
+.priority-list b { color: var(--accent); }
+.phase-divider {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-weight: 700;
+  padding: 22px 0 10px;
+  border-bottom: 2px solid;
+  margin: 12px 0 16px;
+}
+.phase-divider.s-p1 { color: var(--p1); border-color: var(--p1); }
+.phase-divider.s-p2 { color: var(--p2); border-color: var(--p2); }
+.phase-divider.s-p3 { color: var(--p3); border-color: var(--p3); }
+.phase-divider.s-p4 { color: var(--p4); border-color: var(--p4); }
+.phase-divider.s-bil { color: var(--bil); border-color: var(--bil); }
+.phase-divider.s-sh { color: var(--sh); border-color: var(--sh); }
+.screen-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px 22px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 20px;
+}
+.screen-card.s-p1 { border-left: 4px solid var(--p1); }
+.screen-card.s-p2 { border-left: 4px solid var(--p2); }
+.screen-card.s-p3 { border-left: 4px solid var(--p3); }
+.screen-card.s-p4 { border-left: 4px solid var(--p4); }
+.screen-card.s-bil { border-left: 4px solid var(--bil); }
+.screen-card.s-sh { border-left: 4px solid var(--sh); }
+.screen-card header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.screen-card header h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-right: auto;
+  flex: 1 0 50%;
+}
+.screen-content > * + * { margin-top: 8px; }
+.badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+.badge.portal-p1 { background: var(--p1-bg); color: var(--p1); }
+.badge.portal-p2 { background: var(--p2-bg); color: var(--p2); }
+.badge.portal-p3 { background: var(--p3-bg); color: var(--p3); }
+.badge.portal-p4 { background: var(--p4-bg); color: var(--p4); }
+.badge.portal-bil { background: var(--bil-bg); color: var(--bil); }
+.badge.portal-sh { background: var(--sh-bg); color: var(--sh); }
+.badge.route { background: var(--code-bg); color: var(--text-soft); font-family: ui-monospace, monospace; font-size: 10px; text-transform: none; letter-spacing: 0; }
+.badge.priority { background: var(--accent); color: white; }
+.purpose {
+  background: var(--code-bg);
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  border-left: 3px solid var(--accent);
+}
+.purpose strong { color: var(--accent); }
+.functions h4, .layout-desc h4 {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.functions ul { padding-left: 18px; }
+.functions li { font-size: 12.5px; margin-bottom: 3px; }
+.functions li code { background: var(--code-bg); padding: 0 4px; border-radius: 3px; font-size: 11.5px; }
+
+/* Wireframe rendering */
+.wireframe {
+  background: var(--wf-bg);
+  border: 1px solid var(--wf-border);
+  border-radius: 4px;
+  padding: 10px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 10px;
+  color: var(--text-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 180px;
+}
+.wf-row { display: flex; gap: 4px; flex-shrink: 0; }
+.wf-row.grow { flex-grow: 1; }
+.wf-block {
+  background: var(--wf-region);
+  border: 1px dashed var(--wf-region-stroke);
+  border-radius: 3px;
+  padding: 6px 8px;
+  font-size: 10px;
+  color: var(--text-soft);
+}
+.wf-block.solid { background: var(--wf-region-soft); border-style: solid; }
+.wf-block.accent { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.wf-block.flex { flex: 1; }
+.wf-block.f1 { flex: 1; }
+.wf-block.f2 { flex: 2; }
+.wf-block.f3 { flex: 3; }
+.wf-block.f4 { flex: 4; }
+.wf-block.col { display: flex; flex-direction: column; gap: 4px; }
+.wf-block.center { text-align: center; }
+.wf-label { font-weight: 700; font-size: 10px; color: var(--sh); }
+.wf-mini { font-size: 9px; opacity: 0.7; }
+
+.hidden { display: none !important; }
+@media print {
+  .app { grid-template-columns: 1fr; }
+  aside.sidebar { display: none; }
+  main { padding: 0; max-width: none; }
+  .screen-card { page-break-inside: avoid; }
+}
+@media (max-width: 1100px) {
+  .screen-card { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="brand">
+    <h1>Kaori AI — Screens</h1>
+    <div class="sub">70 màn × 6 portals · v 2026-05-19</div>
+  </div>
+  <input type="text" class="search-box" id="search" placeholder="🔎 Tìm màn hình...">
+  <nav>
+    <ul id="toc">
+      <li class="section-header s-p1">P1 Platform Manager (16)</li>
+      <li><a href="#P1-01">P1-01 Login + MFA</a></li>
+      <li><a href="#P1-02">P1-02 Command Center ⭐</a></li>
+      <li><a href="#P1-03">P1-03 Workspaces List</a></li>
+      <li><a href="#P1-04">P1-04 Create Workspace</a></li>
+      <li><a href="#P1-05">P1-05 Workspace Detail</a></li>
+      <li><a href="#P1-06">P1-06 Private Key Mgmt</a></li>
+      <li><a href="#P1-07">P1-07 Admin Directory</a></li>
+      <li><a href="#P1-08">P1-08 Billing Monitor</a></li>
+      <li><a href="#P1-09">P1-09 Pilot Conversion</a></li>
+      <li><a href="#P1-10">P1-10 CS Portfolio ⭐</a></li>
+      <li><a href="#P1-11">P1-11 Tenant Health ⭐</a></li>
+      <li><a href="#P1-12">P1-12 Renewal Risk</a></li>
+      <li><a href="#P1-13">P1-13 Platform Health</a></li>
+      <li><a href="#P1-14">P1-14 LLM Provider</a></li>
+      <li><a href="#P1-15">P1-15 Plan Config</a></li>
+      <li><a href="#P1-16">P1-16 Audit / Security</a></li>
+
+      <li class="section-header s-p2">P2 Enterprise Portal (30)</li>
+      <li><a href="#P2-01">P2-01 Login / Activate</a></li>
+      <li><a href="#P2-02">P2-02 Onboarding Wizard</a></li>
+      <li><a href="#P2-03">P2-03 Dashboard ⭐</a></li>
+      <li><a href="#P2-04">P2-04 Org / Departments</a></li>
+      <li><a href="#P2-05">P2-05 Branding Editor</a></li>
+      <li><a href="#P2-06">P2-06 Users & Roles</a></li>
+      <li><a href="#P2-07">P2-07 Data Explorer</a></li>
+      <li><a href="#P2-08">P2-08 Bronze Detail</a></li>
+      <li><a href="#P2-09">P2-09 Silver Detail</a></li>
+      <li><a href="#P2-10">P2-10 Gold Detail</a></li>
+      <li><a href="#P2-11">P2-11 Pipeline Upload ⭐</a></li>
+      <li><a href="#P2-12">P2-12 Pipeline Mapping ⭐</a></li>
+      <li><a href="#P2-13">P2-13 Pipeline Clean ⭐</a></li>
+      <li><a href="#P2-14">P2-14 Pipeline Analyze ⭐</a></li>
+      <li><a href="#P2-15">P2-15 Pipeline Results ⭐</a></li>
+      <li><a href="#P2-16">P2-16 Auto DB Design</a></li>
+      <li><a href="#P2-17">P2-17 Analysis Dashboard</a></li>
+      <li><a href="#P2-18">P2-18 Framework Canvas</a></li>
+      <li><a href="#P2-19">P2-19 Insights List</a></li>
+      <li><a href="#P2-20">P2-20 Insight Detail ⭐</a></li>
+      <li><a href="#P2-21">P2-21 AI Decision Log</a></li>
+      <li><a href="#P2-22">P2-22 Decision Override</a></li>
+      <li><a href="#P2-23">P2-23 Reports Dashboard</a></li>
+      <li><a href="#P2-24">P2-24 Report Builder</a></li>
+      <li><a href="#P2-25">P2-25 Report Distribution</a></li>
+      <li><a href="#P2-26">P2-26 Workflow Builder ⭐</a></li>
+      <li><a href="#P2-27">P2-27 Workflow Testing</a></li>
+      <li><a href="#P2-28">P2-28 Process Mining ⭐</a></li>
+      <li><a href="#P2-29">P2-29 OKR Workspace</a></li>
+      <li><a href="#P2-30">P2-30 Subscription</a></li>
+
+      <li class="section-header s-p3">P3 Studio (8)</li>
+      <li><a href="#P3-01">P3-01 Studio Home</a></li>
+      <li><a href="#P3-02">P3-02 Projects List</a></li>
+      <li><a href="#P3-03">P3-03 Project Detail ⭐</a></li>
+      <li><a href="#P3-04">P3-04 Model Registry</a></li>
+      <li><a href="#P3-05">P3-05 Training Log</a></li>
+      <li><a href="#P3-06">P3-06 Report Composer</a></li>
+      <li><a href="#P3-07">P3-07 Prompt Tuning</a></li>
+      <li><a href="#P3-08">P3-08 Studio Settings</a></li>
+
+      <li class="section-header s-p4">P4 Personal (6)</li>
+      <li><a href="#P4-01">P4-01 Signup / Login</a></li>
+      <li><a href="#P4-02">P4-02 Dashboard</a></li>
+      <li><a href="#P4-03">P4-03 Data Upload</a></li>
+      <li><a href="#P4-04">P4-04 Data Library</a></li>
+      <li><a href="#P4-05">P4-05 Goals & Plans</a></li>
+      <li><a href="#P4-06">P4-06 Tracking + AI</a></li>
+
+      <li class="section-header s-bil">Billing (4)</li>
+      <li><a href="#BIL-01">BIL-01 Payment Methods</a></li>
+      <li><a href="#BIL-02">BIL-02 Invoices</a></li>
+      <li><a href="#BIL-03">BIL-03 Subscription</a></li>
+      <li><a href="#BIL-04">BIL-04 ROI Hybrid Report</a></li>
+
+      <li class="section-header s-sh">Shared / System (6)</li>
+      <li><a href="#SH-01">SH-01 Guardrails Review</a></li>
+      <li><a href="#SH-02">SH-02 MCP Console</a></li>
+      <li><a href="#SH-03">SH-03 Trace Detail</a></li>
+      <li><a href="#SH-04">SH-04 DLQ Review</a></li>
+      <li><a href="#SH-05">SH-05 Audit Event</a></li>
+      <li><a href="#SH-06">SH-06 Knowledge Graph</a></li>
+    </ul>
+  </nav>
+</aside>
+
+<main>
+
+<div class="intro">
+  <h2>Kaori AI — Toàn bộ 70 màn hình (version 2026-05-19)</h2>
+  <p>16 P1 + 30 P2 + 8 P3 + 6 P4 + 4 Billing + 6 Shared = <strong>70 screens</strong>. Mỗi card có <strong>chức năng đầy đủ</strong> + <strong>bố cục cấu trúc</strong> (CSS wireframe). ⭐ = ưu tiên build trước.</p>
+  <div class="priority-list">
+    <b>8 màn ưu tiên (chốt):</b> P1-02 Command Center · P1-10 CS Portfolio · P1-11 Tenant Health · P2-03 Dashboard · P2-11..15 Pipeline Wizard · P2-20 Insight Detail · P2-26/P2-28 Workflow Builder + Process Mining · P3-03 Studio Project
+  </div>
+  <p class="meta">Source: <code>docs/specs/UI_SCREENS_INVENTORY.md</code> · routes Next.js convention · design templates ở <code>D:\Kaori Document\frontend template\</code></p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="phase-divider s-p1">P1 — Platform Manager (16 screens)</div>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="screen-card s-p1" id="P1-01">
+  <header>
+    <h3>P1-01 Platform Login / MFA</h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/login</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Đăng nhập admin Kaori staff. MFA TOTP bắt buộc cho SUPER_ADMIN. Session security: short JWT TTL + refresh token.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Email + password login (validate <code>VALIDATION_RULES.md</code> per-field)</li>
+      <li>SSO Google button (P2-AUTH-001 — Microsoft holstered)</li>
+      <li>MFA TOTP 6-digit input (after password OK)</li>
+      <li>Recovery code path (10 single-use codes)</li>
+      <li>Rate limit 5 fail/min, lock 15min sau 10 fails</li>
+      <li>"Quên mật khẩu" → email reset link 1h TTL</li>
+      <li>Audit log mọi login attempt (K-15)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row grow"><div class="wf-block flex center col"><div class="wf-mini">centered card</div>
+        <div class="wf-block solid"><span class="wf-label">Logo Kaori</span></div>
+        <div class="wf-block">Email input</div>
+        <div class="wf-block">Password input</div>
+        <div class="wf-block accent center">[ Đăng nhập ]</div>
+        <div class="wf-block"><span class="wf-mini">— hoặc —</span></div>
+        <div class="wf-block">SSO Google btn</div>
+        <div class="wf-block"><span class="wf-mini">Quên mật khẩu?</span></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-02">
+  <header>
+    <h3>P1-02 Internal Command Center <span class="badge priority">Priority</span></h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Admin mission control. Dashboard tổng quan: incidents real-time, tenant count, MRR, token cost, queue depth.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>KPI tiles 6 cái: Total tenants · MRR VND · Active incidents · Token spend 24h · DLQ depth · API uptime</li>
+      <li>Incident feed real-time (Sentry + alert webhooks) - top 10 + drilldown</li>
+      <li>Tenant signups timeline 7d/30d chart</li>
+      <li>Token cost per tenant top 10 leaderboard</li>
+      <li>"Pin board" — anchor 4-6 critical tenants for quick access</li>
+      <li>Quick actions: Create workspace · Invite admin · Review pending guardrails · Open DLQ</li>
+      <li>System health badges: Postgres/Redis/Kafka/Ollama/Temporal up/down</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Top nav</span> · user · notifications</div></div>
+      <div class="wf-row"><div class="wf-block f1">KPI tile</div><div class="wf-block f1">KPI</div><div class="wf-block f1">KPI</div><div class="wf-block f1">KPI</div><div class="wf-block f1">KPI</div><div class="wf-block f1">KPI</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Incident feed</span><div class="wf-block">row 1</div><div class="wf-block">row 2</div><div class="wf-block">row 3</div></div><div class="wf-block f3 col"><span class="wf-label">Signups timeline</span><div class="wf-block">chart 7d</div></div></div>
+      <div class="wf-row"><div class="wf-block f1">Pin board</div><div class="wf-block f2">Token cost leaderboard</div></div>
+      <div class="wf-row"><div class="wf-block flex accent center">Quick actions: [Create] [Invite] [Review GR] [Open DLQ]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-03">
+  <header>
+    <h3>P1-03 Workspaces List</h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/workspaces</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> List + filter mọi workspace trong platform. Quick scan health + action shortcut.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Filter: plan (Pilot/Basic/Mid/Max/ROI) · status (active/paused/cancelled) · industry · health (red/yellow/green)</li>
+      <li>Bulk action: tag · move to CSM · invite admin · disable</li>
+      <li>Search by name / KAORI-XXXX code / contact email</li>
+      <li>Columns sortable: name · plan · health · MRR · last activity · admin · CSM</li>
+      <li>Per-row hover: quick metrics tooltip (last login, last upload, current quota %)</li>
+      <li>Export CSV / Excel</li>
+      <li>"Create workspace" CTA top-right → P1-04</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter bar</span> [plan ▼] [status ▼] [industry ▼] [health ▼] [search] <span class="wf-mini">→ [+ Create]</span></div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-mini">☑ Bulk action toolbar</span></div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Table</span><div class="wf-block">name · plan · health · MRR · last_act · CSM · ⋮</div><div class="wf-block">row</div><div class="wf-block">row</div><div class="wf-block">row</div></div></div>
+      <div class="wf-row"><div class="wf-block flex center">Pagination · Export CSV</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-04">
+  <header>
+    <h3>P1-04 Create Workspace</h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/workspaces/new</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Tạo workspace mới. Sinh KAORI-XXXX (auto), chọn plan / industry / quota.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Multi-step form: Step 1 Info (company name, domain, industry) → Step 2 Plan + Quota → Step 3 First admin</li>
+      <li>Auto-generate KAORI-XXXX code (preview before save)</li>
+      <li>Plan picker: Pilot / Basic / Mid / Max / ROI (mỗi cái show quota table)</li>
+      <li>Custom quota override (Mid/Max plans)</li>
+      <li>Industry vertical select (8 options từ mig 069 — retail/fintech/saas/manufacturing/...)</li>
+      <li>"Send activation email" toggle</li>
+      <li>Idempotency-Key header (K-13)</li>
+      <li>On success → redirect P1-05 Workspace Detail</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · breadcrumb Workspaces / New</div></div>
+      <div class="wf-row"><div class="wf-block flex accent center">⬤ Info — ○ Plan — ○ Admin (stepper)</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Form fields</span><div class="wf-block">Company name</div><div class="wf-block">Domain</div><div class="wf-block">Industry ▼</div><div class="wf-block">Plan ▼ + quota preview</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">[← Back] · [Cancel] · <span class="wf-mini">[Next →]</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-05">
+  <header>
+    <h3>P1-05 Workspace Detail</h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/workspaces/{id}</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Drilldown 1 workspace: usage, members, billing, health, keys, recent events.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Header: name + KAORI-XXXX + plan badge + health pill (red/yellow/green)</li>
+      <li>Tabs: Overview · Members · Billing · Keys · Events · Settings</li>
+      <li>Overview: 6 mini-KPI (MRR, customers billed, decisions automated, workflow runs, alerts, last upload)</li>
+      <li>90-day usage trend chart</li>
+      <li>Members tab: invite/role/MFA/last_login per user</li>
+      <li>Keys tab: → P1-06 Private Key Management</li>
+      <li>Events tab: audit timeline (K-15) — login/upload/decision/workflow_run</li>
+      <li>Admin actions: pause workspace · move to CSM · downgrade plan · force re-onboard</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · breadcrumb</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Header</span> name · KAORI-XXXX · [plan badge] · [health 🟢]</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">Tabs: [Overview] [Members] [Billing] [Keys] [Events] [Settings]</div></div>
+      <div class="wf-row"><div class="wf-block f1">KPI</div><div class="wf-block f1">KPI</div><div class="wf-block f1">KPI</div><div class="wf-block f1">KPI</div><div class="wf-block f1">KPI</div><div class="wf-block f1">KPI</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Tab content (Overview)</span><div class="wf-block">90d usage trend chart</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-06">
+  <header>
+    <h3>P1-06 Private Key Management</h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/workspaces/{id}/keys</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Manage API keys per workspace. <strong>Reveal once</strong> sau khi tạo (security default), revoke any time, view usage history.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>List existing keys: key_id prefix · created_by · created_at · last_used · revoked_at</li>
+      <li>"Generate new key" → modal show key ONCE + "Copy" CTA + acknowledgment checkbox</li>
+      <li>Revoke key (instant, propagates to gateway in ≤30s)</li>
+      <li>Usage history per key: requests/24h chart + 7d trend</li>
+      <li>Per-key scope: full / read-only / specific endpoints</li>
+      <li>Per-key rate limit override</li>
+      <li>Audit K-15 every reveal + revoke</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Workspace breadcrumb · Tab=Keys active</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Active keys table</span> [+ Generate new key]</div></div>
+      <div class="wf-row"><div class="wf-block flex">prefix · created · last_used · scope · ⋮ revoke</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><div class="wf-block">row 1</div><div class="wf-block">row 2</div><div class="wf-block accent">⚠ Modal: New key revealed ONCE</div></div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Usage chart per selected key</span> (requests 24h)</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-07">
+  <header>
+    <h3>P1-07 Platform Admin Directory</h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/admins</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Manage Kaori internal staff: SUPER_ADMIN / ADMIN / SUPPORT / CSM. MFA enforcement, session revoke.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>List admins: email · role · MFA enabled · last_login · active_sessions count</li>
+      <li>Invite new admin: email + role + send activation email</li>
+      <li>Change role (SUPER_ADMIN only) with audit log</li>
+      <li>Force-enable MFA for user (SUPER_ADMIN role enforcement)</li>
+      <li>Revoke all sessions of user (instant logout everywhere)</li>
+      <li>View per-admin activity log: last 30d actions</li>
+      <li>"At least 2 SUPER_ADMIN" invariant — block last-admin demote</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Admins</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [role ▼] [MFA ▼] [search] <span class="wf-mini">→ [+ Invite]</span></div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Admins table</span><div class="wf-block">email · role · MFA · last_login · sessions · ⋮</div><div class="wf-block">row</div><div class="wf-block">row</div></div></div>
+      <div class="wf-row"><div class="wf-block flex accent">Per-row drawer: activity log + revoke sessions</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-08">
+  <header>
+    <h3>P1-08 Billing Monitor</h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/billing</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Monitor quota usage per tenant: unique customers billed (K-11), overage events, MRR.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Aggregate KPI: Total MRR · Total unique customers month · Overage VND · Plan distribution pie</li>
+      <li>Per-tenant table: plan · quota · used · overage · projected_invoice</li>
+      <li>Filter: at-quota (≥90%) · over-quota · under-utilising (<30%)</li>
+      <li>Drilldown per tenant: month-over-month chart, unique customer growth</li>
+      <li>Suggest upgrade button (auto-CTA email to MANAGER)</li>
+      <li>Export billing CSV for finance reconciliation</li>
+      <li>Audit K-15: every quota threshold cross</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Billing</div></div>
+      <div class="wf-row"><div class="wf-block f1">Total MRR</div><div class="wf-block f1">Unique cust</div><div class="wf-block f1">Overage</div><div class="wf-block f1">Plan pie</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [at-quota] [over] [under-util]</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Per-tenant table</span><div class="wf-block">tenant · plan · quota · used · overage · projected</div><div class="wf-block">row</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-09">
+  <header>
+    <h3>P1-09 Pilot Conversion Pipeline</h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/pilots</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Track pilot tenants D1-D30 funnel. D25 reminder, D30 upgrade prompt. CSM action queue.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Funnel chart D1 → D5 → D10 → D20 → D25 → D30 conversion</li>
+      <li>Per-pilot card: day-N progress · 5 milestone checks · last activity</li>
+      <li>5 milestone gates (from 90-day playbook): first upload · first decision · first workflow · first insight · admin invited</li>
+      <li>D25 reminder action: send "review your usage" email</li>
+      <li>D30 conversion prompt: send "upgrade to Basic" or "extend pilot" decision</li>
+      <li>CSM queue tab: pilots stuck at milestone X (need CSM intervention)</li>
+      <li>Convert button → upgrade plan + cancel pilot flag</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Pilots</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Funnel</span> D1 → D5 → D10 → D20 → D25 → D30 chart</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">Tabs [All pilots] [CSM queue] [Stuck-at-milestone]</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Pilot card</span><div class="wf-block">tenant · day-N · ✓✓✓✓✗ milestones</div><div class="wf-block">row</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-10">
+  <header>
+    <h3>P1-10 Customer Success Portfolio <span class="badge priority">Priority</span></h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/cs/portfolio</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> CSM mission control. Health state, CSM queue, tenants cần gọi hôm nay. Per 90-day playbook.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Today's call queue: ordered by health drop + days_since_last_contact</li>
+      <li>Health state distribution chart: Healthy · Stable · Stretched · At-Risk · Churn-Imminent</li>
+      <li>Per-CSM portfolio view: assigned tenants × health × last contact</li>
+      <li>Trigger intervention: 1-click "Send 90-day playbook email" / "Schedule call" / "Escalate to exec"</li>
+      <li>NPS feedback inbox tab</li>
+      <li>Save Win wall (tenants saved from churn — gamification)</li>
+      <li>Per-tenant deep link → P1-11 Tenant Health Detail</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · CSM Portfolio</div></div>
+      <div class="wf-row"><div class="wf-block f1">Healthy 23</div><div class="wf-block f1">Stable 15</div><div class="wf-block f1">Stretched 8</div><div class="wf-block f1">At-Risk 3</div><div class="wf-block f1 accent">Churn-Imm 1</div></div>
+      <div class="wf-row grow"><div class="wf-block f3 col"><span class="wf-label">Today's call queue</span><div class="wf-block">tenant · health drop · days-since · [📞 Call] [📧 Email]</div><div class="wf-block">row</div><div class="wf-block">row</div></div><div class="wf-block f2 col"><span class="wf-label">Win wall</span><div class="wf-block">tenant saved 2026-05-15</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-11">
+  <header>
+    <h3>P1-11 Tenant Health Detail <span class="badge priority">Priority</span></h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/cs/tenants/{id}</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Drilldown 1 tenant health: 5 sub-scores, 90-day trend, milestone gates, CSM playbook actions.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>5 sub-scores radar chart: Adoption · Engagement · Outcome · Sentiment · Risk</li>
+      <li>90-day health trend line</li>
+      <li>5 milestone gates display (90-day playbook): Day-30 / Day-60 / Day-90 / Day-180 / Day-365</li>
+      <li>Recent decisions log (K-6 audit linked)</li>
+      <li>Active interventions list + outcome tracking</li>
+      <li>CSM playbook action buttons: "Send check-in email" / "Schedule QBR" / "Escalate exec"</li>
+      <li>Notes & private comments (CSM ↔ ADMIN)</li>
+      <li>Activity timeline: logins / uploads / decisions / interventions</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Header</span> tenant · CSM owner · [health pill] · [last contact]</div></div>
+      <div class="wf-row"><div class="wf-block f2 col"><span class="wf-label">5-axis radar</span><div class="wf-block">Adopt · Engage · Outcome · Sentiment · Risk</div></div><div class="wf-block f3 col"><span class="wf-label">90d trend</span><div class="wf-block">chart line</div></div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Milestones</span> D30✓ D60✓ D90 ⏳ D180 ○ D365 ○</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Recent decisions</span><div class="wf-block">row</div></div><div class="wf-block f1 col accent"><span class="wf-label">CSM playbook</span><div class="wf-block">[📧] [📞] [🚨]</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-12">
+  <header>
+    <h3>P1-12 Renewal Risk Dashboard</h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/cs/renewals</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> At-risk renewal pipeline. Save campaign progress. Executive escalation queue.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Renewal pipeline: 30/60/90 days ahead buckets</li>
+      <li>Per-bucket: tenant · plan · MRR · health · days_until_renewal</li>
+      <li>Risk score (probability of non-renewal) per tenant</li>
+      <li>Save campaign tracker: tenants in active save flow + outcome</li>
+      <li>Executive escalation queue: VIP tenants (LTV > 100M) at-risk</li>
+      <li>Mass action: send retention email batch · schedule QBR</li>
+      <li>Win/lost analytics: last quarter save_rate / churn_rate</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Renewals</div></div>
+      <div class="wf-row"><div class="wf-block f1">30d ahead</div><div class="wf-block f1">60d</div><div class="wf-block f1">90d</div><div class="wf-block f1 accent">Exec escalation</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Renewal table</span><div class="wf-block">tenant · plan · MRR · health · risk · days_left · action</div><div class="wf-block">row</div></div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Win/lost analytics</span> last Q save_rate 78% · churn_rate 12%</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-13">
+  <header>
+    <h3>P1-13 Platform Health / Observability</h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/observability</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Realtime platform observability. API uptime, workflow failures, token latency, DLQ depth, SLO burn.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Service health board: api-gateway · auth-service · data-pipeline · ai-orchestrator · llm-gateway · notification-service status</li>
+      <li>SLO burn rate per service (multi-window OBS-017: 5min fast + 1h slow)</li>
+      <li>Request rate / error rate / p50-95-99 latency charts</li>
+      <li>Workflow failure feed (DLQ stream)</li>
+      <li>Token spend chart per task (classify/extract/summarise/sentiment/...)</li>
+      <li>OBS-018 anomaly detection signals (z-score + EWMA)</li>
+      <li>OBS-021 capacity forecast: disk / CPU / RAM projection</li>
+      <li>Embed Grafana dashboards (links to OBS-020)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Observability</div></div>
+      <div class="wf-row"><div class="wf-block f1">gateway 🟢</div><div class="wf-block f1">auth 🟢</div><div class="wf-block f1">pipeline 🟡</div><div class="wf-block f1">ai-orch 🟢</div><div class="wf-block f1">llm-gw 🟢</div><div class="wf-block f1">notif 🟢</div></div>
+      <div class="wf-row"><div class="wf-block f2 col"><span class="wf-label">SLO burn rate</span><div class="wf-block">chart</div></div><div class="wf-block f2 col"><span class="wf-label">p99 latency</span><div class="wf-block">chart</div></div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Workflow fail feed</span><div class="wf-block">row</div></div><div class="wf-block f1 col"><span class="wf-label">Anomaly signals</span><div class="wf-block">z-score events</div></div><div class="wf-block f1 col"><span class="wf-label">Capacity</span><div class="wf-block">disk 30d projection</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-14">
+  <header>
+    <h3>P1-14 LLM Provider Management</h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/llm</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Manage LLM providers (Qwen local default · Anthropic · OpenAI · Cohere). Token quotas per tenant. Privacy mode enforcement.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Provider list: Qwen 2.5 14B (default) · Anthropic Claude · OpenAI GPT · others</li>
+      <li>Per-provider status: active / circuit-breaker-open / disabled · health · latency</li>
+      <li>Per-tenant consent flag (K-4) view + override</li>
+      <li>Token quota per tenant per provider</li>
+      <li>K-20 model version pinning view (current pinned versions per task)</li>
+      <li>Privacy mode toggle: <code>data_residency_strict</code> per tenant</li>
+      <li>Cost analytics: spend per provider 7d/30d/MTD</li>
+      <li>Failover test: simulate provider down → verify Qwen fallback works</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · LLM Management</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Providers table</span> name · status · latency · spend 7d · failover-tested</div></div>
+      <div class="wf-row"><div class="wf-block flex">Qwen 2.5 (default) · Claude · GPT-4o · Cohere</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Per-tenant consent</span><div class="wf-block">tenant · K-4 · provider · quota</div></div><div class="wf-block f3 col"><span class="wf-label">Cost trend</span><div class="wf-block">chart 30d</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-15">
+  <header>
+    <h3>P1-15 Subscription Plan Config</h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/plans</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Manage plan versions (Pilot/Basic/Mid/Max/ROI). Quota rules. Track historical subscribers per plan version.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Plan list: name · price VND · unique customer cap · overage rate · status (active/legacy)</li>
+      <li>Plan versioning (immutable — new version on edit, old keep for existing subscribers)</li>
+      <li>Quota rules: max workflows · max storage · max tokens · max users</li>
+      <li>Per-plan subscribers count + MRR contribution</li>
+      <li>Plan migration tool: bulk-upgrade pilot → basic at D30</li>
+      <li>"Create new plan version" workflow</li>
+      <li>ROI plan special: revenue-saved % cap config</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Plans</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Plan list</span> [+ New version]</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><div class="wf-block">Pilot · 1M VND · 500 cust · v3 active · 12 subs</div><div class="wf-block">Basic · 2M · 1000 · v5 active</div><div class="wf-block">Mid · 5M · 4000 · v4 active</div><div class="wf-block">Max · 8M · 10000 · v2 active</div><div class="wf-block">ROI · 8M+1.5% · open · v1 active</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p1" id="P1-16">
+  <header>
+    <h3>P1-16 Audit Query / Security Ops</h3>
+    <span class="badge portal-p1">P1</span>
+    <span class="badge route">/platform/audit</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Cross-tenant audit search. Denied access events. Policy events. Security ops drill-down.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Search bar: event_type · tenant · user · date range</li>
+      <li>Event types filter: login · upload · decision · workflow_run · permission_denied · sso · mfa</li>
+      <li>Denied access feed (real-time — K-12 K-15 K-16 violations)</li>
+      <li>Cross-tenant query (SUPER_ADMIN only)</li>
+      <li>Export audit log (sealed PDF with hash chain — compliance)</li>
+      <li>Anomaly detection on auth events (z-score)</li>
+      <li>SSO/MFA failure timeline</li>
+      <li>Incident creation from event → escalate to PagerDuty</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Audit</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Search</span> [event ▼] [tenant ▼] [user] [date]</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">Denied access feed (live)</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Audit timeline</span><div class="wf-block">ts · tenant · user · event · ⋮</div><div class="wf-block">row</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">Export sealed PDF · Create incident</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="phase-divider s-p2">P2 — Enterprise Portal (30 screens)</div>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="screen-card s-p2" id="P2-01">
+  <header>
+    <h3>P2-01 Enterprise Login / Activate Key</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/login</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Login enterprise users + first-time activation key flow (KAORI-XXXX one-time activation).</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Email + password login</li>
+      <li>SSO Google button (live) / Microsoft (holstered)</li>
+      <li>First-time path: enter KAORI-XXXX activation code → set password</li>
+      <li>MFA TOTP step (after password OK — if user has MFA)</li>
+      <li>"Forgot password" → email reset</li>
+      <li>Rate limit 5/min, lock 15min after 10 fails</li>
+      <li>Tenant logo / branding loaded post-activation</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row grow"><div class="wf-block flex center col">
+        <div class="wf-block solid"><span class="wf-label">Tenant logo / Kaori brand</span></div>
+        <div class="wf-block">Email</div>
+        <div class="wf-block">Password</div>
+        <div class="wf-block accent center">[ Đăng nhập ]</div>
+        <div class="wf-block"><span class="wf-mini">— hoặc SSO Google —</span></div>
+        <div class="wf-block"><span class="wf-mini">[ Kích hoạt KAORI-XXXX ]</span></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-02">
+  <header>
+    <h3>P2-02 Onboarding Wizard</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/onboarding</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> First-time setup: company info, branding, departments (Hướng A org-first per ADR-0022), invite users, wedge selection.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Step 1: Company info (name, address, tax_id, industry)</li>
+      <li>Step 2: Branding (logo upload, primary/accent colors)</li>
+      <li>Step 3: Org structure (Hướng A) — departments + branches + cross-workflow links</li>
+      <li>Step 4: Invite users via CSV upload (mig 061 onboard-from-csv)</li>
+      <li>Step 5: Wedge selection — pick 1 of 25 templates as first workflow (mig 069)</li>
+      <li>Progress saved between sessions</li>
+      <li>"Skip for now" with reminder at next login</li>
+      <li>Final summary + "Go to Dashboard" CTA → P2-03</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex accent">⬤ Info — ○ Brand — ○ Org — ○ Users — ○ Wedge (stepper)</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Step content</span><div class="wf-block">form fields per step</div><div class="wf-block">live preview right panel</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">[← Back] [Skip] · [Save & Continue →]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-03">
+  <header>
+    <h3>P2-03 Enterprise Dashboard <span class="badge priority">Priority</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> First screen khách thấy mỗi ngày. ROI/NOV, health score, alerts, quota usage, top insights.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>KPI tiles: ROI saved VND · NOV score · Health % · Active workflows · Decisions auto · Alerts open</li>
+      <li>NSM tile prominent: <strong>Revenue at risk actioned</strong> (North Star Metric)</li>
+      <li>3-tile insight feed (top recent from P2-19)</li>
+      <li>Quota usage gauge + projected month-end</li>
+      <li>Department drilldown: per dept dashboard tiles</li>
+      <li>Calendar widget: upcoming workflow runs + report schedules</li>
+      <li>Quick actions: New upload · New workflow · View latest report</li>
+      <li>"What changed today" timeline (last 24h decisions + interventions)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · user · notifications</div></div>
+      <div class="wf-row"><div class="wf-block f2 accent center"><span class="wf-label">NSM</span> Revenue at risk actioned 150M VND ↑15%</div><div class="wf-block f1">ROI saved</div><div class="wf-block f1">NOV</div><div class="wf-block f1">Health</div></div>
+      <div class="wf-row"><div class="wf-block f1">Workflows active</div><div class="wf-block f1">Decisions auto</div><div class="wf-block f1">Alerts open</div><div class="wf-block f1">Quota usage</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Insight feed</span><div class="wf-block">3 latest</div></div><div class="wf-block f2 col"><span class="wf-label">What changed today</span><div class="wf-block">timeline 24h</div></div></div>
+      <div class="wf-row"><div class="wf-block flex accent center">Quick: [+ Upload] [+ Workflow] [View report]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-04">
+  <header>
+    <h3>P2-04 Organization / Departments</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/org</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Manage corporate hierarchy (Vingroup-class): groups → divisions → enterprises → departments → branches. Cross-workflow links.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Tree viewer: corporate_groups → business_divisions → enterprises → departments</li>
+      <li>Drag-drop tree builder for restructure</li>
+      <li>Per-node: folder · quota allocation · sensitivity tag (public/internal/confidential/restricted)</li>
+      <li>Cross-workflow links view (mig 057): which workflows span departments</li>
+      <li>5 cross-dimension flags: cross-group · cross-division · cross-enterprise · cross-dept · cross-branch</li>
+      <li>Bulk move department</li>
+      <li>Department template clone (1 dept config → apply to many)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Org</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Tree</span><div class="wf-block">Group</div><div class="wf-block">  Division</div><div class="wf-block">    Enterprise</div><div class="wf-block">      Dept</div><div class="wf-block">        Branch</div></div><div class="wf-block f2 col"><span class="wf-label">Selected node detail</span><div class="wf-block">quota / sensitivity / users</div><div class="wf-block">cross-workflow links</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-05">
+  <header>
+    <h3>P2-05 Branding Editor</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/branding</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Customize branding: logo, theme colors, report/email templates.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Logo upload (PNG/SVG, ≤500KB, square 1:1)</li>
+      <li>Primary color · accent color · text color picker</li>
+      <li>Dark mode toggle</li>
+      <li>Email signature template editor (rich text)</li>
+      <li>Report cover template editor (header/footer + placeholders)</li>
+      <li>Live preview pane (dashboard mockup updates real-time)</li>
+      <li>Reset to default · Save / Discard</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Branding</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Controls</span><div class="wf-block">Logo upload</div><div class="wf-block">Primary 🎨</div><div class="wf-block">Accent 🎨</div><div class="wf-block">Email tmpl</div></div><div class="wf-block f2 col"><span class="wf-label">Live preview</span><div class="wf-block">dashboard mockup with applied brand</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">[Reset] · [Save]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-06">
+  <header>
+    <h3>P2-06 Users & Roles</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/users</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Manage enterprise users + roles. K-12 enforcement. Manager (≥1) invariant.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>List users: email · role (MANAGER/OPERATOR/ANALYST/VIEWER) · MFA · last_login · status</li>
+      <li>Invite single user / bulk CSV upload (mig 061)</li>
+      <li>Change role with audit log</li>
+      <li>Apply role template (Hướng A — pre-defined dept × seniority matrix)</li>
+      <li>"≥1 MANAGER" invariant — block last manager demote</li>
+      <li>Disable user (revoke sessions)</li>
+      <li>Force MFA enable for user</li>
+      <li>Department assignment (org tree picker)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Users</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [role] [dept] [MFA] [search] → [+ Invite] [📋 Bulk CSV]</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">User table</span><div class="wf-block">email · role · dept · MFA · last_login · ⋮</div><div class="wf-block">row</div></div></div>
+      <div class="wf-row"><div class="wf-block flex accent">Drawer: role template apply · disable · force MFA</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-07">
+  <header>
+    <h3>P2-07 Data Explorer</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/data</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Top-level data overview: Bronze / Silver / Gold layer counts + drill links.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>3 tier cards: Bronze (raw files count) · Silver (cleaned rows) · Gold (views count)</li>
+      <li>Recent uploads list (latest 10)</li>
+      <li>Per-tier quick stats: size · row count · last updated · quality score</li>
+      <li>Search across layers</li>
+      <li>Link to P2-08/09/10 for detail</li>
+      <li>Document type distribution chart (PDF/DOCX/CSV/Image)</li>
+      <li>Storage usage gauge</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Data</div></div>
+      <div class="wf-row"><div class="wf-block f1 accent">🥉 Bronze<br/>1234 files</div><div class="wf-block f1 accent">🥈 Silver<br/>12.4M rows</div><div class="wf-block f1 accent">🥇 Gold<br/>48 views</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Recent uploads</span><div class="wf-block">10 latest rows</div></div><div class="wf-block f1 col"><span class="wf-label">Doc type pie</span><div class="wf-block">PDF/DOCX/CSV/Image dist</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">Storage usage gauge</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-08">
+  <header>
+    <h3>P2-08 Bronze Layer Detail</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/data/bronze</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Raw file repository. SHA-256 checksum, schema preview, lineage.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>File table: name · uploaded_by · uploaded_at · size · SHA-256 · type · status</li>
+      <li>Filter: type · date range · workflow_step · status</li>
+      <li>Per-file detail panel: download · view schema · lineage tree · audit history</li>
+      <li>SHA-256 fingerprint copy</li>
+      <li>K-2 append-only — DELETE button absent intentionally</li>
+      <li>"Re-extract" button (re-trigger Stage 6 extraction)</li>
+      <li>Download permission gated (K-12 RLS)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Data / Bronze</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [type] [date] [status]</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">File table</span><div class="wf-block">name · by · size · SHA · type</div><div class="wf-block">row</div></div><div class="wf-block f1 col accent"><span class="wf-label">Selected file</span><div class="wf-block">SHA-256</div><div class="wf-block">[Download] [Re-extract]</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-09">
+  <header>
+    <h3>P2-09 Silver Layer Detail</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/data/silver</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Cleaned data view. 7-dim quality scorecard. Rule history.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Per-domain tables list (mig 051): customers · transactions · products · orders · ...</li>
+      <li>Per-table: row count · quality score · last_refresh · 7-dim breakdown</li>
+      <li>Quality scorecard radar (Completeness/Validity/Uniqueness/Consistency/Timeliness/Accuracy/Conformity)</li>
+      <li>Sample rows preview (top 100)</li>
+      <li>Rule history: which cleaning rules ran + count of changed rows</li>
+      <li>Transformations log (vs Bronze)</li>
+      <li>Re-run cleaning button</li>
+      <li>Drift detection: alert when quality drops > 10% week-over-week</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Data / Silver</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Domain tables</span> [customers] [transactions] [products] [orders]</div></div>
+      <div class="wf-row"><div class="wf-block f1 col"><span class="wf-label">7-dim radar</span><div class="wf-block">scorecard</div></div><div class="wf-block f2 col"><span class="wf-label">Sample rows</span><div class="wf-block">top 100 preview</div></div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Rule history</span><div class="wf-block">rule · rows_changed · last_run</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-10">
+  <header>
+    <h3>P2-10 Gold Layer Detail</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/data/gold</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Business-ready views: churn, LTV, revenue_at_risk, customer features.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Views list (mig 052): v_customer_360 · v_revenue_by_channel · v_churn_risk · v_ltv · ...</li>
+      <li>Per-view: refresh schedule · last_refreshed · row count · source Silver tables</li>
+      <li>Sample rows + filter + sort + export</li>
+      <li>View definition (SQL) view-only for advanced users</li>
+      <li>"Save query" → custom view (Studio P3 path)</li>
+      <li>K-9 NUMERIC precision indicators</li>
+      <li>Cache hit rate per view (Redis hot path)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Data / Gold</div></div>
+      <div class="wf-row"><div class="wf-block f1 col"><span class="wf-label">Views</span><div class="wf-block">v_customer_360</div><div class="wf-block">v_revenue_channel</div><div class="wf-block">v_churn_risk</div><div class="wf-block">v_ltv</div></div><div class="wf-block f3 col"><span class="wf-label">Selected view</span><div class="wf-block">refresh schedule · rows · cache</div><div class="wf-block">sample 100 rows table</div><div class="wf-block">SQL definition (collapsible)</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-11">
+  <header>
+    <h3>P2-11 Pipeline Step 1 — Upload <span class="badge priority">Priority</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/pipeline/upload</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> First step of flagship pipeline wizard. Resumable upload, pre-flight check, workflow step mapping.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Drag-drop upload zone (multi-file)</li>
+      <li>Resumable chunked upload (tus protocol or similar)</li>
+      <li>Pre-flight check: magic byte detect, size limits, document type whitelist</li>
+      <li>Spoof guard alert if extension mismatch detected</li>
+      <li>X-Workflow-Step-ID picker (link upload to workflow node)</li>
+      <li>Per-file status: pending / uploading / processed / failed</li>
+      <li>OCR escape hatch for images (auto-trigger Qwen2-VL)</li>
+      <li>Duplicate detection (SHA-256) — show "already uploaded" instead of new ingest</li>
+      <li>Next: → P2-12 Mapping</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex accent">⬤ Upload — ○ Mapping — ○ Clean — ○ Analyze — ○ Results</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col center"><div class="wf-block solid">📤 Drag files here<br/>or [Browse]</div><div class="wf-block"><span class="wf-mini">Workflow step: [select ▼]</span></div></div></div>
+      <div class="wf-row"><div class="wf-block flex col"><span class="wf-label">File list</span><div class="wf-block">name · size · type · status · 🗑</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">[Cancel] · [Next →]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-12">
+  <header>
+    <h3>P2-12 Pipeline Step 2 — Columns Mapping <span class="badge priority">Priority</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/pipeline/mapping</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Schema detection + user confirmation. DocSage Schema Discovery D1-D6 result.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Per-file: detected columns + types + semantic role + confidence</li>
+      <li>Mapping suggestion: source column → target field (customer_id / amount / date / category)</li>
+      <li>Confidence indicator per column (red < 0.6 / yellow / green)</li>
+      <li>Manual override mapping (drag source → target)</li>
+      <li>Template match: auto-fill if fingerprint matches mapping_templates</li>
+      <li>Save as new template option</li>
+      <li>Skip columns option</li>
+      <li>Add custom transformation (compute new column from existing)</li>
+      <li>Next: → P2-13 Clean</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex accent">✓ Upload — ⬤ Mapping — ○ Clean — ○ Analyze — ○ Results</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Mapping table</span><div class="wf-block">Source col → Target field · Type · Confidence · Action</div><div class="wf-block">"phone" → customer_phone (vn_phone) · 🟢 0.95 · [override]</div><div class="wf-block">"amount" → revenue (NUMERIC) · 🟢 0.92</div><div class="wf-block">"date" → trans_date (date) · 🟡 0.71</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">[← Back] [Save as template] · [Next →]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-13">
+  <header>
+    <h3>P2-13 Pipeline Step 3 — Clean Rules <span class="badge priority">Priority</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/pipeline/clean</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> 3-layer cleaning preview (Universal / Domain / AI-detected). User can accept/reject rules.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>3-layer rule sections: Layer 1 Universal (trim/NFC) · Layer 2 Domain (VN phone/ID/address) · Layer 3 AI-detected (outlier flagging)</li>
+      <li>Per-rule: name · affected rows count · before/after sample</li>
+      <li>Accept / Reject per rule toggle</li>
+      <li>Custom rule: add user-defined cleaning rule</li>
+      <li>Preview cleaned data live (top 100 rows)</li>
+      <li>Quality score predictor (estimate post-clean 7-dim score)</li>
+      <li>"Dry run" option</li>
+      <li>Next: → P2-14 Analyze</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex accent">✓ Upload — ✓ Mapping — ⬤ Clean — ○ Analyze — ○ Results</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Rules</span><div class="wf-block">Layer 1: trim ☑ · NFC ☑ · dedup ☑</div><div class="wf-block">Layer 2: vn_phone normalise ☑ · address parse ☐</div><div class="wf-block">Layer 3 AI: outlier flag ☑ (45 rows)</div></div><div class="wf-block f3 col"><span class="wf-label">Live preview</span><div class="wf-block">before/after sample table</div><div class="wf-block">predicted score 0.87 ↑</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">[← Back] [Dry run] · [Next →]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-14">
+  <header>
+    <h3>P2-14 Pipeline Step 4 — Analyze <span class="badge priority">Priority</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/pipeline/analyze</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Framework picker + question composition. Multi-framework support (P2-M26-043).</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Primary framework picker: SWOT · 6W · 2H · Fishbone · MoM/YoY · PESTLE · 5-Forces · ...</li>
+      <li>Optional secondary framework (K-10 multi-framework)</li>
+      <li>Question composer: natural language input + suggestion chips</li>
+      <li>Sample questions per framework</li>
+      <li>Question priority + scope (which Gold view)</li>
+      <li>Estimated processing time</li>
+      <li>Token cost estimate (Qwen vs external)</li>
+      <li>K-4 consent flag indicator if external selected</li>
+      <li>Next: → P2-15 Results</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex accent">✓✓✓ — ⬤ Analyze — ○ Results</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Framework</span> [Primary: SWOT ▼] [Secondary: + Add]</div></div>
+      <div class="wf-row"><div class="wf-block flex col"><span class="wf-label">Question composer</span><div class="wf-block">[ "Tại sao doanh thu Q1 giảm?" ___]</div><div class="wf-block accent">Suggestion chips: [Top 3 reasons] [vs Q4] [by channel]</div></div></div>
+      <div class="wf-row"><div class="wf-block f1">Scope: v_revenue_by_channel</div><div class="wf-block f1">Cost: ~12K tokens</div><div class="wf-block f1">Time: ~30s</div></div>
+      <div class="wf-row"><div class="wf-block flex">[← Back] · [Run Analysis →]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-15">
+  <header>
+    <h3>P2-15 Pipeline Step 5 — Results <span class="badge priority">Priority</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/pipeline/results</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Final pipeline result: Insight + Action recommendations. Decision audit log entry created.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Insight narrative (VN 2-3 paragraphs)</li>
+      <li>3-tuyến: Narrative · Diagnostic · Predictive (per Stage 10)</li>
+      <li>Citations to source data (P2-08/09/10 deep links)</li>
+      <li>Confidence indicator + alternative interpretations</li>
+      <li>Recommended actions list with priority</li>
+      <li>"Trigger workflow" button → opens P2-26 workflow builder pre-filled</li>
+      <li>"Save to insights" → P2-19 list</li>
+      <li>"Export as report" → P2-24 report builder</li>
+      <li>Decision audit log entry visible (K-6)</li>
+      <li>Feedback: 👍/👎 + comment (feeds Stage 12 loop)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex accent">✓✓✓✓ — ⬤ Results</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Narrative</span></div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><div class="wf-block">"Doanh thu Q1 giảm 15% chủ yếu do kênh online ..."</div><div class="wf-block">Diagnostic: chart + table</div><div class="wf-block">Predictive: next 30d forecast</div></div><div class="wf-block f1 col accent"><span class="wf-label">Actions</span><div class="wf-block">1. Re-launch campaign X</div><div class="wf-block">2. Investigate vendor Y</div><div class="wf-block">3. Adjust Q2 forecast</div><div class="wf-block">[Trigger workflow]</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">Citations · Confidence 0.83 · 👍👎</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-16">
+  <header>
+    <h3>P2-16 Auto Database Design</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/db-design</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> AI suggest schema based on uploaded files. ERD, SQL DDL, generated forms.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Source picker: which Silver tables to merge</li>
+      <li>AI schema suggestion: entities + relationships + constraints</li>
+      <li>ERD visualization (interactive)</li>
+      <li>Generated SQL DDL preview</li>
+      <li>Generated CRUD forms preview (Studio P3 link)</li>
+      <li>Edit suggestion: rename · merge entities · add FK</li>
+      <li>Deploy → new Silver schema applied</li>
+      <li>Migration plan (if existing schema needs alter)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · DB Design</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Sources</span> [+ pick tables]</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">ERD canvas</span><div class="wf-block">entities + lines</div></div><div class="wf-block f1 col"><span class="wf-label">Generated SQL</span><div class="wf-block">CREATE TABLE ...</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">[Edit] [Deploy] · Migration plan preview</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-17">
+  <header>
+    <h3>P2-17 Analysis Dashboard</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/analysis</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> 3 levels: Basic / Intermediate / Advanced analysis canvases.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Level tabs: Basic (single metric trend) · Intermediate (cohort/segment) · Advanced (statistical/ML)</li>
+      <li>Quick-pick chart type per level</li>
+      <li>Filter pane: dept · date range · segment</li>
+      <li>Save analysis to library</li>
+      <li>Schedule recurring (link to P2-23 Reports)</li>
+      <li>Share with team (workflow_collab editors)</li>
+      <li>Compare 2 analyses side-by-side</li>
+      <li>Export PNG / Excel / PDF</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Analysis</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">[Basic] [Intermediate] [Advanced]</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Filter pane</span><div class="wf-block">dept</div><div class="wf-block">date</div><div class="wf-block">segment</div></div><div class="wf-block f3 col"><span class="wf-label">Canvas</span><div class="wf-block">chart + table</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">[Save] [Schedule] [Export]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-18">
+  <header>
+    <h3>P2-18 Framework Canvas</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/frameworks</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Visual canvases per framework: SWOT, 6W, 2H, Fishbone, MoM/YoY.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Framework picker (sidebar)</li>
+      <li>SWOT canvas: 4 quadrants editable + AI-suggest button per quadrant</li>
+      <li>6W canvas: Who/What/When/Where/Why/How forms</li>
+      <li>Fishbone: branches + sub-causes drag-drop</li>
+      <li>MoM/YoY: time period picker + auto-load metrics</li>
+      <li>Sticky notes per cell with priority tagging</li>
+      <li>Export to insight detail (P2-20)</li>
+      <li>Collaborative editing (real-time sync với editors)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Frameworks</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Picker</span><div class="wf-block">SWOT</div><div class="wf-block">6W</div><div class="wf-block">Fishbone</div></div><div class="wf-block f4 col"><span class="wf-label">Canvas SWOT</span><div class="wf-row"><div class="wf-block f1">Strengths</div><div class="wf-block f1">Weaknesses</div></div><div class="wf-row"><div class="wf-block f1">Opportunities</div><div class="wf-block f1">Threats</div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-19">
+  <header>
+    <h3>P2-19 Insights List</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/insights</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Stream of generated insights. Filter, sort, jump to detail.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Stream view (timeline) with severity color</li>
+      <li>Filter: dept · severity · confidence · action_taken · date</li>
+      <li>Sort: most recent · highest confidence · highest impact</li>
+      <li>Per-insight card preview: title · 1-line summary · confidence · severity</li>
+      <li>Click → P2-20 Insight Detail</li>
+      <li>Bulk action: mark seen · forward to user · convert to workflow</li>
+      <li>Auto-refresh (websocket new insight push)</li>
+      <li>Search natural language</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Insights</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [dept] [severity] [conf] [action] [search]</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><div class="wf-block accent">🔴 Critical · Doanh thu Q1 giảm 15% · 0.83 · 2h ago</div><div class="wf-block">🟡 Stretched · 12 khách inactive 7d · 0.71 · 5h ago</div><div class="wf-block">🟢 Healthy · 5 cross-sell opp · 0.89 · 1d ago</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-20">
+  <header>
+    <h3>P2-20 Insight Detail <span class="badge priority">Priority</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/insights/{id}</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Full insight view: "Chuyện gì / Tại sao / Nên làm gì" + citation + confidence + override path.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>3 sections: <strong>Chuyện gì</strong> (descriptive) · <strong>Tại sao</strong> (diagnostic) · <strong>Nên làm gì</strong> (prescriptive)</li>
+      <li>Charts inline for each section</li>
+      <li>Citations: jump links to source data rows (P2-08/09/10)</li>
+      <li>Confidence indicator with breakdown (data quality · model · evidence)</li>
+      <li>Alternative interpretations (collapsible)</li>
+      <li>Action panel: "Trigger workflow" · "Mark resolved" · "Escalate" · "Snooze 7d"</li>
+      <li>K-6 decision_audit_log entry visible</li>
+      <li>Comment thread (workflow_collab pattern)</li>
+      <li>Feedback 👍/👎 + tag (Stage 12 loop)</li>
+      <li>"Similar past insights" panel (trace_recall T-Cube)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Insights / {title}</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">🔴 Critical · Confidence 0.83 · 2h ago</div></div>
+      <div class="wf-row grow"><div class="wf-block f3 col"><span class="wf-label">Chuyện gì</span><div class="wf-block">narrative + chart</div><span class="wf-label">Tại sao</span><div class="wf-block">diagnostic chart</div><span class="wf-label">Nên làm gì</span><div class="wf-block">prescriptive list</div></div><div class="wf-block f2 col"><span class="wf-label">Actions</span><div class="wf-block accent">[Trigger workflow]</div><div class="wf-block">[Resolved] [Escalate] [Snooze]</div><span class="wf-label">Similar past</span><div class="wf-block">T-Cube recalls</div><span class="wf-label">Comments</span><div class="wf-block">thread</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">👍 👎 · Citations · Decision audit log link</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-21">
+  <header>
+    <h3>P2-21 AI Decision Log</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/decisions</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> All automated decisions per workflow. K-6 audit trail.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Table: decision_id · workflow · type · confidence · chosen · alternatives · timestamp · status</li>
+      <li>Filter: workflow · type · confidence range · date · executed/pending/overridden</li>
+      <li>Per-row drilldown: reasoning trace + alternatives evaluated</li>
+      <li>Per-decision impact estimate</li>
+      <li>Bulk export</li>
+      <li>Aggregate stats: auto-execute rate · approval needed rate · override rate</li>
+      <li>Search natural language</li>
+      <li>Link to override path (P2-22)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Decisions</div></div>
+      <div class="wf-row"><div class="wf-block f1">Auto-exec rate</div><div class="wf-block f1">Approval rate</div><div class="wf-block f1">Override rate</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [workflow] [type] [conf] [status]</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Decision table</span><div class="wf-block">id · workflow · type · conf · chosen · ts · status · ⋮</div><div class="wf-block">row</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-22">
+  <header>
+    <h3>P2-22 Decision Detail / Override</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/decisions/{id}</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> View 1 decision + override path (K-6 audit-preserved).</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Decision header: type · confidence · chosen value · alternatives</li>
+      <li>Reasoning trace expanded (full LLM reasoning if available)</li>
+      <li>Evidence: source data rows + Gold views consulted</li>
+      <li>Override button: pick alternative · provide justification · confirm</li>
+      <li>Override creates new audit row (does NOT delete original — K-6)</li>
+      <li>Impact recalculation after override</li>
+      <li>Comment thread</li>
+      <li>"Revert override" button (audit-preserved chain)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Decisions / {id}</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Header</span> type · conf 0.78 · chosen=APPROVE · 2026-05-15</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Reasoning</span><div class="wf-block">trace text</div><span class="wf-label">Evidence</span><div class="wf-block">source rows</div></div><div class="wf-block f1 col accent"><span class="wf-label">Alternatives</span><div class="wf-block">REJECT (0.18)</div><div class="wf-block">REVIEW (0.04)</div><div class="wf-block">[Override + justify]</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-23">
+  <header>
+    <h3>P2-23 Reports Dashboard</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/reports</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> List of reports + schedules. Track delivery status.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Report list: name · schedule · last_run · next_run · recipients · status</li>
+      <li>Filter: status · cadence · author</li>
+      <li>Per-report actions: edit · pause · clone · view last delivery</li>
+      <li>New report CTA → P2-24 builder</li>
+      <li>Delivery history per report (success/fail)</li>
+      <li>Bulk pause/resume</li>
+      <li>Quick view (popover) report preview</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Reports</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [status] [cadence] [author] → [+ New report]</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Reports table</span><div class="wf-block">name · schedule · last_run · next · recipients · status · ⋮</div><div class="wf-block">row</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-24">
+  <header>
+    <h3>P2-24 Report Builder</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/reports/builder</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Compose report: pick blocks (charts, tables, narrative), arrange, preview, save.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Left palette: block types (KPI tile · chart · table · narrative · image · page break)</li>
+      <li>Canvas drag-drop blocks</li>
+      <li>Per-block config: data source · filter · style</li>
+      <li>Live preview pane (render real-time)</li>
+      <li>Sections / page break support</li>
+      <li>Template save / load</li>
+      <li>Output format: PDF · HTML · DOCX · email-inline</li>
+      <li>Conditional blocks ("if revenue_at_risk > X show recovery section")</li>
+      <li>Save → P2-23 list · Schedule → P2-25 distribution</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Report Builder</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Blocks</span><div class="wf-block">KPI</div><div class="wf-block">Chart</div><div class="wf-block">Table</div><div class="wf-block">Narrative</div><div class="wf-block">Page break</div></div><div class="wf-block f3 col"><span class="wf-label">Canvas</span><div class="wf-block">[KPI tile dragged]</div><div class="wf-block">[Chart block]</div></div><div class="wf-block f2 col"><span class="wf-label">Preview</span><div class="wf-block">PDF render</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">[Save draft] [Save & Schedule]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-25">
+  <header>
+    <h3>P2-25 Report Distribution</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/reports/{id}/distribute</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Schedule + multi-channel delivery: email, Slack, webhook.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Schedule editor: cron-friendly UI (daily 9am / Mon 8am / month-end)</li>
+      <li>Recipients: emails · Slack channels · webhook URLs · in-app inbox</li>
+      <li>Per-channel format: PDF attach · HTML inline · Slack rich text · JSON webhook</li>
+      <li>Conditional send ("only if revenue_at_risk > 50M")</li>
+      <li>Test send button</li>
+      <li>Delivery audit log</li>
+      <li>Bounce/fail retry policy</li>
+      <li>K-13 idempotency per delivery</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Reports / {name} / Distribute</div></div>
+      <div class="wf-row"><div class="wf-block f1 col"><span class="wf-label">Schedule</span><div class="wf-block">[Daily ▼] 9am</div></div><div class="wf-block f2 col"><span class="wf-label">Recipients</span><div class="wf-block">📧 emails</div><div class="wf-block">💬 Slack #finance</div><div class="wf-block">🌐 Webhook</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">Conditional rule · [Test send]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-26">
+  <header>
+    <h3>P2-26 Workflow Builder <span class="badge priority">Priority</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/workflows/builder</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Drag-drop workflow builder (45 node types per WORKFLOW_SYSTEM.md). Moat capability.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Left palette: 28 curated nodes (mig 068 catalog subset, group by category)</li>
+      <li>Canvas: drag-drop nodes, connect edges</li>
+      <li>Right inspector: per-node config form (json schema validated)</li>
+      <li>Edge condition editor (if/else expressions)</li>
+      <li>DAG validation (no cycles)</li>
+      <li>K-17 side_effect_class enforcement</li>
+      <li>From-template start (clone mig 069 row)</li>
+      <li>Multi-user collab (P2-S16 — editors + comments + lock)</li>
+      <li>YAML export/import (Workflow as Code)</li>
+      <li>Run history panel</li>
+      <li>"Test mode" → P2-27 testing</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Workflow Builder · [Save] [Publish] [Test ↗] [⚙ YAML]</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Palette</span><div class="wf-block">📥 Read</div><div class="wf-block">🔀 Branch</div><div class="wf-block">🤖 AI</div><div class="wf-block">📤 Send</div><div class="wf-block">✅ Approve</div></div><div class="wf-block f3 col"><span class="wf-label">Canvas</span><div class="wf-block center">[Node]→[Node]→[Approval]→[Send]→[Publish]</div></div><div class="wf-block f2 col"><span class="wf-label">Inspector</span><div class="wf-block">Selected: approval_gate</div><div class="wf-block">Config: role · SLA · timeout</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">Comments thread · Lock status · Recent runs</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-27">
+  <header>
+    <h3>P2-27 Workflow Testing / 90-day Parallel Run</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/workflows/{id}/test</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Test mode + 90-day parallel-run (Stage 12 Loop A/B).</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Test mode: dry-run with sample data, no side effects</li>
+      <li>Pick test dataset (sample rows from Silver)</li>
+      <li>Step-through debugger: pause at each node, inspect state</li>
+      <li>Replay last failed run</li>
+      <li>Parallel-run mode: variant A vs B traffic split</li>
+      <li>90-day comparison dashboard (lift CI)</li>
+      <li>Promote winner button</li>
+      <li>Compensation simulation for external nodes</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Workflow / Test</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">[Test mode] [Parallel-run A/B]</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Step debugger</span><div class="wf-block">▶ paused at "Approval gate"</div><div class="wf-block">state inspector</div></div><div class="wf-block f2 col"><span class="wf-label">A vs B comparison</span><div class="wf-block">lift +8% · CI excludes 0 ✓</div><div class="wf-block">[Promote B]</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-28">
+  <header>
+    <h3>P2-28 Process Mining <span class="badge priority">Priority</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/process-mining</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Scope, findings, translate to workflow. PM-EVT/ALG/ANM features. Moat capability v4.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Connector status: Gmail/Outlook/Calendar/Slack/Teams/SharePoint/Webhook</li>
+      <li>Scope picker: which event stream + date range</li>
+      <li>Process discovery: Inductive Miner + Fuzzy Miner output (ProcessTree visualizer)</li>
+      <li>Anomaly detection findings: bypass · rework · risk · conformance · token replay</li>
+      <li>Cohort comparison view (AI-HSC-016)</li>
+      <li>"Translate to workflow" button: convert ProcessTree → workflow template</li>
+      <li>Per-case drilldown</li>
+      <li>Filter by case ID · activity · severity</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Process Mining</div></div>
+      <div class="wf-row"><div class="wf-block f1">Gmail 🟢</div><div class="wf-block f1">Calendar 🟢</div><div class="wf-block f1">Slack 🟢</div><div class="wf-block f1">SharePoint 🟡</div><div class="wf-block f1">Webhook ⚫</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">ProcessTree</span><div class="wf-block">discovered model viz</div></div><div class="wf-block f2 col"><span class="wf-label">Anomalies</span><div class="wf-block">12 bypass · 8 rework · 3 risk-high</div><div class="wf-block accent">[Translate to workflow]</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-29">
+  <header>
+    <h3>P2-29 Risk / Strategy / OKR Workspace</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/strategy</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Combined planning canvas. OKR + risk register + strategy map.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>3 tabs: OKR (P2-S21) · Risk Register · Strategy Map</li>
+      <li>OKR tree (company → dept → individual)</li>
+      <li>KR progress bars + auto-bump from workflow runs</li>
+      <li>Risk register: risk · probability · impact · owner · mitigation</li>
+      <li>Strategy map: 4-perspective Balanced Scorecard view</li>
+      <li>Link KR → workflow (mig 071 workflow_okr_links)</li>
+      <li>Quarterly review snapshot</li>
+      <li>Export Board pack</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Strategy</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">[OKR Tree] [Risk Register] [Strategy Map]</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">OKR tab</span><div class="wf-block">Company OKR Q2 2026</div><div class="wf-block">  Sales OKR — KR1 · KR2</div><div class="wf-block">  Marketing OKR — KR1 · KR2</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-30">
+  <header>
+    <h3>P2-30 Subscription & Quota</h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/subscription</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Current plan, quota usage, forecast, upgrade CTA.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Current plan card: tier · price · billing cycle · next invoice date</li>
+      <li>Quota gauges: unique customers MTD · storage · tokens · workflows</li>
+      <li>Forecast month-end (projected overage if any)</li>
+      <li>Plan comparison table</li>
+      <li>Upgrade CTA → Billing portal (BIL-03)</li>
+      <li>Downgrade path (with retention prompt)</li>
+      <li>ROI Hybrid plan visibility (revenue saved tracking)</li>
+      <li>Invoice history shortcut → BIL-02</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Subscription</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">Plan: <b>Mid</b> · 5M VND/mo · Next invoice 30/05/2026</div></div>
+      <div class="wf-row"><div class="wf-block f1">Customers 2400/4000</div><div class="wf-block f1">Storage 12/100GB</div><div class="wf-block f1">Tokens 45%</div><div class="wf-block f1">Workflows 8/30</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Forecast</span><div class="wf-block">Projected overage: 0 VND</div><span class="wf-label">Plan compare</span><div class="wf-block">table</div></div></div>
+      <div class="wf-row"><div class="wf-block flex accent">[Upgrade to Max] · [View invoices]</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="phase-divider s-p3">P3 — Studio (8 screens)</div>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="screen-card s-p3" id="P3-01">
+  <header>
+    <h3>P3-01 Studio Home</h3>
+    <span class="badge portal-p3">P3</span>
+    <span class="badge route">/p3</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Studio analyst landing. Project list + recent activity.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Recent projects card (top 5)</li>
+      <li>Recent activity feed: model trained · report shipped · query run</li>
+      <li>Pinned datasets quick access</li>
+      <li>Notification: training jobs status</li>
+      <li>Quick action: new project · new model · open query editor</li>
+      <li>Calendar widget: scheduled training jobs</li>
+      <li>Per-enterprise scope picker (multi-tenant Studio Analyst)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Studio · [enterprise scope ▼]</div></div>
+      <div class="wf-row"><div class="wf-block f3 col"><span class="wf-label">Recent projects</span><div class="wf-block">5 cards</div></div><div class="wf-block f2 col"><span class="wf-label">Activity</span><div class="wf-block">feed</div></div></div>
+      <div class="wf-row"><div class="wf-block flex accent">[+ New project] [+ Model] [Query editor]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p3" id="P3-02">
+  <header>
+    <h3>P3-02 Projects List</h3>
+    <span class="badge portal-p3">P3</span>
+    <span class="badge route">/p3/projects</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> All Studio projects per analyst's enterprise scope. Filter + create.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Filter: status · owner · tag · enterprise</li>
+      <li>Per-project card: name · datasets · models · last activity · members</li>
+      <li>Create project: name + enterprise scope + tags</li>
+      <li>Clone project</li>
+      <li>Archive project</li>
+      <li>Search</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Studio · Projects</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [status] [owner] [tag] [enterprise] → [+ New]</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Projects table</span><div class="wf-block">name · enterprise · datasets · models · last_act · ⋮</div><div class="wf-block">row</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p3" id="P3-03">
+  <header>
+    <h3>P3-03 Project Detail <span class="badge priority">Priority</span></h3>
+    <span class="badge portal-p3">P3</span>
+    <span class="badge route">/p3/projects/{id}</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Project workspace. Datasets · members · models · reports under one roof.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Tabs: Overview · Datasets · Models · Reports · Members · Settings</li>
+      <li>Overview: KPIs + recent activity</li>
+      <li>Datasets: link Silver/Gold tables to project</li>
+      <li>Models: registry (P3-04 deeplink) + create new model</li>
+      <li>Reports: composer (P3-06 deeplink) + shipped reports</li>
+      <li>Members: per-project access control</li>
+      <li>Settings: tags · auto-archive · scope</li>
+      <li>Activity timeline</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Studio · Projects / {name}</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">[Overview] [Datasets] [Models] [Reports] [Members]</div></div>
+      <div class="wf-row"><div class="wf-block f1">Datasets 5</div><div class="wf-block f1">Models 3</div><div class="wf-block f1">Reports 12</div><div class="wf-block f1">Members 4</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Recent activity</span><div class="wf-block">feed</div></div><div class="wf-block f1 col"><span class="wf-label">Pinned datasets</span><div class="wf-block">list</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p3" id="P3-04">
+  <header>
+    <h3>P3-04 Model Registry</h3>
+    <span class="badge portal-p3">P3</span>
+    <span class="badge route">/p3/projects/{id}/models</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Models per project + versions + deploy state.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Models list: name · type (classify/regress/cluster) · framework · latest_version · deploy_state</li>
+      <li>Per-model versions: v1 v2 v3 with metrics + deploy timestamp</li>
+      <li>Deploy state per version: dev / staging / prod / archived</li>
+      <li>Compare versions (metrics + ROC + confusion)</li>
+      <li>Rollback to previous version</li>
+      <li>Inference endpoint URL per deployed version</li>
+      <li>Training logs deep link (P3-05)</li>
+      <li>K-20 model version pinning for production</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Project / Models</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Models</span> [+ New model]</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><div class="wf-block">churn-pred · v5 deployed prod · auroc 0.82</div><div class="wf-block">ltv-regress · v3 staging · rmse 12.4</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">Selected: v5 · metrics chart · [Rollback] [Compare]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p3" id="P3-05">
+  <header>
+    <h3>P3-05 Training Log / Compare Runs</h3>
+    <span class="badge portal-p3">P3</span>
+    <span class="badge route">/p3/projects/{id}/training</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Per-run training metrics. Compare multiple runs side-by-side.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Run list: timestamp · model · hyperparams · status · best_metric</li>
+      <li>Multi-select runs → compare panel</li>
+      <li>Per-run details: full hyperparams · training curves · final metrics · artifacts</li>
+      <li>Filter: status · model · date</li>
+      <li>Re-run with modified hyperparams</li>
+      <li>Export run as JSON / MLflow format</li>
+      <li>Kill running job</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Project / Training</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Runs table</span> [☑ multi-select]</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><div class="wf-block">run 1023 ✓</div><div class="wf-block">run 1024 ✓</div><div class="wf-block">run 1025 ⏳</div></div><div class="wf-block f2 col"><span class="wf-label">Compare</span><div class="wf-block">metrics chart overlay</div><div class="wf-block">hyperparams diff</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p3" id="P3-06">
+  <header>
+    <h3>P3-06 Report Composer & Delivery</h3>
+    <span class="badge portal-p3">P3</span>
+    <span class="badge route">/p3/projects/{id}/reports</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Studio compose report → ship for P2 consumption (Enterprise users see in P2-23).</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Same composer as P2-24 with deeper model integration</li>
+      <li>Embed model output (predictions, importance plots)</li>
+      <li>Embed training run comparisons</li>
+      <li>Code cell embed (markdown + SQL)</li>
+      <li>Publish to specific P2 enterprise(s)</li>
+      <li>Version control reports</li>
+      <li>Recipient ACL</li>
+      <li>Track read receipts</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Project / Reports</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Blocks</span><div class="wf-block">📈 model output</div><div class="wf-block">📊 chart</div><div class="wf-block">📝 markdown</div><div class="wf-block">💾 code cell</div></div><div class="wf-block f3 col"><span class="wf-label">Canvas</span><div class="wf-block">[blocks composed]</div></div><div class="wf-block f1 col"><span class="wf-label">Publish</span><div class="wf-block">recipients</div><div class="wf-block">version</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p3" id="P3-07">
+  <header>
+    <h3>P3-07 Prompt Tuning / A/B Test</h3>
+    <span class="badge portal-p3">P3</span>
+    <span class="badge route">/p3/projects/{id}/prompts</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> LLM prompt evolution + variant comparison. Stage 12 Loop driver for LLM tasks.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Prompt library: name · version · task · pinned model · last_run</li>
+      <li>Prompt editor (split view: prompt text + sample input/output)</li>
+      <li>Variant creator: clone prompt → modify → A/B</li>
+      <li>Eval suite: pick test set, measure output quality</li>
+      <li>Side-by-side variant compare</li>
+      <li>Promote variant: replace prod prompt</li>
+      <li>K-20 model pinning per prompt version</li>
+      <li>Token cost estimate per variant</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Project / Prompts</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Library</span><div class="wf-block">classify v3 prod</div><div class="wf-block">summarise v2</div></div><div class="wf-block f3 col"><span class="wf-label">Editor</span><div class="wf-block">prompt text</div><div class="wf-block">sample input/output</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">[+ Variant] [Eval suite] [Promote]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p3" id="P3-08">
+  <header>
+    <h3>P3-08 Studio Settings / Enterprise Scope</h3>
+    <span class="badge portal-p3">P3</span>
+    <span class="badge route">/p3/settings</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Studio analyst settings. Scope to assigned enterprises.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Enterprise scope list (assigned enterprises with permissions)</li>
+      <li>Per-enterprise toggle: dataset access · model deploy · report publish</li>
+      <li>Personal preferences: theme · notifications</li>
+      <li>API key management (Studio-specific)</li>
+      <li>Permissions audit (where am I a member?)</li>
+      <li>Logout</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Studio · Settings</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Nav</span><div class="wf-block">Enterprise scope</div><div class="wf-block">Preferences</div><div class="wf-block">API keys</div><div class="wf-block">Audit</div></div><div class="wf-block f3 col"><span class="wf-label">Selected</span><div class="wf-block">scope list with toggles</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="phase-divider s-p4">P4 — Personal Portal (6 screens)</div>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="screen-card s-p4" id="P4-01">
+  <header>
+    <h3>P4-01 Personal Signup / Login</h3>
+    <span class="badge portal-p4">P4</span>
+    <span class="badge route">/p4/login</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Freelancer / cá nhân signup + login.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Signup: email + password + name (no enterprise code needed)</li>
+      <li>Email verification</li>
+      <li>SSO Google option</li>
+      <li>Login with email + password</li>
+      <li>Forgot password flow</li>
+      <li>Optional MFA (recommended not required for P4)</li>
+      <li>Free tier explanation</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row grow"><div class="wf-block flex center col"><div class="wf-block solid">Kaori Personal</div><div class="wf-block">[Signup] [Login] tabs</div><div class="wf-block">Email</div><div class="wf-block">Password</div><div class="wf-block accent center">[ Bắt đầu ]</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p4" id="P4-02">
+  <header>
+    <h3>P4-02 Personal Dashboard</h3>
+    <span class="badge portal-p4">P4</span>
+    <span class="badge route">/p4</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Self overview cho personal user.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Personal KPI tiles: storage used · uploads count · insights generated · goal progress</li>
+      <li>Today's tracking widget</li>
+      <li>Recent insights stream</li>
+      <li>Upgrade prompt (to enterprise plan)</li>
+      <li>Quick action: upload · ask AI · view goals</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · user</div></div>
+      <div class="wf-row"><div class="wf-block f1">Storage 3/10GB</div><div class="wf-block f1">Uploads 24</div><div class="wf-block f1">Insights 8</div><div class="wf-block f1">Goals 60%</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Today tracking</span><div class="wf-block">widget</div></div><div class="wf-block f2 col"><span class="wf-label">Recent insights</span><div class="wf-block">stream</div></div></div>
+      <div class="wf-row"><div class="wf-block flex accent">[+ Upload] [Ask AI] [Goals]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p4" id="P4-03">
+  <header>
+    <h3>P4-03 Data Upload (Personal)</h3>
+    <span class="badge portal-p4">P4</span>
+    <span class="badge route">/p4/upload</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Personal data ingest (PDF / image / CSV).</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Drag-drop upload zone</li>
+      <li>Pre-flight: magic byte detect, size cap (personal smaller limit)</li>
+      <li>Category tag: receipts · bills · contracts · health · other</li>
+      <li>Auto-extract (OCR for images, DocSage for PDFs)</li>
+      <li>Per-upload privacy reminder</li>
+      <li>Quick edit extracted text</li>
+      <li>Save to Library (P4-04)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Personal / Upload</div></div>
+      <div class="wf-row grow"><div class="wf-block flex center col"><div class="wf-block solid">📤 Drag here / Browse</div><div class="wf-block">Category: [receipts ▼]</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">Recent uploads list</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p4" id="P4-04">
+  <header>
+    <h3>P4-04 Data Library</h3>
+    <span class="badge portal-p4">P4</span>
+    <span class="badge route">/p4/library</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Personal data catalog. Search · filter · view.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Filter by category · date · type</li>
+      <li>Search content (full-text + semantic via embeddings)</li>
+      <li>Per-item card: thumbnail · category · date · extracted text snippet</li>
+      <li>Per-item actions: view · re-extract · download · delete</li>
+      <li>Bulk action: tag · export · delete</li>
+      <li>Ask AI about library ("What did I spend on food last month?")</li>
+      <li>Storage usage view</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Personal / Library</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [category] [date] [search]</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Items grid</span><div class="wf-block">📄 📄 📄 📄</div><div class="wf-block">📄 📄 📄 📄</div></div></div>
+      <div class="wf-row"><div class="wf-block flex accent">[Ask AI about library]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p4" id="P4-05">
+  <header>
+    <h3>P4-05 Goals & Plans</h3>
+    <span class="badge portal-p4">P4</span>
+    <span class="badge route">/p4/goals</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Personal OKR (P4 only). Set goals + track progress.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Goal list: financial · health · learning · career · personal</li>
+      <li>Per-goal: name · target value · current value · deadline · progress %</li>
+      <li>Add key results / milestones</li>
+      <li>Link KR to tracking data (auto-update from Library)</li>
+      <li>AI suggest goals based on past data</li>
+      <li>Weekly check-in prompt</li>
+      <li>Progress chart over time</li>
+      <li>Reflect notes</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Personal / Goals</div></div>
+      <div class="wf-row"><div class="wf-block flex">[+ New goal] [AI suggest]</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Goals list</span><div class="wf-block">Save 50M VND by Dec · 60% ████░░░</div><div class="wf-block">Run 5K under 25min · 80% ████████░</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-p4" id="P4-06">
+  <header>
+    <h3>P4-06 Tracking + AI Suggestions</h3>
+    <span class="badge portal-p4">P4</span>
+    <span class="badge route">/p4/tracking</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Daily / weekly check-in with AI suggestions.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Daily check-in form: mood · energy · key win · key worry</li>
+      <li>Weekly review</li>
+      <li>AI suggestions: based on tracking + library data</li>
+      <li>"Ask Kaori" chat-style assistant</li>
+      <li>Habit tracker (custom habits)</li>
+      <li>Streak counter</li>
+      <li>Export tracking data</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Personal / Tracking</div></div>
+      <div class="wf-row"><div class="wf-block f2 col"><span class="wf-label">Today's check-in</span><div class="wf-block">Mood: 😊 Energy: 7/10</div></div><div class="wf-block f3 col"><span class="wf-label">AI suggestions</span><div class="wf-block">"Bạn đã chi 2.4M ăn ngoài tuần này..."</div></div></div>
+      <div class="wf-row"><div class="wf-block flex accent">Ask Kaori: [_______]</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="phase-divider s-bil">Billing (4 screens)</div>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="screen-card s-bil" id="BIL-01">
+  <header>
+    <h3>BIL-01 Payment Methods</h3>
+    <span class="badge portal-bil">Billing</span>
+    <span class="badge route">/billing/payment-methods</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Manage payment methods: credit card, bank transfer, e-wallet.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Add card via Stripe/VNPay element (tokenized — no PAN stored)</li>
+      <li>Add bank account (IBAN/VN bank)</li>
+      <li>Add VN wallets: Momo, ZaloPay, VNPay</li>
+      <li>Set default method</li>
+      <li>Per-method: last 4 digits · expiry · billing address</li>
+      <li>Delete method (with confirmation if default)</li>
+      <li>3DS verification for cards</li>
+      <li>Failed payment retry policy</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Billing · Methods</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Methods</span><div class="wf-block">💳 Visa **** 4242 · default · expires 12/27</div><div class="wf-block">🏦 Vietcombank · ****8901</div><div class="wf-block">📱 Momo · ****6789</div></div></div>
+      <div class="wf-row"><div class="wf-block flex accent">[+ Add method]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-bil" id="BIL-02">
+  <header>
+    <h3>BIL-02 Invoice List / Detail</h3>
+    <span class="badge portal-bil">Billing</span>
+    <span class="badge route">/billing/invoices</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Invoice history + per-invoice line items + status.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>List: invoice_no · period · amount VND · status (paid/pending/overdue) · due_date</li>
+      <li>Filter: status · year · period</li>
+      <li>Per-invoice detail: line items (base + overage + add-on), tax, total</li>
+      <li>Download PDF</li>
+      <li>Send to email</li>
+      <li>Mark as paid (manual for bank transfer)</li>
+      <li>Dispute invoice flow</li>
+      <li>Auto-charge default method if pending</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Billing · Invoices</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [status] [year]</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Invoices table</span><div class="wf-block">INV-2026-05 · 5.2M · ✅ paid · 28/05</div><div class="wf-block">INV-2026-04 · 5.0M · ✅ paid</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">[Download PDF] [Email] [Dispute]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-bil" id="BIL-03">
+  <header>
+    <h3>BIL-03 Subscription Lifecycle</h3>
+    <span class="badge portal-bil">Billing</span>
+    <span class="badge route">/billing/subscription</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Renew · upgrade · downgrade · cancel subscription.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Current plan card · next billing date · auto-renew toggle</li>
+      <li>Upgrade picker (with prorated billing preview)</li>
+      <li>Downgrade picker (with quota impact warning)</li>
+      <li>Cancel flow (with retention prompt + reason capture)</li>
+      <li>Pause subscription (1-3 months)</li>
+      <li>Switch to annual (with discount)</li>
+      <li>Refund request</li>
+      <li>Audit log subscription changes</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Billing · Subscription</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">Current: <b>Mid</b> 5M VND/mo · Next bill 30/05 · Auto-renew ON</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Actions</span><div class="wf-block">⬆ Upgrade</div><div class="wf-block">⬇ Downgrade</div><div class="wf-block">⏸ Pause</div><div class="wf-block">❌ Cancel</div></div><div class="wf-block f2 col"><span class="wf-label">Annual switch</span><div class="wf-block">Save 17% vs monthly</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-bil" id="BIL-04">
+  <header>
+    <h3>BIL-04 ROI Hybrid Billing Report</h3>
+    <span class="badge portal-bil">Billing</span>
+    <span class="badge route">/billing/roi-hybrid</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> ENT ROI plan only: revenue-saved tracking. Hybrid billing = base + 1.5% revenue saved (cap 20M).</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Revenue saved YTD: aggregate revenue_at_risk × is_actioned</li>
+      <li>Per-month breakdown chart</li>
+      <li>Per-decision contribution view</li>
+      <li>Cap utilization (vs 20M cap)</li>
+      <li>Verification dispute flow (per-decision: was this really saved?)</li>
+      <li>Hybrid billing preview next invoice</li>
+      <li>Switch back to ENT MAX flow</li>
+      <li>Quarterly attestation (CFO sign-off)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Billing · ROI Hybrid</div></div>
+      <div class="wf-row"><div class="wf-block f1 accent">Revenue saved YTD<br/><b>320M VND</b></div><div class="wf-block f1">Cap 20M/year used<br/><b>4.8M (24%)</b></div><div class="wf-block f1">Next invoice<br/><b>8M + 0.8M = 8.8M</b></div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Per-month chart</span><div class="wf-block">bars 12 months</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">[Dispute decision] [Quarterly attestation]</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="phase-divider s-sh">Shared / System (6 screens)</div>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="screen-card s-sh" id="SH-01">
+  <header>
+    <h3>SH-01 Guardrails Review</h3>
+    <span class="badge portal-sh">Shared</span>
+    <span class="badge route">/shared/guardrails</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> LLM output validation review. Per-tenant rejected outputs (K-3 / output_schema failures).</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Rejected output list: timestamp · tenant · task · failure_type · repair_count</li>
+      <li>Filter: failure_type (schema_invalid · pii_leak · policy_violation)</li>
+      <li>Per-rejection drilldown: prompt + raw output + repair attempts + final decision</li>
+      <li>Approve override (admin action — bypass guardrail)</li>
+      <li>Add custom guardrail rule</li>
+      <li>Aggregate metrics: rejection rate per task · per tenant</li>
+      <li>Trend chart (drift detection)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Shared · Guardrails</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [type] [tenant] [date]</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Rejected outputs</span><div class="wf-block">ts · tenant · task · type · ⋮</div><div class="wf-block">row</div></div><div class="wf-block f1 col accent"><span class="wf-label">Drilldown</span><div class="wf-block">prompt · raw output · repair x2 · decision</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-sh" id="SH-02">
+  <header>
+    <h3>SH-02 MCP Server Console</h3>
+    <span class="badge portal-sh">Shared</span>
+    <span class="badge route">/shared/mcp</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> MCP authz + tool catalog (K-15). Deferred Phase 2+ per ADR-0006.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>MCP server list: name · version · auth_method · tool_count · status</li>
+      <li>Tool catalog per server: name · description · args schema</li>
+      <li>Per-tenant tool allow-list</li>
+      <li>Audit log every MCP tool call (K-15)</li>
+      <li>Manual invoke for testing</li>
+      <li>Rate limit per tool</li>
+      <li>Tool deprecation marking</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Shared · MCP</div></div>
+      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Servers</span><div class="wf-block">filesystem-mcp</div><div class="wf-block">github-mcp</div></div><div class="wf-block f3 col"><span class="wf-label">Tool catalog</span><div class="wf-block">tools list + schema</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-sh" id="SH-03">
+  <header>
+    <h3>SH-03 Observability Trace Detail</h3>
+    <span class="badge portal-sh">Shared</span>
+    <span class="badge route">/shared/traces/{id}</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Per-trace tenant_id timeline (K-19). OpenTelemetry waterfall view.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Trace waterfall: spans + nested calls + duration</li>
+      <li>Filter spans by service / tag / duration</li>
+      <li>K-19 tenant_id attribute visible on every span</li>
+      <li>Search trace by trace_id / decision_id / workflow_run_id</li>
+      <li>Linked logs (Loki query)</li>
+      <li>Linked metrics (Prometheus query)</li>
+      <li>Export trace JSON</li>
+      <li>Flag trace as incident</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Shared · Trace {id}</div></div>
+      <div class="wf-row"><div class="wf-block flex">tenant_id · workflow · total_duration · status</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Waterfall</span><div class="wf-block">api-gateway ──▶</div><div class="wf-block">  data-pipeline ────▶</div><div class="wf-block">    ai-orchestrator ──▶</div><div class="wf-block">      llm-gateway ──▶</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">[Logs] [Metrics] [Export]</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-sh" id="SH-04">
+  <header>
+    <h3>SH-04 DLQ Review / Retry</h3>
+    <span class="badge portal-sh">Shared</span>
+    <span class="badge route">/shared/dlq</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Per-topic DLQ inspection + manual replay. From ADR-0017.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Topic list: kaori.dlq.* · depth · oldest_message_age</li>
+      <li>Per-message inspect: original payload · error · retry_count</li>
+      <li>Manual replay (bulk or single)</li>
+      <li>Move to discard / quarantine</li>
+      <li>Bulk filter by error pattern</li>
+      <li>PagerDuty integration (auto-alert if depth > 100, escalate > 1000)</li>
+      <li>Replay strategy: same/different consumer · with/without backoff</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Shared · DLQ</div></div>
+      <div class="wf-row"><div class="wf-block f1">kaori.dlq.pipeline 42 msgs</div><div class="wf-block f1">kaori.dlq.decisions 8</div><div class="wf-block f1 accent">kaori.dlq.billing 152 ⚠</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Messages</span><div class="wf-block">id · payload · error · retries</div><div class="wf-block">row [↻ Replay] [🗑 Discard]</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-sh" id="SH-05">
+  <header>
+    <h3>SH-05 Audit Event Detail</h3>
+    <span class="badge portal-sh">Shared</span>
+    <span class="badge route">/shared/audit/{id}</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Per-event drilldown. Full context + related events.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Event header: type · tenant · user · timestamp · result</li>
+      <li>Full event payload (JSON pretty)</li>
+      <li>Related events timeline (before/after)</li>
+      <li>Linked trace (SH-03)</li>
+      <li>Linked decision (P2-22 for decision events)</li>
+      <li>Hash chain verification (immutability check)</li>
+      <li>Export single event sealed PDF</li>
+      <li>Flag as security incident</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Shared · Audit / {id}</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Header</span> permission_denied · tenant=X · user=Y · 2026-05-15 10:23</div></div>
+      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Payload JSON</span><div class="wf-block">pretty-printed</div></div><div class="wf-block f1 col"><span class="wf-label">Related events</span><div class="wf-block">timeline</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen-card s-sh" id="SH-06">
+  <header>
+    <h3>SH-06 Knowledge Graph / Lineage / Blast Radius</h3>
+    <span class="badge portal-sh">Shared</span>
+    <span class="badge route">/shared/kg</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Neo4j 7-Primitives view + lineage tracking + impact analysis.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Node search (Customer/Transaction/Product/Location/Time/Channel/Outcome)</li>
+      <li>Per-node neighbors viewer (cypher backend)</li>
+      <li>Lineage trace: where did this row come from? → Bronze file</li>
+      <li>Blast radius: if I change this Silver row, what Gold views break?</li>
+      <li>Cross-tenant graph isolation enforcement (K-12)</li>
+      <li>Export subgraph as Cypher</li>
+      <li>Visualization (force-directed + tree views)</li>
+      <li>Node count + edge count metrics</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Shared · Knowledge Graph</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Search</span> [node type ▼] [tenant] [search]</div></div>
+      <div class="wf-row grow"><div class="wf-block f3 col"><span class="wf-label">Graph viz</span><div class="wf-block">force-directed network</div></div><div class="wf-block f1 col"><span class="wf-label">Selected node</span><div class="wf-block">attributes</div><div class="wf-block">[Lineage] [Blast radius]</div></div></div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+// Sidebar active state on scroll
+const cards = document.querySelectorAll('.screen-card');
+const navLinks = document.querySelectorAll('nav a');
+function updateActive() {
+  let current = '';
+  cards.forEach(card => {
+    const top = card.getBoundingClientRect().top;
+    if (top < 200) current = card.id;
+  });
+  navLinks.forEach(link => {
+    link.classList.toggle('active', link.getAttribute('href') === '#' + current);
+  });
+}
+window.addEventListener('scroll', updateActive, { passive: true });
+updateActive();
+
+// Search filter
+const search = document.getElementById('search');
+search.addEventListener('input', e => {
+  const q = e.target.value.toLowerCase().trim();
+  navLinks.forEach(link => {
+    if (link.classList.contains('section-header')) return;
+    const text = link.textContent.toLowerCase();
+    const li = link.parentElement;
+    li.style.display = !q || text.includes(q) ? '' : 'none';
+  });
+  cards.forEach(card => {
+    if (!q) { card.classList.remove('hidden'); return; }
+    const text = card.textContent.toLowerCase();
+    card.classList.toggle('hidden', !text.includes(q));
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kaori AI — All Workflows (current version)</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #fafaf7;
+  --bg-card: #ffffff;
+  --text: #1f2933;
+  --text-soft: #52606d;
+  --border: #e4e7eb;
+  --accent: #d64545;
+  --accent-soft: #fff5f5;
+  --marketing: #b45309;
+  --marketing-bg: #fef3c7;
+  --sales: #166534;
+  --sales-bg: #dcfce7;
+  --cs: #1e40af;
+  --cs-bg: #dbeafe;
+  --warehouse: #7c2d12;
+  --warehouse-bg: #fed7aa;
+  --finance: #581c87;
+  --finance-bg: #ede9fe;
+  --system: #1e293b;
+  --system-bg: #e2e8f0;
+  --code-bg: #f7fafc;
+  --shadow: 0 1px 3px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06);
+  --exec-live: #15803d;
+  --exec-live-bg: #dcfce7;
+  --exec-partial: #b45309;
+  --exec-partial-bg: #fef3c7;
+  --exec-seed: #991b1b;
+  --exec-seed-bg: #fee2e2;
+}
+.badge.exec-live    { background: var(--exec-live-bg); color: var(--exec-live); font-weight: 700; }
+.badge.exec-partial { background: var(--exec-partial-bg); color: var(--exec-partial); font-weight: 700; }
+.badge.exec-seed    { background: var(--exec-seed-bg); color: var(--exec-seed); font-weight: 700; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  font-size: 14px;
+}
+.app { display: grid; grid-template-columns: 290px 1fr; min-height: 100vh; }
+aside.sidebar {
+  background: var(--bg-card);
+  border-right: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 18px 0;
+}
+.brand {
+  padding: 0 20px 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.brand h1 {
+  font-size: 17px;
+  color: var(--accent);
+  font-weight: 700;
+}
+.brand .sub { font-size: 10px; color: var(--text-soft); margin-top: 4px; font-family: ui-monospace, monospace; }
+.search-box {
+  margin: 0 16px 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 13px;
+  width: calc(100% - 32px);
+}
+.search-box:focus { outline: none; border-color: var(--accent); }
+nav ul { list-style: none; }
+nav li.section-header {
+  font-weight: 700;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text-soft);
+  padding: 14px 20px 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+nav li.section-header::before {
+  content: "";
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+nav li.section-header.s-system    { color: var(--system); }
+nav li.section-header.s-marketing { color: var(--marketing); }
+nav li.section-header.s-sales     { color: var(--sales); }
+nav li.section-header.s-cs        { color: var(--cs); }
+nav li.section-header.s-warehouse { color: var(--warehouse); }
+nav li.section-header.s-finance   { color: var(--finance); }
+nav li.section-header.s-aux       { color: var(--accent); }
+nav a {
+  display: block;
+  padding: 4px 20px 4px 28px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 12.5px;
+  border-left: 3px solid transparent;
+}
+nav a:hover { background: var(--accent-soft); border-left-color: var(--accent); }
+nav a.active { background: var(--accent-soft); color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+main { padding: 28px 44px; max-width: 1180px; }
+.intro {
+  background: var(--bg-card);
+  padding: 22px 26px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin-bottom: 26px;
+  box-shadow: var(--shadow);
+}
+.intro h2 { font-size: 22px; margin-bottom: 8px; }
+.intro p { color: var(--text-soft); margin-bottom: 8px; }
+.intro .meta { font-size: 12px; color: var(--text-soft); margin-top: 12px; font-family: ui-monospace, monospace; }
+.phase-divider {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-weight: 700;
+  padding: 24px 0 12px;
+  border-bottom: 2px solid;
+  margin: 12px 0 18px;
+}
+.phase-divider.s-system    { color: var(--system); border-color: var(--system); }
+.phase-divider.s-marketing { color: var(--marketing); border-color: var(--marketing); }
+.phase-divider.s-sales     { color: var(--sales); border-color: var(--sales); }
+.phase-divider.s-cs        { color: var(--cs); border-color: var(--cs); }
+.phase-divider.s-warehouse { color: var(--warehouse); border-color: var(--warehouse); }
+.phase-divider.s-finance   { color: var(--finance); border-color: var(--finance); }
+.phase-divider.s-aux       { color: var(--accent); border-color: var(--accent); }
+.workflow-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+.workflow-card.s-system    { border-left: 4px solid var(--system); }
+.workflow-card.s-marketing { border-left: 4px solid var(--marketing); }
+.workflow-card.s-sales     { border-left: 4px solid var(--sales); }
+.workflow-card.s-cs        { border-left: 4px solid var(--cs); }
+.workflow-card.s-warehouse { border-left: 4px solid var(--warehouse); }
+.workflow-card.s-finance   { border-left: 4px solid var(--finance); }
+.workflow-card.s-aux       { border-left: 4px solid var(--accent); }
+.workflow-card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 9px;
+}
+.workflow-card header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-right: auto;
+  flex: 1 0 50%;
+}
+.badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+.badge.dept-marketing  { background: var(--marketing-bg); color: var(--marketing); }
+.badge.dept-sales      { background: var(--sales-bg); color: var(--sales); }
+.badge.dept-cs         { background: var(--cs-bg); color: var(--cs); }
+.badge.dept-warehouse  { background: var(--warehouse-bg); color: var(--warehouse); }
+.badge.dept-finance    { background: var(--finance-bg); color: var(--finance); }
+.badge.dept-system     { background: var(--system-bg); color: var(--system); }
+.badge.industry        { background: var(--accent-soft); color: var(--accent); font-family: ui-monospace, monospace; }
+.badge.setup           { background: var(--code-bg); color: var(--text-soft); }
+.purpose {
+  background: var(--code-bg);
+  padding: 10px 13px;
+  border-radius: 6px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  border-left: 3px solid var(--accent);
+}
+.purpose strong { color: var(--accent); }
+.flow-diagram {
+  margin: 12px 0 14px;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+.steps-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin: 10px 0;
+}
+.steps-table th, .steps-table td {
+  padding: 7px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.steps-table th {
+  background: var(--code-bg);
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--text-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.steps-table td.step-n {
+  font-family: ui-monospace, monospace;
+  font-weight: 600;
+  color: var(--accent);
+  width: 32px;
+  text-align: center;
+}
+.steps-table td.node-key {
+  font-family: ui-monospace, monospace;
+  font-size: 11.5px;
+  color: var(--text-soft);
+  width: 200px;
+}
+code {
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  background: var(--code-bg);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+.hidden { display: none !important; }
+@media print {
+  .app { grid-template-columns: 1fr; }
+  aside.sidebar { display: none; }
+  main { padding: 0; max-width: none; }
+  .workflow-card { page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="brand">
+    <h1>Kaori AI — All Workflows</h1>
+    <div class="sub">version 2026-05-19 · HEAD d5c4141</div>
+  </div>
+  <input type="text" class="search-box" id="search" placeholder="🔎 Tìm workflow...">
+  <nav>
+    <ul id="toc">
+      <li class="section-header s-system">A. System pipelines</li>
+      <li><a href="#sp-master">A.1 Master 12-stage pipeline</a></li>
+      <li><a href="#sp-stage1">A.2 Stage 1 — Upload + Bronze</a></li>
+      <li><a href="#sp-stage2-4">A.3 Stage 2-4 — Schema + Silver</a></li>
+      <li><a href="#sp-stage5">A.4 Stage 5 — Ontology</a></li>
+      <li><a href="#sp-stage6">A.5 Stage 6 — Knowledge extraction</a></li>
+      <li><a href="#sp-stage7">A.6 Stage 7 — Memory 4-tier</a></li>
+      <li><a href="#sp-stage8-9">A.7 Stage 8-9 — Gold + AI Decision</a></li>
+      <li><a href="#sp-stage10-12">A.8 Stage 10-12 — Insight + Action + Output</a></li>
+      <li><a href="#sp-wf-lifecycle">A.9 Workflow lifecycle</a></li>
+
+      <li class="section-header s-marketing">B. Marketing (5)</li>
+      <li><a href="#wf-campaign">B.1 Campaign Launch</a></li>
+      <li><a href="#wf-churn-int">B.2 Churn Intervention</a></li>
+      <li><a href="#wf-vip">B.3 VIP Onboarding</a></li>
+      <li><a href="#wf-lead-nurture">B.4 Lead Nurture Sequence</a></li>
+      <li><a href="#wf-ab-test">B.5 Email A/B Test</a></li>
+
+      <li class="section-header s-sales">C. Sales (5)</li>
+      <li><a href="#wf-lead-qual">C.1 Lead Qualification</a></li>
+      <li><a href="#wf-proposal">C.2 Proposal Approval</a></li>
+      <li><a href="#wf-renewal">C.3 Contract Renewal</a></li>
+      <li><a href="#wf-discount">C.4 Discount Approval</a></li>
+      <li><a href="#wf-pipeline-review">C.5 Pipeline Review</a></li>
+
+      <li class="section-header s-cs">D. Customer Service (5)</li>
+      <li><a href="#wf-ticket">D.1 Ticket Triage</a></li>
+      <li><a href="#wf-sla">D.2 SLA Escalation</a></li>
+      <li><a href="#wf-nps">D.3 NPS Follow-up</a></li>
+      <li><a href="#wf-refund">D.4 Refund Approval</a></li>
+      <li><a href="#wf-churn-save">D.5 Churn Save</a></li>
+
+      <li class="section-header s-warehouse">E. Warehouse (5)</li>
+      <li><a href="#wf-restock">E.1 Inventory Restock</a></li>
+      <li><a href="#wf-supplier-audit">E.2 Supplier Audit</a></li>
+      <li><a href="#wf-qc">E.3 Quality Check</a></li>
+      <li><a href="#wf-shipment">E.4 Shipment Dispatch</a></li>
+      <li><a href="#wf-warranty">E.5 Warranty Claim</a></li>
+
+      <li class="section-header s-finance">F. Finance (5)</li>
+      <li><a href="#wf-invoice">F.1 Invoice Approval</a></li>
+      <li><a href="#wf-expense">F.2 Expense Reimbursement</a></li>
+      <li><a href="#wf-close">F.3 Monthly Close</a></li>
+      <li><a href="#wf-vendor-pay">F.4 Vendor Payment</a></li>
+      <li><a href="#wf-budget">F.5 Budget Approval</a></li>
+
+      <li class="section-header s-aux">G. Auxiliary</li>
+      <li><a href="#wf-sso-flow">G.1 SSO Google login</a></li>
+      <li><a href="#wf-mfa-flow">G.2 MFA enroll + verify</a></li>
+      <li><a href="#wf-pm-session">G.3 PM session reconstruction</a></li>
+      <li><a href="#wf-adoption-loop">G.4 Adoption signals loop</a></li>
+      <li><a href="#wf-cfo-digest">G.5 CFO quarterly digest</a></li>
+    </ul>
+  </nav>
+</aside>
+
+<main>
+
+<div class="intro">
+  <h2>Kaori AI — Toàn bộ workflow đang chạy (version 2026-05-19)</h2>
+  <p>9 system pipelines + 25 business templates (mig 069) + 5 auxiliary flows = <strong>39 workflows</strong>. Mỗi workflow có sơ đồ Mermaid hiển thị các bước thực tế đang chạy trong production code.</p>
+  <p>Click sidebar để jump. Type vào search để filter. Click vào diagram để zoom (Mermaid native).</p>
+  <div class="priority-list" style="background: #f1f5f9; padding: 14px 16px; border-radius: 6px; border-left: 3px solid #15803d; margin-top: 14px; font-size: 13px;">
+    <b>Executable status badges (gap closeout commits 1-3, 2026-05-19):</b><br>
+    <span class="badge exec-live">✓ EXECUTABLE</span> = code + endpoint + tested e2e, runs today (in-process or live cron) ·
+    <span class="badge exec-partial">~ PARTIAL</span> = some nodes executable, some still seed-only ·
+    <span class="badge exec-seed">✗ SEED ONLY</span> = catalog + template seed in DB, no executor for required nodes yet
+  </div>
+  <p class="meta">Source: <code>infrastructure/postgres/migrations/069_production_templates_seed.sql</code> · <code>docs/strategic/PIPELINE_UNIFIED.md</code> · <code>docs/runbooks/workflow-execution-enable.md</code> · ai-orch 1964 / pipeline 692 / llm-gw 178 tests</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="phase-divider s-system">A. System Pipelines (foundational)</div>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="workflow-card s-system" id="sp-master">
+  <header>
+    <h3>A.1 Master 12-stage data pipeline — end-to-end</h3>
+    <span class="badge dept-system">System</span>
+    <span class="badge exec-partial">~ PARTIAL</span>
+    <span class="badge setup">L1-L5 stack</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Toàn bộ pipeline từ moment khách click Upload đến moment ra action có thể thực thi. Pipeline = Cognitive Pipeline (DATA → DECISION → INSIGHT → ACTION → OUTCOME → FEEDBACK).</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    U[User: Upload CSV/PDF/DOCX/Image] --> S1[Stage 1: Bronze<br/>MinIO immutable + SHA-256]
+    S1 --> S2[Stage 2: Schema Detection<br/>exact → fuzzy → LLM fallback]
+    S2 --> S3[Stage 3: Cleaning → Silver<br/>3-layer rules Universal+Domain+AI]
+    S3 --> S4{Stage 4: Quality Gate<br/>7-dim weighted scorecard}
+    S4 -->|Pass| S5[Stage 5: Ontology<br/>7-Primitives Customer/Trans/Prod/Loc/Time/Channel/Outcome]
+    S4 -->|Fail| Q[Quality alert → user]
+    S5 --> S6[Stage 6: Knowledge Extraction<br/>DocSage + MinerU patterns + AI nodes]
+    S6 --> S7[Stage 7: Memory L1/L2/L3/L4<br/>Ephemeral · Episodic · Semantic · Procedural]
+    S7 --> S8[Stage 8: Gold Views<br/>per-dept MV + Redis cache]
+    S8 --> S9[Stage 9: AI Decision<br/>confidence-based action policy]
+    S9 --> S10[Stage 10: Insight Composition<br/>3-tuyến Narrative/Diagnostic/Predictive]
+    S10 --> S11[Stage 11: Action Runtime<br/>8 sub-stages Temporal workflow]
+    S11 --> S12[Stage 12: Output Delivery<br/>FE dashboard + email + Slack/Zalo]
+    S12 --> F[Feedback loop → Stage 5 lifecycle update]
+    F -.-> S5
+    </pre>
+  </div>
+  <table class="steps-table">
+    <tr><th>#</th><th>Stage</th><th>Layer</th><th>Key tech</th></tr>
+    <tr><td class="step-n">1</td><td>Upload + Bronze</td><td>L2</td><td>MinIO + SHA-256, K-2 append-only, K-8 idempotency</td></tr>
+    <tr><td class="step-n">2</td><td>Schema Detection</td><td>L2+L3</td><td>Multi-stage exact→fuzzy→LLM</td></tr>
+    <tr><td class="step-n">3</td><td>Cleaning → Silver</td><td>L2</td><td>3-layer rules (Universal/Domain/AI), Parquet</td></tr>
+    <tr><td class="step-n">4</td><td>Quality Scorecard</td><td>L2+L4</td><td>7-dim weighted, NUMERIC(5,4)</td></tr>
+    <tr><td class="step-n">5</td><td>Ontology</td><td>L4</td><td>7-Primitives, master records, lifecycle FSM</td></tr>
+    <tr><td class="step-n">6</td><td>Knowledge Extract</td><td>L4</td><td>DocSage + MinerU + 6 AI nodes parallel</td></tr>
+    <tr><td class="step-n">7</td><td>Memory 4-tier</td><td>L4</td><td>Redis L1/L2 + Postgres pgvector L3 + Neo4j L4</td></tr>
+    <tr><td class="step-n">8</td><td>Gold Views</td><td>L2</td><td>Postgres MV + Redis hot path</td></tr>
+    <tr><td class="step-n">9</td><td>AI Decision</td><td>L3+L4</td><td>Confidence-based + decision_audit_log K-6</td></tr>
+    <tr><td class="step-n">10</td><td>Insight Composition</td><td>L3+L4</td><td>Narrative + Diagnostic + Predictive</td></tr>
+    <tr><td class="step-n">11</td><td>Action Runtime</td><td>L4</td><td>Temporal 8 sub-stages + saga compensation</td></tr>
+    <tr><td class="step-n">12</td><td>Output Delivery</td><td>L5</td><td>FE + email + Slack/Zalo/Telegram</td></tr>
+  </table>
+</section>
+
+<section class="workflow-card s-system" id="sp-stage1">
+  <header>
+    <h3>A.2 Stage 1 — Upload + Bronze layer</h3>
+    <span class="badge dept-system">System</span>
+    <span class="badge exec-live">✓ EXECUTABLE</span>
+    <span class="badge setup">L2</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Bytes vào Kaori → immutable Bronze layer. K-2 append-only, K-8 SHA-256 idempotency, K-12 enterprise_id từ JWT, magic-byte detect spoof.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    A[POST /upload<br/>multipart file + X-Workflow-Step-ID] --> B[JWT → enterprise_id + user_id]
+    B --> C[Read 512B header → magic byte detect]
+    C --> D{detected_kind in expected_document_types?}
+    D -->|No| E1[422 RFC 7807 — type mismatch + spoof hint]
+    D -->|Yes| F[SHA-256 fingerprint content]
+    F --> G{Fingerprint exists in bronze_files?}
+    G -->|Yes K-8 idempotency| H[Return existing run_id — skip duplicate]
+    G -->|No| I[MinIO PUT object<br/>path: tenant/yyyy/mm/dd/sha256.ext]
+    I --> J[INSERT bronze_files row<br/>tenant_id + sha256 + storage_path + uploaded_by]
+    J --> K[INSERT workflow_step_documents if X-Workflow-Step-ID]
+    K --> L[Emit Kafka kaori.ingest.bronze key=tenant_id]
+    L --> M[Return 201 + run_id]
+    </pre>
+  </div>
+  <table class="steps-table">
+    <tr><th>#</th><th>Step</th><th>K-rule</th></tr>
+    <tr><td class="step-n">1</td><td>JWT extract enterprise_id</td><td>K-12</td></tr>
+    <tr><td class="step-n">2</td><td>Magic-byte detect + spoof guard</td><td>K-5 / type safety</td></tr>
+    <tr><td class="step-n">3</td><td>Whitelist check vs workflow's expected_types</td><td>K-12</td></tr>
+    <tr><td class="step-n">4</td><td>SHA-256 fingerprint</td><td>K-8</td></tr>
+    <tr><td class="step-n">5</td><td>MinIO PUT immutable</td><td>K-2 append-only</td></tr>
+    <tr><td class="step-n">6</td><td>Emit Kafka <code>kaori.ingest.bronze</code></td><td>—</td></tr>
+  </table>
+</section>
+
+<section class="workflow-card s-system" id="sp-stage2-4">
+  <header>
+    <h3>A.3 Stage 2-4 — Schema detection → Silver → Quality gate</h3>
+    <span class="badge dept-system">System</span>
+    <span class="badge exec-partial">~ PARTIAL</span>
+    <span class="badge setup">L2+L3</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Bronze bytes → typed Silver rows. Multi-stage schema detect, 3-layer cleaning, 7-dim quality scorecard gate.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    A[Kafka consume bronze event] --> B[Stage 2: Schema Detection]
+    B --> B1[Exact match: header names hashed → mapping_templates]
+    B1 -->|hit| F[Apply template mapping]
+    B1 -->|miss| B2[Fuzzy: Levenshtein + synonym dict 5 langs]
+    B2 -->|hit| F
+    B2 -->|miss| B3[LLM fallback: classify_document + DocSage Schema Discovery]
+    B3 --> B4[Propose new template → user confirm → INSERT mapping_templates]
+    B4 --> F
+    F --> C[Stage 3: Cleaning per row]
+    C --> C1[Layer 1 Universal: trim, NFC normalise, dedup]
+    C --> C2[Layer 2 Domain: VN phone, ID, address parsing]
+    C --> C3[Layer 3 AI-detected: outlier flag, anomaly scoring]
+    C1 --> D[Stage 4: Quality Scorecard 7 dimensions]
+    C2 --> D
+    C3 --> D
+    D --> D1[Completeness · Validity · Uniqueness · Consistency · Timeliness · Accuracy · Conformity]
+    D1 --> E{Weighted score >= tenant target?}
+    E -->|Yes| G[Write Silver per-domain table<br/>tenant_silver_customers / _transactions / etc.]
+    E -->|No| H[Alert user + reject batch + log incident]
+    </pre>
+  </div>
+  <table class="steps-table">
+    <tr><th>#</th><th>Step</th><th>Owner</th></tr>
+    <tr><td class="step-n">1</td><td>Schema exact match</td><td>data-pipeline/silver/document_type.py</td></tr>
+    <tr><td class="step-n">2</td><td>Fuzzy fallback</td><td><code>language_dictionary.json</code></td></tr>
+    <tr><td class="step-n">3</td><td>LLM fallback Schema Discovery D1-D6</td><td>ai-orch DocSage</td></tr>
+    <tr><td class="step-n">4</td><td>3-layer cleaning</td><td>silver/rule_catalog.py</td></tr>
+    <tr><td class="step-n">5</td><td>7-dim quality compute</td><td>silver/quality.py</td></tr>
+    <tr><td class="step-n">6</td><td>Gate decision</td><td>K-9 NUMERIC(5,4)</td></tr>
+    <tr><td class="step-n">7</td><td>Silver INSERT mig 051</td><td>data-pipeline</td></tr>
+  </table>
+</section>
+
+<section class="workflow-card s-system" id="sp-stage5">
+  <header>
+    <h3>A.4 Stage 5 — Semantic Ontology (7-Primitives)</h3>
+    <span class="badge dept-system">System</span>
+    <span class="badge exec-partial">~ PARTIAL</span>
+    <span class="badge setup">L4</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Universal 7-Primitives ontology cho mọi business (Customer / Transaction / Product / Location / Time / Channel / Outcome) + entity lifecycle FSM.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    A[Silver row] --> B[OntologyMapper.project row, template_id]
+    B --> C[Build Primitives]
+    C --> C1[Customer entity]
+    C --> C2[Transaction event]
+    C --> C3[Product item]
+    C --> C4[Location point]
+    C --> C5[Time event_ts]
+    C --> C6[Channel source]
+    C --> C7[Outcome status]
+    C1 --> D[OntologyStore backend]
+    C2 --> D
+    C3 --> D
+    C4 --> D
+    C5 --> D
+    C6 --> D
+    C7 --> D
+    D -->|dev| D1[in_memory dict]
+    D -->|prod| D2[Neo4j 5.25 label _T_hash16 tenant isolate]
+    D2 --> E[INSERT ontology_nodes + ontology_edges]
+    E --> F[Lifecycle FSM transition<br/>active → at_risk → churned]
+    F --> G[Cross-stage trigger: Stage 9 decision read]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-system" id="sp-stage6">
+  <header>
+    <h3>A.5 Stage 6 — Knowledge Extraction (MinerU + DocSage + AI nodes)</h3>
+    <span class="badge dept-system">System</span>
+    <span class="badge exec-live">✓ EXECUTABLE</span>
+    <span class="badge setup">L4</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Unstructured (PDF/DOCX/Image/Audio) → typed blocks → AI nodes (classify / extract / summarise / sentiment / dedup / compare). 10-stage parallel branch.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    A[Bronze unstructured file<br/>PDF/DOCX/Image] --> B{File type?}
+    B -->|PDF native text| C1[docsage_extract pypdf → blocks]
+    B -->|PDF complex| C2[Pattern 3 tables pdfplumber<br/>Pattern 4 reading order<br/>Pattern 2 header/footer strip]
+    B -->|DOCX| C3[python-docx → blocks]
+    B -->|Image JPG/PNG/WebP| C4[OCR Qwen2-VL via /v1/ocr<br/>K-4 local only]
+    C1 --> D[Unified Block list type, page_idx, char_start, text, metadata, bbox]
+    C2 --> D
+    C3 --> D
+    C4 --> D
+    D --> E{Caller workflow node?}
+    E -->|classify| F1[classify_document<br/>1 LLM call → category + confidence]
+    E -->|extract| F2[extract_structured_data<br/>per-table LLM → typed rows]
+    E -->|summarise| F3[summarise_document<br/>1 LLM → summary + bullets]
+    E -->|sentiment| F4[sentiment_analysis<br/>1 LLM → 5-point + aspects]
+    E -->|dedup| F5[dedup_records<br/>PURE K-17 deterministic]
+    E -->|compare| F6[compare_to_template<br/>RAG-backed contract diff]
+    F1 --> G[Output → Stage 8 Gold]
+    F2 --> G
+    F3 --> G
+    F4 --> G
+    F5 --> G
+    F6 --> G
+    </pre>
+  </div>
+  <table class="steps-table">
+    <tr><th>#</th><th>Extractor / Node</th><th>K-17</th></tr>
+    <tr><td class="step-n">1</td><td>docsage_extract (PDF text)</td><td>pure</td></tr>
+    <tr><td class="step-n">2</td><td>table_extractor (Pattern 3)</td><td>pure</td></tr>
+    <tr><td class="step-n">3</td><td>reading_order (Pattern 4)</td><td>pure</td></tr>
+    <tr><td class="step-n">4</td><td>header_footer_strip (Pattern 2)</td><td>pure</td></tr>
+    <tr><td class="step-n">5</td><td>ocr_client → /v1/ocr</td><td>external (local Qwen-VL)</td></tr>
+    <tr><td class="step-n">6</td><td>classify_document</td><td>read_only</td></tr>
+    <tr><td class="step-n">7</td><td>extract_structured_data</td><td>read_only</td></tr>
+    <tr><td class="step-n">8</td><td>summarise_document</td><td>read_only</td></tr>
+    <tr><td class="step-n">9</td><td>sentiment_analysis</td><td>read_only</td></tr>
+    <tr><td class="step-n">10</td><td>dedup_records</td><td>PURE</td></tr>
+    <tr><td class="step-n">11</td><td>compare_to_template</td><td>read_only</td></tr>
+  </table>
+</section>
+
+<section class="workflow-card s-system" id="sp-stage7">
+  <header>
+    <h3>A.6 Stage 7 — Memory 4-tier (cross-stage)</h3>
+    <span class="badge dept-system">System</span>
+    <span class="badge exec-live">✓ EXECUTABLE</span>
+    <span class="badge setup">L4</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Long-term memory cho AI agent + RAG. L1 ephemeral (in-process) / L2 episodic (Redis 7d) / L3 semantic (Postgres+pgvector HNSW 1024d) / L4 procedural (T-Cube distilled).</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    subgraph Write
+      W[Caller write record] --> WT{Tier?}
+      WT -->|L1| W1[In-process dict / Redis short]
+      WT -->|L2| W2[Redis Stream 7d TTL]
+      WT -->|L3| W3[BGE-M3 embed via gateway]
+      W3 --> W3A[Importance gate >=0.3]
+      W3A --> W3B[HNSW upsert mig 067]
+      WT -->|L4| W4[T-Cube distil 3 forms]
+      W4 --> W4A[Struct SPO + Semantic + Reflect]
+      W4A --> W4B[All 3 PROCEDURAL store]
+    end
+    subgraph Read
+      R[Caller recall query, tier, top_k=5] --> RT{Tier?}
+      RT -->|L1/L2| R1[Direct key lookup]
+      RT -->|L3| R3[Embed query + HNSW search cosine >=0.5]
+      RT -->|L4| R4[Query by tcube_form filter]
+    end
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-system" id="sp-stage8-9">
+  <header>
+    <h3>A.7 Stage 8-9 — Gold layer + AI Decision Generation</h3>
+    <span class="badge dept-system">System</span>
+    <span class="badge exec-partial">~ PARTIAL</span>
+    <span class="badge setup">L2+L3+L4</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Silver typed rows → Gold business views (per-dept MV) → AI Decision với confidence-based action policy + decision_audit_log K-6.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    A[Stage 8: Gold Views] --> B[Postgres MV per dept]
+    B --> B1[v_customer_360 MV]
+    B --> B2[v_revenue_by_channel MV]
+    B --> B3[v_churn_risk_dashboard MV]
+    B --> B4[Custom views per tenant]
+    B1 --> C[Redis hot path cache]
+    B2 --> C
+    B3 --> C
+    C --> D[Stage 9: AI Decision]
+    D --> E[Read Gold + Ontology + Memory L3]
+    E --> F{Confidence level?}
+    F -->|high >=0.85| G1[Auto-execute action]
+    F -->|medium 0.6-0.85| G2[Suggest + require approval gate]
+    F -->|low <0.6| G3[Escalate to human queue]
+    G1 --> H[INSERT decision_audit_log K-6<br/>tenant_id + decision_type + chosen + alternatives + reasoning + confidence]
+    G2 --> H
+    G3 --> H
+    H --> I[Emit Kafka kaori.decisions.log]
+    I --> J[Trigger Stage 10 Insight composition]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-system" id="sp-stage10-12">
+  <header>
+    <h3>A.8 Stage 10-12 — Insight + Action Runtime + Output</h3>
+    <span class="badge dept-system">System</span>
+    <span class="badge exec-partial">~ PARTIAL</span>
+    <span class="badge setup">L4+L5</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Decision → 3-tuyến Insight (Narrative/Diagnostic/Predictive) → 8 sub-stage Temporal action runtime → fan-out delivery (FE/email/Slack/Zalo/Telegram).</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    D[Stage 9 decision_audit_log row] --> S10[Stage 10 Insight Composition]
+    S10 --> S10A[Narrative: prose summary VN/EN]
+    S10 --> S10B[Diagnostic: root-cause SQL + chart]
+    S10 --> S10C[Predictive: next 30/60/90 day forecast]
+    S10A --> S11[Stage 11 Action Runtime - 8 sub-stages]
+    S10B --> S11
+    S10C --> S11
+    S11 --> S11A[1. Plan: workflow yaml load]
+    S11A --> S11B[2. Validate side_effect K-17]
+    S11B --> S11C[3. Acquire idempotency_records K-13]
+    S11C --> S11D[4. Execute nodes via Temporal worker]
+    S11D --> S11E[5. Per-node retry policy by side_effect_class]
+    S11E --> S11F[6. Saga compensation on external fail]
+    S11F --> S11G[7. Audit each node decision K-6]
+    S11G --> S11H[8. Mark workflow_run complete + emit metrics]
+    S11H --> S12[Stage 12 Output Delivery]
+    S12 --> O1[FE dashboard render]
+    S12 --> O2[Email via notification-service SMTP outbox]
+    S12 --> O3[Slack/Teams via PluggableBotAdapter]
+    S12 --> O4[Zalo OA / Telegram Bot]
+    O1 --> FB[Stage 12 Feedback loop → adoption signals]
+    O2 --> FB
+    O3 --> FB
+    O4 --> FB
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-system" id="sp-wf-lifecycle">
+  <header>
+    <h3>A.9 Workflow Lifecycle (build → publish → run → A/B → promote)</h3>
+    <span class="badge dept-system">System</span>
+    <span class="badge exec-live">✓ EXECUTABLE</span>
+    <span class="badge setup">Studio</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Lifecycle của 1 workflow trong Studio. From scratch hoặc clone từ 25 templates → DAG validate → publish → Temporal run → A/B test (Stage 12 Loop) → promote winner.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    A[Studio FE] --> B{From?}
+    B -->|Scratch| C1[Drag node from palette<br/>28 curated nodes mig 068]
+    B -->|Template| C2[POST /workflow-templates/instantiate/id<br/>clone mig 069 row]
+    B -->|YAML import| C3[POST /workflows/import<br/>validate against mig 068]
+    C1 --> D[Configure node config_json<br/>validate config_schema]
+    C2 --> D
+    C3 --> D
+    D --> E[Connect edges with conditions]
+    E --> F[POST /workflows save final]
+    F --> G{DAG no cycle?}
+    G -->|No| GF[422 CYCLE_DETECTED]
+    G -->|Yes| H{Every node side_effect_class K-17?}
+    H -->|No| HF[422 hint]
+    H -->|Yes| I[Workflow status=draft]
+    I --> J[Multi-user collab P2-S16<br/>editors + comments + locks]
+    J --> K[Publish status=active]
+    K --> L[Trigger fires - cron/webhook/event/manual]
+    L --> M[Temporal workflow_run<br/>idempotency_records K-13]
+    M --> N[Run outcome → adoption signal + decision_audit]
+    N --> O{Stage 12 Loop A/B running?}
+    O -->|Yes| P[Compare variant A vs B 90d]
+    P --> Q{B beats A by >=epsilon + CI excludes 0?}
+    Q -->|Yes| R[Promote B → archive A]
+    Q -->|No| S[Keep A status quo]
+    O -->|No| T[Single variant operation]
+    </pre>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="phase-divider s-marketing">B. Marketing — 5 templates</div>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="workflow-card s-marketing" id="wf-campaign">
+  <header>
+    <h3>B.1 Campaign Launch — Khởi chạy chiến dịch marketing</h3>
+    <span class="badge dept-marketing">marketing/campaign</span>
+    <span class="badge exec-seed">✗ SEED</span>
+    <span class="badge industry">general</span>
+    <span class="badge setup">~10 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Define segment → A/B test content → manager approve → send → measure ROAS.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Define segment<br/><i>read_table</i><br/>📎 Segment list CSV] --> N2[2. Draft 2 variants<br/><i>generate_narrative</i><br/>AI subject + body]
+    N2 --> N3[3. Manager approval<br/><i>approval_gate</i><br/>marketing manager]
+    N3 --> N4[4. Send campaign<br/><i>send_email</i><br/>50/50 split idempotency]
+    N4 --> N5[5. Measure ROAS<br/><i>publish_insight</i><br/>📎 Revenue attribution]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-marketing" id="wf-churn-int">
+  <header>
+    <h3>B.2 Churn Intervention — Can thiệp khách rời</h3>
+    <span class="badge dept-marketing">marketing/retention</span>
+    <span class="badge industry">saas</span>
+    <span class="badge setup">~12 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Detect churn risk → classify reason → trigger save flow → measure save rate.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Pull at-risk customers<br/><i>call_risk_detection</i><br/>9 adoption signals] --> N2[2. Classify reason<br/><i>classify_text</i><br/>pricing/feature/support/other]
+    N2 --> N3[3. Decide save offer<br/><i>if_else</i><br/>pricing→discount, feature→1-1 demo]
+    N3 --> N4[4. Send save email<br/><i>send_email</i><br/>Personalized per cluster]
+    N4 --> N5[5. Track save rate<br/><i>publish_insight</i><br/>30d cohort + promote winner]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-marketing" id="wf-vip">
+  <header>
+    <h3>B.3 VIP Onboarding — Onboarding khách VIP</h3>
+    <span class="badge dept-marketing">marketing/onboarding</span>
+    <span class="badge industry">fintech</span>
+    <span class="badge setup">~15 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> VIP detection (LTV &gt; 50M) → CSM assignment → welcome call → activation milestone tracking.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Detect VIP signup<br/><i>read_webhook</i><br/>payment LTV > 50M] --> N2[2. Create CSM task<br/><i>create_task</i><br/>SLA 24h]
+    N2 --> N3[3. Schedule welcome call<br/><i>send_email</i><br/>Calendly 30-min link]
+    N3 --> N4[4. Track activation<br/><i>rag_query</i><br/>3/5 milestones?]
+    N4 --> N5[5. Update VIP dashboard<br/><i>display_dashboard</i><br/>Sales Director tile]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-marketing" id="wf-lead-nurture">
+  <header>
+    <h3>B.4 Lead Nurture Sequence — Chuỗi nuôi dưỡng lead</h3>
+    <span class="badge dept-marketing">marketing/lead_gen</span>
+    <span class="badge industry">general</span>
+    <span class="badge setup">~8 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Lead intake → score → drip email sequence → handoff to sales when MQL.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Lead intake<br/><i>read_form_submission</i><br/>Zalo OA / FB form] --> N2[2. Score lead<br/><i>call_insight_engine</i><br/>AI 0-100 by company/industry]
+    N2 --> N3[3. Branch by score<br/><i>switch</i><br/>0-30 cold, 31-70 warm, 71+ MQL]
+    N3 --> N4[4. Drip email<br/><i>send_email</i><br/>idempotency=lead+step]
+    N4 --> N5[5. Handoff to sales<br/><i>trigger_workflow</i><br/>→ Lead Qualification]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-marketing" id="wf-ab-test">
+  <header>
+    <h3>B.5 Email A/B Test — A/B test email</h3>
+    <span class="badge dept-marketing">marketing/experiment</span>
+    <span class="badge industry">retail</span>
+    <span class="badge setup">~6 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Create variants → split audience 50/50 → send → measure → declare winner (statistical test p&lt;0.05).</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Define hypothesis<br/><i>read_form_submission</i><br/>+ success metric] --> N2[2. Generate variants<br/><i>generate_narrative</i><br/>A vs B subject/CTA/copy]
+    N2 --> N3[3. Split audience<br/><i>split</i><br/>50/50 fixed seed]
+    N3 --> N4[4. Send both<br/><i>send_email</i><br/>idempotency per variant]
+    N4 --> N5[5. Declare winner<br/><i>publish_insight</i><br/>p<0.05 + auto-promote]
+    </pre>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="phase-divider s-sales">C. Sales — 5 templates</div>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="workflow-card s-sales" id="wf-lead-qual">
+  <header>
+    <h3>C.1 Lead Qualification — Đánh giá lead</h3>
+    <span class="badge dept-sales">sales/qualification</span>
+    <span class="badge industry">general</span>
+    <span class="badge setup">~8 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> BANT scoring (Budget/Authority/Need/Timeline) → routing to AE → first-touch follow-up.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Read lead pool<br/><i>read_table</i><br/>WHERE status=new last 24h] --> N2[2. BANT score<br/><i>call_insight_engine</i><br/>AI 0-100]
+    N2 --> N3[3. Route by score<br/><i>switch</i><br/>70+ senior, 40-70 mid, <40 nurture]
+    N3 --> N4[4. Create AE task<br/><i>create_task</i><br/>SLA 4h senior, 24h mid]
+    N4 --> N5[5. Send first-touch<br/><i>send_email</i><br/>Personalized AE intro]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-sales" id="wf-proposal">
+  <header>
+    <h3>C.2 Proposal Approval — Duyệt proposal</h3>
+    <span class="badge dept-sales">sales/approval</span>
+    <span class="badge exec-partial">~ PARTIAL — needs publish_alert executor</span>
+    <span class="badge industry">general</span>
+    <span class="badge setup">~10 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Draft → margin check → manager approval → send to customer → track signature.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Read deal data<br/><i>read_table</i><br/>📎 Deal CSV from CRM] --> N2[2. Calculate margin<br/><i>aggregate</i><br/>price-cogs/price NUMERIC]
+    N2 --> N3[3. Manager approval<br/><i>approval_gate</i><br/>margin >=25% auto, else manager]
+    N3 --> N4[4. Send proposal<br/><i>send_email</i><br/>PDF + DocuSign link]
+    N4 --> N5[5. Track signature<br/><i>publish_alert</i><br/>Alert >48h chưa ký]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-sales" id="wf-renewal">
+  <header>
+    <h3>C.3 Contract Renewal — Gia hạn hợp đồng</h3>
+    <span class="badge dept-sales">sales/renewal</span>
+    <span class="badge industry">saas</span>
+    <span class="badge setup">~12 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> 90-day pre-expiry trigger → health check → renewal proposal → close.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Detect expiry<br/><i>scheduled_trigger</i><br/>Daily 9am 60-90d before] --> N2[2. Account health check<br/><i>call_risk_detection</i><br/>9 signals green/yellow/red]
+    N2 --> N3[3. Choose play<br/><i>if_else</i><br/>green=auto, yellow=save, red=exec]
+    N3 --> N4[4. Send renewal proposal<br/><i>send_email</i><br/>Tailored per health tier]
+    N4 --> N5[5. Track close<br/><i>create_task</i><br/>AE follow-up 7d after]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-sales" id="wf-discount">
+  <header>
+    <h3>C.4 Discount Approval — Duyệt giảm giá</h3>
+    <span class="badge dept-sales">sales/approval</span>
+    <span class="badge exec-partial">~ PARTIAL — needs validate executor</span>
+    <span class="badge industry">retail</span>
+    <span class="badge setup">~6 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Discount request → tiered approval (depth → role) → notify customer.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Receive request<br/><i>read_form_submission</i><br/>customer + product + pct + reason] --> N2[2. Validate ceiling<br/><i>validate</i><br/>0-50 pct]
+    N2 --> N3[3. Route by depth<br/><i>switch</i><br/><10% AE, 10-25% manager, >25% director]
+    N3 --> N4[4. Manager approval<br/><i>approval_gate</i><br/>SLA 4h, timeout=reject]
+    N4 --> N5[5. Notify customer<br/><i>send_email</i><br/>New pricing]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-sales" id="wf-pipeline-review">
+  <header>
+    <h3>C.5 Pipeline Review — Review pipeline</h3>
+    <span class="badge dept-sales">sales/reporting</span>
+    <span class="badge industry">general</span>
+    <span class="badge setup">~5 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Weekly pipeline aggregation → forecast → manager review → action items.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Pull pipeline<br/><i>read_table</i><br/>WHERE stage NOT IN won,lost] --> N2[2. Aggregate by stage<br/><i>aggregate</i><br/>count + sum amount]
+    N2 --> N3[3. Forecast close<br/><i>call_forecasting</i><br/>30-day Prophet]
+    N3 --> N4[4. Generate narrative<br/><i>generate_narrative</i><br/>Executive summary Monday]
+    N4 --> N5[5. Publish to dashboard<br/><i>display_dashboard</i><br/>Sales Director tile]
+    </pre>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="phase-divider s-cs">D. Customer Service — 5 templates</div>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="workflow-card s-cs" id="wf-ticket">
+  <header>
+    <h3>D.1 Ticket Triage — Phân loại ticket</h3>
+    <span class="badge dept-cs">customer_service/triage</span>
+    <span class="badge industry">general</span>
+    <span class="badge setup">~8 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Inbound ticket → AI classify → priority routing → SLA timer.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Read inbound ticket<br/><i>read_email</i><br/>email + Zalo chat] --> N2[2. Classify category<br/><i>classify_text</i><br/>billing/tech/sales/refund]
+    N2 --> N3[3. Set priority<br/><i>switch</i><br/>Critical VIP+outage, High refund, Mid default]
+    N3 --> N4[4. Create ticket<br/><i>create_task</i><br/>Tier-1 agent assignment]
+    N4 --> N5[5. Start SLA timer<br/><i>publish_alert</i><br/>Crit 1h, High 4h, Mid 24h]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-cs" id="wf-sla">
+  <header>
+    <h3>D.2 SLA Escalation — Escalate khi quá SLA</h3>
+    <span class="badge dept-cs">customer_service/escalation</span>
+    <span class="badge industry">general</span>
+    <span class="badge setup">~5 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Monitor SLA → escalate to tier-2 → notify manager → re-assign.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Check SLA breach<br/><i>scheduled_trigger</i><br/>Every 15min] --> N2[2. Filter breaches<br/><i>filter</i><br/>created + sla_window < now]
+    N2 --> N3[3. Notify tier-2<br/><i>send_chat_message</i><br/>Slack/Telegram + manager]
+    N3 --> N4[4. Re-assign<br/><i>update_record</i><br/>tier_2_pool + escalated_at]
+    N4 --> N5[5. Log incident<br/><i>log</i><br/>Post-mortem analysis]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-cs" id="wf-nps">
+  <header>
+    <h3>D.3 NPS Follow-up — Follow-up NPS</h3>
+    <span class="badge dept-cs">customer_service/feedback</span>
+    <span class="badge exec-partial">~ PARTIAL — needs extract_entities executor</span>
+    <span class="badge industry">saas</span>
+    <span class="badge setup">~7 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> NPS survey response → categorize → promoter outreach / detractor save.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Read NPS response<br/><i>read_form_submission</i><br/>score 0-10] --> N2[2. Categorize<br/><i>if_else</i><br/>9-10 promoter, 7-8 passive, 0-6 detractor]
+    N2 --> N3[3. Extract reason<br/><i>extract_entities</i><br/>NER on comment]
+    N3 --> N4[4. Send response<br/><i>send_email</i><br/>Promoter=referral, Detractor=CSM call]
+    N4 --> N5[5. Update CRM record<br/><i>update_record</i><br/>last_nps + nps_updated_at]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-cs" id="wf-refund">
+  <header>
+    <h3>D.4 Refund Approval — Duyệt hoàn tiền</h3>
+    <span class="badge dept-cs">customer_service/approval</span>
+    <span class="badge industry">retail</span>
+    <span class="badge setup">~6 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Refund request → policy check → manager approval (if needed) → process via payment API.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Read refund request<br/><i>read_form_submission</i><br/>order + reason + amount] --> N2[2. Validate policy<br/><i>validate</i><br/><30 days + valid reason]
+    N2 --> N3[3. Check threshold<br/><i>if_else</i><br/><500K auto, >=500K manager]
+    N3 --> N4[4. Manager approval<br/><i>approval_gate</i><br/>SLA 24h, timeout=escalate]
+    N4 --> N5[5. Process refund<br/><i>call_api</i><br/>POST /payment/refund saga compensation]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-cs" id="wf-churn-save">
+  <header>
+    <h3>D.5 Churn Save — Cứu khách rời</h3>
+    <span class="badge dept-cs">customer_service/retention</span>
+    <span class="badge industry">saas</span>
+    <span class="badge setup">~10 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Cancellation request → reason capture → save offer → exec escalation if VIP.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Receive cancellation<br/><i>read_form_submission</i><br/>Portal Settings cancel form] --> N2[2. Classify reason<br/><i>classify_text</i><br/>pricing/feature/support/business]
+    N2 --> N3[3. Check VIP<br/><i>if_else</i><br/>LTV >100M exec-led, else standard]
+    N3 --> N4[4. Send save offer<br/><i>send_email</i><br/>Per cluster + VIP exec personalized]
+    N4 --> N5[5. Track save outcome<br/><i>publish_insight</i><br/>30d save rate per cluster]
+    </pre>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="phase-divider s-warehouse">E. Warehouse — 5 templates</div>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="workflow-card s-warehouse" id="wf-restock">
+  <header>
+    <h3>E.1 Inventory Restock — Nhập kho khi sắp hết</h3>
+    <span class="badge dept-warehouse">warehouse/restock</span>
+    <span class="badge exec-partial">~ PARTIAL — needs generate_narrative executor</span>
+    <span class="badge industry">retail</span>
+    <span class="badge setup">~10 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Daily stock check → low-stock detection → auto-PO → vendor notification.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Read inventory<br/><i>read_table</i><br/>stock < reorder_threshold] --> N2[2. Aggregate by SKU<br/><i>aggregate</i><br/>sum stock per warehouse]
+    N2 --> N3[3. Generate PO draft<br/><i>generate_narrative</i><br/>AI PO text + qty]
+    N3 --> N4[4. Manager approval<br/><i>approval_gate</i><br/>If total >50M VND]
+    N4 --> N5[5. Send PO to vendor<br/><i>send_email</i><br/>PDF + idempotency=po_number]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-warehouse" id="wf-supplier-audit">
+  <header>
+    <h3>E.2 Supplier Audit — Audit supplier định kỳ</h3>
+    <span class="badge dept-warehouse">warehouse/audit</span>
+    <span class="badge industry">manufacturing</span>
+    <span class="badge setup">~8 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Quarterly schedule → pull supplier performance → score → flag underperformers.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Quarterly trigger<br/><i>scheduled_trigger</i><br/>Q1/Q2/Q3/Q4 first day] --> N2[2. Pull supplier metrics<br/><i>read_table</i><br/>on_time + defect + response]
+    N2 --> N3[3. Score supplier<br/><i>call_insight_engine</i><br/>AI 0-100]
+    N3 --> N4[4. Flag underperformers<br/><i>filter</i><br/>score <60 → review queue]
+    N4 --> N5[5. Notify procurement<br/><i>send_chat_message</i><br/>Slack underperformer list]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-warehouse" id="wf-qc">
+  <header>
+    <h3>E.3 Quality Check — QC nhận hàng</h3>
+    <span class="badge dept-warehouse">warehouse/quality</span>
+    <span class="badge industry">manufacturing</span>
+    <span class="badge setup">~7 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Goods receipt → sample inspection → defect rate → accept / reject / partial.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Receive goods<br/><i>read_form_submission</i><br/>QC sample + defects] --> N2[2. Calculate defect rate<br/><i>transform</i><br/>defects/sample NUMERIC]
+    N2 --> N3[3. Decide action<br/><i>switch</i><br/><1% accept, 1-5% partial, >5% reject]
+    N3 --> N4[4. Update inventory<br/><i>save_to_database</i><br/>accepted/quarantined]
+    N4 --> N5[5. Notify supplier<br/><i>send_email</i><br/>QC result + return claim if reject]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-warehouse" id="wf-shipment">
+  <header>
+    <h3>E.4 Shipment Dispatch — Điều phối giao hàng</h3>
+    <span class="badge dept-warehouse">warehouse/logistics</span>
+    <span class="badge industry">logistics</span>
+    <span class="badge setup">~8 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Order ready → carrier selection → label generation → handoff → track.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Read ready orders<br/><i>read_table</i><br/>pack_status=ready] --> N2[2. Choose carrier<br/><i>call_recommendation_engine</i><br/>AI zone+size+cost+SLA]
+    N2 --> N3[3. Generate label<br/><i>call_api</i><br/>POST /carrier/label idempotency]
+    N3 --> N4[4. Update order status<br/><i>update_record</i><br/>shipped + tracking_no]
+    N4 --> N5[5. Notify customer<br/><i>send_email</i><br/>Tracking link]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-warehouse" id="wf-warranty">
+  <header>
+    <h3>E.5 Warranty Claim — Xử lý bảo hành</h3>
+    <span class="badge dept-warehouse">warehouse/warranty</span>
+    <span class="badge industry">retail</span>
+    <span class="badge setup">~9 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Claim intake → validate → assign technician → process → close.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Receive claim<br/><i>read_form_submission</i><br/>serial + issue + photos] --> N2[2. Validate warranty<br/><i>validate</i><br/>purchase + period]
+    N2 --> N3[3. Assign technician<br/><i>create_task</i><br/>Tech pool SLA 48h]
+    N3 --> N4[4. Track resolution<br/><i>publish_alert</i><br/>Alert >SLA]
+    N4 --> N5[5. Close claim<br/><i>send_email</i><br/>Resolution + survey]
+    </pre>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="phase-divider s-finance">F. Finance — 5 templates</div>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="workflow-card s-finance" id="wf-invoice">
+  <header>
+    <h3>F.1 Invoice Approval — Duyệt hóa đơn</h3>
+    <span class="badge dept-finance">finance/approval</span>
+    <span class="badge industry">general</span>
+    <span class="badge setup">~10 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Invoice intake → 3-way match → tiered approval → payment scheduling.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Read incoming invoice<br/><i>read_email</i><br/>AP mailbox + PDF extract Stage 6] --> N2[2. 3-way match<br/><i>join</i><br/>invoice + PO + GR]
+    N2 --> N3[3. Validate amounts<br/><i>validate</i><br/>±5% tolerance]
+    N3 --> N4[4. Tiered approval<br/><i>approval_gate</i><br/><10M auto, 10-100M manager, >100M CFO]
+    N4 --> N5[5. Schedule payment<br/><i>create_task</i><br/>due_date = invoice + net_terms]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-finance" id="wf-expense">
+  <header>
+    <h3>F.2 Expense Reimbursement — Hoàn ứng chi phí</h3>
+    <span class="badge dept-finance">finance/approval</span>
+    <span class="badge industry">general</span>
+    <span class="badge setup">~6 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Submit expense → policy check → manager approval → reimburse.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Submit expense<br/><i>read_form_submission</i><br/>category + amount + receipt] --> N2[2. Policy check<br/><i>validate</i><br/>per-category caps]
+    N2 --> N3[3. Classify category<br/><i>classify_text</i><br/>AI travel/meal/supplies]
+    N3 --> N4[4. Manager approval<br/><i>approval_gate</i><br/><500K auto, 500K-5M manager, >5M director]
+    N4 --> N5[5. Reimburse<br/><i>call_api</i><br/>POST /payroll/reimburse idempotency]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-finance" id="wf-close">
+  <header>
+    <h3>F.3 Monthly Close — Đóng sổ tháng</h3>
+    <span class="badge dept-finance">finance/reporting</span>
+    <span class="badge industry">general</span>
+    <span class="badge setup">~15 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Trigger month-end → aggregate ledger → reconcile bank → publish P&amp;L + BS + CF to CFO.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Month-end trigger<br/><i>scheduled_trigger</i><br/>Last biz day 18:00 ICT] --> N2[2. Aggregate GL<br/><i>aggregate</i><br/>account+cost_center+month NUMERIC]
+    N2 --> N3[3. Reconcile bank<br/><i>join</i><br/>GL ⋈ bank_statements flag mismatch]
+    N3 --> N4[4. Generate close report<br/><i>generate_report</i><br/>PDF P&L + BS + CF]
+    N4 --> N5[5. Publish to CFO<br/><i>send_email</i><br/>CFO + Board + attached PDF]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-finance" id="wf-vendor-pay">
+  <header>
+    <h3>F.4 Vendor Payment — Thanh toán nhà cung cấp</h3>
+    <span class="badge dept-finance">finance/payment</span>
+    <span class="badge industry">general</span>
+    <span class="badge setup">~10 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Payment due → batch invoices per vendor → CFO approval → process → reconcile AP ledger.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Pull due payments<br/><i>read_table</i><br/>due 0-7d + status=approved] --> N2[2. Batch by vendor<br/><i>aggregate</i><br/>sum per vendor]
+    N2 --> N3[3. CFO batch approval<br/><i>approval_gate</i><br/>Single approval all]
+    N3 --> N4[4. Process payments<br/><i>call_api</i><br/>POST /bank/payment-batch saga compensation]
+    N4 --> N5[5. Update AP ledger<br/><i>save_to_database</i><br/>ap_payments + invoices.paid_at]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-finance" id="wf-budget">
+  <header>
+    <h3>F.5 Budget Approval — Duyệt ngân sách</h3>
+    <span class="badge dept-finance">finance/approval</span>
+    <span class="badge industry">general</span>
+    <span class="badge setup">~12 min setup</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Annual budget submission → finance review → board approval → publish.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart LR
+    N1[1. Submit budget<br/><i>read_form_submission</i><br/>Dept heads line items] --> N2[2. Validate format<br/><i>validate</i><br/>schema + variance vs prior year]
+    N2 --> N3[3. Finance review<br/><i>approval_gate</i><br/>Finance Director + comments]
+    N3 --> N4[4. Board approval<br/><i>approval_gate</i><br/>Board vote SLA 14d]
+    N4 --> N5[5. Publish budget<br/><i>publish_insight</i><br/>Insight Hub + dept heads notif]
+    </pre>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="phase-divider s-aux">G. Auxiliary flows</div>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="workflow-card s-aux" id="wf-sso-flow">
+  <header>
+    <h3>G.1 SSO Google login — end-to-end</h3>
+    <span class="badge dept-system">auth/sso</span>
+    <span class="badge exec-live">✓ EXECUTABLE</span>
+    <span class="badge industry">live 2026-05-18</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Google OAuth 2.0 — no password. RS256 JWT private key stays in auth-service. Tested với <code>nguyentruongan25051997@gmail.com</code>.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+sequenceDiagram
+    participant U as User
+    participant FE as Frontend
+    participant AI as ai-orchestrator
+    participant G as Google
+    participant AUTH as auth-service Java
+    U->>FE: Click Sign in with Google
+    FE->>AI: GET /p2/auth/sso/google/start?return_url
+    AI->>AI: state_token + INSERT sso_oauth_state TTL 10min
+    AI->>FE: Google authorization URL
+    FE->>U: Redirect to Google
+    U->>G: Authenticate + consent
+    G->>AI: GET /callback?code+state
+    AI->>AI: Verify state + exchange code → id_token
+    AI->>AI: Lookup sso_identities by (provider, sub)
+    AI->>AI: Generate sso_code TTL 60s
+    AI->>FE: Redirect return_url?sso_code=X
+    FE->>AUTH: POST /sso/exchange {sso_code}
+    AUTH->>AI: POST /exchange-info X-Internal-Service-Token
+    AI->>AI: Validate code + mark consumed
+    AI->>AUTH: user_id + enterprise_id + sso_identity_id
+    AUTH->>AUTH: Generate RS256 JWT
+    AUTH->>FE: JWT
+    FE->>U: Logged-in state
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-aux" id="wf-mfa-flow">
+  <header>
+    <h3>G.2 MFA TOTP — enroll + verify</h3>
+    <span class="badge dept-system">auth/mfa</span>
+    <span class="badge exec-live">✓ EXECUTABLE</span>
+    <span class="badge industry">mig 074</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> RFC 6238 TOTP HMAC-SHA1 30s 6 digits. Wire format identical Java <code>TotpService</code>. K-18 Vault-resolved.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    subgraph Enroll
+      A1[POST /mfa/enroll] --> A2[secrets.token_bytes 20B]
+      A2 --> A3[AES-256-GCM encrypt KAORI_MFA_KEY<br/>Vault prod / env dev fallback K-18]
+      A3 --> A4[Wire: base64 IV+ciphertext]
+      A4 --> A5[INSERT user_mfa_secrets]
+      A5 --> A6[Return otpauth URI]
+      A6 --> A7[FE render QR code]
+      A7 --> A8[User scan Google Authenticator]
+    end
+    subgraph Verify
+      B1[User enter 6-digit code] --> B2[POST /mfa/verify]
+      B2 --> B3[Decrypt stored secret]
+      B3 --> B4[totp_code drift ±30s window]
+      B4 --> B5{Match?}
+      B5 -->|Yes| B6[mfa_enabled=true]
+      B5 -->|No| B7[Rate limit 5/min, 15min lock after 10]
+    end
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-aux" id="wf-pm-session">
+  <header>
+    <h3>G.3 PM session reconstruction — event → case → anomaly</h3>
+    <span class="badge dept-system">process_mining</span>
+    <span class="badge exec-partial">~ PARTIAL — registration ship; cron pending TEMPORAL_ENABLE_WORKER</span>
+    <span class="badge industry">P2-S13/S14</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Connector poll events → infer cases by correlation → run anomaly detectors + miners → publish dashboard.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    A[Connector poll: Gmail/Outlook/Calendar/Slack/SharePoint/Webhook] --> B[Emit Redis Stream s/tenant/pm.events.raw]
+    B --> C[Bronze INSERT raw event]
+    C --> D[Temporal worker: infer_cases by case_id correlation]
+    D --> E{Per case sequence}
+    E --> F1[detect_approval_bypass]
+    E --> F2[detect_rework_loops]
+    E --> F3[score_bypass_risk]
+    E --> F4[analyze_conformance LCS]
+    E --> F5[token_replay Petri-net]
+    E --> F6[Inductive Miner ProcessTree]
+    E --> F7[Fuzzy Miner edge-weighted]
+    F1 --> G[Aggregate anomalies per session]
+    F2 --> G
+    F3 --> G
+    F4 --> G
+    F5 --> G
+    F6 --> G
+    F7 --> G
+    G --> H[GET /process-mining/sessions/id/anomalies]
+    H --> I[FE Process Mining dashboard]
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-aux" id="wf-adoption-loop">
+  <header>
+    <h3>G.4 Adoption signals loop — health → intervention → outcome</h3>
+    <span class="badge dept-system">adoption</span>
+    <span class="badge exec-live">✓ EXECUTABLE — Temporal workflow ship 2026-05-19 (commit f8ca879)</span>
+    <span class="badge industry">P15-S9 + commit 3</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> 9 adoption signals compute health 0-100 → intervention engine suggest actions → tracker measure outcome → 7d health re-check (close loop).</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    A[Cron 10min: read Redis adoption.raw] --> B[Per tenant: compute_health events]
+    B --> C[9 signals 0..1]
+    C --> C1[login_freq]
+    C --> C2[feature_breadth]
+    C --> C3[decision_rate]
+    C --> C4[integration_adoption]
+    C --> C5[workflow_runs]
+    C --> C6[report_generation]
+    C --> C7[alert_response]
+    C --> C8[framework_switch]
+    C --> C9[multi_user]
+    C1 --> D[Weighted aggregate health_score 0-100]
+    C2 --> D
+    C3 --> D
+    C4 --> D
+    C5 --> D
+    C6 --> D
+    C7 --> D
+    C8 --> D
+    C9 --> D
+    D --> E{Health trend?}
+    E -->|Drop >threshold| F[intervention_engine.suggest]
+    E -->|Stable/up| Z[No action]
+    F --> G[Trigger POST /adoption/interventions/trigger]
+    G --> H[Execute: email / CS task / feature spotlight]
+    H --> I[INSERT tenant_interventions]
+    I --> J[7-day later snapshot]
+    J --> K[Compute lift vs baseline]
+    K --> L[Cohort comparison vs peer benchmark]
+    L --> M[Feedback → adjust intervention_engine weights]
+    M -.-> F
+    </pre>
+  </div>
+</section>
+
+<section class="workflow-card s-system" id="exec-status-summary">
+  <header>
+    <h3>Executable Status Summary — 39 workflows (post commits 1-3, 2026-05-19)</h3>
+    <span class="badge dept-system">Summary</span>
+  </header>
+  <div class="purpose"><strong>Tổng kết:</strong> Audit 2026-05-19 phát hiện 25/39 (64%) chỉ là DB seed. Commits 1-3 closeout đã ship 8 of 45 catalog executors + in-process runner + adoption Temporal cron + runbook → trên giấy LIVE/PARTIAL bây giờ 13/39 (33%), SEED còn 26/39 (67%). Phần SEED đa số chờ AI node wrappers (classify_text, rag_query, call_insight_engine) — mỗi cái là 1 executor class + llm-gateway wrap.</div>
+  <table style="width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px;">
+    <tr style="background: #f1f5f9;">
+      <th style="padding: 8px; text-align: left; border-bottom: 2px solid #cbd5e1;">Group</th>
+      <th style="padding: 8px; text-align: center; border-bottom: 2px solid #cbd5e1;">✓ Live</th>
+      <th style="padding: 8px; text-align: center; border-bottom: 2px solid #cbd5e1;">~ Partial</th>
+      <th style="padding: 8px; text-align: center; border-bottom: 2px solid #cbd5e1;">✗ Seed only</th>
+      <th style="padding: 8px; text-align: left; border-bottom: 2px solid #cbd5e1;">Note</th>
+    </tr>
+    <tr><td style="padding: 6px;">A. System pipelines (9)</td><td style="text-align: center; color: #15803d; font-weight: 700;">4</td><td style="text-align: center; color: #b45309; font-weight: 700;">5</td><td style="text-align: center; color: #991b1b; font-weight: 700;">0</td><td style="padding: 6px; font-size: 11px;">A.2 Upload, A.5 Stage 6 KE, A.6 Memory, A.9 WF Lifecycle = LIVE</td></tr>
+    <tr><td style="padding: 6px;">B. Marketing templates (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">0</td><td style="text-align: center; color: #b45309; font-weight: 700;">0</td><td style="text-align: center; color: #991b1b; font-weight: 700;">5</td><td style="padding: 6px; font-size: 11px;">Need generate_narrative + call_risk_detection + rag_query + classify_text executors</td></tr>
+    <tr><td style="padding: 6px;">C. Sales templates (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">0</td><td style="text-align: center; color: #b45309; font-weight: 700;">2</td><td style="text-align: center; color: #991b1b; font-weight: 700;">3</td><td style="padding: 6px; font-size: 11px;">C.2 Proposal (-publish_alert), C.4 Discount (-validate) = PARTIAL</td></tr>
+    <tr><td style="padding: 6px;">D. Customer Service (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">0</td><td style="text-align: center; color: #b45309; font-weight: 700;">1</td><td style="text-align: center; color: #991b1b; font-weight: 700;">4</td><td style="padding: 6px; font-size: 11px;">D.3 NPS (-extract_entities) = PARTIAL</td></tr>
+    <tr><td style="padding: 6px;">E. Warehouse (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">0</td><td style="text-align: center; color: #b45309; font-weight: 700;">1</td><td style="text-align: center; color: #991b1b; font-weight: 700;">4</td><td style="padding: 6px; font-size: 11px;">E.1 Restock (-generate_narrative) = PARTIAL</td></tr>
+    <tr><td style="padding: 6px;">F. Finance (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">0</td><td style="text-align: center; color: #b45309; font-weight: 700;">0</td><td style="text-align: center; color: #991b1b; font-weight: 700;">5</td><td style="padding: 6px; font-size: 11px;">All need read_email/join/validate/call_api/generate_report executors</td></tr>
+    <tr><td style="padding: 6px;">G. Auxiliary (5)</td><td style="text-align: center; color: #15803d; font-weight: 700;">3</td><td style="text-align: center; color: #b45309; font-weight: 700;">2</td><td style="text-align: center; color: #991b1b; font-weight: 700;">0</td><td style="padding: 6px; font-size: 11px;">SSO/MFA/Adoption-cron LIVE; PM session + CFO digest PARTIAL (TEMPORAL flag)</td></tr>
+    <tr style="background: #f1f5f9; font-weight: 700;"><td style="padding: 8px;">TOTAL 39</td><td style="text-align: center; padding: 8px; color: #15803d;">7 (18%)</td><td style="text-align: center; padding: 8px; color: #b45309;">11 (28%)</td><td style="text-align: center; padding: 8px; color: #991b1b;">21 (54%)</td><td style="padding: 6px; font-size: 11px;">Pre-closeout: 5+9+25 = LIVE+PARTIAL+SEED</td></tr>
+  </table>
+  <p style="margin-top: 12px; font-size: 12px; color: #52606d;"><strong>Next unlock:</strong> 8-12 hours of executor work (AI node wrappers around llm-gateway, classify_text/extract_entities/generate_narrative/rag_query) → +12 templates flip SEED → PARTIAL or LIVE. See <code>docs/runbooks/workflow-execution-enable.md</code> §2d for the missing-37 inventory.</p>
+</section>
+
+<section class="workflow-card s-aux" id="wf-cfo-digest">
+  <header>
+    <h3>G.5 CFO quarterly digest (NOV-RPT-020)</h3>
+    <span class="badge dept-finance">finance/digest</span>
+    <span class="badge exec-partial">~ PARTIAL — Temporal workflow ship; cron schedule needs CLI register</span>
+    <span class="badge industry">P15-S12</span>
+  </header>
+  <div class="purpose"><strong>Mục đích:</strong> Quarterly CFO digest: revenue protected + cost avoided + decisions automated + top 3 wins / issues. Markdown → PDF → email.</div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    A[Cron quarterly / admin POST /economics/cfo-digest] --> B[Aggregate sources]
+    B --> B1[enterprise_monthly_billing]
+    B --> B2[NOV signals revenue_at_risk]
+    B --> B3[tenant_interventions outcomes]
+    B --> B4[decision_audit_log automated count]
+    B1 --> C[Compute sections]
+    B2 --> C
+    B3 --> C
+    B4 --> C
+    C --> D1[Revenue protected NSM]
+    C --> D2[Cost avoided]
+    C --> D3[Decisions automated count]
+    C --> D4[Top 3 wins]
+    C --> D5[Top 3 issues]
+    D1 --> E[Compose markdown]
+    D2 --> E
+    D3 --> E
+    D4 --> E
+    D5 --> E
+    E --> F[Render PDF via notification-service template]
+    F --> G[Email CFO + Manager roles]
+    </pre>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+mermaid.initialize({
+  startOnLoad: true,
+  theme: 'neutral',
+  themeVariables: {
+    fontFamily: 'ui-monospace, "SF Mono", Consolas, monospace',
+    fontSize: '13px',
+    primaryColor: '#fff5f5',
+    primaryBorderColor: '#d64545',
+    primaryTextColor: '#1f2933',
+    lineColor: '#52606d',
+  },
+  flowchart: { curve: 'basis', useMaxWidth: true, htmlLabels: true },
+  sequence:  { useMaxWidth: true, mirrorActors: false },
+});
+
+// Sidebar active state on scroll
+const cards = document.querySelectorAll('.workflow-card');
+const navLinks = document.querySelectorAll('nav a');
+function updateActive() {
+  let current = '';
+  cards.forEach(card => {
+    const top = card.getBoundingClientRect().top;
+    if (top < 200) current = card.id;
+  });
+  navLinks.forEach(link => {
+    link.classList.toggle('active', link.getAttribute('href') === '#' + current);
+  });
+}
+window.addEventListener('scroll', updateActive, { passive: true });
+updateActive();
+
+// Search filter
+const search = document.getElementById('search');
+search.addEventListener('input', e => {
+  const q = e.target.value.toLowerCase().trim();
+  navLinks.forEach(link => {
+    if (link.classList.contains('section-header')) return;
+    const text = link.textContent.toLowerCase();
+    const li = link.parentElement;
+    li.style.display = !q || text.includes(q) ? '' : 'none';
+  });
+  cards.forEach(card => {
+    if (!q) { card.classList.remove('hidden'); return; }
+    const text = card.textContent.toLowerCase();
+    card.classList.toggle('hidden', !text.includes(q));
+  });
+});
+</script>
+</body>
+</html>

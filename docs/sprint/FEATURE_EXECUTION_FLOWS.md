@@ -2,6 +2,8 @@
 
 > **Mục đích:** mỗi chức năng đã ship được viết lại thành **quy trình chạy step-by-step + cases + sub-cases + non-functional** để anh review song song với code.
 > **Ngày tạo:** 2026-05-19 (after Phase 2.5 BE close 10/10 — HEAD `8bb944c`).
+>
+> **Workflow execution closeout 2026-05-19** (commits `d77cccd` → `def7a4f` → `f8ca879`) — 8 of 45 catalog node executors registered, in-process runner ship (`POST /workflows/{id}/run`), approval pause/resume ship, adoption hourly Temporal cron ship. Per-workflow executable status: see `docs/sprint/feature-workflows.html` summary table or `docs/runbooks/workflow-execution-enable.md` §2d.
 > **Scope:** Phase 2.5 (10/10 BE) trước, Phase 2 sprints sau, Phase 1.5 cuối.
 > **Convention:**
 > - **Golden case** = đường happy-path tối ưu.

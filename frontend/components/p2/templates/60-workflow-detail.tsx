@@ -275,6 +275,47 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
     }
   }
 
+  // ─── Run workflow (commit 1 BE — POST /workflows/{id}/run) ─────────
+  // The Run button fires the in-process executor. Backend pre-flight
+  // rejects with 422 + missing_node_types[] if any node lacks an
+  // executor — we surface those node types so the manager knows the gap.
+  const [runBusy, setRunBusy] = useState(false);
+  const [lastRunId, setLastRunId] = useState<string | null>(null);
+
+  async function runWorkflow() {
+    setSuccess(null); setProblem(null); setRunBusy(true);
+    try {
+      const idemKey = `wf-run-${workflowId}-${Date.now()}`;
+      const resp = await api(`/api/v1/workflows/${workflowId}/run`, {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idemKey },
+        body: JSON.stringify({
+          input_data: {},
+          trigger_source: 'manual',
+        }),
+      });
+      const runId = resp?.run_id;
+      if (runId) {
+        setLastRunId(runId);
+        setSuccess(`Đã khởi chạy workflow. Run ID: ${runId}`);
+        setToast({ kind: 'success', msg: 'Workflow đang chạy — kiểm tra tab Lịch sử chạy.' });
+      } else {
+        setSuccess('Workflow được khởi chạy nhưng không nhận được run_id.');
+      }
+    } catch (e: any) {
+      setProblem(e);
+      // Pre-flight 422: list missing node types so the user knows what
+      // needs implementation in the next executor wave.
+      const missing = Array.isArray(e?.missing_node_types) ? e.missing_node_types : [];
+      const errMsg = missing.length
+        ? `Workflow có node chưa có executor: ${missing.join(', ')}`
+        : e?.title || 'Không thể khởi chạy workflow.';
+      setToast({ kind: 'error', msg: errMsg });
+    } finally {
+      setRunBusy(false);
+    }
+  }
+
   async function transitionState(targetState: string) {
     setSuccess(null); setProblem(null);
     setTransitionBusy(true);
@@ -463,6 +504,16 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
             {wf.state === 'ACTIVE_BASELINE' && (
               <>
                 <Button
+                  variant="primary" size="md"
+                  onClick={runWorkflow}
+                  disabled={runBusy}
+                  title="Chạy workflow ngay với input rỗng. Pre-flight kiểm tra node executor có đủ không."
+                >
+                  {runBusy
+                    ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Đang khởi chạy…</>
+                    : <><PlayCircle className="w-4 h-4 mr-2" /> Chạy ngay</>}
+                </Button>
+                <Button
                   variant="tertiary" size="md"
                   onClick={() => transitionState('DRAFT')}
                   title="Tạm dừng để chỉnh sửa"
@@ -501,6 +552,27 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
       <div className="px-6 lg:px-8 py-6 max-w-[1500px] mx-auto space-y-4">
         {problem && <ErrorBanner problem={problem} />}
         {success && <SuccessBanner message={success} />}
+
+        {lastRunId && (
+          <div
+            role="status"
+            className="flex items-center gap-3 p-3 rounded-md-custom bg-[var(--state-success)]/10 border border-[var(--state-success)]/30 text-[#166534]"
+          >
+            <PlayCircle className="h-5 w-5 shrink-0 text-[var(--state-success)]" />
+            <div className="flex-1 min-w-0 text-sm">
+              <span className="font-medium">Run đang chạy:</span>{' '}
+              <code className="text-xs bg-white/70 px-2 py-0.5 rounded">{lastRunId}</code>{' '}
+              · Trạng thái cập nhật trong tab Lịch sử chạy
+            </div>
+            <button
+              onClick={() => setLastRunId(null)}
+              className="text-xs px-2 py-1 hover:bg-white/60 rounded"
+              aria-label="Đóng"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
 
         {/* UAT #14 — surface activation blockers inline so the manager
             sees them without hovering the button. */}

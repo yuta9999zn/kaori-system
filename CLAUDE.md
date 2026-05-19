@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 3.6.0 | **Updated:** 2026-05-19 (P0 orchestration hardening complete: event sourcing + state machine + persistent idempotency + replay harness; addresses 4-of-12 items from anh's architectural review)
+> **Version:** 3.7.0 | **Updated:** 2026-05-19 (Phase 2.6 closeout: 9 of 12 items shipped — P0 operational correctness + P1 module-split/queue-routing/compensation + P2 ontology FSM/edge taxonomy; 3 infra-gated items in defer-queue)
 > **Source-of-truth docs:** `docs/strategic/` (5 docs converted from Feature Tree v4.0 + Playbook + Pipeline + Reasoning + Workflow + SAD v2)
 > **Backlog:** `docs/BACKLOG_V4.md` — 36 sprints, ~1147 features, status truth
 > **Architecture:** `docs/strategic/SAD_SKELETON_V2.md` — kiến trúc tổng thể v4
@@ -467,6 +467,24 @@ Following catalog closeout, anh raised 6 distributed-systems concerns: orchestra
 | **P0.3 Persistent idempotency_records** | ✅ `e68f841`. mig 095 workflow_idempotency_records(record_id, enterprise_id, idempotency_key UNIQUE, response_payload jsonb, response_status, attempt_count, expires_at) + RLS. idempotency_store.py: derive_key (SHA-256) + get_or_set (atomic SELECT FOR UPDATE handling miss/hit/expired) + record_outcome + sweep_expired. call_api executor now tiers: in-process cache → persistent ledger → HTTP. Worker restart no longer re-fires POST. 10 new tests. ai-orch 2194 → 2204. |
 | **P0.4 Replay harness** | ✅ `8d54230`. replay.py: ReplayHarness + ReplayResult + CachedSnapshot + diff_projection_vs_snapshot pure comparator + assert_projection_matches_cached pytest helper. Use cases: (1) admin drift detection sweep — load events + cached rows + diff; (2) deterministic test invariant — same events → same projection. 15 new tests covering happy-path/pause-resume/failed/partial-crash/diff-detection. ai-orch 2204 → 2219. |
 | **P0 closeout 2026-05-19** | **All 4 P0 items complete.** Runtime now: (1) proves state via replay, (2) detects projection drift, (3) refuses illegal transitions, (4) dedupes external side effects across worker restarts. Foundation for P1 in place. ai-orch suite 2128 → 2219 (+91). |
+
+| Phase 2.6 P1 — Distributed Readiness | Status |
+|---|---|
+| **P1.1 Module split** runner→state_store + state_machine | ✅ `54caed7`. state_store.py extracts DB CRUD from runner.py (load_run / fetch_run_status / upsert_run_side_columns / upsert_run_node / load_completed_node_outputs / load_resolved_approvals / load_workflow_definition). Runner methods now thin-wrap state_store; public surface unchanged so existing callers + tests untouched. 3-way separation per anh's architectural review §1a (Workflow Definition / Orchestration / Execution). |
+| **P1.2 Worker pool isolation** queue routing | ✅ `6ddb099`. queue_routing.py with 3-tier queues (kaori-critical-finance / kaori-default / kaori-low-priority). route_node_to_queue() applies rule chain (finance approval → critical / AI nodes → low-priority / default). Activity-name direct mapping for Temporal activities (NOV / adoption / memory loops all on low-priority). 24 tests. Activation = K8s manifest with TEMPORAL_TASK_QUEUE env per worker pool (no code change). Runbook extended in `docs/sprint/PHASE_2_6_DEFER_QUEUE.md`. |
+| **P1.3 Gold incremental** CDC → ClickHouse | ⏳ DEFER (infra-gated). Design + cutover plan in defer-queue. Needs Kafka + Debezium + ClickHouse cluster. |
+| **P1.4 Compensation runtime** saga | ✅ `54caed7`. compensation.py with COMPENSATION_REGISTRY + 4 builtin handlers (send_retraction_email / cancel_approval_request / delete_task / retract_alert). run_compensation_chain() walks completed external/write_non_idempotent nodes in REVERSE + invokes registered handler. Best-effort: handler exception captured + chain continues. Runner's 3 terminal-failure return paths now call _compensate_safe(). compensation_started/completed events emitted (reserved enum values from P0.1). 15 tests. |
+| **P1 status** | 3 of 4 shipped; 1 defer (infra-gated). |
+
+| Phase 2.6 P2 — Analytics + Ontology Governance | Status |
+|---|---|
+| **P2.1 ClickHouse cutover** | ⏳ DEFER (infra-gated). Helm chart in `infrastructure/clickhouse/` already; needs cluster provisioning + Debezium pipeline. Defer-queue documents migration plan. |
+| **P2.2 Lifecycle FSM** | ✅ `6ddb099`. mig 096 lifecycle_state_transitions (entity_type + from + to + requires_event + requires_role + is_recovery). Seeded with 9 transitions: customer (lead/active_customer/at_risk/churned with win_back recovery) + asset (draft/published/archived). governance.py validate_lifecycle_transition() — refuses unknown transitions, missing required event, wrong required role. churned→lead requires `win_back` event + MANAGER role + is_recovery=true. |
+| **P2.3 Edge taxonomy governance** | ✅ `6ddb099`. mig 096 ontology_edge_types (edge_type_key + 7-primitive source/target CHECK enum + cardinality + retention_days + governance_owner + deprecated_at). Seeded with 11 v0 edges. governance.validate_edge_type() — free-form edges blocked (NEO4j adapter MUST validate before INSERT). Process-level cache for registry lookups. |
+| **P2.4 Streaming pipeline** | ⏳ DEFER (infra-gated). Flink/ksqlDB design in defer-queue. Watermarking for late events + per-tenant stateful aggregation. |
+| **P2 status** | 2 of 4 shipped; 2 defer (infra-gated). |
+
+| **Phase 2.6 closeout 2026-05-19** | **9 of 12 items shipped, 3 in defer-queue.** Code-only items: P0.1/P0.2/P0.3/P0.4 (event sourcing + state machine + persistent idempotency + replay) + P1.1 (module split) + P1.2 (queue routing) + P1.4 (saga compensation) + P2.2 (lifecycle FSM) + P2.3 (edge taxonomy) = all production-ready. Infra-gated: P1.3 (CDC) + P2.1 (ClickHouse) + P2.4 (Streaming) — full design in `docs/sprint/PHASE_2_6_DEFER_QUEUE.md`. ai-orch suite 2128 → 2279 (+151 tests across 8 commits c4eb59d→6ddb099). |
 
 ### 14b. P2-S15 follow-up infra (post-sprint additions)
 

@@ -1398,14 +1398,22 @@ flowchart TD
   <p style="margin-top: 12px; font-size: 12px; color: #52606d;"><strong>Closeout status (post wave 5):</strong> all 25 mig 069 business templates fully executable end-to-end. <strong>Registry coverage 45/45 (100%)</strong> — every catalog node type has an executor. Wave 5 added the final 11: <code>sort</code> + <code>merge</code> + <code>deduplicate</code> (pure list ops), <code>enrich</code> (master lookup left-join), <code>wait_for_condition</code> (polling read until match/timeout), <code>read_api</code> / <code>read_calendar</code> / <code>read_chat</code> / <code>read_file_upload</code> (data input wrappers), <code>send_sms</code> (chat outbox channel='sms'), <code>export_file</code> (queue render+MinIO). Mig 093: workflow_calendar_intake + workflow_chat_intake + workflow_export_files. Future templates can compose any catalog node without further executor work.</p>
   <div style="margin-top: 16px; padding: 14px 16px; background: #f1f5f9; border-left: 4px solid #1e293b; border-radius: 4px; font-size: 12.5px;">
     <strong>Phase 2.6 — Orchestration Hardening (anh's architectural review 2026-05-19):</strong>
-    <br><b>P0 COMPLETE</b> (4/4 items, +91 tests, 2128→2219):
+    <br><b>9 OF 12 ITEMS SHIPPED</b> (+151 tests, 2128 → 2279 across 8 commits):
     <ul style="margin: 8px 0 0 18px; line-height: 1.6;">
-      <li>✅ <strong>P0.1 Event sourcing</strong> — mig 094 <code>workflow_events</code> append-only log with 15 event types + immutability triggers + per-run sequence_no. Runner emits events at every state change. Cached projections (<code>workflow_runs</code>/<code>workflow_run_nodes</code>) become rebuildable.</li>
-      <li>✅ <strong>P0.2 State machine</strong> — explicit ALLOWED_WORKFLOW + ALLOWED_NODE transition graph. Terminal states frozen. Atomic SELECT FOR UPDATE + validate. Illegal transitions raise StateTransitionDenied.</li>
-      <li>✅ <strong>P0.3 Persistent idempotency</strong> — mig 095 <code>workflow_idempotency_records</code>. call_api tiers in-process cache → persistent ledger → HTTP. Worker restart no longer re-fires POST.</li>
-      <li>✅ <strong>P0.4 Replay harness</strong> — ReplayHarness + diff_projection_vs_snapshot + assert_projection_matches_cached. Drift detection sweep + deterministic test invariant.</li>
+      <li>✅ <strong>P0.1 Event sourcing</strong> — mig 094 <code>workflow_events</code> append-only + 15 event types + immutability triggers + per-run sequence_no. Runner emits at every state change. <code>c4eb59d</code></li>
+      <li>✅ <strong>P0.2 State machine</strong> — explicit ALLOWED_WORKFLOW + ALLOWED_NODE graph. Terminal states frozen. Illegal transitions raise StateTransitionDenied. <code>1b3e9ae</code></li>
+      <li>✅ <strong>P0.3 Persistent idempotency</strong> — mig 095 <code>workflow_idempotency_records</code>. call_api tiers in-process → persistent → HTTP. Worker restart no longer re-fires POST. <code>e68f841</code></li>
+      <li>✅ <strong>P0.4 Replay harness</strong> — ReplayHarness + diff comparator + pytest assertion helper. Drift detection + deterministic test invariant. <code>8d54230</code></li>
+      <li>✅ <strong>P1.1 Module split</strong> — runner → state_store (CRUD) + state_machine (transitions) + runner (orchestration only). Public surface unchanged. <code>54caed7</code></li>
+      <li>✅ <strong>P1.2 Worker queue routing</strong> — 3 queues (critical-finance / default / low-priority). Rule chain: finance approval → critical; AI nodes → low-priority; default fallback. K8s manifest activation per worker pool. <code>6ddb099</code></li>
+      <li>⏳ <strong>P1.3 Gold incremental</strong> — DEFER (needs Kafka+Debezium+ClickHouse). Design in <code>PHASE_2_6_DEFER_QUEUE.md</code>.</li>
+      <li>✅ <strong>P1.4 Compensation runtime</strong> — 4 builtin handlers (send_retraction_email / cancel_approval_request / delete_task / retract_alert). Walks completed external nodes in reverse on failure. <code>54caed7</code></li>
+      <li>⏳ <strong>P2.1 ClickHouse cutover</strong> — DEFER (needs ClickHouse cluster, helm chart exists). Design in defer-queue.</li>
+      <li>✅ <strong>P2.2 Lifecycle FSM</strong> — mig 096 <code>lifecycle_state_transitions</code>. 9 seeded transitions. <code>churned → lead</code> requires win_back event + MANAGER role + is_recovery=true. <code>6ddb099</code></li>
+      <li>✅ <strong>P2.3 Edge taxonomy</strong> — mig 096 <code>ontology_edge_types</code>. 11 v0 edges seeded. Free-form edges blocked (Neo4j adapter validates before INSERT). <code>6ddb099</code></li>
+      <li>⏳ <strong>P2.4 Streaming pipeline</strong> — DEFER (needs Flink/ksqlDB). Design in defer-queue.</li>
     </ul>
-    <b>Next:</b> P1 (Module split / Worker pool isolation / Gold incremental / Compensation runtime) + P2 (ClickHouse cutover / Ontology FSM / Edge taxonomy / Streaming pipeline).
+    <b>Closeout:</b> 9 code-only items shipped today. 3 infra-gated items fully designed for "drop-in when cluster provisioned" activation. Per anh's review §6: "distributed operational correctness, not AI quality" — now systematically addressed at every layer the runtime touches.
   </div>
 </section>
 

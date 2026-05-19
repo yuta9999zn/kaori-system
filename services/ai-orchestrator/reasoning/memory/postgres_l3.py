@@ -64,29 +64,40 @@ class PostgresTierStore(TierStore):
 
     async def put(self, record: MemoryRecord) -> MemoryRecord:
         """Insert a memory row WITHOUT the embedding. The bg embedding
-        job (embedding_worker.py) fills the vector later."""
+        job (embedding_worker.py) fills the vector later.
+
+        Gap 2 (chaos-matrix.md 2026-05-20): wrapped in retry_db_write
+        so a transient pgvector pool blip doesn't lose the write on
+        first try. After exhaustion raises DbWriteExhausted — caller
+        (MemoryService.write) decides whether to absorb best-effort
+        or surface to the user."""
         record.tier = self.tier
-        async with self._acquire(record.tenant_id) as conn:
-            await conn.execute(
-                """INSERT INTO memory_l3
-                       (record_id, tenant_id, memory_type, content,
-                        session_id, entity_id, occurred_at,
-                        user_flagged_important, linked_outcome_value,
-                        session_appearance_count, extra_metadata)
-                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb)
-                   ON CONFLICT (record_id) DO UPDATE
-                     SET content = EXCLUDED.content,
-                         session_appearance_count = memory_l3.session_appearance_count
-                                                    + EXCLUDED.session_appearance_count,
-                         updated_at = NOW()""",
-                record.record_id, record.tenant_id,
-                record.memory_type.value, record.content,
-                record.session_id, record.entity_id,
-                record.occurred_at, record.user_flagged_important,
-                record.linked_outcome_value,
-                record.session_appearance_count,
-                json.dumps(record.metadata, ensure_ascii=False),
-            )
+
+        async def _do():
+            async with self._acquire(record.tenant_id) as conn:
+                await conn.execute(
+                    """INSERT INTO memory_l3
+                           (record_id, tenant_id, memory_type, content,
+                            session_id, entity_id, occurred_at,
+                            user_flagged_important, linked_outcome_value,
+                            session_appearance_count, extra_metadata)
+                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb)
+                       ON CONFLICT (record_id) DO UPDATE
+                         SET content = EXCLUDED.content,
+                             session_appearance_count = memory_l3.session_appearance_count
+                                                        + EXCLUDED.session_appearance_count,
+                             updated_at = NOW()""",
+                    record.record_id, record.tenant_id,
+                    record.memory_type.value, record.content,
+                    record.session_id, record.entity_id,
+                    record.occurred_at, record.user_flagged_important,
+                    record.linked_outcome_value,
+                    record.session_appearance_count,
+                    json.dumps(record.metadata, ensure_ascii=False),
+                )
+
+        from shared.db_retry import retry_db_write
+        await retry_db_write("memory_l3.put", _do)
         return record
 
     # ─── Read ─────────────────────────────────────────────────────

@@ -9,96 +9,30 @@ enterprise_id and does ONE thing. No transition validation here — that
 lives in state_machine.py. The runner composes the two.
 
 Gap 1 (chaos-matrix.md follow-up, 2026-05-20): write-side functions
-wrap DB calls in `_retry_db_write` with 3-attempt exponential backoff
-(100ms → 500ms → 2s). On exhaustion, raises DbWriteExhausted so the
-caller (runner) can mark the run as DB-unreachable in memory and emit
+wrap DB calls in `retry_db_write` with 1 + 3 retry attempts on
+connection-class failures. On exhaustion, raises DbWriteExhausted so
+the caller (runner) marks the run as DB-unreachable in memory + emits
 an ops metric instead of crashing or producing a zombie run state.
+
+The retry helper lives in shared/db_retry.py so memory/postgres_l3.py
+and other write-heavy modules can reuse without cross-layer import.
 """
 from __future__ import annotations
 
-import asyncio
 import json
 from datetime import datetime, timezone
-from typing import Any, Awaitable, Callable, Optional, TypeVar
+from typing import Any, Optional
 from uuid import UUID
 
 import structlog
 
+from shared.db_retry import (
+    DbWriteExhausted,
+    retry_db_write as _retry_db_write,
+    is_retryable as _is_retryable,
+)
+
 log = structlog.get_logger()
-
-
-# ─── Gap 1: retry helper ─────────────────────────────────────────────
-
-
-class DbWriteExhausted(Exception):
-    """All retry attempts for a state-store write exhausted. Caller
-    (runner) should log + emit metric + mark the run gracefully."""
-
-
-_T = TypeVar("_T")
-
-_RETRY_DELAYS_S = (0.1, 0.5, 2.0)  # exponential-ish; total ≈ 2.6s
-
-
-def _is_retryable(exc: BaseException) -> bool:
-    """Heuristic: retry on connection-class + serialisation errors;
-    propagate ValueError / TypeError (caller bugs) immediately."""
-    msg = str(exc).lower()
-    if isinstance(exc, (ValueError, TypeError, KeyError, AttributeError)):
-        return False
-    # asyncpg connection errors don't share a useful common base, so
-    # match on either class name or known wording.
-    name = type(exc).__name__.lower()
-    if any(s in name for s in (
-        "connection", "interface", "pool", "operationalerror",
-        "querycancel", "timeout", "deadlock",
-    )):
-        return True
-    if any(s in msg for s in (
-        "connection", "pool", "timeout", "deadlock", "could not",
-        "server closed", "reset by peer",
-    )):
-        return True
-    return False
-
-
-async def _retry_db_write(
-    op_name: str,
-    fn: Callable[[], Awaitable[_T]],
-) -> _T:
-    """Run `fn()` with 3 retry attempts on connection-class failures.
-    Raises DbWriteExhausted after exhaustion.
-
-    Logs each retry at warning level + total exhaustion at error level
-    so ops dashboards can chart retry rate without inspecting traces.
-    """
-    last_exc: Optional[BaseException] = None
-    for i, delay in enumerate((0.0,) + _RETRY_DELAYS_S):
-        if delay > 0:
-            await asyncio.sleep(delay)
-        try:
-            return await fn()
-        except BaseException as exc:  # noqa: BLE001
-            last_exc = exc
-            if not _is_retryable(exc):
-                raise
-            log.warning(
-                "state_store.retry",
-                op=op_name, attempt=i + 1,
-                of=len(_RETRY_DELAYS_S) + 1,
-                error_type=type(exc).__name__,
-                detail=str(exc)[:200],
-            )
-            continue
-    log.error(
-        "state_store.exhausted",
-        op=op_name, attempts=len(_RETRY_DELAYS_S) + 1,
-        last_error_type=type(last_exc).__name__ if last_exc else None,
-        last_detail=str(last_exc)[:200] if last_exc else None,
-    )
-    raise DbWriteExhausted(
-        f"{op_name} failed after {len(_RETRY_DELAYS_S) + 1} attempts: {last_exc}"
-    ) from last_exc
 
 
 # ─── workflow_runs CRUD ───────────────────────────────────────────

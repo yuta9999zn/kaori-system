@@ -25,8 +25,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 from uuid import UUID
 
+import structlog
+
 from .stores import InMemoryTierStore, TierStore, cheap_text_match
 from .types import MemoryRecord, MemoryTier, MemoryType, compute_importance
+
+log = structlog.get_logger()
 
 
 # Type → default tier on write.
@@ -79,8 +83,20 @@ class MemoryService:
         metadata: Optional[dict[str, Any]] = None,
         user_flagged_important: bool = False,
         linked_outcome_value: float = 0.0,
-    ) -> MemoryRecord:
-        """Land a new memory at the default tier for its type."""
+        best_effort: bool = True,
+    ) -> Optional[MemoryRecord]:
+        """Land a new memory at the default tier for its type.
+
+        Gap 2 (chaos-matrix.md 2026-05-20): `best_effort=True` (default)
+        means a downed L3 pgvector tier OR exhausted retry returns
+        None instead of raising. The workflow that wrote the memory
+        continues; the memory is lost (future RAG retrievals just
+        won't find it).
+
+        Pass `best_effort=False` for user-driven explicit writes (e.g.
+        a "remember this" button) where the caller WANTS to surface
+        the failure as a 500 + can retry on user request.
+        """
         target_tier = _DEFAULT_TIER[memory_type]
         record = MemoryRecord(
             tenant_id=tenant_id, memory_type=memory_type, content=content,
@@ -89,7 +105,24 @@ class MemoryService:
             user_flagged_important=user_flagged_important,
             linked_outcome_value=linked_outcome_value,
         )
-        return await self._tier_store(target_tier).put(record)
+        try:
+            return await self._tier_store(target_tier).put(record)
+        except Exception as exc:  # noqa: BLE001
+            if not best_effort:
+                raise
+            # In-memory backends (Phase 1) never fail, so the only path
+            # here is Postgres / Redis / Neo4j adapters raising on
+            # connection-class errors. Log + skip; the memory is gone
+            # but the caller (workflow node, chat agent) keeps going.
+            log.warning(
+                "memory.write.fail_open",
+                tenant_id=str(tenant_id),
+                memory_type=memory_type.value,
+                target_tier=target_tier.value,
+                error_type=type(exc).__name__,
+                detail=str(exc)[:200],
+            )
+            return None
 
     # ─── retrieve ──────────────────────────────────────────────
 

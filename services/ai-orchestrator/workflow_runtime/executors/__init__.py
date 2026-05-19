@@ -38,6 +38,16 @@ from .action import (
     TriggerWorkflowExecutor,
 )
 from .validate_exec import ValidateExecutor
+from .utility import (
+    FilterExecutor,
+    JoinExecutor,
+    LogExecutor,
+    ReadWebhookExecutor,
+    ScheduledTriggerExecutor,
+    SendChatMessageExecutor,
+    SplitExecutor,
+    TransformExecutor,
+)
 
 
 def register_builtin_executors() -> None:
@@ -74,6 +84,15 @@ def register_builtin_executors() -> None:
         GenerateReportExecutor(),
         ValidateExecutor(),
         ReadEmailExecutor(),
+        # Wave 4 (commit 7): 8 utility nodes — closes full 25/25 templates
+        ScheduledTriggerExecutor(),
+        FilterExecutor(),
+        TransformExecutor(),
+        SplitExecutor(),
+        JoinExecutor(),
+        LogExecutor(),
+        SendChatMessageExecutor(),
+        ReadWebhookExecutor(),
     ):
         REGISTRY.register(executor)
 
@@ -112,4 +131,13 @@ __all__ = [
     "GenerateReportExecutor",
     "ValidateExecutor",
     "ReadEmailExecutor",
+    # Wave 4
+    "ScheduledTriggerExecutor",
+    "FilterExecutor",
+    "TransformExecutor",
+    "SplitExecutor",
+    "JoinExecutor",
+    "LogExecutor",
+    "SendChatMessageExecutor",
+    "ReadWebhookExecutor",
 ]

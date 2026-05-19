@@ -55,17 +55,16 @@ class TestRegistry:
             assert REGISTRY.has(key), f"{key!r} missing from registry"
 
     def test_coverage_report(self):
-        # Pick keys NOT registered yet (post wave 3): scheduled_trigger,
-        # wait_for_condition, filter, sort, merge, join, transform,
-        # enrich, deduplicate, send_chat_message, send_sms, export_file,
-        # data_input, decision, read_api, read_chat, read_webhook,
-        # read_calendar, read_file_upload, log
-        catalog = ["if_else", "send_email", "scheduled_trigger", "wait_for_condition"]
+        # Pick keys still NOT registered after wave 4. Post wave 4 the
+        # remaining catalog gaps are: wait_for_condition, sort, merge,
+        # enrich, deduplicate, send_sms, export_file, data_input,
+        # decision, read_api, read_chat, read_calendar, read_file_upload.
+        catalog = ["if_else", "send_email", "wait_for_condition", "send_sms"]
         report = REGISTRY.coverage_report(catalog)
         assert "if_else" in report["registered"]
         assert "send_email" in report["registered"]
-        assert "scheduled_trigger" in report["missing"]
         assert "wait_for_condition" in report["missing"]
+        assert "send_sms" in report["missing"]
 
     def test_unknown_key_raises(self):
         with pytest.raises(NodeExecutorError):

@@ -100,9 +100,10 @@ class TestWave3Registry:
         for k in keys:
             assert REGISTRY.has(k), f"{k} missing from registry"
 
-    def test_registry_total_26(self):
-        # 6 wave1 + 2 wave2a + 8 wave2b + 10 wave3 = 26
-        assert len(REGISTRY.list_keys()) == 26
+    def test_registry_total_at_least_26(self):
+        # 6 wave1 + 2 wave2a + 8 wave2b + 10 wave3 = 26 minimum.
+        # Subsequent waves can add more.
+        assert len(REGISTRY.list_keys()) >= 26
 
 
 class TestWave3SideEffectClasses:

@@ -24,7 +24,7 @@ from .shared.outbox import OutboxPublisher
 from .shared.log_context import LogContextMiddleware
 from .shared.tracing import configure_structlog_with_trace, setup_tracing
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, corporate_tree, role_templates, enterprise_users, customers_vendors
+from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, corporate_tree, role_templates, enterprise_users, customers_vendors, temporal_health
 from .chat import router as chat_router
 from .agents import router as agents_router
 from .workflow_runtime.worker import run_worker as run_temporal_worker
@@ -127,6 +127,7 @@ Instrumentator().instrument(app).expose(app)
 register_problem_handlers(app)
 
 app.include_router(health.router)
+app.include_router(temporal_health.router, tags=["Health"])
 # Mount routers WITHOUT /api/v1 prefix so the service can be tested directly
 # (no gateway needed) and so the gateway's rewrite filter
 #   /api/v1/(.*) → /$1

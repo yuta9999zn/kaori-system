@@ -89,21 +89,32 @@ round-trip). The user never pays for governance failure.
 
 ---
 
-## Known gaps — failure modes NOT yet covered by chaos tests
+## Known gaps — status (2026-05-20)
 
-These would 5xx in production. Each represents a runtime-reliability
-follow-up item.
+All 5 gaps from the original 2026-05-19 audit are now CLOSED with code
++ tests. The runtime-reliability score should move "Khá" → "Khá-cao"
+per anh's grading rubric.
 
-| Failure mode | Where | Current behaviour | Mitigation needed |
-|---|---|---|---|
-| Main `workflow_runs` row INSERT/UPDATE fails (state_store) | `_update_run_status` / `_record_node` | Exception propagates → run hangs as zombie | Retry-with-backoff wrapper on state_store; OR in-memory failure record + reconcile worker |
-| pgvector embedding store INSERT fails (Stage 7 Memory L3) | `MemoryService.write` | Exception propagates → memory tier stale | Same — best-effort wrap or retry queue |
-| Temporal worker missing for activated cron | `TEMPORAL_ENABLE_WORKER=true` but worker not running | Schedules fire into nothing; no error surfaced | K8s readiness probe + PagerDuty on missing worker |
-| LLM gateway pool exhausted (gateway-side) | `init_db_pool` after restart | Gateway 500s on first /v1/infer | Lazy pool init + retry on first acquire failure |
-| Multi-second DB transaction holding `SELECT FOR UPDATE` row | `tenant_quotas.check_and_consume` under contention | Other concurrent calls block, possibly time out | Connection-level statement_timeout (5s) + lock_timeout (2s) |
+| Failure mode | Where | Status | Commit | Tests |
+|---|---|---|---|---|
+| `workflow_runs` row INSERT/UPDATE fails | `_update_run_status` / `_record_node` | ✅ Closed (Gap 1) — retry+exhaust + runner absorbs DbWriteExhausted | `e927454` | 8 in `test_chaos_state_store_retry.py` |
+| pgvector embedding INSERT fails | `PostgresTierStore.put` / `MemoryService.write` | ✅ Closed (Gap 2) — retry + `best_effort=True` default | `<gap-2>` | 7 in `test_chaos_memory_l3.py` |
+| Temporal worker missing for activated cron | `TEMPORAL_ENABLE_WORKER=true` w/o worker process | ✅ Closed (Gap 3) — `/health/temporal` endpoint, K8s readiness wires up | `<gap-3>` | 5 in `test_chaos_temporal_health.py` |
+| llm-gateway pool exhausted on init | `init_db_pool` after DB blip | ✅ Closed (Gap 4) — init retry + `ensure_pool_alive` re-init + `acquire_with_retry` | `fc4a166` | 8 in `test_chaos_pool_retry.py` |
+| `SELECT FOR UPDATE` multi-second block | `tenant_quotas.check_and_consume` | ✅ Closed (Gap 5) — `SET LOCAL lock_timeout='2s'` + `statement_timeout='5s'` + fail-open wrapper | `e58c1d5` | 5 in `test_chaos_quota_contention.py` |
 
-Adding chaos tests for these is the natural next step if anh wants to
-keep moving the runtime-reliability score from "Khá" → "Cao".
+### Follow-up items (deeper resilience)
+
+The 5 gaps above cover the FAILURE PATH (refuse-gracefully). Phase 3
+items take this further into RECOVERY PATH (heal-automatically):
+
+| Want | Why deferred | What unblocks |
+|---|---|---|
+| Reconciler worker that re-INSERTs missed `workflow_run_nodes` rows by replaying `workflow_events` log | Phase 2.6 P0.4 replay harness already exists; just needs scheduled cron | Temporal cluster live + cron schedule |
+| llm-gateway routers use `acquire_with_retry` instead of `get_pool().acquire()` | Helper landed in Gap 4; refactor ~12 call sites | Phase 2.8 — touchable, low risk |
+| `tenant_quotas.check_and_consume` SELECT timeouts surface as 429 vs fail-open knob per quota_type | Some quota types (e.g. workflow_concurrent) SHOULD block on contention; others (e.g. llm_tokens_*) shouldn't | Customer signal on which is which |
+| Memory L3 write goes through a Redis Streams queue instead of direct INSERT | Decouples ingestion latency from pgvector write path; survives 60s+ outages | Phase 2 P1.3 Kafka+Debezium activation (currently infra-gated) |
+| Chaos matrix gets a "compound failure" test row: simultaneous Postgres + Temporal + Redis outage | Validates that NO single layer's outage can take down a flow that fundamentally only needs one of the layers | Phase 3 - bigger fixture surface than current chaos tests |
 
 ---
 

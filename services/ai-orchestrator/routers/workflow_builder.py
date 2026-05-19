@@ -1628,6 +1628,177 @@ async def list_workflow_runs(
     return [WorkflowRunOut(**_coerce_jsonb_row(dict(r))) for r in rows]
 
 
+# ─── Approval endpoints (resume awaiting_approval runs) ─────────────
+
+
+class WorkflowApprovalAction(BaseModel):
+    """Body for POST /workflow-runs/{run_id}/approve."""
+    decision:        str = Field(..., pattern=r"^(approve|reject)$")
+    decision_note:   Optional[str] = Field(default=None, max_length=2000)
+
+
+class WorkflowApprovalOut(BaseModel):
+    approval_id:        UUID
+    run_id:             UUID
+    node_id:            UUID
+    approver_roles:     list[str]
+    approver_user_id:   Optional[UUID] = None
+    sla_minutes:        int
+    reason_prompt:      str
+    status:             str
+    resolved_by_user_id: Optional[UUID] = None
+    resolved_at:        Optional[datetime] = None
+    decision_note:      Optional[str] = None
+    created_at:         datetime
+
+
+@router.get("/workflow-runs/{run_id}/approvals", response_model=list[WorkflowApprovalOut])
+async def list_workflow_approvals(
+    run_id:           UUID = Path(...),
+    x_enterprise_id:  UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """List approval gates for a run (pending + historical)."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        rows = await conn.fetch(
+            "SELECT approval_id, run_id, node_id, approver_roles, "
+            "       approver_user_id, sla_minutes, reason_prompt, status, "
+            "       resolved_by_user_id, resolved_at, decision_note, created_at "
+            "FROM workflow_approvals WHERE run_id = $1 "
+            "ORDER BY created_at",
+            run_id,
+        )
+    return [WorkflowApprovalOut(**dict(r)) for r in rows]
+
+
+@router.post("/workflow-runs/{run_id}/approve", response_model=WorkflowRunOut)
+async def approve_workflow_run(
+    background_tasks: BackgroundTasks,
+    body:             WorkflowApprovalAction,
+    run_id:           UUID = Path(...),
+    x_enterprise_id:  UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id:        Optional[UUID] = Header(default=None, alias="X-User-ID"),
+    x_user_role:      Optional[str]  = Header(default=None, alias="X-User-Role"),
+):
+    """Approve or reject the pending approval gate of a run.
+
+    Body: {decision: 'approve'|'reject', decision_note: str?}
+
+    Authorization: caller's role (X-User-Role from gateway-injected JWT)
+    must be in workflow_approvals.approver_roles for the pending gate.
+    If approver_user_id is set, X-User-ID must match exactly.
+
+    K-13 anti-IDOR: server cross-checks role + user_id against the
+    pending row — cannot approve gates outside your remit.
+
+    On 'approve': run resumes in background via resume_after_approval.
+    On 'reject':  run fails terminally; no resume.
+    """
+    from ..workflow_runtime.runner import resume_after_approval
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        pending = await conn.fetchrow(
+            "SELECT approval_id, node_id, approver_roles, approver_user_id "
+            "FROM workflow_approvals WHERE run_id = $1 AND status = 'pending' "
+            "LIMIT 1",
+            run_id,
+        )
+        if pending is None:
+            raise HTTPException(
+                status_code=404,
+                detail="No pending approval for this run",
+            )
+
+        # K-13 authz check
+        allowed_roles = set(pending["approver_roles"] or [])
+        if x_user_role and x_user_role not in allowed_roles:
+            raise HTTPException(
+                status_code=403,
+                detail=f"role {x_user_role!r} not in approver_roles {sorted(allowed_roles)}",
+            )
+        if pending["approver_user_id"] and pending["approver_user_id"] != x_user_id:
+            raise HTTPException(
+                status_code=403,
+                detail="approval pinned to a different user",
+            )
+
+        new_status = "approved" if body.decision == "approve" else "rejected"
+        await conn.execute(
+            "UPDATE workflow_approvals SET status = $1, "
+            "    resolved_by_user_id = $2, resolved_at = NOW(), "
+            "    decision_note = $3 "
+            "WHERE approval_id = $4",
+            new_status, x_user_id, body.decision_note,
+            pending["approval_id"],
+        )
+
+    if body.decision == "approve":
+        background_tasks.add_task(
+            resume_after_approval,
+            run_id=run_id,
+            enterprise_id=x_enterprise_id,
+            user_id=x_user_id,
+        )
+    # On reject: runner will pick up the rejection on next run() call
+    # OR the next status fetch will reflect 'failed' after we update
+    # workflow_runs manually here.
+    else:
+        async with acquire_for_tenant(x_enterprise_id) as conn:
+            await conn.execute(
+                "UPDATE workflow_runs SET status = 'failed', "
+                "    error_summary = 'approval_rejected', "
+                "    ended_at = NOW() "
+                "WHERE run_id = $1 AND status = 'awaiting_approval'",
+                run_id,
+            )
+
+    return await _fetch_run(x_enterprise_id, run_id)
+
+
+# ─── Form submission ingest (for read_form_submission node) ────────
+
+
+class FormSubmissionCreate(BaseModel):
+    form_key:        str = Field(..., min_length=1, max_length=64)
+    payload:         dict[str, Any]
+    source_channel:  str = Field(default="web",
+                                  pattern=r"^(web|mobile|webhook|email|zalo|api)$")
+
+
+class FormSubmissionOut(BaseModel):
+    submission_id:        UUID
+    form_key:             str
+    payload:              dict[str, Any]
+    submitted_by_user_id: Optional[UUID] = None
+    submitted_at:         datetime
+    status:               str
+    source_channel:       str
+
+
+@router.post("/workflow-form-submissions",
+              response_model=FormSubmissionOut, status_code=201)
+async def create_form_submission(
+    body:             FormSubmissionCreate,
+    x_enterprise_id:  UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id:        Optional[UUID] = Header(default=None, alias="X-User-ID"),
+):
+    """Ingest a form submission. Workflows with read_form_submission node
+    pick this up on next run."""
+    import json
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(
+            """INSERT INTO workflow_form_submissions
+                   (enterprise_id, form_key, payload,
+                    submitted_by_user_id, source_channel)
+               VALUES ($1, $2, $3, $4, $5)
+               RETURNING submission_id, form_key, payload,
+                         submitted_by_user_id, submitted_at, status,
+                         source_channel""",
+            x_enterprise_id, body.form_key,
+            json.dumps(body.payload), x_user_id, body.source_channel,
+        )
+    return FormSubmissionOut(**_coerce_jsonb_row(dict(row)))
+
+
 async def _fetch_run(enterprise_id: UUID, run_id: UUID) -> WorkflowRunOut:
     async with acquire_for_tenant(enterprise_id) as conn:
         row = await conn.fetchrow(
@@ -1646,7 +1817,7 @@ def _coerce_jsonb_row(row: dict[str, Any]) -> dict[str, Any]:
     """asyncpg JSONB returns str — Pydantic dict[str,Any] expects dict.
     Parse the few jsonb columns we round-trip."""
     import json
-    for key in ("input_data", "output_data"):
+    for key in ("input_data", "output_data", "payload"):
         val = row.get(key)
         if isinstance(val, str):
             row[key] = json.loads(val) if val else None

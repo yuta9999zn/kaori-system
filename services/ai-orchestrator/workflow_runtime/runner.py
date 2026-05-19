@@ -278,7 +278,13 @@ class WorkflowRunner:
         enterprise_id: UUID,
         user_id:       Optional[UUID] = None,
     ) -> dict[str, Any]:
-        """Execute the run end-to-end. Returns terminal state summary."""
+        """Execute the run end-to-end. Returns terminal state summary.
+
+        Resume-aware: on a second call (e.g. after approval resume), nodes
+        already marked 'completed' in workflow_run_nodes are skipped + their
+        outputs reloaded into prior_outputs. approval_gate nodes with a
+        resolved workflow_approvals row are treated as 'completed' before
+        the executor runs."""
         await self._update_run_status(run_id, enterprise_id, status="running")
 
         try:
@@ -292,12 +298,56 @@ class WorkflowRunner:
             )
             return {"status": "failed", "error": str(e)}
 
-        prior_outputs: dict[str, dict[str, Any]] = {}
+        # Preload completed nodes + resolved approvals for resume safety
+        prior_completed = await self._load_completed_outputs(run_id, enterprise_id)
+        resolved_approvals = await self._load_resolved_approvals(run_id, enterprise_id)
+
+        prior_outputs: dict[str, dict[str, Any]] = dict(prior_completed)
         initial_input = run_row.get("input_data") or {}
         if isinstance(initial_input, str):
             initial_input = json.loads(initial_input) if initial_input else {}
 
         for node in ordered:
+            node_key = str(node["node_id"])
+
+            # Skip nodes already completed in a prior run() invocation.
+            if node_key in prior_completed:
+                continue
+
+            # approval_gate: if workflow_approvals.status='approved',
+            # convert to completed without re-invoking executor.
+            if node["node_type_catalog_key"] == "approval_gate":
+                resolved = resolved_approvals.get(node_key)
+                if resolved and resolved["status"] == "approved":
+                    output = {
+                        "paused": False,
+                        "auto_approved": False,
+                        "approval_id": str(resolved["approval_id"]),
+                        "resolved_by_user_id": (
+                            str(resolved["resolved_by_user_id"])
+                            if resolved["resolved_by_user_id"] else None
+                        ),
+                        "decision_note": resolved["decision_note"] or "",
+                    }
+                    await self._record_node(
+                        run_id=run_id, node=node, enterprise_id=enterprise_id,
+                        side_effect_class="write_idempotent",
+                        status="completed",
+                        input_data={},
+                        output_data=output,
+                    )
+                    prior_outputs[node_key] = output
+                    continue
+                if resolved and resolved["status"] == "rejected":
+                    await self._update_run_status(
+                        run_id, enterprise_id,
+                        status="failed",
+                        error_summary=f"Approval rejected at node {node_key}",
+                        ended=True,
+                    )
+                    return {"status": "failed",
+                             "error": "approval_rejected",
+                             "stalled_node": node_key}
             node_type_key = node["node_type_catalog_key"]
             if not self._registry.has(node_type_key):
                 await self._record_node(
@@ -418,6 +468,51 @@ class WorkflowRunner:
             raise WorkflowRunError(f"Run {run_id} not found")
         return dict(row)
 
+    @staticmethod
+    async def _load_completed_outputs(
+        run_id:        UUID,
+        enterprise_id: UUID,
+    ) -> dict[str, dict[str, Any]]:
+        """Read every workflow_run_nodes row already in 'completed' state.
+        Returns map keyed by node_id (str) → output_data dict."""
+        from shared.db import acquire_for_tenant
+
+        async with acquire_for_tenant(enterprise_id) as conn:
+            rows = await conn.fetch(
+                "SELECT node_id, output_data FROM workflow_run_nodes "
+                "WHERE run_id = $1 AND status = 'completed'",
+                run_id,
+            )
+        out: dict[str, dict[str, Any]] = {}
+        for r in rows:
+            data = r["output_data"]
+            if isinstance(data, str):
+                try:
+                    data = json.loads(data) if data else {}
+                except json.JSONDecodeError:
+                    data = {}
+            out[str(r["node_id"])] = data or {}
+        return out
+
+    @staticmethod
+    async def _load_resolved_approvals(
+        run_id:        UUID,
+        enterprise_id: UUID,
+    ) -> dict[str, dict[str, Any]]:
+        """Read every workflow_approvals row for this run with terminal
+        state. Returns map keyed by node_id (str)."""
+        from shared.db import acquire_for_tenant
+
+        async with acquire_for_tenant(enterprise_id) as conn:
+            rows = await conn.fetch(
+                "SELECT approval_id, node_id, status, "
+                "       resolved_by_user_id, resolved_at, decision_note "
+                "FROM workflow_approvals "
+                "WHERE run_id = $1 AND status IN ('approved','rejected','expired','cancelled')",
+                run_id,
+            )
+        return {str(r["node_id"]): dict(r) for r in rows}
+
 
 async def run_in_background(
     *,
@@ -439,3 +534,39 @@ async def run_in_background(
         log.exception("workflow_run.background_crashed",
                        run_id=str(run_id),
                        enterprise_id=str(enterprise_id))
+
+
+async def resume_after_approval(
+    *,
+    run_id:         UUID,
+    enterprise_id:  UUID,
+    user_id:        Optional[UUID] = None,
+) -> dict[str, Any]:
+    """Resume an awaiting_approval run by re-walking from where it paused.
+
+    The runner's topological loop will re-encounter the approval_gate
+    node (now resolved to status='approved' in workflow_approvals) and
+    convert it to 'completed' via _replay_approval, then proceed to
+    downstream nodes.
+    """
+    from shared.db import acquire_for_tenant
+
+    # Sanity check: run actually in awaiting_approval state
+    async with acquire_for_tenant(enterprise_id) as conn:
+        row = await conn.fetchrow(
+            "SELECT status FROM workflow_runs WHERE run_id = $1",
+            run_id,
+        )
+    if row is None:
+        raise WorkflowRunError(f"Run {run_id} not found")
+    if row["status"] != "awaiting_approval":
+        raise WorkflowRunError(
+            f"Run {run_id} status={row['status']!r}, cannot resume"
+        )
+
+    runner = WorkflowRunner()
+    return await runner.run(
+        run_id=run_id,
+        enterprise_id=enterprise_id,
+        user_id=user_id,
+    )

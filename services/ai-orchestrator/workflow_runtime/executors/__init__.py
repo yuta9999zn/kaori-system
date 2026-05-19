@@ -14,6 +14,7 @@ from ..node_executor import REGISTRY
 from .pure import AggregateExecutor, IfElseExecutor, SwitchExecutor
 from .data import ReadTableExecutor, UpdateRecordExecutor
 from .external import SendEmailExecutor
+from .approval import ApprovalGateExecutor, ReadFormSubmissionExecutor
 
 
 def register_builtin_executors() -> None:
@@ -26,6 +27,8 @@ def register_builtin_executors() -> None:
         ReadTableExecutor(),
         UpdateRecordExecutor(),
         SendEmailExecutor(),
+        ApprovalGateExecutor(),
+        ReadFormSubmissionExecutor(),
     ):
         REGISTRY.register(executor)
 
@@ -40,4 +43,6 @@ __all__ = [
     "ReadTableExecutor",
     "UpdateRecordExecutor",
     "SendEmailExecutor",
+    "ApprovalGateExecutor",
+    "ReadFormSubmissionExecutor",
 ]

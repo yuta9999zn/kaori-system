@@ -243,3 +243,170 @@ class TestCommit2SideEffectClass:
 
     def test_read_form_submission_is_read_only(self):
         assert ReadFormSubmissionExecutor.side_effect_class == SideEffectClass.READ_ONLY
+
+
+# ─── Phase 2.7 P3 — Policy engine override at approval_gate ─────────
+
+
+class TestApprovalGatePolicyOverride:
+    """The seeded finance_invoice_cfo_threshold rule must override
+    config when amount > 100M VND + department_type=finance. Other
+    cases fall through to config's auto_threshold + approver_role.
+
+    We bypass the DB by injecting rules via policy_engine.set_cache().
+    """
+
+    @pytest.fixture(autouse=True)
+    def _reset_policy_cache(self):
+        from shared.policy_engine import reload_cache
+        reload_cache()  # clear stale rules from earlier tests
+        yield
+        reload_cache()
+
+    @pytest.mark.asyncio
+    async def test_finance_threshold_forces_cfo_role_overriding_config(
+        self, monkeypatch,
+    ):
+        """When amount=200M + department=finance, the seeded rule
+        forces approver_roles=['CFO'] regardless of what config said.
+        Auto-threshold is SKIPPED because policy forces approval."""
+        from shared.policy_engine import (
+            PolicyRule, set_cache,
+        )
+        set_cache([
+            PolicyRule(
+                rule_id="r1",
+                rule_key="finance_invoice_cfo_threshold",
+                description="invoice > 100M needs CFO",
+                scope="global",
+                priority=50,
+                condition={
+                    "and": [
+                        {"field": "department_type", "op": "==", "value": "finance"},
+                        {"field": "node_type_key",   "op": "==", "value": "approval_gate"},
+                        {"field": "amount_vnd",      "op": ">",  "value": 100_000_000},
+                    ],
+                },
+                action="require_approval",
+                action_params={"required_role": "CFO", "sla_minutes": 1440},
+                metadata={},
+                enabled=True,
+            ),
+        ])
+
+        # Patch DB so approval row INSERT doesn't need a pool.
+        from datetime import datetime
+        from uuid import uuid4 as _u
+        class _FakeRow(dict):
+            def __getitem__(self, key):
+                if key == "approval_id":  return _u()
+                if key == "created_at":   return datetime.utcnow()
+                return super().__getitem__(key)
+        class _FakeConn:
+            async def fetchrow(self, *a, **k): return _FakeRow()
+            async def execute(self, *a, **k):  return "INSERT 0 1"
+        class _FakeCM:
+            async def __aenter__(self): return _FakeConn()
+            async def __aexit__(self, *a): return False
+        import shared.db as _db
+        monkeypatch.setattr(_db, "acquire_for_tenant", lambda _e: _FakeCM())
+
+        ex = ApprovalGateExecutor()
+        # Upstream amount = 200M, department = finance → rule matches.
+        # Config tries to auto-approve <10M; policy MUST overrule.
+        ctx = _ctx(prior_outputs={"upstream": {
+            "amount_vnd":      200_000_000,
+            "department_type": "finance",
+            "role":            "MANAGER",
+        }})
+        result = await ex.execute(ctx, {
+            "approver_role":   "MANAGER",   # ← config says MANAGER
+            "auto_threshold": {              # ← config says auto-approve <10M
+                "field": "$.upstream.amount_vnd",
+                "op":    "<",
+                "value": 10_000_000,
+            },
+            "sla_minutes":    120,            # ← config 120
+        })
+        # Policy override: paused=True with CFO role + 1440 SLA.
+        assert result.status == "awaiting_approval"
+        assert result.output_data["paused"] is True
+        assert result.output_data["approver_roles"] == ["CFO"]
+        assert result.output_data["sla_minutes"] == 1440
+
+    @pytest.mark.asyncio
+    async def test_amount_below_threshold_falls_through_to_auto_approve(
+        self, monkeypatch,
+    ):
+        """Same rule in cache, but amount=5M (below 100M) → rule doesn't
+        match → auto_threshold short-circuit runs as configured."""
+        from shared.policy_engine import (
+            PolicyRule, set_cache,
+        )
+        set_cache([
+            PolicyRule(
+                rule_id="r1",
+                rule_key="finance_invoice_cfo_threshold",
+                description="invoice > 100M needs CFO",
+                scope="global",
+                priority=50,
+                condition={
+                    "and": [
+                        {"field": "department_type", "op": "==", "value": "finance"},
+                        {"field": "node_type_key",   "op": "==", "value": "approval_gate"},
+                        {"field": "amount_vnd",      "op": ">",  "value": 100_000_000},
+                    ],
+                },
+                action="require_approval",
+                action_params={"required_role": "CFO", "sla_minutes": 1440},
+                metadata={},
+                enabled=True,
+            ),
+        ])
+
+        ex = ApprovalGateExecutor()
+        ctx = _ctx(prior_outputs={"upstream": {
+            "amount_vnd":      5_000_000,
+            "department_type": "finance",
+        }})
+        result = await ex.execute(ctx, {
+            "approver_role": "MANAGER",
+            "auto_threshold": {
+                "field": "$.upstream.amount_vnd",
+                "op":    "<",
+                "value": 10_000_000,
+            },
+        })
+        # Policy didn't fire (amount too low) → auto-threshold runs.
+        assert result.status == "completed"
+        assert result.output_data["auto_approved"] is True
+
+    @pytest.mark.asyncio
+    async def test_deny_action_raises_node_executor_error(self):
+        """If a future rule has action='deny' for this node, the
+        executor must raise NodeExecutorError — no pause, no DB row."""
+        from shared.policy_engine import (
+            PolicyRule, set_cache,
+        )
+        set_cache([
+            PolicyRule(
+                rule_id="r2",
+                rule_key="blacklist_node",
+                description="block this approval node",
+                scope="global", priority=1,
+                condition={
+                    "field": "department_type", "op": "==", "value": "compliance",
+                },
+                action="deny",
+                action_params={"reason": "compliance lockout"},
+                metadata={}, enabled=True,
+            ),
+        ])
+
+        ex = ApprovalGateExecutor()
+        ctx = _ctx(prior_outputs={"upstream": {
+            "department_type": "compliance",
+            "amount_vnd":      1_000,
+        }})
+        with pytest.raises(NodeExecutorError):
+            await ex.execute(ctx, {"approver_role": "MANAGER"})

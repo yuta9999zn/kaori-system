@@ -73,10 +73,70 @@ class ApprovalGateExecutor(NodeExecutor):
             raise NodeExecutorError("approval_gate.approver_role must be non-empty")
 
         approver_user_id = _resolve(config.get("approver_user_id"), ctx)
+        sla_minutes = int(config.get("sla_minutes") or 240)
+        reason_prompt = str(config.get("reason_prompt") or "")[:1000]
 
-        # Auto-threshold check — skip approval when condition true
+        # Phase 2.7 P3 — declarative policy gate. Build a context dict
+        # from the node's upstream resolved values + run metadata; ask
+        # the policy engine if any rule matches. Three outcomes:
+        #   deny             → raise NodeExecutorError (hard refuse)
+        #   require_approval → force approver_roles + sla_minutes from
+        #                       action_params, SKIP auto_threshold
+        #                       short-circuit (policy wins over config)
+        #   allow / no match → fall through to config's auto_threshold
+        try:
+            from shared.policy_engine import evaluate as _policy_evaluate
+            policy_ctx = {
+                "enterprise_id":   str(ctx.enterprise_id),
+                "node_type_key":   "approval_gate",
+                "department_type": str(_resolve(
+                    config.get("department_type_ref") or "$.upstream.department_type",
+                    ctx,
+                ) or ""),
+                "amount_vnd":      _resolve(
+                    config.get("amount_vnd_ref") or "$.upstream.amount_vnd",
+                    ctx,
+                ),
+                "role":            str(_resolve("$.upstream.role", ctx) or ""),
+            }
+            decision = await _policy_evaluate(policy_ctx)
+        except Exception:  # noqa: BLE001
+            log.exception(
+                "approval_gate.policy_evaluate_failed",
+                run_id=str(ctx.run_id), node_id=str(ctx.node_id),
+            )
+            decision = None
+
+        policy_forced_approval = False
+        if decision is not None and decision.matched:
+            if decision.action == "deny":
+                raise NodeExecutorError(
+                    f"approval_gate denied by policy '{decision.rule_key}': "
+                    f"{decision.reason}"
+                )
+            if decision.action == "require_approval":
+                policy_forced_approval = True
+                forced_role = decision.action_params.get("required_role")
+                if forced_role:
+                    approver_roles = [str(forced_role)]
+                forced_sla = decision.action_params.get("sla_minutes")
+                if forced_sla:
+                    try:
+                        sla_minutes = int(forced_sla)
+                    except (TypeError, ValueError):
+                        pass  # keep config sla
+                log.info(
+                    "approval_gate.policy_require_approval",
+                    rule_key=decision.rule_key,
+                    forced_role=forced_role, forced_sla=forced_sla,
+                    run_id=str(ctx.run_id), node_id=str(ctx.node_id),
+                )
+
+        # Auto-threshold check — skip approval when condition true. POLICY
+        # OVERRIDE: if a require_approval rule matched, do NOT honor
+        # auto_threshold (the rule expressly says "needs human").
         auto_threshold = config.get("auto_threshold")
-        if isinstance(auto_threshold, dict):
+        if not policy_forced_approval and isinstance(auto_threshold, dict):
             field_val = _resolve(auto_threshold.get("field"), ctx)
             op = auto_threshold.get("op")
             comp_val = auto_threshold.get("value")
@@ -95,9 +155,6 @@ class ApprovalGateExecutor(NodeExecutor):
                         "approver_roles": approver_roles,
                     },
                 )
-
-        sla_minutes = int(config.get("sla_minutes") or 240)
-        reason_prompt = str(config.get("reason_prompt") or "")[:1000]
 
         from shared.db import acquire_for_tenant
 

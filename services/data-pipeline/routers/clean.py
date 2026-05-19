@@ -276,6 +276,41 @@ async def apply_cleaning_rules(
         "updated_at":       datetime.now(timezone.utc).isoformat(),
     })
 
+    # Phase 2.7 P1 — lineage edge emit. One coarse-grained edge per
+    # (bronze_file, run) summarising "this file produced N silver rows
+    # under run_id". Per-row lineage stays in silver_rows.bronze_row_id
+    # for fine-grained drilldown; the edge supports the file-level walk
+    # ("where did this gold_view_row come from?" → silver_row → run
+    # bundle → bronze_file). Best-effort: failures log + skip, no
+    # impact on the primary pipeline.
+    #
+    # Group silver rows by file_id (a single /clean call may span
+    # multiple files in a multi-sheet upload).
+    files_in_run = {rec["file_id"] for rec in silver_records}
+    if files_in_run:
+        from shared.lineage import record_edge as _record_lineage
+        per_file_counts: dict[Any, int] = {}
+        for rec in silver_records:
+            per_file_counts[rec["file_id"]] = per_file_counts.get(rec["file_id"], 0) + 1
+        for fid in files_in_run:
+            await _record_lineage(
+                enterprise_id=enterprise_uuid,
+                from_kind="bronze_file",
+                from_id=str(fid),
+                to_kind="silver_row",
+                # Coarse-grained: to_id = run_id (silver_row aggregate
+                # for this run). Walkers querying upstream from a
+                # silver_run_id find the source bronze_file directly.
+                to_id=str(run_uuid),
+                transformation="stage4.clean.apply_rules",
+                run_id=run_uuid,
+                metadata={
+                    "row_count":      per_file_counts[fid],
+                    "quality_score":  run_scorecard["overall"],
+                    "rules_applied":  len(rules_audit),
+                },
+            )
+
     # K-6 audit: one row per cleaning rule applied. Best-effort — uses
     # its own pool.execute() so the main transaction above already
     # committed when we get here. If audit DB is down, the cleaning

@@ -34,6 +34,40 @@ from .pure import _resolve
 log = structlog.get_logger()
 
 
+async def _emit_output_lineage(
+    *,
+    ctx: NodeContext,
+    sink_kind: str,
+    sink_id: str,
+    transformation: str,
+) -> None:
+    """Best-effort lineage edge: workflow_run_node → {insight,alert,task,...}.
+
+    Phase 2.7 P1 wiring. Walking downstream from a workflow_run_node
+    finds the persisted output (insight/alert/task); upstream from a
+    sink object finds the producing run + run node. Failures log + skip
+    so a downed lineage table doesn't break the output pipeline.
+    """
+    try:
+        from shared.lineage import ObjectKind, record_edge
+        await record_edge(
+            enterprise_id=ctx.enterprise_id,
+            from_kind=ObjectKind.WORKFLOW_RUN_NODE,
+            from_id=str(ctx.node_id),
+            to_kind=sink_kind,
+            to_id=sink_id,
+            transformation=transformation,
+            run_id=ctx.run_id,
+            node_id=ctx.node_id,
+        )
+    except Exception:  # noqa: BLE001
+        log.exception(
+            "output.lineage_emit_failed",
+            sink_kind=sink_kind, sink_id=sink_id,
+            run_id=str(ctx.run_id), node_id=str(ctx.node_id),
+        )
+
+
 def _truthy_str(value: Any, max_len: int) -> str:
     """Resolve + coerce to a non-empty trimmed string capped at max_len.
     Raises NodeExecutorError on empty/None."""
@@ -121,6 +155,13 @@ class PublishInsightExecutor(NodeExecutor):
                   severity=severity, tag_count=len(tags),
                   enterprise_id=str(ctx.enterprise_id))
 
+        await _emit_output_lineage(
+            ctx=ctx,
+            sink_kind="workflow_insight",
+            sink_id=str(row["insight_id"]),
+            transformation="publish_insight",
+        )
+
         return NodeResult(
             status="completed",
             output_data={
@@ -197,6 +238,13 @@ class PublishAlertExecutor(NodeExecutor):
                   code=code, severity=severity,
                   target_role=target_role,
                   enterprise_id=str(ctx.enterprise_id))
+
+        await _emit_output_lineage(
+            ctx=ctx,
+            sink_kind="workflow_alert",
+            sink_id=str(row["alert_id"]),
+            transformation="publish_alert",
+        )
 
         return NodeResult(
             status="completed",
@@ -303,6 +351,18 @@ class CreateTaskExecutor(NodeExecutor):
                   task_key=task_key, status=status,
                   assignee_role=assignee_role,
                   enterprise_id=str(ctx.enterprise_id))
+
+        # Lineage edge only on first insert — UPSERTs on the same
+        # task_key are idempotent updates of the SAME sink; the edge
+        # ON CONFLICT clause already dedupes, but skipping the call
+        # when status='updated' saves a no-op DB round trip.
+        if status == "created":
+            await _emit_output_lineage(
+                ctx=ctx,
+                sink_kind="workflow_task",
+                sink_id=str(row["task_id"]),
+                transformation="create_task",
+            )
 
         return NodeResult(
             status="completed",

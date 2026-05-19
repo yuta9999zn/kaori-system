@@ -20,6 +20,7 @@ _SUBJECT_MAP = {
     "reset-password": "Kaori — Đặt lại mật khẩu / Reset your password",
     "quota-alert": "Kaori — Cảnh báo hạn mức: {usage_pct}% quota đã dùng",
     "report-ready": "Kaori — Báo cáo \"{report_title}\" đã sẵn sàng",
+    "workflow-freeform": "{subject}",  # subject + body from workflow send_email node
 }
 
 

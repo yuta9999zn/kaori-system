@@ -37,7 +37,7 @@ from typing import Any, Optional
 from uuid import UUID, uuid4
 
 import structlog
-from fastapi import APIRouter, Header, HTTPException, Path, Query
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Path, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -1462,6 +1462,195 @@ async def delete_cross_link(
         )
     if result.endswith(" 0"):
         raise HTTPException(status_code=404, detail="cross-link not found")
+
+
+# ─── Workflow run endpoints (mig 088 — execution state) ─────────────
+
+
+class WorkflowRunCreate(BaseModel):
+    """Body for POST /workflows/{id}/run. enterprise_id from JWT header only."""
+    input_data:       dict[str, Any] = Field(default_factory=dict)
+    trigger_source:   str = Field(default="manual",
+                                   pattern=r"^(manual|schedule|webhook|event|api)$")
+
+
+class WorkflowRunOut(BaseModel):
+    run_id:           UUID
+    workflow_id:      UUID
+    status:           str
+    trigger_source:   str
+    started_at:       datetime
+    ended_at:         Optional[datetime] = None
+    triggered_by_user_id: Optional[UUID] = None
+    input_data:       dict[str, Any]
+    output_data:      Optional[dict[str, Any]] = None
+    error_summary:    Optional[str] = None
+
+
+class WorkflowRunNodeOut(BaseModel):
+    run_node_id:      UUID
+    node_id:          UUID
+    node_type_key:    str
+    side_effect_class: str
+    sequence_order:   int
+    status:           str
+    input_data:       dict[str, Any]
+    output_data:      Optional[dict[str, Any]] = None
+    error_message:    Optional[str] = None
+    retry_count:      int
+    started_at:       Optional[datetime] = None
+    ended_at:         Optional[datetime] = None
+
+
+@router.post("/workflows/{workflow_id}/run", response_model=WorkflowRunOut, status_code=202)
+async def start_workflow_run(
+    background_tasks:   BackgroundTasks,
+    body:               WorkflowRunCreate,
+    workflow_id:        UUID = Path(...),
+    x_enterprise_id:    UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id:          Optional[UUID] = Header(default=None, alias="X-User-ID"),
+    idempotency_key:    Optional[str] = Header(default=None, alias="Idempotency-Key"),
+):
+    """Start a new workflow run.
+
+    Validates every node in the workflow has a registered executor
+    before persisting the run row — fail-fast prevents starting runs
+    that will stall halfway. Returns 202 with the run_id; the caller
+    polls GET /workflow-runs/{id} for status.
+
+    K-13 idempotency: pass Idempotency-Key header; duplicate POSTs
+    return the existing run_id.
+    """
+    # Lazy imports — keep router boot fast + avoid circular imports
+    from ..workflow_runtime.node_executor import REGISTRY
+    from ..workflow_runtime.runner import WorkflowRunner, run_in_background
+    from ..workflow_runtime import executors as _ensure_registered  # noqa: F401
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        wf = await conn.fetchrow(
+            "SELECT workflow_id, workspace_id, status FROM workflows "
+            "WHERE workflow_id = $1",
+            workflow_id,
+        )
+        if wf is None:
+            raise HTTPException(status_code=404, detail="workflow not found")
+        nodes = await conn.fetch(
+            "SELECT node_id, node_type_catalog_key FROM workflow_nodes "
+            "WHERE workflow_id = $1",
+            workflow_id,
+        )
+
+    if not nodes:
+        raise HTTPException(status_code=422, detail="workflow has no nodes")
+
+    missing = [
+        r["node_type_catalog_key"] for r in nodes
+        if not REGISTRY.has(r["node_type_catalog_key"])
+    ]
+    if missing:
+        from fastapi.responses import JSONResponse
+        return JSONResponse(
+            status_code=422,
+            media_type="application/problem+json",
+            content={
+                "type":    "https://kaori.ai/errors/workflow.executor-missing",
+                "title":   "Workflow has nodes without registered executors",
+                "status":  422,
+                "detail":  "Cannot start run — at least one node type is not implemented yet.",
+                "missing_node_types": sorted(set(missing)),
+                "registered_node_types": REGISTRY.list_keys(),
+            },
+        )
+
+    run_id = await WorkflowRunner.create_run(
+        workflow_id=workflow_id,
+        enterprise_id=x_enterprise_id,
+        workspace_id=wf["workspace_id"],
+        triggered_by=x_user_id,
+        trigger_source=body.trigger_source,
+        input_data=body.input_data,
+        idempotency_key=idempotency_key,
+    )
+
+    background_tasks.add_task(
+        run_in_background,
+        run_id=run_id,
+        enterprise_id=x_enterprise_id,
+        user_id=x_user_id,
+    )
+
+    return await _fetch_run(x_enterprise_id, run_id)
+
+
+@router.get("/workflow-runs/{run_id}", response_model=WorkflowRunOut)
+async def get_workflow_run(
+    run_id:           UUID = Path(...),
+    x_enterprise_id:  UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Poll run status. RLS scopes via enterprise_id GUC."""
+    return await _fetch_run(x_enterprise_id, run_id)
+
+
+@router.get("/workflow-runs/{run_id}/nodes", response_model=list[WorkflowRunNodeOut])
+async def list_workflow_run_nodes(
+    run_id:           UUID = Path(...),
+    x_enterprise_id:  UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Per-node execution detail. Ordered by sequence_order then started_at."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        rows = await conn.fetch(
+            "SELECT run_node_id, node_id, node_type_key, side_effect_class, "
+            "       sequence_order, status, input_data, output_data, "
+            "       error_message, retry_count, started_at, ended_at "
+            "FROM workflow_run_nodes WHERE run_id = $1 "
+            "ORDER BY sequence_order, started_at NULLS LAST",
+            run_id,
+        )
+    return [WorkflowRunNodeOut(**_coerce_jsonb_row(dict(r))) for r in rows]
+
+
+@router.get("/workflows/{workflow_id}/runs", response_model=list[WorkflowRunOut])
+async def list_workflow_runs(
+    workflow_id:      UUID = Path(...),
+    limit:            int  = Query(default=50, ge=1, le=500),
+    x_enterprise_id:  UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """List recent runs of a workflow."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        rows = await conn.fetch(
+            "SELECT run_id, workflow_id, status, trigger_source, started_at, "
+            "       ended_at, triggered_by_user_id, input_data, output_data, "
+            "       error_summary "
+            "FROM workflow_runs WHERE workflow_id = $1 "
+            "ORDER BY started_at DESC LIMIT $2",
+            workflow_id, limit,
+        )
+    return [WorkflowRunOut(**_coerce_jsonb_row(dict(r))) for r in rows]
+
+
+async def _fetch_run(enterprise_id: UUID, run_id: UUID) -> WorkflowRunOut:
+    async with acquire_for_tenant(enterprise_id) as conn:
+        row = await conn.fetchrow(
+            "SELECT run_id, workflow_id, status, trigger_source, started_at, "
+            "       ended_at, triggered_by_user_id, input_data, output_data, "
+            "       error_summary "
+            "FROM workflow_runs WHERE run_id = $1",
+            run_id,
+        )
+    if row is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    return WorkflowRunOut(**_coerce_jsonb_row(dict(row)))
+
+
+def _coerce_jsonb_row(row: dict[str, Any]) -> dict[str, Any]:
+    """asyncpg JSONB returns str — Pydantic dict[str,Any] expects dict.
+    Parse the few jsonb columns we round-trip."""
+    import json
+    for key in ("input_data", "output_data"):
+        val = row.get(key)
+        if isinstance(val, str):
+            row[key] = json.loads(val) if val else None
+    return row
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────

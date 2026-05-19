@@ -99,6 +99,7 @@ async def check_and_consume(
     quota_type:    str,
     amount:        int = 1,
     fail_open_if_unconfigured: bool = True,
+    fail_open_on_infra_error:  bool = True,
 ) -> QuotaCheck:
     """Atomic check + UPSERT increment within one transaction.
 
@@ -115,14 +116,74 @@ async def check_and_consume(
     Raises:
       QuotaNotConfigured — no row in tenant_quotas (unless fail_open).
       QuotaExceeded      — increment would exceed max_value.
+
+    `fail_open_on_infra_error=True` (default) absorbs DB / pool /
+    timeout errors and returns a sentinel QuotaCheck so the caller's
+    primary path proceeds. Mirror of the llm-gateway tenant_quotas
+    shape — keeps semantics consistent across services.
     """
     if amount < 0:
         raise ValueError("amount must be >= 0")
 
+    try:
+        return await _check_and_consume_inner(
+            enterprise_id=enterprise_id,
+            quota_type=quota_type,
+            amount=amount,
+            fail_open_if_unconfigured=fail_open_if_unconfigured,
+        )
+    except (QuotaExceeded, QuotaNotConfigured):
+        # INTENTIONAL — propagate so callers can 429 / 422.
+        raise
+    except ValueError:
+        # Shape error (negative amount, etc.) — propagate.
+        raise
+    except Exception as exc:  # noqa: BLE001
+        # Gap 5 catch — Postgres lock_timeout / statement_timeout
+        # both surface as asyncpg.QueryCanceledError; pool exhaustion
+        # surfaces as TooManyConnectionsError; DB outage as
+        # PostgresConnectionError. All become "fail-open" so the
+        # primary call (workflow start, LLM dispatch) proceeds.
+        if not fail_open_on_infra_error:
+            raise
+        log.warning(
+            "tenant_quota.infra_error.fail_open",
+            quota_type=quota_type,
+            enterprise_id=str(enterprise_id),
+            error=type(exc).__name__,
+            detail=str(exc),
+        )
+        return QuotaCheck(
+            quota_type=quota_type, period="infra_error",
+            max_value=2**31, current=0, headroom=2**31,
+        )
+
+
+async def _check_and_consume_inner(
+    *,
+    enterprise_id: UUID,
+    quota_type:    str,
+    amount:        int,
+    fail_open_if_unconfigured: bool,
+) -> QuotaCheck:
     from shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         async with conn.transaction():
+            # Gap 5 — contention guard. SELECT FOR UPDATE below can block
+            # indefinitely if another worker holds the row lock. Set
+            # txn-local timeouts so a slow path fails fast → existing
+            # try/except (caller) → fail-open → primary call proceeds.
+            #
+            # lock_timeout (2s): give up waiting for the row lock.
+            # statement_timeout (5s): give up waiting for any single query.
+            #
+            # On QueryCanceledError → asyncpg raises → caller's wrapper
+            # absorbs (it sees a non-QuotaExceeded exception and either
+            # raises QuotaNotConfigured if no row, or just re-raises).
+            await conn.execute("SET LOCAL lock_timeout = '2s'")
+            await conn.execute("SET LOCAL statement_timeout = '5s'")
+
             quota_row = await conn.fetchrow(
                 """SELECT max_value, period FROM tenant_quotas
                    WHERE enterprise_id = $1 AND quota_type = $2 AND enabled = TRUE

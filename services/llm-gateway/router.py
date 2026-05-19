@@ -193,6 +193,11 @@ async def infer(req: InferRequest) -> InferResponse:
     # otherwise. QuotaExceeded → 429 RFC 7807; infra failure on the
     # quota path fails OPEN so the primary call isn't blocked when
     # the quota table is unreachable.
+    #
+    # Defense-in-depth: tenant_quotas already absorbs infra errors via
+    # fail_open_on_infra_error=True. We wrap again here so even a
+    # contract bug (e.g. unexpected raise) can't 5xx the LLM dispatch.
+    # Only QuotaExceeded — the INTENTIONAL rejection — propagates.
     quota_type = "llm_tokens_external" if method == "external" else "llm_tokens_local"
     estimated_chars = (
         sum(len(m.content or "") for m in (req.messages or []))
@@ -224,6 +229,14 @@ async def infer(req: InferRequest) -> InferResponse:
                 f"'{exc.period}' (current={exc.current} > max={exc.max_value})"
             ),
         ) from exc
+    except Exception:  # noqa: BLE001
+        # Defense-in-depth: contract violation in tenant_quotas →
+        # fail OPEN, let the call proceed.
+        log.exception(
+            "llm_gateway.quota_check_unexpected_failure",
+            quota_type=quota_type,
+            enterprise_id=str(req.enterprise_id),
+        )
 
     # TODO(follow-up): Redis-backed semantic cache lookup keyed by
     # (task, sha256(prompt_for_provider)). Sets cache_hit=True and
@@ -430,6 +443,11 @@ async def infer(req: InferRequest) -> InferResponse:
     # effort parallel writer alongside decision_audit_log: governance
     # captures the CALL (model + prompt hash + refs + confidence);
     # decision_audit_log captures the resulting business decision.
+    #
+    # Defense-in-depth: ai_governance.record_ai_call already wraps DB
+    # work in try/except. We wrap again so even a contract bug can't
+    # 5xx the LLM dispatch — the user's response is already computed,
+    # the audit gap is recoverable.
     governance_prompt = (
         prompt_for_provider if not has_messages
         else "\n\n".join(
@@ -438,23 +456,30 @@ async def infer(req: InferRequest) -> InferResponse:
             if m.get("role") in {"system", "user"}
         )
     )
-    await ai_governance.record_ai_call(
-        pool,
-        enterprise_id=req.enterprise_id,
-        task_kind=req.task,
-        model_version=model_used,
-        model_provider=_provider_label(method, model_used),
-        prompt=governance_prompt,
-        output=completion,
-        confidence=None,
-        output_validated=output_validation_meta is not None,
-        consent_external=(method == "external"),
-        pii_redacted=(method == "external"),
-        run_id=req.run_id,
-        latency_ms=latency_ms,
-        token_input_count=input_chars,
-        token_output_count=len(completion),
-    )
+    try:
+        await ai_governance.record_ai_call(
+            pool,
+            enterprise_id=req.enterprise_id,
+            task_kind=req.task,
+            model_version=model_used,
+            model_provider=_provider_label(method, model_used),
+            prompt=governance_prompt,
+            output=completion,
+            confidence=None,
+            output_validated=output_validation_meta is not None,
+            consent_external=(method == "external"),
+            pii_redacted=(method == "external"),
+            run_id=req.run_id,
+            latency_ms=latency_ms,
+            token_input_count=input_chars,
+            token_output_count=len(completion),
+        )
+    except Exception:  # noqa: BLE001
+        log.exception(
+            "llm_gateway.governance_audit_unexpected_failure",
+            task_kind=req.task,
+            enterprise_id=str(req.enterprise_id),
+        )
 
     return InferResponse(
         completion=completion,
@@ -516,21 +541,26 @@ async def embed(req: EmbedRequest) -> EmbedResponse:
 
     # Phase 2.7 P3 — governance audit for embedding calls. K-4 means
     # always local: consent_external=False, pii_redacted=False (nothing
-    # crossed the boundary).
-    await ai_governance.record_ai_call(
-        get_pool(),
-        enterprise_id=req.enterprise_id,
-        task_kind="embedding",
-        model_version=providers.EMBEDDING_MODEL,
-        model_provider="ollama",
-        prompt=req.text,
-        output="",
-        consent_external=False,
-        pii_redacted=False,
-        latency_ms=latency_ms,
-        token_input_count=len(req.text),
-        token_output_count=0,
-    )
+    # crossed the boundary). Defense-in-depth try/except — audit gap
+    # is recoverable, an embedding 5xx is not.
+    try:
+        await ai_governance.record_ai_call(
+            get_pool(),
+            enterprise_id=req.enterprise_id,
+            task_kind="embedding",
+            model_version=providers.EMBEDDING_MODEL,
+            model_provider="ollama",
+            prompt=req.text,
+            output="",
+            consent_external=False,
+            pii_redacted=False,
+            latency_ms=latency_ms,
+            token_input_count=len(req.text),
+            token_output_count=0,
+        )
+    except Exception:  # noqa: BLE001
+        log.exception("llm_gateway.embed.governance_failed",
+                       enterprise_id=req.enterprise_id)
 
     return EmbedResponse(
         vector=vec,
@@ -592,21 +622,26 @@ async def ocr(req: OcrRequest) -> OcrResponse:
     # only (image bytes can't be PII-redacted). prompt field captures
     # the override prompt if any; image bytes are NOT hashed into the
     # audit (15 MB cap on the input would blow up SHA hex string size
-    # and we already cap prompts at 1 MB in hash_prompt).
-    await ai_governance.record_ai_call(
-        get_pool(),
-        enterprise_id=req.enterprise_id,
-        task_kind="ocr",
-        model_version=providers.OCR_MODEL,
-        model_provider="ollama",
-        prompt=req.prompt or "<default-ocr-prompt>",
-        output=text,
-        consent_external=False,
-        pii_redacted=False,
-        latency_ms=latency_ms,
-        token_input_count=0,
-        token_output_count=len(text),
-    )
+    # and we already cap prompts at 1 MB in hash_prompt). Defense-in-
+    # depth try/except — audit gap is recoverable, an OCR 5xx is not.
+    try:
+        await ai_governance.record_ai_call(
+            get_pool(),
+            enterprise_id=req.enterprise_id,
+            task_kind="ocr",
+            model_version=providers.OCR_MODEL,
+            model_provider="ollama",
+            prompt=req.prompt or "<default-ocr-prompt>",
+            output=text,
+            consent_external=False,
+            pii_redacted=False,
+            latency_ms=latency_ms,
+            token_input_count=0,
+            token_output_count=len(text),
+        )
+    except Exception:  # noqa: BLE001
+        log.exception("llm_gateway.ocr.governance_failed",
+                       enterprise_id=req.enterprise_id)
 
     return OcrResponse(
         text=text,

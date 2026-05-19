@@ -45,6 +45,12 @@ from .memory_loop import (
     memory_forget_sweep_for_tenant,
     memory_promote_for_tenant,
 )
+from .adoption import (
+    compute_tenant_health_snapshot,
+    list_active_tenants_for_adoption,
+    persist_health_snapshot,
+    trigger_intervention_if_needed,
+)
 
 ALL_ACTIVITIES = (
     parse_input,
@@ -61,6 +67,10 @@ ALL_ACTIVITIES = (
     memory_forget_sweep_for_tenant,
     memory_embed_pending_for_tenant,
     loop_evaluate_for_tenant,
+    list_active_tenants_for_adoption,
+    compute_tenant_health_snapshot,
+    persist_health_snapshot,
+    trigger_intervention_if_needed,
 )
 
 __all__ = [
@@ -79,4 +89,8 @@ __all__ = [
     "memory_forget_sweep_for_tenant",
     "memory_embed_pending_for_tenant",
     "loop_evaluate_for_tenant",
+    "list_active_tenants_for_adoption",
+    "compute_tenant_health_snapshot",
+    "persist_health_snapshot",
+    "trigger_intervention_if_needed",
 ]

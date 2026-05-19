@@ -17,6 +17,7 @@ adoption_signal_dispatch, NOV_monthly_close) follow in D6/D7.
 """
 from __future__ import annotations
 
+from .adoption_hourly_aggregator import AdoptionHourlyAggregatorWorkflow
 from .analyze_pipeline import AnalyzePipelineWorkflow
 from .memory_loop_workflows import (
     LoopABEvaluateWorkflow,
@@ -31,10 +32,12 @@ ALL_WORKFLOWS = (
     MemoryMaintenanceWorkflow,
     MemoryForgetSweepWorkflow,
     LoopABEvaluateWorkflow,
+    AdoptionHourlyAggregatorWorkflow,
 )
 
 __all__ = [
     "ALL_WORKFLOWS",
+    "AdoptionHourlyAggregatorWorkflow",
     "AnalyzePipelineWorkflow",
     "LoopABEvaluateWorkflow",
     "MemoryForgetSweepWorkflow",

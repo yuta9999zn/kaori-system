@@ -59,6 +59,11 @@ from .node_executor import (
 )
 from .side_effect import SideEffectClass
 from .event_store import EventType, append_event
+from .state_machine import (
+    StateTransitionDenied,
+    transition_node_status,
+    transition_workflow_status,
+)
 
 # Force builtin executors to register at import.
 from . import executors as _executors  # noqa: F401
@@ -228,26 +233,52 @@ class WorkflowRunner:
         error_summary: Optional[str] = None,
         ended:         bool = False,
     ) -> None:
+        """Update workflow_runs row via the formal state machine (P0.2).
+
+        Status changes go through transition_workflow_status() which
+        validates the FROM→TO pair against ALLOWED_WORKFLOW. The side
+        columns (output_data, error_summary, ended_at) are written
+        unconditionally inside the same transaction.
+        """
         from shared.db import acquire_for_tenant
 
-        params: list[Any] = [status]
-        set_clauses: list[str] = ["status = $1"]
-        if output_data is not None:
-            set_clauses.append(f"output_data = ${len(params) + 1}")
-            params.append(json.dumps(output_data))
-        if error_summary is not None:
-            set_clauses.append(f"error_summary = ${len(params) + 1}")
-            params.append(error_summary)
-        if ended:
-            set_clauses.append(f"ended_at = ${len(params) + 1}")
-            params.append(datetime.now(timezone.utc))
-        params.append(run_id)
-        sql = (
-            f"UPDATE workflow_runs SET {', '.join(set_clauses)} "
-            f"WHERE run_id = ${len(params)}"
-        )
         async with acquire_for_tenant(enterprise_id) as conn:
-            await conn.execute(sql, *params)
+            async with conn.transaction():
+                try:
+                    await transition_workflow_status(
+                        conn, run_id=run_id, new_status=status,
+                    )
+                except StateTransitionDenied as e:
+                    # Log but DON'T raise — the runner may legitimately
+                    # call _update_run_status('running') on a row that
+                    # already terminated (race with admin cancel). The
+                    # denial is the safety net; runner continues + emits
+                    # event so audit captures the attempt.
+                    log.warning("workflow_run.transition_denied",
+                                  run_id=str(run_id),
+                                  from_state=e.from_state,
+                                  to_state=e.to_state)
+                    return
+                # Update side columns unconditionally — these are
+                # data, not state.
+                side_params: list[Any] = []
+                side_clauses: list[str] = []
+                if output_data is not None:
+                    side_clauses.append(f"output_data = ${len(side_params) + 1}")
+                    side_params.append(json.dumps(output_data))
+                if error_summary is not None:
+                    side_clauses.append(f"error_summary = ${len(side_params) + 1}")
+                    side_params.append(error_summary)
+                if ended:
+                    side_clauses.append(f"ended_at = ${len(side_params) + 1}")
+                    side_params.append(datetime.now(timezone.utc))
+                if side_clauses:
+                    side_params.append(run_id)
+                    side_sql = (
+                        f"UPDATE workflow_runs SET {', '.join(side_clauses)} "
+                        f"WHERE run_id = ${len(side_params)}"
+                    )
+                    await conn.execute(side_sql, *side_params)
 
     @staticmethod
     async def _record_node(

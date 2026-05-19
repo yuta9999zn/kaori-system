@@ -1396,6 +1396,17 @@ flowchart TD
     <tr style="background: #f1f5f9; font-weight: 700;"><td style="padding: 8px;">TOTAL 39</td><td style="text-align: center; padding: 8px; color: #15803d;">32 (82%)</td><td style="text-align: center; padding: 8px; color: #b45309;">7 (18%)</td><td style="text-align: center; padding: 8px; color: #991b1b;">0 (0%)</td><td style="padding: 6px; font-size: 11px;">Pre: 5/9/25 → W1+2a: 7/11/21 → W2b: 9/16/14 → W3: 24/12/3 → <b>W4: 32/7/0</b></td></tr>
   </table>
   <p style="margin-top: 12px; font-size: 12px; color: #52606d;"><strong>Closeout status (post wave 5):</strong> all 25 mig 069 business templates fully executable end-to-end. <strong>Registry coverage 45/45 (100%)</strong> — every catalog node type has an executor. Wave 5 added the final 11: <code>sort</code> + <code>merge</code> + <code>deduplicate</code> (pure list ops), <code>enrich</code> (master lookup left-join), <code>wait_for_condition</code> (polling read until match/timeout), <code>read_api</code> / <code>read_calendar</code> / <code>read_chat</code> / <code>read_file_upload</code> (data input wrappers), <code>send_sms</code> (chat outbox channel='sms'), <code>export_file</code> (queue render+MinIO). Mig 093: workflow_calendar_intake + workflow_chat_intake + workflow_export_files. Future templates can compose any catalog node without further executor work.</p>
+  <div style="margin-top: 16px; padding: 14px 16px; background: #f1f5f9; border-left: 4px solid #1e293b; border-radius: 4px; font-size: 12.5px;">
+    <strong>Phase 2.6 — Orchestration Hardening (anh's architectural review 2026-05-19):</strong>
+    <br><b>P0 COMPLETE</b> (4/4 items, +91 tests, 2128→2219):
+    <ul style="margin: 8px 0 0 18px; line-height: 1.6;">
+      <li>✅ <strong>P0.1 Event sourcing</strong> — mig 094 <code>workflow_events</code> append-only log with 15 event types + immutability triggers + per-run sequence_no. Runner emits events at every state change. Cached projections (<code>workflow_runs</code>/<code>workflow_run_nodes</code>) become rebuildable.</li>
+      <li>✅ <strong>P0.2 State machine</strong> — explicit ALLOWED_WORKFLOW + ALLOWED_NODE transition graph. Terminal states frozen. Atomic SELECT FOR UPDATE + validate. Illegal transitions raise StateTransitionDenied.</li>
+      <li>✅ <strong>P0.3 Persistent idempotency</strong> — mig 095 <code>workflow_idempotency_records</code>. call_api tiers in-process cache → persistent ledger → HTTP. Worker restart no longer re-fires POST.</li>
+      <li>✅ <strong>P0.4 Replay harness</strong> — ReplayHarness + diff_projection_vs_snapshot + assert_projection_matches_cached. Drift detection sweep + deterministic test invariant.</li>
+    </ul>
+    <b>Next:</b> P1 (Module split / Worker pool isolation / Gold incremental / Compensation runtime) + P2 (ClickHouse cutover / Ontology FSM / Edge taxonomy / Streaming pipeline).
+  </div>
 </section>
 
 <section class="workflow-card s-aux" id="wf-cfo-digest">

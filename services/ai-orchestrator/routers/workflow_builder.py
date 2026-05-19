@@ -1562,6 +1562,35 @@ async def start_workflow_run(
             },
         )
 
+    # Phase 2.7 P2 — concurrent-workflow quota pre-flight gate. Consume
+    # one unit from workflow_concurrent (default 20, rolling 1-min
+    # window per tenant_quotas seed). On QuotaExceeded → 429 RFC 7807
+    # WITHOUT creating the workflow_runs row, so the failed attempt
+    # doesn't pollute the run history.
+    try:
+        from ..shared import tenant_quotas as _quotas
+        await _quotas.check_and_consume(
+            enterprise_id=x_enterprise_id,
+            quota_type="workflow_concurrent",
+            amount=1,
+        )
+    except _quotas.QuotaExceeded as exc:
+        from fastapi.responses import JSONResponse
+        return JSONResponse(
+            status_code=429,
+            media_type="application/problem+json",
+            content={
+                "type":       "https://kaori.ai/errors/workflow.quota-exceeded",
+                "title":      "Workflow concurrent-run quota exceeded",
+                "status":     429,
+                "detail":     str(exc),
+                "quota_type": exc.quota_type,
+                "period":     exc.period,
+                "max_value":  exc.max_value,
+                "current":    exc.current,
+            },
+        )
+
     run_id = await WorkflowRunner.create_run(
         workflow_id=workflow_id,
         enterprise_id=x_enterprise_id,

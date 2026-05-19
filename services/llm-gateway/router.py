@@ -35,7 +35,7 @@ import structlog
 from fastapi import APIRouter, HTTPException
 from prometheus_client import Counter
 
-from . import ai_governance, audit, pii, providers, routing
+from . import ai_governance, audit, pii, providers, routing, tenant_quotas
 from .db import get_pool
 from .models import (
     EmbedRequest,
@@ -186,6 +186,44 @@ async def infer(req: InferRequest) -> InferResponse:
     else:
         scrubbed_messages = []
         prompt_for_provider = pii.redact(req.prompt) if method == "external" else req.prompt
+
+    # Phase 2.7 P2 — quota pre-flight gate. Estimate amount = prompt
+    # chars + max_tokens × 4 (rough char-per-token avg). Charges
+    # llm_tokens_external when method='external', llm_tokens_local
+    # otherwise. QuotaExceeded → 429 RFC 7807; infra failure on the
+    # quota path fails OPEN so the primary call isn't blocked when
+    # the quota table is unreachable.
+    quota_type = "llm_tokens_external" if method == "external" else "llm_tokens_local"
+    estimated_chars = (
+        sum(len(m.content or "") for m in (req.messages or []))
+        if has_messages else len(req.prompt)
+    ) + (req.max_tokens * 4)
+    try:
+        await tenant_quotas.check_and_consume(
+            pool,
+            enterprise_id=str(req.enterprise_id),
+            quota_type=quota_type,
+            amount=estimated_chars,
+        )
+    except tenant_quotas.QuotaExceeded as exc:
+        log.warning(
+            "llm_gateway.quota_exceeded",
+            quota_type=exc.quota_type, period=exc.period,
+            enterprise_id=str(req.enterprise_id),
+            max_value=exc.max_value, current=exc.current,
+        )
+        # 429 — Problem Details (K-14). RFC 7807 surfaces quota_type +
+        # period so the caller can tell the difference between
+        # llm_tokens_external (paid, raise consent_external=False to
+        # downgrade) vs llm_tokens_local (always free Qwen, retry next
+        # window).
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                f"quota '{exc.quota_type}' exceeded for window "
+                f"'{exc.period}' (current={exc.current} > max={exc.max_value})"
+            ),
+        ) from exc
 
     # TODO(follow-up): Redis-backed semantic cache lookup keyed by
     # (task, sha256(prompt_for_provider)). Sets cache_hit=True and

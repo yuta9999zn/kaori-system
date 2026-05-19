@@ -70,6 +70,8 @@ def _setup_mocks(*, model="qwen2.5:14b", method="internal", completion="OK"):
         patch("llm_gateway.router.audit.log_decision", audit_mock),
         patch("llm_gateway.router.ai_governance.record_ai_call",
               new=AsyncMock(return_value=None)),
+        patch("llm_gateway.router.tenant_quotas.check_and_consume",
+              new=AsyncMock(return_value=None)),
     ]
     return {
         "routing": routing_mock,
@@ -309,6 +311,10 @@ def test_obs008_call_counter_on_provider_failure_marks_status_upstream_error(cli
         patch("llm_gateway.router.routing.resolve_model", routing_mock),
         patch("llm_gateway.router.providers.invoke", invoke_fail),
         patch("llm_gateway.router.audit.log_decision", audit_mock),
+        patch("llm_gateway.router.ai_governance.record_ai_call",
+              new=AsyncMock(return_value=None)),
+        patch("llm_gateway.router.tenant_quotas.check_and_consume",
+              new=AsyncMock(return_value=None)),
     ]
     for p in patches:
         p.start()

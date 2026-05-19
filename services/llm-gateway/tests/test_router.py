@@ -97,6 +97,7 @@ def _patch_router_internals(*, model="qwen2.5:14b", method="internal",
     invoke_chat_mock = AsyncMock(return_value=(completion, model, tool_calls, finish_reason))
     audit_mock = AsyncMock(return_value=None)
     governance_mock = AsyncMock(return_value=None)
+    quota_mock = AsyncMock(return_value=None)
 
     return {
         "pool": pool,
@@ -105,6 +106,7 @@ def _patch_router_internals(*, model="qwen2.5:14b", method="internal",
         "invoke_chat": invoke_chat_mock,
         "audit": audit_mock,
         "governance": governance_mock,
+        "quota": quota_mock,
         "patches": [
             patch("llm_gateway.router.get_pool", return_value=pool),
             patch("llm_gateway.router.routing.resolve_model", routing_mock),
@@ -112,6 +114,7 @@ def _patch_router_internals(*, model="qwen2.5:14b", method="internal",
             patch("llm_gateway.router.providers.invoke_chat", invoke_chat_mock),
             patch("llm_gateway.router.audit.log_decision", audit_mock),
             patch("llm_gateway.router.ai_governance.record_ai_call", governance_mock),
+            patch("llm_gateway.router.tenant_quotas.check_and_consume", quota_mock),
         ],
     }
 
@@ -445,3 +448,76 @@ def test_governance_audit_chat_path_concatenates_user_system_content(client):
     gov_prompt = mocks["governance"].await_args.kwargs["prompt"]
     assert "You answer briefly." in gov_prompt
     assert "how are you" in gov_prompt
+
+
+# ─── Phase 2.7 P2 — Tenant quota pre-flight gate ──────────────────────
+
+
+def test_quota_check_called_with_external_type_when_method_external(client):
+    """K-4 + quota: when routing returns method='external', the
+    quota gate charges 'llm_tokens_external'; method='internal' charges
+    'llm_tokens_local'. Lets ops bill external/local separately."""
+    mocks = _patch_router_internals(
+        model="claude-sonnet-4-6", method="external", completion="ok",
+    )
+
+    _enter(mocks)
+    try:
+        resp = client.post("/v1/infer", json=_payload(
+            prompt="hello", consent_external=True, max_tokens=100,
+        ))
+    finally:
+        _exit(mocks)
+
+    assert resp.status_code == 200
+    mocks["quota"].assert_awaited_once()
+    q_kwargs = mocks["quota"].await_args.kwargs
+    assert q_kwargs["quota_type"] == "llm_tokens_external"
+    # amount = len("hello") + 100 * 4 = 405
+    assert q_kwargs["amount"] == 5 + 100 * 4
+
+
+def test_quota_check_internal_type_when_method_internal(client):
+    mocks = _patch_router_internals(completion="ok")
+
+    _enter(mocks)
+    try:
+        resp = client.post("/v1/infer", json=_payload())
+    finally:
+        _exit(mocks)
+
+    assert resp.status_code == 200
+    q_kwargs = mocks["quota"].await_args.kwargs
+    assert q_kwargs["quota_type"] == "llm_tokens_local"
+
+
+def test_quota_exceeded_returns_429(client):
+    """When the quota gate raises QuotaExceeded, the router must
+    surface a 429 Problem Details (K-14) WITHOUT calling
+    providers.invoke — the LLM call never happens, no governance row,
+    no token spend."""
+    from llm_gateway import tenant_quotas
+
+    mocks = _patch_router_internals(completion="should-never-run")
+    mocks["quota"].side_effect = tenant_quotas.QuotaExceeded(
+        quota_type="llm_tokens_external",
+        current=1_000_500,
+        max_value=1_000_000,
+        period="per_day",
+    )
+
+    _enter(mocks)
+    try:
+        resp = client.post("/v1/infer", json=_payload(consent_external=True))
+    finally:
+        _exit(mocks)
+
+    assert resp.status_code == 429
+    assert "llm_tokens_external" in resp.text
+    assert "per_day" in resp.text
+    # K-13 / K-6: when quota gate refuses, the LLM dispatch is skipped
+    # entirely — providers + audit + governance ALL remain uncalled.
+    mocks["invoke"].assert_not_awaited()
+    mocks["invoke_chat"].assert_not_awaited()
+    mocks["governance"].assert_not_awaited()
+    mocks["audit"].assert_not_awaited()

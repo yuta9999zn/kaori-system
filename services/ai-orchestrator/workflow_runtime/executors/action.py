@@ -67,10 +67,15 @@ class CallApiExecutor(NodeExecutor):
     node_type_key = "call_api"
     side_effect_class = SideEffectClass.EXTERNAL
 
-    # In-process dedup ledger (per worker process). Keys are source_ref;
-    # values are cached response dicts. Phase 4 promotes this to a
-    # persistent table for cross-worker dedup.
+    # In-process dedup ledger (per worker process). Kept as a fast-path
+    # fallback when the persistent ledger is unreachable (Postgres down)
+    # — same retry from the same worker still dedups. Survival across
+    # worker restarts is provided by workflow_idempotency_records (P0.3).
     _DEDUP_CACHE: dict[str, dict[str, Any]] = {}
+
+    # TTL for the persistent ledger. 24h covers most retry windows for
+    # external APIs + their saga compensation.
+    _IDEMPOTENCY_TTL_S = 86_400
 
     async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
         method = (config.get("method") or "POST").upper()
@@ -129,14 +134,46 @@ class CallApiExecutor(NodeExecutor):
             f"{ctx.run_id}|{ctx.node_id}|{method}|{url}|{body_str}".encode("utf-8")
         ).hexdigest()
 
+        # In-process fast path (cache hit ≪ Postgres roundtrip)
         cached = self._DEDUP_CACHE.get(source_ref)
         if cached is not None:
-            log.info("call_api.dedup_hit",
+            log.info("call_api.dedup_hit_local",
                       source_ref=source_ref[:12],
                       url=url, enterprise_id=str(ctx.enterprise_id))
             return NodeResult(
                 status="completed",
                 output_data={**cached, "dedup_hit": True, "source_ref": source_ref},
+            )
+
+        # Persistent ledger (P0.3) — survives worker restart.
+        try:
+            from ..idempotency_store import get_or_set
+            hit = await get_or_set(
+                enterprise_id=ctx.enterprise_id,
+                key=source_ref,
+                side_effect_class="external",
+                run_id=ctx.run_id,
+                node_id=ctx.node_id,
+                ttl_seconds=self._IDEMPOTENCY_TTL_S,
+            )
+        except Exception:  # noqa: BLE001
+            log.exception("call_api.idempotency_store_unreachable",
+                            source_ref=source_ref[:12])
+            hit = None
+
+        if hit is not None and hit.cached and hit.response_status == "completed":
+            # Persisted result from a prior attempt — short-circuit.
+            log.info("call_api.dedup_hit_persistent",
+                      source_ref=source_ref[:12],
+                      url=url, attempt_count=hit.attempt_count,
+                      enterprise_id=str(ctx.enterprise_id))
+            payload = hit.response_payload or {}
+            # Cache locally so subsequent retries in this worker skip DB.
+            if payload:
+                self._DEDUP_CACHE[source_ref] = payload
+            return NodeResult(
+                status="completed",
+                output_data={**payload, "dedup_hit": True, "source_ref": source_ref},
             )
 
         try:
@@ -171,6 +208,18 @@ class CallApiExecutor(NodeExecutor):
         }
         if resp.status_code < 500:
             self._DEDUP_CACHE[source_ref] = result  # cache 2xx, 4xx, ignore 5xx (retry)
+            # Persist to ledger so a crashed worker doesn't re-fire.
+            try:
+                from ..idempotency_store import record_outcome
+                await record_outcome(
+                    enterprise_id=ctx.enterprise_id,
+                    key=source_ref,
+                    response_payload=result,
+                    response_status="completed",
+                )
+            except Exception:  # noqa: BLE001
+                log.exception("call_api.idempotency_persist_failed",
+                                source_ref=source_ref[:12])
 
         log.info("call_api.executed",
                   method=method, url=url,

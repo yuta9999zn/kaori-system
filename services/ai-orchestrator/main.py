@@ -270,3 +270,13 @@ app.include_router(roi_billing.router, tags=["ROI Billing"])
 # X-Internal-Service-Token (shared with auth-service Java).
 from .routers import sso  # noqa: E402
 app.include_router(sso.router, tags=["SSO"])
+
+# Phase 2.7 P1 — lineage tracking endpoints. mig 097.
+# GET /lineage/{kind}/{id}/upstream + /downstream
+from .routers import lineage  # noqa: E402
+app.include_router(lineage.router, tags=["Lineage"])
+
+# Phase 2.7 P1 — DLQ recovery console for ops.
+# /admin/dlq overview + per-source listings + retry/replay/requeue actions
+from .routers import dlq_console  # noqa: E402
+app.include_router(dlq_console.router, tags=["DLQ Console"])

@@ -224,46 +224,58 @@ class WorkflowRunner:
         validates the FROM→TO pair against ALLOWED_WORKFLOW. The side
         columns (output_data, error_summary, ended_at) are written
         unconditionally inside the same transaction.
-        """
-        from shared.db import acquire_for_tenant
 
-        async with acquire_for_tenant(enterprise_id) as conn:
-            async with conn.transaction():
-                try:
-                    await transition_workflow_status(
-                        conn, run_id=run_id, new_status=status,
-                    )
-                except StateTransitionDenied as e:
-                    # Log but DON'T raise — the runner may legitimately
-                    # call _update_run_status('running') on a row that
-                    # already terminated (race with admin cancel). The
-                    # denial is the safety net; runner continues + emits
-                    # event so audit captures the attempt.
-                    log.warning("workflow_run.transition_denied",
-                                  run_id=str(run_id),
-                                  from_state=e.from_state,
-                                  to_state=e.to_state)
-                    return
-                # Update side columns unconditionally — these are
-                # data, not state.
-                side_params: list[Any] = []
-                side_clauses: list[str] = []
-                if output_data is not None:
-                    side_clauses.append(f"output_data = ${len(side_params) + 1}")
-                    side_params.append(json.dumps(output_data))
-                if error_summary is not None:
-                    side_clauses.append(f"error_summary = ${len(side_params) + 1}")
-                    side_params.append(error_summary)
-                if ended:
-                    side_clauses.append(f"ended_at = ${len(side_params) + 1}")
-                    side_params.append(datetime.now(timezone.utc))
-                if side_clauses:
-                    side_params.append(run_id)
-                    side_sql = (
-                        f"UPDATE workflow_runs SET {', '.join(side_clauses)} "
-                        f"WHERE run_id = ${len(side_params)}"
-                    )
-                    await conn.execute(side_sql, *side_params)
+        Gap 1: wrapped with retry + DbWriteExhausted absorber so a
+        transient DB blip doesn't abort the run loop. After retries
+        exhausted, the runner continues with a stale workflow_runs
+        row + emits a metric so ops can spot the divergence.
+        """
+        async def _do():
+            from shared.db import acquire_for_tenant
+            async with acquire_for_tenant(enterprise_id) as conn:
+                async with conn.transaction():
+                    try:
+                        await transition_workflow_status(
+                            conn, run_id=run_id, new_status=status,
+                        )
+                    except StateTransitionDenied as e:
+                        log.warning("workflow_run.transition_denied",
+                                      run_id=str(run_id),
+                                      from_state=e.from_state,
+                                      to_state=e.to_state)
+                        return
+                    side_params: list[Any] = []
+                    side_clauses: list[str] = []
+                    if output_data is not None:
+                        side_clauses.append(f"output_data = ${len(side_params) + 1}")
+                        side_params.append(json.dumps(output_data))
+                    if error_summary is not None:
+                        side_clauses.append(f"error_summary = ${len(side_params) + 1}")
+                        side_params.append(error_summary)
+                    if ended:
+                        side_clauses.append(f"ended_at = ${len(side_params) + 1}")
+                        side_params.append(datetime.now(timezone.utc))
+                    if side_clauses:
+                        side_params.append(run_id)
+                        side_sql = (
+                            f"UPDATE workflow_runs SET {', '.join(side_clauses)} "
+                            f"WHERE run_id = ${len(side_params)}"
+                        )
+                        await conn.execute(side_sql, *side_params)
+
+        try:
+            await _store._retry_db_write("_update_run_status", _do)
+        except _store.DbWriteExhausted:
+            # Runner continues — state_store.exhausted log already
+            # recorded the failure with full detail. The runner's view
+            # of `current_status` is now in memory only; the DB row
+            # stays at the prior status. Caller (admin / FE poller)
+            # sees a stale row but the run still completes its loop.
+            log.error(
+                "workflow_run.state_write_unreachable",
+                run_id=str(run_id),
+                attempted_status=status,
+            )
 
     @staticmethod
     async def _record_node(
@@ -280,13 +292,24 @@ class WorkflowRunner:
         """UPSERT a workflow_run_nodes row for this (run, node).
 
         P1.1 — delegates to state_store. Runner no longer owns the SQL.
+        Gap 1 — absorbs DbWriteExhausted so runner loop survives the
+        per-node write failing after retries.
         """
-        await _store.upsert_run_node(
-            run_id=run_id, node=node, enterprise_id=enterprise_id,
-            side_effect_class=side_effect_class, status=status,
-            input_data=input_data, output_data=output_data,
-            error_message=error_message,
-        )
+        try:
+            await _store.upsert_run_node(
+                run_id=run_id, node=node, enterprise_id=enterprise_id,
+                side_effect_class=side_effect_class, status=status,
+                input_data=input_data, output_data=output_data,
+                error_message=error_message,
+            )
+        except _store.DbWriteExhausted:
+            log.error(
+                "workflow_run.node_write_unreachable",
+                run_id=str(run_id),
+                node_id=str(node.get("node_id")),
+                node_type_key=node.get("node_type_catalog_key"),
+                attempted_status=status,
+            )
 
     # ─── Run loop ────────────────────────────────────────────────────
 

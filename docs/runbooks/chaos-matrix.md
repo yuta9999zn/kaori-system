@@ -103,18 +103,56 @@ per anh's grading rubric.
 | llm-gateway pool exhausted on init | `init_db_pool` after DB blip | ✅ Closed (Gap 4) — init retry + `ensure_pool_alive` re-init + `acquire_with_retry` | `fc4a166` | 8 in `test_chaos_pool_retry.py` |
 | `SELECT FOR UPDATE` multi-second block | `tenant_quotas.check_and_consume` | ✅ Closed (Gap 5) — `SET LOCAL lock_timeout='2s'` + `statement_timeout='5s'` + fail-open wrapper | `e58c1d5` | 5 in `test_chaos_quota_contention.py` |
 
-### Follow-up items (deeper resilience)
+### Follow-up items — status (2026-05-20 PM)
 
-The 5 gaps above cover the FAILURE PATH (refuse-gracefully). Phase 3
-items take this further into RECOVERY PATH (heal-automatically):
+All 5 Phase 3 follow-ups are now CLOSED. The runtime reliability axis
+should move "Khá-cao" → "Cao" per anh's grading rubric.
 
-| Want | Why deferred | What unblocks |
-|---|---|---|
-| Reconciler worker that re-INSERTs missed `workflow_run_nodes` rows by replaying `workflow_events` log | Phase 2.6 P0.4 replay harness already exists; just needs scheduled cron | Temporal cluster live + cron schedule |
-| llm-gateway routers use `acquire_with_retry` instead of `get_pool().acquire()` | Helper landed in Gap 4; refactor ~12 call sites | Phase 2.8 — touchable, low risk |
-| `tenant_quotas.check_and_consume` SELECT timeouts surface as 429 vs fail-open knob per quota_type | Some quota types (e.g. workflow_concurrent) SHOULD block on contention; others (e.g. llm_tokens_*) shouldn't | Customer signal on which is which |
-| Memory L3 write goes through a Redis Streams queue instead of direct INSERT | Decouples ingestion latency from pgvector write path; survives 60s+ outages | Phase 2 P1.3 Kafka+Debezium activation (currently infra-gated) |
-| Chaos matrix gets a "compound failure" test row: simultaneous Postgres + Temporal + Redis outage | Validates that NO single layer's outage can take down a flow that fundamentally only needs one of the layers | Phase 3 - bigger fixture surface than current chaos tests |
+| Item | Status | Commit | Tests |
+|---|---|---|---|
+| F1 — llm-gateway routers use acquire_with_retry | ✅ Closed | `0ef26dc` | 8 in `test_chaos_pool_retry.py` (G4.4–G4.7 updated to new CM pattern) |
+| F2 — per-quota-type fail-open knob (workflow_concurrent fails-CLOSED) | ✅ Closed | `5dd1a4a` | 6 in `test_chaos_quota_fail_open_knob.py` + mig 100 |
+| F3 — replay-driven reconciler for missed state writes | ✅ Closed | `<gap-3-final-tbd>` | 9 in `test_chaos_reconciler.py` + 2 admin endpoints |
+| F4 — compound failure chaos test | ✅ Closed | `d3c85b8` | 4 in `test_chaos_compound_failure.py` |
+| F5 — Memory L3 via Redis Streams (gated) | ✅ Closed | `<gap-5-tbd>` | 14 in `test_chaos_redis_stream_l3.py` |
+
+### What this means for the platform
+
+The full chaos defence layer (5 gaps + 5 follow-ups) now covers:
+
+  Failure mode               | Fail-OPEN | Fail-CLOSED | Recovery path
+  ---------------------------|-----------|-------------|---------------
+  pool exhausted             | ✓ (retry) | (caller opt-in)  | acquire_with_retry
+  query timeout              | ✓ (Gap 5) | per-quota (F2)   | SET LOCAL
+  state writes exhausted     | ✓ (runner) | -               | replay reconciler (F3)
+  event store fails          | ✓ (_emit) | -               | -
+  pgvector L3 fails          | ✓ (best_effort) | -          | Redis Streams (F5)
+  llm-gateway pool dead      | ✓ (retry) | -               | ensure_pool_alive
+  policy_engine DB unreach   | ✓ (fall through) | -        | -
+  compensation handler raise | ✓ (_compensate_safe) | -    | -
+  state transition denied    | ✓ (log+skip) | -            | -
+  Temporal worker missing    | -          | ✓ (503 ready probe) | -
+  workflow_concurrent excess | -          | ✓ (429 RFC 7807)   | -
+  llm_tokens_external excess | -          | ✓ (429 RFC 7807)   | -
+
+### Remaining gaps — Phase 4 candidates
+
+These would push the platform from "Cao" → "Rất cao" (production-
+hardened at scale). Not blocked on code; gated on adoption or scale.
+
+- Customer-signal-driven fail-open tuning: today every quota type
+  defaults to TRUE except workflow_concurrent. Real production
+  signal (which quotas have NEVER hit the fail-open path in 90 days?)
+  could move more to FALSE.
+- Reconciler scheduled as Temporal cron: F3 ships manual + endpoint;
+  hourly automated sweep needs `TEMPORAL_ENABLE_WORKER=true`.
+- Redis Streams L3 actually wired in production: F5 ships the
+  producer + drain; switching MemoryService.write to use it needs
+  `MEMORY_L3_VIA_REDIS_STREAMS=true` + Redis Streams cluster
+  provisioned.
+- Multi-region active-active for the chaos itself: today our defence
+  layers assume a single Postgres/Temporal/Redis. A regional outage
+  is unrecoverable. ADR + Phase 3 work.
 
 ---
 

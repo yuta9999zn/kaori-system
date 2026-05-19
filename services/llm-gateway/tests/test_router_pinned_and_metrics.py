@@ -68,6 +68,8 @@ def _setup_mocks(*, model="qwen2.5:14b", method="internal", completion="OK"):
         patch("llm_gateway.router.providers.invoke", invoke_mock),
         patch("llm_gateway.router.providers.invoke_chat", invoke_chat_mock),
         patch("llm_gateway.router.audit.log_decision", audit_mock),
+        patch("llm_gateway.router.ai_governance.record_ai_call",
+              new=AsyncMock(return_value=None)),
     ]
     return {
         "routing": routing_mock,

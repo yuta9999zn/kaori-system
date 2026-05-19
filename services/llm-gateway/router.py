@@ -35,7 +35,7 @@ import structlog
 from fastapi import APIRouter, HTTPException
 from prometheus_client import Counter
 
-from . import audit, pii, providers, routing
+from . import ai_governance, audit, pii, providers, routing
 from .db import get_pool
 from .models import (
     EmbedRequest,
@@ -388,6 +388,36 @@ async def infer(req: InferRequest) -> InferResponse:
         reasoning=reasoning + pinned_suffix,
     )
 
+    # Phase 2.7 P3 — AI governance audit (ai_decision_audit). Best-
+    # effort parallel writer alongside decision_audit_log: governance
+    # captures the CALL (model + prompt hash + refs + confidence);
+    # decision_audit_log captures the resulting business decision.
+    governance_prompt = (
+        prompt_for_provider if not has_messages
+        else "\n\n".join(
+            (m.get("content") or "")
+            for m in scrubbed_messages
+            if m.get("role") in {"system", "user"}
+        )
+    )
+    await ai_governance.record_ai_call(
+        pool,
+        enterprise_id=req.enterprise_id,
+        task_kind=req.task,
+        model_version=model_used,
+        model_provider=_provider_label(method, model_used),
+        prompt=governance_prompt,
+        output=completion,
+        confidence=None,
+        output_validated=output_validation_meta is not None,
+        consent_external=(method == "external"),
+        pii_redacted=(method == "external"),
+        run_id=req.run_id,
+        latency_ms=latency_ms,
+        token_input_count=input_chars,
+        token_output_count=len(completion),
+    )
+
     return InferResponse(
         completion=completion,
         model_used=model_used,
@@ -443,11 +473,32 @@ async def embed(req: EmbedRequest) -> EmbedResponse:
         model=providers.EMBEDDING_MODEL,
         tenant_id=req.enterprise_id, status=status_label,
     ).inc()
+
+    latency_ms = int((time.monotonic() - t0) * 1000)
+
+    # Phase 2.7 P3 — governance audit for embedding calls. K-4 means
+    # always local: consent_external=False, pii_redacted=False (nothing
+    # crossed the boundary).
+    await ai_governance.record_ai_call(
+        get_pool(),
+        enterprise_id=req.enterprise_id,
+        task_kind="embedding",
+        model_version=providers.EMBEDDING_MODEL,
+        model_provider="ollama",
+        prompt=req.text,
+        output="",
+        consent_external=False,
+        pii_redacted=False,
+        latency_ms=latency_ms,
+        token_input_count=len(req.text),
+        token_output_count=0,
+    )
+
     return EmbedResponse(
         vector=vec,
         dim=len(vec),
         model_used=providers.EMBEDDING_MODEL,
-        latency_ms=int((time.monotonic() - t0) * 1000),
+        latency_ms=latency_ms,
     )
 
 
@@ -496,9 +547,32 @@ async def ocr(req: OcrRequest) -> OcrResponse:
         model=providers.OCR_MODEL,
         tenant_id=req.enterprise_id, status=status_label,
     ).inc()
+
+    latency_ms = int((time.monotonic() - t0) * 1000)
+
+    # Phase 2.7 P3 — governance audit for OCR calls. K-4 enforces local
+    # only (image bytes can't be PII-redacted). prompt field captures
+    # the override prompt if any; image bytes are NOT hashed into the
+    # audit (15 MB cap on the input would blow up SHA hex string size
+    # and we already cap prompts at 1 MB in hash_prompt).
+    await ai_governance.record_ai_call(
+        get_pool(),
+        enterprise_id=req.enterprise_id,
+        task_kind="ocr",
+        model_version=providers.OCR_MODEL,
+        model_provider="ollama",
+        prompt=req.prompt or "<default-ocr-prompt>",
+        output=text,
+        consent_external=False,
+        pii_redacted=False,
+        latency_ms=latency_ms,
+        token_input_count=0,
+        token_output_count=len(text),
+    )
+
     return OcrResponse(
         text=text,
         char_count=len(text),
         model_used=providers.OCR_MODEL,
-        latency_ms=int((time.monotonic() - t0) * 1000),
+        latency_ms=latency_ms,
     )

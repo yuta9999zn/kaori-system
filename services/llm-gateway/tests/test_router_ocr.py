@@ -19,6 +19,18 @@ from llm_gateway.errors import register_problem_handlers
 from llm_gateway.router import router as v1_router
 
 
+@pytest.fixture(autouse=True)
+def _stub_pool_and_governance():
+    """Phase 2.7 P3: /v1/ocr now writes ai_decision_audit via the
+    pool — these tests have no live pool, so stub both the pool
+    accessor and the gov writer for every test in this module."""
+    from unittest.mock import MagicMock
+    with patch("llm_gateway.router.get_pool", return_value=MagicMock()), \
+         patch("llm_gateway.router.ai_governance.record_ai_call",
+                new=AsyncMock(return_value=None)):
+        yield
+
+
 @pytest.fixture
 def client():
     app = FastAPI()

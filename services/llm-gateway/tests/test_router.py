@@ -96,6 +96,7 @@ def _patch_router_internals(*, model="qwen2.5:14b", method="internal",
     )
     invoke_chat_mock = AsyncMock(return_value=(completion, model, tool_calls, finish_reason))
     audit_mock = AsyncMock(return_value=None)
+    governance_mock = AsyncMock(return_value=None)
 
     return {
         "pool": pool,
@@ -103,12 +104,14 @@ def _patch_router_internals(*, model="qwen2.5:14b", method="internal",
         "invoke": invoke_mock,
         "invoke_chat": invoke_chat_mock,
         "audit": audit_mock,
+        "governance": governance_mock,
         "patches": [
             patch("llm_gateway.router.get_pool", return_value=pool),
             patch("llm_gateway.router.routing.resolve_model", routing_mock),
             patch("llm_gateway.router.providers.invoke", invoke_mock),
             patch("llm_gateway.router.providers.invoke_chat", invoke_chat_mock),
             patch("llm_gateway.router.audit.log_decision", audit_mock),
+            patch("llm_gateway.router.ai_governance.record_ai_call", governance_mock),
         ],
     }
 
@@ -355,3 +358,90 @@ def test_audit_log_decision_called_with_request_context(client):
     assert kwargs["method"] == "internal"
     assert kwargs["llm_provider"] == "qwen2.5:14b"
     assert "latency_ms=" in kwargs["reasoning"]
+
+
+# ─── Phase 2.7 P3 — AI governance audit (parallel writer) ─────────────
+
+
+def test_governance_audit_called_alongside_decision_audit(client):
+    """Every successful /v1/infer dispatch writes BOTH the K-6
+    decision_audit_log row AND the Phase 2.7 ai_decision_audit row.
+    Together they form the governance trail (decision + the LLM call
+    that fed it)."""
+    mocks = _patch_router_internals(completion="OK")
+    eid = str(uuid4())
+    rid = str(uuid4())
+
+    _enter(mocks)
+    try:
+        resp = client.post("/v1/infer", json=_payload(
+            enterprise_id=eid, run_id=rid, prompt="hi",
+        ))
+    finally:
+        _exit(mocks)
+
+    assert resp.status_code == 200
+    mocks["governance"].assert_awaited_once()
+    gov_kwargs = mocks["governance"].await_args.kwargs
+    # enterprise_id is forwarded as a UUID object (not string) because
+    # router passes req.enterprise_id directly from the parsed pydantic
+    # model. Match by string compare to be robust.
+    assert str(gov_kwargs["enterprise_id"]) == eid
+    assert str(gov_kwargs["run_id"]) == rid
+    assert gov_kwargs["task_kind"] == "schema_mapping"
+    assert gov_kwargs["model_version"] == "qwen2.5:14b"
+    assert gov_kwargs["model_provider"] == "ollama"
+    assert gov_kwargs["consent_external"] is False     # method='internal'
+    assert gov_kwargs["pii_redacted"] is False         # method='internal'
+    assert gov_kwargs["output_validated"] is False     # no output_schema set
+    assert gov_kwargs["prompt"] == "hi"
+    assert gov_kwargs["output"] == "OK"
+    assert gov_kwargs["latency_ms"] >= 0
+
+
+def test_governance_audit_marks_external_consent_when_method_external(client):
+    """K-4 + governance: when routing returns method='external', the
+    governance row records consent_external=True + pii_redacted=True
+    so compliance export can filter cross-border calls vs local-only."""
+    mocks = _patch_router_internals(
+        model="claude-sonnet-4-6", method="external",
+        completion="masked answer",
+    )
+
+    _enter(mocks)
+    try:
+        resp = client.post("/v1/infer", json=_payload(
+            prompt="Map this column",
+            consent_external=True,
+        ))
+    finally:
+        _exit(mocks)
+
+    assert resp.status_code == 200
+    mocks["governance"].assert_awaited_once()
+    gov_kwargs = mocks["governance"].await_args.kwargs
+    assert gov_kwargs["consent_external"] is True
+    assert gov_kwargs["pii_redacted"] is True
+    assert gov_kwargs["model_provider"] == "anthropic"  # _provider_label
+
+
+def test_governance_audit_chat_path_concatenates_user_system_content(client):
+    """Chat path: prompt field on governance row is system + user content
+    concatenated (so the prompt_hash is meaningful for replay)."""
+    mocks = _patch_router_internals(completion="reply")
+    payload = _payload(prompt="", messages=[
+        {"role": "system", "content": "You answer briefly."},
+        {"role": "user", "content": "how are you"},
+    ])
+
+    _enter(mocks)
+    try:
+        resp = client.post("/v1/infer", json=payload)
+    finally:
+        _exit(mocks)
+
+    assert resp.status_code == 200
+    mocks["governance"].assert_awaited_once()
+    gov_prompt = mocks["governance"].await_args.kwargs["prompt"]
+    assert "You answer briefly." in gov_prompt
+    assert "how are you" in gov_prompt

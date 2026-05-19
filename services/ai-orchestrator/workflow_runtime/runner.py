@@ -64,6 +64,8 @@ from .state_machine import (
     transition_node_status,
     transition_workflow_status,
 )
+from . import state_store as _store
+from .compensation import run_compensation_chain
 
 # Force builtin executors to register at import.
 from . import executors as _executors  # noqa: F401
@@ -134,33 +136,16 @@ class WorkflowRunner:
 
     @staticmethod
     async def load_workflow(workflow_id: UUID, enterprise_id: UUID) -> WorkflowSnapshot:
-        from shared.db import acquire_for_tenant
-
-        async with acquire_for_tenant(enterprise_id) as conn:
-            wf_row = await conn.fetchrow(
-                "SELECT workflow_id, enterprise_id, workspace_id "
-                "FROM workflows WHERE workflow_id = $1",
-                workflow_id,
-            )
-            if wf_row is None:
-                raise WorkflowRunError(f"Workflow {workflow_id} not found or not visible")
-            node_rows = await conn.fetch(
-                "SELECT node_id, node_type_catalog_key, config_json, sequence_order "
-                "FROM workflow_nodes WHERE workflow_id = $1 "
-                "ORDER BY sequence_order, node_id",
-                workflow_id,
-            )
-            edge_rows = await conn.fetch(
-                "SELECT source_node_id, target_node_id, condition_expr "
-                "FROM workflow_edges WHERE workflow_id = $1",
-                workflow_id,
-            )
+        """P1.1 — delegates SQL to state_store; runner stays orchestration-only."""
+        wf = await _store.load_workflow_definition(enterprise_id, workflow_id)
+        if wf is None:
+            raise WorkflowRunError(f"Workflow {workflow_id} not found or not visible")
         return WorkflowSnapshot(
-            workflow_id=wf_row["workflow_id"],
-            enterprise_id=wf_row["enterprise_id"],
-            workspace_id=wf_row["workspace_id"],
-            nodes=[dict(r) for r in node_rows],
-            edges=[dict(r) for r in edge_rows],
+            workflow_id=wf["workflow_id"],
+            enterprise_id=wf["enterprise_id"],
+            workspace_id=wf["workspace_id"],
+            nodes=wf["nodes"],
+            edges=wf["edges"],
         )
 
     @staticmethod
@@ -292,34 +277,16 @@ class WorkflowRunner:
         output_data:      Optional[dict] = None,
         error_message:    Optional[str] = None,
     ) -> None:
-        """UPSERT a workflow_run_nodes row for this (run, node)."""
-        from shared.db import acquire_for_tenant
+        """UPSERT a workflow_run_nodes row for this (run, node).
 
-        async with acquire_for_tenant(enterprise_id) as conn:
-            await conn.execute(
-                """INSERT INTO workflow_run_nodes
-                       (run_id, node_id, enterprise_id, node_type_key,
-                        side_effect_class, sequence_order, status,
-                        input_data, output_data, error_message,
-                        started_at, ended_at)
-                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-                           NOW(),
-                           CASE WHEN $7 IN ('completed','failed','skipped')
-                                THEN NOW() ELSE NULL END)
-                   ON CONFLICT (run_id, node_id) DO UPDATE
-                   SET status = EXCLUDED.status,
-                       output_data = EXCLUDED.output_data,
-                       error_message = EXCLUDED.error_message,
-                       ended_at = CASE WHEN EXCLUDED.status IN ('completed','failed','skipped')
-                                       THEN NOW() ELSE workflow_run_nodes.ended_at END,
-                       retry_count = workflow_run_nodes.retry_count + 1""",
-                run_id, node["node_id"], enterprise_id,
-                node["node_type_catalog_key"], side_effect_class,
-                node.get("sequence_order", 0), status,
-                json.dumps(input_data),
-                json.dumps(output_data) if output_data is not None else None,
-                error_message,
-            )
+        P1.1 — delegates to state_store. Runner no longer owns the SQL.
+        """
+        await _store.upsert_run_node(
+            run_id=run_id, node=node, enterprise_id=enterprise_id,
+            side_effect_class=side_effect_class, status=status,
+            input_data=input_data, output_data=output_data,
+            error_message=error_message,
+        )
 
     # ─── Run loop ────────────────────────────────────────────────────
 
@@ -521,6 +488,7 @@ class WorkflowRunner:
                     payload={"error": str(e),
                               "stalled_node": str(node["node_id"])},
                 )
+                await self._compensate_safe(run_id, enterprise_id, node["node_id"])
                 return {"status": "failed", "error": str(e),
                          "stalled_node": str(node["node_id"])}
             except Exception as e:  # noqa: BLE001
@@ -550,6 +518,7 @@ class WorkflowRunner:
                     payload={"error": f"{type(e).__name__}: {e}",
                               "stalled_node": str(node["node_id"])},
                 )
+                await self._compensate_safe(run_id, enterprise_id, node["node_id"])
                 return {"status": "failed",
                          "error": f"{type(e).__name__}: {e}",
                          "stalled_node": str(node["node_id"])}
@@ -597,6 +566,7 @@ class WorkflowRunner:
                     payload={"error": result.error_message,
                               "stalled_node": str(node["node_id"])},
                 )
+                await self._compensate_safe(run_id, enterprise_id, node["node_id"])
                 return {"status": "failed",
                          "error": result.error_message,
                          "stalled_node": str(node["node_id"])}
@@ -620,6 +590,27 @@ class WorkflowRunner:
                       "output_data":   prior_outputs},
         )
         return {"status": "completed", "nodes_executed": len(ordered)}
+
+    # ─── Compensation hook (P1.4) ───────────────────────────────────
+
+    @staticmethod
+    async def _compensate_safe(
+        run_id:         UUID,
+        enterprise_id:  UUID,
+        failed_node_id: UUID,
+    ) -> None:
+        """Best-effort compensation chain — never raises. The runner
+        already in a failure return path; compensation is bonus.
+        """
+        try:
+            await run_compensation_chain(
+                enterprise_id=enterprise_id,
+                run_id=run_id,
+                failed_node_id=failed_node_id,
+            )
+        except Exception:  # noqa: BLE001
+            log.exception("compensation.chain_top_level_error",
+                            run_id=str(run_id))
 
     # ─── Event store integration (P0.1) ─────────────────────────────
 
@@ -650,74 +641,32 @@ class WorkflowRunner:
                            run_id=str(run_id),
                            event_type=event_type.value)
 
+    # P1.1 — these methods now thin-wrap state_store so callers + tests
+    # keep their import surface unchanged.
     @staticmethod
     async def _fetch_run_status(run_id: UUID, enterprise_id: UUID) -> Optional[str]:
-        from shared.db import acquire_for_tenant
-        async with acquire_for_tenant(enterprise_id) as conn:
-            row = await conn.fetchrow(
-                "SELECT status FROM workflow_runs WHERE run_id = $1",
-                run_id,
-            )
-        return row["status"] if row else None
+        return await _store.fetch_run_status(enterprise_id, run_id)
 
     @staticmethod
     async def _load_run(run_id: UUID, enterprise_id: UUID) -> dict[str, Any]:
-        from shared.db import acquire_for_tenant
-
-        async with acquire_for_tenant(enterprise_id) as conn:
-            row = await conn.fetchrow(
-                "SELECT run_id, workflow_id, input_data, status "
-                "FROM workflow_runs WHERE run_id = $1",
-                run_id,
-            )
+        row = await _store.load_run(enterprise_id, run_id)
         if row is None:
             raise WorkflowRunError(f"Run {run_id} not found")
-        return dict(row)
+        return row
 
     @staticmethod
     async def _load_completed_outputs(
         run_id:        UUID,
         enterprise_id: UUID,
     ) -> dict[str, dict[str, Any]]:
-        """Read every workflow_run_nodes row already in 'completed' state.
-        Returns map keyed by node_id (str) → output_data dict."""
-        from shared.db import acquire_for_tenant
-
-        async with acquire_for_tenant(enterprise_id) as conn:
-            rows = await conn.fetch(
-                "SELECT node_id, output_data FROM workflow_run_nodes "
-                "WHERE run_id = $1 AND status = 'completed'",
-                run_id,
-            )
-        out: dict[str, dict[str, Any]] = {}
-        for r in rows:
-            data = r["output_data"]
-            if isinstance(data, str):
-                try:
-                    data = json.loads(data) if data else {}
-                except json.JSONDecodeError:
-                    data = {}
-            out[str(r["node_id"])] = data or {}
-        return out
+        return await _store.load_completed_node_outputs(enterprise_id, run_id)
 
     @staticmethod
     async def _load_resolved_approvals(
         run_id:        UUID,
         enterprise_id: UUID,
     ) -> dict[str, dict[str, Any]]:
-        """Read every workflow_approvals row for this run with terminal
-        state. Returns map keyed by node_id (str)."""
-        from shared.db import acquire_for_tenant
-
-        async with acquire_for_tenant(enterprise_id) as conn:
-            rows = await conn.fetch(
-                "SELECT approval_id, node_id, status, "
-                "       resolved_by_user_id, resolved_at, decision_note "
-                "FROM workflow_approvals "
-                "WHERE run_id = $1 AND status IN ('approved','rejected','expired','cancelled')",
-                run_id,
-            )
-        return {str(r["node_id"]): dict(r) for r in rows}
+        return await _store.load_resolved_approvals(enterprise_id, run_id)
 
 
 async def run_in_background(

@@ -48,6 +48,19 @@ from .utility import (
     SplitExecutor,
     TransformExecutor,
 )
+from .wave5 import (
+    DeduplicateExecutor,
+    EnrichExecutor,
+    ExportFileExecutor,
+    MergeExecutor,
+    ReadApiExecutor,
+    ReadCalendarExecutor,
+    ReadChatExecutor,
+    ReadFileUploadExecutor,
+    SendSmsExecutor,
+    SortExecutor,
+    WaitForConditionExecutor,
+)
 
 
 def register_builtin_executors() -> None:
@@ -93,6 +106,18 @@ def register_builtin_executors() -> None:
         LogExecutor(),
         SendChatMessageExecutor(),
         ReadWebhookExecutor(),
+        # Wave 5 (commit 8): 11 final nodes — closes 45/45 catalog coverage
+        SortExecutor(),
+        MergeExecutor(),
+        DeduplicateExecutor(),
+        EnrichExecutor(),
+        WaitForConditionExecutor(),
+        ReadApiExecutor(),
+        ReadCalendarExecutor(),
+        ReadChatExecutor(),
+        ReadFileUploadExecutor(),
+        SendSmsExecutor(),
+        ExportFileExecutor(),
     ):
         REGISTRY.register(executor)
 
@@ -140,4 +165,16 @@ __all__ = [
     "LogExecutor",
     "SendChatMessageExecutor",
     "ReadWebhookExecutor",
+    # Wave 5
+    "SortExecutor",
+    "MergeExecutor",
+    "DeduplicateExecutor",
+    "EnrichExecutor",
+    "WaitForConditionExecutor",
+    "ReadApiExecutor",
+    "ReadCalendarExecutor",
+    "ReadChatExecutor",
+    "ReadFileUploadExecutor",
+    "SendSmsExecutor",
+    "ExportFileExecutor",
 ]

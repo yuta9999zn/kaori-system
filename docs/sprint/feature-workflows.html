@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kaori AI — All Workflows (current version)</title>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"
+        onerror="document.getElementById('mermaid-cdn-fallback').style.display='block'"></script>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -246,6 +247,28 @@ code {
   font-size: 12px;
 }
 .hidden { display: none !important; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); border: 0;
+}
+/* Mobile: collapse 290px sidebar; stack single-column; smaller body padding.
+   Sidebar still scrollable as a top section so search + TOC stay reachable. */
+@media (max-width: 768px) {
+  .app { grid-template-columns: 1fr; }
+  aside.sidebar {
+    position: static;
+    height: auto;
+    max-height: 50vh;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    overflow-y: auto;
+  }
+  main { padding: 16px; max-width: 100%; }
+  .workflow-card { padding: 12px; }
+  .workflow-card header { flex-wrap: wrap; gap: 6px; }
+  .summary-table th, .summary-table td { padding: 5px !important; font-size: 11px !important; }
+  pre.mermaid { font-size: 11px; overflow-x: auto; }
+}
 @media print {
   .app { grid-template-columns: 1fr; }
   aside.sidebar { display: none; }
@@ -260,9 +283,12 @@ code {
 <aside class="sidebar">
   <div class="brand">
     <h1>Kaori AI — All Workflows</h1>
-    <div class="sub">version 2026-05-19 · HEAD d5c4141</div>
+    <div class="sub">version 2026-05-20 · HEAD e58c1d5 · Phase 2.7 wiring + chaos harness</div>
   </div>
-  <input type="text" class="search-box" id="search" placeholder="🔎 Tìm workflow...">
+  <label for="search" class="visually-hidden">Tìm workflow</label>
+  <input type="text" class="search-box" id="search"
+         placeholder="🔎 Tìm workflow..."
+         aria-label="Tìm workflow theo tên, mã, hoặc chú thích">
   <nav>
     <ul id="toc">
       <li class="section-header s-system">A. System pipelines</li>
@@ -323,17 +349,43 @@ code {
 
 <main>
 
+<div id="mermaid-cdn-fallback" style="display:none;padding:14px 16px;margin:0 0 16px;background:#fef3c7;border:1px solid #f59e0b;border-radius:4px;font-size:13px;color:#7c2d12">
+  <strong>⚠️ Mermaid CDN unreachable.</strong>
+  Workflow diagrams won't render. Either restore internet access to <code>cdn.jsdelivr.net</code>,
+  or self-host <code>mermaid.min.js</code> next to this file and update the script <code>src</code>.
+</div>
+
 <div class="intro">
-  <h2>Kaori AI — Toàn bộ workflow đang chạy (version 2026-05-19)</h2>
+  <h2>Kaori AI — Toàn bộ workflow đang chạy (version 2026-05-20)</h2>
   <p>9 system pipelines + 25 business templates (mig 069) + 5 auxiliary flows = <strong>39 workflows</strong>. Mỗi workflow có sơ đồ Mermaid hiển thị các bước thực tế đang chạy trong production code.</p>
-  <p>Click sidebar để jump. Type vào search để filter. Click vào diagram để zoom (Mermaid native).</p>
+  <p>Click sidebar để jump. Type vào search để filter (sidebar + cards + section dividers đều ẩn theo). Click vào diagram để zoom (Mermaid native).</p>
   <div class="priority-list" style="background: #f1f5f9; padding: 14px 16px; border-radius: 6px; border-left: 3px solid #15803d; margin-top: 14px; font-size: 13px;">
-    <b>Executable status badges (gap closeout commits 1-3, 2026-05-19):</b><br>
+    <b>Executable status badges:</b><br>
     <span class="badge exec-live">✓ EXECUTABLE</span> = code + endpoint + tested e2e, runs today (in-process or live cron) ·
     <span class="badge exec-partial">~ PARTIAL</span> = some nodes executable, some still seed-only ·
     <span class="badge exec-seed">✗ SEED ONLY</span> = catalog + template seed in DB, no executor for required nodes yet
   </div>
-  <p class="meta">Source: <code>infrastructure/postgres/migrations/069_production_templates_seed.sql</code> · <code>docs/strategic/PIPELINE_UNIFIED.md</code> · <code>docs/runbooks/workflow-execution-enable.md</code> · ai-orch 1964 / pipeline 692 / llm-gw 178 tests</p>
+  <p class="meta">Source: <code>infrastructure/postgres/migrations/069_production_templates_seed.sql</code> · <code>docs/strategic/PIPELINE_UNIFIED.md</code> · <code>docs/runbooks/workflow-execution-enable.md</code> · ai-orch 2371 / pipeline 695 / llm-gw 218 tests</p>
+</div>
+
+<!-- Glossary — internal vocabulary used throughout the diagrams + summary tables. -->
+<div class="intro" id="glossary" style="background: #fafbfc; border-left: 3px solid #52606d;">
+  <h2 style="margin-bottom: 6px;">Glossary — internal vocabulary</h2>
+  <p style="font-size: 12.5px; color: #52606d;">Tài liệu dùng nhiều ký hiệu nội bộ. Bảng này giúp người mới đọc khỏi phải tra <code>CLAUDE.md</code> hay <code>SAD_SKELETON_V2.md</code> cold.</p>
+  <table class="summary-table" style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+    <tr style="background: #f1f5f9;">
+      <th style="padding: 6px; text-align: left; border-bottom: 2px solid #cbd5e1;">Term</th>
+      <th style="padding: 6px; text-align: left; border-bottom: 2px solid #cbd5e1;">Meaning</th>
+      <th style="padding: 6px; text-align: left; border-bottom: 2px solid #cbd5e1;">Where to read more</th>
+    </tr>
+    <tr><td style="padding: 5px;"><b>K-rules (K-1 .. K-20)</b></td><td style="padding: 5px;">Critical invariants the platform never breaks. K-2 = bronze append-only; K-4 = consent_external for vendor LLM; K-6 = decision audit log; K-8 = SHA-256 idempotency; K-12 = tenant_id from JWT only; K-13 = Idempotency-Key on POST; K-17 = side_effect_class on every workflow node; K-18 = Vault-only secrets; K-19 = OTel mandatory + tenant_id span attr.</td><td style="padding: 5px;"><code>CLAUDE.md §4</code></td></tr>
+    <tr><td style="padding: 5px;"><b>L0 .. L5 + L4.5</b></td><td style="padding: 5px;">Architecture layers. L0 = ingest connectors · L1 = ingestion data plane (Bronze) · L2 = data plane (Silver / Gold + quality) · L3 = reasoning (Insight / Recommendation / Constraint / Formula / RAG / Profile) · L4 = workflow runtime (Temporal worker, side-effect classes) · L4.5 = org_intel (Process Mining, Adoption, Economics / NOV) · L5 = output delivery (FE + email + chat bots).</td><td style="padding: 5px;"><code>SAD_SKELETON_V2.md §3</code></td></tr>
+    <tr><td style="padding: 5px;"><b>mig 069</b></td><td style="padding: 5px;">Migration <code>069_production_templates_seed.sql</code> — seeded the 25 production workflow templates (B.1 → F.5 in this doc). When you see "mig 069 templates", it refers to this batch.</td><td style="padding: 5px;"><code>infrastructure/postgres/migrations/069_…</code></td></tr>
+    <tr><td style="padding: 5px;"><b>7-Primitives</b></td><td style="padding: 5px;">Ontology entity model (Stage 5): Customer · Transaction · Product · Location · Time · Channel · Outcome. Every business question maps onto one or more of these.</td><td style="padding: 5px;"><code>strategic/PIPELINE_UNIFIED.md §Stage 5</code></td></tr>
+    <tr><td style="padding: 5px;"><b>T-Cube</b></td><td style="padding: 5px;">Trace-augmented reasoning (ADR-0021 + arXiv 2605.03344). Distils prior decision traces into a recall index so similar future questions can pull "thinking-trace" context. Lives in <code>reasoning/trace_distiller/</code>.</td><td style="padding: 5px;"><code>ADR-0021</code></td></tr>
+    <tr><td style="padding: 5px;"><b>Side-effect class</b></td><td style="padding: 5px;">K-17 requirement on every workflow node: <code>pure</code> · <code>read_only</code> · <code>write_idempotent</code> · <code>write_non_idempotent</code> · <code>external</code>. Drives retry policy + saga compensation eligibility.</td><td style="padding: 5px;"><code>ADR-0014</code></td></tr>
+    <tr><td style="padding: 5px;"><b>NOV</b></td><td style="padding: 5px;">Net Operational Value — Kaori's "value created" metric. Built from revenue protected (NSM) + cost avoided + decisions automated + adoption health. Reported in CFO quarterly digest.</td><td style="padding: 5px;"><code>strategic/PIPELINE_UNIFIED.md §Stage 11</code></td></tr>
+  </table>
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════ -->
@@ -568,7 +620,7 @@ flowchart TD
       WT -->|L1| W1[In-process dict / Redis short]
       WT -->|L2| W2[Redis Stream 7d TTL]
       WT -->|L3| W3[BGE-M3 embed via gateway]
-      W3 --> W3A[Importance gate >=0.3]
+      W3 --> W3A["Importance gate >=0.3"]
       W3A --> W3B[HNSW upsert mig 067]
       WT -->|L4| W4[T-Cube distil 3 forms]
       W4 --> W4A[Struct SPO + Semantic + Reflect]
@@ -577,7 +629,7 @@ flowchart TD
     subgraph Read
       R[Caller recall query, tier, top_k=5] --> RT{Tier?}
       RT -->|L1/L2| R1[Direct key lookup]
-      RT -->|L3| R3[Embed query + HNSW search cosine >=0.5]
+      RT -->|L3| R3["Embed query + HNSW search cosine >=0.5"]
       RT -->|L4| R4[Query by tcube_form filter]
     end
     </pre>
@@ -606,9 +658,9 @@ flowchart TD
     C --> D[Stage 9: AI Decision]
     D --> E[Read Gold + Ontology + Memory L3]
     E --> F{Confidence level?}
-    F -->|high >=0.85| G1[Auto-execute action]
-    F -->|medium 0.6-0.85| G2[Suggest + require approval gate]
-    F -->|low <0.6| G3[Escalate to human queue]
+    F -->|"high >=0.85"| G1[Auto-execute action]
+    F -->|"medium 0.6-0.85"| G2[Suggest + require approval gate]
+    F -->|"low <0.6"| G3[Escalate to human queue]
     G1 --> H[INSERT decision_audit_log K-6<br/>tenant_id + decision_type + chosen + alternatives + reasoning + confidence]
     G2 --> H
     G3 --> H
@@ -796,7 +848,7 @@ flowchart LR
     N1[1. Define hypothesis<br/><i>read_form_submission</i><br/>+ success metric] --> N2[2. Generate variants<br/><i>generate_narrative</i><br/>A vs B subject/CTA/copy]
     N2 --> N3[3. Split audience<br/><i>split</i><br/>50/50 fixed seed]
     N3 --> N4[4. Send both<br/><i>send_email</i><br/>idempotency per variant]
-    N4 --> N5[5. Declare winner<br/><i>publish_insight</i><br/>p<0.05 + auto-promote]
+    N4 --> N5["5. Declare winner<br/><i>publish_insight</i><br/>p&lt;0.05 + auto-promote"]
     </pre>
   </div>
 </section>
@@ -818,7 +870,7 @@ flowchart LR
     <pre class="mermaid">
 flowchart LR
     N1[1. Read lead pool<br/><i>read_table</i><br/>WHERE status=new last 24h] --> N2[2. BANT score<br/><i>call_insight_engine</i><br/>AI 0-100]
-    N2 --> N3[3. Route by score<br/><i>switch</i><br/>70+ senior, 40-70 mid, <40 nurture]
+    N2 --> N3["3. Route by score<br/><i>switch</i><br/>70+ senior, 40-70 mid, &lt;40 nurture"]
     N3 --> N4[4. Create AE task<br/><i>create_task</i><br/>SLA 4h senior, 24h mid]
     N4 --> N5[5. Send first-touch<br/><i>send_email</i><br/>Personalized AE intro]
     </pre>
@@ -838,9 +890,9 @@ flowchart LR
     <pre class="mermaid">
 flowchart LR
     N1[1. Read deal data<br/><i>read_table</i><br/>📎 Deal CSV from CRM] --> N2[2. Calculate margin<br/><i>aggregate</i><br/>price-cogs/price NUMERIC]
-    N2 --> N3[3. Manager approval<br/><i>approval_gate</i><br/>margin >=25% auto, else manager]
+    N2 --> N3["3. Manager approval<br/><i>approval_gate</i><br/>margin &gt;=25% auto, else manager"]
     N3 --> N4[4. Send proposal<br/><i>send_email</i><br/>PDF + DocuSign link]
-    N4 --> N5[5. Track signature<br/><i>publish_alert</i><br/>Alert >48h chưa ký]
+    N4 --> N5["5. Track signature<br/><i>publish_alert</i><br/>Alert &gt;48h chưa ký"]
     </pre>
   </div>
 </section>
@@ -878,7 +930,7 @@ flowchart LR
     <pre class="mermaid">
 flowchart LR
     N1[1. Receive request<br/><i>read_form_submission</i><br/>customer + product + pct + reason] --> N2[2. Validate ceiling<br/><i>validate</i><br/>0-50 pct]
-    N2 --> N3[3. Route by depth<br/><i>switch</i><br/><10% AE, 10-25% manager, >25% director]
+    N2 --> N3["3. Route by depth<br/><i>switch</i><br/>&lt;10% AE, 10-25% manager, &gt;25% director"]
     N3 --> N4[4. Manager approval<br/><i>approval_gate</i><br/>SLA 4h, timeout=reject]
     N4 --> N5[5. Notify customer<br/><i>send_email</i><br/>New pricing]
     </pre>
@@ -981,8 +1033,8 @@ flowchart LR
   <div class="flow-diagram">
     <pre class="mermaid">
 flowchart LR
-    N1[1. Read refund request<br/><i>read_form_submission</i><br/>order + reason + amount] --> N2[2. Validate policy<br/><i>validate</i><br/><30 days + valid reason]
-    N2 --> N3[3. Check threshold<br/><i>if_else</i><br/><500K auto, >=500K manager]
+    N1[1. Read refund request<br/><i>read_form_submission</i><br/>order + reason + amount] --> N2["2. Validate policy<br/><i>validate</i><br/>&lt;30 days + valid reason"]
+    N2 --> N3["3. Check threshold<br/><i>if_else</i><br/>&lt;500K auto, &gt;=500K manager"]
     N3 --> N4[4. Manager approval<br/><i>approval_gate</i><br/>SLA 24h, timeout=escalate]
     N4 --> N5[5. Process refund<br/><i>call_api</i><br/>POST /payment/refund saga compensation]
     </pre>
@@ -1002,7 +1054,7 @@ flowchart LR
     <pre class="mermaid">
 flowchart LR
     N1[1. Receive cancellation<br/><i>read_form_submission</i><br/>Portal Settings cancel form] --> N2[2. Classify reason<br/><i>classify_text</i><br/>pricing/feature/support/business]
-    N2 --> N3[3. Check VIP<br/><i>if_else</i><br/>LTV >100M exec-led, else standard]
+    N2 --> N3["3. Check VIP<br/><i>if_else</i><br/>LTV &gt;100M exec-led, else standard"]
     N3 --> N4[4. Send save offer<br/><i>send_email</i><br/>Per cluster + VIP exec personalized]
     N4 --> N5[5. Track save outcome<br/><i>publish_insight</i><br/>30d save rate per cluster]
     </pre>
@@ -1027,7 +1079,7 @@ flowchart LR
 flowchart LR
     N1[1. Read inventory<br/><i>read_table</i><br/>stock < reorder_threshold] --> N2[2. Aggregate by SKU<br/><i>aggregate</i><br/>sum stock per warehouse]
     N2 --> N3[3. Generate PO draft<br/><i>generate_narrative</i><br/>AI PO text + qty]
-    N3 --> N4[4. Manager approval<br/><i>approval_gate</i><br/>If total >50M VND]
+    N3 --> N4["4. Manager approval<br/><i>approval_gate</i><br/>If total &gt;50M VND"]
     N4 --> N5[5. Send PO to vendor<br/><i>send_email</i><br/>PDF + idempotency=po_number]
     </pre>
   </div>
@@ -1047,7 +1099,7 @@ flowchart LR
 flowchart LR
     N1[1. Quarterly trigger<br/><i>scheduled_trigger</i><br/>Q1/Q2/Q3/Q4 first day] --> N2[2. Pull supplier metrics<br/><i>read_table</i><br/>on_time + defect + response]
     N2 --> N3[3. Score supplier<br/><i>call_insight_engine</i><br/>AI 0-100]
-    N3 --> N4[4. Flag underperformers<br/><i>filter</i><br/>score <60 → review queue]
+    N3 --> N4["4. Flag underperformers<br/><i>filter</i><br/>score &lt;60 → review queue"]
     N4 --> N5[5. Notify procurement<br/><i>send_chat_message</i><br/>Slack underperformer list]
     </pre>
   </div>
@@ -1066,7 +1118,7 @@ flowchart LR
     <pre class="mermaid">
 flowchart LR
     N1[1. Receive goods<br/><i>read_form_submission</i><br/>QC sample + defects] --> N2[2. Calculate defect rate<br/><i>transform</i><br/>defects/sample NUMERIC]
-    N2 --> N3[3. Decide action<br/><i>switch</i><br/><1% accept, 1-5% partial, >5% reject]
+    N2 --> N3["3. Decide action<br/><i>switch</i><br/>&lt;1% accept, 1-5% partial, &gt;5% reject"]
     N3 --> N4[4. Update inventory<br/><i>save_to_database</i><br/>accepted/quarantined]
     N4 --> N5[5. Notify supplier<br/><i>send_email</i><br/>QC result + return claim if reject]
     </pre>
@@ -1131,7 +1183,7 @@ flowchart LR
 flowchart LR
     N1[1. Read incoming invoice<br/><i>read_email</i><br/>AP mailbox + PDF extract Stage 6] --> N2[2. 3-way match<br/><i>join</i><br/>invoice + PO + GR]
     N2 --> N3[3. Validate amounts<br/><i>validate</i><br/>±5% tolerance]
-    N3 --> N4[4. Tiered approval<br/><i>approval_gate</i><br/><10M auto, 10-100M manager, >100M CFO]
+    N3 --> N4["4. Tiered approval<br/><i>approval_gate</i><br/>&lt;10M auto, 10-100M manager, &gt;100M CFO"]
     N4 --> N5[5. Schedule payment<br/><i>create_task</i><br/>due_date = invoice + net_terms]
     </pre>
   </div>
@@ -1151,7 +1203,7 @@ flowchart LR
 flowchart LR
     N1[1. Submit expense<br/><i>read_form_submission</i><br/>category + amount + receipt] --> N2[2. Policy check<br/><i>validate</i><br/>per-category caps]
     N2 --> N3[3. Classify category<br/><i>classify_text</i><br/>AI travel/meal/supplies]
-    N3 --> N4[4. Manager approval<br/><i>approval_gate</i><br/><500K auto, 500K-5M manager, >5M director]
+    N3 --> N4["4. Manager approval<br/><i>approval_gate</i><br/>&lt;500K auto, 500K-5M manager, &gt;5M director"]
     N4 --> N5[5. Reimburse<br/><i>call_api</i><br/>POST /payroll/reimburse idempotency]
     </pre>
   </div>
@@ -1358,7 +1410,7 @@ flowchart TD
     C8 --> D
     C9 --> D
     D --> E{Health trend?}
-    E -->|Drop >threshold| F[intervention_engine.suggest]
+    E -->|"Drop >threshold"| F[intervention_engine.suggest]
     E -->|Stable/up| Z[No action]
     F --> G[Trigger POST /adoption/interventions/trigger]
     G --> H[Execute: email / CS task / feature spotlight]
@@ -1374,10 +1426,10 @@ flowchart TD
 
 <section class="workflow-card s-system" id="exec-status-summary">
   <header>
-    <h3>Executable Status Summary — 39 workflows (post commits 1-3, 2026-05-19)</h3>
+    <h3>Executable Status Summary — 39 workflows (current state, HEAD e58c1d5)</h3>
     <span class="badge dept-system">Summary</span>
   </header>
-  <div class="purpose"><strong>Tổng kết (post wave 4 2026-05-19):</strong> Audit phát hiện 25/39 SEED-only. 4 waves đã ship <strong>34/45 catalog executors (76%)</strong>. <strong>ALL 25 business templates fully LIVE 5/5 nodes</strong> — 0 SEED remaining. Chỉ còn 7 PARTIAL items đều ở system pipelines + 2 auxiliary cron flows (chờ Temporal cluster activation per runbook). 39-workflow totals: <strong>32 LIVE (82%) / 7 PARTIAL (18%) / 0 SEED (0%)</strong>.</div>
+  <div class="purpose"><strong>Trạng thái hiện tại (post Phase 2.7 + chaos harness, 2026-05-20):</strong> Audit 2026-05-19 phát hiện 25/39 SEED-only. 5 waves đã ship <strong>45/45 catalog executors (100% coverage)</strong>. <strong>ALL 25 business templates fully LIVE 5/5 nodes</strong> — 0 SEED remaining. 7 PARTIAL items còn lại đều ở system pipelines + 2 auxiliary cron flows (chờ Temporal cluster activation per runbook). 39-workflow totals: <strong>32 LIVE (82%) / 7 PARTIAL (18%) / 0 SEED (0%)</strong>. <em>Lịch sử burndown</em>: Pre-audit 5/9/25 → W1+2a 7/11/21 → W2b 9/16/14 → W3 24/12/3 → W4 32/7/0 → W5 (catalog coverage flips 76% → 100%, templates unchanged).</div>
   <table style="width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px;">
     <tr style="background: #f1f5f9;">
       <th style="padding: 8px; text-align: left; border-bottom: 2px solid #cbd5e1;">Group</th>
@@ -1502,18 +1554,40 @@ updateActive();
 
 // Search filter
 const search = document.getElementById('search');
+const dividers = document.querySelectorAll('.phase-divider');
+
 search.addEventListener('input', e => {
   const q = e.target.value.toLowerCase().trim();
+  // Filter sidebar nav links (each <li> wraps an <a>).
   navLinks.forEach(link => {
-    if (link.classList.contains('section-header')) return;
     const text = link.textContent.toLowerCase();
     const li = link.parentElement;
     li.style.display = !q || text.includes(q) ? '' : 'none';
   });
+  // Filter workflow cards.
   cards.forEach(card => {
     if (!q) { card.classList.remove('hidden'); return; }
     const text = card.textContent.toLowerCase();
     card.classList.toggle('hidden', !text.includes(q));
+  });
+  // Hide phase-divider when no descendant card matches. Each divider
+  // is followed by one or more workflow-card siblings until the next
+  // divider — count visible siblings in that range.
+  if (!q) {
+    dividers.forEach(d => d.classList.remove('hidden'));
+    return;
+  }
+  dividers.forEach(divider => {
+    let visibleCount = 0;
+    let sibling = divider.nextElementSibling;
+    while (sibling && !sibling.classList.contains('phase-divider')) {
+      if (sibling.classList.contains('workflow-card')
+            && !sibling.classList.contains('hidden')) {
+        visibleCount += 1;
+      }
+      sibling = sibling.nextElementSibling;
+    }
+    divider.classList.toggle('hidden', visibleCount === 0);
   });
 });
 </script>

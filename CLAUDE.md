@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 3.9.0 | **Updated:** 2026-05-20 EOD (Phase 2.8 D1-D6 ship — Industry Template 3-tier bootstrap; anh's "workflow chưa rõ vật thể" UX redesign: mig 101+102+103 + router `industry_bootstrap` + ADR-0026 + 3 industry seeded Retail/Finance/Generic SME; 5 còn lại defer Phase 3)
+> **Version:** 3.9.1 | **Updated:** 2026-05-20 EOD3 (Phase 2.8 UX baseline polish — 16 fixes ship `8968d48` sau anh's review 8.3/10; bộ 3 file UX bumped 8.3 → 9.2-9.5/10; FE Implementation Spec written cho 11 màn priority + 2 NEW)
 > **Source-of-truth docs:** `docs/strategic/` (5 docs converted from Feature Tree v4.0 + Playbook + Pipeline + Reasoning + Workflow + SAD v2)
 > **Backlog:** `docs/BACKLOG_V4.md` — 36 sprints, ~1147 features, status truth
 > **Architecture:** `docs/strategic/SAD_SKELETON_V2.md` — kiến trúc tổng thể v4
@@ -524,6 +524,8 @@ Anh review 2026-05-20: "Workflow UI chưa rõ vật thể. SME không tạo work
 | **D9** BA mirror docs/ba/ FRD bump + Excel | ⏳ defer next session. 2.2 FRD bump để document FR-IND-* (Industry Bootstrap FR catalog) + 3.1 SRS UC-TB-NEW cho Industry Wizard. |
 
 **Phase 2.8 closeout 2026-05-20 EOD2** — 8/9 D-piece ship; D9 BA FRD bump defer next session. Branch ahead `main` ~227 commits (Phase 2.7 wiring 221 + Phase 2.8 BE 1 + UX 1 + UX P2-11/P2-15 1 + UX P2-20/P2-27/P2-28/IA 1). ai-orch +14 tests. Phase 2.8 = Industry tier + UX redesign — KHÔNG sửa workflow_templates / workflow_nodes / executors / runtime (additive). Mọi 25 mig 069 template tiếp tục LIVE; chỉ thêm "menu" trên top + spec UX 9 màn priority + 2 NEW + IA split.
+
+**Phase 2.8 UX polish 2026-05-20 EOD3** — anh's review 8.3/10 → ship commit `8968d48` 16 fixes / 6 nhóm A-F / gộp 1 commit. Verified 8 điểm anh raise + tìm thêm 8 cải tiến em phát hiện sau khi đọc full 6124 dòng 3 file UX. Diff: `feature-screens.html` +92 (P1-04 industry list cleanup, P2-11 footer cross-ref đúng, P2-15 Re-run CTA, P2-20 Mark not actionable + Permanently dismiss, P2-32 confirm modal 2-lần wireframe, SH-04 rewrite 5-source unified DLQ, "30→32 screens" count fix); `feature-workflows.html` +12 (title + "Internal — NOT customer UX" disclaimer banner); `workflow-builder-ux.html` full rewrite (5-step lẫn Onboarding → 4-step builder-only post-bootstrap: Template Library → Template Detail [NEW] → Card Stack → Card Editor; + Advanced mode reference collapsible; + 2 button rõ "Xem logic nhánh" / "Chuyển Advanced"; + K-rule enforcement block đầy đủ K-1/K-2/K-12/K-13/K-17/K-19). Branch ahead `main` 240 commits. **+ NEW**: `docs/sprint/PHASE_2_8_FE_IMPL_SPEC.md` — FE Implementation Spec 11 màn priority + 2 NEW (route + component tree + state + API + permission + empty/loading/error states) để FE team có baseline implement khi resume restructure per §2.
 
 **Phase 2.8 = anh's "rõ vật thể" redesign — BE foundation + UX spec.** FE Workflow Library page (per-industry empty state + "Tạo workflow đầu tiên cho phòng Sales") đợi FE restructure resume per CLAUDE.md §2.
 

@@ -24,7 +24,7 @@ from .shared.outbox import OutboxPublisher
 from .shared.log_context import LogContextMiddleware
 from .shared.tracing import configure_structlog_with_trace, setup_tracing
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, corporate_tree, role_templates, enterprise_users, customers_vendors, temporal_health, admin_reconcile
+from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, corporate_tree, role_templates, enterprise_users, customers_vendors, temporal_health, admin_reconcile, industry_bootstrap
 from .chat import router as chat_router
 from .agents import router as agents_router
 from .workflow_runtime.worker import run_worker as run_temporal_worker
@@ -214,6 +214,12 @@ app.include_router(corporate_tree.router, tags=["Corporate Tree"])
 # /departments/{id}/role-template?seniority_level= to derive the default
 # role for the new employee. B (RBAC+ABAC+PDP) deferred to Phase 2.
 app.include_router(role_templates.router, tags=["Role Templates"])
+# Phase 2.8 D4 — Industry template + bootstrap (anh's 2026-05-20 spec:
+# "chọn ngành → sinh phòng ban mẫu → sinh workflow mẫu → user chỉnh").
+# 3 industries seeded (Retail / Finance / Generic SME); 5 còn lại
+# (F&B / Logistics / Healthcare / Manufacturing / Education) seed khi
+# customer đầu tiên thuộc industry đó ký.
+app.include_router(industry_bootstrap.router, tags=["Industry Template"])
 # P15-S11 Hướng A — PATCH /enterprise-users/{id}/role for manager
 # assignment + override + audit row. Same router will gain the
 # onboarding approval hook once workflow runtime lands.

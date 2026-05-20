@@ -283,7 +283,7 @@ code {
 <aside class="sidebar">
   <div class="brand">
     <h1>Kaori AI — All Workflows</h1>
-    <div class="sub">version 2026-05-20 · HEAD e58c1d5 · Phase 2.7 wiring + chaos harness</div>
+    <div class="sub">version 2026-05-20 EOD · Phase 2.8 Industry Template Bootstrap (anh's "rõ vật thể" workflow UX)</div>
   </div>
   <label for="search" class="visually-hidden">Tìm workflow</label>
   <input type="text" class="search-box" id="search"
@@ -301,6 +301,7 @@ code {
       <li><a href="#sp-stage8-9">A.7 Stage 8-9 — Gold + AI Decision</a></li>
       <li><a href="#sp-stage10-12">A.8 Stage 10-12 — Insight + Action + Output</a></li>
       <li><a href="#sp-wf-lifecycle">A.9 Workflow lifecycle</a></li>
+      <li><a href="#sp-industry-bootstrap">A.10 Industry Template Bootstrap ⭐ Phase 2.8</a></li>
 
       <li class="section-header s-marketing">B. Marketing (5)</li>
       <li><a href="#wf-campaign">B.1 Campaign Launch</a></li>
@@ -356,8 +357,11 @@ code {
 </div>
 
 <div class="intro">
-  <h2>Kaori AI — Toàn bộ workflow đang chạy (version 2026-05-20)</h2>
-  <p>9 system pipelines + 25 business templates (mig 069) + 5 auxiliary flows = <strong>39 workflows</strong>. Mỗi workflow có sơ đồ Mermaid hiển thị các bước thực tế đang chạy trong production code.</p>
+  <h2>Kaori AI — Toàn bộ workflow đang chạy (version 2026-05-20 EOD)</h2>
+  <p>10 system pipelines (Phase 2.8 thêm A.10 Industry Template Bootstrap) + 25 business templates (mig 069) + 5 auxiliary flows = <strong>40 workflows</strong>. Mỗi workflow có sơ đồ Mermaid hiển thị các bước thực tế đang chạy trong production code.</p>
+  <p style="background: #fff5f5; padding: 10px 14px; border-left: 3px solid #d64545; border-radius: 4px; font-size: 13px; margin-top: 10px;">
+    <strong>⭐ Phase 2.8 (2026-05-20):</strong> Bổ sung lớp Industry tier trên Workflow Template (3-tier: Industry → Department → Workflow). Anh's spec "workflow chưa rõ vật thể, SME không tạo từ canvas trắng" → bootstrap full org config chỉ trong 1 click. Mig 101-103 + router <code>industry_bootstrap.py</code> + ADR-0026. 3 industry seeded (Retail / Finance / Generic SME); 5 còn lại defer Phase 3.
+  </p>
   <p>Click sidebar để jump. Type vào search để filter (sidebar + cards + section dividers đều ẩn theo). Click vào diagram để zoom (Mermaid native).</p>
   <div class="priority-list" style="background: #f1f5f9; padding: 14px 16px; border-radius: 6px; border-left: 3px solid #15803d; margin-top: 14px; font-size: 13px;">
     <b>Executable status badges:</b><br>
@@ -385,6 +389,10 @@ code {
     <tr><td style="padding: 5px;"><b>T-Cube</b></td><td style="padding: 5px;">Trace-augmented reasoning (ADR-0021 + arXiv 2605.03344). Distils prior decision traces into a recall index so similar future questions can pull "thinking-trace" context. Lives in <code>reasoning/trace_distiller/</code>.</td><td style="padding: 5px;"><code>ADR-0021</code></td></tr>
     <tr><td style="padding: 5px;"><b>Side-effect class</b></td><td style="padding: 5px;">K-17 requirement on every workflow node: <code>pure</code> · <code>read_only</code> · <code>write_idempotent</code> · <code>write_non_idempotent</code> · <code>external</code>. Drives retry policy + saga compensation eligibility.</td><td style="padding: 5px;"><code>ADR-0014</code></td></tr>
     <tr><td style="padding: 5px;"><b>NOV</b></td><td style="padding: 5px;">Net Operational Value — Kaori's "value created" metric. Built from revenue protected (NSM) + cost avoided + decisions automated + adoption health. Reported in CFO quarterly digest.</td><td style="padding: 5px;"><code>strategic/PIPELINE_UNIFIED.md §Stage 11</code></td></tr>
+    <tr><td style="padding: 5px;"><b>Industry Template (Phase 2.8)</b></td><td style="padding: 5px;">Top tier trên Workflow Template. 8 industry: Retail / F&B / Logistics / Finance / Healthcare / Manufacturing / Education / Generic SME. Mỗi industry mang đi: default depts + workflow links + KPI suggestion + data schema expectation + role permissions. Bootstrap = clone full org config vào tenant.</td><td style="padding: 5px;"><code>ADR-0026</code> · <code>mig 101-103</code></td></tr>
+    <tr><td style="padding: 5px;"><b>Workflow Card</b></td><td style="padding: 5px;">Đơn vị công việc trên canvas (= node trong DB). Mỗi card có: title + owner + input (artifact/document) + AI action + branch condition + output + required documents + SLA. Anh's UX spec 2026-05-20: card phải "rõ vật thể" — SME nhìn vào hiểu ngay đây là 1 bước công việc.</td><td style="padding: 5px;"><code>mig 053 workflow_nodes</code></td></tr>
+    <tr><td style="padding: 5px;"><b>3-Mode UI</b></td><td style="padding: 5px;">Simple / Advanced / Developer. Simple = SME chỉnh rename/owner/SLA/threshold. Advanced = analyst chỉnh branch/schema/KPI/approval. Developer = platform admin chỉnh connector/node type/API. Plan gating: PILOT = simple-only; ENT_BASIC+ unlock advanced; Developer chỉ bật với Custom Implementation contract.</td><td style="padding: 5px;"><code>mig 102 enterprise_workflow_mode</code></td></tr>
+    <tr><td style="padding: 5px;"><b>Customer Configuration</b></td><td style="padding: 5px;">Bản cấu hình riêng của tenant — KHÔNG sửa template upstream. Mỗi save = snapshot vào <code>customer_workflow_versions</code> (immutable K-2). Customize trung bình → log <code>workflow_customizations</code>. Customize lớn → mở <code>workflow_change_requests</code> link sang BA 4.2.</td><td style="padding: 5px;"><code>mig 102</code> · <code>ADR-0026</code></td></tr>
   </table>
 </div>
 
@@ -747,6 +755,95 @@ flowchart TD
     O -->|No| T[Single variant operation]
     </pre>
   </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- A.10 Industry Template Bootstrap — Phase 2.8 (anh's spec 2026-05-20) -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="workflow-card s-system" id="sp-industry-bootstrap">
+  <header>
+    <h3>A.10 ⭐ Industry Template Bootstrap — Phase 2.8</h3>
+    <span class="badge dept-system">System</span>
+    <span class="badge exec-live">✓ EXECUTABLE</span>
+    <span class="badge setup">L0 admin · L4 catalog</span>
+  </header>
+  <div class="purpose">
+    <strong>Mục đích:</strong> SME không tạo workflow từ canvas trắng. Khi tenant mới được provision → chọn ngành kinh doanh → 1 click bootstrap full org config (phòng ban + workflow + KPI + data schema + role permissions). Anh's spec 2026-05-20: "chọn ngành → sinh phòng ban mẫu → sinh workflow mẫu → user chỉnh".
+  </div>
+  <div class="flow-diagram">
+    <pre class="mermaid">
+flowchart TD
+    Admin[Kaori Admin onboard new tenant] --> Pick{Chọn industry<br/>retail / finance / generic_sme<br/>(8 total — 3 seeded)}
+    Pick -->|Retail| R[Retail config<br/>6 dept + 15 wf + 8 KPI + 6 schema + 5 role]
+    Pick -->|Finance| F[Finance config<br/>5 dept + 4 wf + 7 KPI + 4 schema + 5 role]
+    Pick -->|Generic SME| G[Generic SME config<br/>4 dept + 5 wf + 4 KPI + 3 schema + 4 role]
+    R --> DryRun{Dry-run preview?}
+    F --> DryRun
+    G --> DryRun
+    DryRun -->|Yes| Preview[Return counts only<br/>NO writes]
+    DryRun -->|No| Idempotent{Prior bootstrap?}
+    Idempotent -->|Yes + force=false| Conflict[409 — already bootstrapped]
+    Idempotent -->|Yes + force=true| Drop[DROP prior bootstrap row<br/>destructive]
+    Idempotent -->|No| Clone
+    Drop --> Clone[Clone industry_department_templates<br/>→ departments table per tenant]
+    Clone --> WF[Clone industry_workflow_links<br/>→ workflows table source=template_based]
+    WF --> Audit[INSERT enterprise_industry_bootstrap<br/>UNIQUE per enterprise_id]
+    Audit --> Mode[Default enterprise_workflow_mode<br/>= simple, advanced_unlocked=true]
+    Mode --> Review[Tenant FE: hiển thị wizard<br/>"Review your org structure"]
+    Review -->|Edit per-card| Customize[POST /workflows/id/customize<br/>log workflow_customizations]
+    Customize -->|Save| Snapshot[INSERT customer_workflow_versions<br/>K-2 immutable]
+    Snapshot --> Mode2{Customization scope?}
+    Mode2 -->|Small simple| Live[Workflow LIVE immediately]
+    Mode2 -->|Medium advanced| CR_check{≥5 customizations<br/>OR schema change?}
+    CR_check -->|Yes| Suggest[System suggest:<br/>"Mở Change Request chính thức"]
+    CR_check -->|No| Live
+    Mode2 -->|Large developer| MustCR[BLOCK save<br/>required workflow_change_requests<br/>linked BA 4.2 CR-XXXX]
+    MustCR --> APPROVE{Sponsor approve?}
+    APPROVE -->|Yes| Live
+    APPROVE -->|No| Reject[Rejected — revert]
+    </pre>
+  </div>
+  <table class="steps-table">
+    <tr><th>Tier</th><th>Bảng</th><th>RLS</th><th>Mục đích</th></tr>
+    <tr><td>1. Industry</td><td><code>industry_templates</code></td><td>—</td><td>8 industries catalog (3 seeded). Platform-shared reference.</td></tr>
+    <tr><td>2. Department</td><td><code>industry_department_templates</code></td><td>—</td><td>Per-industry default depts. Cloned vào tenant.departments khi bootstrap.</td></tr>
+    <tr><td>3. Workflow</td><td><code>industry_workflow_links</code></td><td>—</td><td>M-N bridge industry × dept × workflow_template. recommendation_level (core/suggested/advanced) drive sequence.</td></tr>
+    <tr><td>3a. KPI</td><td><code>industry_kpi_templates</code></td><td>—</td><td>Per (industry, dept) KPI catalog + default threshold (warning/critical).</td></tr>
+    <tr><td>3b. Schema</td><td><code>industry_data_schema_templates</code></td><td>—</td><td>Expected data files + columns per (industry, dept).</td></tr>
+    <tr><td>3c. Role</td><td><code>industry_role_permission_templates</code></td><td>—</td><td>Per (industry, dept_type, seniority) → role + permission keys.</td></tr>
+    <tr><td>—</td><td><code>enterprise_industry_bootstrap</code></td><td>K-1</td><td>One-shot per-tenant audit + counters. UNIQUE(enterprise_id) → idempotency.</td></tr>
+    <tr><td>—</td><td><code>customer_workflow_versions</code></td><td>K-1 + K-2</td><td>Immutable snapshot history. K-2 trigger refuses UPDATE/DELETE.</td></tr>
+    <tr><td>—</td><td><code>workflow_customizations</code></td><td>K-1</td><td>Per-edit change log với edit_mode (simple/advanced/developer).</td></tr>
+    <tr><td>—</td><td><code>enterprise_workflow_mode</code></td><td>K-1</td><td>Per-tenant 3-mode flag + plan-gated unlock flags.</td></tr>
+    <tr><td>—</td><td><code>workflow_change_requests</code></td><td>K-1</td><td>Runtime CR row linked tới BA 4.2 CR Register.</td></tr>
+  </table>
+  <p style="margin-top: 10px; font-size: 12.5px;">
+    <strong>Endpoints:</strong>
+    <code>GET /industries</code> ·
+    <code>GET /industries/{id}</code> ·
+    <code>GET /industries/{id}/departments</code> ·
+    <code>GET /industries/{id}/workflows?recommendation_level=core|suggested|advanced</code> ·
+    <code>POST /enterprises/{id}/bootstrap-from-industry</code> (body: industry_id, dry_run, dept_keys_to_skip, force) ·
+    <code>GET /enterprises/{id}/bootstrap-status</code> ·
+    <code>GET /workflows/{id}/versions</code> ·
+    <code>POST /workflows/{id}/customize</code> ·
+    <code>GET /enterprises/{id}/workflow-mode</code> ·
+    <code>PATCH /enterprises/{id}/workflow-mode</code>
+  </p>
+  <p style="margin-top: 8px; font-size: 12.5px;">
+    <strong>Seed scope:</strong>
+    <span class="badge industry">retail</span> 6 dept × 15 wf × 8 KPI ·
+    <span class="badge industry">finance</span> 5 dept × 4 wf × 7 KPI ·
+    <span class="badge industry">generic_sme</span> 4 dept × 5 wf × 4 KPI.
+    F&B / Logistics / Healthcare / Manufacturing / Education <strong>defer Phase 3</strong> — seed khi customer đầu tiên thuộc industry đó ký (tránh "template chết").
+  </p>
+  <p style="margin-top: 8px; font-size: 12.5px;">
+    <strong>K-rule:</strong> K-1 RLS (mọi customer_workflow_* + enterprise_*) · K-2 immutability trigger trên customer_workflow_versions · K-12 anti-IDOR (path enterprise_id MUST = X-Enterprise-ID header) · K-13 idempotency (UNIQUE(enterprise_id) trong enterprise_industry_bootstrap; force=true để re-bootstrap destructive) · K-19 OTel tenant_id span.
+  </p>
+  <p style="margin-top: 8px; font-size: 12.5px;">
+    <strong>Refs:</strong> <code>ADR-0026</code> · <code>infrastructure/postgres/migrations/101_industry_templates.sql</code> · <code>infrastructure/postgres/migrations/102_customer_workflow_versioning.sql</code> · <code>infrastructure/postgres/migrations/103_industry_templates_seed.sql</code> · <code>services/ai-orchestrator/routers/industry_bootstrap.py</code> · <code>docs/ba/3.1_SRS_…md</code> UC-TB-01 · <code>docs/ba/4.2_Change_Request_Register.md</code>
+  </p>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════ -->

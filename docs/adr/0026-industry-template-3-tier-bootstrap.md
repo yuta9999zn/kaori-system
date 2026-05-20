@@ -122,11 +122,17 @@ Quy tắc bất biến: KHÔNG sửa workflow_templates gốc khi customize per-
 
 ## Implementation refs
 
+### BE
 - Mig 101 `infrastructure/postgres/migrations/101_industry_templates.sql`
 - Mig 102 `infrastructure/postgres/migrations/102_customer_workflow_versioning.sql`
 - Mig 103 `infrastructure/postgres/migrations/103_industry_templates_seed.sql`
 - Router `services/ai-orchestrator/routers/industry_bootstrap.py`
 - Tests `services/ai-orchestrator/tests/test_industry_bootstrap_router.py`
+
+### UX spec (anh's redesign 2026-05-20 EOD)
+- **SME-facing mockup** `docs/sprint/workflow-builder-ux.html` — interactive 5-step wizard demonstrate card format chuẩn (Owner/Input/Required docs/AI action/Branch/Output/SLA). FE team reference cho React component implementation.
+- **Screen inventory** `docs/sprint/feature-screens.html` — 72 màn × 6 portals. Phase 2.8 redesign: 4 màn priority updated (P2-02 Onboarding 7-step Industry-first / P2-03 Today Queue action-first / P2-04 3-view Cards-Tree-CrossWF / P2-26 3-mode Simple-Advanced-Developer + Branch Inspector) + 2 NEW (P2-31 Industry Template Library / P2-32 Bootstrap Preview).
+- **Internal catalog** `docs/sprint/feature-workflows.html` — KHÔNG show cho khách. Dùng cho dev / AI agent audit.
 
 ## Links
 

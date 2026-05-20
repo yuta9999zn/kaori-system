@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kaori AI — All Screens (70 màn hình)</title>
+<title>Kaori AI — All Screens (72 màn hình · Phase 2.8 Industry redesign)</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -255,7 +255,7 @@ main { padding: 28px 44px; max-width: 1200px; }
 <aside class="sidebar">
   <div class="brand">
     <h1>Kaori AI — Screens</h1>
-    <div class="sub">70 màn × 6 portals · v 2026-05-19</div>
+    <div class="sub">72 màn × 6 portals · v 2026-05-20 EOD · Phase 2.8 Industry redesign</div>
   </div>
   <input type="text" class="search-box" id="search" placeholder="🔎 Tìm màn hình...">
   <nav>
@@ -278,7 +278,7 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li><a href="#P1-15">P1-15 Plan Config</a></li>
       <li><a href="#P1-16">P1-16 Audit / Security</a></li>
 
-      <li class="section-header s-p2">P2 Enterprise Portal (30)</li>
+      <li class="section-header s-p2">P2 Enterprise Portal (32)</li>
       <li><a href="#P2-01">P2-01 Login / Activate</a></li>
       <li><a href="#P2-02">P2-02 Onboarding Wizard</a></li>
       <li><a href="#P2-03">P2-03 Dashboard ⭐</a></li>
@@ -309,6 +309,8 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li><a href="#P2-28">P2-28 Process Mining ⭐</a></li>
       <li><a href="#P2-29">P2-29 OKR Workspace</a></li>
       <li><a href="#P2-30">P2-30 Subscription</a></li>
+      <li><a href="#P2-31">P2-31 Industry Template Library ⭐</a></li>
+      <li><a href="#P2-32">P2-32 Bootstrap Preview ⭐</a></li>
 
       <li class="section-header s-p3">P3 Studio (8)</li>
       <li><a href="#P3-01">P3-01 Studio Home</a></li>
@@ -348,8 +350,18 @@ main { padding: 28px 44px; max-width: 1200px; }
 <main>
 
 <div class="intro">
-  <h2>Kaori AI — Toàn bộ 70 màn hình (version 2026-05-19)</h2>
-  <p>16 P1 + 30 P2 + 8 P3 + 6 P4 + 4 Billing + 6 Shared = <strong>70 screens</strong>. Mỗi card có <strong>chức năng đầy đủ</strong> + <strong>bố cục cấu trúc</strong> (CSS wireframe). ⭐ = ưu tiên build trước.</p>
+  <h2>Kaori AI — Toàn bộ 72 màn hình (version 2026-05-20 EOD · Phase 2.8 Industry redesign)</h2>
+  <p>16 P1 + 32 P2 + 8 P3 + 6 P4 + 4 Billing + 6 Shared = <strong>72 screens</strong>. Mỗi card có <strong>chức năng đầy đủ</strong> + <strong>bố cục cấu trúc</strong> + <strong>states (empty/loading/error/permission)</strong> cho các màn priority. ⭐ = ưu tiên build trước.</p>
+  <p style="background: #fff5f5; padding: 10px 14px; border-left: 3px solid #d64545; border-radius: 4px; font-size: 13px; margin-top: 10px;">
+    <strong>⭐ Phase 2.8 redesign (2026-05-20):</strong> Anh's review chốt 11 cải tiến UX. Đã update:
+    <b>P2-02 Onboarding</b> (Industry-first 7-step flow) ·
+    <b>P2-03 Dashboard</b> (thêm Today Queue action-first) ·
+    <b>P2-04 Organization</b> (3-view: Department Cards / Org Tree / Cross-WF) ·
+    <b>P2-26 Workflow Builder</b> (3-mode Simple/Advanced/Developer + Branch Inspector).
+    Thêm 2 màn NEW: <b>P2-31 Industry Template Library</b> · <b>P2-32 Bootstrap Preview</b>.
+    Mockup interactive live: <code>docs/sprint/workflow-builder-ux.html</code> (5-step wizard demo).
+    Còn lại trong queue P2-11/15/20/27/28 sẽ update khi anh confirm.
+  </p>
   <div class="priority-list">
     <b>8 màn ưu tiên (chốt):</b> P1-02 Command Center · P1-10 CS Portfolio · P1-11 Tenant Health · P2-03 Dashboard · P2-11..15 Pipeline Wizard · P2-20 Insight Detail · P2-26/P2-28 Workflow Builder + Process Mining · P3-03 Studio Project
   </div>
@@ -877,30 +889,47 @@ main { padding: 28px 44px; max-width: 1200px; }
 
 <section class="screen-card s-p2" id="P2-02">
   <header>
-    <h3>P2-02 Onboarding Wizard</h3>
+    <h3>P2-02 Onboarding Wizard <span class="badge priority">Priority ⭐ Industry-first (Phase 2.8 redesign 2026-05-20)</span></h3>
     <span class="badge portal-p2">P2</span>
     <span class="badge route">/p2/onboarding</span>
   </header>
   <div class="screen-content">
-    <div class="purpose"><strong>Mục đích:</strong> First-time setup: company info, branding, departments (Hướng A org-first per ADR-0022), invite users, wedge selection.</div>
-    <div class="functions"><h4>Chức năng</h4><ul>
-      <li>Step 1: Company info (name, address, tax_id, industry)</li>
-      <li>Step 2: Branding (logo upload, primary/accent colors)</li>
-      <li>Step 3: Org structure (Hướng A) — departments + branches + cross-workflow links</li>
-      <li>Step 4: Invite users via CSV upload (mig 061 onboard-from-csv)</li>
-      <li>Step 5: Wedge selection — pick 1 of 25 templates as first workflow (mig 069)</li>
-      <li>Progress saved between sessions</li>
-      <li>"Skip for now" with reminder at next login</li>
-      <li>Final summary + "Go to Dashboard" CTA → P2-03</li>
+    <div class="purpose"><strong>Mục đích:</strong> First-time setup theo <em>Industry-first</em> flow (anh 2026-05-20). Khách KHÔNG tạo workflow từ canvas trắng — chọn ngành → preview cấu hình → confirm bootstrap → upload dữ liệu đầu tiên. ADR-0022 + ADR-0026.</div>
+    <div class="functions"><h4>Chức năng — 7 steps (renamed Phase 2.8)</h4><ul>
+      <li><b>Step 1: Chọn ngành (industry picker)</b> — 8 cards × 3 seeded (Retail / Finance / Generic SME) + 5 "Sắp có" (Phase 3). Click → set <code>industry_id</code>.</li>
+      <li><b>Step 2: Preview cấu hình mẫu</b> — show dept list + workflow list + KPI + data schema sẽ tạo. Pre-flight <code>POST /enterprises/{id}/bootstrap-from-industry?dry_run=true</code>.</li>
+      <li><b>Step 3: Chọn phòng ban cần tạo</b> — checkbox per dept; dept <code>is_required=TRUE</code> không tick được (luôn tạo). Optional depts có thể bỏ qua.</li>
+      <li><b>Step 4: Chọn workflow mẫu theo phòng ban</b> — list workflows <code>recommendation_level='core'</code>; checkbox <code>suggested</code>; ẩn <code>advanced</code> sau "Show all".</li>
+      <li><b>Step 5: Invite users + map role</b> — CSV upload <code>POST /enterprise-users/onboard-from-csv</code> (mig 061); role tự suggest theo <code>industry_role_permission_templates</code>.</li>
+      <li><b>Step 6: Upload dữ liệu đầu tiên (optional skip)</b> — đề xuất 1 schema từ <code>industry_data_schema_templates</code> (e.g. Retail → customers.csv); "Bỏ qua, upload sau từ dashboard" OK.</li>
+      <li><b>Step 7: Confirm bootstrap</b> — show counters cuối + warn "không sửa được sau khi bootstrap; chỉ customize per-workflow". CTA "Tạo workspace của tôi" → <code>POST /enterprises/{id}/bootstrap-from-industry?dry_run=false</code>.</li>
+      <li>Progress saved between sessions (localStorage + backend draft state).</li>
+      <li>"Skip for now" với reminder + checklist tile trên P2-03 dashboard.</li>
+      <li>Final summary toast + "Tới Workspace của tôi" → P2-04 Department Cards (NOT Dashboard, theo flow mới).</li>
     </ul></div>
   </div>
   <div class="layout-desc">
-    <h4>Bố cục</h4>
+    <h4>Bố cục (7-step stepper)</h4>
     <div class="wireframe">
-      <div class="wf-row"><div class="wf-block flex accent">⬤ Info — ○ Brand — ○ Org — ○ Users — ○ Wedge (stepper)</div></div>
-      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Step content</span><div class="wf-block">form fields per step</div><div class="wf-block">live preview right panel</div></div></div>
-      <div class="wf-row"><div class="wf-block flex">[← Back] [Skip] · [Save & Continue →]</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">⬤ Ngành — ○ Preview — ○ Phòng ban — ○ Workflow — ○ Users — ○ Data — ○ Confirm</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block flex col">
+          <span class="wf-label">Step 1 content (active)</span>
+          <div class="wf-block">[🛍 Retail] [💰 Finance] [💼 Gen SME] [🍽 F&B "sắp có"] [🚚 Logistics "sắp có"] [🏥 Healthcare "sắp có"]</div>
+          <div class="wf-block accent">Each card: ngành + số phòng ban mẫu + số workflow mẫu + số KPI</div>
+        </div>
+      </div>
+      <div class="wf-row"><div class="wf-block flex">[← Back] [Save draft] · <b>[Tiếp tục →]</b></div></div>
     </div>
+    <h4 style="margin-top: 12px;">States cần spec</h4>
+    <ul>
+      <li><b>Empty</b>: chưa có industry chọn → CTA "Doanh nghiệp của bạn thuộc mảng nào?"</li>
+      <li><b>Loading</b>: gọi bootstrap dry_run hiện skeleton preview với "Đang tính toán..."</li>
+      <li><b>Error</b>: industry_id không tồn tại → RFC 7807 "Ngành chưa được seed. Liên hệ Kaori để thêm."</li>
+      <li><b>Permission</b>: chỉ MANAGER+ thực hiện được Step 7 confirm.</li>
+      <li><b>Primary CTA</b>: Step 7 "Tạo workspace của tôi" — destructive (UNIQUE per enterprise — chỉ chạy 1 lần).</li>
+      <li><b>Reference UX</b>: <code>docs/sprint/workflow-builder-ux.html</code> step 1+2 đã có mockup full HTML interactive.</li>
+    </ul>
   </div>
 </section>
 
@@ -911,27 +940,43 @@ main { padding: 28px 44px; max-width: 1200px; }
     <span class="badge route">/p2</span>
   </header>
   <div class="screen-content">
-    <div class="purpose"><strong>Mục đích:</strong> First screen khách thấy mỗi ngày. ROI/NOV, health score, alerts, quota usage, top insights.</div>
-    <div class="functions"><h4>Chức năng</h4><ul>
-      <li>KPI tiles: ROI saved VND · NOV score · Health % · Active workflows · Decisions auto · Alerts open</li>
-      <li>NSM tile prominent: <strong>Revenue at risk actioned</strong> (North Star Metric)</li>
-      <li>3-tile insight feed (top recent from P2-19)</li>
-      <li>Quota usage gauge + projected month-end</li>
-      <li>Department drilldown: per dept dashboard tiles</li>
+    <div class="purpose"><strong>Mục đích:</strong> Action-first dashboard — "tôi phải làm gì hôm nay" trước, KPI tổng quát sau. ROI/NOV/Health là vế phụ. <em>Anh's review 2026-05-20: chuyển từ "KPI tổng quát" sang "action dashboard".</em></div>
+    <div class="functions"><h4>Chức năng — Today Queue ưu tiên top</h4><ul>
+      <li><b>🎯 Today Queue (top section, không cuộn được bỏ qua)</b>:
+        <ul style="margin-left: 18px;">
+          <li>3 approvals waiting → click jump tới P2-XX approval detail</li>
+          <li>2 workflow failures → click jump tới P2-26 runs</li>
+          <li>5 documents need mapping → click jump tới P2-11 inbox</li>
+          <li>1 insight needs action → click jump tới P2-20</li>
+        </ul>
+      </li>
+      <li><b>NSM tile</b>: Revenue at risk actioned VND (North Star)</li>
+      <li>KPI strip phụ: ROI saved · NOV score · Health % · Active workflows · Alerts open · Quota usage</li>
+      <li>3-tile insight feed (top recent từ P2-19)</li>
+      <li>Department health snapshot tiles (mig 090 adoption_health_snapshots)</li>
       <li>Calendar widget: upcoming workflow runs + report schedules</li>
-      <li>Quick actions: New upload · New workflow · View latest report</li>
       <li>"What changed today" timeline (last 24h decisions + interventions)</li>
+      <li>Quick actions: + Upload · + Workflow · View latest report</li>
     </ul></div>
   </div>
   <div class="layout-desc">
-    <h4>Bố cục</h4>
+    <h4>Bố cục — Action-first</h4>
     <div class="wireframe">
       <div class="wf-row"><div class="wf-block flex">Top nav · user · notifications</div></div>
+      <div class="wf-row"><div class="wf-block flex accent center"><span class="wf-label">🎯 TODAY QUEUE</span> 3 approvals · 2 wf failures · 5 docs need map · 1 insight needs action</div></div>
       <div class="wf-row"><div class="wf-block f2 accent center"><span class="wf-label">NSM</span> Revenue at risk actioned 150M VND ↑15%</div><div class="wf-block f1">ROI saved</div><div class="wf-block f1">NOV</div><div class="wf-block f1">Health</div></div>
       <div class="wf-row"><div class="wf-block f1">Workflows active</div><div class="wf-block f1">Decisions auto</div><div class="wf-block f1">Alerts open</div><div class="wf-block f1">Quota usage</div></div>
       <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Insight feed</span><div class="wf-block">3 latest</div></div><div class="wf-block f2 col"><span class="wf-label">What changed today</span><div class="wf-block">timeline 24h</div></div></div>
       <div class="wf-row"><div class="wf-block flex accent center">Quick: [+ Upload] [+ Workflow] [View report]</div></div>
     </div>
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Empty (chưa bootstrap)</b>: full screen "Hoàn tất Onboarding để xem dashboard" → CTA P2-02.</li>
+      <li><b>Empty (đã bootstrap, chưa có data)</b>: Today Queue ẩn; show "Upload dữ liệu đầu tiên" prominent.</li>
+      <li><b>Loading</b>: skeleton per tile; Today Queue ưu tiên load trước.</li>
+      <li><b>Error</b>: retry per tile; không break full dashboard.</li>
+      <li><b>Permission</b>: VIEWER role không thấy "Quick actions"; MANAGER thấy đầy đủ.</li>
+    </ul>
   </div>
 </section>
 
@@ -942,21 +987,54 @@ main { padding: 28px 44px; max-width: 1200px; }
     <span class="badge route">/p2/org</span>
   </header>
   <div class="screen-content">
-    <div class="purpose"><strong>Mục đích:</strong> Manage corporate hierarchy (Vingroup-class): groups → divisions → enterprises → departments → branches. Cross-workflow links.</div>
-    <div class="functions"><h4>Chức năng</h4><ul>
-      <li>Tree viewer: corporate_groups → business_divisions → enterprises → departments</li>
-      <li>Drag-drop tree builder for restructure</li>
-      <li>Per-node: folder · quota allocation · sensitivity tag (public/internal/confidential/restricted)</li>
-      <li>Cross-workflow links view (mig 057): which workflows span departments</li>
-      <li>5 cross-dimension flags: cross-group · cross-division · cross-enterprise · cross-dept · cross-branch</li>
-      <li>Bulk move department</li>
-      <li>Department template clone (1 dept config → apply to many)</li>
+    <div class="purpose"><strong>Mục đích:</strong> Department Workspace + Org Tree + Cross-workflow view. SME default View 1 (Department Cards); Vingroup-class chuyển View 2 (Org Tree). <em>Anh's review 2026-05-20: thêm 3-view mode.</em></div>
+    <div class="functions"><h4>Chức năng — 3 view toggle</h4>
+    <ul>
+      <li><b>View 1: Department Cards (DEFAULT cho SME)</b> — grid cards per phòng ban. Mỗi card:
+        <ul style="margin-left: 18px;">
+          <li>Tên phòng ban + số nhân viên + dept_type icon</li>
+          <li>Active workflows (count + 3 latest)</li>
+          <li>Pending approvals (count)</li>
+          <li>Uploaded documents (count + last upload time)</li>
+          <li>KPIs (3 primary + trend arrow)</li>
+          <li>Users (top 3 avatars + "+N more")</li>
+          <li>Suggested next workflow (từ <code>industry_workflow_links</code> recommendation_level=suggested chưa adopt)</li>
+          <li>CTA "Mở Workspace" → P2-26 builder</li>
+        </ul>
+      </li>
+      <li><b>View 2: Org Tree (Vingroup-class)</b> — drag-drop tree: corporate_groups → business_divisions → enterprises → departments → branches. Per-node: folder · quota · sensitivity tag (public/internal/confidential/restricted).</li>
+      <li><b>View 3: Cross-department Workflows</b> — list workflow span ≥2 dept (mig 057 <code>workflow_cross_links</code>). 5 cross-dim flag: cross-group · cross-division · cross-enterprise · cross-dept · cross-branch.</li>
+      <li>View switcher persistent per-user (localStorage + backend pref).</li>
+      <li>Bulk move department (chỉ View 2).</li>
+      <li>Department template clone (1 dept config → apply nhiều dept).</li>
     </ul></div>
   </div>
   <div class="layout-desc">
-    <h4>Bố cục</h4>
+    <h4>Bố cục — View 1 (Department Cards) default</h4>
     <div class="wireframe">
-      <div class="wf-row"><div class="wf-block flex">Top nav · Org</div></div>
+      <div class="wf-row"><div class="wf-block flex">Top nav · Org · <b>[View: Cards | Tree | Cross-WF]</b></div></div>
+      <div class="wf-row grow">
+        <div class="wf-block f1 col">
+          <span class="wf-label">Card: Sales</span>
+          <div class="wf-block">3 wf active · 2 approvals · 5 docs</div>
+          <div class="wf-block">KPIs: Revenue ↑ · Churn ↓ · ROI ↑</div>
+          <div class="wf-block accent">Suggested: "Pipeline Review"</div>
+        </div>
+        <div class="wf-block f1 col">
+          <span class="wf-label">Card: Marketing</span>
+          <div class="wf-block">3 wf · 0 approval · 8 docs</div>
+          <div class="wf-block">KPIs: ROAS · Conversion</div>
+        </div>
+        <div class="wf-block f1 col">
+          <span class="wf-label">Card: Warehouse</span>
+          <div class="wf-block">3 wf · 1 approval · 2 docs</div>
+          <div class="wf-block">KPIs: Stockout · Turnover</div>
+        </div>
+      </div>
+      <div class="wf-row"><div class="wf-block f1">Finance card</div><div class="wf-block f1">CS card</div><div class="wf-block f1">Management card</div></div>
+    </div>
+    <h4 style="margin-top: 12px;">Bố cục — View 2 (Org Tree) cho corporate group</h4>
+    <div class="wireframe">
       <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Tree</span><div class="wf-block">Group</div><div class="wf-block">  Division</div><div class="wf-block">    Enterprise</div><div class="wf-block">      Dept</div><div class="wf-block">        Branch</div></div><div class="wf-block f2 col"><span class="wf-label">Selected node detail</span><div class="wf-block">quota / sensitivity / users</div><div class="wf-block">cross-workflow links</div></div></div>
     </div>
   </div>
@@ -1585,33 +1663,96 @@ main { padding: 28px 44px; max-width: 1200px; }
 
 <section class="screen-card s-p2" id="P2-26">
   <header>
-    <h3>P2-26 Workflow Builder <span class="badge priority">Priority</span></h3>
+    <h3>P2-26 Workflow Builder <span class="badge priority">Priority ⭐ 3-Mode redesign (Phase 2.8 2026-05-20)</span></h3>
     <span class="badge portal-p2">P2</span>
-    <span class="badge route">/p2/workflows/builder</span>
+    <span class="badge route">/p2/workflows/{id}/builder</span>
   </header>
   <div class="screen-content">
-    <div class="purpose"><strong>Mục đích:</strong> Drag-drop workflow builder (45 node types per WORKFLOW_SYSTEM.md). Moat capability.</div>
-    <div class="functions"><h4>Chức năng</h4><ul>
-      <li>Left palette: 28 curated nodes (mig 068 catalog subset, group by category)</li>
-      <li>Canvas: drag-drop nodes, connect edges</li>
-      <li>Right inspector: per-node config form (json schema validated)</li>
-      <li>Edge condition editor (if/else expressions)</li>
-      <li>DAG validation (no cycles)</li>
-      <li>K-17 side_effect_class enforcement</li>
-      <li>From-template start (clone mig 069 row)</li>
-      <li>Multi-user collab (P2-S16 — editors + comments + lock)</li>
-      <li>YAML export/import (Workflow as Code)</li>
-      <li>Run history panel</li>
-      <li>"Test mode" → P2-27 testing</li>
+    <div class="purpose"><strong>Mục đích:</strong> Workflow Builder 3-mode (Simple / Advanced / Developer). SME mặc định Simple Card view — KHÔNG drag-drop canvas. Anh's 2026-05-20: "khách không nên thấy approval_gate / side_effect_class / YAML ngay từ đầu".</div>
+    <div class="functions"><h4>Chức năng — 3 mode</h4>
+    <ul>
+      <li><b>SIMPLE MODE (DEFAULT cho SME)</b> — Card Builder:
+        <ul style="margin-left: 18px;">
+          <li>Workflow render dạng card stack VERTICAL — không phải canvas drag-drop.</li>
+          <li>Mỗi card hiển thị 7 field chuẩn: Owner / Input / Required docs / AI action / Branch / Output / SLA.</li>
+          <li>Click card → drawer Simple Editor: chỉnh được Owner / SLA / threshold / required docs.</li>
+          <li>Branch hiển thị inline (read-only): "if discount &lt;= 10% → Auto approve · else if 10-25% → Manager · else → CFO".</li>
+          <li>AI action read-only chip.</li>
+          <li>CTA: 🧪 Test với dữ liệu mẫu · 📨 Gửi Change Request · ✓ Publish.</li>
+          <li>Reference: <code>docs/sprint/workflow-builder-ux.html</code> step 4-5 mockup live.</li>
+        </ul>
+      </li>
+      <li><b>ADVANCED MODE</b> — Analyst/CSM:
+        <ul style="margin-left: 18px;">
+          <li>Unlock: sửa Branch (Branch Inspector mở), sửa AI prompt, sửa schema input/output, multi-step approval flow.</li>
+          <li>2-pane: card stack trái + Branch Inspector phải.</li>
+          <li>Edit log → <code>workflow_customizations</code> với <code>edit_mode='advanced'</code>.</li>
+          <li>Suggest "Mở Change Request chính thức" sau ≥5 customization hoặc schema change.</li>
+        </ul>
+      </li>
+      <li><b>DEVELOPER MODE</b> — Platform admin / partner (plan-gated, default OFF):
+        <ul style="margin-left: 18px;">
+          <li>Canvas drag-drop 45 node-type catalog (mig 068).</li>
+          <li>YAML export/import (Workflow as Code).</li>
+          <li>K-17 side_effect_class shown.</li>
+          <li>Saga compensation + retry config exposed.</li>
+          <li>Custom node type registration.</li>
+          <li>BLOCK save until <code>workflow_change_requests</code> APPROVED.</li>
+        </ul>
+      </li>
+      <li><b>Branch Inspector (Advanced + Developer)</b> — panel riêng khi click 1 branch:
+        <ul style="margin-left: 18px;">
+          <li>If: <code>discount_percent &gt; 25</code></li>
+          <li>Then: route to <em>CFO Approval</em></li>
+          <li>Else: route to <em>Manager Approval</em></li>
+          <li>Fallback: escalate after SLA</li>
+          <li>Test with sample data button</li>
+        </ul>
+      </li>
+      <li>Mode switcher persistent per-user. Plan gate: PILOT=Simple only, ENT_BASIC+=Advanced unlock, Developer chỉ Custom Implementation contract.</li>
+      <li>Multi-user collab (P2-S16): editors presence + comments + lock token (K-13 anti-IDOR).</li>
+      <li>Run history panel + Recent runs link → P2-27 testing.</li>
     </ul></div>
   </div>
   <div class="layout-desc">
-    <h4>Bố cục</h4>
+    <h4>Bố cục — SIMPLE (default)</h4>
     <div class="wireframe">
-      <div class="wf-row"><div class="wf-block flex">Top nav · Workflow Builder · [Save] [Publish] [Test ↗] [⚙ YAML]</div></div>
-      <div class="wf-row grow"><div class="wf-block f1 col"><span class="wf-label">Palette</span><div class="wf-block">📥 Read</div><div class="wf-block">🔀 Branch</div><div class="wf-block">🤖 AI</div><div class="wf-block">📤 Send</div><div class="wf-block">✅ Approve</div></div><div class="wf-block f3 col"><span class="wf-label">Canvas</span><div class="wf-block center">[Node]→[Node]→[Approval]→[Send]→[Publish]</div></div><div class="wf-block f2 col"><span class="wf-label">Inspector</span><div class="wf-block">Selected: approval_gate</div><div class="wf-block">Config: role · SLA · timeout</div></div></div>
-      <div class="wf-row"><div class="wf-block flex">Comments thread · Lock status · Recent runs</div></div>
+      <div class="wf-row"><div class="wf-block flex">Top nav · Workflow Builder · <b>[Mode: Simple ▼ | Advanced | Developer]</b> · [🧪 Test] [📨 Send CR] [✓ Publish]</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">Workflow: Discount Approval · v3 · Sales Dept</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block flex col">
+          <span class="wf-label">Card stack (vertical, no canvas)</span>
+          <div class="wf-block">① Tiếp nhận đề xuất · SLA 30m · Owner: Sales Rep</div>
+          <div class="wf-block">② Quyết định tự động · Branch by discount%</div>
+          <div class="wf-block accent">③ Manager Approval · SLA 4h · Owner: Sales Manager · [Chỉnh]</div>
+          <div class="wf-block">④ CFO Approval · SLA 24h · Owner: CFO</div>
+          <div class="wf-block">⑤ Áp dụng + ghi sổ + email khách</div>
+        </div>
+      </div>
     </div>
+    <h4 style="margin-top: 12px;">Bố cục — ADVANCED (Branch Inspector mở)</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · [Mode: Advanced ▼]</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block f2 col"><span class="wf-label">Card stack</span><div class="wf-block">5 cards</div></div>
+        <div class="wf-block f2 col">
+          <span class="wf-label">Branch Inspector — card ③ branch #2</span>
+          <div class="wf-block">If: <code>discount_pct &gt; 25</code></div>
+          <div class="wf-block">Then: route to CFO Approval</div>
+          <div class="wf-block">Else: route to Manager Approval</div>
+          <div class="wf-block">Fallback: escalate after 4h SLA</div>
+          <div class="wf-block accent">[🧪 Test with sample: discount=30%]</div>
+        </div>
+      </div>
+    </div>
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Empty</b>: chưa có workflow trong dept → "Bootstrap industry chưa chạy hoặc bị skip → quay lại P2-02".</li>
+      <li><b>Loading</b>: skeleton cards.</li>
+      <li><b>Error (save fail)</b>: K-2 immutability trigger → "Snapshot đã lưu, không thể sửa. Tạo version mới."</li>
+      <li><b>Permission</b>: VIEWER không thấy CTA Publish; Simple chỉ MANAGER+ publish; Developer chỉ Platform admin.</li>
+      <li><b>Lock state</b>: editor khác đang chỉnh → read-only với "Bạn đang xem version đang sửa của X".</li>
+    </ul>
   </div>
 </section>
 
@@ -1730,6 +1871,101 @@ main { padding: 28px 44px; max-width: 1200px; }
       <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Forecast</span><div class="wf-block">Projected overage: 0 VND</div><span class="wf-label">Plan compare</span><div class="wf-block">table</div></div></div>
       <div class="wf-row"><div class="wf-block flex accent">[Upgrade to Max] · [View invoices]</div></div>
     </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- ⭐ Phase 2.8 (2026-05-20) — 2 NEW screens for Industry Template flow -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="screen-card s-p2" id="P2-31">
+  <header>
+    <h3>P2-31 Industry Template Library <span class="badge priority">⭐ NEW Phase 2.8</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/templates/industries</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Catalog 8 ngành kinh doanh. Khách xem trước cấu hình mẫu mỗi ngành trước khi quyết định bootstrap (P2-32) hoặc đổi industry sau khi đã bootstrap. ADR-0026.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Grid card 8 industry (3 seeded: Retail / Finance / Generic SME · 5 "Sắp có": F&B / Logistics / Healthcare / Manufacturing / Education).</li>
+      <li>Mỗi card hiển thị: icon + tên + tên VN + số phòng ban mẫu + số workflow mẫu + số KPI mẫu + số data schema cần upload + suggested_pricing_plan.</li>
+      <li>Filter / search.</li>
+      <li>Click card → P2-31 detail panel: full department list + workflow list + KPI list + sample data schemas.</li>
+      <li>CTA "Xem chi tiết" mở drawer.</li>
+      <li>CTA "Bootstrap với ngành này" → P2-32 preview.</li>
+      <li>Badge "Đang dùng" cho ngành đã bootstrap (lookup từ <code>enterprise_industry_bootstrap</code>).</li>
+      <li>Deferred industry: hiển thị xám + chip "Sắp có Phase 3"; click → form "Đăng ký nhận thông báo khi ngành X available".</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Industry Library</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [search] [seeded only ✓] [pricing plan: any ▼]</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block f1 col"><span class="wf-label">🛍 Retail</span><div class="wf-block">6 dept · 15 wf · 8 KPI</div><div class="wf-block accent">Đang dùng</div></div>
+        <div class="wf-block f1 col"><span class="wf-label">💰 Finance</span><div class="wf-block">5 dept · 4 wf · 7 KPI</div><div class="wf-block">ENT_MAX</div></div>
+        <div class="wf-block f1 col"><span class="wf-label">💼 Generic SME</span><div class="wf-block">4 dept · 5 wf · 4 KPI</div><div class="wf-block">ENT_BASIC</div></div>
+      </div>
+      <div class="wf-row"><div class="wf-block f1 col"><span class="wf-label">🍽 F&B (Sắp có)</span><div class="wf-block">Phase 3</div></div><div class="wf-block f1 col"><span class="wf-label">🚚 Logistics</span><div class="wf-block">Phase 3</div></div><div class="wf-block f1 col"><span class="wf-label">🏥 Healthcare</span><div class="wf-block">Phase 3</div></div></div>
+      <div class="wf-row"><div class="wf-block f1 col"><span class="wf-label">🏭 Manufacturing</span><div class="wf-block">Phase 3</div></div><div class="wf-block f1 col"><span class="wf-label">🎓 Education</span><div class="wf-block">Phase 3</div></div><div class="wf-block f1 col"></div></div>
+    </div>
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Loading</b>: skeleton 8 cards.</li>
+      <li><b>Empty</b>: trường hợp catalog rỗng (network fail) → "Không tải được. Refresh."</li>
+      <li><b>Permission</b>: VIEWER xem được; chỉ MANAGER+ click "Bootstrap với ngành này".</li>
+    </ul>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>GET /industries</code> (overview) + <code>GET /industries/{id}</code> (detail bundle). Mockup full: <code>docs/sprint/workflow-builder-ux.html</code> step 1.</p>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-32">
+  <header>
+    <h3>P2-32 Bootstrap Preview <span class="badge priority">⭐ NEW Phase 2.8</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/onboarding/bootstrap-preview</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Khách xem trước CHÍNH XÁC những gì hệ thống sẽ tạo trước khi nhấn confirm. Anh's spec 2026-05-20: "Đây là phần giúp khách hiểu hệ thống sẽ sinh ra cái gì". Gọi BE <code>POST .../bootstrap-from-industry?dry_run=true</code>.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>4 panels song song hiển thị tất cả entity SẼ được tạo:
+        <ol style="margin-left: 18px;">
+          <li>📂 Phòng ban (mỗi item có chip BẮT BUỘC hoặc TUỲ CHỌN; checkbox bỏ chọn cho TUỲ CHỌN).</li>
+          <li>🔁 Workflow mẫu (group theo phòng ban; chip recommendation level).</li>
+          <li>📊 KPI (group theo phòng ban + global; chip "primary" cho top 3).</li>
+          <li>📥 Data cần upload (mỗi item: tên file gợi ý + chip BẮT BUỘC; click expand xem column schema mẫu + download sample file).</li>
+        </ol>
+      </li>
+      <li>Header info: industry name + summary count (X depts + Y workflows + Z KPIs).</li>
+      <li>"Skip optional depts" expand toggle.</li>
+      <li>CTA chính: <em>"Tạo workspace config (không thể undo)"</em> — destructive, confirm dialog 2 lần.</li>
+      <li>CTA phụ: "Quay lại library" → P2-31.</li>
+      <li>Warning banner: "Sau khi tạo, không bootstrap lại được trừ khi gọi <code>force=true</code> (xoá toàn bộ + redo, destructive). Customize per-workflow vẫn được."</li>
+      <li>Trên cùng cảnh báo: "5 phòng ban TUỲ CHỌN sẽ bị bỏ qua" (nếu user uncheck).</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · Bootstrap Preview · Ngành: 🛍 Retail</div></div>
+      <div class="wf-row"><div class="wf-block flex accent center">Sẽ tạo: 6 phòng ban · 15 workflow · 8 KPI · 6 data schema</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block f1 col"><span class="wf-label">📂 Phòng ban (6)</span><div class="wf-block">✓ Sales (bắt buộc)</div><div class="wf-block">✓ Marketing (bắt buộc)</div><div class="wf-block">✓ Warehouse</div><div class="wf-block">✓ Finance</div><div class="wf-block">✓ CS</div><div class="wf-block">✓ Management</div></div>
+        <div class="wf-block f1 col"><span class="wf-label">🔁 Workflow (15)</span><div class="wf-block">Sales · Lead Qual + Quote-to-Cash + Discount Approval</div><div class="wf-block">Marketing · Email Camp + Onboarding + Cart Recovery</div><div class="wf-block">...+ 9 khác</div></div>
+        <div class="wf-block f1 col"><span class="wf-label">📊 KPI (8)</span><div class="wf-block">★ Revenue · ★ Churn · ★ Stockout</div><div class="wf-block">Margin · Repeat · ROI · Resolution time · Turnover</div></div>
+        <div class="wf-block f1 col"><span class="wf-label">📥 Data schema (6)</span><div class="wf-block">customers.csv (bắt buộc)</div><div class="wf-block">orders.csv (bắt buộc)</div><div class="wf-block">inventory.csv (bắt buộc)</div><div class="wf-block">+ 3 tuỳ chọn</div></div>
+      </div>
+      <div class="wf-row"><div class="wf-block flex">[← Quay lại library] · <b>[Tạo workspace config →]</b></div></div>
+    </div>
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Loading dry-run</b>: spinner "Đang chuẩn bị cấu hình...".</li>
+      <li><b>Already bootstrapped</b>: 409 từ BE → "Workspace của bạn đã bootstrap với ngành X. Muốn redo? Phải xác nhận destructive."</li>
+      <li><b>Permission</b>: chỉ MANAGER+ thấy nút "Tạo workspace config".</li>
+      <li><b>Error</b>: industry seed thiếu (e.g. F&B chưa seed) → "Ngành này chưa available, hãy chọn ngành khác từ P2-31."</li>
+    </ul>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>POST /enterprises/{id}/bootstrap-from-industry</code> với body <code>{industry_id, dry_run, dept_keys_to_skip[], force}</code>. K-12 anti-IDOR (path enterprise_id phải = X-Enterprise-ID header). K-13 UNIQUE(enterprise_id) idempotency. Mockup full: <code>docs/sprint/workflow-builder-ux.html</code> step 2.</p>
   </div>
 </section>
 

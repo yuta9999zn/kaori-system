@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kaori AI — Workflow Builder UX mockup (SME-facing)</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #fafaf7;
+  --bg-card: #ffffff;
+  --bg-soft: #f7fafc;
+  --text: #1f2933;
+  --text-soft: #52606d;
+  --text-mute: #9aa5b1;
+  --border: #e4e7eb;
+  --border-strong: #cbd5e1;
+  --accent: #d64545;
+  --accent-soft: #fff5f5;
+  --accent-2: #4ECDC4;
+  --warn-bg: #fef3c7;
+  --warn: #b45309;
+  --ok-bg: #dcfce7;
+  --ok: #166534;
+  --info-bg: #dbeafe;
+  --info: #1e40af;
+  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.04);
+  --radius: 8px;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  font-size: 14px;
+}
+.app { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+/* ─── Top banner — for internal audience to know what this file is. */
+.spec-banner {
+  background: linear-gradient(135deg, #fff5f5 0%, #ffeaea 100%);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 24px;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+.spec-banner b { color: var(--accent); }
+
+/* ─── Wizard step nav ─── */
+.wizard-nav {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 6px;
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+.wizard-step {
+  flex: 1;
+  min-width: 140px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: background .15s;
+  background: transparent;
+  border: none;
+  color: var(--text-soft);
+  font-family: inherit;
+}
+.wizard-step:hover { background: var(--bg-soft); }
+.wizard-step.active {
+  background: var(--accent);
+  color: white;
+  font-weight: 600;
+}
+.wizard-step .num {
+  font-size: 11px;
+  opacity: .7;
+}
+.wizard-step.done { background: var(--ok-bg); color: var(--ok); }
+.wizard-step.done .num::after { content: " ✓"; }
+
+/* ─── Step panel ─── */
+.step-panel { display: none; }
+.step-panel.active { display: block; }
+
+.step-header {
+  margin-bottom: 18px;
+}
+.step-header h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+.step-header .sub {
+  color: var(--text-soft);
+  font-size: 13.5px;
+  margin-top: 4px;
+}
+
+/* ─── Step 1: Industry picker ─── */
+.industry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.industry-card {
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  cursor: pointer;
+  transition: all .15s;
+  text-align: center;
+  position: relative;
+}
+.industry-card:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-hover);
+}
+.industry-card.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.industry-card .ico {
+  font-size: 36px;
+  margin-bottom: 8px;
+}
+.industry-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.industry-card .vi {
+  font-size: 13px;
+  color: var(--text-soft);
+  margin-bottom: 10px;
+}
+.industry-card .stats {
+  font-size: 12px;
+  color: var(--text-mute);
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.industry-card .stats span {
+  background: var(--bg-soft);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+.industry-card.deferred {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.industry-card .deferred-chip {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* ─── Step 2: Bootstrap preview ─── */
+.preview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.preview-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.preview-section h4 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.preview-section h4 .count {
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+.preview-list { font-size: 13px; }
+.preview-list .item {
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--border);
+  color: var(--text-soft);
+  display: flex;
+  justify-content: space-between;
+}
+.preview-list .item:last-child { border-bottom: none; }
+.preview-list .item .req {
+  font-size: 10px;
+  color: var(--warn);
+  background: var(--warn-bg);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+/* ─── Step 3: Workflow library ─── */
+.dept-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 14px;
+  overflow-x: auto;
+}
+.dept-tab {
+  padding: 8px 14px;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  font-size: 13.5px;
+  font-family: inherit;
+  color: var(--text-soft);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+}
+.dept-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.workflow-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.workflow-tile {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  cursor: pointer;
+  transition: all .15s;
+}
+.workflow-tile:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+.workflow-tile.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.workflow-tile h4 {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.workflow-tile .desc { font-size: 12px; color: var(--text-soft); margin-bottom: 8px; }
+.workflow-tile .meta {
+  font-size: 11px;
+  color: var(--text-mute);
+  display: flex;
+  gap: 8px;
+}
+.rec-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.rec-core { background: var(--ok-bg); color: var(--ok); }
+.rec-suggested { background: var(--info-bg); color: var(--info); }
+.rec-advanced { background: var(--bg-soft); color: var(--text-mute); }
+
+/* ─── Step 4: Workflow card list ─── */
+.workflow-header {
+  background: linear-gradient(135deg, var(--accent-soft) 0%, #fff 100%);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+.workflow-header h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.workflow-header .desc { font-size: 13px; color: var(--text-soft); }
+.workflow-actions {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text);
+  transition: all .15s;
+}
+.btn:hover { background: var(--bg-soft); }
+.btn.primary {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.btn.primary:hover { background: #b73838; }
+.btn.success { background: var(--ok); color: white; border-color: var(--ok); }
+
+/* ─── Cards ─── */
+.card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+}
+.card-stack::before {
+  content: "";
+  position: absolute;
+  left: 19px;
+  top: 30px;
+  bottom: 30px;
+  width: 2px;
+  background: var(--border-strong);
+  z-index: 0;
+}
+.wfcard {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  transition: all .15s;
+}
+.wfcard:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-hover);
+}
+.wfcard-header {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.wfcard-num {
+  width: 28px;
+  height: 28px;
+  background: var(--accent);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.wfcard-title {
+  flex: 1;
+  font-weight: 700;
+  font-size: 15px;
+}
+.wfcard-sla {
+  background: var(--info-bg);
+  color: var(--info);
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.wfcard-edit {
+  padding: 4px 10px;
+  font-size: 12px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text-soft);
+}
+.wfcard-edit:hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+.wfcard-body {
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 8px 12px;
+  font-size: 13px;
+}
+.wfcard-body .lbl {
+  color: var(--text-soft);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .3px;
+  padding-top: 1px;
+}
+.wfcard-body .val {
+  color: var(--text);
+}
+.wfcard-body .val code {
+  background: var(--bg-soft);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+.docs-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.doc-chip {
+  background: var(--warn-bg);
+  color: var(--warn);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+.ai-chip {
+  background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+  color: #5b21b6;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.branch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.branch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--bg-soft);
+  border-radius: 4px;
+  font-size: 12.5px;
+}
+.branch-cond {
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  background: var(--bg-card);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11.5px;
+  color: var(--accent);
+}
+.branch-arrow { color: var(--text-mute); }
+.branch-target { color: var(--ok); font-weight: 600; }
+.branch-target.warn { color: var(--warn); }
+.branch-target.crit { color: var(--accent); }
+
+/* ─── Step 5: Card editor modal-like ─── */
+.editor-shell {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+}
+.editor-shell h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.editor-shell .sub { font-size: 13px; color: var(--text-soft); margin-bottom: 16px; }
+.editor-form { display: flex; flex-direction: column; gap: 14px; }
+.form-row {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 10px;
+  align-items: flex-start;
+}
+.form-row label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-soft);
+  padding-top: 7px;
+}
+.form-row .control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.form-row input[type="text"],
+.form-row select,
+.form-row textarea {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 13px;
+  font-family: inherit;
+  background: var(--bg-card);
+}
+.form-row input:focus,
+.form-row select:focus,
+.form-row textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.form-row .hint { font-size: 11.5px; color: var(--text-mute); }
+.branch-editor {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px;
+  background: var(--bg-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.branch-edit-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.branch-edit-row input { padding: 4px 8px; font-size: 12px; border: 1px solid var(--border); border-radius: 4px; }
+.branch-edit-row select { padding: 4px 8px; font-size: 12px; border: 1px solid var(--border); border-radius: 4px; }
+.btn-remove {
+  padding: 4px 8px;
+  font-size: 11px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--text-mute);
+}
+.btn-remove:hover { color: var(--accent); border-color: var(--accent); }
+.btn-add-branch {
+  padding: 4px 10px;
+  font-size: 12px;
+  background: var(--bg-card);
+  border: 1px dashed var(--border-strong);
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--text-soft);
+  font-family: inherit;
+}
+.btn-add-branch:hover { border-color: var(--accent); color: var(--accent); }
+.mode-badge {
+  background: var(--ok-bg);
+  color: var(--ok);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 8px;
+}
+.mode-badge.adv { background: var(--info-bg); color: var(--info); }
+.mode-badge.dev { background: var(--warn-bg); color: var(--warn); }
+
+.editor-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* ─── Footer note ─── */
+.footnote {
+  margin-top: 30px;
+  padding: 14px 18px;
+  background: var(--bg-soft);
+  border-radius: var(--radius);
+  font-size: 12px;
+  color: var(--text-mute);
+  border-left: 3px solid var(--border-strong);
+}
+.footnote code { background: var(--bg-card); padding: 1px 5px; border-radius: 3px; }
+
+/* ─── Mobile ─── */
+@media (max-width: 720px) {
+  .industry-grid { grid-template-columns: 1fr; }
+  .preview-grid { grid-template-columns: 1fr; }
+  .wfcard-body { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .form-row label { padding-top: 0; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="spec-banner">
+    <b>📐 UX Mockup — SME-facing Workflow Builder</b> &nbsp;|&nbsp;
+    Đây là <b>spec UX</b> cho FE team, không phải UI production. Phân biệt với
+    <code>feature-workflows.html</code> (internal catalog cho dev/AI agent).
+    Mockup này demonstrate luồng <em>SME mở phần mềm lần đầu → chọn ngành → bootstrap → chỉnh card</em>.
+    <br>
+    <b>Concrete demo</b>: Retail → Sales → "Discount Approval" workflow → "Manager Approval" card (3 branch theo % discount).
+    Card format chuẩn anh chốt 2026-05-20: Owner / Input / Required docs / AI action / Branch / Output / SLA.
+    Khi FE restructure resume, React component sẽ implement theo mockup này — BE đã sẵn (mig 101-103 + router industry_bootstrap).
+  </div>
+
+  <!-- ─── Wizard step navigation ─── -->
+  <nav class="wizard-nav" role="tablist">
+    <button class="wizard-step active" data-step="1" role="tab">
+      <span class="num">Bước 1</span>
+      <span>Chọn ngành</span>
+    </button>
+    <button class="wizard-step" data-step="2" role="tab">
+      <span class="num">Bước 2</span>
+      <span>Xem cấu hình</span>
+    </button>
+    <button class="wizard-step" data-step="3" role="tab">
+      <span class="num">Bước 3</span>
+      <span>Chọn workflow</span>
+    </button>
+    <button class="wizard-step" data-step="4" role="tab">
+      <span class="num">Bước 4</span>
+      <span>Xem card từng bước</span>
+    </button>
+    <button class="wizard-step" data-step="5" role="tab">
+      <span class="num">Bước 5</span>
+      <span>Chỉnh 1 card</span>
+    </button>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- STEP 1: Industry picker -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <section class="step-panel active" data-step="1">
+    <div class="step-header">
+      <h2>Doanh nghiệp của bạn thuộc mảng nào?</h2>
+      <p class="sub">Kaori sẽ tự sinh phòng ban, workflow, KPI, schema dữ liệu mẫu cho ngành bạn chọn. Có thể đổi sau qua "Cấu hình ngành" trong Admin Panel.</p>
+    </div>
+
+    <div class="industry-grid">
+      <div class="industry-card selected" data-industry="retail">
+        <div class="ico">🛍️</div>
+        <h3>Retail</h3>
+        <div class="vi">Bán lẻ đa kênh</div>
+        <div class="stats">
+          <span>6 phòng ban</span>
+          <span>15 workflow</span>
+          <span>8 KPI</span>
+        </div>
+      </div>
+      <div class="industry-card" data-industry="finance">
+        <div class="ico">💰</div>
+        <h3>Finance</h3>
+        <div class="vi">Tài chính kế toán</div>
+        <div class="stats">
+          <span>5 phòng ban</span>
+          <span>4 workflow</span>
+          <span>7 KPI</span>
+        </div>
+      </div>
+      <div class="industry-card" data-industry="generic_sme">
+        <div class="ico">💼</div>
+        <h3>Generic SME</h3>
+        <div class="vi">SME chung</div>
+        <div class="stats">
+          <span>4 phòng ban</span>
+          <span>5 workflow</span>
+          <span>4 KPI</span>
+        </div>
+      </div>
+      <div class="industry-card deferred">
+        <span class="deferred-chip">SẮP CÓ</span>
+        <div class="ico">🍽️</div>
+        <h3>F&B</h3>
+        <div class="vi">Nhà hàng, café, chuỗi ăn uống</div>
+        <div class="stats"><span>Phase 3</span></div>
+      </div>
+      <div class="industry-card deferred">
+        <span class="deferred-chip">SẮP CÓ</span>
+        <div class="ico">🚚</div>
+        <h3>Logistics</h3>
+        <div class="vi">Vận tải, giao nhận, kho bãi</div>
+        <div class="stats"><span>Phase 3</span></div>
+      </div>
+      <div class="industry-card deferred">
+        <span class="deferred-chip">SẮP CÓ</span>
+        <div class="ico">🏥</div>
+        <h3>Healthcare</h3>
+        <div class="vi">Bệnh viện, phòng khám</div>
+        <div class="stats"><span>Phase 3</span></div>
+      </div>
+    </div>
+
+    <div style="margin-top: 18px; text-align: right;">
+      <button class="btn primary" onclick="goStep(2)">Tiếp tục →</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- STEP 2: Bootstrap preview -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <section class="step-panel" data-step="2">
+    <div class="step-header">
+      <h2>Kaori sẽ tạo những thứ sau cho doanh nghiệp Retail của bạn</h2>
+      <p class="sub">Đây là <em>preview</em>, chưa ghi vào hệ thống. Có thể bỏ chọn phòng ban không cần (chỉ phòng ban "Tuỳ chọn").</p>
+    </div>
+
+    <div class="preview-grid">
+
+      <div class="preview-section">
+        <h4>📂 Phòng ban <span class="count">6</span></h4>
+        <div class="preview-list">
+          <div class="item">Kinh doanh (Sales) <span class="req">BẮT BUỘC</span></div>
+          <div class="item">Tiếp thị (Marketing) <span class="req">BẮT BUỘC</span></div>
+          <div class="item">Kho vận (Warehouse) <span class="req">BẮT BUỘC</span></div>
+          <div class="item">Tài chính kế toán (Finance) <span class="req">BẮT BUỘC</span></div>
+          <div class="item">Chăm sóc khách hàng (CS) <span class="req">BẮT BUỘC</span></div>
+          <div class="item">Ban điều hành (Management) <span class="req">BẮT BUỘC</span></div>
+        </div>
+      </div>
+
+      <div class="preview-section">
+        <h4>🔁 Workflow mẫu <span class="count">15</span></h4>
+        <div class="preview-list">
+          <div class="item">Sales: Lead Qualification</div>
+          <div class="item">Sales: Quote-to-Cash</div>
+          <div class="item">Sales: Discount Approval</div>
+          <div class="item">Marketing: Email Campaign Segmentation</div>
+          <div class="item">Marketing: Customer Onboarding</div>
+          <div class="item">Warehouse: Inventory Reorder</div>
+          <div class="item">Warehouse: Stock-out Risk Alert</div>
+          <div class="item">Finance: Invoice Processing</div>
+          <div class="item">Finance: AR Collection</div>
+          <div class="item">CS: Complaint Resolution</div>
+          <div class="item">CS: Refund Request</div>
+          <div class="item">+ 4 khác</div>
+        </div>
+      </div>
+
+      <div class="preview-section">
+        <h4>📊 KPI <span class="count">8</span></h4>
+        <div class="preview-list">
+          <div class="item">Doanh thu tháng (Monthly Revenue)</div>
+          <div class="item">Lợi nhuận gộp (Gross Margin)</div>
+          <div class="item">Rủi ro rời bỏ (Churn Risk)</div>
+          <div class="item">Nguy cơ hết hàng (Stockout Risk)</div>
+          <div class="item">Vòng quay tồn kho</div>
+          <div class="item">ROI chiến dịch</div>
+          <div class="item">Thời gian giải quyết khiếu nại</div>
+          <div class="item">Tỷ lệ mua lại</div>
+        </div>
+      </div>
+
+      <div class="preview-section">
+        <h4>📥 Dữ liệu cần upload <span class="count">6</span></h4>
+        <div class="preview-list">
+          <div class="item">customers.csv — Khách hàng <span class="req">BẮT BUỘC</span></div>
+          <div class="item">orders.csv — Đơn hàng <span class="req">BẮT BUỘC</span></div>
+          <div class="item">inventory.csv — Tồn kho <span class="req">BẮT BUỘC</span></div>
+          <div class="item">products.csv — Sản phẩm</div>
+          <div class="item">campaigns.csv — Chiến dịch marketing</div>
+          <div class="item">support_tickets.csv — Ticket hỗ trợ</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="margin-top: 18px; display: flex; justify-content: space-between;">
+      <button class="btn" onclick="goStep(1)">← Quay lại</button>
+      <div>
+        <button class="btn" onclick="alert('Demo: gọi POST /enterprises/{id}/bootstrap-from-industry với dry_run=true')">Xem chi tiết</button>
+        <button class="btn primary" onclick="goStep(3)">Xác nhận tạo →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- STEP 3: Workflow library per dept -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <section class="step-panel" data-step="3">
+    <div class="step-header">
+      <h2>Workflow trong phòng ban của bạn</h2>
+      <p class="sub">Click vào tab phòng ban để xem các workflow Kaori đã tạo sẵn. Chọn 1 workflow để xem các bước.</p>
+    </div>
+
+    <div class="dept-tabs">
+      <button class="dept-tab active" data-dept="sales">Sales (3)</button>
+      <button class="dept-tab" data-dept="marketing">Marketing (3)</button>
+      <button class="dept-tab" data-dept="warehouse">Warehouse (3)</button>
+      <button class="dept-tab" data-dept="finance">Finance (3)</button>
+      <button class="dept-tab" data-dept="cs">CS (3)</button>
+    </div>
+
+    <div class="workflow-list">
+      <div class="workflow-tile selected" onclick="goStep(4)">
+        <h4>Discount Approval</h4>
+        <div class="desc">Duyệt giảm giá theo % chiết khấu và margin.</div>
+        <div class="meta">
+          <span class="rec-badge rec-core">CORE</span>
+          <span>5 cards</span>
+          <span>SLA 4-24h</span>
+        </div>
+      </div>
+      <div class="workflow-tile">
+        <h4>Lead Qualification</h4>
+        <div class="desc">BANT scoring → SQL/MQL split → handoff.</div>
+        <div class="meta">
+          <span class="rec-badge rec-core">CORE</span>
+          <span>5 cards</span>
+          <span>SLA 24h</span>
+        </div>
+      </div>
+      <div class="workflow-tile">
+        <h4>Quote-to-Cash</h4>
+        <div class="desc">Quote → approval → contract → invoice → payment.</div>
+        <div class="meta">
+          <span class="rec-badge rec-suggested">SUGGESTED</span>
+          <span>5 cards</span>
+          <span>SLA 7-14d</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top: 18px; display: flex; justify-content: space-between;">
+      <button class="btn" onclick="goStep(2)">← Quay lại</button>
+      <button class="btn primary" onclick="goStep(4)">Mở "Discount Approval" →</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- STEP 4: Workflow card stack (REPLACES MERMAID) -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <section class="step-panel" data-step="4">
+    <div class="workflow-header">
+      <h3>Workflow: Discount Approval (Retail / Sales)</h3>
+      <div class="desc">Duyệt giảm giá theo % chiết khấu. Discount ≤10% auto duyệt; 10-25% manager duyệt; &gt;25% CFO duyệt.</div>
+      <div class="workflow-actions">
+        <button class="btn">📋 Xem phiên bản trước (v2)</button>
+        <button class="btn">🧪 Test với dữ liệu mẫu</button>
+        <button class="btn">📨 Gửi Change Request</button>
+        <button class="btn success">✓ Publish</button>
+      </div>
+    </div>
+
+    <div class="card-stack">
+
+      <!-- Card 1 -->
+      <article class="wfcard">
+        <header class="wfcard-header">
+          <div class="wfcard-num">1</div>
+          <div class="wfcard-title">Tiếp nhận đề xuất chiết khấu</div>
+          <span class="wfcard-sla">SLA 30 phút</span>
+          <button class="wfcard-edit">Chỉnh</button>
+        </header>
+        <div class="wfcard-body">
+          <div class="lbl">Owner</div>
+          <div class="val">Sales Rep</div>
+          <div class="lbl">Input</div>
+          <div class="val"><code>deal_amount</code>, <code>discount_pct</code>, <code>customer_id</code></div>
+          <div class="lbl">Required docs</div>
+          <div class="val docs-chip-row">
+            <span class="doc-chip">Proposal (PDF)</span>
+            <span class="doc-chip">Quote (XLSX)</span>
+          </div>
+          <div class="lbl">AI action</div>
+          <div class="val"><span class="ai-chip">🤖 Tính margin còn lại + flag rủi ro</span></div>
+          <div class="lbl">Output</div>
+          <div class="val"><code>margin_pct</code>, <code>risk_flag</code></div>
+        </div>
+      </article>
+
+      <!-- Card 2 -->
+      <article class="wfcard">
+        <header class="wfcard-header">
+          <div class="wfcard-num">2</div>
+          <div class="wfcard-title">Quyết định tự động theo ngưỡng</div>
+          <span class="wfcard-sla">SLA tức thì</span>
+          <button class="wfcard-edit">Chỉnh</button>
+        </header>
+        <div class="wfcard-body">
+          <div class="lbl">Owner</div>
+          <div class="val">Hệ thống (auto)</div>
+          <div class="lbl">Input</div>
+          <div class="val"><code>discount_pct</code>, <code>margin_pct</code></div>
+          <div class="lbl">Branch</div>
+          <div class="val">
+            <div class="branch-list">
+              <div class="branch-row">
+                <span class="branch-cond">discount ≤ 10%</span>
+                <span class="branch-arrow">→</span>
+                <span class="branch-target">Card 5: Auto approve</span>
+              </div>
+              <div class="branch-row">
+                <span class="branch-cond">10% &lt; discount ≤ 25%</span>
+                <span class="branch-arrow">→</span>
+                <span class="branch-target warn">Card 3: Manager duyệt</span>
+              </div>
+              <div class="branch-row">
+                <span class="branch-cond">discount &gt; 25%</span>
+                <span class="branch-arrow">→</span>
+                <span class="branch-target crit">Card 4: CFO duyệt</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 3: Manager Approval — anh's chuẩn-hoá format -->
+      <article class="wfcard" id="card-3" style="border-color: var(--accent); box-shadow: var(--shadow-hover);">
+        <header class="wfcard-header">
+          <div class="wfcard-num">3</div>
+          <div class="wfcard-title">Manager Approval</div>
+          <span class="wfcard-sla">SLA 4 giờ</span>
+          <button class="wfcard-edit" onclick="goStep(5)">Chỉnh</button>
+        </header>
+        <div class="wfcard-body">
+          <div class="lbl">Owner</div>
+          <div class="val">Sales Manager</div>
+          <div class="lbl">Input</div>
+          <div class="val"><code>deal_amount</code>, <code>discount_pct</code>, <code>margin_pct</code>, <code>risk_flag</code></div>
+          <div class="lbl">Required docs</div>
+          <div class="val docs-chip-row">
+            <span class="doc-chip">Proposal (PDF)</span>
+            <span class="doc-chip">Quote (XLSX)</span>
+          </div>
+          <div class="lbl">AI action</div>
+          <div class="val"><span class="ai-chip">🤖 Check margin risk vs lịch sử deal cùng customer</span></div>
+          <div class="lbl">Branch</div>
+          <div class="val">
+            <div class="branch-list">
+              <div class="branch-row">
+                <span class="branch-cond">approve = true</span>
+                <span class="branch-arrow">→</span>
+                <span class="branch-target">Card 5: Áp dụng + ghi sổ</span>
+              </div>
+              <div class="branch-row">
+                <span class="branch-cond">approve = false</span>
+                <span class="branch-arrow">→</span>
+                <span class="branch-target crit">Reject + thông báo Sales</span>
+              </div>
+              <div class="branch-row">
+                <span class="branch-cond">timeout 4h</span>
+                <span class="branch-arrow">→</span>
+                <span class="branch-target warn">Escalate Card 4: CFO</span>
+              </div>
+            </div>
+          </div>
+          <div class="lbl">Output</div>
+          <div class="val"><code>approval_decision</code>, <code>approved_by</code>, <code>approved_at</code></div>
+        </div>
+      </article>
+
+      <!-- Card 4 -->
+      <article class="wfcard">
+        <header class="wfcard-header">
+          <div class="wfcard-num">4</div>
+          <div class="wfcard-title">CFO Approval</div>
+          <span class="wfcard-sla">SLA 24 giờ</span>
+          <button class="wfcard-edit">Chỉnh</button>
+        </header>
+        <div class="wfcard-body">
+          <div class="lbl">Owner</div>
+          <div class="val">CFO</div>
+          <div class="lbl">Input</div>
+          <div class="val"><code>deal_amount</code>, <code>discount_pct</code>, <code>margin_pct</code>, <code>annual_revenue_attributed</code></div>
+          <div class="lbl">Required docs</div>
+          <div class="val docs-chip-row">
+            <span class="doc-chip">Proposal (PDF)</span>
+            <span class="doc-chip">Customer LTV report</span>
+            <span class="doc-chip">Margin analysis</span>
+          </div>
+          <div class="lbl">AI action</div>
+          <div class="val"><span class="ai-chip">🤖 Estimate ROI nếu approve vs lost-deal cost nếu reject</span></div>
+          <div class="lbl">Output</div>
+          <div class="val"><code>approval_decision</code>, <code>cfo_note</code></div>
+        </div>
+      </article>
+
+      <!-- Card 5 -->
+      <article class="wfcard">
+        <header class="wfcard-header">
+          <div class="wfcard-num">5</div>
+          <div class="wfcard-title">Áp dụng + ghi sổ + thông báo khách</div>
+          <span class="wfcard-sla">SLA tức thì</span>
+          <button class="wfcard-edit">Chỉnh</button>
+        </header>
+        <div class="wfcard-body">
+          <div class="lbl">Owner</div>
+          <div class="val">Hệ thống (auto)</div>
+          <div class="lbl">Input</div>
+          <div class="val"><code>approval_decision</code>, <code>customer_id</code>, <code>deal_amount</code></div>
+          <div class="lbl">AI action</div>
+          <div class="val"><span class="ai-chip">🤖 Soạn email báo khách với tone phù hợp ngữ cảnh</span></div>
+          <div class="lbl">Output</div>
+          <div class="val"><code>email_sent</code>, <code>deal_status='approved'</code>, <code>discount_applied</code></div>
+        </div>
+      </article>
+
+    </div>
+
+    <div style="margin-top: 18px; display: flex; justify-content: space-between;">
+      <button class="btn" onclick="goStep(3)">← Quay lại</button>
+      <button class="btn primary" onclick="goStep(5)">Chỉnh Card "Manager Approval" →</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- STEP 5: Card editor — anh's format chuẩn -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <section class="step-panel" data-step="5">
+    <div class="step-header">
+      <h2>Chỉnh card "Manager Approval"
+        <span class="mode-badge">SIMPLE MODE</span>
+      </h2>
+      <p class="sub">SIMPLE mode chỉ cho chỉnh: Owner, SLA, threshold, document bắt buộc. Để thêm/sửa branch hoặc AI action → chuyển sang ADVANCED mode (cần quyền analyst).</p>
+    </div>
+
+    <div class="editor-shell">
+      <h3>Card #3: Manager Approval</h3>
+      <p class="sub">Workflow: Discount Approval &nbsp;|&nbsp; Phòng ban: Sales &nbsp;|&nbsp; Ngành: Retail</p>
+
+      <form class="editor-form" onsubmit="event.preventDefault(); alert('Demo: POST /workflows/{id}/customize\n{operation: edit_node, edit_mode: simple, diff: {...}}\n\nLog vào workflow_customizations + snapshot mới vào customer_workflow_versions.');">
+
+        <div class="form-row">
+          <label>Tên card</label>
+          <div class="control">
+            <input type="text" value="Manager Approval">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Owner</label>
+          <div class="control">
+            <select>
+              <option selected>Sales Manager</option>
+              <option>Sales Director</option>
+              <option>Regional Manager</option>
+              <option>(Tự động chọn theo phân vùng)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>SLA</label>
+          <div class="control" style="display:grid; grid-template-columns: 80px 100px; gap: 6px; align-items:center;">
+            <input type="text" value="4">
+            <select>
+              <option selected>giờ</option>
+              <option>phút</option>
+              <option>ngày làm việc</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Input từ card trước</label>
+          <div class="control">
+            <input type="text" value="deal_amount, discount_pct, margin_pct, risk_flag" disabled>
+            <span class="hint">Để thêm/sửa input — chuyển ADVANCED mode (cần thay đổi schema dữ liệu liên quan).</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Required docs</label>
+          <div class="control">
+            <div class="docs-chip-row" style="margin-bottom: 4px;">
+              <span class="doc-chip">Proposal (PDF) <span style="cursor:pointer; opacity:.6;">✕</span></span>
+              <span class="doc-chip">Quote (XLSX) <span style="cursor:pointer; opacity:.6;">✕</span></span>
+            </div>
+            <button type="button" class="btn-add-branch" style="align-self: flex-start;">+ Thêm document</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>AI action <span class="mode-badge adv">ADV</span></label>
+          <div class="control">
+            <input type="text" value="Check margin risk vs lịch sử deal cùng customer" disabled>
+            <span class="hint">Sửa AI prompt → cần ADVANCED mode + tự test với dữ liệu mẫu trước publish.</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Branch (rẽ nhánh) <span class="mode-badge adv">ADV</span></label>
+          <div class="control">
+            <div class="branch-editor">
+              <div class="branch-edit-row">
+                <input type="text" value="approve = true" disabled>
+                <span style="color:var(--text-mute);">→</span>
+                <input type="text" value="Card 5: Áp dụng + ghi sổ" disabled>
+                <button type="button" class="btn-remove" disabled>✕</button>
+              </div>
+              <div class="branch-edit-row">
+                <input type="text" value="approve = false" disabled>
+                <span style="color:var(--text-mute);">→</span>
+                <input type="text" value="Reject + thông báo Sales" disabled>
+                <button type="button" class="btn-remove" disabled>✕</button>
+              </div>
+              <div class="branch-edit-row">
+                <input type="text" value="timeout 4h" disabled>
+                <span style="color:var(--text-mute);">→</span>
+                <input type="text" value="Escalate Card 4: CFO" disabled>
+                <button type="button" class="btn-remove" disabled>✕</button>
+              </div>
+              <button type="button" class="btn-add-branch" disabled>+ Thêm nhánh (cần ADVANCED)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Output</label>
+          <div class="control">
+            <input type="text" value="approval_decision, approved_by, approved_at" disabled>
+            <span class="hint">Output shape do system định nghĩa, dùng cho card kế. Để đổi → ADVANCED mode + sửa branch của card trước.</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Threshold cảnh báo</label>
+          <div class="control" style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; align-items:center;">
+            <div>
+              <span style="font-size:11.5px; color:var(--text-soft);">Warning (manager nhắc):</span>
+              <input type="text" value="2 giờ chưa phản hồi">
+            </div>
+            <div>
+              <span style="font-size:11.5px; color:var(--text-soft);">Critical (escalate):</span>
+              <input type="text" value="4 giờ → CFO">
+            </div>
+          </div>
+        </div>
+
+        <div class="editor-footer">
+          <button type="button" class="btn" onclick="alert('Test run: chạy card với dữ liệu mẫu sample_discount_pct=18, margin_pct=12 → mong đợi approve=manager.')">🧪 Test run với dữ liệu mẫu</button>
+          <button type="button" class="btn" onclick="goStep(4)">Huỷ</button>
+          <button type="submit" class="btn primary">💾 Lưu thay đổi</button>
+        </div>
+      </form>
+    </div>
+
+    <div style="margin-top: 12px;">
+      <button class="btn" onclick="goStep(4)">← Quay lại workflow</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <div class="footnote">
+    <b>BE mapping (cho dev / AI agent):</b><br>
+    Step 1-2 → <code>GET /industries</code> · <code>GET /industries/{id}</code> &nbsp;|&nbsp;
+    Step 2 → <code>POST /enterprises/{id}/bootstrap-from-industry</code> với <code>dry_run=true</code> →
+    confirm → <code>dry_run=false</code> &nbsp;|&nbsp;
+    Step 3 → <code>GET /industries/{id}/workflows?recommendation_level=core</code> &nbsp;|&nbsp;
+    Step 4 → <code>GET /workflows/{wf_id}</code> + nodes (clone từ template khi user lần đầu mở) &nbsp;|&nbsp;
+    Step 5 → <code>POST /workflows/{wf_id}/customize</code> với <code>operation=edit_node</code>, <code>edit_mode=simple</code> →
+    Save → <code>customer_workflow_versions</code> snapshot mới.
+    <br><br>
+    <b>Mode gating:</b>
+    SIMPLE = SME inline edit; ADVANCED = analyst (sửa branch/AI/schema); DEVELOPER = platform admin (sửa connector/node type).
+    Field disabled trong Simple sẽ unlock khi tenant <code>PATCH /enterprises/{id}/workflow-mode</code> sang advanced.
+    <br><br>
+    <b>Internal docs reference:</b>
+    Spec đầy đủ ở <code>docs/sprint/feature-workflows.html</code> (catalog kỹ thuật) ·
+    <code>docs/adr/0026-industry-template-3-tier-bootstrap.md</code> ·
+    <code>infrastructure/postgres/migrations/101_industry_templates.sql</code> →
+    <code>103_industry_templates_seed.sql</code> ·
+    <code>services/ai-orchestrator/routers/industry_bootstrap.py</code>.
+  </div>
+
+</div>
+
+<script>
+function goStep(n) {
+  document.querySelectorAll('.wizard-step').forEach(s => {
+    const step = +s.dataset.step;
+    s.classList.toggle('active', step === n);
+    s.classList.toggle('done', step < n);
+  });
+  document.querySelectorAll('.step-panel').forEach(p => {
+    p.classList.toggle('active', +p.dataset.step === n);
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Wizard nav click
+document.querySelectorAll('.wizard-step').forEach(s => {
+  s.addEventListener('click', () => goStep(+s.dataset.step));
+});
+
+// Industry pick
+document.querySelectorAll('.industry-card:not(.deferred)').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('.industry-card').forEach(x => x.classList.remove('selected'));
+    c.classList.add('selected');
+  });
+});
+
+// Dept tab swap (demo only — content stays as Sales)
+document.querySelectorAll('.dept-tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.dept-tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+  });
+});
+
+// Workflow tile pick
+document.querySelectorAll('.workflow-tile').forEach(tile => {
+  tile.addEventListener('click', () => {
+    document.querySelectorAll('.workflow-tile').forEach(x => x.classList.remove('selected'));
+    tile.classList.add('selected');
+  });
+});
+</script>
+
+</body>
+</html>

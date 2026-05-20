@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kaori AI — All Workflows (current version)</title>
+<title>Kaori AI — Workflow Catalog (Internal — for dev/AI agent; NOT customer UX)</title>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"
         onerror="document.getElementById('mermaid-cdn-fallback').style.display='block'"></script>
 <style>
@@ -357,7 +357,15 @@ code {
 </div>
 
 <div class="intro">
-  <h2>Kaori AI — Toàn bộ workflow đang chạy (version 2026-05-20 EOD)</h2>
+  <h2>Kaori AI — Workflow Catalog (Internal · 2026-05-20 EOD)</h2>
+  <p style="background: #fef3c7; border-left: 3px solid #b45309; padding: 10px 14px; border-radius: 4px; font-size: 13px; margin-bottom: 12px;">
+    <strong>⚠ Audience:</strong> Tài liệu này là <b>internal workflow catalog</b> cho dev / AI agent / partner technical review.
+    Chứa Mermaid diagrams + K-rule annotations + mig refs + executor coverage + side_effect_class taxonomy + Temporal cluster details.
+    <b>KHÔNG dành cho khách hàng.</b> Customer-facing UX spec sống ở
+    <code>docs/sprint/feature-screens.html</code> (72 screens) +
+    <code>docs/sprint/workflow-builder-ux.html</code> (Workflow Builder mockup, 4-step builder-only post-bootstrap).
+    FE / stakeholder muốn xem trải nghiệm khách → mở 2 file kia, không phải file này.
+  </p>
   <p>10 system pipelines (Phase 2.8 thêm A.10 Industry Template Bootstrap) + 25 business templates (mig 069) + 5 auxiliary flows = <strong>40 workflows</strong>. Mỗi workflow có sơ đồ Mermaid hiển thị các bước thực tế đang chạy trong production code.</p>
   <p style="background: #fff5f5; padding: 10px 14px; border-left: 3px solid #d64545; border-radius: 4px; font-size: 13px; margin-top: 10px;">
     <strong>⭐ Phase 2.8 (2026-05-20):</strong> Bổ sung lớp Industry tier trên Workflow Template (3-tier: Industry → Department → Workflow). Anh's spec "workflow chưa rõ vật thể, SME không tạo từ canvas trắng" → bootstrap full org config chỉ trong 1 click. Mig 101-103 + router <code>industry_bootstrap.py</code> + ADR-0026. 3 industry seeded (Retail / Finance / Generic SME); 5 còn lại defer Phase 3.

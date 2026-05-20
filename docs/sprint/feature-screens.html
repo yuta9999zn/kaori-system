@@ -557,7 +557,7 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li>Auto-generate KAORI-XXXX code (preview before save)</li>
       <li>Plan picker: Pilot / Basic / Mid / Max / ROI (mỗi cái show quota table)</li>
       <li>Custom quota override (Mid/Max plans)</li>
-      <li>Industry vertical select (8 options từ mig 069 — retail/fintech/saas/manufacturing/...)</li>
+      <li>Industry vertical select (8 options từ mig 101 <code>industry_templates</code> — Retail / F&amp;B / Logistics / Finance / Healthcare / Manufacturing / Education / Generic SME; 3 seeded ở Phase 2.8, 5 defer Phase 3)</li>
       <li>"Send activation email" toggle</li>
       <li>Idempotency-Key header (K-13)</li>
       <li>On success → redirect P1-05 Workspace Detail</li>
@@ -929,7 +929,7 @@ main { padding: 28px 44px; max-width: 1200px; }
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════ -->
-<div class="phase-divider s-p2">P2 — Enterprise Portal (30 screens)</div>
+<div class="phase-divider s-p2">P2 — Enterprise Portal (32 screens)</div>
 <!-- ═══════════════════════════════════════════════════════════════ -->
 
 <section class="screen-card s-p2" id="P2-01">
@@ -1391,7 +1391,7 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li><b>Mode 2 block state</b>: "Tiếp tục" disabled với tooltip "Còn thiếu Quote (XLSX). Tải mẫu để biết format."</li>
       <li><b>Dedup hit</b>: modal "File này đã upload ngày 2026-05-15 vào WF Discount Approval. Mở file cũ hay upload lại?"</li>
     </ul>
-    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>POST /v1/upload</code> (mig 047 ingestor) với header <code>X-Workflow-Step-ID</code> optional. Inbox = upload không kèm header. Mode 2 router: <code>POST /p2/workflows/{id}/steps/{sid}/documents</code> (mig 053 step_documents). K-8 SHA-256 dedup. K-12 anti-IDOR. Mockup tiếp theo (đang nháp): <code>workflow-builder-ux.html</code> sẽ thêm Step 2.5 "Upload cho step" sau khi card editor xong.</p>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>POST /v1/upload</code> (mig 047 ingestor) với header <code>X-Workflow-Step-ID</code> optional. Inbox = upload không kèm header. Mode 2 router: <code>POST /p2/workflows/{id}/steps/{sid}/documents</code> (mig 053 step_documents). K-8 SHA-256 dedup. K-12 anti-IDOR. Cross-ref: <code>workflow-builder-ux.html</code> demo luồng builder-only sau bootstrap; Mode 2 "Workflow Step Upload" lives inside card editor flow ở mockup đó.</p>
   </div>
 </section>
 
@@ -1540,12 +1540,14 @@ main { padding: 28px 44px; max-width: 1200px; }
         </ul>
       </li>
 
-      <li><b>Save / Export / Share</b>:
+      <li><b>Save / Export / Share / Re-run</b>:
         <ul style="margin-left: 18px;">
           <li>"Save to insights" → P2-19 list.</li>
           <li>"Export as report" → P2-24 report builder.</li>
           <li>"Pin to dashboard" → P2-03 (top insight feed).</li>
           <li>"Share with team" → @mention + Zalo/email.</li>
+          <li><b>"🔁 Re-run với cùng data"</b> — chạy lại workflow với bộ input giống hệt (re-test sau khi sửa card). K-13 idempotency-key mới để không dedup với run cũ.</li>
+          <li><b>"🆕 Re-run với data mới"</b> → P2-11 upload mode 2 (workflow step upload) preserve workflow context.</li>
         </ul>
       </li>
 
@@ -1583,7 +1585,7 @@ main { padding: 28px 44px; max-width: 1200px; }
           <div class="wf-block">Discount: 15% → 18% ⬆</div>
         </div>
       </div>
-      <div class="wf-row"><div class="wf-block flex">📎 Citations · 🎯 Confidence 0.83 · 🔍 Xem lineage · 👍 / 👎 · [Save] [Export] [Pin] [Share]</div></div>
+      <div class="wf-row"><div class="wf-block flex">📎 Citations · 🎯 Confidence 0.83 · 🔍 Xem lineage · 👍 / 👎 · [🔁 Re-run cùng data] [🆕 Re-run data mới] · [Save] [Export] [Pin] [Share]</div></div>
     </div>
 
     <h4 style="margin-top: 12px;">States</h4>
@@ -1790,9 +1792,11 @@ main { padding: 28px 44px; max-width: 1200px; }
         <ul style="margin-left: 18px;">
           <li>"Trigger workflow" (suggest workflow template phù hợp).</li>
           <li>"Tạo task" → assign user + due date.</li>
-          <li>"Mark resolved" + lý do.</li>
+          <li>"Mark resolved" + lý do (insight đã giải quyết, archive view-only).</li>
           <li>"Escalate to manager" + comment.</li>
-          <li>"Snooze 7 ngày" (auto-reactivate nếu still relevant).</li>
+          <li>"Snooze 7 ngày" (auto-reactivate nếu still relevant — tạm thời).</li>
+          <li><b>"🚫 Mark not actionable"</b> + lý do (e.g. "false positive" / "data quality issue" / "out of scope") — insight được flag NOT_ACTIONABLE, ẩn khỏi P2-19 default view; feeds Stage 12 loop để giảm precision threshold cho insight tương tự về sau.</li>
+          <li><b>"🗑 Permanently dismiss"</b> (MANAGER+ only, confirm 1 lần) — insight type này KHÔNG tái hiện lần nữa cho tenant. Dùng khi anh chắc chắn không bao giờ cần (vs Snooze chỉ tạm). K-6 audit ghi lý do.</li>
         </ul>
       </li>
 
@@ -2455,12 +2459,38 @@ main { padding: 28px 44px; max-width: 1200px; }
       </div>
       <div class="wf-row"><div class="wf-block flex">[← Quay lại library] · <b>[Tạo workspace config →]</b></div></div>
     </div>
+    <h4 style="margin-top: 12px;">Bố cục — Confirm dialog 2-lần (destructive flow)</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex accent center"><span class="wf-label">Modal 1/2 — Xác nhận hành động</span></div></div>
+      <div class="wf-row grow">
+        <div class="wf-block flex col">
+          <div class="wf-block">⚠ <b>Bạn sắp tạo workspace config mới</b></div>
+          <div class="wf-block">Kaori sẽ ghi vào DB: 6 phòng ban + 15 workflow + 8 KPI + 6 data schema cho enterprise của bạn.</div>
+          <div class="wf-block">Hành động này <b>không thể undo trực tiếp</b>. Để đổi lại sẽ cần re-bootstrap với <code>force=true</code> (destructive, xoá toàn bộ rồi redo) hoặc mở Change Request (BA 4.2).</div>
+          <div class="wf-block">[Hủy] · [Tôi hiểu, tiếp tục →]</div>
+        </div>
+      </div>
+    </div>
+    <div class="wireframe" style="margin-top: 8px;">
+      <div class="wf-row"><div class="wf-block flex accent center"><span class="wf-label">Modal 2/2 — Gõ tên doanh nghiệp để xác nhận</span></div></div>
+      <div class="wf-row grow">
+        <div class="wf-block flex col">
+          <div class="wf-block">🔒 <b>Xác nhận cuối</b></div>
+          <div class="wf-block">Để chắc chắn anh hiểu đây là destructive action, gõ chính xác tên enterprise: <code>"Kaori Retail Demo"</code></div>
+          <div class="wf-block">[ <span class="wf-mini">enter tên...</span> ]</div>
+          <div class="wf-block">[← Quay lại] · <b>[🚀 Tạo workspace config]</b> (disabled cho đến khi tên khớp)</div>
+        </div>
+      </div>
+    </div>
     <h4 style="margin-top: 12px;">States</h4>
     <ul>
       <li><b>Loading dry-run</b>: spinner "Đang chuẩn bị cấu hình...".</li>
       <li><b>Already bootstrapped</b>: 409 từ BE → "Workspace của bạn đã bootstrap với ngành X. Muốn redo? Phải xác nhận destructive."</li>
       <li><b>Permission</b>: chỉ MANAGER+ thấy nút "Tạo workspace config".</li>
       <li><b>Error</b>: industry seed thiếu (e.g. F&B chưa seed) → "Ngành này chưa available, hãy chọn ngành khác từ P2-31."</li>
+      <li><b>Confirm modal 1/2</b>: warning + explain destructive + [Hủy] / [Tiếp tục]. ESC = đóng.</li>
+      <li><b>Confirm modal 2/2</b>: gõ enterprise name match để unlock primary CTA — chống misclick. Backspace = clear, ESC = về modal 1.</li>
+      <li><b>Sau confirm</b>: full-page loader "Đang tạo config..." → success toast → redirect P2-03 Dashboard (đã có dữ liệu mẫu Today Queue).</li>
     </ul>
     <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>POST /enterprises/{id}/bootstrap-from-industry</code> với body <code>{industry_id, dry_run, dept_keys_to_skip[], force}</code>. K-12 anti-IDOR (path enterprise_id phải = X-Enterprise-ID header). K-13 UNIQUE(enterprise_id) idempotency. Mockup full: <code>docs/sprint/workflow-builder-ux.html</code> step 2.</p>
   </div>
@@ -3080,29 +3110,51 @@ main { padding: 28px 44px; max-width: 1200px; }
 
 <section class="screen-card s-sh" id="SH-04">
   <header>
-    <h3>SH-04 DLQ Review / Retry</h3>
+    <h3>SH-04 DLQ Recovery Console — 5-source unified</h3>
     <span class="badge portal-sh">Shared</span>
     <span class="badge route">/shared/dlq</span>
   </header>
   <div class="screen-content">
-    <div class="purpose"><strong>Mục đích:</strong> Per-topic DLQ inspection + manual replay. From ADR-0017.</div>
-    <div class="functions"><h4>Chức năng</h4><ul>
-      <li>Topic list: kaori.dlq.* · depth · oldest_message_age</li>
-      <li>Per-message inspect: original payload · error · retry_count</li>
-      <li>Manual replay (bulk or single)</li>
-      <li>Move to discard / quarantine</li>
-      <li>Bulk filter by error pattern</li>
-      <li>PagerDuty integration (auto-alert if depth > 100, escalate > 1000)</li>
-      <li>Replay strategy: same/different consumer · with/without backoff</li>
+    <div class="purpose"><strong>Mục đích:</strong> Unified operations surface cho 5 failure sources (Phase 2.7 governance layer ship — <code>routers/dlq_console.py</code> + mig 097). Cho phép admin retry/replay/discard từ 1 màn duy nhất thay vì jump giữa Kafka UI + Redis CLI + Postgres query. Từ ADR-0017 (Kafka DLQ) + Phase 2.7 wiring.</div>
+    <div class="functions"><h4>Chức năng — 5 source unified</h4><ul>
+      <li><b>Source filter (tabs)</b>:
+        <ul style="margin-left: 18px;">
+          <li><code>kafka_dlq</code> — Kafka DLQ topics (<code>kaori.dlq.pipeline</code> / <code>.decisions</code> / <code>.billing</code> / ...). Per-topic depth + oldest message age.</li>
+          <li><code>redis_stream_dlq</code> — Redis Streams DLQ entries (workflow events + adoption signals raw stream). Stream key + entry ID + retry count.</li>
+          <li><code>workflow_run_failed</code> — <code>workflow_runs</code> table WHERE status='failed' (mig 088). Per-run: failed node + error message + compensation status.</li>
+          <li><code>idempotency_expired</code> — <code>workflow_idempotency_records</code> WHERE expires_at &lt; NOW() (mig 095). Stale dedup keys awaiting sweep.</li>
+          <li><code>compensation_log</code> — saga compensation chain runs (workflow_events event_type=compensation_started/completed/failed). Tracks reverse-execution of write_non_idempotent + external nodes.</li>
+        </ul>
+      </li>
+      <li>Per-source unified action: <code>retry</code> · <code>replay</code> · <code>requeue</code> · <code>discard</code>. BackgroundTasks for non-blocking replay (không lock UI khi replay batch).</li>
+      <li>Per-entry inspect: original payload · error stack · retry_count · failed_at · source_ref (workflow_id / topic_partition / stream_id).</li>
+      <li>Bulk filter by error pattern (regex hoặc error class).</li>
+      <li>Bulk action: select N entries → retry tất cả với same/different consumer · with/without backoff.</li>
+      <li>Admin-role-gated (SUPER_ADMIN / Platform). K-12 anti-IDOR + K-15 audit log every action.</li>
+      <li>PagerDuty integration: alert nếu tổng depth across 5 sources &gt; 100, escalate &gt; 1000.</li>
+      <li>Cross-link: per-entry <code>workflow_run_id</code> → P2-26 builder · <code>tenant_id</code> → P1-05 workspace detail · <code>compensation_id</code> → trace SH-03.</li>
+      <li><b>Customer-facing impact:</b> KHÔNG render menu này cho customer. Khách chỉ thấy outcome (workflow failed) qua P2-03 Today Queue + P2-15 Results red banner.</li>
     </ul></div>
   </div>
   <div class="layout-desc">
     <h4>Bố cục</h4>
     <div class="wireframe">
-      <div class="wf-row"><div class="wf-block flex">Shared · DLQ</div></div>
-      <div class="wf-row"><div class="wf-block f1">kaori.dlq.pipeline 42 msgs</div><div class="wf-block f1">kaori.dlq.decisions 8</div><div class="wf-block f1 accent">kaori.dlq.billing 152 ⚠</div></div>
-      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Messages</span><div class="wf-block">id · payload · error · retries</div><div class="wf-block">row [↻ Replay] [🗑 Discard]</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">Shared · DLQ Console</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">Tabs: [Kafka 47] [Redis Stream 12] [WF Run Failed 8] [Idemp Expired 234] [Compensation 3]</div></div>
+      <div class="wf-row"><div class="wf-block f1">kafka.pipeline 42</div><div class="wf-block f1">kafka.decisions 5</div><div class="wf-block f1">redis.adoption 12</div><div class="wf-block f1 accent">wf_failed 8 ⚠</div><div class="wf-block f1">idemp_exp 234</div><div class="wf-block f1">compensation 3</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [source] [tenant] [error pattern] [date] [☑ bulk]</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Entries (selected source)</span><div class="wf-block">id · source · payload · error · retries · failed_at · ⋮</div><div class="wf-block accent">row [↻ Retry] [▶ Replay] [⇄ Requeue] [🗑 Discard]</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">Bulk: [↻ Retry N selected] [▶ Replay with backoff] · [Export CSV]</div></div>
     </div>
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Empty</b>: "Không có DLQ entry nào 🎉. Hệ thống đang chạy mượt."</li>
+      <li><b>Loading replay</b>: per-row spinner + background task progress.</li>
+      <li><b>Permission</b>: SUPER_ADMIN / Platform only. CSM read-only view (xem được nhưng không action).</li>
+      <li><b>Bulk over 100 entries</b>: confirm modal "Đang replay 234 entries. Có thể mất 5 phút. Tiếp tục?"</li>
+      <li><b>Compensation tab</b>: drilldown show full reverse-execution chain (mig 094 workflow_events event_type=compensation_*).</li>
+    </ul>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>GET /admin/dlq</code> paginated unified list across 5 sources + <code>POST /admin/dlq/{source}/{id}/{retry|replay|requeue|discard}</code>. Wired Phase 2.7 commit <code>011965b</code>. K-15 audit + K-19 OTel <code>tenant_id</code> span.</p>
   </div>
 </section>
 

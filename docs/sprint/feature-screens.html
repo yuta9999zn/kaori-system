@@ -353,14 +353,16 @@ main { padding: 28px 44px; max-width: 1200px; }
   <h2>Kaori AI — Toàn bộ 72 màn hình (version 2026-05-20 EOD · Phase 2.8 Industry redesign)</h2>
   <p>16 P1 + 32 P2 + 8 P3 + 6 P4 + 4 Billing + 6 Shared = <strong>72 screens</strong>. Mỗi card có <strong>chức năng đầy đủ</strong> + <strong>bố cục cấu trúc</strong> + <strong>states (empty/loading/error/permission)</strong> cho các màn priority. ⭐ = ưu tiên build trước.</p>
   <p style="background: #fff5f5; padding: 10px 14px; border-left: 3px solid #d64545; border-radius: 4px; font-size: 13px; margin-top: 10px;">
-    <strong>⭐ Phase 2.8 redesign (2026-05-20):</strong> Anh's review chốt 11 cải tiến UX. Đã update:
+    <strong>⭐ Phase 2.8 redesign (2026-05-20 EOD):</strong> Anh's review chốt 11 cải tiến UX. Đã update:
     <b>P2-02 Onboarding</b> (Industry-first 7-step flow) ·
     <b>P2-03 Dashboard</b> (thêm Today Queue action-first) ·
     <b>P2-04 Organization</b> (3-view: Department Cards / Org Tree / Cross-WF) ·
+    <b>P2-11 Upload</b> (2-mode: Quick Inbox / Workflow Step + legacy Wizard) ·
+    <b>P2-15 Results</b> (Workflow context header + what-changed diff + lineage walk) ·
     <b>P2-26 Workflow Builder</b> (3-mode Simple/Advanced/Developer + Branch Inspector).
     Thêm 2 màn NEW: <b>P2-31 Industry Template Library</b> · <b>P2-32 Bootstrap Preview</b>.
     Mockup interactive live: <code>docs/sprint/workflow-builder-ux.html</code> (5-step wizard demo).
-    Còn lại trong queue P2-11/15/20/27/28 sẽ update khi anh confirm.
+    Còn lại trong queue: <b>P2-20 Insight Detail</b> · <b>P2-27 Workflow Testing</b> · <b>P2-28 Process Mining</b> · navigation IA tách Business vs Platform/Internal.
   </p>
   <div class="priority-list">
     <b>8 màn ưu tiên (chốt):</b> P1-02 Command Center · P1-10 CS Portfolio · P1-11 Tenant Health · P2-03 Dashboard · P2-11..15 Pipeline Wizard · P2-20 Insight Detail · P2-26/P2-28 Workflow Builder + Process Mining · P3-03 Studio Project
@@ -1214,32 +1216,106 @@ main { padding: 28px 44px; max-width: 1200px; }
 
 <section class="screen-card s-p2" id="P2-11">
   <header>
-    <h3>P2-11 Pipeline Step 1 — Upload <span class="badge priority">Priority</span></h3>
+    <h3>P2-11 Upload — Data Inbox + Workflow Step Upload <span class="badge priority">Priority ⭐ 2-mode redesign (Phase 2.8 2026-05-20)</span></h3>
     <span class="badge portal-p2">P2</span>
-    <span class="badge route">/p2/pipeline/upload</span>
+    <span class="badge route">/p2/data-inbox · /p2/workflows/{id}/steps/{sid}/upload · /p2/pipeline/upload</span>
   </header>
   <div class="screen-content">
-    <div class="purpose"><strong>Mục đích:</strong> First step of flagship pipeline wizard. Resumable upload, pre-flight check, workflow step mapping.</div>
-    <div class="functions"><h4>Chức năng</h4><ul>
-      <li>Drag-drop upload zone (multi-file)</li>
-      <li>Resumable chunked upload (tus protocol or similar)</li>
-      <li>Pre-flight check: magic byte detect, size limits, document type whitelist</li>
-      <li>Spoof guard alert if extension mismatch detected</li>
-      <li>X-Workflow-Step-ID picker (link upload to workflow node)</li>
-      <li>Per-file status: pending / uploading / processed / failed</li>
-      <li>OCR escape hatch for images (auto-trigger Qwen2-VL)</li>
-      <li>Duplicate detection (SHA-256) — show "already uploaded" instead of new ingest</li>
-      <li>Next: → P2-12 Mapping</li>
-    </ul></div>
+    <div class="purpose"><strong>Mục đích:</strong> Tách 2 loại upload rõ ràng. Anh's 2026-05-20: "Upload nhanh trước cũng được, nhưng nằm trong inbox. Khi dùng thật phải map file vào department/workflow/card. Upload trong workflow thì phải biết đang phục vụ bước nào."</div>
+    <div class="functions"><h4>Chức năng — 2 mode + 1 wizard route</h4>
+
+    <ul>
+      <li><b>MODE 1: Quick Upload / Data Inbox</b> <code>/p2/data-inbox</code>
+        <ul style="margin-left: 18px;">
+          <li>Drag-drop nhanh, không cần biết workflow nào.</li>
+          <li>File rơi vào "inbox" — bronze ingest đầy đủ nhưng <code>workflow_step_documents</code> row = NULL.</li>
+          <li>Inbox view dạng table: filename · size · upload_at · detected_type · suggested_dept · status (UNMAPPED).</li>
+          <li>Per row CTA: "Gán vào workflow" → drawer "Chọn phòng ban → workflow → step" (3-level picker).</li>
+          <li>Bulk select + bulk map.</li>
+          <li>Auto-suggest mapping nếu file fingerprint khớp <code>mapping_templates</code> (mig 048).</li>
+          <li>Reminder badge dashboard P2-03 "Today Queue" khi inbox còn >0 UNMAPPED.</li>
+          <li>K-13 dedup SHA-256: file trùng → reject với hint "đã upload ngày X, gán vào WF Y".</li>
+        </ul>
+      </li>
+
+      <li><b>MODE 2: Workflow Step Upload</b> <code>/p2/workflows/{id}/steps/{sid}/upload</code>
+        <ul style="margin-left: 18px;">
+          <li>Context header BẮT BUỘC hiển thị: "Bạn đang upload cho workflow <em>X</em> · step <em>Y</em> · phòng ban <em>Z</em>".</li>
+          <li>Required document types từ <code>workflow_nodes.required_document_types</code> jsonb → render checklist:
+            <code>[✓ Proposal (PDF) ✗ Quote (XLSX) ✗ Customer LTV report]</code>.
+          </li>
+          <li>Block "Tiếp tục" cho đến khi đủ required docs (hoặc user override với justification).</li>
+          <li>Upload tự động set <code>X-Workflow-Step-ID</code> header → BE ghi <code>workflow_step_documents</code> row.</li>
+          <li>Sample file download per slot (lấy từ <code>industry_data_schema_templates.sample_file_path</code>).</li>
+          <li>OCR escape hatch cho image: auto-trigger Qwen2-VL local (K-4 schema-pinned, no consent_external).</li>
+          <li>Spoof guard: ext mismatch alert (e.g. .pdf nhưng magic byte = PNG).</li>
+          <li>Sau upload xong → quay về P2-26 builder ở step đó hoặc "Chạy workflow ngay" → P2-27.</li>
+        </ul>
+      </li>
+
+      <li><b>MODE 3: Pipeline Wizard (legacy)</b> <code>/p2/pipeline/upload</code>
+        <ul style="margin-left: 18px;">
+          <li>5-step wizard cũ (Upload → Mapping → Clean → Analyze → Results) cho user muốn pipeline 1-shot không cần workflow.</li>
+          <li>Vẫn giữ cho power user / Studio analyst; SME default nên dùng Mode 1 hoặc 2.</li>
+          <li>Sau Step 1 → P2-12 Mapping.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h4 style="margin-top: 8px;">Chung cho 3 mode</h4>
+    <ul>
+      <li>Resumable chunked upload (tus protocol).</li>
+      <li>Pre-flight check: magic byte detect, size limits, document type whitelist.</li>
+      <li>Per-file status: pending / uploading / scanning / processed / failed.</li>
+      <li>SHA-256 dedup (K-8) — "already uploaded" hint instead of new ingest.</li>
+    </ul>
+
+    </div>
   </div>
   <div class="layout-desc">
-    <h4>Bố cục</h4>
+    <h4>Bố cục — Mode 1 Quick Upload / Data Inbox (default cho SME)</h4>
     <div class="wireframe">
-      <div class="wf-row"><div class="wf-block flex accent">⬤ Upload — ○ Mapping — ○ Clean — ○ Analyze — ○ Results</div></div>
-      <div class="wf-row grow"><div class="wf-block flex col center"><div class="wf-block solid">📤 Drag files here<br/>or [Browse]</div><div class="wf-block"><span class="wf-mini">Workflow step: [select ▼]</span></div></div></div>
-      <div class="wf-row"><div class="wf-block flex col"><span class="wf-label">File list</span><div class="wf-block">name · size · type · status · 🗑</div></div></div>
-      <div class="wf-row"><div class="wf-block flex">[Cancel] · [Next →]</div></div>
+      <div class="wf-row"><div class="wf-block flex">Top nav · Data Inbox · <b>[Quick Upload | Workflow Step | Pipeline Wizard]</b></div></div>
+      <div class="wf-row"><div class="wf-block flex col center"><div class="wf-block solid">📤 Kéo thả file vào đây<br/>hoặc [Chọn file]<br/><span class="wf-mini">Lưu vào Inbox — gán workflow sau</span></div></div></div>
+      <div class="wf-row grow">
+        <div class="wf-block flex col">
+          <span class="wf-label">Inbox (12 UNMAPPED)</span>
+          <div class="wf-block">customers.csv · 2.4MB · 5 phút trước · suggest: Sales</div>
+          <div class="wf-block accent">[Gán vào workflow ▼]</div>
+          <div class="wf-block">orders.xlsx · 1.1MB · hôm qua · suggest: Sales</div>
+          <div class="wf-block">contract.pdf · 540KB · 2 ngày trước · suggest: CS</div>
+        </div>
+      </div>
     </div>
+
+    <h4 style="margin-top: 12px;">Bố cục — Mode 2 Workflow Step Upload</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex accent">Upload cho: Workflow "Discount Approval" · Step ③ "Manager Approval" · Sales</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block f2 col">
+          <span class="wf-label">📥 Required documents</span>
+          <div class="wf-block">✓ Proposal (PDF) — đã upload (proposal_q1.pdf)</div>
+          <div class="wf-block accent">✗ Quote (XLSX) — chưa upload [Tải mẫu]</div>
+          <div class="wf-block">○ Customer LTV report (optional)</div>
+        </div>
+        <div class="wf-block f1 col">
+          <span class="wf-label">Drop zone</span>
+          <div class="wf-block solid center">📤 Kéo file vào đây</div>
+        </div>
+      </div>
+      <div class="wf-row"><div class="wf-block flex">[Bỏ qua optional] · <b>[Hoàn tất + Chạy workflow →]</b> (disabled until required đủ)</div></div>
+    </div>
+
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Empty (Inbox)</b>: "Inbox của bạn trống. Upload file đầu tiên hoặc đi tới Workflow của phòng ban."</li>
+      <li><b>Loading</b>: progress bar per file + total %.</li>
+      <li><b>Error</b>: per-file error chip (size-limit / spoofed-ext / virus-scan-fail / pre-flight-reject). Other files vẫn upload.</li>
+      <li><b>Permission</b>: VIEWER không upload được; OPERATOR upload vào inbox, MANAGER+ map vào workflow step.</li>
+      <li><b>Mode 2 block state</b>: "Tiếp tục" disabled với tooltip "Còn thiếu Quote (XLSX). Tải mẫu để biết format."</li>
+      <li><b>Dedup hit</b>: modal "File này đã upload ngày 2026-05-15 vào WF Discount Approval. Mở file cũ hay upload lại?"</li>
+    </ul>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>POST /v1/upload</code> (mig 047 ingestor) với header <code>X-Workflow-Step-ID</code> optional. Inbox = upload không kèm header. Mode 2 router: <code>POST /p2/workflows/{id}/steps/{sid}/documents</code> (mig 053 step_documents). K-8 SHA-256 dedup. K-12 anti-IDOR. Mockup tiếp theo (đang nháp): <code>workflow-builder-ux.html</code> sẽ thêm Step 2.5 "Upload cho step" sau khi card editor xong.</p>
   </div>
 </section>
 
@@ -1336,33 +1412,116 @@ main { padding: 28px 44px; max-width: 1200px; }
 
 <section class="screen-card s-p2" id="P2-15">
   <header>
-    <h3>P2-15 Pipeline Step 5 — Results <span class="badge priority">Priority</span></h3>
+    <h3>P2-15 Results — Insight + Action với workflow context <span class="badge priority">Priority ⭐ Context-aware redesign (Phase 2.8 2026-05-20)</span></h3>
     <span class="badge portal-p2">P2</span>
-    <span class="badge route">/p2/pipeline/results</span>
+    <span class="badge route">/p2/pipeline/results · /p2/workflows/{id}/runs/{rid}/results</span>
   </header>
   <div class="screen-content">
-    <div class="purpose"><strong>Mục đích:</strong> Final pipeline result: Insight + Action recommendations. Decision audit log entry created.</div>
-    <div class="functions"><h4>Chức năng</h4><ul>
-      <li>Insight narrative (VN 2-3 paragraphs)</li>
-      <li>3-tuyến: Narrative · Diagnostic · Predictive (per Stage 10)</li>
-      <li>Citations to source data (P2-08/09/10 deep links)</li>
-      <li>Confidence indicator + alternative interpretations</li>
-      <li>Recommended actions list with priority</li>
-      <li>"Trigger workflow" button → opens P2-26 workflow builder pre-filled</li>
-      <li>"Save to insights" → P2-19 list</li>
-      <li>"Export as report" → P2-24 report builder</li>
-      <li>Decision audit log entry visible (K-6)</li>
-      <li>Feedback: 👍/👎 + comment (feeds Stage 12 loop)</li>
-    </ul></div>
+    <div class="purpose"><strong>Mục đích:</strong> Khách thấy KẾT QUẢ CÓ NGỮ CẢNH: đây là kết quả của workflow X chạy lần Y với dữ liệu Z. KHÔNG chỉ là "insight floating". Có "what changed since last run" để compare. Decision audit log entry created (K-6).</div>
+    <div class="functions"><h4>Chức năng</h4>
+
+    <ul>
+      <li><b>Workflow Context Header (BẮT BUỘC, không thể ẩn)</b>:
+        <ul style="margin-left: 18px;">
+          <li>Workflow name + version (link → P2-26 builder).</li>
+          <li>Run ID + timestamp + run duration.</li>
+          <li>Source data: file(s) đã upload + step nào trigger run này.</li>
+          <li>Triggered by: user / scheduled / event.</li>
+          <li>Run status: ✅ Success / ⚠ Partial / ❌ Failed.</li>
+        </ul>
+      </li>
+
+      <li><b>3-tuyến Insight (Stage 10)</b>:
+        <ul style="margin-left: 18px;">
+          <li>Narrative VN 2-3 đoạn — story-style.</li>
+          <li>Diagnostic — chart + table phân tích lý do.</li>
+          <li>Predictive — forecast next 30d.</li>
+        </ul>
+      </li>
+
+      <li><b>What changed since last run (diff panel) — NEW</b>:
+        <ul style="margin-left: 18px;">
+          <li>So với run trước (cùng workflow): KPI nào lên/xuống, threshold nào break.</li>
+          <li>Side-by-side comparison cho 3 KPI top.</li>
+          <li>Click → drilldown P2-20 Insight Detail với 2 run đè chồng.</li>
+        </ul>
+      </li>
+
+      <li><b>Action recommendations (right rail)</b>:
+        <ul style="margin-left: 18px;">
+          <li>List action prioritized (high/medium/low).</li>
+          <li>Mỗi action có "Trigger workflow" / "Tạo task" / "Gửi cho ai" CTA.</li>
+          <li>Click → P2-26 workflow builder pre-filled HOẶC P2-XX task create với context.</li>
+        </ul>
+      </li>
+
+      <li><b>Citations + audit</b>:
+        <ul style="margin-left: 18px;">
+          <li>Citations to source data (deep link P2-08/09/10 Bronze/Silver/Gold view).</li>
+          <li>Confidence indicator + alternative interpretations.</li>
+          <li>Decision audit log entry visible (K-6).</li>
+          <li>Lineage walk button (mig 097) → upstream/downstream graph viewer.</li>
+        </ul>
+      </li>
+
+      <li><b>Save / Export / Share</b>:
+        <ul style="margin-left: 18px;">
+          <li>"Save to insights" → P2-19 list.</li>
+          <li>"Export as report" → P2-24 report builder.</li>
+          <li>"Pin to dashboard" → P2-03 (top insight feed).</li>
+          <li>"Share with team" → @mention + Zalo/email.</li>
+        </ul>
+      </li>
+
+      <li><b>Feedback loop (Stage 12)</b>:
+        <ul style="margin-left: 18px;">
+          <li>👍/👎 + comment.</li>
+          <li>Feeds Stage 12 A/B compare (replace baseline if win-rate ≥ threshold).</li>
+        </ul>
+      </li>
+
+    </ul>
+    </div>
   </div>
   <div class="layout-desc">
-    <h4>Bố cục</h4>
+    <h4>Bố cục — Context header + 3-tuyến + diff</h4>
     <div class="wireframe">
-      <div class="wf-row"><div class="wf-block flex accent">✓✓✓✓ — ⬤ Results</div></div>
-      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Narrative</span></div></div>
-      <div class="wf-row grow"><div class="wf-block f2 col"><div class="wf-block">"Doanh thu Q1 giảm 15% chủ yếu do kênh online ..."</div><div class="wf-block">Diagnostic: chart + table</div><div class="wf-block">Predictive: next 30d forecast</div></div><div class="wf-block f1 col accent"><span class="wf-label">Actions</span><div class="wf-block">1. Re-launch campaign X</div><div class="wf-block">2. Investigate vendor Y</div><div class="wf-block">3. Adjust Q2 forecast</div><div class="wf-block">[Trigger workflow]</div></div></div>
-      <div class="wf-row"><div class="wf-block flex">Citations · Confidence 0.83 · 👍👎</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">Workflow: Discount Approval · v3 · Run #145 · 5 phút trước · ✅ Success · 7 cards executed</div></div>
+      <div class="wf-row"><div class="wf-block flex">Source: proposal_q1.pdf + quote.xlsx · Triggered by Sales Manager · 12 phút runtime</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block f2 col">
+          <span class="wf-label">📖 Narrative</span>
+          <div class="wf-block">"Đơn của Khách A đề xuất chiết khấu 18% trên 200M VND. Margin sau chiết khấu là 12% — thấp hơn ngưỡng phòng ban (15%). LTV khách = 1.2B, hoạt động 18 tháng. Khuyến nghị: approve nhưng yêu cầu cam kết tái ký 12 tháng."</div>
+          <span class="wf-label">📊 Diagnostic</span>
+          <div class="wf-block">Chart: margin theo thời gian + threshold</div>
+          <span class="wf-label">🔮 Predictive</span>
+          <div class="wf-block">Forecast: nếu approve + tái ký → ROI +8% trong Q2</div>
+        </div>
+        <div class="wf-block f1 col accent">
+          <span class="wf-label">🎯 Actions</span>
+          <div class="wf-block">1. ⚡ Approve có điều kiện (cam kết tái ký) — Trigger workflow</div>
+          <div class="wf-block">2. 📞 Gọi khách bàn cam kết</div>
+          <div class="wf-block">3. 📝 Tạo task follow-up Q2</div>
+          <span class="wf-label" style="margin-top:6px;">🔁 What changed since run #144</span>
+          <div class="wf-block">Margin: 14% → 12% ⬇</div>
+          <div class="wf-block">Discount: 15% → 18% ⬆</div>
+        </div>
+      </div>
+      <div class="wf-row"><div class="wf-block flex">📎 Citations · 🎯 Confidence 0.83 · 🔍 Xem lineage · 👍 / 👎 · [Save] [Export] [Pin] [Share]</div></div>
     </div>
+
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Empty (workflow chưa chạy lần nào)</b>: "Workflow này chưa có run nào. Chạy thử với dữ liệu mẫu trước." → CTA P2-27 Testing.</li>
+      <li><b>Loading</b>: skeleton 3-tuyến + action rail.</li>
+      <li><b>Run still in progress</b>: progress bar per card + "Đang ở card ③ Manager Approval. Quay lại sau ~3 phút." (poll BE event store mig 094).</li>
+      <li><b>Error (run failed)</b>: red banner "Run thất bại ở card ④ CFO Approval — timeout SLA 24h. Xem DLQ Console hoặc retry."</li>
+      <li><b>Error (no AI confidence)</b>: confidence &lt; threshold → big warning "AI tin cậy thấp — yêu cầu reviewer manual." Không show actions.</li>
+      <li><b>Permission</b>: VIEWER không thấy "Trigger workflow" CTA; chỉ MANAGER+ trigger được.</li>
+      <li><b>No previous run (first run)</b>: diff panel ẩn, replace bằng "Chạy lần đầu — không có dữ liệu compare."</li>
+      <li><b>Drilldown row → cell</b>: click row trong diagnostic table → modal "đây là 47 record contributing to mức margin 12%" với pagination.</li>
+    </ul>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>GET /workflow-runs/{rid}</code> (mig 088 workflow_runs + workflow_run_nodes) + <code>GET /workflow-runs/{rid}/nodes</code> + <code>POST /rag/answer</code> cho narrative + <code>GET /lineage/{kind}/{id}/upstream</code> mig 097. K-6 mọi action ghi decision_audit_log. Mockup component reference: <code>docs/sprint/workflow-builder-ux.html</code> step 4-5 (sẽ extend với "Result drawer" sau).</p>
   </div>
 </section>
 

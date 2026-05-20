@@ -529,7 +529,7 @@ Anh review 2026-05-20: "Workflow UI chưa rõ vật thể. SME không tạo work
 **2-file UX vs internal split** (anh's review 2026-05-20 EOD):
 - `docs/sprint/feature-workflows.html` — **INTERNAL CATALOG** cho dev / AI agent audit. 40 workflows full với Mermaid + K-rule + executor coverage + mig refs. Đừng show cho khách.
 - `docs/sprint/workflow-builder-ux.html` — **SME UX MOCKUP** cho FE team. Interactive 5-step wizard demonstrate card format chuẩn anh chốt (Owner/Input/Required docs/AI action/Branch/Output/SLA). KHÔNG render Mermaid; render card stack vertical. Là spec để FE implement React component.
-- `docs/sprint/feature-screens.html` — **SCREEN INVENTORY** (72 màn). Mỗi màn priority có functions + layout wireframe + states (empty/loading/error/permission/CTA). Anh chấm 8.5/10 coverage, 6/10 UX → đã update 6 màn priority + 2 màn NEW (P2-31/P2-32) Phase 2.8 redesign.
+- `docs/sprint/feature-screens.html` — **SCREEN INVENTORY** (72 màn). Mỗi màn priority có functions + layout wireframe + states (empty/loading/error/permission/CTA). Anh chấm 8.5/10 coverage, 6/10 UX → đã update **6 màn priority** (P2-02 Onboarding Industry-first / P2-03 Today Queue / P2-04 3-view / **P2-11 2-mode upload** / **P2-15 workflow context results** / P2-26 3-mode + Branch Inspector) + **2 màn NEW** (P2-31 Industry Library / P2-32 Bootstrap Preview). Phase 2.8 redesign tổng cộng 8 màn touched. Còn queue: P2-20 Insight Detail / P2-27 Testing / P2-28 Process Mining / navigation IA Business vs Platform/Internal.
 
 ### 14b. P2-S15 follow-up infra (post-sprint additions)
 

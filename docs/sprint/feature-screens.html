@@ -260,6 +260,8 @@ main { padding: 28px 44px; max-width: 1200px; }
   <input type="text" class="search-box" id="search" placeholder="🔎 Tìm màn hình...">
   <nav>
     <ul id="toc">
+      <li><a href="#navigation-ia" style="font-weight: 700; color: #d64545;">⭐ Navigation IA — Business / Internal split</a></li>
+
       <li class="section-header s-p1">P1 Platform Manager (16)</li>
       <li><a href="#P1-01">P1-01 Login + MFA</a></li>
       <li><a href="#P1-02">P1-02 Command Center ⭐</a></li>
@@ -362,12 +364,86 @@ main { padding: 28px 44px; max-width: 1200px; }
     <b>P2-26 Workflow Builder</b> (3-mode Simple/Advanced/Developer + Branch Inspector).
     Thêm 2 màn NEW: <b>P2-31 Industry Template Library</b> · <b>P2-32 Bootstrap Preview</b>.
     Mockup interactive live: <code>docs/sprint/workflow-builder-ux.html</code> (5-step wizard demo).
-    Còn lại trong queue: <b>P2-20 Insight Detail</b> · <b>P2-27 Workflow Testing</b> · <b>P2-28 Process Mining</b> · navigation IA tách Business vs Platform/Internal.
+    Còn lại trong queue (Phase 2.8 final scope sau commit này): navigation IA tách Business vs Platform/Internal đã xong (xem §IA bên dưới); abstract wireframe → states đầy đủ đã apply 9 màn priority.
   </p>
   <div class="priority-list">
-    <b>8 màn ưu tiên (chốt):</b> P1-02 Command Center · P1-10 CS Portfolio · P1-11 Tenant Health · P2-03 Dashboard · P2-11..15 Pipeline Wizard · P2-20 Insight Detail · P2-26/P2-28 Workflow Builder + Process Mining · P3-03 Studio Project
+    <b>9 màn ưu tiên Phase 2.8 redesigned:</b> P2-02 Onboarding · P2-03 Dashboard · P2-04 Organization · P2-11 Upload · P2-15 Results · <b>P2-20 Insight Detail</b> · P2-26 Workflow Builder · <b>P2-27 Testing</b> · <b>P2-28 Process Mining</b> + NEW P2-31 Industry Library + NEW P2-32 Bootstrap Preview = <b>11/11 màn priority complete</b>.
   </div>
   <p class="meta">Source: <code>docs/specs/UI_SCREENS_INVENTORY.md</code> · routes Next.js convention · design templates ở <code>D:\Kaori Document\frontend template\</code></p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- ⭐ Navigation IA — Business vs Platform/Internal split (Phase 2.8 redesign) -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<div class="intro" id="navigation-ia" style="background: #fafbfc; border-left: 3px solid #4ECDC4;">
+  <h2 style="margin-bottom: 6px;">Navigation IA — Business vs Platform/Internal split</h2>
+  <p style="font-size: 13px; color: #52606d;">
+    Anh's spec 2026-05-20: "Các màn AI Decision Log / Observability / DLQ / MCP Console / Guardrails Review rất quan trọng nhưng KHÔNG nên nằm ngang hàng với màn nghiệp vụ."
+    Top nav khách doanh nghiệp chỉ hiện <b>Business IA</b>. Technical IA chỉ admin/internal user (role <code>STUDIO_ADMIN</code> hoặc role có permission <code>view_platform_internal</code>) thấy được, đặt sau toggle "Admin tools" hoặc URL <code>/platform/...</code>.
+  </p>
+
+  <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px;">
+    <tr style="background: #f1f5f9;">
+      <th style="padding: 8px; text-align: left; border-bottom: 2px solid #cbd5e1; width: 22%;">IA Group</th>
+      <th style="padding: 8px; text-align: left; border-bottom: 2px solid #cbd5e1; width: 18%;">Visibility</th>
+      <th style="padding: 8px; text-align: left; border-bottom: 2px solid #cbd5e1;">Screens (anchor link)</th>
+    </tr>
+
+    <tr><td colspan="3" style="padding: 8px 8px 4px; background: #fff5f5; font-weight: 700; color: #d64545;">🏢 BUSINESS IA — Top nav khách doanh nghiệp</td></tr>
+
+    <tr><td style="padding: 6px 8px;"><b>Workspace</b></td><td style="padding: 6px 8px;">Tất cả role</td>
+        <td style="padding: 6px 8px;"><a href="#P2-03">P2-03 Dashboard</a> · <a href="#P2-04">P2-04 Organization (3-view)</a> · <a href="#P2-05">P2-05 Branding</a></td></tr>
+
+    <tr><td style="padding: 6px 8px;"><b>Workflows</b></td><td style="padding: 6px 8px;">OPERATOR+</td>
+        <td style="padding: 6px 8px;"><a href="#P2-26">P2-26 Builder (3-mode)</a> · <a href="#P2-27">P2-27 Testing</a> · <a href="#P2-31">P2-31 Industry Library ⭐</a> · <a href="#P2-32">P2-32 Bootstrap Preview ⭐</a></td></tr>
+
+    <tr><td style="padding: 6px 8px;"><b>Data</b></td><td style="padding: 6px 8px;">OPERATOR+</td>
+        <td style="padding: 6px 8px;"><a href="#P2-11">P2-11 Upload (2-mode)</a> · <a href="#P2-12">P2-12 Mapping</a> · <a href="#P2-13">P2-13 Clean</a> · <a href="#P2-08">P2-08 Bronze</a> · <a href="#P2-09">P2-09 Silver</a> · <a href="#P2-10">P2-10 Gold</a></td></tr>
+
+    <tr><td style="padding: 6px 8px;"><b>Insights</b></td><td style="padding: 6px 8px;">VIEWER+</td>
+        <td style="padding: 6px 8px;"><a href="#P2-14">P2-14 Analysis</a> · <a href="#P2-15">P2-15 Results</a> · <a href="#P2-19">P2-19 Insights List</a> · <a href="#P2-20">P2-20 Insight Detail</a> · <a href="#P2-28">P2-28 Process Mining</a> (Discovery mode)</td></tr>
+
+    <tr><td style="padding: 6px 8px;"><b>Reports</b></td><td style="padding: 6px 8px;">VIEWER+</td>
+        <td style="padding: 6px 8px;"><a href="#P2-22">P2-22 Charts</a> · <a href="#P2-23">P2-23 Reports List</a> · <a href="#P2-24">P2-24 Builder</a> · <a href="#P2-25">P2-25 Distribution</a></td></tr>
+
+    <tr><td style="padding: 6px 8px;"><b>OKR / Strategy</b></td><td style="padding: 6px 8px;">MANAGER+</td>
+        <td style="padding: 6px 8px;"><a href="#P2-29">P2-29 OKR Workspace</a></td></tr>
+
+    <tr><td style="padding: 6px 8px;"><b>Admin</b> (per-tenant)</td><td style="padding: 6px 8px;">MANAGER+ only</td>
+        <td style="padding: 6px 8px;"><a href="#P2-02">P2-02 Onboarding (re-run)</a> · <a href="#P2-06">P2-06 Users</a> · <a href="#P2-07">P2-07 Roles</a> · <a href="#P2-30">P2-30 Subscription & Quota</a></td></tr>
+
+    <tr><td colspan="3" style="padding: 8px 8px 4px; background: #f0f9ff; font-weight: 700; color: #1e40af;">⚙️ PLATFORM / INTERNAL IA — Ẩn khỏi customer top nav</td></tr>
+
+    <tr><td style="padding: 6px 8px;"><b>Audit & Compliance</b></td><td style="padding: 6px 8px;">SUPER_ADMIN / Auditor</td>
+        <td style="padding: 6px 8px;"><a href="#P2-21">P2-21 AI Decision Log</a> · Audit timeline · K-6 compliance export. <em>Customer chỉ thấy "View audit log" link ẩn trong từng insight (P2-20) chứ không màn standalone.</em></td></tr>
+
+    <tr><td style="padding: 6px 8px;"><b>Observability</b></td><td style="padding: 6px 8px;">SRE only</td>
+        <td style="padding: 6px 8px;">SLO dashboard · OTel trace · Loki logs · capacity planning (mig 095+). Ẩn khỏi customer; CSM xem read-only.</td></tr>
+
+    <tr><td style="padding: 6px 8px;"><b>DLQ Console</b></td><td style="padding: 6px 8px;">SUPER_ADMIN / Platform</td>
+        <td style="padding: 6px 8px;">5-source unified DLQ (mig 097 wiring). <em>Customer KHÔNG thấy direct; failure surface qua P2-03 Today Queue "2 workflow failures" với guidance, không lộ DLQ implementation.</em></td></tr>
+
+    <tr><td style="padding: 6px 8px;"><b>MCP Console</b></td><td style="padding: 6px 8px;">Studio analyst</td>
+        <td style="padding: 6px 8px;">Tool registry + invocation audit (CHAT_TOOL_REGISTRY_V4). Ẩn từ enterprise nav, lộ qua /shared/agents/studio.</td></tr>
+
+    <tr><td style="padding: 6px 8px;"><b>Guardrails Review</b></td><td style="padding: 6px 8px;">SEC + SUPER_ADMIN</td>
+        <td style="padding: 6px 8px;">PII redaction audit · external LLM consent ledger (K-4) · violations queue (mig 082). Ẩn khỏi customer; surfaced qua Banner badge khi user sắp dùng external LLM.</td></tr>
+
+    <tr><td style="padding: 6px 8px;"><b>Platform Admin (P1)</b></td><td style="padding: 6px 8px;">Kaori staff only</td>
+        <td style="padding: 6px 8px;">16 P1 screens (Workspace mgmt · Pilot conversion · Health · CSM portfolio · Plan config · LLM provider · ...) — separate URL prefix <code>/platform/...</code>, separate auth scope. Customer KHÔNG bao giờ thấy.</td></tr>
+
+  </table>
+
+  <p style="font-size: 12px; color: #52606d; margin-top: 12px;">
+    <b>Implementation note (FE):</b> 1 layout chia 2 tier — outer shell render top nav dựa trên user role + permission claim trong JWT.
+    Business IA = default visible mọi role. Platform/Internal IA = gated qua claim
+    (<code>view_audit_log</code> / <code>view_observability</code> / <code>manage_dlq</code> / <code>view_mcp</code> / <code>review_guardrails</code> / <code>platform_admin</code>).
+    Same SPA, route guard kiểm permission. Tránh viết 2 SPA riêng (FE complexity + token sync drift).
+  </p>
+  <p style="font-size: 12px; color: #52606d; margin-top: 4px;">
+    <b>Anti-pattern cần tránh:</b> ❌ Show "DLQ Console" menu mục cho customer với "permission denied" page khi click → khách hỏi "DLQ là gì? tại sao có?". ✅ Đúng: hide hoàn toàn khỏi nav khi không có permission. Customer chỉ thấy <em>outcome</em> (workflow failed) qua Today Queue, không thấy <em>infrastructure</em> (DLQ depth).
+  </p>
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════ -->
@@ -1644,33 +1720,142 @@ main { padding: 28px 44px; max-width: 1200px; }
 
 <section class="screen-card s-p2" id="P2-20">
   <header>
-    <h3>P2-20 Insight Detail <span class="badge priority">Priority</span></h3>
+    <h3>P2-20 Insight Detail <span class="badge priority">Priority ⭐ Drilldown redesign (Phase 2.8 2026-05-20)</span></h3>
     <span class="badge portal-p2">P2</span>
     <span class="badge route">/p2/insights/{id}</span>
   </header>
   <div class="screen-content">
-    <div class="purpose"><strong>Mục đích:</strong> Full insight view: "Chuyện gì / Tại sao / Nên làm gì" + citation + confidence + override path.</div>
-    <div class="functions"><h4>Chức năng</h4><ul>
-      <li>3 sections: <strong>Chuyện gì</strong> (descriptive) · <strong>Tại sao</strong> (diagnostic) · <strong>Nên làm gì</strong> (prescriptive)</li>
-      <li>Charts inline for each section</li>
-      <li>Citations: jump links to source data rows (P2-08/09/10)</li>
-      <li>Confidence indicator with breakdown (data quality · model · evidence)</li>
-      <li>Alternative interpretations (collapsible)</li>
-      <li>Action panel: "Trigger workflow" · "Mark resolved" · "Escalate" · "Snooze 7d"</li>
-      <li>K-6 decision_audit_log entry visible</li>
-      <li>Comment thread (workflow_collab pattern)</li>
-      <li>Feedback 👍/👎 + tag (Stage 12 loop)</li>
-      <li>"Similar past insights" panel (trace_recall T-Cube)</li>
-    </ul></div>
+    <div class="purpose"><strong>Mục đích:</strong> Khi khách click 1 insight từ P2-19 list hoặc P2-15 results, drilldown đầy đủ: WHAT happened (descriptive) / WHY (diagnostic + alternatives) / WHAT NEXT (prescriptive). Mọi câu trả lời phải link xuống dữ liệu nguồn để khách verify.</div>
+    <div class="functions"><h4>Chức năng</h4>
+    <ul>
+      <li><b>3-sentence summary (top)</b>:
+        <ul style="margin-left: 18px;">
+          <li>Chuyện gì? <em>Doanh thu Sales Q1 giảm 15% còn 8.5B VND</em></li>
+          <li>Tại sao? <em>Kênh online giảm 28% chủ yếu do campaign X ngừng</em></li>
+          <li>Nên làm gì? <em>Re-launch campaign X hoặc test campaign Y trong 7 ngày</em></li>
+        </ul>
+      </li>
+
+      <li><b>Tabs: Descriptive / Diagnostic / Prescriptive</b>
+        <ul style="margin-left: 18px;">
+          <li><b>Descriptive</b>: trend chart + key numbers + period selector (week/month/quarter).</li>
+          <li><b>Diagnostic</b>: breakdown chart (channel/segment/SKU) + SHAP top-3 (mig 041 explainability) + alternative interpretations (collapsible, weighted by AI).</li>
+          <li><b>Prescriptive</b>: action list with priority (high/med/low) + ROI estimate per action + workflow template suggestion (link vào P2-26 hoặc trigger workflow chạy luôn).</li>
+        </ul>
+      </li>
+
+      <li><b>Confidence breakdown (right rail)</b>:
+        <ul style="margin-left: 18px;">
+          <li>Aggregate confidence 0.83</li>
+          <li>Data quality contribution: 0.91 (Silver pass 95%)</li>
+          <li>Model contribution: 0.84 (Qwen 14B)</li>
+          <li>Evidence depth: 0.74 (3 source tables, 47 rows analysed)</li>
+          <li>Click expand → "Tại sao confidence chỉ 0.74 cho evidence?" → details.</li>
+        </ul>
+      </li>
+
+      <li><b>Citations (BẮT BUỘC verify-able)</b>:
+        <ul style="margin-left: 18px;">
+          <li>Mỗi assertion có citation [1], [2], [3] inline.</li>
+          <li>Hover → preview source row.</li>
+          <li>Click → deep link tới P2-08/09/10 Bronze/Silver/Gold viewer với row highlight.</li>
+          <li>RAG citations từ <code>/rag/answer</code> nếu insight từ DocSage extracted document.</li>
+        </ul>
+      </li>
+
+      <li><b>Alternative interpretations panel</b> (collapsible — TRUST-builder):
+        <ul style="margin-left: 18px;">
+          <li>"AI đã xét 3 cách giải thích khác. Click để xem."</li>
+          <li>Cho từng alt: % weight + lý do reject + counter-evidence.</li>
+          <li>Mục tiêu: user thấy AI không "bịa", có cân nhắc các giả thuyết.</li>
+        </ul>
+      </li>
+
+      <li><b>Comparison runs (NEW — what changed)</b>:
+        <ul style="margin-left: 18px;">
+          <li>Pick prior insight cùng chủ đề (auto-suggest 3 latest).</li>
+          <li>Side-by-side numbers + delta arrows.</li>
+          <li>Useful cho "tuần này vs tuần trước".</li>
+        </ul>
+      </li>
+
+      <li><b>Lineage trace (NEW — mig 097)</b>:
+        <ul style="margin-left: 18px;">
+          <li>Button "Insight này từ đâu ra?" → graph: ai_decision → silver_row → bronze_file (upstream walk).</li>
+          <li>Hoặc "Insight này ảnh hưởng cái gì?" → downstream walk: workflow_task / workflow_alert được spawn từ insight.</li>
+        </ul>
+      </li>
+
+      <li><b>Action panel + attachment</b>:
+        <ul style="margin-left: 18px;">
+          <li>"Trigger workflow" (suggest workflow template phù hợp).</li>
+          <li>"Tạo task" → assign user + due date.</li>
+          <li>"Mark resolved" + lý do.</li>
+          <li>"Escalate to manager" + comment.</li>
+          <li>"Snooze 7 ngày" (auto-reactivate nếu still relevant).</li>
+        </ul>
+      </li>
+
+      <li><b>Similar past insights (T-Cube recall)</b>:
+        <ul style="margin-left: 18px;">
+          <li>3 insight cũ liên quan (cosine similarity trên embedding).</li>
+          <li>Click → side-by-side compare.</li>
+          <li>"Lần trước anh đã làm gì với insight tương tự?" hint.</li>
+        </ul>
+      </li>
+
+      <li><b>K-6 audit + collab</b>:
+        <ul style="margin-left: 18px;">
+          <li>decision_audit_log entry visible (model_version + prompt_hash + cost mig 098).</li>
+          <li>Comment thread (mig 072 workflow_collab pattern).</li>
+          <li>Feedback 👍/👎 + tag (feeds Stage 12 loop).</li>
+        </ul>
+      </li>
+    </ul>
+    </div>
   </div>
   <div class="layout-desc">
     <h4>Bố cục</h4>
     <div class="wireframe">
-      <div class="wf-row"><div class="wf-block flex">Top nav · Insights / {title}</div></div>
-      <div class="wf-row"><div class="wf-block flex accent">🔴 Critical · Confidence 0.83 · 2h ago</div></div>
-      <div class="wf-row grow"><div class="wf-block f3 col"><span class="wf-label">Chuyện gì</span><div class="wf-block">narrative + chart</div><span class="wf-label">Tại sao</span><div class="wf-block">diagnostic chart</div><span class="wf-label">Nên làm gì</span><div class="wf-block">prescriptive list</div></div><div class="wf-block f2 col"><span class="wf-label">Actions</span><div class="wf-block accent">[Trigger workflow]</div><div class="wf-block">[Resolved] [Escalate] [Snooze]</div><span class="wf-label">Similar past</span><div class="wf-block">T-Cube recalls</div><span class="wf-label">Comments</span><div class="wf-block">thread</div></div></div>
-      <div class="wf-row"><div class="wf-block flex">👍 👎 · Citations · Decision audit log link</div></div>
+      <div class="wf-row"><div class="wf-block flex">Top nav · Insights / "Doanh thu Sales Q1 giảm 15%"</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">🔴 Critical · Confidence 0.83 · 2h ago · Workflow: Pipeline Review run #87</div></div>
+      <div class="wf-row"><div class="wf-block flex">📌 3-sentence summary: Chuyện gì · Tại sao · Nên làm gì</div></div>
+      <div class="wf-row"><div class="wf-block flex">Tabs: [Descriptive] [Diagnostic] [Prescriptive] | [Lineage] [Compare runs]</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block f3 col">
+          <span class="wf-label">Active tab: Diagnostic</span>
+          <div class="wf-block">Breakdown chart: channel + segment + SKU</div>
+          <div class="wf-block">SHAP top-3: campaign_paused (-8%) · seasonality (-4%) · vendor_delay (-3%)</div>
+          <div class="wf-block">[▾ 3 alternative interpretations] (collapsed)</div>
+          <div class="wf-block">Citations inline: [1] sales_q1.csv row 142-187 [2] campaigns.csv row 12 [3] vendors.csv row 4</div>
+        </div>
+        <div class="wf-block f2 col">
+          <span class="wf-label">🎯 Actions</span>
+          <div class="wf-block accent">[Re-launch campaign X] — ROI +12M VND ước tính</div>
+          <div class="wf-block">[Test campaign Y 7 ngày] — ROI +5M (uncertain)</div>
+          <div class="wf-block">[Tạo task: investigate vendor Y]</div>
+          <div class="wf-block">[Mark resolved] [Escalate] [Snooze 7d]</div>
+          <span class="wf-label">📈 Confidence breakdown</span>
+          <div class="wf-block">Aggregate 0.83 · Data 0.91 · Model 0.84 · Evidence 0.74</div>
+          <span class="wf-label">🔁 Similar past (T-Cube)</span>
+          <div class="wf-block">"Doanh thu Q4-2025 giảm 12%" — anh re-launch campaign</div>
+        </div>
+      </div>
+      <div class="wf-row"><div class="wf-block flex">👍 👎 · 💬 3 comments · 🔍 Xem lineage · 📋 Decision audit log</div></div>
     </div>
+
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Empty (insight không tồn tại)</b>: 404 "Insight này đã xoá hoặc anh không có quyền xem."</li>
+      <li><b>Loading</b>: skeleton 3 tabs + right rail.</li>
+      <li><b>Error (data source missing)</b>: red banner "Một số citation không truy cập được. Có thể do data đã archive."</li>
+      <li><b>Low confidence (&lt; 0.5)</b>: big yellow warning "AI tin cậy thấp. Verify trước khi action." Action panel hiển thị nhưng prompt confirm khi click.</li>
+      <li><b>Permission</b>: VIEWER không thấy action panel; OPERATOR thấy task create; MANAGER+ thấy trigger workflow.</li>
+      <li><b>Snoozed state</b>: chip "Snoozed cho đến 2026-06-01" trên header; unmute button.</li>
+      <li><b>Resolved state</b>: chip "Đã giải quyết bởi anh X ngày Y" + lý do; archive view chỉ đọc.</li>
+      <li><b>Drilldown citation click</b>: opens modal/side panel với row data từ Bronze/Silver/Gold; không leave page.</li>
+    </ul>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>GET /insights/{id}</code> + <code>GET /insights/{id}/alternatives</code> + <code>GET /lineage/ai_decision/{id}/upstream</code> mig 097 + <code>POST /rag/answer</code> cho RAG citation + <code>POST /workflow-tasks</code> tạo task. K-6 ghi decision_audit_log mọi action.</p>
   </div>
 </section>
 
@@ -1917,59 +2102,212 @@ main { padding: 28px 44px; max-width: 1200px; }
 
 <section class="screen-card s-p2" id="P2-27">
   <header>
-    <h3>P2-27 Workflow Testing / 90-day Parallel Run</h3>
+    <h3>P2-27 Workflow Testing — Step-through + A/B parallel-run <span class="badge priority">Priority ⭐ Phase 2.8 redesign</span></h3>
     <span class="badge portal-p2">P2</span>
-    <span class="badge route">/p2/workflows/{id}/test</span>
+    <span class="badge route">/p2/workflows/{id}/test · /p2/workflows/{id}/parallel-run</span>
   </header>
   <div class="screen-content">
-    <div class="purpose"><strong>Mục đích:</strong> Test mode + 90-day parallel-run (Stage 12 Loop A/B).</div>
-    <div class="functions"><h4>Chức năng</h4><ul>
-      <li>Test mode: dry-run with sample data, no side effects</li>
-      <li>Pick test dataset (sample rows from Silver)</li>
-      <li>Step-through debugger: pause at each node, inspect state</li>
-      <li>Replay last failed run</li>
-      <li>Parallel-run mode: variant A vs B traffic split</li>
-      <li>90-day comparison dashboard (lift CI)</li>
-      <li>Promote winner button</li>
-      <li>Compensation simulation for external nodes</li>
-    </ul></div>
+    <div class="purpose"><strong>Mục đích:</strong> Trước khi publish workflow, test với dữ liệu mẫu để chắc đúng. Khi cần improve, A/B parallel-run 90 ngày so sánh variant B vs baseline A, promote winner theo evidence không phải cảm tính. Stage 12 Loop.</div>
+    <div class="functions"><h4>Chức năng — 2 mode</h4>
+
+    <ul>
+      <li><b>MODE 1: Test Run (default cho SME)</b>
+        <ul style="margin-left: 18px;">
+          <li>Dataset picker: sample rows từ Silver (50 / 100 / 500) hoặc upload custom test file.</li>
+          <li>"Quick test" — chạy hết 5 card từ đầu đến cuối, không pause.</li>
+          <li>"Step-through debugger" — pause sau mỗi node, inspect input/output state. Click "Tiếp →" hoặc "Bỏ qua →" để skip.</li>
+          <li>Per-card mock toggle: external node (send email / call API) tự động dry-run, KHÔNG fire real side effect.</li>
+          <li>Compensation simulation: nếu external node fail, simulate saga rollback chain.</li>
+          <li>Side-by-side panel: card config (left) + actual execution log (right).</li>
+          <li>Result: pass/fail + trace timeline + replay last failed run.</li>
+          <li>K-17 enforcement: external/write_non_idempotent nodes phải mock-able trong test mode.</li>
+        </ul>
+      </li>
+
+      <li><b>MODE 2: A/B Parallel-Run (cho Advanced/Developer)</b>
+        <ul style="margin-left: 18px;">
+          <li>Pick baseline A (workflow_versions với status ACTIVE_BASELINE) + variant B (status TESTING).</li>
+          <li>Traffic split: 50/50 (default) hoặc 90/10 (canary).</li>
+          <li>Duration: 90 ngày (default Stage 12) hoặc custom.</li>
+          <li>Metric pick: NOV ROI / approval time / customer satisfaction / cost per run.</li>
+          <li>Live dashboard: A vs B numbers + lift % + statistical significance (CI excludes 0?).</li>
+          <li>Auto-stop early khi CI conclusive trước 90d (Stage 12 Promotion rule).</li>
+          <li>"Promote B" button (chỉ enabled khi CI conclusive + lift > threshold + MANAGER+ role).</li>
+          <li>"Discard B" button (revert traffic 100% về A).</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h4 style="margin-top: 6px;">Chung 2 mode</h4>
+    <ul>
+      <li>Run history (last 10).</li>
+      <li>Export trace as JSON (for offline analysis).</li>
+      <li>Link → P2-15 Results để xem insight gen từ test data.</li>
+    </ul>
+
+    </div>
   </div>
   <div class="layout-desc">
-    <h4>Bố cục</h4>
+    <h4>Bố cục — Mode 1 Test Run (step-through)</h4>
     <div class="wireframe">
-      <div class="wf-row"><div class="wf-block flex">Workflow / Test</div></div>
-      <div class="wf-row"><div class="wf-block flex accent">[Test mode] [Parallel-run A/B]</div></div>
-      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Step debugger</span><div class="wf-block">▶ paused at "Approval gate"</div><div class="wf-block">state inspector</div></div><div class="wf-block f2 col"><span class="wf-label">A vs B comparison</span><div class="wf-block">lift +8% · CI excludes 0 ✓</div><div class="wf-block">[Promote B]</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">Top nav · Workflow "Discount Approval" · Test · <b>[Test Run | A/B Parallel]</b></div></div>
+      <div class="wf-row"><div class="wf-block flex">Dataset: 100 sample rows from Sales Silver · [Upload custom] · Speed: [Quick | Step-through ✓]</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block f2 col">
+          <span class="wf-label">Card stack with execution status</span>
+          <div class="wf-block">✓ ① Tiếp nhận (100/100 pass)</div>
+          <div class="wf-block">✓ ② Decision branch (47 → ③ · 38 → ④ · 15 → auto)</div>
+          <div class="wf-block accent">▶ ③ Manager Approval — PAUSED at sample #23</div>
+          <div class="wf-block">○ ④ CFO Approval (waiting)</div>
+          <div class="wf-block">○ ⑤ Apply + send email (mocked)</div>
+        </div>
+        <div class="wf-block f2 col">
+          <span class="wf-label">🔍 State inspector — sample #23</span>
+          <div class="wf-block">Input: discount=18%, deal=200M, margin=12%</div>
+          <div class="wf-block">AI check: risk_flag=true (margin &lt; threshold 15%)</div>
+          <div class="wf-block">Branch eval: 10% &lt; 18% ≤ 25% → ③ Manager</div>
+          <div class="wf-block">Owner sample: Sales Manager A</div>
+          <div class="wf-block accent">[Tiếp →] [Bỏ qua →] [Set breakpoint]</div>
+        </div>
+      </div>
+      <div class="wf-row"><div class="wf-block flex">[Replay last failed run] · [Export trace JSON] · [→ Xem results P2-15]</div></div>
     </div>
+
+    <h4 style="margin-top: 12px;">Bố cục — Mode 2 A/B Parallel-Run</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · [A/B Parallel-Run]</div></div>
+      <div class="wf-row"><div class="wf-block flex">Baseline A: v3 (active) · Variant B: v4 (testing) · Split: 50/50 · Day 47/90 · Metric: NOV ROI</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block f1 col">
+          <span class="wf-label">A — Baseline</span>
+          <div class="wf-block">2,847 runs · Avg ROI 8.4M VND · Approval time 3.2h</div>
+        </div>
+        <div class="wf-block f1 col">
+          <span class="wf-label">B — Variant</span>
+          <div class="wf-block">2,891 runs · Avg ROI 9.8M VND · Approval time 2.7h</div>
+        </div>
+        <div class="wf-block f1 col accent">
+          <span class="wf-label">Lift + Significance</span>
+          <div class="wf-block">ROI lift +16.7% · CI [+8.2%, +25.1%] ✓ excludes 0</div>
+          <div class="wf-block">Time reduction −15.6% · CI [−22%, −9%]</div>
+          <div class="wf-block">Conclusive ✓ Day 47</div>
+        </div>
+      </div>
+      <div class="wf-row"><div class="wf-block flex">[Stop early + Promote B] · [Continue 90d] · [Discard B + Revert A]</div></div>
+    </div>
+
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Empty (chưa có sample data)</b>: "Workflow này chưa có Silver data để test. Upload file mẫu hoặc chạy pipeline trên data thật trước."</li>
+      <li><b>Loading (run starting)</b>: spinner per card + ETA.</li>
+      <li><b>Error (external node fail in dry-run)</b>: red chip "external send_email không mock được — cần wire mock endpoint trong Developer mode."</li>
+      <li><b>Permission</b>: SME chỉ Mode 1; A/B Parallel chỉ MANAGER+ (cần permission <code>approve_workflow_promotion</code>). "Promote B" cần thêm MANAGER role.</li>
+      <li><b>Mode 2 inconclusive @ 90d</b>: yellow banner "Hết 90 ngày, CI không conclusive. Tiếp tục thêm 30d hoặc discard."</li>
+      <li><b>Test run failed</b>: per-card error chip + replay button + drilldown stack trace.</li>
+      <li><b>Auto-stop early</b>: green banner "B win conclusive @ Day 47. Có thể promote ngay."</li>
+    </ul>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>POST /workflows/{id}/test-run</code> (in-process runner mig 088 với side_effect mock = TRUE) + <code>POST /workflows/{id}/parallel-run</code> (Stage 12 Loop) + <code>GET /workflows/{id}/parallel-run/{rid}/status</code> + <code>POST /workflows/{id}/parallel-run/{rid}/promote</code>. K-17 mock-ability bắt buộc; replay harness mig 094 event_store dùng cho replay last failed.</p>
   </div>
 </section>
 
 <section class="screen-card s-p2" id="P2-28">
   <header>
-    <h3>P2-28 Process Mining <span class="badge priority">Priority</span></h3>
+    <h3>P2-28 Process Mining — Discover My Workflows <span class="badge priority">Priority ⭐ 2-mode redesign (Phase 2.8)</span></h3>
     <span class="badge portal-p2">P2</span>
-    <span class="badge route">/p2/process-mining</span>
+    <span class="badge route">/p2/process-mining · /p2/process-mining/discover</span>
   </header>
   <div class="screen-content">
-    <div class="purpose"><strong>Mục đích:</strong> Scope, findings, translate to workflow. PM-EVT/ALG/ANM features. Moat capability v4.</div>
-    <div class="functions"><h4>Chức năng</h4><ul>
-      <li>Connector status: Gmail/Outlook/Calendar/Slack/Teams/SharePoint/Webhook</li>
-      <li>Scope picker: which event stream + date range</li>
-      <li>Process discovery: Inductive Miner + Fuzzy Miner output (ProcessTree visualizer)</li>
-      <li>Anomaly detection findings: bypass · rework · risk · conformance · token replay</li>
-      <li>Cohort comparison view (AI-HSC-016)</li>
-      <li>"Translate to workflow" button: convert ProcessTree → workflow template</li>
-      <li>Per-case drilldown</li>
-      <li>Filter by case ID · activity · severity</li>
-    </ul></div>
+    <div class="purpose"><strong>Mục đích:</strong> Phát hiện workflow đang chạy thực tế trong tổ chức (từ email + calendar + chat + file events), so sánh với workflow đã tài liệu, tạo workflow DRAFT mới. Moat capability v4. <em>SME nhìn ở Discovery mode (insight), analyst nhìn ở Analyst mode (ProcessTree).</em></div>
+    <div class="functions"><h4>Chức năng — 2 mode</h4>
+
+    <ul>
+      <li><b>MODE 1: Discovery Insights (default cho Manager/SME)</b>
+        <ul style="margin-left: 18px;">
+          <li>Big CTA "Phát hiện workflow của tôi" → wizard 3 step:
+            <ol style="margin-left: 18px;">
+              <li>Chọn nguồn: Gmail / Outlook / Calendar / Slack / Teams / SharePoint / Postgres CDC / Excel (8 sources, Phase 1 ship 4).</li>
+              <li>Chọn phòng ban + date range (default: 90 ngày qua).</li>
+              <li>Privacy consent: PII redact → role only (K-5 + BR-6). MUST tick để continue.</li>
+            </ol>
+          </li>
+          <li>Result page — natural language findings:
+            <ul style="margin-left: 18px;">
+              <li>"Phòng Sales thực tế làm 4 quy trình. 2 quy trình đã có workflow Kaori (Lead Qualification, Quote-to-Cash). 2 quy trình CHƯA CÓ — Kaori đề xuất tạo."</li>
+              <li>"Phát hiện 12 trường hợp BYPASS quy trình duyệt giảm giá (sales reps duyệt &gt;25% mà không gọi CFO)."</li>
+              <li>"Quy trình 'Refund Request' trung bình mất 47h, vượt SLA mục tiêu 24h trong 30% trường hợp."</li>
+            </ul>
+          </li>
+          <li>Per finding: CTA "Tạo workflow chính thức" → P2-26 builder pre-filled (DRAFT state).</li>
+          <li>Hoặc "Bỏ qua finding" + lý do (feed Stage 12 loop).</li>
+        </ul>
+      </li>
+
+      <li><b>MODE 2: Analyst View (cho Studio analyst + CSM)</b>
+        <ul style="margin-left: 18px;">
+          <li>Connector status panel: 8 sources với throughput + lag + error count + last poll time.</li>
+          <li>ProcessTree visualization: Inductive Miner / Fuzzy Miner / Heuristic Miner output (mig 057 + P2-S14 algorithms).</li>
+          <li>Conformance check: actual vs documented workflow side-by-side.</li>
+          <li>Anomaly catalog (mig 057 anomaly_findings): 5 detector — z-score / EWMA / token replay / rework / bypass.</li>
+          <li>Cohort comparison view (AI-HSC-016) — so sánh hành vi 2 cohort.</li>
+          <li>Per-case drilldown: timeline + actor + duration + outcome.</li>
+          <li>Filter: case ID / activity / severity / detector.</li>
+          <li>Export findings as CSV / JSON.</li>
+        </ul>
+      </li>
+    </ul>
+
+    </div>
   </div>
   <div class="layout-desc">
-    <h4>Bố cục</h4>
+    <h4>Bố cục — Mode 1 Discovery Insights (SME-facing)</h4>
     <div class="wireframe">
-      <div class="wf-row"><div class="wf-block flex">Top nav · Process Mining</div></div>
-      <div class="wf-row"><div class="wf-block f1">Gmail 🟢</div><div class="wf-block f1">Calendar 🟢</div><div class="wf-block f1">Slack 🟢</div><div class="wf-block f1">SharePoint 🟡</div><div class="wf-block f1">Webhook ⚫</div></div>
-      <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">ProcessTree</span><div class="wf-block">discovered model viz</div></div><div class="wf-block f2 col"><span class="wf-label">Anomalies</span><div class="wf-block">12 bypass · 8 rework · 3 risk-high</div><div class="wf-block accent">[Translate to workflow]</div></div></div>
+      <div class="wf-row"><div class="wf-block flex">Top nav · Process Mining · <b>[Discovery | Analyst]</b></div></div>
+      <div class="wf-row"><div class="wf-block flex accent center">[🔍 Phát hiện workflow của phòng tôi]</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block flex col">
+          <span class="wf-label">📋 Findings 90 ngày qua — Sales</span>
+          <div class="wf-block">✅ 2 quy trình đã có workflow chính thức (LQ + QtC) — phù hợp thực tế</div>
+          <div class="wf-block accent">⚠ 2 quy trình CHƯA CÓ — đề xuất tạo:</div>
+          <div class="wf-block">→ "Đối tác referral handling" (47 case, không có workflow) [Tạo workflow]</div>
+          <div class="wf-block">→ "Win-back churned customer" (32 case) [Tạo workflow]</div>
+          <div class="wf-block accent">⚠ 12 BYPASS quy trình "Discount Approval" (sales tự duyệt &gt;25%) [Xem chi tiết]</div>
+          <div class="wf-block accent">⚠ "Refund Request" SLA breach 30% trường hợp [Xem chi tiết]</div>
+        </div>
+      </div>
+      <div class="wf-row"><div class="wf-block flex">[Đổi date range] [Xem Analyst mode →]</div></div>
     </div>
+
+    <h4 style="margin-top: 12px;">Bố cục — Mode 2 Analyst View</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · [Analyst mode ✓]</div></div>
+      <div class="wf-row"><div class="wf-block f1">Gmail 🟢 12k events</div><div class="wf-block f1">Calendar 🟢 3k</div><div class="wf-block f1">Slack 🟢 8k</div><div class="wf-block f1">SharePoint 🟡 lag 2h</div><div class="wf-block f1">Postgres CDC 🟢 47k</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block f2 col">
+          <span class="wf-label">ProcessTree (Inductive Miner)</span>
+          <div class="wf-block">discovered model viz with branch + loop nodes</div>
+          <div class="wf-block">Conformance vs documented: 73% match</div>
+        </div>
+        <div class="wf-block f2 col">
+          <span class="wf-label">Anomalies (mig 057)</span>
+          <div class="wf-block">12 bypass · 8 rework · 3 risk-high · 5 SLA breach</div>
+          <div class="wf-block accent">[Translate to workflow DRAFT]</div>
+          <span class="wf-label">Cohort comparison</span>
+          <div class="wf-block">North vs South region — north 22% faster</div>
+        </div>
+      </div>
+    </div>
+
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Empty (chưa connect source nào)</b>: "Kết nối nguồn dữ liệu đầu tiên để bắt đầu phát hiện workflow." → wizard connect Gmail.</li>
+      <li><b>Loading (mining running)</b>: progress bar + "Đang phân tích 47k events từ 90 ngày qua... ETA 5 phút."</li>
+      <li><b>Empty (mining done, no findings)</b>: "Không phát hiện workflow mới. Bạn đã có đầy đủ workflow rồi 🎉. Hoặc thử mở rộng date range."</li>
+      <li><b>Error (PII redact fail)</b>: "Một số event có PII không redact được — cần manual review trong Developer mode."</li>
+      <li><b>Permission</b>: VIEWER chỉ xem result; OPERATOR + MANAGER discover được; STUDIO_ANALYST mới mở Mode 2 Analyst view.</li>
+      <li><b>Consent gate</b>: nếu tenant <code>data_residency_strict=true</code> + source là external (Gmail / Slack) → block với hint "Workflow discovery cho external source cần consent_external=true (CSM liên hệ)."</li>
+      <li><b>Drilldown finding</b>: click "12 BYPASS" → modal list 12 case + actor + timestamp + amount + suggested action (escalate to CFO / training reminder).</li>
+    </ul>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>POST /process-mining/sessions/start</code> + <code>GET /process-mining/sessions/{id}/findings</code> + <code>POST /process-mining/findings/{id}/translate-to-workflow</code> (sinh workflows row source='process_mining_discovered' mig 053). K-5 PII redact → role bắt buộc. K-19 OTel tenant_id span.</p>
   </div>
 </section>
 

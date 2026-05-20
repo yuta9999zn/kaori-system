@@ -24,7 +24,7 @@
   --ok: #166534;
   --info-bg: #dbeafe;
   --info: #1e40af;
-  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow: 0 1px 3px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06);
   --shadow-hover: 0 4px 12px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.04);
   --radius: 8px;
 }
@@ -36,6 +36,36 @@ body {
   font-size: 14px;
 }
 .app { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+/* ─── File metadata header (standardized 4-row) ─── */
+.file-meta {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.file-meta h1 {
+  font-size: 18px;
+  color: var(--text);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.file-meta dl {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 4px 14px;
+}
+.file-meta dt { font-weight: 700; color: var(--text); }
+.file-meta dd { color: var(--text-soft); }
+.file-meta dd code {
+  background: var(--bg-soft);
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 11.5px;
+}
 
 /* ─── Top banner — for internal audience to know what this file is. */
 .spec-banner {
@@ -643,6 +673,18 @@ body {
 </head>
 <body>
 <div class="app">
+
+  <header class="file-meta">
+    <h1>Kaori AI — Workflow Builder UX mockup</h1>
+    <dl>
+      <dt>File</dt><dd><code>docs/sprint/workflow-builder-ux.html</code></dd>
+      <dt>Version</dt><dd>2.0 (Round 2 polish 2026-05-20 EOD3)</dd>
+      <dt>Phase</dt><dd>Phase 2.8 — Industry Template 3-tier Bootstrap</dd>
+      <dt>Audience</dt><dd>FE engineers (SME-facing UI implementation post-bootstrap)</dd>
+      <dt>Depends on</dt><dd><code>feature-screens.html § P2-02 / P2-26 / P2-31 / P2-32</code> · <code>feature-workflows.html</code> (internal catalog) · <code>ADR-0026</code> · mig 101-103</dd>
+      <dt>Last review</dt><dd>2026-05-20 EOD3 — anh's review round 2 (9.5+/10 target)</dd>
+    </dl>
+  </header>
 
   <div class="spec-banner">
     <b>📐 UX Mockup — Workflow Builder (SME-facing, post-bootstrap, builder-only)</b><br>

@@ -238,6 +238,37 @@ main { padding: 28px 44px; max-width: 1200px; }
 .wf-mini { font-size: 9px; opacity: 0.7; }
 
 .hidden { display: none !important; }
+
+/* ─── File metadata header (standardized 4-row) ─── */
+.file-meta {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.file-meta h1 {
+  font-size: 18px;
+  color: var(--text);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.file-meta dl {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 4px 14px;
+}
+.file-meta dt { font-weight: 700; color: var(--text); }
+.file-meta dd { color: var(--text-soft); }
+.file-meta dd code {
+  background: var(--code-bg);
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 11.5px;
+}
+
 @media print {
   .app { grid-template-columns: 1fr; }
   aside.sidebar { display: none; }
@@ -351,6 +382,18 @@ main { padding: 28px 44px; max-width: 1200px; }
 
 <main>
 
+<header class="file-meta">
+  <h1>Kaori AI — Screen Inventory (72 screens × 6 groups)</h1>
+  <dl>
+    <dt>File</dt><dd><code>docs/sprint/feature-screens.html</code></dd>
+    <dt>Version</dt><dd>2.8.1 (Round 2 polish 2026-05-20 EOD3)</dd>
+    <dt>Phase</dt><dd>Phase 2.8 — Industry-first redesign + Navigation IA split</dd>
+    <dt>Audience</dt><dd>FE engineers + designers (screen catalog + per-screen functions + wireframe + states)</dd>
+    <dt>Depends on</dt><dd><code>docs/specs/VALIDATION_RULES.md</code> · <code>MESSAGE_DEFINITIONS.md</code> · <code>UI_SCREENS_INVENTORY.md</code> · <code>workflow-builder-ux.html</code> (FE mockup) · <code>feature-workflows.html</code> (internal workflow catalog — KHÔNG dành cho khách)</dd>
+    <dt>Last review</dt><dd>2026-05-20 EOD3 — anh's review round 2</dd>
+  </dl>
+</header>
+
 <div class="intro">
   <h2>Kaori AI — Toàn bộ 72 màn hình (version 2026-05-20 EOD · Phase 2.8 Industry redesign)</h2>
   <p>16 P1 + 32 P2 + 8 P3 + 6 P4 + 4 Billing + 6 Shared = <strong>72 screens</strong>. Mỗi card có <strong>chức năng đầy đủ</strong> + <strong>bố cục cấu trúc</strong> + <strong>states (empty/loading/error/permission)</strong> cho các màn priority. ⭐ = ưu tiên build trước.</p>
@@ -363,13 +406,20 @@ main { padding: 28px 44px; max-width: 1200px; }
     <b>P2-15 Results</b> (Workflow context header + what-changed diff + lineage walk) ·
     <b>P2-26 Workflow Builder</b> (3-mode Simple/Advanced/Developer + Branch Inspector).
     Thêm 2 màn NEW: <b>P2-31 Industry Template Library</b> · <b>P2-32 Bootstrap Preview</b>.
-    Mockup interactive live: <code>docs/sprint/workflow-builder-ux.html</code> (5-step wizard demo).
+    Mockup interactive live: <a href="workflow-builder-ux.html"><code>workflow-builder-ux.html</code></a> (4-step builder-only post-bootstrap).
     Còn lại trong queue (Phase 2.8 final scope sau commit này): navigation IA tách Business vs Platform/Internal đã xong (xem §IA bên dưới); abstract wireframe → states đầy đủ đã apply 9 màn priority.
   </p>
   <div class="priority-list">
     <b>9 màn ưu tiên Phase 2.8 redesigned:</b> P2-02 Onboarding · P2-03 Dashboard · P2-04 Organization · P2-11 Upload · P2-15 Results · <b>P2-20 Insight Detail</b> · P2-26 Workflow Builder · <b>P2-27 Testing</b> · <b>P2-28 Process Mining</b> + NEW P2-31 Industry Library + NEW P2-32 Bootstrap Preview = <b>11/11 màn priority complete</b>.
   </div>
   <p class="meta">Source: <code>docs/specs/UI_SCREENS_INVENTORY.md</code> · routes Next.js convention · design templates ở <code>D:\Kaori Document\frontend template\</code></p>
+  <p style="background: #f1f5f9; border-left: 3px solid #1e293b; padding: 10px 14px; border-radius: 4px; font-size: 12.5px; margin-top: 10px;">
+    <b>📚 Tài liệu liên quan:</b>
+    <br>• <b>Workflow content per dept</b> (workflow templates render trong builder của các screen): xem catalog kỹ thuật ở <a href="feature-workflows.html"><code>feature-workflows.html</code></a> (internal — for dev/AI agent, KHÔNG dành cho khách).
+    <br>• <b>SME-facing workflow builder UX</b> mockup interactive (Template Library → Detail → Card Stack → Card Editor, 4-step post-bootstrap): <a href="workflow-builder-ux.html"><code>workflow-builder-ux.html</code></a>.
+    <br>• <b>FE implementation spec</b> per màn priority (route + component tree + state + API + permission + states): <a href="PHASE_2_8_FE_IMPL_SPEC.md"><code>PHASE_2_8_FE_IMPL_SPEC.md</code></a>.
+    <br><b>📌 Phân biệt screens vs workflows:</b> <em>Screens</em> = FE pages render bằng Next.js (Dashboard / Org / Builder / Results / etc.) — 72 tổng cộng. <em>Workflows</em> = template content (25 mig 069 + 10 system + 5 auxiliary) chạy bên trong screen P2-26 Builder, sống ở catalog kia. CS / Sales / Finance verticals KHÔNG cần dedicated screens — chúng render dynamically trong Builder khi user chọn dept tương ứng.
+  </p>
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════ -->
@@ -377,7 +427,10 @@ main { padding: 28px 44px; max-width: 1200px; }
 <!-- ═══════════════════════════════════════════════════════════════ -->
 
 <div class="intro" id="navigation-ia" style="background: #fafbfc; border-left: 3px solid #4ECDC4;">
-  <h2 style="margin-bottom: 6px;">Navigation IA — Business vs Platform/Internal split</h2>
+  <h2 style="margin-bottom: 6px;">P2 Enterprise Portal — Navigation IA (Business vs Platform/Internal split)</h2>
+  <p style="font-size: 11.5px; color: #9aa5b1; margin-top: -4px; margin-bottom: 6px;">
+    <em>Scope: bảng dưới chỉ thuộc về <b>P2 Enterprise Portal top nav</b> (32 screens). P1 (16 admin) + P3 (8 Studio) + P4 (6 Personal) + Billing (4) + Shared (6) là các portal/group riêng, không nằm trong P2 nav. Tổng 72 màn vẫn đúng theo title.</em>
+  </p>
   <p style="font-size: 13px; color: #52606d;">
     Anh's spec 2026-05-20: "Các màn AI Decision Log / Observability / DLQ / MCP Console / Guardrails Review rất quan trọng nhưng KHÔNG nên nằm ngang hàng với màn nghiệp vụ."
     Top nav khách doanh nghiệp chỉ hiện <b>Business IA</b>. Technical IA chỉ admin/internal user (role <code>STUDIO_ADMIN</code> hoặc role có permission <code>view_platform_internal</code>) thấy được, đặt sau toggle "Admin tools" hoặc URL <code>/platform/...</code>.
@@ -745,7 +798,7 @@ main { padding: 28px 44px; max-width: 1200px; }
     <div class="wireframe">
       <div class="wf-row"><div class="wf-block flex">Top nav · CSM Portfolio</div></div>
       <div class="wf-row"><div class="wf-block f1">Healthy 23</div><div class="wf-block f1">Stable 15</div><div class="wf-block f1">Stretched 8</div><div class="wf-block f1">At-Risk 3</div><div class="wf-block f1 accent">Churn-Imm 1</div></div>
-      <div class="wf-row grow"><div class="wf-block f3 col"><span class="wf-label">Today's call queue</span><div class="wf-block">tenant · health drop · days-since · [📞 Call] [📧 Email]</div><div class="wf-block">row</div><div class="wf-block">row</div></div><div class="wf-block f2 col"><span class="wf-label">Win wall</span><div class="wf-block">tenant saved 2026-05-15</div></div></div>
+      <div class="wf-row grow"><div class="wf-block f3 col"><span class="wf-label">Today's call queue</span><div class="wf-block">tenant · health drop · days-since · [📞 Call] [📧 Email]</div><div class="wf-block">row</div><div class="wf-block">row</div></div><div class="wf-block f2 col"><span class="wf-label">Win wall</span><div class="wf-block">tenant saved 2026-05-19</div></div></div>
     </div>
   </div>
 </section>
@@ -1389,7 +1442,7 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li><b>Error</b>: per-file error chip (size-limit / spoofed-ext / virus-scan-fail / pre-flight-reject). Other files vẫn upload.</li>
       <li><b>Permission</b>: VIEWER không upload được; OPERATOR upload vào inbox, MANAGER+ map vào workflow step.</li>
       <li><b>Mode 2 block state</b>: "Tiếp tục" disabled với tooltip "Còn thiếu Quote (XLSX). Tải mẫu để biết format."</li>
-      <li><b>Dedup hit</b>: modal "File này đã upload ngày 2026-05-15 vào WF Discount Approval. Mở file cũ hay upload lại?"</li>
+      <li><b>Dedup hit</b>: modal "File này đã upload ngày 2026-05-19 vào WF Discount Approval. Mở file cũ hay upload lại?"</li>
     </ul>
     <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>POST /v1/upload</code> (mig 047 ingestor) với header <code>X-Workflow-Step-ID</code> optional. Inbox = upload không kèm header. Mode 2 router: <code>POST /p2/workflows/{id}/steps/{sid}/documents</code> (mig 053 step_documents). K-8 SHA-256 dedup. K-12 anti-IDOR. Cross-ref: <code>workflow-builder-ux.html</code> demo luồng builder-only sau bootstrap; Mode 2 "Workflow Step Upload" lives inside card editor flow ở mockup đó.</p>
   </div>
@@ -1916,7 +1969,7 @@ main { padding: 28px 44px; max-width: 1200px; }
     <h4>Bố cục</h4>
     <div class="wireframe">
       <div class="wf-row"><div class="wf-block flex">Decisions / {id}</div></div>
-      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Header</span> type · conf 0.78 · chosen=APPROVE · 2026-05-15</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Header</span> type · conf 0.78 · chosen=APPROVE · 2026-05-19</div></div>
       <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Reasoning</span><div class="wf-block">trace text</div><span class="wf-label">Evidence</span><div class="wf-block">source rows</div></div><div class="wf-block f1 col accent"><span class="wf-label">Alternatives</span><div class="wf-block">REJECT (0.18)</div><div class="wf-block">REVIEW (0.04)</div><div class="wf-block">[Override + justify]</div></div></div>
     </div>
   </div>
@@ -2060,6 +2113,7 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li>Mode switcher persistent per-user. Plan gate: PILOT=Simple only, ENT_BASIC+=Advanced unlock, Developer chỉ Custom Implementation contract.</li>
       <li>Multi-user collab (P2-S16): editors presence + comments + lock token (K-13 anti-IDOR).</li>
       <li>Run history panel + Recent runs link → P2-27 testing.</li>
+      <li>📚 <b>Workflow catalog kỹ thuật</b>: 25 templates B.1-F.5 + 10 system pipelines + 5 auxiliary flows render trong builder này — xem chi tiết Mermaid + executor coverage + K-rule + mig refs ở <a href="feature-workflows.html"><code>feature-workflows.html</code></a> (internal, KHÔNG dành cho khách).</li>
     </ul></div>
   </div>
   <div class="layout-desc">
@@ -2210,7 +2264,7 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li><b>Test run failed</b>: per-card error chip + replay button + drilldown stack trace.</li>
       <li><b>Auto-stop early</b>: green banner "B win conclusive @ Day 47. Có thể promote ngay."</li>
     </ul>
-    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>POST /workflows/{id}/test-run</code> (in-process runner mig 088 với side_effect mock = TRUE) + <code>POST /workflows/{id}/parallel-run</code> (Stage 12 Loop) + <code>GET /workflows/{id}/parallel-run/{rid}/status</code> + <code>POST /workflows/{id}/parallel-run/{rid}/promote</code>. K-17 mock-ability bắt buộc; replay harness mig 094 event_store dùng cho replay last failed.</p>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>POST /workflows/{id}/test-run</code> (in-process runner mig 088 với side_effect mock = TRUE) + <code>POST /workflows/{id}/parallel-run</code> (Stage 12 Loop) + <code>GET /workflows/{id}/parallel-run/{rid}/status</code> + <code>POST /workflows/{id}/parallel-run/{rid}/promote</code>. K-17 mock-ability bắt buộc; replay harness mig 094 event_store dùng cho replay last failed. <br>📚 Mỗi workflow trong test render từ template ở <a href="feature-workflows.html"><code>feature-workflows.html</code></a> (catalog 25 mig 069); A/B parallel runner xem A.9 Workflow Lifecycle section trong catalog đó.</p>
   </div>
 </section>
 
@@ -2311,7 +2365,7 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li><b>Consent gate</b>: nếu tenant <code>data_residency_strict=true</code> + source là external (Gmail / Slack) → block với hint "Workflow discovery cho external source cần consent_external=true (CSM liên hệ)."</li>
       <li><b>Drilldown finding</b>: click "12 BYPASS" → modal list 12 case + actor + timestamp + amount + suggested action (escalate to CFO / training reminder).</li>
     </ul>
-    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>POST /process-mining/sessions/start</code> + <code>GET /process-mining/sessions/{id}/findings</code> + <code>POST /process-mining/findings/{id}/translate-to-workflow</code> (sinh workflows row source='process_mining_discovered' mig 053). K-5 PII redact → role bắt buộc. K-19 OTel tenant_id span.</p>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>POST /process-mining/sessions/start</code> + <code>GET /process-mining/sessions/{id}/findings</code> + <code>POST /process-mining/findings/{id}/translate-to-workflow</code> (sinh workflows row source='process_mining_discovered' mig 053). K-5 PII redact → role bắt buộc. K-19 OTel tenant_id span. <br>📚 PM session reconstruction (event → case → anomaly): xem G.3 PM session reconstruction trong <a href="feature-workflows.html"><code>feature-workflows.html</code></a> (full Mermaid diagram + 5 anomaly detectors + 3 miner algorithms).</p>
   </div>
 </section>
 
@@ -3181,7 +3235,7 @@ main { padding: 28px 44px; max-width: 1200px; }
     <h4>Bố cục</h4>
     <div class="wireframe">
       <div class="wf-row"><div class="wf-block flex">Shared · Audit / {id}</div></div>
-      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Header</span> permission_denied · tenant=X · user=Y · 2026-05-15 10:23</div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Header</span> permission_denied · tenant=X · user=Y · 2026-05-19 10:23</div></div>
       <div class="wf-row grow"><div class="wf-block f2 col"><span class="wf-label">Payload JSON</span><div class="wf-block">pretty-printed</div></div><div class="wf-block f1 col"><span class="wf-label">Related events</span><div class="wf-block">timeline</div></div></div>
     </div>
   </div>

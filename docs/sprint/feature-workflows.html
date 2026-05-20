@@ -40,6 +40,9 @@
 .badge.exec-live    { background: var(--exec-live-bg); color: var(--exec-live); font-weight: 700; }
 .badge.exec-partial { background: var(--exec-partial-bg); color: var(--exec-partial); font-weight: 700; }
 .badge.exec-seed    { background: var(--exec-seed-bg); color: var(--exec-seed); font-weight: 700; }
+.badge.mode-simple   { background: #dcfce7; color: #166534; font-weight: 700; }
+.badge.mode-adv      { background: #dbeafe; color: #1e40af; font-weight: 700; }
+.badge.mode-dev      { background: #fef3c7; color: #b45309; font-weight: 700; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   background: var(--bg);
@@ -247,6 +250,36 @@ code {
   font-size: 12px;
 }
 .hidden { display: none !important; }
+
+/* ─── File metadata header (standardized 4-row) ─── */
+.file-meta {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.file-meta h1 {
+  font-size: 18px;
+  color: var(--text);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.file-meta dl {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 4px 14px;
+}
+.file-meta dt { font-weight: 700; color: var(--text); }
+.file-meta dd { color: var(--text-soft); }
+.file-meta dd code {
+  background: var(--code-bg);
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 11.5px;
+}
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0,0,0,0); border: 0;
@@ -350,6 +383,18 @@ code {
 
 <main>
 
+<header class="file-meta">
+  <h1>Kaori AI — Workflow Catalog (Internal, NOT customer UX)</h1>
+  <dl>
+    <dt>File</dt><dd><code>docs/sprint/feature-workflows.html</code></dd>
+    <dt>Version</dt><dd>2.8.1 (Round 2 polish 2026-05-20 EOD3)</dd>
+    <dt>Phase</dt><dd>Phase 2.8 — 40 workflows (10 system + 25 business mig 069 + 5 auxiliary)</dd>
+    <dt>Audience</dt><dd><b>Internal — dev / AI agent / partner technical review</b>. KHÔNG dành cho khách. Customer-facing UX sống ở <a href="feature-screens.html"><code>feature-screens.html</code></a> + <a href="workflow-builder-ux.html"><code>workflow-builder-ux.html</code></a>.</dd>
+    <dt>Depends on</dt><dd><code>docs/BACKLOG_V4.md</code> · <code>strategic/PIPELINE_UNIFIED.md</code> · <code>runbooks/workflow-execution-enable.md</code> · mig 053/054/067-099 · ai-orch 2371 tests · pipeline 695 · llm-gw 218</dd>
+    <dt>Last review</dt><dd>2026-05-20 EOD3 — anh's review round 2</dd>
+  </dl>
+</header>
+
 <div id="mermaid-cdn-fallback" style="display:none;padding:14px 16px;margin:0 0 16px;background:#fef3c7;border:1px solid #f59e0b;border-radius:4px;font-size:13px;color:#7c2d12">
   <strong>⚠️ Mermaid CDN unreachable.</strong>
   Workflow diagrams won't render. Either restore internet access to <code>cdn.jsdelivr.net</code>,
@@ -362,9 +407,14 @@ code {
     <strong>⚠ Audience:</strong> Tài liệu này là <b>internal workflow catalog</b> cho dev / AI agent / partner technical review.
     Chứa Mermaid diagrams + K-rule annotations + mig refs + executor coverage + side_effect_class taxonomy + Temporal cluster details.
     <b>KHÔNG dành cho khách hàng.</b> Customer-facing UX spec sống ở
-    <code>docs/sprint/feature-screens.html</code> (72 screens) +
-    <code>docs/sprint/workflow-builder-ux.html</code> (Workflow Builder mockup, 4-step builder-only post-bootstrap).
+    <a href="feature-screens.html"><code>docs/sprint/feature-screens.html</code></a> (72 screens) +
+    <a href="workflow-builder-ux.html"><code>docs/sprint/workflow-builder-ux.html</code></a> (Workflow Builder mockup, 4-step builder-only post-bootstrap).
     FE / stakeholder muốn xem trải nghiệm khách → mở 2 file kia, không phải file này.
+  </p>
+  <p style="background: #f1f5f9; border-left: 3px solid #1e293b; padding: 10px 14px; border-radius: 4px; font-size: 13px; margin-bottom: 12px;">
+    <strong>📐 Catalog view vs Card editor view (clarification cho reviewer):</strong>
+    <br>• <b>Catalog (file này)</b> = <em>workflow-level Mermaid view</em>. Mỗi workflow render thành flowchart + steps-table compact với metadata workflow-level (Trigger / SLA tổng / Owner workflow / executor coverage). Tốt cho dev audit + AI agent parse + cross-workflow lookup. 40 workflows × 5 cards trung bình = 200 cards — quá dày để render full 7-field per card.
+    <br>• <b>Card editor (workflow-builder-ux.html)</b> = <em>card-level 7-field SSOT</em>. Mỗi card hiển thị đầy đủ 7 field chuẩn anh chốt 2026-05-20: <code>Owner</code> / <code>Input</code> / <code>Required docs</code> / <code>AI action</code> / <code>Branch</code> / <code>Output</code> / <code>SLA</code>. Source of truth cho card format; nếu cần thay đổi cấu trúc card → sửa ở mockup đó, không sửa per-workflow trong catalog này.
   </p>
   <p>10 system pipelines (Phase 2.8 thêm A.10 Industry Template Bootstrap) + 25 business templates (mig 069) + 5 auxiliary flows = <strong>40 workflows</strong>. Mỗi workflow có sơ đồ Mermaid hiển thị các bước thực tế đang chạy trong production code.</p>
   <p style="background: #fff5f5; padding: 10px 14px; border-left: 3px solid #d64545; border-radius: 4px; font-size: 13px; margin-top: 10px;">
@@ -378,6 +428,88 @@ code {
     <span class="badge exec-seed">✗ SEED ONLY</span> = catalog + template seed in DB, no executor for required nodes yet
   </div>
   <p class="meta">Source: <code>infrastructure/postgres/migrations/069_production_templates_seed.sql</code> · <code>docs/strategic/PIPELINE_UNIFIED.md</code> · <code>docs/runbooks/workflow-execution-enable.md</code> · ai-orch 2371 / pipeline 695 / llm-gw 218 tests</p>
+</div>
+
+<!-- ⭐ NEW Round 2 polish: Mode + Plan Gate matrix cho 40 workflows -->
+<div class="intro" id="mode-plan-matrix" style="background: #fafbfc; border-left: 3px solid #166534;">
+  <h2 style="margin-bottom: 6px;">Mode + Plan Gate matrix — 40 workflows</h2>
+  <p style="font-size: 12.5px; color: #52606d; margin-bottom: 10px;">
+    Mỗi workflow có 2 thuộc tính chốt 2026-05-20 EOD3:
+    <b>mode</b> ∈ {<span style="background:#dcfce7;color:#166534;padding:1px 6px;border-radius:3px;font-weight:600;">SIMPLE</span> · <span style="background:#dbeafe;color:#1e40af;padding:1px 6px;border-radius:3px;font-weight:600;">ADVANCED</span> · <span style="background:#fef3c7;color:#b45309;padding:1px 6px;border-radius:3px;font-weight:600;">DEVELOPER</span>} điều khiển edit affordance trong P2-26 Workflow Builder;
+    <b>plan_gate</b> ∈ {<code>PILOT</code> · <code>ENT_BASIC</code> · <code>ENT_MID</code> · <code>ENT_MAX</code> · <code>ENT_ROI</code> · <code>ALL</code>} điều khiển feature availability theo subscription plan.
+    FE dùng cặp metadata này để enable/disable buttons (Test / Customize / Promote) per tenant. Spec đầy đủ ở <a href="workflow-builder-ux.html"><code>workflow-builder-ux.html § 3-Mode UI</code></a> + <a href="feature-screens.html#P2-26"><code>feature-screens.html § P2-26 Workflow Builder</code></a>.
+  </p>
+  <table class="summary-table" style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+    <thead>
+      <tr style="background: #f1f5f9;">
+        <th style="padding: 6px; text-align: left; border-bottom: 2px solid #cbd5e1;">ID</th>
+        <th style="padding: 6px; text-align: left; border-bottom: 2px solid #cbd5e1;">Workflow</th>
+        <th style="padding: 6px; text-align: left; border-bottom: 2px solid #cbd5e1;">Dept / Category</th>
+        <th style="padding: 6px; text-align: left; border-bottom: 2px solid #cbd5e1;">Mode</th>
+        <th style="padding: 6px; text-align: left; border-bottom: 2px solid #cbd5e1;">Plan gate</th>
+        <th style="padding: 6px; text-align: left; border-bottom: 2px solid #cbd5e1;">Exec</th>
+        <th style="padding: 6px; text-align: left; border-bottom: 2px solid #cbd5e1;">Rationale</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td colspan="7" style="padding: 6px; background: #e2e8f0; font-weight: 700;">A. System pipelines (10) — platform-level, plan-independent</td></tr>
+      <tr><td>A.1</td><td>Master 12-stage pipeline</td><td>System</td><td><span class="badge mode-dev">DEVELOPER</span></td><td><code>ALL</code></td><td>~ PARTIAL</td><td>Platform foundation</td></tr>
+      <tr><td>A.2</td><td>Stage 1 Upload + Bronze</td><td>System</td><td><span class="badge mode-dev">DEVELOPER</span></td><td><code>ALL</code></td><td>✓ LIVE</td><td>Core ingestion</td></tr>
+      <tr><td>A.3</td><td>Stage 2-4 Schema/Silver/Quality</td><td>System</td><td><span class="badge mode-dev">DEVELOPER</span></td><td><code>ALL</code></td><td>~ PARTIAL</td><td>Pipeline internal</td></tr>
+      <tr><td>A.4</td><td>Stage 5 Ontology 7-Primitives</td><td>System</td><td><span class="badge mode-dev">DEVELOPER</span></td><td><code>ALL</code></td><td>~ PARTIAL</td><td>Pipeline internal</td></tr>
+      <tr><td>A.5</td><td>Stage 6 Knowledge Extraction</td><td>System</td><td><span class="badge mode-dev">DEVELOPER</span></td><td><code>ALL</code></td><td>✓ LIVE</td><td>MinerU + AI nodes</td></tr>
+      <tr><td>A.6</td><td>Stage 7 Memory 4-tier</td><td>System</td><td><span class="badge mode-dev">DEVELOPER</span></td><td><code>ALL</code></td><td>✓ LIVE</td><td>Cross-stage infra</td></tr>
+      <tr><td>A.7</td><td>Stage 8-9 Gold + AI Decision</td><td>System</td><td><span class="badge mode-dev">DEVELOPER</span></td><td><code>ALL</code></td><td>~ PARTIAL</td><td>Decision generation</td></tr>
+      <tr><td>A.8</td><td>Stage 10-12 Insight + Action + Output</td><td>System</td><td><span class="badge mode-dev">DEVELOPER</span></td><td><code>ALL</code></td><td>~ PARTIAL</td><td>Action runtime</td></tr>
+      <tr><td>A.9</td><td>Workflow Lifecycle (build→publish→run→A/B→promote)</td><td>Studio</td><td><span class="badge mode-dev">DEVELOPER</span></td><td><code>ENT_BASIC+</code></td><td>✓ LIVE</td><td>Studio analyst editor; SIMPLE/ADV mode chỉ áp dụng cho per-workflow customization</td></tr>
+      <tr><td>A.10</td><td>Industry Template Bootstrap</td><td>System</td><td><span class="badge mode-adv">ADVANCED</span></td><td><code>ENT_BASIC+</code></td><td>✓ LIVE</td><td>MANAGER+ chạy 1 lần per tenant; force=true destructive</td></tr>
+
+      <tr><td colspan="7" style="padding: 6px; background: #fef3c7; font-weight: 700;">B. Marketing (5)</td></tr>
+      <tr><td>B.1</td><td>Campaign Launch</td><td>marketing/campaign</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>1 manager approval + send</td></tr>
+      <tr><td>B.2</td><td>Churn Intervention</td><td>marketing/retention</td><td><span class="badge mode-adv">ADVANCED</span></td><td><code>ENT_MID</code></td><td>✓ LIVE</td><td>call_risk_detection + per-cluster save</td></tr>
+      <tr><td>B.3</td><td>VIP Onboarding</td><td>marketing/onboarding</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>LTV trigger + CSM task</td></tr>
+      <tr><td>B.4</td><td>Lead Nurture Sequence</td><td>marketing/lead_gen</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>Scoring + drip + handoff</td></tr>
+      <tr><td>B.5</td><td>Email A/B Test</td><td>marketing/experiment</td><td><span class="badge mode-adv">ADVANCED</span></td><td><code>ENT_MID</code></td><td>✓ LIVE</td><td>p&lt;0.05 statistical test + auto-promote (Stage 12 Loop)</td></tr>
+
+      <tr><td colspan="7" style="padding: 6px; background: #dcfce7; font-weight: 700;">C. Sales (5)</td></tr>
+      <tr><td>C.1</td><td>Lead Qualification</td><td>sales/qualification</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>BANT score + routing</td></tr>
+      <tr><td>C.2</td><td>Proposal Approval</td><td>sales/approval</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>3-step approval</td></tr>
+      <tr><td>C.3</td><td>Contract Renewal</td><td>sales/renewal</td><td><span class="badge mode-adv">ADVANCED</span></td><td><code>ENT_MID</code></td><td>✓ LIVE</td><td>90d scheduled + 9-signal health</td></tr>
+      <tr><td>C.4</td><td>Discount Approval</td><td>sales/approval</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>Tiered % approval (core SME case)</td></tr>
+      <tr><td>C.5</td><td>Pipeline Review</td><td>sales/reporting</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>Weekly aggregate + narrative</td></tr>
+
+      <tr><td colspan="7" style="padding: 6px; background: #dbeafe; font-weight: 700;">D. Customer Service (5)</td></tr>
+      <tr><td>D.1</td><td>Ticket Triage</td><td>customer_service/triage</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>Classify + SLA timer</td></tr>
+      <tr><td>D.2</td><td>SLA Escalation</td><td>customer_service/escalation</td><td><span class="badge mode-adv">ADVANCED</span></td><td><code>ENT_MID</code></td><td>✓ LIVE</td><td>Scheduled 15-min + multi-hop notify</td></tr>
+      <tr><td>D.3</td><td>NPS Follow-up</td><td>customer_service/feedback</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>Score categorize + outreach</td></tr>
+      <tr><td>D.4</td><td>Refund Approval</td><td>customer_service/approval</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>Policy + threshold gate</td></tr>
+      <tr><td>D.5</td><td>Churn Save</td><td>customer_service/retention</td><td><span class="badge mode-adv">ADVANCED</span></td><td><code>ENT_MID</code></td><td>✓ LIVE</td><td>VIP exec path + per-cluster offer</td></tr>
+
+      <tr><td colspan="7" style="padding: 6px; background: #fed7aa; font-weight: 700;">E. Warehouse (5)</td></tr>
+      <tr><td>E.1</td><td>Inventory Restock</td><td>warehouse/restock</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>Threshold + manager approve</td></tr>
+      <tr><td>E.2</td><td>Supplier Audit</td><td>warehouse/audit</td><td><span class="badge mode-adv">ADVANCED</span></td><td><code>ENT_MID</code></td><td>✓ LIVE</td><td>Quarterly + AI scoring + cohort flag</td></tr>
+      <tr><td>E.3</td><td>Quality Check</td><td>warehouse/quality</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>Sample + defect rate threshold</td></tr>
+      <tr><td>E.4</td><td>Shipment Dispatch</td><td>warehouse/logistics</td><td><span class="badge mode-adv">ADVANCED</span></td><td><code>ENT_MID</code></td><td>✓ LIVE</td><td>AI carrier recommendation</td></tr>
+      <tr><td>E.5</td><td>Warranty Claim</td><td>warehouse/warranty</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>Intake + validate + assign</td></tr>
+
+      <tr><td colspan="7" style="padding: 6px; background: #ede9fe; font-weight: 700;">F. Finance (5)</td></tr>
+      <tr><td>F.1</td><td>Invoice Approval</td><td>finance/approval</td><td><span class="badge mode-adv">ADVANCED</span></td><td><code>ENT_MID</code></td><td>✓ LIVE</td><td>3-way match + CFO tier &gt;100M</td></tr>
+      <tr><td>F.2</td><td>Expense Reimbursement</td><td>finance/approval</td><td><span class="badge mode-simple">SIMPLE</span></td><td><code>ENT_BASIC</code></td><td>✓ LIVE</td><td>Policy cap + manager tier</td></tr>
+      <tr><td>F.3</td><td>Monthly Close</td><td>finance/reporting</td><td><span class="badge mode-dev">DEVELOPER</span></td><td><code>ENT_MAX</code></td><td>✓ LIVE</td><td>Multi-source GL aggregate + reconcile</td></tr>
+      <tr><td>F.4</td><td>Vendor Payment</td><td>finance/payment</td><td><span class="badge mode-adv">ADVANCED</span></td><td><code>ENT_MID</code></td><td>✓ LIVE</td><td>Batch + CFO single approval + saga</td></tr>
+      <tr><td>F.5</td><td>Budget Approval</td><td>finance/approval</td><td><span class="badge mode-adv">ADVANCED</span></td><td><code>ENT_MID</code></td><td>✓ LIVE</td><td>Variance check + board vote 14d</td></tr>
+
+      <tr><td colspan="7" style="padding: 6px; background: #fff5f5; font-weight: 700;">G. Auxiliary (5)</td></tr>
+      <tr><td>G.1</td><td>SSO Google login</td><td>auth/sso</td><td><span class="badge mode-dev">DEVELOPER</span></td><td><code>ALL</code></td><td>✓ LIVE</td><td>Platform auth (no customization)</td></tr>
+      <tr><td>G.2</td><td>MFA TOTP enroll + verify</td><td>auth/mfa</td><td><span class="badge mode-dev">DEVELOPER</span></td><td><code>ALL</code></td><td>✓ LIVE</td><td>Platform auth</td></tr>
+      <tr><td>G.3</td><td>PM session reconstruction</td><td>process_mining</td><td><span class="badge mode-adv">ADVANCED</span></td><td><code>ENT_MID</code></td><td>~ PARTIAL</td><td>STUDIO_ANALYST Mode 2 view</td></tr>
+      <tr><td>G.4</td><td>Adoption signals loop</td><td>adoption</td><td><span class="badge mode-dev">DEVELOPER</span></td><td><code>ALL</code></td><td>✓ LIVE</td><td>System cron, no customer customize</td></tr>
+      <tr><td>G.5</td><td>CFO quarterly digest</td><td>finance/digest</td><td><span class="badge mode-adv">ADVANCED</span></td><td><code>ENT_MID</code></td><td>~ PARTIAL</td><td>MANAGER+ subscribe; analyst tune content</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size: 11.5px; color: #9aa5b1; margin-top: 10px;">
+    <b>Total breakdown:</b> SIMPLE 14 (35%) · ADVANCED 14 (35%) · DEVELOPER 12 (30%). Plan gate: ALL 11 (system+auth, plan-independent) · ENT_BASIC 14 · ENT_MID 13 · ENT_MAX 2. PILOT tier defer (chỉ enable SIMPLE subset sau khi pilot 30 ngày OK, gate qua <code>tenant.plan</code> ở runtime).
+  </p>
 </div>
 
 <!-- Glossary — internal vocabulary used throughout the diagrams + summary tables. -->

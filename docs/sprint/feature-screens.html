@@ -4,16 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kaori AI — All Screens (72 màn hình · Phase 2.8 Industry redesign)</title>
+<link rel="stylesheet" href="kaori-shared-tokens.css">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg: #fafaf7;
-  --bg-card: #ffffff;
-  --text: #1f2933;
-  --text-soft: #52606d;
-  --border: #e4e7eb;
-  --accent: #d64545;
-  --accent-soft: #fff5f5;
+  /* Per-file vars only (common tokens loaded from kaori-shared-tokens.css) */
   --p1: #7c2d12;
   --p1-bg: #fed7aa;
   --p2: #166534;
@@ -26,8 +21,6 @@
   --bil-bg: #fef3c7;
   --sh: #1e293b;
   --sh-bg: #e2e8f0;
-  --code-bg: #f7fafc;
-  --shadow: 0 1px 3px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06);
   --wf-bg: #f8fafc;
   --wf-border: #cbd5e1;
   --wf-region: #ffffff;
@@ -239,35 +232,7 @@ main { padding: 28px 44px; max-width: 1200px; }
 
 .hidden { display: none !important; }
 
-/* ─── File metadata header (standardized 4-row) ─── */
-.file-meta {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  font-size: 12px;
-  color: var(--text-soft);
-}
-.file-meta h1 {
-  font-size: 18px;
-  color: var(--text);
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-.file-meta dl {
-  display: grid;
-  grid-template-columns: 100px 1fr;
-  gap: 4px 14px;
-}
-.file-meta dt { font-weight: 700; color: var(--text); }
-.file-meta dd { color: var(--text-soft); }
-.file-meta dd code {
-  background: var(--code-bg);
-  padding: 0 4px;
-  border-radius: 3px;
-  font-size: 11.5px;
-}
+/* (file-meta CSS class loaded from kaori-shared-tokens.css) */
 
 @media print {
   .app { grid-template-columns: 1fr; }
@@ -393,6 +358,34 @@ main { padding: 28px 44px; max-width: 1200px; }
     <dt>Last review</dt><dd>2026-05-20 EOD3 — anh's review round 2</dd>
   </dl>
 </header>
+
+<div class="matrix-mapping" id="matrix-mapping-screens">
+  <h3 onclick="document.getElementById('matrix-mapping-screens').classList.toggle('open')">Matrix mapping 3 chiều — Screens ↔ Workflows ↔ Builder mockup</h3>
+  <div class="matrix-mapping-body">
+    <p style="font-size: 12px; color: var(--text-soft); margin-bottom: 8px;">Workflow content render trên screen nào · screen nào maps vào builder mockup step nào · từ đó FE biết wiring đúng. Chỉ list workflow-related screens (others = standalone, không có mapping).</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Screen</th>
+          <th>Workflows render trên screen</th>
+          <th>workflow-builder-ux.html step</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><a href="#P2-02">P2-02 Onboarding</a></td><td>A.10 Industry Template Bootstrap (system)</td><td>— (separate Onboarding 7-step flow)</td></tr>
+        <tr><td><a href="#P2-04">P2-04 Org</a></td><td>All 25 mig 069 grouped by dept</td><td>—</td></tr>
+        <tr><td><a href="#P2-15">P2-15 Results</a></td><td>Single workflow run (any)</td><td>Step 3 Card Stack output mirror</td></tr>
+        <tr><td><a href="#P2-20">P2-20 Insight Detail</a></td><td>Insight gen từ any workflow</td><td>—</td></tr>
+        <tr><td><a href="#P2-26">P2-26 Workflow Builder</a></td><td><a href="feature-workflows.html">25 mig 069 + 10 system + 5 auxiliary</a></td><td><b>Step 3 Card Stack + Step 4 Card Editor</b> (chính)</td></tr>
+        <tr><td><a href="#P2-27">P2-27 Workflow Testing</a></td><td>Single workflow test/parallel</td><td>Step 3 with mock external + Test run state inspector</td></tr>
+        <tr><td><a href="#P2-28">P2-28 Process Mining</a></td><td>G.3 PM Session (discover new workflows)</td><td>—</td></tr>
+        <tr><td><a href="#P2-31">P2-31 Industry Library</a></td><td>A.10 (overview catalog)</td><td>Step 1 Template Library context</td></tr>
+        <tr><td><a href="#P2-32">P2-32 Bootstrap Preview</a></td><td>A.10 (dry-run preview)</td><td>Step 1+2 trong Onboarding context</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size: 11.5px; color: var(--text-mute); margin-top: 8px;">Shared vocabulary cho terms (K-rules, L-layers, mig refs, 7-Primitives, T-Cube, NOV, Industry Template, Workflow Card 7-field, 3-Mode, Plan Gate, ...): <a href="kaori-shared-glossary.html"><code>kaori-shared-glossary.html</code></a>.</p>
+  </div>
+</div>
 
 <div class="intro">
   <h2>Kaori AI — Toàn bộ 72 màn hình (version 2026-05-20 EOD · Phase 2.8 Industry redesign)</h2>
@@ -3306,6 +3299,17 @@ search.addEventListener('input', e => {
     card.classList.toggle('hidden', !text.includes(q));
   });
 });
+
+// Back-to-top button
+const _btt = document.querySelector('.back-to-top');
+if (_btt) {
+  window.addEventListener('scroll', () => {
+    _btt.classList.toggle('visible', window.scrollY > 400);
+  }, { passive: true });
+}
 </script>
+
+<button class="back-to-top" aria-label="Scroll to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
 </body>
 </html>

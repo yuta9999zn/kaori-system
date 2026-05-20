@@ -6,16 +6,11 @@
 <title>Kaori AI — Workflow Catalog (Internal — for dev/AI agent; NOT customer UX)</title>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"
         onerror="document.getElementById('mermaid-cdn-fallback').style.display='block'"></script>
+<link rel="stylesheet" href="kaori-shared-tokens.css">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg: #fafaf7;
-  --bg-card: #ffffff;
-  --text: #1f2933;
-  --text-soft: #52606d;
-  --border: #e4e7eb;
-  --accent: #d64545;
-  --accent-soft: #fff5f5;
+  /* Per-file vars only (common tokens loaded from kaori-shared-tokens.css) */
   --marketing: #b45309;
   --marketing-bg: #fef3c7;
   --sales: #166534;
@@ -28,21 +23,8 @@
   --finance-bg: #ede9fe;
   --system: #1e293b;
   --system-bg: #e2e8f0;
-  --code-bg: #f7fafc;
-  --shadow: 0 1px 3px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06);
-  --exec-live: #15803d;
-  --exec-live-bg: #dcfce7;
-  --exec-partial: #b45309;
-  --exec-partial-bg: #fef3c7;
-  --exec-seed: #991b1b;
-  --exec-seed-bg: #fee2e2;
 }
-.badge.exec-live    { background: var(--exec-live-bg); color: var(--exec-live); font-weight: 700; }
-.badge.exec-partial { background: var(--exec-partial-bg); color: var(--exec-partial); font-weight: 700; }
-.badge.exec-seed    { background: var(--exec-seed-bg); color: var(--exec-seed); font-weight: 700; }
-.badge.mode-simple   { background: #dcfce7; color: #166534; font-weight: 700; }
-.badge.mode-adv      { background: #dbeafe; color: #1e40af; font-weight: 700; }
-.badge.mode-dev      { background: #fef3c7; color: #b45309; font-weight: 700; }
+/* (badge.exec-* + badge.mode-* CSS classes loaded from kaori-shared-tokens.css) */
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   background: var(--bg);
@@ -251,35 +233,7 @@ code {
 }
 .hidden { display: none !important; }
 
-/* ─── File metadata header (standardized 4-row) ─── */
-.file-meta {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  font-size: 12px;
-  color: var(--text-soft);
-}
-.file-meta h1 {
-  font-size: 18px;
-  color: var(--text);
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-.file-meta dl {
-  display: grid;
-  grid-template-columns: 100px 1fr;
-  gap: 4px 14px;
-}
-.file-meta dt { font-weight: 700; color: var(--text); }
-.file-meta dd { color: var(--text-soft); }
-.file-meta dd code {
-  background: var(--code-bg);
-  padding: 0 4px;
-  border-radius: 3px;
-  font-size: 11.5px;
-}
+/* (file-meta CSS class loaded from kaori-shared-tokens.css) */
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0,0,0,0); border: 0;
@@ -394,6 +348,36 @@ code {
     <dt>Last review</dt><dd>2026-05-20 EOD3 — anh's review round 2</dd>
   </dl>
 </header>
+
+<div class="matrix-mapping" id="matrix-mapping-workflows">
+  <h3 onclick="document.getElementById('matrix-mapping-workflows').classList.toggle('open')">Matrix mapping 3 chiều — Workflows ↔ Screens ↔ Builder mockup</h3>
+  <div class="matrix-mapping-body">
+    <p style="font-size: 12px; color: var(--text-soft); margin-bottom: 8px;">Mỗi workflow render trên screen nào (FE catalog) · maps vào builder mockup step nào (SME UX). Workflow detail tự thân ở dưới; bảng này chỉ cross-ref.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Workflow group</th>
+          <th>Screens hiển thị (FE)</th>
+          <th>Builder mockup step</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>A. System pipelines (10)</td><td>Mostly internal — <a href="feature-screens.html#P2-08">P2-08 Bronze</a>/<a href="feature-screens.html#P2-09">09 Silver</a>/<a href="feature-screens.html#P2-10">10 Gold</a> + <a href="feature-screens.html#P1-13">P1-13 Observability</a></td><td>—</td></tr>
+        <tr><td>A.10 Industry Bootstrap</td><td><a href="feature-screens.html#P2-02">P2-02 Onboarding</a> + <a href="feature-screens.html#P2-31">P2-31 Library</a> + <a href="feature-screens.html#P2-32">P2-32 Preview</a></td><td>Step 1+2 (Onboarding context)</td></tr>
+        <tr><td>B. Marketing (5)</td><td><a href="feature-screens.html#P2-26">P2-26 Builder</a> when dept=marketing</td><td>Step 3 Card Stack + Step 4 Card Editor</td></tr>
+        <tr><td>C. Sales (5)</td><td><a href="feature-screens.html#P2-26">P2-26 Builder</a> when dept=sales</td><td>Step 3+4 (mockup demo C.4 Discount Approval)</td></tr>
+        <tr><td>D. Customer Service (5)</td><td><a href="feature-screens.html#P2-26">P2-26 Builder</a> when dept=cs · <a href="feature-screens.html#P2-15">P2-15 Results</a> render run output</td><td>Step 3+4</td></tr>
+        <tr><td>E. Warehouse (5)</td><td><a href="feature-screens.html#P2-26">P2-26 Builder</a> when dept=warehouse</td><td>Step 3+4</td></tr>
+        <tr><td>F. Finance (5)</td><td><a href="feature-screens.html#P2-26">P2-26 Builder</a> when dept=finance · <a href="feature-screens.html#P2-21">P2-21 Decision Log</a> cho approvals</td><td>Step 3+4</td></tr>
+        <tr><td>G.1 SSO + G.2 MFA</td><td><a href="feature-screens.html#P1-01">P1-01</a>/<a href="feature-screens.html#P2-01">P2-01</a> login flows</td><td>— (auth, không qua Builder)</td></tr>
+        <tr><td>G.3 PM session</td><td><a href="feature-screens.html#P2-28">P2-28 Process Mining</a></td><td>—</td></tr>
+        <tr><td>G.4 Adoption loop</td><td><a href="feature-screens.html#P1-10">P1-10 CS Portfolio</a> + <a href="feature-screens.html#P1-11">P1-11 Tenant Health</a></td><td>— (system cron)</td></tr>
+        <tr><td>G.5 CFO digest</td><td><a href="feature-screens.html#P2-23">P2-23 Reports</a> + email outbox</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size: 11.5px; color: var(--text-mute); margin-top: 8px;">Shared vocabulary: <a href="kaori-shared-glossary.html"><code>kaori-shared-glossary.html</code></a>. Mode + Plan Gate metadata per workflow: <a href="#mode-plan-matrix">§ Mode + Plan Gate matrix</a> bên dưới.</p>
+  </div>
+</div>
 
 <div id="mermaid-cdn-fallback" style="display:none;padding:14px 16px;margin:0 0 16px;background:#fef3c7;border:1px solid #f59e0b;border-radius:4px;font-size:13px;color:#7c2d12">
   <strong>⚠️ Mermaid CDN unreachable.</strong>
@@ -1827,6 +1811,94 @@ search.addEventListener('input', e => {
     divider.classList.toggle('hidden', visibleCount === 0);
   });
 });
+
+// Back-to-top button
+const _btt = document.querySelector('.back-to-top');
+if (_btt) {
+  window.addEventListener('scroll', () => {
+    _btt.classList.toggle('visible', window.scrollY > 400);
+  }, { passive: true });
+}
+</script>
+
+<button class="back-to-top" aria-label="Scroll to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<!-- Machine-readable workflow index for AI agents (JSON-LD-style structured data) -->
+<script type="application/json" id="workflows-index">
+{
+  "@context": "https://kaori.ai/schema/workflow-catalog/v1",
+  "version": "2026-05-20-eod3",
+  "phase": "2.8",
+  "total_workflows": 40,
+  "groups": {
+    "system_pipelines": 10,
+    "marketing": 5,
+    "sales": 5,
+    "customer_service": 5,
+    "warehouse": 5,
+    "finance": 5,
+    "auxiliary": 5
+  },
+  "workflows": [
+    {"id":"A.1","name":"Master 12-stage pipeline","dept":"system","mode":"DEVELOPER","plan_gate":"ALL","exec":"PARTIAL"},
+    {"id":"A.2","name":"Stage 1 Upload + Bronze","dept":"system","mode":"DEVELOPER","plan_gate":"ALL","exec":"LIVE"},
+    {"id":"A.3","name":"Stage 2-4 Schema/Silver/Quality","dept":"system","mode":"DEVELOPER","plan_gate":"ALL","exec":"PARTIAL"},
+    {"id":"A.4","name":"Stage 5 Ontology 7-Primitives","dept":"system","mode":"DEVELOPER","plan_gate":"ALL","exec":"PARTIAL"},
+    {"id":"A.5","name":"Stage 6 Knowledge Extraction","dept":"system","mode":"DEVELOPER","plan_gate":"ALL","exec":"LIVE"},
+    {"id":"A.6","name":"Stage 7 Memory 4-tier","dept":"system","mode":"DEVELOPER","plan_gate":"ALL","exec":"LIVE"},
+    {"id":"A.7","name":"Stage 8-9 Gold + AI Decision","dept":"system","mode":"DEVELOPER","plan_gate":"ALL","exec":"PARTIAL"},
+    {"id":"A.8","name":"Stage 10-12 Insight + Action + Output","dept":"system","mode":"DEVELOPER","plan_gate":"ALL","exec":"PARTIAL"},
+    {"id":"A.9","name":"Workflow Lifecycle","dept":"studio","mode":"DEVELOPER","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"A.10","name":"Industry Template Bootstrap","dept":"system","mode":"ADVANCED","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"B.1","name":"Campaign Launch","dept":"marketing","industry_vertical":"general","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"B.2","name":"Churn Intervention","dept":"marketing","industry_vertical":"saas","mode":"ADVANCED","plan_gate":"ENT_MID","exec":"LIVE"},
+    {"id":"B.3","name":"VIP Onboarding","dept":"marketing","industry_vertical":"fintech","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"B.4","name":"Lead Nurture Sequence","dept":"marketing","industry_vertical":"general","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"B.5","name":"Email A/B Test","dept":"marketing","industry_vertical":"retail","mode":"ADVANCED","plan_gate":"ENT_MID","exec":"LIVE"},
+    {"id":"C.1","name":"Lead Qualification","dept":"sales","industry_vertical":"general","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"C.2","name":"Proposal Approval","dept":"sales","industry_vertical":"general","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"C.3","name":"Contract Renewal","dept":"sales","industry_vertical":"saas","mode":"ADVANCED","plan_gate":"ENT_MID","exec":"LIVE"},
+    {"id":"C.4","name":"Discount Approval","dept":"sales","industry_vertical":"retail","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"C.5","name":"Pipeline Review","dept":"sales","industry_vertical":"general","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"D.1","name":"Ticket Triage","dept":"customer_service","industry_vertical":"general","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"D.2","name":"SLA Escalation","dept":"customer_service","industry_vertical":"general","mode":"ADVANCED","plan_gate":"ENT_MID","exec":"LIVE"},
+    {"id":"D.3","name":"NPS Follow-up","dept":"customer_service","industry_vertical":"saas","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"D.4","name":"Refund Approval","dept":"customer_service","industry_vertical":"retail","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"D.5","name":"Churn Save","dept":"customer_service","industry_vertical":"saas","mode":"ADVANCED","plan_gate":"ENT_MID","exec":"LIVE"},
+    {"id":"E.1","name":"Inventory Restock","dept":"warehouse","industry_vertical":"retail","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"E.2","name":"Supplier Audit","dept":"warehouse","industry_vertical":"manufacturing","mode":"ADVANCED","plan_gate":"ENT_MID","exec":"LIVE"},
+    {"id":"E.3","name":"Quality Check","dept":"warehouse","industry_vertical":"manufacturing","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"E.4","name":"Shipment Dispatch","dept":"warehouse","industry_vertical":"logistics","mode":"ADVANCED","plan_gate":"ENT_MID","exec":"LIVE"},
+    {"id":"E.5","name":"Warranty Claim","dept":"warehouse","industry_vertical":"retail","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"F.1","name":"Invoice Approval","dept":"finance","industry_vertical":"general","mode":"ADVANCED","plan_gate":"ENT_MID","exec":"LIVE"},
+    {"id":"F.2","name":"Expense Reimbursement","dept":"finance","industry_vertical":"general","mode":"SIMPLE","plan_gate":"ENT_BASIC","exec":"LIVE"},
+    {"id":"F.3","name":"Monthly Close","dept":"finance","industry_vertical":"general","mode":"DEVELOPER","plan_gate":"ENT_MAX","exec":"LIVE"},
+    {"id":"F.4","name":"Vendor Payment","dept":"finance","industry_vertical":"general","mode":"ADVANCED","plan_gate":"ENT_MID","exec":"LIVE"},
+    {"id":"F.5","name":"Budget Approval","dept":"finance","industry_vertical":"general","mode":"ADVANCED","plan_gate":"ENT_MID","exec":"LIVE"},
+    {"id":"G.1","name":"SSO Google login","dept":"auth","mode":"DEVELOPER","plan_gate":"ALL","exec":"LIVE"},
+    {"id":"G.2","name":"MFA TOTP","dept":"auth","mode":"DEVELOPER","plan_gate":"ALL","exec":"LIVE"},
+    {"id":"G.3","name":"PM session reconstruction","dept":"process_mining","mode":"ADVANCED","plan_gate":"ENT_MID","exec":"PARTIAL"},
+    {"id":"G.4","name":"Adoption signals loop","dept":"adoption","mode":"DEVELOPER","plan_gate":"ALL","exec":"LIVE"},
+    {"id":"G.5","name":"CFO quarterly digest","dept":"finance","mode":"ADVANCED","plan_gate":"ENT_MID","exec":"PARTIAL"}
+  ],
+  "totals": {
+    "mode_simple": 14,
+    "mode_advanced": 14,
+    "mode_developer": 12,
+    "plan_all": 11,
+    "plan_basic": 14,
+    "plan_mid": 13,
+    "plan_max": 2,
+    "exec_live": 32,
+    "exec_partial": 7,
+    "exec_seed": 0
+  },
+  "anchor_refs": {
+    "feature_screens": "feature-screens.html",
+    "workflow_builder_ux": "workflow-builder-ux.html",
+    "shared_glossary": "kaori-shared-glossary.html"
+  }
+}
 </script>
 </body>
 </html>

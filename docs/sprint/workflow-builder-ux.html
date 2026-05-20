@@ -4,29 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kaori AI — Workflow Builder UX mockup (SME-facing · post-bootstrap builder-only)</title>
+<link rel="stylesheet" href="kaori-shared-tokens.css">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg: #fafaf7;
-  --bg-card: #ffffff;
-  --bg-soft: #f7fafc;
-  --text: #1f2933;
-  --text-soft: #52606d;
-  --text-mute: #9aa5b1;
-  --border: #e4e7eb;
-  --border-strong: #cbd5e1;
-  --accent: #d64545;
-  --accent-soft: #fff5f5;
+  /* Per-file vars only (common tokens loaded from kaori-shared-tokens.css) */
   --accent-2: #4ECDC4;
-  --warn-bg: #fef3c7;
-  --warn: #b45309;
-  --ok-bg: #dcfce7;
-  --ok: #166534;
-  --info-bg: #dbeafe;
-  --info: #1e40af;
-  --shadow: 0 1px 3px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06);
-  --shadow-hover: 0 4px 12px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.04);
-  --radius: 8px;
 }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Helvetica, sans-serif;
@@ -37,35 +20,7 @@ body {
 }
 .app { max-width: 1200px; margin: 0 auto; padding: 24px; }
 
-/* ─── File metadata header (standardized 4-row) ─── */
-.file-meta {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  font-size: 12px;
-  color: var(--text-soft);
-}
-.file-meta h1 {
-  font-size: 18px;
-  color: var(--text);
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-.file-meta dl {
-  display: grid;
-  grid-template-columns: 100px 1fr;
-  gap: 4px 14px;
-}
-.file-meta dt { font-weight: 700; color: var(--text); }
-.file-meta dd { color: var(--text-soft); }
-.file-meta dd code {
-  background: var(--bg-soft);
-  padding: 0 4px;
-  border-radius: 3px;
-  font-size: 11.5px;
-}
+/* (file-meta CSS class loaded from kaori-shared-tokens.css) */
 
 /* ─── Top banner — for internal audience to know what this file is. */
 .spec-banner {
@@ -685,6 +640,30 @@ body {
       <dt>Last review</dt><dd>2026-05-20 EOD3 — anh's review round 2 (9.5+/10 target)</dd>
     </dl>
   </header>
+
+  <div class="matrix-mapping" id="matrix-mapping-builder">
+    <h3 onclick="document.getElementById('matrix-mapping-builder').classList.toggle('open')">Matrix mapping 3 chiều — Builder mockup step ↔ Screens ↔ Workflows</h3>
+    <div class="matrix-mapping-body">
+      <p style="font-size: 12px; color: var(--text-soft); margin-bottom: 8px;">Mỗi mockup step ánh xạ vào screen P2-XX nào trong production + serves workflow nào.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Mockup step</th>
+            <th>Production screen</th>
+            <th>Workflows served</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Step 1 Template Library</td><td><a href="feature-screens.html#P2-26">P2-26 Builder</a> initial state + <a href="feature-screens.html#P2-04">P2-04 Org View 1</a> "Suggested workflow"</td><td>All 25 mig 069 templates grouped by dept</td></tr>
+          <tr><td>Step 2 Template Detail (NEW)</td><td>Modal/drawer trong <a href="feature-screens.html#P2-26">P2-26</a> sau click template tile</td><td>Single template selected (e.g. C.4 Discount Approval)</td></tr>
+          <tr><td>Step 3 Card Stack</td><td><a href="feature-screens.html#P2-26">P2-26 Builder</a> Simple mode default view</td><td>Single workflow (5 cards average)</td></tr>
+          <tr><td>Step 4 Card Editor</td><td>Drawer trong P2-26 khi click "Chỉnh" 1 card</td><td>Single card (Simple/Advanced/Developer mode)</td></tr>
+          <tr><td>Advanced mode reference (collapsible)</td><td><a href="feature-screens.html#P2-26">P2-26</a> Advanced mode pane + Branch Inspector</td><td>Same card, edit-able layout</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size: 11.5px; color: var(--text-mute); margin-top: 8px;">Internal catalog: <a href="feature-workflows.html"><code>feature-workflows.html</code></a>. Shared glossary: <a href="kaori-shared-glossary.html"><code>kaori-shared-glossary.html</code></a>. FE Impl spec: <a href="PHASE_2_8_FE_IMPL_SPEC.md"><code>PHASE_2_8_FE_IMPL_SPEC.md</code></a>.</p>
+    </div>
+  </div>
 
   <div class="spec-banner">
     <b>📐 UX Mockup — Workflow Builder (SME-facing, post-bootstrap, builder-only)</b><br>
@@ -1349,7 +1328,17 @@ document.querySelectorAll('.mode-toggle button').forEach(btn => {
     btn.classList.add('active');
   });
 });
+
+// Back-to-top button
+const _btt = document.querySelector('.back-to-top');
+if (_btt) {
+  window.addEventListener('scroll', () => {
+    _btt.classList.toggle('visible', window.scrollY > 400);
+  }, { passive: true });
+}
 </script>
+
+<button class="back-to-top" aria-label="Scroll to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 
 </body>
 </html>

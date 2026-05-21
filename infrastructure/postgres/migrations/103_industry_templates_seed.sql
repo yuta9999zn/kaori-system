@@ -307,7 +307,7 @@ INSERT INTO industry_kpi_templates (
     ((SELECT industry_id FROM industry_templates WHERE industry_key='generic_sme'),
      NULL, 'headcount', 'Headcount', 'Số nhân sự',
      'COUNT(employees WHERE status=active)', 'count',
-     NULL, NULL, NULL, 3, FALSE),
+     NULL, NULL, TRUE, 3, FALSE),
     ((SELECT industry_id FROM industry_templates WHERE industry_key='generic_sme'),
      NULL, 'customer_count', 'Customer Count', 'Số khách',
      'COUNT(DISTINCT customers)', 'count',

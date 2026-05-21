@@ -6,7 +6,7 @@
 Kaori_BA_Documentation_v2/
 ├── 01_Business_Requirement/
 │   ├── 1.1_MRD_Market_Requirements_Document.md           (giữ v1.0)
-│   ├── 1.2_BRD_Business_Requirements_Document.md         ✅ v4.1 (NEW: +Phase 1.5, +EPIC-12/13/14, fix 986→1.143)
+│   ├── 1.2_BRD_Business_Requirements_Document.md         ✅ v4.2 (NEW: 1.143→1.147 CS vertical delta CR-0011). v4.1: +Phase 1.5, +EPIC-12/13/14, 986→1.143
 │   ├── 1.3_Product_Vision.md                              ✅ v1.1 (NEW: +Pillar K/L/M, +Anti-Vision, +Trade-off, +Success Ladder)
 │   └── 1.4_Business_Case_and_Scope.md                     ✅ v1.1 (NEW: NOV ROI model + Phase entry/exit + RACI CR)
 │
@@ -38,7 +38,8 @@ Kaori_BA_Documentation_v2/
 | File | v1 | v2 | Thay đổi cốt lõi |
 |---|---|---|---|
 | 1.1 MRD | 1.0 | 1.0 | (không sửa) — phần sources/competitor depth có thể bổ sung sau |
-| 1.2 BRD | 4.0 | **4.1** | +Phase 1.5, +EPIC-12/13/14, +BO-7, +BR-13..16, +R13/R14, fix 986→1.143 |
+| 1.2 BRD | 4.1 | **4.2** | feature count 1.143→1.147 (Round 4-5 CS vertical delta, CR-0011) |
+| 1.2 BRD | 4.0 | 4.1 | +Phase 1.5, +EPIC-12/13/14, +BO-7, +BR-13..16, +R13/R14, fix 986→1.143 |
 | 1.3 Product Vision | 1.0 | **1.1** | +Anti-Vision, +Trade-off, +MVP Wedge, +Success Ladder, +Pillar K/L/M |
 | 1.4 Business Case + Scope | 1.0 | **1.1** | +NOV ROI worked example, +Phase entry/exit criteria, +CR RACI, GAP status update |
 | 2.1 URD | 1.0 | **2.0** | Mọi US có Given/When/Then + 4 negative scenarios (~100+ AC) |

@@ -75,9 +75,13 @@ CREATE INDEX IF NOT EXISTS idx_session_recordings_enterprise
     ON user_session_recordings(enterprise_id, started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_session_recordings_user
     ON user_session_recordings(user_id, started_at DESC);
+-- Index supports the cron prune query "DELETE WHERE expires_at < now()".
+-- Original was partial WHERE expires_at > NOW(), but PG rejects NOW() in
+-- index predicates (STABLE, not IMMUTABLE — PG ERROR 42P17). Dropping the
+-- WHERE makes it a full B-tree, which is what the prune query actually
+-- needs anyway (it sorts by expires_at ascending and reads only old rows).
 CREATE INDEX IF NOT EXISTS idx_session_recordings_expiry
-    ON user_session_recordings(expires_at)
-    WHERE expires_at > NOW();
+    ON user_session_recordings(expires_at);
 
 
 COMMENT ON TABLE user_session_consent IS

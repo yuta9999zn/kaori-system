@@ -116,9 +116,12 @@ CREATE TABLE IF NOT EXISTS tenant_quota_usage (
     UNIQUE (enterprise_id, quota_type, window_start)
 );
 
+-- Active windows index — partial WHERE window_end > NOW() rejected by PG
+-- ERROR 42P17 (NOW() is STABLE, not IMMUTABLE). Full B-tree on
+-- (enterprise_id, quota_type, window_end DESC) covers active-window
+-- scans equally well; query planner uses window_end ordering directly.
 CREATE INDEX IF NOT EXISTS idx_quota_usage_active
-    ON tenant_quota_usage(enterprise_id, quota_type, window_end DESC)
-    WHERE window_end > NOW();
+    ON tenant_quota_usage(enterprise_id, quota_type, window_end DESC);
 
 -- Seed default quotas for new tenants. Per-tenant overrides via UPDATE.
 INSERT INTO tenant_quotas (enterprise_id, quota_type, period, max_value, description)

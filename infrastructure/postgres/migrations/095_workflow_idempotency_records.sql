@@ -43,10 +43,12 @@ CREATE TABLE IF NOT EXISTS workflow_idempotency_records (
 CREATE INDEX IF NOT EXISTS idx_workflow_idempotency_lookup
     ON workflow_idempotency_records(enterprise_id, idempotency_key);
 
--- Sweep stale rows (background poller)
+-- Sweep stale rows (background poller). Full B-tree on expires_at —
+-- partial WHERE expires_at < NOW() rejected by PG ERROR 42P17 (NOW() is
+-- STABLE, not IMMUTABLE → not allowed in index predicate). Full index
+-- covers the same scan: poller reads ascending and stops at NOW().
 CREATE INDEX IF NOT EXISTS idx_workflow_idempotency_expired
-    ON workflow_idempotency_records(expires_at)
-    WHERE expires_at < NOW();
+    ON workflow_idempotency_records(expires_at);
 
 -- Per-run drilldown (admin UI: which side effects fired in this run?)
 CREATE INDEX IF NOT EXISTS idx_workflow_idempotency_run

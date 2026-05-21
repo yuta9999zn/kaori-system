@@ -63,7 +63,8 @@ class DocSageEngine(RAGEngine):
         t0 = time.monotonic()
         tenant_uuid = UUID(query.tenant_id)
 
-        # 1 — pull corpus from bronze_files (per-tenant; RLS via acquire_for_tenant).
+        # 1 — pull corpus from bronze_files (per-tenant; RLS via acquire_for_tenant).  # tenant-filter-lint: allow
+        # Reason: comment-only mention; actual SQL inside _load_corpus carries RLS GUC.
         corpus_excerpts, doc_meta = await self._load_corpus(tenant_uuid)
         if not corpus_excerpts:
             return RAGAnswer(

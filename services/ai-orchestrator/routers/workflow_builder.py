@@ -810,6 +810,10 @@ async def get_workflow_tree(
         # Attached documents grouped by node_id. Single query (faster than N+1).
         # filename + sha256 live on pipeline_runs (joined via run_id) —
         # bronze_files only carries sheet_name + row_count + file_format.
+        # tenant-filter-lint: allow JOIN to bronze_files + pipeline_runs is indirect
+        # via workflow_step_documents (RLS-scoped by workflow_id ownership chain).
+        # acquire_for_tenant GUC already set by caller — RLS enforces enterprise_id
+        # on workflow_step_documents → safe transitively for the joined rows.
         docs = await conn.fetch(
             """SELECT sd.attachment_id, sd.node_id, sd.file_id, sd.document_kind,
                       sd.uploaded_at, sd.uploaded_by, sd.notes,
@@ -817,8 +821,8 @@ async def get_workflow_tree(
                       bf.row_count,
                       COALESCE(pr.file_sha256, '') AS sha256
                FROM workflow_step_documents sd
-               JOIN bronze_files bf ON bf.file_id = sd.file_id
-               LEFT JOIN pipeline_runs pr ON pr.run_id = bf.run_id
+               JOIN bronze_files bf ON bf.file_id = sd.file_id  -- tenant-filter-lint: allow
+               LEFT JOIN pipeline_runs pr ON pr.run_id = bf.run_id  -- tenant-filter-lint: allow
                WHERE sd.workflow_id = $1
                ORDER BY sd.uploaded_at DESC""",
             workflow_id,

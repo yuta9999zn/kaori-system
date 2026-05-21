@@ -16,14 +16,43 @@
  * acquired (password vs SSO).
  */
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { authApi } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth-store";
 import { KaoriLogo } from "@/components/brand/KaoriLogo";
 
+// Suspense wrapper required by Next.js 16 strict prerender for any
+// client component that calls useSearchParams() — otherwise
+// `next build` fails with "missing-suspense-with-csr-bailout".
 export default function SsoCallbackPage() {
+  return (
+    <Suspense fallback={<SsoCallbackFallback />}>
+      <SsoCallbackInner />
+    </Suspense>
+  );
+}
+
+function SsoCallbackFallback() {
+  return (
+    <div className="min-h-screen w-full flex items-center justify-center bg-canvas p-6">
+      <div className="w-full max-w-[420px] rounded-2xl bg-white p-8 shadow-soft-md border border-[var(--color-subtle)]/60">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm border border-[var(--color-subtle)]">
+            <KaoriLogo size={24} detailed className="text-[var(--color-brand-500)]" />
+          </div>
+          <span className="font-serif text-xl font-semibold text-[var(--color-ink)]">Kaori</span>
+        </div>
+        <div className="space-y-2">
+          <h2 className="font-serif text-xl font-medium text-[var(--color-ink)]">Đang tải…</h2>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SsoCallbackInner() {
   const router       = useRouter();
   const params       = useSearchParams();
   const { setAuth }  = useAuth();

@@ -120,7 +120,101 @@ Khi anh OK option (b) ở phiên sau, em refactor code theo:
 
 ---
 
-## 7. References
+## 7. MCP JSON-RPC 2.0 mapping (Round 5 N7 — Phase 2 prep)
+
+Hiện tại (Phase 1): intra-process tool registry trong `services/ai-orchestrator/chat/`. Phase 2 EPIC-10: standalone MCP server expose tools qua JSON-RPC 2.0 cho AI clients ngoài (Claude Desktop / Cursor / Copilot).
+
+### 7.1 MCP schema cho mỗi tool
+
+```json
+{
+  "name": "summarize_recent_decisions",
+  "description": "Tóm tắt các quyết định AI trong N ngày gần nhất theo loại + tenant scope",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "days": {"type": "integer", "minimum": 1, "maximum": 90, "default": 7}
+    },
+    "required": []
+  },
+  "metadata": {
+    "tenant_scope": "required",
+    "required_permission": ["VIEWER", "OPERATOR", "ANALYST", "MANAGER"],
+    "rate_limit": "100 calls/hour/tenant",
+    "side_effect_class": "read_only",
+    "version": "1.0.0",
+    "epic": "F-NEW4"
+  }
+}
+```
+
+Mọi tool MCP-exposed MUST có:
+- `name` (snake_case, verb_object pattern)
+- `description` (VN OK; FE/agent translate per locale)
+- `inputSchema` JSON Schema 2020-12 (no tenant_id/user_id/workspace_id per K-12 + K-16)
+- `metadata.tenant_scope` — `required` (most), `none` (system tools), `cross_tenant` (Studio Analyst với `view_mcp` claim)
+- `metadata.required_permission` — role hierarchy hoặc claim list (per NFRS §5.bis)
+- `metadata.rate_limit` — per-tool quota (defaults 100/hour/tenant)
+- `metadata.side_effect_class` — K-17 (`pure`/`read_only`/`write_idempotent`/etc.)
+- `metadata.version` — semver
+- `metadata.epic` — traceback to BRD Epic
+
+### 7.2 NEW tools cho EPIC-12 + EPIC-13 + EPIC-14 (Phase 2 expand)
+
+#### EPIC-12 Process Mining tool
+
+| Tool | Args | Source | Claim |
+|---|---|---|---|
+| `discover_workflow_from_mining` | `dept_key: str, date_range_days?: int = 90, sources?: [str]` | mig 057 + 069 → `/process-mining/sessions/start` | ANALYST+ |
+| `get_mining_anomalies` | `session_id: uuid, severity?: 'high'|'medium'|'low'` | `/process-mining/sessions/{id}/findings` | ANALYST+ |
+| `translate_finding_to_workflow_draft` | `finding_id: uuid` | `/process-mining/findings/{id}/translate-to-workflow` | ANALYST+ |
+
+#### EPIC-13 Adoption Intelligence tool
+
+| Tool | Args | Source | Claim |
+|---|---|---|---|
+| `get_tenant_adoption_health` | `enterprise_id?: uuid (admin only)` | mig 090 `adoption_health_snapshots` + 9 signals | CSM với `view_observability` claim |
+| `trigger_intervention` | `enterprise_id: uuid, playbook_key: str, urgency?: 'low'|'med'|'high'` | `/adoption/interventions/trigger` | CSM (PLT-03) |
+| `get_intervention_effectiveness` | `intervention_id: uuid, window_days?: int = 14` | post-intervention 14d compare | CSM |
+
+#### EPIC-14 NOV / ROI tool
+
+| Tool | Args | Source | Claim |
+|---|---|---|---|
+| `get_nov_monthly` | `month?: 'YYYY-MM' (default last month), dept_key?: str` | NOV ship Phase 1 | MANAGER |
+| `get_nov_workflow_breakdown` | `workflow_id?: uuid, period?: str` | NOV-RPT-* | MANAGER |
+| `simulate_nov_what_if` | `scenario: {workflow_changes: [...], variant?: str}` | NOV-RPT-024 | MANAGER + ANALYST |
+| `get_cfo_quarterly_digest` | `quarter: 'YYYY-QN'` | `/economics/reports/manager-digest/...` | MANAGER + CFO role |
+
+### 7.3 Standalone MCP server packaging (Phase 2 EPIC-10)
+
+When standalone MCP server ships:
+1. Tools exported via `mcp-server.json` manifest declaring above metadata
+2. Auth via service-account JWT (tenant_scope embedded)
+3. Rate limit enforced bằng tenant_quotas mig 099 per-tool
+4. Audit log every MCP tool call (K-15) → ai_decision_audit mig 098 với `decision_type='mcp.tool_call'`
+5. Drift detection (NFR-SEC-20): weekly job so sánh BE catalog vs FE registry — alert nếu lệch
+
+### 7.4 Forbidden patterns (CRITICAL — KHÔNG để code/AI agent vi phạm)
+
+- ❌ Tool nhận `tenant_id` / `user_id` / `workspace_id` / `actor_id` từ args (K-12 + K-16)
+- ❌ Tool side_effect_class = `external` mà KHÔNG có Idempotency-Key (K-13)
+- ❌ Tool gọi LLM mà KHÔNG qua llm-gateway (K-3)
+- ❌ Generic SQL execution tool (security risk — SQL injection vector)
+- ❌ Tool có write side-effect mà KHÔNG có K-17 declaration
+
+### 7.5 MCP test plan (Phase 2 ship UAT)
+
+- [ ] Manifest validation: mọi tool MUST có 8 metadata fields
+- [ ] Schema validation: input args pass JSON Schema 2020-12
+- [ ] K-rule pen-test: try forbidden args → expect 400 ToolDispatchError
+- [ ] Rate limit: 100/hour/tenant per tool → 429 on 101st call
+- [ ] Audit completeness: every tool call → ai_decision_audit row exists
+- [ ] Cross-tenant block: Studio Analyst calls tenant A tool → enforced via claim `view_mcp` scope
+
+---
+
+## 8. References
 
 - **v3 spec (still authoritative for code wiring):** `docs/archive/specs-v3/CHAT_TOOL_REGISTRY.md`
 - **v4 architecture:** `docs/strategic/SAD_SKELETON_V2.md` Phần 25-28 (User Layer)

@@ -614,7 +614,7 @@ After P2-S15 ship, em added 2 cross-cutting modules on top of mig 068 catalog:
 | `reasoning/augment.py` | Prompt augmentation hook for AI nodes (mig 068) | one file |
 | `org_intel/economics/{recommendations,simulation}.py` | NOV-RPT-023/024 pure compute | two files |
 | `org_intel/observability/` | OBS-018/021/023 pure compute (anomaly + capacity + redaction) | three files |
-| `chat/tool_necessity.py` | Knowing-doing gap heuristic gate (ADR-0023) | one file |
+| `chat/tool_necessity.py` | Knowing-doing gap heuristic gate (ADR-0023) + DPEPO-style depth/width loop guardrail on tool-call history (2026-05-21, ADR-0023 Alt 5) | one file |
 | `shared/{crypto,totp}.py` | AES-256-GCM + RFC 6238 TOTP | two files |
 
 ### 14c. P2.5 MinerU + AI node catalog map (2026-05-18 → 19)

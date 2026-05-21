@@ -18,6 +18,22 @@ Defaults justified:
                               when n>30; Phase 2 use t-distribution
                               tables)
   EXPERIMENT_DAYS   = 90    — per CLAUDE.md §5 Stage 12 spec
+
+Scope note vs DPEPO-style parallel exploration
+----------------------------------------------
+This framework is **single-treatment causal A/B** (1 control vs 1
+treatment arm at a time). It is NOT the parallel-exploration analogue
+of DPEPO (arXiv 2026, `LePanda026/Code-for-DPEPO`), which runs N
+parallel envs per rollout for training-time sample efficiency.
+
+The closer Kaori analogue to DPEPO's parallel rollout is
+`reasoning.cdfl.agent.CDFLAgent.score_actions()`, which evaluates all
+candidate actions in parallel via `LookaheadPlanner.score_actions()`
+each call. That is action-selection parallelism (planning), not
+production-A/B promotion. Don't confuse the two.
+
+Multi-armed bandit (N treatments, traffic-split, online winner pick)
+is also out of scope here — Phase 2 if a customer needs it.
 """
 from __future__ import annotations
 

@@ -70,6 +70,7 @@ The decision is intentionally **structural, not inferential** — we don't try t
 - **Alt 2: Linear hidden-state probe at LLM gateway.** Rejected for Phase 1.5/2 — requires Ollama-side weight access not currently exposed; adds an inference step per gateway call; complexity disproportionate to phase target (10-100 customers).
 - **Alt 3: Always `tool_choice="required"` for all chat.** Rejected — would force tool calls on greetings/explanatory questions where no tool exists, making chat feel broken on simple turns.
 - **Alt 4: Do nothing, accept the 30-40% gap.** Rejected — chat is anh's customer-facing surface; silent degradation is unacceptable when a cheap fix exists.
+- **Alt 5: DPEPO-style GRPO RL fine-tuning** (`LePanda026/Code-for-DPEPO`, 2026). Rejected for gap closure. DPEPO fine-tunes Qwen2.5-7B with GRPO + a depth/width repetition penalty on ScienceWorld/ALFWorld/WebShop text agents. Rejection reasons: (a) violates K-3 — all LLM calls go via `llm-gateway`, no SDK access for in-process RL; (b) GRPO fine-tune needs ≥4×A100 + days per run, economics wrong for 10-100 customer phase per ADR-0015; (c) DPEPO's penalty operates over a *training-time* multi-turn trajectory, not a single user turn — orthogonal to the knowing-doing gap. We *do* borrow the depth/width pattern at runtime as an **anti-loop guardrail** on tool-call history (see `tool_necessity.py` follow-up landing 2026-05-21) — bonus mitigation, not gap fix.
 
 ## References
 

@@ -1,4 +1,4 @@
--- 042_workflow_approvals.sql — REL-011 approval gate persistence.
+-- 042_workflow_approvals.sql — REL-011 approval gate persistence (bot callback path).
 --
 -- Phase 1.5 P15-S9 D5 — when a Telegram callback_query arrives at the
 -- /webhook/telegram endpoint, the receiver writes a row here. The
@@ -15,8 +15,16 @@
 -- same row instead of creating a second decision. ON CONFLICT DO
 -- NOTHING in the receiver gives us idempotent inserts without a SELECT
 -- round-trip.
+--
+-- Naming note (2026-05-22 CI fix): originally named `workflow_approvals`,
+-- but mig 089 introduces a different table with the same name for the
+-- approval_gate executor's pause/resume state (status pending/approved/
+-- rejected/expired/cancelled). To resolve the name clash without
+-- destructive renames, this table is now `bot_approval_callbacks`
+-- (provider-agnostic — Telegram today, Zalo/Slack future). The newer
+-- `workflow_approvals` is the canonical approval-gate state table.
 
-CREATE TABLE IF NOT EXISTS workflow_approvals (
+CREATE TABLE IF NOT EXISTS bot_approval_callbacks (
     id                   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
     -- Identity — what got decided
@@ -46,28 +54,28 @@ CREATE TABLE IF NOT EXISTS workflow_approvals (
 
 -- Idempotency dedup — same provider + callback_query_id is the same
 -- decision Telegram is retrying. INSERT ON CONFLICT DO NOTHING.
-CREATE UNIQUE INDEX IF NOT EXISTS workflow_approvals_provider_callback_uniq
-    ON workflow_approvals (provider, callback_query_id);
+CREATE UNIQUE INDEX IF NOT EXISTS bot_approval_callbacks_provider_callback_uniq
+    ON bot_approval_callbacks (provider, callback_query_id);
 
 -- Worker poll path — find pending decisions per tenant.
-CREATE INDEX IF NOT EXISTS workflow_approvals_pending_idx
-    ON workflow_approvals (enterprise_id, decided_at)
+CREATE INDEX IF NOT EXISTS bot_approval_callbacks_pending_idx
+    ON bot_approval_callbacks (enterprise_id, decided_at)
     WHERE consumed_at IS NULL;
 
 -- RLS — every read MUST scope by enterprise_id (K-1 / ADR-0013).
-ALTER TABLE workflow_approvals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bot_approval_callbacks ENABLE ROW LEVEL SECURITY;
 
 -- Policy uses the GUC `app.current_enterprise_id` populated by
 -- shared.db.acquire_for_tenant() (matches every other RLS-aligned
 -- table). Direct SELECT without the GUC returns zero rows.
-DROP POLICY IF EXISTS workflow_approvals_tenant_isolation ON workflow_approvals;
-CREATE POLICY workflow_approvals_tenant_isolation ON workflow_approvals
+DROP POLICY IF EXISTS bot_approval_callbacks_tenant_isolation ON bot_approval_callbacks;
+CREATE POLICY bot_approval_callbacks_tenant_isolation ON bot_approval_callbacks
     USING (enterprise_id::text = current_setting('app.current_enterprise_id', true))
     WITH CHECK (enterprise_id::text = current_setting('app.current_enterprise_id', true));
 
-COMMENT ON TABLE workflow_approvals IS
-    'P15-S9 D5 — REL-011 approval gate decisions. Telegram webhook writes; ai-orchestrator workflow worker reads + resumes.';
-COMMENT ON COLUMN workflow_approvals.callback_query_id IS
+COMMENT ON TABLE bot_approval_callbacks IS
+    'P15-S9 D5 — REL-011 approval gate decisions inbound from chat bots (Telegram today). Bot webhook writes; ai-orchestrator workflow worker reads + resumes.';
+COMMENT ON COLUMN bot_approval_callbacks.callback_query_id IS
     'Provider-supplied id for dedup. Telegram retries unanswered webhooks for ~24h; UNIQUE index makes the retry a no-op.';
-COMMENT ON COLUMN workflow_approvals.consumed_at IS
+COMMENT ON COLUMN bot_approval_callbacks.consumed_at IS
     'Set by the worker after the matching workflow has been resumed. NULL = pending pickup.';

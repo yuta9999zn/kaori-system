@@ -8,7 +8,7 @@ URL we registered with setWebhook. This module:
   1. Verifies the X-Telegram-Bot-Api-Secret-Token header matches the
      pre-shared secret (stops a random caller from forging approvals).
   2. Parses callback_query → workflow_id, run_id, node_id, decision.
-  3. INSERTs into workflow_approvals with ON CONFLICT DO NOTHING so a
+  3. INSERTs into bot_approval_callbacks with ON CONFLICT DO NOTHING so a
      Telegram retry (same callback_query.id) is a no-op (REL-011 +
      Phần 6.2 — approval_gate is write_idempotent).
   4. Calls answerCallbackQuery so the manager sees an immediate ack.
@@ -317,7 +317,7 @@ async def _insert_approval(
         )
         result = await conn.fetchrow(
             """
-            INSERT INTO workflow_approvals (
+            INSERT INTO bot_approval_callbacks (
                 workflow_id, run_id, node_id, decision,
                 provider, callback_query_id, chat_id,
                 user_id_external, user_display_name,

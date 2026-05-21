@@ -207,7 +207,7 @@
     <h1>Kaori AI — System Architecture (SA)</h1>
     <dl>
       <dt>File</dt><dd><code>docs/sprint/system-architecture.html</code></dd>
-      <dt>Version</dt><dd>1.0 (2026-05-21) — đồng bộ với CLAUDE.md v3.9.4 + Phase 2.8 Round 5 close</dd>
+      <dt>Version</dt><dd>1.1 (2026-05-21 EOD2) — anh's review pass: 3 lỗi nội bộ fix (Pinecone→pgvector · K-10 mis-cat · approval_gate dup) + 3 BA sync (STU-01 naming · EPIC IDs §4/§5/§6 · URD US-IDs §11). v1.0 (2026-05-21) — initial.</dd>
       <dt>Phase</dt><dd>Phase 2.8 / Round 5 — branch <code>feat/p15-s9-d1</code> ~252 commits ahead <code>main</code></dd>
       <dt>Audience</dt><dd>Engineering Lead · Architect · Senior dev · DevOps · Security review · Onboarding partner technical</dd>
       <dt>Scope</dt><dd>Tổng quan từ backend (LLM/RAG, Data Plane, Workflow) → API Security (K-rules, JWT/RLS) → Frontend (6 portal · 77 màn). KHÔNG thay thế <code>SAD_SKELETON_V2.md</code> deep-dive; SA HTML này là entry-point + visual index.</dd>
@@ -253,7 +253,7 @@
       <tr><th>Audience</th><th>Portal</th><th>Route</th><th>Roles</th><th>Entry</th></tr>
       <tr><td>Platform staff</td><td>P1 Platform Manager</td><td><code>/platform</code></td><td>SUPER_ADMIN · ADMIN · SUPPORT · CSM</td><td>Phase 1</td></tr>
       <tr><td>Enterprise</td><td>P2 Enterprise Portal</td><td><code>/p2</code></td><td>MANAGER · OPERATOR · ANALYST · VIEWER</td><td>Phase 1-3</td></tr>
-      <tr><td>Studio Analyst</td><td>P3 Studio</td><td><code>/p3</code></td><td>STUDIO_ADMIN · STUDIO_ANALYST</td><td>Phase 2</td></tr>
+      <tr><td>Studio Analyst</td><td>P3 Studio</td><td><code>/p3</code></td><td>STU-01 Studio Analyst (alias <code>STUDIO_ANALYST</code> in code) · STU-02 Studio Admin (alias <code>STUDIO_ADMIN</code>) · STU-03 Reviewer/QA</td><td>Phase 2</td></tr>
       <tr><td>Freelancer</td><td>P4 Personal</td><td><code>/p4</code></td><td>PERSONAL_USER</td><td>Phase 2</td></tr>
       <tr><td>Cross-cutting</td><td>P5 Shared · P6 Billing</td><td><code>/shared</code> · <code>/billing</code></td><td>Admin / Finance only</td><td>Phase 1-3</td></tr>
     </table>
@@ -262,7 +262,7 @@
     <ol>
       <li><strong>Layered architecture</strong> — 6 layer rõ ràng, dependency một chiều top-down request, bottom-up data.</li>
       <li><strong>Event-driven backbone</strong> — Redis Streams Phase 1 + Kafka topic legacy; async by default.</li>
-      <li><strong>Polyglot persistence</strong> — Postgres (transactional) + ClickHouse (analytical) + MinIO (blob) + Redis (cache) + Pinecone (vector) + Vault (secrets).</li>
+      <li><strong>Polyglot persistence</strong> — Postgres + pgvector (transactional + Phase 1-2 vector embedded) + ClickHouse (analytical) + MinIO (blob) + Redis (cache) + Vault (secrets); external managed vector DB (Pinecone / Qdrant) cân nhắc Phase 3 cho data-residency-strict workload.</li>
       <li><strong>Multi-tenancy first-class</strong> — every layer carries <code>tenant_id</code>; RLS at DB; cross-tenant leak = critical bug (K-1, K-12).</li>
       <li><strong>Reliability over performance</strong> — idempotency by design (K-8, K-13), saga compensation, at-least-once + idempotency &gt;&gt;&gt; exactly-once.</li>
       <li><strong>AI as layer, not feature</strong> — Reasoning Layer là service riêng; LLM version pinned per workflow (K-20).</li>
@@ -376,6 +376,7 @@ flowchart TB
   <!-- ============================ §4 ============================ -->
   <section class="sa-section" id="s4-data">
     <h2>4. Layer 1+2 — Ingestion + Data Plane (Medallion)</h2>
+    <p><strong>BA traceability</strong>: thực hiện <code>EPIC-01</code> Data Foundation (BRD v4.1). Quality scorecard thuộc <code>NFR-DQ-01..07</code> (NFRS §13).</p>
 
     <h3>4.1 Layer 1 — Ingestion (10 connector)</h3>
     <p>Multi-source ingestion với PII redaction byte-level <strong>trước</strong> publish vào Bronze (K-5). Mỗi connector implement contract <code>extract_events()</code> → normalized event stream.</p>
@@ -430,6 +431,7 @@ flowchart LR
   <section class="sa-section" id="s5-reasoning">
     <h2>5. Layer 3 — Reasoning + LLM Gateway + RAG</h2>
     <p>L3 là <strong>brain layer</strong>. Mọi suggestion, insight, recommendation, prompt augmentation đều đi qua đây. LLM call <strong>luôn</strong> qua <code>llm-gateway</code> — không SDK direct (K-3).</p>
+    <p><strong>BA traceability</strong>: thực hiện <code>EPIC-02</code> Insight Engine + RAG (BRD v4.1). Chat guardrails (§5.4) thuộc <code>EPIC-06</code> Conversational Layer.</p>
 
     <h3>5.1 Reasoning sub-modules (per <code>services/ai-orchestrator/reasoning/</code>)</h3>
     <div class="layer-grid">
@@ -507,6 +509,7 @@ flowchart TD
 
     <h3>6.1 Workflow Engine (L4)</h3>
     <p>Temporal-based execution. 45 node executors (100% catalog coverage, mig 088→092→093) wrap 25 production templates (mig 069) × 8 industry vertical. Mỗi node MUST declare <code>side_effect_class</code> (K-17): <code>pure · read_only · write_idempotent · write_non_idempotent · external</code>.</p>
+    <p><strong>BA traceability</strong>: thực hiện <code>EPIC-08</code> Workflow Engine + <code>EPIC-09</code> Workflow Builder + <code>EPIC-10</code> Industry Bootstrap (BRD v4.1).</p>
 
     <pre class="mermaid">
 flowchart LR
@@ -527,14 +530,14 @@ flowchart LR
   Events --> Replay[Replay harness P2.6 P0.4<br/>diff drift detect]
     </pre>
 
-    <h4>Node executor categories (45 = sum)</h4>
+    <h4>Node executor categories (5 + 10 + 8 + 5 + 6 + 11 = 45)</h4>
     <ul>
-      <li><strong>Control flow (4)</strong>: if_else · switch · aggregate · approval_gate · scheduled_trigger</li>
+      <li><strong>Control flow (5)</strong>: if_else · switch · aggregate · approval_gate · scheduled_trigger</li>
       <li><strong>Data (10)</strong>: read_table · read_form_submission · read_email · read_webhook · read_calendar · read_chat · read_file_upload · read_api · update_record · enrich</li>
       <li><strong>AI (8)</strong>: classify_text · generate_narrative · rag_query · call_insight_engine · call_risk_detection · call_forecasting · extract_entities · call_recommendation_engine</li>
       <li><strong>Output (5)</strong>: publish_insight · publish_alert · create_task · display_dashboard · save_to_database</li>
       <li><strong>Action / external (6)</strong>: call_api (K-13 + SSRF allowlist) · trigger_workflow · generate_report · send_email · send_sms · send_chat_message</li>
-      <li><strong>Utility / data ops (12)</strong>: filter · transform · split · join · log · validate · sort · merge · deduplicate · wait_for_condition · export_file · approval_gate</li>
+      <li><strong>Utility / data ops (11)</strong>: filter · transform · split · join · log · validate · sort · merge · deduplicate · wait_for_condition · export_file</li>
     </ul>
 
     <h3>6.2 Workflow Builder + 3-tier Industry Bootstrap (Phase 2.8)</h3>
@@ -547,10 +550,10 @@ flowchart LR
 
     <h3>6.3 Layer 4.5 — Org Intelligence</h3>
     <table class="sa-table">
-      <tr><th>Module</th><th>Phase</th><th>Capability</th></tr>
-      <tr><td>Process Mining</td><td>P1-S7 → P2-S14</td><td>Direct-follows + Inductive Miner + Fuzzy Miner + 5 anomaly detectors (bypass · loop · skip · split-merge · long-tail) + cohort comparison</td></tr>
-      <tr><td>Adoption Intelligence</td><td>P1-S7 → P2-S18</td><td>9 signal (abandonment · override · side-channel · idle · re-export · etc.) + auto intervention triggers + Temporal hourly cron</td></tr>
-      <tr><td>Economics / NOV</td><td>P1-S7 → P15-S12</td><td>Revenue / Cost / ROI per workflow · CFO quarterly digest · NOV-RPT-023/024 (recommendations + simulation)</td></tr>
+      <tr><th>Module</th><th>EPIC</th><th>Phase</th><th>Capability</th></tr>
+      <tr><td>Process Mining</td><td><code>EPIC-12</code></td><td>P1-S7 → P2-S14</td><td>Direct-follows + Inductive Miner + Fuzzy Miner + 5 anomaly detectors (bypass · loop · skip · split-merge · long-tail) + cohort comparison</td></tr>
+      <tr><td>Adoption Intelligence</td><td><code>EPIC-13</code></td><td>P1-S7 → P2-S18</td><td>9 signal (abandonment · override · side-channel · idle · re-export · etc.) + auto intervention triggers + Temporal hourly cron</td></tr>
+      <tr><td>Economics / NOV</td><td><code>EPIC-14</code></td><td>P1-S7 → P15-S12</td><td>Revenue / Cost / ROI per workflow · CFO quarterly digest · NOV-RPT-023/024 (recommendations + simulation)</td></tr>
     </table>
   </section>
 
@@ -604,12 +607,13 @@ flowchart LR
       <tr><td><span class="kcode">K-19</span></td><td>OpenTelemetry mandatory; every span MUST carry attribute <code>tenant_id</code></td><td>Cross-tenant trace search + leak detection</td></tr>
     </table>
 
-    <h3>8.2 Privacy + LLM (K-3 · K-4 · K-5 · K-20)</h3>
+    <h3>8.2 Privacy + LLM + Reasoning quality (K-3 · K-4 · K-5 · K-10 · K-20)</h3>
     <table class="sa-table">
       <tr><th>K</th><th>Invariant</th></tr>
       <tr><td><span class="kcode">K-3</span></td><td>All LLM calls via <code>llm-gateway</code> — never direct SDK</td></tr>
       <tr><td><span class="kcode">K-4</span></td><td>External AI only with <code>consent_external=True</code> + per-call <code>prefer_external=True</code>; Qwen default; <code>data_residency_strict</code> override; OCR + embedding ALWAYS local (schema-pinned)</td></tr>
       <tr><td><span class="kcode">K-5</span></td><td>PII redaction before any external API call — VN-aware (email · phone · CCCD · tax code · name)</td></tr>
+      <tr><td><span class="kcode">K-10</span></td><td>1 question = 1 primary analysis framework, optional secondary (multi-framework via P2-M26-043) — đảm bảo recommendation traceability</td></tr>
       <tr><td><span class="kcode">K-20</span></td><td>LLM version pinning per workflow (<code>model: ...</code>, <code>version: "..."</code>); no silent vendor upgrade — drift control</td></tr>
     </table>
 
@@ -631,11 +635,10 @@ flowchart LR
       <tr><td><span class="kcode">K-11</span></td><td>Billing unit = <code>COUNT(DISTINCT customer_external_id)</code> per month — anti split-batch gaming</td></tr>
     </table>
 
-    <h3>8.5 Authentication + secrets (K-10 · K-18)</h3>
+    <h3>8.5 Secrets management (K-18)</h3>
     <table class="sa-table">
       <tr><th>K</th><th>Invariant</th></tr>
-      <tr><td><span class="kcode">K-10</span></td><td>1 question = 1 primary analysis framework, optional secondary (multi-framework via P2-M26-043)</td></tr>
-      <tr><td><span class="kcode">K-18</span></td><td>Phase 1.5+ — Vault is the only secret store; no env-var secrets in production profile</td></tr>
+      <tr><td><span class="kcode">K-18</span></td><td>Phase 1.5+ — Vault is the only secret store; no env-var secrets in production profile. Field-encryption keys + MFA master + SSO IdP creds đều trong Vault path per-tenant.</td></tr>
     </table>
 
     <div class="warn"><strong>Audit fast-paths</strong>: AI decisions → <code>ai_decision_audit</code> (mig 098, immutable trigger). Workflow runs → <code>workflow_events</code> (mig 094, append-only). Lineage → <code>data_lineage_edges</code> (mig 097). DLQ → unified console aggregates 5 source (Kafka DLQ · Redis stream DLQ · failed runs · expired idempotency · compensation logs).</div>
@@ -727,26 +730,27 @@ sequenceDiagram
   participant NT as notification
   participant WF as Workflow runner
 
-  U->>FE: Upload customers.xlsx
-  FE->>GW: POST /api/v1/p2/upload (JWT + Idempotency-Key)
+  U->>FE: Upload customers.xlsx [US-A1]
+  FE->>GW: POST /api/v1/p2/upload (JWT + Idempotency-Key) [US-A1]
   GW->>DP: forward + X-Enterprise-Id (K-7, K-13)
   DP->>DP: PII redact VN-aware (K-5) · SHA-256 (K-8)
-  DP->>DP: write Bronze (append-only K-2)
-  DP->>DP: 8-step Silver · 7-dim quality ≥0.80
-  DP->>DP: promote Gold (MV refresh)
+  DP->>DP: write Bronze (append-only K-2) [US-B1]
+  DP->>DP: 8-step Silver · 7-dim quality ≥0.80 [US-B2]
+  DP->>DP: promote Gold (MV refresh) [US-B3]
   DP-->>AI: emit kaori.pipeline.events
-  AI->>AI: Insight Engine: SQL Gold → KPI threshold → benchmark
+  AI->>AI: Insight Engine: SQL Gold → KPI → benchmark [US-B4]
   AI->>LG: render insight (Qwen local · K-4 default)
-  LG->>LG: K-20 model_version pin · K-6 audit row · K-19 trace
+  LG->>LG: K-20 model_version pin · K-6 audit · K-19 trace
   LG-->>AI: rendered narrative
-  AI->>AI: write decision_audit_log (K-6) + ai_decision_audit (P2.7)
-  AI->>WF: trigger workflow D.5 "Churn Save Workspace"
-  WF->>WF: K-17 side_effect class per node · K-13 idem ledger
+  AI->>AI: write decision_audit_log (K-6) + ai_decision_audit [US-B5]
+  AI->>WF: trigger workflow D.5 "Churn Save Workspace" [US-CS-5]
+  WF->>WF: K-17 side_effect class · K-13 idem ledger
   WF->>NT: send_alert + create_task (write_idempotent)
-  NT->>FE: SSE event "insight ready"
-  FE->>U: Hiển thị insight + suggest action
+  NT->>FE: SSE event "insight ready" [US-B6]
+  FE->>U: Hiển thị insight + suggest action [US-B6]
     </pre>
 
+    <p><strong>URD US-ID traceback</strong>: <code>US-A1</code> = Upload (URD §3 UR-Data) · <code>US-B1..B6</code> = data → insight pipeline (URD §4 UR-Insight) · <code>US-CS-5</code> = Churn save action (URD §5 UR-CS).</p>
     <p>Mọi bước trên đều có <strong>span OpenTelemetry với <code>tenant_id</code></strong> (K-19), <strong>lineage edge</strong> (bronze_file → silver_row → gold_row → insight → workflow_run_node → alert/task), và nếu approval cần thì <strong>policy engine evaluate</strong> rule seeded từ mig 099 (e.g. invoice &gt; 100M VND → CFO required).</p>
   </section>
 

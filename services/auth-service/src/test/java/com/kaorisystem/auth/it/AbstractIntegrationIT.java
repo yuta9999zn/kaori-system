@@ -149,10 +149,21 @@ public abstract class AbstractIntegrationIT {
     }
 
     /**
-     * Copy every {@code NNN_*.sql} file from infrastructure/postgres/migrations/
+     * Copy {@code NNN_*.sql} files 001-014 from infrastructure/postgres/migrations/
      * into the container's init dir so PostgreSQL runs them in order on first boot.
-     * Only used in TC mode; in local-db mode the migrations are already applied.
+     *
+     * <p>Only 001-014 because that matches the production baseline contract
+     * (see application.yml: flyway.baseline-version=14). PG init handles the
+     * pre-baseline migrations; Flyway then runs 015+ against the resulting
+     * schema on Spring Boot startup. Copying ALL migrations into init would
+     * cause Flyway to re-run 015+ a second time, triggering duplicate-object
+     * errors (ADD CONSTRAINT without IF NOT EXISTS, etc.).
+     *
+     * <p>Only used in TC mode; in local-db mode the migrations are already
+     * applied by the operator.
      */
+    private static final int PRE_FLYWAY_BASELINE_VERSION = 14;
+
     private static void copyMigrations(PostgreSQLContainer<?> pg) {
         Path migrations = Path.of("..", "..", "infrastructure", "postgres", "migrations")
                 .toAbsolutePath().normalize();
@@ -163,12 +174,29 @@ public abstract class AbstractIntegrationIT {
         }
         try (Stream<Path> files = Files.list(migrations)) {
             files.filter(p -> p.getFileName().toString().endsWith(".sql"))
+                 .filter(AbstractIntegrationIT::isPreBaselineMigration)
                  .sorted(Comparator.comparing(p -> p.getFileName().toString()))
                  .forEach(p -> pg.withCopyFileToContainer(
                          MountableFile.forHostPath(p),
                          "/docker-entrypoint-initdb.d/" + p.getFileName()));
         } catch (Exception e) {
             throw new RuntimeException("Failed to enumerate migrations: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * True for {@code NNN_*.sql} files where NNN ≤ baseline-version (14).
+     * Files that don't match the NNN_ prefix are skipped (safer than copying
+     * unrecognised files into init).
+     */
+    private static boolean isPreBaselineMigration(Path p) {
+        String name = p.getFileName().toString();
+        if (name.length() < 4 || name.charAt(3) != '_') return false;
+        try {
+            int n = Integer.parseInt(name.substring(0, 3));
+            return n <= PRE_FLYWAY_BASELINE_VERSION;
+        } catch (NumberFormatException ex) {
+            return false;
         }
     }
 

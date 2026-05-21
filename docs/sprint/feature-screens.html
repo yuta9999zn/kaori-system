@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kaori AI — All Screens (72 màn hình · Phase 2.8 Industry redesign)</title>
+<title>Kaori AI — All Screens (77 màn hình · 6 portals · Phase 2.8 Round 3)</title>
 <link rel="stylesheet" href="kaori-shared-tokens.css">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -17,10 +17,10 @@
   --p3-bg: #dbeafe;
   --p4: #581c87;
   --p4-bg: #ede9fe;
-  --bil: #b45309;
-  --bil-bg: #fef3c7;
-  --sh: #1e293b;
-  --sh-bg: #e2e8f0;
+  --p6: #b45309;
+  --p6-bg: #fef3c7;
+  --p5: #1e293b;
+  --p5-bg: #e2e8f0;
   --wf-bg: #f8fafc;
   --wf-border: #cbd5e1;
   --wf-region: #ffffff;
@@ -82,8 +82,8 @@ nav li.section-header.s-p1 { color: var(--p1); }
 nav li.section-header.s-p2 { color: var(--p2); }
 nav li.section-header.s-p3 { color: var(--p3); }
 nav li.section-header.s-p4 { color: var(--p4); }
-nav li.section-header.s-bil { color: var(--bil); }
-nav li.section-header.s-sh { color: var(--sh); }
+nav li.section-header.s-p6 { color: var(--p6); }
+nav li.section-header.s-p5 { color: var(--p5); }
 nav a {
   display: block;
   padding: 4px 20px 4px 28px;
@@ -121,8 +121,8 @@ main { padding: 28px 44px; max-width: 1200px; }
 .phase-divider.s-p2 { color: var(--p2); border-color: var(--p2); }
 .phase-divider.s-p3 { color: var(--p3); border-color: var(--p3); }
 .phase-divider.s-p4 { color: var(--p4); border-color: var(--p4); }
-.phase-divider.s-bil { color: var(--bil); border-color: var(--bil); }
-.phase-divider.s-sh { color: var(--sh); border-color: var(--sh); }
+.phase-divider.s-p6 { color: var(--p6); border-color: var(--p6); }
+.phase-divider.s-p5 { color: var(--p5); border-color: var(--p5); }
 .screen-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -138,8 +138,8 @@ main { padding: 28px 44px; max-width: 1200px; }
 .screen-card.s-p2 { border-left: 4px solid var(--p2); }
 .screen-card.s-p3 { border-left: 4px solid var(--p3); }
 .screen-card.s-p4 { border-left: 4px solid var(--p4); }
-.screen-card.s-bil { border-left: 4px solid var(--bil); }
-.screen-card.s-sh { border-left: 4px solid var(--sh); }
+.screen-card.s-p6 { border-left: 4px solid var(--p6); }
+.screen-card.s-p5 { border-left: 4px solid var(--p5); }
 .screen-card header {
   grid-column: 1 / -1;
   display: flex;
@@ -170,8 +170,8 @@ main { padding: 28px 44px; max-width: 1200px; }
 .badge.portal-p2 { background: var(--p2-bg); color: var(--p2); }
 .badge.portal-p3 { background: var(--p3-bg); color: var(--p3); }
 .badge.portal-p4 { background: var(--p4-bg); color: var(--p4); }
-.badge.portal-bil { background: var(--bil-bg); color: var(--bil); }
-.badge.portal-sh { background: var(--sh-bg); color: var(--sh); }
+.badge.portal-p6 { background: var(--p6-bg); color: var(--p6); }
+.badge.portal-p5 { background: var(--p5-bg); color: var(--p5); }
 .badge.route { background: var(--code-bg); color: var(--text-soft); font-family: ui-monospace, monospace; font-size: 10px; text-transform: none; letter-spacing: 0; }
 .badge.priority { background: var(--accent); color: white; }
 .purpose {
@@ -227,7 +227,7 @@ main { padding: 28px 44px; max-width: 1200px; }
 .wf-block.f4 { flex: 4; }
 .wf-block.col { display: flex; flex-direction: column; gap: 4px; }
 .wf-block.center { text-align: center; }
-.wf-label { font-weight: 700; font-size: 10px; color: var(--sh); }
+.wf-label { font-weight: 700; font-size: 10px; color: var(--p5); }
 .wf-mini { font-size: 9px; opacity: 0.7; }
 
 .hidden { display: none !important; }
@@ -251,7 +251,7 @@ main { padding: 28px 44px; max-width: 1200px; }
 <aside class="sidebar">
   <div class="brand">
     <h1>Kaori AI — Screens</h1>
-    <div class="sub">72 màn × 6 portals · v 2026-05-20 EOD · Phase 2.8 Industry redesign</div>
+    <div class="sub">77 màn × 6 portals (P1-P6) · v 2026-05-21 · Phase 2.8 Round 3</div>
   </div>
   <input type="text" class="search-box" id="search" placeholder="🔎 Tìm màn hình...">
   <nav>
@@ -276,7 +276,7 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li><a href="#P1-15">P1-15 Plan Config</a></li>
       <li><a href="#P1-16">P1-16 Audit / Security</a></li>
 
-      <li class="section-header s-p2">P2 Enterprise Portal (32)</li>
+      <li class="section-header s-p2">P2 Enterprise Portal (37)</li>
       <li><a href="#P2-01">P2-01 Login / Activate</a></li>
       <li><a href="#P2-02">P2-02 Onboarding Wizard</a></li>
       <li><a href="#P2-03">P2-03 Dashboard ⭐</a></li>
@@ -309,6 +309,11 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li><a href="#P2-30">P2-30 Subscription</a></li>
       <li><a href="#P2-31">P2-31 Industry Template Library ⭐</a></li>
       <li><a href="#P2-32">P2-32 Bootstrap Preview ⭐</a></li>
+      <li><a href="#P2-33">P2-33 CS Ticket Inbox ⭐ NEW</a></li>
+      <li><a href="#P2-34">P2-34 Ticket Detail + SLA ⭐ NEW</a></li>
+      <li><a href="#P2-35">P2-35 NPS Dashboard ⭐ NEW</a></li>
+      <li><a href="#P2-36">P2-36 Refund Approval Queue ⭐ NEW</a></li>
+      <li><a href="#P2-37">P2-37 Churn Save Workspace ⭐ NEW</a></li>
 
       <li class="section-header s-p3">P3 Studio (8)</li>
       <li><a href="#P3-01">P3-01 Studio Home</a></li>
@@ -328,19 +333,19 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li><a href="#P4-05">P4-05 Goals & Plans</a></li>
       <li><a href="#P4-06">P4-06 Tracking + AI</a></li>
 
-      <li class="section-header s-bil">Billing (4)</li>
-      <li><a href="#BIL-01">BIL-01 Payment Methods</a></li>
-      <li><a href="#BIL-02">BIL-02 Invoices</a></li>
-      <li><a href="#BIL-03">BIL-03 Subscription</a></li>
-      <li><a href="#BIL-04">BIL-04 ROI Hybrid Report</a></li>
+      <li class="section-header s-p5">P5 Shared Infrastructure (6) · cross-cutting · admin-only</li>
+      <li><a href="#P5-01">P5-01 Guardrails Review</a></li>
+      <li><a href="#P5-02">P5-02 MCP Console</a></li>
+      <li><a href="#P5-03">P5-03 Trace Detail</a></li>
+      <li><a href="#P5-04">P5-04 DLQ Review</a></li>
+      <li><a href="#P5-05">P5-05 Audit Event</a></li>
+      <li><a href="#P5-06">P5-06 Knowledge Graph</a></li>
 
-      <li class="section-header s-sh">Shared / System (6)</li>
-      <li><a href="#SH-01">SH-01 Guardrails Review</a></li>
-      <li><a href="#SH-02">SH-02 MCP Console</a></li>
-      <li><a href="#SH-03">SH-03 Trace Detail</a></li>
-      <li><a href="#SH-04">SH-04 DLQ Review</a></li>
-      <li><a href="#SH-05">SH-05 Audit Event</a></li>
-      <li><a href="#SH-06">SH-06 Knowledge Graph</a></li>
+      <li class="section-header s-p6">P6 Billing (4) · cross-cutting · financial ops</li>
+      <li><a href="#P6-01">P6-01 Payment Methods</a></li>
+      <li><a href="#P6-02">P6-02 Invoices</a></li>
+      <li><a href="#P6-03">P6-03 Subscription</a></li>
+      <li><a href="#P6-04">P6-04 ROI Hybrid Report</a></li>
     </ul>
   </nav>
 </aside>
@@ -351,11 +356,11 @@ main { padding: 28px 44px; max-width: 1200px; }
   <h1>Kaori AI — Screen Inventory (72 screens × 6 groups)</h1>
   <dl>
     <dt>File</dt><dd><code>docs/sprint/feature-screens.html</code></dd>
-    <dt>Version</dt><dd>2.8.1 (Round 2 polish 2026-05-20 EOD3)</dd>
-    <dt>Phase</dt><dd>Phase 2.8 — Industry-first redesign + Navigation IA split</dd>
+    <dt>Version</dt><dd>2.8.2 (Round 3 fix 2026-05-21 — BIL→P6 + SH→P5 rename + 5 CS screens)</dd>
+    <dt>Phase</dt><dd>Phase 2.8 — Industry-first redesign + Navigation IA split + 6-portal BA-aligned</dd>
     <dt>Audience</dt><dd>FE engineers + designers (screen catalog + per-screen functions + wireframe + states)</dd>
-    <dt>Depends on</dt><dd><code>docs/specs/VALIDATION_RULES.md</code> · <code>MESSAGE_DEFINITIONS.md</code> · <code>UI_SCREENS_INVENTORY.md</code> · <code>workflow-builder-ux.html</code> (FE mockup) · <code>feature-workflows.html</code> (internal workflow catalog — KHÔNG dành cho khách)</dd>
-    <dt>Last review</dt><dd>2026-05-20 EOD3 — anh's review round 2</dd>
+    <dt>Depends on</dt><dd><code>docs/specs/VALIDATION_RULES.md</code> · <code>MESSAGE_DEFINITIONS.md</code> · <code>UI_SCREENS_INVENTORY.md</code> · <code>workflow-builder-ux.html</code> (FE mockup) · <code>feature-workflows.html</code> (internal workflow catalog — KHÔNG dành cho khách) · BRD v4.1 + PRD v6.1 + RACI v1.1 (BA layer 6-portal convention)</dd>
+    <dt>Last review</dt><dd>2026-05-21 — anh's review round 3 (Critical fixes: P5/P6 rename + CS vertical)</dd>
   </dl>
 </header>
 
@@ -388,8 +393,8 @@ main { padding: 28px 44px; max-width: 1200px; }
 </div>
 
 <div class="intro">
-  <h2>Kaori AI — Toàn bộ 72 màn hình (version 2026-05-20 EOD · Phase 2.8 Industry redesign)</h2>
-  <p>16 P1 + 32 P2 + 8 P3 + 6 P4 + 4 Billing + 6 Shared = <strong>72 screens</strong>. Mỗi card có <strong>chức năng đầy đủ</strong> + <strong>bố cục cấu trúc</strong> + <strong>states (empty/loading/error/permission)</strong> cho các màn priority. ⭐ = ưu tiên build trước.</p>
+  <h2>Kaori AI — Toàn bộ 77 màn hình (version 2026-05-21 · Phase 2.8 Round 3)</h2>
+  <p>16 P1 + 37 P2 + 8 P3 + 6 P4 + 6 P5 (Shared Infrastructure) + 4 P6 (Billing) = <strong>77 screens</strong>. Mỗi card có <strong>chức năng đầy đủ</strong> + <strong>bố cục cấu trúc</strong> + <strong>states (empty/loading/error/permission)</strong> cho các màn priority. ⭐ = ưu tiên build trước. Round 3 (2026-05-21) thêm 5 màn CS vertical (P2-33→P2-37) + rename BIL→P6, SH→P5 per BA 6-portal convention (BRD v4.1 / PRD v6.1 / RACI v1.1).</p>
   <p style="background: #fff5f5; padding: 10px 14px; border-left: 3px solid #d64545; border-radius: 4px; font-size: 13px; margin-top: 10px;">
     <strong>⭐ Phase 2.8 redesign (2026-05-20 EOD):</strong> Anh's review chốt 11 cải tiến UX. Đã update:
     <b>P2-02 Onboarding</b> (Industry-first 7-step flow) ·
@@ -1901,7 +1906,7 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li><b>Error (data source missing)</b>: red banner "Một số citation không truy cập được. Có thể do data đã archive."</li>
       <li><b>Low confidence (&lt; 0.5)</b>: big yellow warning "AI tin cậy thấp. Verify trước khi action." Action panel hiển thị nhưng prompt confirm khi click.</li>
       <li><b>Permission</b>: VIEWER không thấy action panel; OPERATOR thấy task create; MANAGER+ thấy trigger workflow.</li>
-      <li><b>Snoozed state</b>: chip "Snoozed cho đến 2026-06-01" trên header; unmute button.</li>
+      <li><b>Snoozed state</b>: chip "Snoozed cho đến 2026-06-01 (sample data)" trên header; unmute button.</li>
       <li><b>Resolved state</b>: chip "Đã giải quyết bởi anh X ngày Y" + lý do; archive view chỉ đọc.</li>
       <li><b>Drilldown citation click</b>: opens modal/side panel với row data từ Bronze/Silver/Gold; không leave page.</li>
     </ul>
@@ -2404,10 +2409,10 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li>Quota gauges: unique customers MTD · storage · tokens · workflows</li>
       <li>Forecast month-end (projected overage if any)</li>
       <li>Plan comparison table</li>
-      <li>Upgrade CTA → Billing portal (BIL-03)</li>
+      <li>Upgrade CTA → Billing portal (P6-03)</li>
       <li>Downgrade path (with retention prompt)</li>
       <li>ROI Hybrid plan visibility (revenue saved tracking)</li>
-      <li>Invoice history shortcut → BIL-02</li>
+      <li>Invoice history shortcut → P6-02</li>
     </ul></div>
   </div>
   <div class="layout-desc">
@@ -2540,6 +2545,259 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li><b>Sau confirm</b>: full-page loader "Đang tạo config..." → success toast → redirect P2-03 Dashboard (đã có dữ liệu mẫu Today Queue).</li>
     </ul>
     <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>POST /enterprises/{id}/bootstrap-from-industry</code> với body <code>{industry_id, dry_run, dept_keys_to_skip[], force}</code>. K-12 anti-IDOR (path enterprise_id phải = X-Enterprise-ID header). K-13 UNIQUE(enterprise_id) idempotency. Mockup full: <code>docs/sprint/workflow-builder-ux.html</code> step 2.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- ⭐ Phase 2.8 Round 3 — 5 NEW CS vertical screens (runtime cho D.1-D.5 workflows) -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section class="screen-card s-p2" id="P2-33">
+  <header>
+    <h3>P2-33 CS Ticket Inbox <span class="badge priority">⭐ NEW CS vertical (Round 3 2026-05-21)</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/cs/inbox</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> CS team queue triển khai workflow <b>D.1 Ticket Triage</b> runtime. Khi workflow D.1 chạy xong (classify + priority routing + SLA timer start), ticket vào inbox này; CS agent claim + xử lý. KHÔNG nhầm với P2-26 Builder (sửa workflow definition).</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Inbox list filter: priority (Critical/High/Mid) · status (new/in-progress/resolved/escalated) · assignee · channel (email/Zalo/web form) · category (billing/tech/sales/refund) · age (newest/oldest/SLA-breaching)</li>
+      <li>Per ticket card: subject + customer + AI category + priority + SLA countdown + assignee avatar</li>
+      <li>Claim ticket (set assignee = me + status=in-progress, K-13 idempotency)</li>
+      <li>Bulk reassign (drag-drop hoặc multi-select → agent picker)</li>
+      <li>Real-time SLA countdown chips (green / yellow ≤30% remaining / red ≤10%)</li>
+      <li>Quick reply templates (per category)</li>
+      <li>Escalate to tier-2 button → trigger D.2 SLA Escalation workflow</li>
+      <li>Search by ticket_id / customer / keyword</li>
+      <li>Link ticket → P2-34 Ticket Detail</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · CS · Inbox · <b>[3 my tickets | 47 team queue]</b></div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [priority] [status] [assignee] [channel] [search] · <span class="wf-mini">→ [📨 Compose] [⚡ Bulk reassign]</span></div></div>
+      <div class="wf-row"><div class="wf-block f1 accent">🔴 Critical 5</div><div class="wf-block f1">🟠 High 18</div><div class="wf-block f1">🟡 Mid 24</div><div class="wf-block f1">🟢 Resolved today 32</div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Ticket queue</span><div class="wf-block">TKT-2401 · Refund issue · ⏰ SLA 1h12m · 🔴 Critical · CSM A</div><div class="wf-block">TKT-2402 · API down · ⏰ SLA 3h45m · 🟠 High · unassigned [Claim]</div><div class="wf-block">TKT-2403 · Pricing question · ⏰ SLA 18h · 🟡 Mid · CSM B</div></div></div>
+    </div>
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Empty</b>: "Inbox sạch! 🎉 Workflow D.1 Ticket Triage chưa có ticket mới trong 24h qua."</li>
+      <li><b>Loading</b>: skeleton 5 ticket rows.</li>
+      <li><b>Error</b>: red banner per-row retry; KHÔNG break inbox.</li>
+      <li><b>Permission</b>: OPERATOR claim/reassign tickets thuộc dept mình; MANAGER+ bulk reassign + cross-dept.</li>
+      <li><b>SLA breach</b>: ticket flip màu đỏ + auto-trigger D.2 SLA Escalation workflow (cron 15-min check).</li>
+      <li><b>Real-time</b>: WebSocket push khi ticket mới hoặc assignee change (Phase 3) — polling 30s fallback.</li>
+    </ul>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>GET /p2/cs/tickets?filter=...</code> + <code>POST /p2/cs/tickets/{id}/claim</code> + <code>POST /p2/cs/tickets/{id}/reassign</code> · runtime maps D.1 workflow output. K-12 anti-IDOR. Internal workflow ref: <a href="feature-workflows.html#wf-ticket"><code>feature-workflows.html § D.1 Ticket Triage</code></a>.</p>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-34">
+  <header>
+    <h3>P2-34 Ticket Detail + SLA Timer <span class="badge priority">⭐ NEW CS vertical (Round 3)</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/cs/tickets/{id}</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Drilldown 1 ticket. Conversation thread + customer 360 + SLA timer + actions. Runtime cho <b>D.2 SLA Escalation</b> workflow khi timer breach → auto-escalate.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Header: ticket_id · subject · priority · category · status · SLA countdown</li>
+      <li>Customer 360 sidebar: LTV · plan · last 5 tickets · health score · open invoices link</li>
+      <li>Conversation thread (email + chat messages chronological)</li>
+      <li>Reply composer với templates per category</li>
+      <li>Status state machine: new → in-progress → waiting-customer → resolved (with audit timestamps)</li>
+      <li>Tag system (custom labels)</li>
+      <li>Linked tickets (same customer / same issue cluster)</li>
+      <li>AI suggest reply (read_only) — preview before send</li>
+      <li>Action buttons: Escalate to tier-2 / Convert to refund (→ trigger D.4) / Mark resolved + survey send</li>
+      <li>SLA timer (countdown + breach warning at 80% + auto-escalate at 100%)</li>
+      <li>Audit timeline: all status changes + assignee changes (K-6)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Tickets / TKT-2401</div></div>
+      <div class="wf-row"><div class="wf-block flex accent">🔴 Critical · Refund &gt;500K · ⏰ SLA 1h 12m / 4h · CSM A claimed 25 min ago</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block f2 col">
+          <span class="wf-label">Conversation</span>
+          <div class="wf-block">Customer 10:23 — "Đơn hàng X chưa nhận hàng đã 5 ngày..."</div>
+          <div class="wf-block">CSM A 10:35 — "Em đang check với warehouse..."</div>
+          <div class="wf-block">Customer 11:42 — "Vẫn chưa có update?"</div>
+          <span class="wf-label">Reply composer</span>
+          <div class="wf-block accent">[Templates ▼] [_______] [📤 Send]</div>
+        </div>
+        <div class="wf-block f1 col">
+          <span class="wf-label">Customer 360</span>
+          <div class="wf-block">LTV 2.4B · Plan ENT_MAX</div>
+          <div class="wf-block">5 prior tickets · Health 🟢 78</div>
+          <span class="wf-label">Actions</span>
+          <div class="wf-block">[Convert to refund]</div>
+          <div class="wf-block">[Escalate tier-2]</div>
+          <div class="wf-block">[Mark resolved + survey]</div>
+        </div>
+      </div>
+    </div>
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Loading</b>: skeleton conversation + sidebar.</li>
+      <li><b>Permission denied</b>: ticket thuộc dept khác → "Bạn không có quyền xem TKT-XXXX. Liên hệ admin."</li>
+      <li><b>SLA 80% breach warning</b>: yellow banner "Còn 48 phút trước SLA breach. Action ngay."</li>
+      <li><b>SLA 100% breach</b>: auto-trigger D.2 SLA Escalation; red banner "TKT đã escalate to tier-2. CSM Manager B nhận handoff."</li>
+      <li><b>Customer offline (no reply 24h)</b>: status auto-flip waiting-customer.</li>
+      <li><b>Resolved</b>: chip "Resolved bởi CSM A · 2026-05-21 14:23 · Resolution: refund processed". Read-only.</li>
+    </ul>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>GET /p2/cs/tickets/{id}</code> + <code>POST /p2/cs/tickets/{id}/messages</code> + <code>POST /p2/cs/tickets/{id}/escalate</code> · trigger D.2 workflow. K-6 audit mọi state change. Internal: <a href="feature-workflows.html#wf-sla"><code>feature-workflows.html § D.2 SLA Escalation</code></a>.</p>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-35">
+  <header>
+    <h3>P2-35 NPS Dashboard <span class="badge priority">⭐ NEW CS vertical (Round 3)</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/cs/nps</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Aggregated NPS feedback view. Runtime cho <b>D.3 NPS Follow-up</b> workflow output. Promoter outreach queue + Detractor save queue + NPS score trend.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>NPS score tile: aggregate score (last 30d) + trend arrow + delta vs prior 30d</li>
+      <li>Distribution chart: Promoters (9-10) / Passives (7-8) / Detractors (0-6) breakdown</li>
+      <li>Promoter outreach queue: "X promoters chưa được liên hệ" → bulk send referral campaign</li>
+      <li>Detractor save queue: "Y detractors cần CSM call" → assign to CSM</li>
+      <li>Per-response drilldown: customer + score + comment + AI-extracted reason (NER) + action taken</li>
+      <li>Cohort comparison: by plan / by industry / by tenure (new vs &gt;1y)</li>
+      <li>Filter: date range / score band / channel / dept</li>
+      <li>Export CSV cho exec report</li>
+      <li>Trend chart: NPS score weekly/monthly với annotations (campaign launches, price changes)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · CS · NPS Dashboard · <b>[Last 30d ▼]</b></div></div>
+      <div class="wf-row"><div class="wf-block f2 accent center"><span class="wf-label">NPS Score</span> <b>+42</b> ↑ 8 vs 30d trước</div><div class="wf-block f1">Promoters 156 (63%)</div><div class="wf-block f1">Passives 52</div><div class="wf-block f1">Detractors 39 (16%)</div></div>
+      <div class="wf-row"><div class="wf-block f2 col"><span class="wf-label">Trend chart</span><div class="wf-block">weekly NPS 12w</div></div><div class="wf-block f1 col accent"><span class="wf-label">Action queues</span><div class="wf-block">📢 47 promoter chưa ref → [Bulk send]</div><div class="wf-block">🆘 12 detractor cần CSM call → [Assign]</div></div></div>
+      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Recent responses</span><div class="wf-block">Khách A · 9 · "Tốt nhưng cần thêm feature X" → Promoter · referral pending</div><div class="wf-block">Khách B · 4 · "Báo cáo chậm" → Detractor · CSM B đang call</div></div></div>
+    </div>
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Empty (chưa có NPS data)</b>: "Workflow D.3 chưa run lần nào. Schedule next quarterly survey?" → CTA P2-26 Builder.</li>
+      <li><b>Loading</b>: skeleton tiles + chart.</li>
+      <li><b>Permission</b>: VIEWER xem; MANAGER+ assign CSM + bulk send.</li>
+      <li><b>Detractor spike alert</b>: red banner khi detractor count tăng &gt;30% trong 7d.</li>
+      <li><b>Survey response &lt;30%</b>: yellow banner "Tỷ lệ phản hồi thấp — cân nhắc resend survey".</li>
+    </ul>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>GET /p2/cs/nps?range=30d</code> + <code>POST /p2/cs/nps/promoters/bulk-referral</code> + <code>POST /p2/cs/nps/detractors/{id}/assign-csm</code> · runtime maps D.3 output. Internal: <a href="feature-workflows.html#wf-nps"><code>feature-workflows.html § D.3 NPS Follow-up</code></a>.</p>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-36">
+  <header>
+    <h3>P2-36 Refund Approval Queue <span class="badge priority">⭐ NEW CS vertical (Round 3)</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/cs/refunds</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> Manager queue cho <b>D.4 Refund Approval</b> workflow. Tier-based approval (auto &lt;500K / manager 500K-5M / director &gt;5M VND). Process payment + AP reconcile sau approve.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Queue filter: tier (auto/manager/director) · status (pending/approved/rejected/processed) · age · amount range</li>
+      <li>Per refund card: request_id + customer + order_id + amount + reason + policy_check_status + AI risk score</li>
+      <li>Approve / Reject buttons (with justification mandatory if reject)</li>
+      <li>Bulk approve cùng tier dưới threshold (10 cùng lúc với confirm modal)</li>
+      <li>Policy auto-check display: warranty period · valid reason · customer LTV factor</li>
+      <li>Refund history per customer (last 12 months)</li>
+      <li>Linked ticket display (P2-34 ref)</li>
+      <li>Process payment status (after approve): call_api → /payment/refund saga compensation</li>
+      <li>AP ledger entry preview</li>
+      <li>Audit trail: who approved + when + justification (K-6)</li>
+      <li>Threshold config link (P1-15 plan config)</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · CS · Refunds · <b>[Pending 23 | Approved today 47 | Processed 32]</b></div></div>
+      <div class="wf-row"><div class="wf-block flex"><span class="wf-label">Filter</span> [tier] [amount] [status] [age]</div></div>
+      <div class="wf-row"><div class="wf-block f1">⚙ Auto &lt;500K · 18</div><div class="wf-block f1 accent">👤 Manager 500K-5M · 4 cần xử lý</div><div class="wf-block f1">🏢 Director &gt;5M · 1 cần xử lý</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block flex col">
+          <span class="wf-label">Refund queue (Manager tier)</span>
+          <div class="wf-block accent">RFD-491 · 2.4M · Order ORD-12345 · "Sản phẩm lỗi" · Risk 0.12 · ✓ Policy pass · LTV 1.2B · [✓ Approve] [✗ Reject]</div>
+          <div class="wf-block">RFD-492 · 1.8M · ORD-12378 · "Đặt nhầm" · Risk 0.41 · ⚠ Policy: &gt;30d · LTV 350M · [✓] [✗]</div>
+          <div class="wf-block">RFD-493 · 3.2M · ORD-12401 · "Không như mô tả" · Risk 0.08 · ✓ · [Bulk select]</div>
+        </div>
+      </div>
+      <div class="wf-row"><div class="wf-block flex accent">Bulk: [✓ Approve 3 selected (≤3M)] · Confirm dialog mandatory</div></div>
+    </div>
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Empty</b>: "Queue sạch 🎉 — không có refund chờ duyệt manager tier."</li>
+      <li><b>Loading</b>: skeleton rows.</li>
+      <li><b>Permission</b>: MANAGER tier approve 500K-5M; Director tier &gt;5M cần MANAGER+ với <code>director_approve_refund</code> claim.</li>
+      <li><b>Policy fail</b>: chip đỏ "&gt;30d warranty" + force justification input nếu approve.</li>
+      <li><b>Payment processing</b>: spinner "Đang gọi POST /payment/refund... saga compensation ready."</li>
+      <li><b>Payment failed</b>: red toast "Payment gateway down — refund queued cho retry. AP ledger chưa update."</li>
+    </ul>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>GET /p2/cs/refunds?tier=manager&status=pending</code> + <code>POST /p2/cs/refunds/{id}/approve</code> + <code>POST /p2/cs/refunds/bulk-approve</code> · trigger D.4 workflow saga. K-13 idempotency. Internal: <a href="feature-workflows.html#wf-refund"><code>feature-workflows.html § D.4 Refund Approval</code></a>.</p>
+  </div>
+</section>
+
+<section class="screen-card s-p2" id="P2-37">
+  <header>
+    <h3>P2-37 Churn Save Workspace <span class="badge priority">⭐ NEW CS vertical (Round 3)</span></h3>
+    <span class="badge portal-p2">P2</span>
+    <span class="badge route">/p2/cs/churn-save</span>
+  </header>
+  <div class="screen-content">
+    <div class="purpose"><strong>Mục đích:</strong> CSM workspace cho <b>D.5 Churn Save</b> workflow. Detect cancellation intent → AI classify reason → save offer per cluster. VIP path exec-led (LTV &gt;100M). 30-day save rate tracking.</div>
+    <div class="functions"><h4>Chức năng</h4><ul>
+      <li>Save queue ordered by: LTV desc · cancellation_age asc · save_probability desc</li>
+      <li>Per case card: customer + LTV + plan + cancellation reason (AI cluster) + days_since_cancel + suggested_offer</li>
+      <li>3 offer categories: discount (pricing cluster) · feature demo (feature cluster) · exec call (VIP)</li>
+      <li>1-click "Send save email" với template per cluster (preview before send)</li>
+      <li>Schedule exec call (calendly link cho VIP cases)</li>
+      <li>Per-case outcome tracking: saved / churned / pending (30-day window)</li>
+      <li>Cohort save rate chart: by cluster + by offer type + week-over-week trend</li>
+      <li>"Win wall" tab: tenants saved + revenue recovered + CSM credit (gamification)</li>
+      <li>Linked: customer 360 (LTV detail, recent decisions, ticket history)</li>
+      <li>A/B test offers (Stage 12 Loop integration): variant A vs B per cluster, auto-promote winner</li>
+    </ul></div>
+  </div>
+  <div class="layout-desc">
+    <h4>Bố cục</h4>
+    <div class="wireframe">
+      <div class="wf-row"><div class="wf-block flex">Top nav · CS · Churn Save · <b>[12 pending | 47 saved this month | 8 churned]</b></div></div>
+      <div class="wf-row"><div class="wf-block f1 accent">💎 VIP 3 · LTV &gt;100M</div><div class="wf-block f1">💰 Pricing cluster 5</div><div class="wf-block f1">🛠 Feature cluster 3</div><div class="wf-block f1">📞 Exec call 1</div></div>
+      <div class="wf-row grow">
+        <div class="wf-block f3 col">
+          <span class="wf-label">Save queue</span>
+          <div class="wf-block accent">Khách V · LTV 250M · Pricing cluster · "30% quá đắt" · 2d ago · Suggested: 20% discount 6 mo · [Send offer] [📞 Call]</div>
+          <div class="wf-block">Khách W · LTV 80M · Feature cluster · "Thiếu integration X" · 5d ago · Suggested: 1-1 demo · [Schedule]</div>
+          <div class="wf-block">Khách Z · LTV 180M · VIP exec · 1d ago · Suggested: CEO call · [📞 Exec assigned]</div>
+        </div>
+        <div class="wf-block f1 col">
+          <span class="wf-label">Save rate</span>
+          <div class="wf-block">30d: 47/55 = 85%</div>
+          <div class="wf-block">Pricing: 92%</div>
+          <div class="wf-block">Feature: 78%</div>
+          <span class="wf-label">🏆 Win wall</span>
+          <div class="wf-block">CSM A: 12 saved · 340M</div>
+        </div>
+      </div>
+    </div>
+    <h4 style="margin-top: 12px;">States</h4>
+    <ul>
+      <li><b>Empty</b>: "Không có cancellation request nào trong 7d 🎉. Health score team 🟢 88%."</li>
+      <li><b>Loading</b>: skeleton queue + stats.</li>
+      <li><b>Permission</b>: OPERATOR view; CSM (MANAGER role) action; VIP exec call cần <code>vip_csm</code> claim hoặc exec assignment.</li>
+      <li><b>Offer sent</b>: chip "Offer sent 2026-05-21 · waiting customer response" + 7d timer.</li>
+      <li><b>Saved outcome</b>: green chip "Saved ✓ · Cust accepted 25% discount 6mo · Revenue recovered: 12M" + Win wall row add.</li>
+      <li><b>Churned outcome</b>: gray chip "Churned · Last contact: ... · Reason: ..." + post-mortem note prompt.</li>
+      <li><b>A/B variant test</b>: tag "Variant B · 47% lift vs A · CI conclusive @ Day 23 — promote?"</li>
+    </ul>
+    <p style="font-size:12px; color: #52606d; margin-top:8px;">BE: <code>GET /p2/cs/churn-save/queue</code> + <code>POST /p2/cs/churn-save/{id}/send-offer</code> + <code>POST /p2/cs/churn-save/{id}/outcome</code> · runtime maps D.5 workflow output. Stage 12 Loop integration cho A/B offer test. Internal: <a href="feature-workflows.html#wf-churn-save"><code>feature-workflows.html § D.5 Churn Save</code></a>.</p>
   </div>
 </section>
 
@@ -2945,13 +3203,13 @@ main { padding: 28px 44px; max-width: 1200px; }
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════ -->
-<div class="phase-divider s-bil">Billing (4 screens)</div>
+<div class="phase-divider s-p6">Billing (4 screens)</div>
 <!-- ═══════════════════════════════════════════════════════════════ -->
 
-<section class="screen-card s-bil" id="BIL-01">
+<section class="screen-card s-p6" id="P6-01">
   <header>
-    <h3>BIL-01 Payment Methods</h3>
-    <span class="badge portal-bil">Billing</span>
+    <h3>P6-01 Payment Methods</h3>
+    <span class="badge portal-p6">Billing</span>
     <span class="badge route">/billing/payment-methods</span>
   </header>
   <div class="screen-content">
@@ -2977,10 +3235,10 @@ main { padding: 28px 44px; max-width: 1200px; }
   </div>
 </section>
 
-<section class="screen-card s-bil" id="BIL-02">
+<section class="screen-card s-p6" id="P6-02">
   <header>
-    <h3>BIL-02 Invoice List / Detail</h3>
-    <span class="badge portal-bil">Billing</span>
+    <h3>P6-02 Invoice List / Detail</h3>
+    <span class="badge portal-p6">Billing</span>
     <span class="badge route">/billing/invoices</span>
   </header>
   <div class="screen-content">
@@ -3007,10 +3265,10 @@ main { padding: 28px 44px; max-width: 1200px; }
   </div>
 </section>
 
-<section class="screen-card s-bil" id="BIL-03">
+<section class="screen-card s-p6" id="P6-03">
   <header>
-    <h3>BIL-03 Subscription Lifecycle</h3>
-    <span class="badge portal-bil">Billing</span>
+    <h3>P6-03 Subscription Lifecycle</h3>
+    <span class="badge portal-p6">Billing</span>
     <span class="badge route">/billing/subscription</span>
   </header>
   <div class="screen-content">
@@ -3036,10 +3294,10 @@ main { padding: 28px 44px; max-width: 1200px; }
   </div>
 </section>
 
-<section class="screen-card s-bil" id="BIL-04">
+<section class="screen-card s-p6" id="P6-04">
   <header>
-    <h3>BIL-04 ROI Hybrid Billing Report</h3>
-    <span class="badge portal-bil">Billing</span>
+    <h3>P6-04 ROI Hybrid Billing Report</h3>
+    <span class="badge portal-p6">Billing</span>
     <span class="badge route">/billing/roi-hybrid</span>
   </header>
   <div class="screen-content">
@@ -3067,13 +3325,13 @@ main { padding: 28px 44px; max-width: 1200px; }
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════ -->
-<div class="phase-divider s-sh">Shared / System (6 screens)</div>
+<div class="phase-divider s-p5">Shared / System (6 screens)</div>
 <!-- ═══════════════════════════════════════════════════════════════ -->
 
-<section class="screen-card s-sh" id="SH-01">
+<section class="screen-card s-p5" id="P5-01">
   <header>
-    <h3>SH-01 Guardrails Review</h3>
-    <span class="badge portal-sh">Shared</span>
+    <h3>P5-01 Guardrails Review</h3>
+    <span class="badge portal-p5">Shared</span>
     <span class="badge route">/shared/guardrails</span>
   </header>
   <div class="screen-content">
@@ -3098,10 +3356,10 @@ main { padding: 28px 44px; max-width: 1200px; }
   </div>
 </section>
 
-<section class="screen-card s-sh" id="SH-02">
+<section class="screen-card s-p5" id="P5-02">
   <header>
-    <h3>SH-02 MCP Server Console</h3>
-    <span class="badge portal-sh">Shared</span>
+    <h3>P5-02 MCP Server Console</h3>
+    <span class="badge portal-p5">Shared</span>
     <span class="badge route">/shared/mcp</span>
   </header>
   <div class="screen-content">
@@ -3125,10 +3383,10 @@ main { padding: 28px 44px; max-width: 1200px; }
   </div>
 </section>
 
-<section class="screen-card s-sh" id="SH-03">
+<section class="screen-card s-p5" id="P5-03">
   <header>
-    <h3>SH-03 Observability Trace Detail</h3>
-    <span class="badge portal-sh">Shared</span>
+    <h3>P5-03 Observability Trace Detail</h3>
+    <span class="badge portal-p5">Shared</span>
     <span class="badge route">/shared/traces/{id}</span>
   </header>
   <div class="screen-content">
@@ -3155,10 +3413,10 @@ main { padding: 28px 44px; max-width: 1200px; }
   </div>
 </section>
 
-<section class="screen-card s-sh" id="SH-04">
+<section class="screen-card s-p5" id="P5-04">
   <header>
-    <h3>SH-04 DLQ Recovery Console — 5-source unified</h3>
-    <span class="badge portal-sh">Shared</span>
+    <h3>P5-04 DLQ Recovery Console — 5-source unified</h3>
+    <span class="badge portal-p5">Shared</span>
     <span class="badge route">/shared/dlq</span>
   </header>
   <div class="screen-content">
@@ -3179,7 +3437,7 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li>Bulk action: select N entries → retry tất cả với same/different consumer · with/without backoff.</li>
       <li>Admin-role-gated (SUPER_ADMIN / Platform). K-12 anti-IDOR + K-15 audit log every action.</li>
       <li>PagerDuty integration: alert nếu tổng depth across 5 sources &gt; 100, escalate &gt; 1000.</li>
-      <li>Cross-link: per-entry <code>workflow_run_id</code> → P2-26 builder · <code>tenant_id</code> → P1-05 workspace detail · <code>compensation_id</code> → trace SH-03.</li>
+      <li>Cross-link: per-entry <code>workflow_run_id</code> → P2-26 builder · <code>tenant_id</code> → P1-05 workspace detail · <code>compensation_id</code> → trace P5-03.</li>
       <li><b>Customer-facing impact:</b> KHÔNG render menu này cho customer. Khách chỉ thấy outcome (workflow failed) qua P2-03 Today Queue + P2-15 Results red banner.</li>
     </ul></div>
   </div>
@@ -3205,10 +3463,10 @@ main { padding: 28px 44px; max-width: 1200px; }
   </div>
 </section>
 
-<section class="screen-card s-sh" id="SH-05">
+<section class="screen-card s-p5" id="P5-05">
   <header>
-    <h3>SH-05 Audit Event Detail</h3>
-    <span class="badge portal-sh">Shared</span>
+    <h3>P5-05 Audit Event Detail</h3>
+    <span class="badge portal-p5">Shared</span>
     <span class="badge route">/shared/audit/{id}</span>
   </header>
   <div class="screen-content">
@@ -3217,7 +3475,7 @@ main { padding: 28px 44px; max-width: 1200px; }
       <li>Event header: type · tenant · user · timestamp · result</li>
       <li>Full event payload (JSON pretty)</li>
       <li>Related events timeline (before/after)</li>
-      <li>Linked trace (SH-03)</li>
+      <li>Linked trace (P5-03)</li>
       <li>Linked decision (P2-22 for decision events)</li>
       <li>Hash chain verification (immutability check)</li>
       <li>Export single event sealed PDF</li>
@@ -3234,10 +3492,10 @@ main { padding: 28px 44px; max-width: 1200px; }
   </div>
 </section>
 
-<section class="screen-card s-sh" id="SH-06">
+<section class="screen-card s-p5" id="P5-06">
   <header>
-    <h3>SH-06 Knowledge Graph / Lineage / Blast Radius</h3>
-    <span class="badge portal-sh">Shared</span>
+    <h3>P5-06 Knowledge Graph / Lineage / Blast Radius</h3>
+    <span class="badge portal-p5">Shared</span>
     <span class="badge route">/shared/kg</span>
   </header>
   <div class="screen-content">

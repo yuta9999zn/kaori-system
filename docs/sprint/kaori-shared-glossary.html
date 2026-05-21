@@ -325,8 +325,10 @@ section.glossary-section h2 {
     <h2>Workflow Card (7-field SSOT)</h2>
     <div class="term">
       <dt>Workflow Card <span class="anchor">Chốt 2026-05-20 · workflow-builder-ux.html § Step 3-4</span></dt>
-      <dd>Đơn vị công việc trên canvas (= node trong DB). SSOT cho card format ở <a href="workflow-builder-ux.html"><code>workflow-builder-ux.html</code></a>. <b>7 field chuẩn</b>:</dd>
+      <dd>Đơn vị công việc trên canvas (= node trong DB). SSOT cho card format ở <a href="workflow-builder-ux.html"><code>workflow-builder-ux.html</code></a>.</dd>
+      <dd style="margin-top: 8px;"><b>2-layer field model</b> (chốt Round 3 2026-05-21 sau review):</dd>
       <dd>
+        <b style="color: var(--accent);">Card-level 7-field</b> (per-node, render trong Builder editor mockup):
         <ol style="margin-left: 24px; margin-top: 4px;">
           <li><b>Owner</b> — người chịu trách nhiệm card này (role hoặc user)</li>
           <li><b>Input</b> — variables / artifacts từ card trước</li>
@@ -336,7 +338,25 @@ section.glossary-section h2 {
           <li><b>Output</b> — variables card này produce cho card kế</li>
           <li><b>SLA</b> — time-to-complete + escalation rule</li>
         </ol>
-        <span class="ref">SME nhìn vào hiểu ngay đây là 1 bước công việc. Catalog view (feature-workflows.html) render workflow-level Mermaid + steps-table compact thay vì 7-field per card (vì 40 workflows × 5 cards = quá dày).</span>
+      </dd>
+      <dd style="margin-top: 8px;">
+        <b style="color: var(--info);">Workflow-level fields</b> (per-workflow, render trong Catalog Mermaid + summary table):
+        <ul style="margin-left: 24px; margin-top: 4px;">
+          <li><b>Trigger</b> — event/schedule/webhook bắt đầu workflow (e.g. cron / form_submission / webhook / manual)</li>
+          <li><b>SLA tổng</b> — end-to-end time-to-complete (sum/max của card SLAs + branch wait time)</li>
+          <li><b>Owner workflow</b> — dept owner (Marketing/Sales/CS/Warehouse/Finance/System), KHÔNG phải owner per-card</li>
+          <li><b>industry_vertical</b> — applicability tag (general/saas/fintech/retail/manufacturing/logistics)</li>
+          <li><b>Mode + Plan gate</b> — Simple/Advanced/Developer + PILOT/ENT_BASIC/ENT_MID/ENT_MAX</li>
+          <li><b>Executable status</b> — LIVE / PARTIAL / SEED ONLY</li>
+        </ul>
+      </dd>
+      <dd style="margin-top: 8px;">
+        <span class="ref"><b>Render mapping:</b></span>
+      </dd>
+      <dd>
+        <span class="ref">• <b>Catalog view</b> (<a href="feature-workflows.html"><code>feature-workflows.html</code></a>) = workflow-level fields trong Mermaid flowchart + steps-table per node. KHÔNG render 7-field per card (40 workflows × 5 cards avg = 200 cards quá dày).</span><br>
+        <span class="ref">• <b>Editor view</b> (<a href="workflow-builder-ux.html"><code>workflow-builder-ux.html</code></a>) = 7-field per card trong Card Stack vertical + drawer editor. 1 workflow tại 1 thời điểm.</span><br>
+        <span class="ref">• <b>Summary table</b> (<a href="feature-workflows.html#mode-plan-matrix">§ Mode + Plan Gate matrix</a>) = workflow-level columns 40 rows.</span>
       </dd>
     </div>
   </section>

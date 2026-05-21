@@ -662,9 +662,9 @@ Per JWT `permissions[]` claim:
 |---|---|
 | `view_audit_log` | P2-21 AI Decision Log standalone |
 | `view_observability` | P1-13 Platform Health (SRE only) |
-| `manage_dlq` | SH-04 DLQ Console |
-| `view_mcp` | SH-02 MCP Console (Studio analyst) |
-| `review_guardrails` | SH-01 Guardrails Review |
+| `manage_dlq` | P5-04 DLQ Console |
+| `view_mcp` | P5-02 MCP Console (Studio analyst) |
+| `review_guardrails` | P5-01 Guardrails Review |
 | `platform_admin` | All P1 screens |
 | `approve_workflow_promotion` | P2-27 Mode 2 "Promote B" button |
 

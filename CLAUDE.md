@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 3.9.3 | **Updated:** 2026-05-21 (Phase 2.8 BA alignment Round 4 — sync 4 BA docs từ `D:\Tài liệu dự án\`: URD v2.0→v2.1 (UR-CS 5 US), NFRS v1.0→v1.1 (§5.bis Permission Claims + 6 NFR-SEC mới), CR Register v1.1→v2.1 (CR-0011 CS Vertical APPROVED + CR-0012 Claims framework APPROVED), FE Impl Spec v1.0→v1.1 (anh đã sửa toàn bộ 13 issues em review))
+> **Version:** 3.9.4 | **Updated:** 2026-05-21 EOD (Phase 2.8 Round 5 closeout — 7 REVIEW_NOTES action items N2-N8 DONE: OpenAPI regen + API_CATALOG_V4 SLA/RateLimit/Errors + 10 PM sources; Medallion Contract 8-step Silver + 7-dim quality scorecard; 19 UAT scripts P2.5/2.6/2.7 + Priority 4; VALIDATION_RULES §7 extended 11 field types; MESSAGE_DEFINITIONS §3 BIZ-ERR 15 codes + §4 WRN/SUC/INF/CFM/HLP catalogs; CHAT_TOOL_REGISTRY §7 MCP JSON-RPC 2.0 + EPIC-12/13/14 tools; Governance scripts ship — total 4 commits / 31 files / +11083 -3048)
 > **Source-of-truth docs:** `docs/strategic/` (5 docs converted from Feature Tree v4.0 + Playbook + Pipeline + Reasoning + Workflow + SAD v2)
 > **Backlog:** `docs/BACKLOG_V4.md` — 36 sprints, ~1147 features, status truth
 > **Architecture:** `docs/strategic/SAD_SKELETON_V2.md` — kiến trúc tổng thể v4
@@ -526,6 +526,48 @@ Anh review 2026-05-20: "Workflow UI chưa rõ vật thể. SME không tạo work
 **Phase 2.8 closeout 2026-05-20 EOD2** — 8/9 D-piece ship; D9 BA FRD bump defer next session. Branch ahead `main` ~227 commits (Phase 2.7 wiring 221 + Phase 2.8 BE 1 + UX 1 + UX P2-11/P2-15 1 + UX P2-20/P2-27/P2-28/IA 1). ai-orch +14 tests. Phase 2.8 = Industry tier + UX redesign — KHÔNG sửa workflow_templates / workflow_nodes / executors / runtime (additive). Mọi 25 mig 069 template tiếp tục LIVE; chỉ thêm "menu" trên top + spec UX 9 màn priority + 2 NEW + IA split.
 
 **Phase 2.8 UX polish 2026-05-20 EOD3** — anh's review 8.3/10 → ship commit `8968d48` 16 fixes / 6 nhóm A-F / gộp 1 commit. Verified 8 điểm anh raise + tìm thêm 8 cải tiến em phát hiện sau khi đọc full 6124 dòng 3 file UX. Diff: `feature-screens.html` +92 (P1-04 industry list cleanup, P2-11 footer cross-ref đúng, P2-15 Re-run CTA, P2-20 Mark not actionable + Permanently dismiss, P2-32 confirm modal 2-lần wireframe, SH-04 rewrite 5-source unified DLQ, "30→32 screens" count fix); `feature-workflows.html` +12 (title + "Internal — NOT customer UX" disclaimer banner); `workflow-builder-ux.html` full rewrite (5-step lẫn Onboarding → 4-step builder-only post-bootstrap: Template Library → Template Detail [NEW] → Card Stack → Card Editor; + Advanced mode reference collapsible; + 2 button rõ "Xem logic nhánh" / "Chuyển Advanced"; + K-rule enforcement block đầy đủ K-1/K-2/K-12/K-13/K-17/K-19). Branch ahead `main` 240 commits. **+ NEW**: `docs/sprint/PHASE_2_8_FE_IMPL_SPEC.md` — FE Implementation Spec 11 màn priority + 2 NEW (route + component tree + state + API + permission + empty/loading/error states) để FE team có baseline implement khi resume restructure per §2.
+
+**Phase 2.8 Round 5 closeout 2026-05-21 EOD** — REVIEW_NOTES_for_Code_Repo.md (sync Round 5 BA mirror) raise 7 nhóm action items cho dev-facing artefacts. Em tuần tự ship 4 commits trong 1 session:
+
+- **N2 ship `4d67acc`** — OpenAPI regen + API_CATALOG_V4 expand (+155 lines):
+  - `scripts/dump_openapi.py` regen: orchestrator 46→**163 paths** (P15-S10 snapshot stale); pipeline 24 paths unchanged
+  - API_CATALOG_V4 header: 169 baseline + ~30 Phase 2.5/2.6/2.7/2.8 NEW = ~187 actual
+  - Process Mining section: 10 connectors table (Postgres CDC/Excel/Zalo/Gmail/Outlook/Calendar/Slack/Teams/SharePoint/webhook) — closes CR-0008
+  - + SLA per-endpoint section (NFR-P-01..12 class-level matrix)
+  - + Rate Limit section (5 tenant_quota types mig 099 + 429 Retry-After NFR-SEC-09)
+  - + Error Codes section (11 HTTP class mapping với USR-ERR-*/SYS-ERR-* + recovery)
+  - + API Versioning Policy (deprecation 6-month window with Deprecation+Sunset headers)
+  - + Outbound Webhooks Contract (HMAC-SHA256 + retry 5 exponential + 8 event types)
+  - FE TypeScript types regen: orchestrator.d.ts 12332→14409 (+2077); pipeline.d.ts unchanged
+
+- **N3 ship `b820a81`** — Medallion Contract sync với SRS §2 (+65 lines):
+  - 8-step Silver pipeline canonical: schema_validation → type_cast → null_handling → dedup → PII_masking_VN → normalize → outlier_flag → lineage_tag
+  - 7-Dimension Quality Scorecard (mig 065 + `silver/quality.py`): Completeness 0.20 / Validity 0.20 / Uniqueness 0.15 / Consistency 0.15 / Timeliness 0.10 / Accuracy 0.10 / Conformity 0.10
+  - Gate ≥80% weighted avg trước promote Gold
+  - Silver schema fields canonical: 12 mandatory columns (lineage_bronze_id FK + silver_pipeline_version + transformations_applied JSONB + pii_masked_fields JSONB + outlier_flag + quality_dimensions JSONB + partition_key generated + RLS K-1)
+
+- **N4 ship `fc43181`** — 19 UAT scripts (+1606 lines):
+  - Priority 1 Phase 2.5: F-CLASSIFY/EXTRACT/SUMMARISE/SENTIMENT/DEDUP/COMPARE/MINERU/WORKFLOW-EXEC-CLOSEOUT (8 files)
+  - Priority 2 Phase 2.6: F-WORKFLOW-EVENTS/IDEMPOTENCY-LEDGER/DLQ-CONSOLE/ONTOLOGY-GOV (4 files)
+  - Priority 3 Phase 2.7: F-LINEAGE-WALK/AI-DECISION-AUDIT/POLICY-ENGINE/QUOTA-429 (4 files)
+  - Priority 4: CROSS_PORTAL_FLOW + K_RULE_INVARIANTS + PERFORMANCE_NFR (3 files; PILOT_ROUND_2.md đã có)
+  - Each: What landed + Test scenarios G/W/T + 4-case negative per NFRS §13.3 + K-rule invariants + Performance + Execution checklist
+
+- **N5+N6+N7+N8 ship `8e67d9a`** — Specs catalogs extend + Governance scripts (+872 lines):
+  - **N5 VALIDATION_RULES.md** §7 Extended (+123 lines): VN Phone (+84/0 prefix mig 086) · VND Amount (Integer max 1T + format 1.000.000₫ memory) · Percentage (NUMERIC(5,4) 0..1 K-9) · UUID v4 path param K-12 · Date/Timestamp ISO 8601 + ICT · Password ≥12 + 4 class bcrypt cost 12 NFR-SEC-07 · VN Tax Code/CCCD K-5 redact · File upload 100MB plan-gated + magic byte spoof guard · Currency Format memory · Cross-field dependency 5 rules · Industry vertical 8 enum
+  - **N6 MESSAGE_DEFINITIONS.md** §3 BIZ-ERR catalog filled (15 codes: quota×2, plan_gate, manager/cfo_approval, consent_external_denied, data_residency_strict, workflow_status_conflict, version_immutable_K-2, edit_locked, bootstrap_done, idempotency_replay, last_manager_protection, workflow_yaml_invalid, confidence_too_low) + §4 Warning/Success/Info/Confirmation/Helper catalogs filled (8+8+6+7+8 codes)
+  - **N7 CHAT_TOOL_REGISTRY_V4.md** §7 MCP JSON-RPC 2.0 mapping: per-tool 8 metadata fields + 10 NEW tools EPIC-12 PM (3) + EPIC-13 Adoption (3) + EPIC-14 NOV (4) + standalone MCP server Phase 2 packaging + 5 forbidden patterns CRITICAL + MCP test plan
+  - **N8 Governance scripts** (NEW 3 scripts + 1 reference doc): `check_cr_compliance.py` (PR commit CR-#### enforce trigger paths migrations + routers; --ci mode exit 1) · `check_ba_sync.py` (Tài liệu dự án ↔ docs/ba/ drift detect + migration count + OpenAPI paths + CR ref rate; weekly Monday cron planned) · `openapi_precommit_hook.sh` (regen on routers/ stage + auto-stage api-specs/ + warn manual edit + suggest FE types regen) · `GOVERNANCE_TIGHTENING.md` (reference doc with background CR-0009/0010/0012 governance findings + 3-phase rollout P2.8→P2.9→P3 + K-rule cross-refs)
+
+**Verification post-Round 5** (per `scripts/check_ba_sync.py` self-test):
+- Migrations: 100 .sql files
+- Pipeline OpenAPI: 24 paths · Orchestrator: 163 paths
+- BA Sync: 0 DIFFER, 0 MISSING ✓
+- CR Reference rate: 0/219 feat commits (workshop commits — expected, post-facto register CR-0009..0012 caught up via Round 4 CR Register v2.1)
+- Branch ahead `main`: 250 commits, sync với origin/feat/p15-s9-d1
+- Working tree clean
+
+**4-layer alignment maintained**: code repo ↔ UX spec (3 HTML Round 3) ↔ FE Impl Spec v1.1 (Round 4) ↔ BA layer (URD v2.1 + NFRS v1.1 + CR Register v2.1 + BRD/Vision/BusinessCase/PRD/RACI Round 5) ↔ engineering action list (REVIEW_NOTES 7 nhóm + Round 5 N2-N8 ship).
 
 **Phase 2.8 UX polish Round 3 2026-05-21** — anh's review round 3 raise 2 CRITICAL: (1) Title "72 màn · 6 portals" vs IA convention inconsistency (BIL/SH ≠ P5/P6 prefix); (2) Customer Service vertical gap (0 CS-vertical screens render workflows D.1-D.5). Em fix triệt để Option 1 per anh's BA docs alignment (BRD v4.1 + PRD v6.1 + Product Vision + Business Case + RACI v1.1 đều treat Shared+Billing là portal 5+6). **R6 rename**: SH-01..06 → P5-01..06 (P5 Shared Infrastructure cross-cutting admin-only) · BIL-01..04 → P6-01..04 (P6 Billing cross-cutting financial ops). CSS classes (s-bil→s-p6, s-sh→s-p5, portal-bil→portal-p6, portal-sh→portal-p5) + CSS vars (--bil/--bil-bg → --p6/--p6-bg, --sh/--sh-bg → --p5/--p5-bg) + sidebar order (P5 trước P6 per anh's BA order) + sub-labels rõ "cross-cutting · admin-only/financial ops". **R7 add 5 CS screens**: P2-33 CS Ticket Inbox (D.1 runtime) · P2-34 Ticket Detail+SLA Timer (D.2 runtime) · P2-35 NPS Dashboard (D.3 runtime) · P2-36 Refund Approval Queue (D.4 runtime + saga compensation) · P2-37 Churn Save Workspace (D.5 runtime + Stage 12 A/B offer test). Each screen: purpose + functions + wireframe + 5-6 states + BE endpoints + cross-link tới workflow catalog internal ref. **R8 medium**: glossary entry "Workflow Card" expanded 2-layer field model (card-level 7-field SSOT vs workflow-level Trigger/SLA tổng/Owner workflow/industry_vertical/Mode+Plan/Exec status) + render mapping (Catalog Mermaid vs Editor 7-field per card) + sample date "2026-06-01" tagged. Count totals: 16 P1 + **37 P2** (+5 CS) + 8 P3 + 6 P4 + **6 P5** + **4 P6** = **77 screens × 6 portals (P1-P6)**. PHASE_2_8_FE_IMPL_SPEC.md SH-* refs migrated to P5-*. CLAUDE.md historical SH-04 mention giữ nguyên (commit message accurate).
 

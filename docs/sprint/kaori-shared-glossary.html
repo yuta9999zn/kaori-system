@@ -102,7 +102,7 @@ section.glossary-section h2 {
     <h1>Kaori AI — Shared Glossary</h1>
     <dl>
       <dt>File</dt><dd><code>docs/sprint/kaori-shared-glossary.html</code></dd>
-      <dt>Version</dt><dd>1.0 (Round 2 Nhóm 3 — 2026-05-20 EOD3)</dd>
+      <dt>Version</dt><dd>1.1 (Round 5 N10 — 2026-05-21 EOD; +6 sections: 8-step Silver + 7-dim Quality + BIZ-ERR + MCP JSON-RPC + Governance Scripts + REVIEW_NOTES)</dd>
       <dt>Phase</dt><dd>Phase 2.8 — shared vocabulary cho 3 file UX</dd>
       <dt>Audience</dt><dd>All — dev / FE / designer / AI agent / partner technical review / khách hàng (đối với term không kèm "internal")</dd>
       <dt>Depends on</dt><dd><code>CLAUDE.md §4 K-rules</code> · <code>strategic/SAD_SKELETON_V2.md §3 L-layers</code> · <code>strategic/PIPELINE_UNIFIED.md</code> · 8 ADRs (0010-0026)</dd>
@@ -149,6 +149,12 @@ section.glossary-section h2 {
       <li><a href="#tenant-quotas">Tenant quotas</a></li>
       <li><a href="#vault-k18">Vault K-18</a></li>
       <li><a href="#sso-mfa">SSO + MFA TOTP</a></li>
+      <li><a href="#silver-8-step">8-Step Silver Pipeline ⭐ Round 5</a></li>
+      <li><a href="#7-dim-quality">7-Dim Quality Scorecard ⭐ Round 5</a></li>
+      <li><a href="#biz-err">BIZ-ERR Catalog ⭐ Round 5</a></li>
+      <li><a href="#mcp-jsonrpc">MCP JSON-RPC 2.0 ⭐ Round 5</a></li>
+      <li><a href="#governance-scripts">Governance Scripts ⭐ Round 5</a></li>
+      <li><a href="#review-notes">REVIEW_NOTES Action List ⭐ Round 5</a></li>
     </ul>
   </div>
 
@@ -606,6 +612,143 @@ section.glossary-section h2 {
     <div class="term">
       <dt>MFA TOTP <span class="anchor">mig 074 · P2-AUTH-002</span></dt>
       <dd>RFC 6238 TOTP HMAC-SHA1 30s 6 digits. AES-256-GCM encrypt secret (wire format <code>base64(IV || GCM_ciphertext)</code>). Drift ±30s window. Rate limit 5/min + 15min lock after 10 fails.</dd>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Round 5 N9 additions (2026-05-21 EOD) — terms from N2-N8 ship -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+
+  <section class="glossary-section" id="silver-8-step">
+    <h2>8-Step Silver Pipeline (Round 5 N3)</h2>
+    <div class="term">
+      <dt>Silver transformation pipeline <span class="anchor">SRS §2 · MEDALLION_CONTRACT.md §Silver Pipeline · Round 5 N3</span></dt>
+      <dd>Canonical 8 bước transformation Bronze→Silver, mỗi row MUST pass in order:</dd>
+      <dd>
+        <ol style="margin-left: 24px; margin-top: 4px;">
+          <li><b>Schema validation</b> — Required columns + enum values (<code>silver/schema_validator.py</code>)</li>
+          <li><b>Type cast</b> — Source string → NUMERIC/BIGINT/DATE/BOOLEAN; coerce-fail flagged not dropped (<code>silver/type_coercer.py</code>)</li>
+          <li><b>Null handling</b> — Drop OR impute per rule (median/mean/forward-fill/business default) (<code>silver/null_handler.py</code>)</li>
+          <li><b>Dedup</b> — SHA-256 row fingerprint per business key; VN-aware (P2.5 dedup_records mig 086)</li>
+          <li><b>PII masking VN</b> — Tên→<code>{{role:X}}</code>; SĐT→<code>{{phone:****1234}}</code>; CCCD→<code>{{cccd:hash:abc123}}</code>; email→hash; address→region only. NFR-PR-01 F1 ≥0.95</li>
+          <li><b>Normalize</b> — SĐT +84 E.164; tiền VND integer; ngày ISO 8601; tên công ty canonical; địa chỉ 4-level (<code>silver/normalizer.py</code>)</li>
+          <li><b>Outlier flag</b> — Z-score (>3σ) + IQR (>1.5×) tag rows; KHÔNG drop (<code>silver/outlier_detector.py</code>)</li>
+          <li><b>Lineage tag</b> — bronze_file_id FK + pipeline_run_id + silver_pipeline_version + transformations_applied JSONB; mig 097 data_lineage_edges</li>
+        </ol>
+        <span class="ref"><b>Gate ≥80%:</b> Weighted avg 7-dim quality scorecard ≥ tenant target trước promote Gold. KHÔNG auto-skip.</span>
+      </dd>
+    </div>
+  </section>
+
+  <section class="glossary-section" id="7-dim-quality">
+    <h2>7-Dimension Quality Scorecard (Round 5 N3)</h2>
+    <div class="term">
+      <dt>7-dim quality <span class="anchor">mig 065 · silver/quality.py · MEDALLION_CONTRACT.md · NFR-DQ-01</span></dt>
+      <dd>Replaces single null-rate scalar (mig 003 quality_score kept backward compat). Each dimension scored 0..1, weighted avg vs tenant target (default 0.80).</dd>
+      <dd>
+        <table style="width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 12.5px;">
+          <tr style="background: var(--bg-soft);"><th style="padding: 4px 8px; text-align: left;">Dim</th><th style="padding: 4px 8px; text-align: left;">Definition</th><th style="padding: 4px 8px; text-align: right;">Weight</th></tr>
+          <tr><td style="padding: 4px 8px;">Completeness</td><td style="padding: 4px 8px;">1 - (null cells / total), weighted by column importance</td><td style="padding: 4px 8px; text-align: right;">0.20</td></tr>
+          <tr><td style="padding: 4px 8px;">Validity</td><td style="padding: 4px 8px;">% rows passing schema validation (step 1)</td><td style="padding: 4px 8px; text-align: right;">0.20</td></tr>
+          <tr><td style="padding: 4px 8px;">Uniqueness</td><td style="padding: 4px 8px;">1 - (dup rows / total) per business key</td><td style="padding: 4px 8px; text-align: right;">0.15</td></tr>
+          <tr><td style="padding: 4px 8px;">Consistency</td><td style="padding: 4px 8px;">Cross-column rule pass rate (e.g. end > start)</td><td style="padding: 4px 8px; text-align: right;">0.15</td></tr>
+          <tr><td style="padding: 4px 8px;">Timeliness</td><td style="padding: 4px 8px;">% rows event_ts within expected freshness window</td><td style="padding: 4px 8px; text-align: right;">0.10</td></tr>
+          <tr><td style="padding: 4px 8px;">Accuracy</td><td style="padding: 4px 8px;">Sample-audited correctness (manual or domain-rule)</td><td style="padding: 4px 8px; text-align: right;">0.10</td></tr>
+          <tr><td style="padding: 4px 8px;">Conformity</td><td style="padding: 4px 8px;">% values matching canonical formats (VN phone/ID/address)</td><td style="padding: 4px 8px; text-align: right;">0.10</td></tr>
+        </table>
+        <span class="ref">Per-tenant weight override via <code>tenant_quality_config.dimension_weights</code> JSONB.</span>
+      </dd>
+    </div>
+  </section>
+
+  <section class="glossary-section" id="biz-err">
+    <h2>BIZ-ERR Business Logic Errors (Round 5 N6)</h2>
+    <div class="term">
+      <dt>BIZ-ERR catalog <span class="anchor">MESSAGE_DEFINITIONS.md §3 · RFC 7807</span></dt>
+      <dd>Business signal errors khác pure input validation (USR-ERR). Cover quota, plan-gating, K-rule policy violations, manager-approval workflow gates. 15 codes filled Round 5 N6:</dd>
+      <dd>
+        <ul style="margin-left: 24px; margin-top: 4px;">
+          <li><code>BIZ-ERR1</code> Quota exceeded — daily LLM tokens (429 + Retry-After)</li>
+          <li><code>BIZ-ERR2</code> Quota exceeded — concurrent workflows</li>
+          <li><code>BIZ-ERR3</code> Plan does not allow feature (403 plan.gate)</li>
+          <li><code>BIZ-ERR4</code> Manager approval required (202 queued)</li>
+          <li><code>BIZ-ERR5</code> CFO approval required (>25% discount OR >100M VND)</li>
+          <li><code>BIZ-ERR6</code> K-4 consent_external denied</li>
+          <li><code>BIZ-ERR7</code> data_residency_strict policy block</li>
+          <li><code>BIZ-ERR8</code> Workflow already active</li>
+          <li><code>BIZ-ERR9</code> Workflow version conflict (K-2 immutable)</li>
+          <li><code>BIZ-ERR10</code> Edit lock conflict (423)</li>
+          <li><code>BIZ-ERR11</code> Bootstrap already done (need force=true destructive)</li>
+          <li><code>BIZ-ERR12</code> Idempotency replay (transparent 200 cached)</li>
+          <li><code>BIZ-ERR13</code> Last Manager protection</li>
+          <li><code>BIZ-ERR14</code> Workflow YAML invalid (K-17 missing side_effect_class)</li>
+          <li><code>BIZ-ERR15</code> Confidence too low (AI gating informational)</li>
+        </ul>
+        <span class="ref">Reserve numbering <code>BIZ-ERR16+</code> for new business gates. KHÔNG re-use USR-ERR* cho business signal.</span>
+      </dd>
+    </div>
+  </section>
+
+  <section class="glossary-section" id="mcp-jsonrpc">
+    <h2>MCP JSON-RPC 2.0 (Round 5 N7)</h2>
+    <div class="term">
+      <dt>Model Context Protocol JSON-RPC <span class="anchor">CHAT_TOOL_REGISTRY_V4.md §7 · Phase 2 EPIC-10</span></dt>
+      <dd>Phase 1 (current): intra-process tool registry trong <code>services/ai-orchestrator/chat/</code>. Phase 2 EPIC-10: standalone MCP server expose tools qua JSON-RPC 2.0 cho AI clients ngoài (Claude Desktop / Cursor / Copilot).</dd>
+      <dd>
+        <b>Per-tool MCP schema 8 fields MUST có:</b>
+        <ul style="margin-left: 24px; margin-top: 4px;">
+          <li><code>name</code> (snake_case, verb_object pattern)</li>
+          <li><code>description</code> (VN OK; FE/agent translate per locale)</li>
+          <li><code>inputSchema</code> JSON Schema 2020-12 (no tenant_id/user_id per K-12 + K-16)</li>
+          <li><code>metadata.tenant_scope</code> — required/none/cross_tenant</li>
+          <li><code>metadata.required_permission</code> — role hierarchy hoặc claim (NFRS §5.bis)</li>
+          <li><code>metadata.rate_limit</code> — defaults 100/hour/tenant (mig 099)</li>
+          <li><code>metadata.side_effect_class</code> — K-17</li>
+          <li><code>metadata.version</code> + <code>metadata.epic</code></li>
+        </ul>
+        <span class="ref"><b>10 NEW tools planned EPIC-12/13/14:</b> 3 PM (discover_workflow + anomalies + translate_finding) + 3 Adoption (health + intervention + effectiveness) + 4 NOV (monthly + workflow_breakdown + simulate_what_if + cfo_digest).</span>
+      </dd>
+    </div>
+  </section>
+
+  <section class="glossary-section" id="governance-scripts">
+    <h2>Governance scripts (Round 5 N8)</h2>
+    <div class="term">
+      <dt>CR compliance check <span class="anchor">scripts/check_cr_compliance.py</span></dt>
+      <dd>Per CR Register v2.1 §9 Governance finding: PR merge cho feature module mới phải gắn <code>CR-####</code> trong commit message. Trigger paths: <code>infrastructure/postgres/migrations/</code> + <code>services/*/routers/</code>. Excluded: tests, docs, scripts. <code>--ci</code> mode exit 1 on violation.</dd>
+    </div>
+    <div class="term">
+      <dt>BA-code drift detection <span class="anchor">scripts/check_ba_sync.py · NFR-SEC-20</span></dt>
+      <dd>Compare <code>D:\Tài liệu dự án\*.md</code> vs <code>docs/ba/*.md</code> mirror. Plus migration count + OpenAPI paths count + CR reference rate. Weekly Monday cron planned. Threshold default 5% drift → alert.</dd>
+    </div>
+    <div class="term">
+      <dt>OpenAPI pre-commit hook <span class="anchor">scripts/openapi_precommit_hook.sh</span></dt>
+      <dd>When routers staged → run <code>dump_openapi.py</code> + auto-stage <code>docs/api-specs/</code>. Warn on manual edit of generated specs. Suggest FE types regen via <code>npx openapi-typescript</code>. Install: <code>ln -s ../../scripts/openapi_precommit_hook.sh .git/hooks/pre-commit</code>.</dd>
+    </div>
+    <div class="term">
+      <dt>3-phase rollout <span class="anchor">GOVERNANCE_TIGHTENING.md</span></dt>
+      <dd><b>P2.8 (now):</b> scripts ship local + per-developer optional hook · <b>P2.9:</b> CI integration (PR check_cr_compliance --ci) + weekly cron BA sync + onboarding mandatory · <b>P3:</b> auto-create CR draft khi commit lack reference + audit dashboard <code>/platform/governance</code>.</dd>
+    </div>
+  </section>
+
+  <section class="glossary-section" id="review-notes">
+    <h2>REVIEW_NOTES action list (Round 5)</h2>
+    <div class="term">
+      <dt>REVIEW_NOTES_for_Code_Repo.md <span class="anchor">docs/ba/ · sync Round 5</span></dt>
+      <dd>Action list 7 nhóm anh viết cho engineering tracking dev-facing artefacts cần fix sau khi BA docs update v2. Status post Round 5:</dd>
+      <dd>
+        <ul style="margin-left: 24px; margin-top: 4px;">
+          <li>✅ <b>Nhóm #1</b> UI Screens + 3 HTML — DONE Round 1-3 (titles + P5/P6 rename + 5 CS screens + cross-link 3-way + 3-Mode badge + glossary expand + shared design tokens CSS + h1 + Phase token + JSON-LD)</li>
+          <li>✅ <b>N2</b> OpenAPI regen + API_CATALOG_V4 SLA/RateLimit/Errors + 10 PM sources — ship <code>4d67acc</code></li>
+          <li>✅ <b>N3</b> Medallion Contract sync (8-step Silver + 7-dim quality) — ship <code>b820a81</code></li>
+          <li>✅ <b>N4</b> UAT scripts P2.5/2.6/2.7 + Priority 4 (19 F-*.md) — ship <code>fc43181</code></li>
+          <li>✅ <b>N5</b> VALIDATION_RULES.md per-field complete (11 new field types) — ship <code>8e67d9a</code></li>
+          <li>✅ <b>N6</b> MESSAGE_DEFINITIONS.md VN + RFC 7807 (BIZ-ERR + WRN/SUC/INF/CFM/HLP catalogs) — ship <code>8e67d9a</code></li>
+          <li>✅ <b>N7</b> CHAT_TOOL_REGISTRY MCP JSON-RPC 2.0 + EPIC-12/13/14 tools — ship <code>8e67d9a</code></li>
+          <li>✅ <b>N8</b> Governance scripts (CR check + BA sync + OpenAPI pre-commit) — ship <code>8e67d9a</code></li>
+        </ul>
+        <span class="ref"><b>All 7 nhóm DONE</b>. Outstanding defer: per-endpoint SLA matrix (separate SLA_MATRIX.md), UAT brief→detail fill (QA execution), CI integration governance scripts (Phase 2.9).</span>
+      </dd>
     </div>
   </section>
 

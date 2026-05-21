@@ -102,7 +102,7 @@ section.glossary-section h2 {
     <h1>Kaori AI — Shared Glossary</h1>
     <dl>
       <dt>File</dt><dd><code>docs/sprint/kaori-shared-glossary.html</code></dd>
-      <dt>Version</dt><dd>1.1 (Round 5 N10 — 2026-05-21 EOD; +6 sections: 8-step Silver + 7-dim Quality + BIZ-ERR + MCP JSON-RPC + Governance Scripts + REVIEW_NOTES)</dd>
+      <dt>Version</dt><dd>1.2 (2026-05-21 EOD3; +Phase Naming section per SA tier 3 #13). v1.1 (Round 5 N10 — 2026-05-21 EOD; +6 sections: 8-step Silver + 7-dim Quality + BIZ-ERR + MCP JSON-RPC + Governance Scripts + REVIEW_NOTES)</dd>
       <dt>Phase</dt><dd>Phase 2.8 — shared vocabulary cho 3 file UX</dd>
       <dt>Audience</dt><dd>All — dev / FE / designer / AI agent / partner technical review / khách hàng (đối với term không kèm "internal")</dd>
       <dt>Depends on</dt><dd><code>CLAUDE.md §4 K-rules</code> · <code>strategic/SAD_SKELETON_V2.md §3 L-layers</code> · <code>strategic/PIPELINE_UNIFIED.md</code> · 8 ADRs (0010-0026)</dd>
@@ -126,6 +126,7 @@ section.glossary-section h2 {
     <ul>
       <li><a href="#k-rules">K-rules (K-1 .. K-20)</a></li>
       <li><a href="#l-layers">L-layers (L0 .. L5 + L4.5)</a></li>
+      <li><a href="#phase-naming">Phase Naming (P1 / P15 / P2 / P3)</a></li>
       <li><a href="#medallion">Medallion Architecture</a></li>
       <li><a href="#pipeline-12-stage">Pipeline 12 stages</a></li>
       <li><a href="#7-primitives">7-Primitives Ontology</a></li>
@@ -249,6 +250,32 @@ section.glossary-section h2 {
     <div class="term">
       <dt>L5 — Output delivery</dt>
       <dd>FE dashboard + email (notification-service SMTP outbox) + Slack/Teams/Zalo/Telegram adapter. <span class="ref">Module: <code>services/notification-service/</code></span></dd>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <section class="glossary-section" id="phase-naming">
+    <h2>Phase Naming — P1 / P15 / P2 / P3 (dev shorthand vs Phase 1 / 1.5 / 2 / 3)</h2>
+    <p style="font-size: 12.5px; color: var(--text-soft); margin-bottom: 10px;">Dễ nhầm: <code>P15</code> KHÔNG phải "Phase 15". Đây là quy ước viết tắt trong sprint code + branch name.</p>
+    <div class="term">
+      <dt>P1 ↔ Phase 1 — Foundation <span class="anchor">M1-M4 · 8 sprint</span></dt>
+      <dd>Sprint code <code>P1-S1..S8</code>. Branch ví dụ <code>feat/v4-p1-s8</code>. Closeout 2026-05-08 với tag <code>v4.0-phase1-complete</code>.</dd>
+    </div>
+    <div class="term">
+      <dt>P15 ↔ Phase 1.5 — Stabilization <span class="anchor">M5-M6 · 4 sprint</span></dt>
+      <dd>P15 là <strong>dev shorthand cho Phase 1.5</strong> (decimal point gây khó cho file/branch naming). Sprint code <code>P15-S9..S12</code>. Branch hiện tại <code>feat/p15-s9-d1</code>. Closeout 2026-05-17.</dd>
+    </div>
+    <div class="term">
+      <dt>P2 ↔ Phase 2 — Differentiation <span class="anchor">M7-M12 · 12 sprint</span></dt>
+      <dd>Sprint code <code>P2-S13..S24</code>. Có sub-phase rolling: <code>P2.5</code> · <code>P2.6</code> · <code>P2.7</code> · <code>P2.8</code> (mỗi cái là 1 wave nhỏ trong Phase 2, không phải sprint riêng). Stretch sprint <code>P2-S25 NEW</code> cho SSO/MFA.</dd>
+    </div>
+    <div class="term">
+      <dt>P3 ↔ Phase 3 — Platform <span class="anchor">Year 2 · 12 sprint</span></dt>
+      <dd>Sprint code <code>P3-S25..S36</code>. Chưa start. Multi-region · marketplace · self-hosted LLM · ecosystem.</dd>
+    </div>
+    <div class="term">
+      <dt>Disambiguation rule</dt>
+      <dd>Khi đọc commit / docs: <code>P&lt;N&gt;-S&lt;K&gt;</code> = Phase N, Sprint K. <code>P15</code> luôn = Phase 1.5 (KHÔNG có Phase 15 trong roadmap). Sub-phase <code>P2.X</code> đọc nguyên cách "Phase 2 chấm X" — wave/rolling work trong Phase 2.</dd>
     </div>
   </section>
 

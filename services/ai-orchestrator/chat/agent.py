@@ -36,6 +36,10 @@ from .registry import ToolRegistry, ToolDispatchError, get_default_registry
 from .schemas import SSEEvent
 from .tool_necessity import (
     HIGH_CONFIDENCE,
+    ToolCall,
+    args_fingerprint,
+    assess_tool_call_loop,
+    log_loop_guardrail,
     log_necessity_decision,
     needs_tool_heuristic,
 )
@@ -110,6 +114,10 @@ async def run_tool_loop(
         "required" if assessment.confidence >= HIGH_CONFIDENCE else "auto"
     )
 
+    # Loop guardrail history — accumulates across hops within this turn.
+    # See `tool_necessity.assess_tool_call_loop` (DPEPO depth/width pattern).
+    tool_call_history: list[ToolCall] = []
+
     final_text = ""
     for hop in range(MAX_HOPS):
         # Only force on hop 0; subsequent hops should be free to answer.
@@ -167,6 +175,48 @@ async def run_tool_loop(
 
             yield SSEEvent(type="tool_call", tool=tool_name, args=tool_args)
 
+            # Loop guardrail: refuse dispatch if depth/width penalty trips.
+            # Surface a structured tool-error back to the model so it can
+            # change strategy on the next hop instead of looping.
+            loop_assessment = assess_tool_call_loop(
+                tool_name=tool_name,
+                args=tool_args if isinstance(tool_args, dict) else {},
+                history=tool_call_history,
+            )
+            log_loop_guardrail(
+                tool_name=tool_name,
+                assessment=loop_assessment,
+                tenant_id=ctx.enterprise_id,
+                hop=hop,
+            )
+            if loop_assessment.should_abort:
+                yield SSEEvent(
+                    type="tool_result",
+                    tool=tool_name,
+                    ok=False,
+                    preview=(
+                        f"[guardrail] {tool_name} đã được gọi lặp quá nhiều. "
+                        "Đổi cách tiếp cận hoặc trả lời từ context đã có."
+                    ),
+                )
+                messages.append({
+                    "role": "tool",
+                    "name": tool_name,
+                    "tool_call_id": tool_id,
+                    "content": json.dumps(
+                        {
+                            "ok": False,
+                            "error": "loop_guardrail_tripped",
+                            "depth_count": loop_assessment.depth_count,
+                            "width_count": loop_assessment.width_count,
+                            "reason": loop_assessment.reason,
+                        },
+                        ensure_ascii=False,
+                        default=str,
+                    ),
+                })
+                continue
+
             try:
                 ok, result = await reg.dispatch(
                     name=tool_name,
@@ -175,6 +225,14 @@ async def run_tool_loop(
                 )
             except ToolDispatchError as exc:
                 ok, result = False, str(exc)
+
+            tool_call_history.append(ToolCall(
+                tool_name=tool_name,
+                args_fingerprint=args_fingerprint(
+                    tool_args if isinstance(tool_args, dict) else {},
+                ),
+                hop=hop,
+            ))
 
             preview = _make_preview(result)
             yield SSEEvent(

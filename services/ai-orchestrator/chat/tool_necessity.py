@@ -31,8 +31,10 @@ Why not LLM-based necessity pre-pass?
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, Mapping, Optional, Sequence
 
 import structlog
 
@@ -196,6 +198,176 @@ def log_necessity_decision(
         suggested_tool_choice=assessment.suggested_tool_choice,
         final_choice_used=final_choice_used or assessment.suggested_tool_choice,
         fired_keywords=list(assessment.fired_keywords),
+        reason=assessment.reason,
+        tenant_id=tenant_id,
+    )
+
+
+# ═════════════════════════════════════════════════════════════════════
+# Tool-call loop guardrail — DPEPO-style depth/width penalty pattern
+# ─────────────────────────────────────────────────────────────────────
+# ADR-0023 Alt 5: borrow the depth/width repetition-penalty pattern from
+# DPEPO (LePanda026/Code-for-DPEPO, 2026) as a runtime anti-loop guard
+# on tool-call history. Orthogonal to the knowing-doing-gap heuristic
+# above — that one fires on hop 0 to encourage tool use; this one fires
+# inside the hop loop to discourage runaway repetition.
+#
+# Mapping DPEPO → Kaori chat:
+#   depth (DPEPO: revisit same action in same env)
+#     ↔ same tool_name called consecutively across hops in this session
+#   width (DPEPO: duplicate actions across parallel envs)
+#     ↔ same (tool_name, args_fingerprint) anywhere in this session
+#
+# Penalty formula (geometric decay, same as DPEPO):
+#   depth_penalty   = DEPTH_ALPHA  ** depth_count
+#   width_penalty   = WIDTH_OMEGA  ** width_count
+#   combined        = depth_penalty * width_penalty
+#   should_abort    = combined < LOOP_ABORT_THRESHOLD
+#
+# Tuning rationale (tighter than DPEPO's 0.8/0.95 because Kaori chat
+# loops are short — MAX_HOPS=3, MAX_TOOL_CALLS_PER_HOP=4 — so we need
+# the penalty to bite fast):
+#   DEPTH_ALPHA=0.7         → 3 consecutive revisits = 0.343 (trips abort)
+#   WIDTH_OMEGA=0.8         → 4 cross-hop duplicates = 0.410 (warn band)
+#   LOOP_ABORT_THRESHOLD=0.3 → leaves a guardrail margin
+# ═════════════════════════════════════════════════════════════════════
+
+DEPTH_ALPHA: float = 0.7
+WIDTH_OMEGA: float = 0.8
+LOOP_ABORT_THRESHOLD: float = 0.3
+
+
+def args_fingerprint(args: Mapping[str, Any]) -> str:
+    """Stable 16-char hex digest of tool args.
+
+    Used to spot identical calls. `default=str` lets us hash args
+    containing dates / UUIDs / Decimals without crashing — the
+    string repr of those types is deterministic for fingerprinting
+    purposes (we never decode the digest back, only compare).
+    """
+    canonical = json.dumps(
+        dict(args), sort_keys=True, separators=(",", ":"), default=str,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    """A past tool-call entry in the chat session's history."""
+    tool_name: str
+    args_fingerprint: str
+    hop: int
+
+
+@dataclass(frozen=True)
+class LoopPenaltyAssessment:
+    """Output of assess_tool_call_loop()."""
+    depth_count:        int
+    width_count:        int
+    depth_penalty:      float
+    width_penalty:      float
+    combined_penalty:   float
+    should_abort:       bool
+    reason:             str
+
+
+def _count_consecutive_revisits(
+    tool_name: str, history: Sequence[ToolCall],
+) -> int:
+    """Count immediately-prior same-tool entries (depth dimension)."""
+    count = 0
+    for entry in reversed(history):
+        if entry.tool_name == tool_name:
+            count += 1
+        else:
+            break
+    return count
+
+
+def _count_args_duplicates(
+    tool_name: str, fingerprint: str, history: Sequence[ToolCall],
+) -> int:
+    """Count any-position entries with same tool + same args (width dimension)."""
+    return sum(
+        1 for entry in history
+        if entry.tool_name == tool_name and entry.args_fingerprint == fingerprint
+    )
+
+
+def assess_tool_call_loop(
+    *,
+    tool_name: str,
+    args: Mapping[str, Any],
+    history: Sequence[ToolCall],
+    depth_alpha: float = DEPTH_ALPHA,
+    width_omega: float = WIDTH_OMEGA,
+    abort_threshold: float = LOOP_ABORT_THRESHOLD,
+) -> LoopPenaltyAssessment:
+    """Score a proposed tool call against this session's history.
+
+    Returns a LoopPenaltyAssessment whose `should_abort=True` means the
+    caller must NOT dispatch the tool — surface a guardrail error back
+    to the LLM instead so it can change its strategy.
+
+    Pure function; no I/O, no logging.
+    """
+    fingerprint = args_fingerprint(args)
+    depth = _count_consecutive_revisits(tool_name, history)
+    width = _count_args_duplicates(tool_name, fingerprint, history)
+
+    depth_penalty = depth_alpha ** depth
+    width_penalty = width_omega ** width
+    combined = depth_penalty * width_penalty
+    should_abort = combined < abort_threshold
+
+    if should_abort:
+        reason = (
+            f"loop guardrail tripped: tool='{tool_name}' "
+            f"depth={depth} (α={depth_alpha}, p={depth_penalty:.3f}) · "
+            f"width={width} (ω={width_omega}, p={width_penalty:.3f}) · "
+            f"combined={combined:.3f} < {abort_threshold}"
+        )
+    else:
+        reason = (
+            f"tool call OK: depth={depth} width={width} "
+            f"combined={combined:.3f}"
+        )
+
+    return LoopPenaltyAssessment(
+        depth_count=depth,
+        width_count=width,
+        depth_penalty=depth_penalty,
+        width_penalty=width_penalty,
+        combined_penalty=combined,
+        should_abort=should_abort,
+        reason=reason,
+    )
+
+
+def log_loop_guardrail(
+    *,
+    tool_name: str,
+    assessment: LoopPenaltyAssessment,
+    tenant_id: Optional[str] = None,
+    hop: Optional[int] = None,
+) -> None:
+    """Structured log line each time the guardrail fires (abort or warn).
+
+    Only emit when `should_abort=True` OR penalty < 0.6 (warn band). On
+    fully-clean calls (combined ≥ 0.6) we skip to keep log volume sane.
+    """
+    if not assessment.should_abort and assessment.combined_penalty >= 0.6:
+        return
+    log.warning(
+        "chat.tool_call_loop_guardrail",
+        tool_name=tool_name,
+        hop=hop,
+        depth_count=assessment.depth_count,
+        width_count=assessment.width_count,
+        depth_penalty=round(assessment.depth_penalty, 3),
+        width_penalty=round(assessment.width_penalty, 3),
+        combined_penalty=round(assessment.combined_penalty, 3),
+        should_abort=assessment.should_abort,
         reason=assessment.reason,
         tenant_id=tenant_id,
     )

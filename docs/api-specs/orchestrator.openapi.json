@@ -456,6 +456,218 @@
         "title": "BillingLineOut",
         "type": "object"
       },
+      "BootstrapRequest": {
+        "properties": {
+          "dept_keys_to_skip": {
+            "description": "Skip these dept_keys; only honoured for is_required=FALSE.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Dept Keys To Skip",
+            "type": "array"
+          },
+          "dry_run": {
+            "default": false,
+            "description": "If TRUE, return preview WITHOUT writing departments/workflows.",
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "force": {
+            "default": false,
+            "description": "If TRUE and enterprise already bootstrapped, drop prior bootstrap row + redo. Destructive.",
+            "title": "Force",
+            "type": "boolean"
+          },
+          "industry_id": {
+            "format": "uuid",
+            "title": "Industry Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "industry_id"
+        ],
+        "title": "BootstrapRequest",
+        "type": "object"
+      },
+      "BootstrapResultOut": {
+        "properties": {
+          "bootstrap_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bootstrap Id"
+          },
+          "created_department_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Created Department Ids",
+            "type": "array"
+          },
+          "created_workflow_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Created Workflow Ids",
+            "type": "array"
+          },
+          "depts_created": {
+            "title": "Depts Created",
+            "type": "integer"
+          },
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "industry_id": {
+            "format": "uuid",
+            "title": "Industry Id",
+            "type": "string"
+          },
+          "industry_key": {
+            "title": "Industry Key",
+            "type": "string"
+          },
+          "kpis_created": {
+            "title": "Kpis Created",
+            "type": "integer"
+          },
+          "roles_seeded": {
+            "title": "Roles Seeded",
+            "type": "integer"
+          },
+          "schemas_seeded": {
+            "title": "Schemas Seeded",
+            "type": "integer"
+          },
+          "skipped_dept_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped Dept Keys",
+            "type": "array"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          },
+          "workflows_created": {
+            "title": "Workflows Created",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bootstrap_id",
+          "industry_id",
+          "industry_key",
+          "dry_run",
+          "depts_created",
+          "workflows_created",
+          "kpis_created",
+          "schemas_seeded",
+          "roles_seeded"
+        ],
+        "title": "BootstrapResultOut",
+        "type": "object"
+      },
+      "BootstrapStatusOut": {
+        "properties": {
+          "bootstrap_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bootstrap Id"
+          },
+          "bootstrapped": {
+            "title": "Bootstrapped",
+            "type": "boolean"
+          },
+          "bootstrapped_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bootstrapped At"
+          },
+          "depts_created": {
+            "default": 0,
+            "title": "Depts Created",
+            "type": "integer"
+          },
+          "industry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry Id"
+          },
+          "industry_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry Key"
+          },
+          "review_completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Completed At"
+          },
+          "workflows_created": {
+            "default": 0,
+            "title": "Workflows Created",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bootstrapped"
+        ],
+        "title": "BootstrapStatusOut",
+        "type": "object"
+      },
       "BusinessDivisionCreate": {
         "properties": {
           "corporate_group_id": {
@@ -2782,6 +2994,41 @@
         "title": "CustomerOut",
         "type": "object"
       },
+      "CustomizationRequest": {
+        "properties": {
+          "change_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Reason"
+          },
+          "diff": {
+            "title": "Diff",
+            "type": "object"
+          },
+          "edit_mode": {
+            "default": "simple",
+            "description": "simple|advanced|developer",
+            "title": "Edit Mode",
+            "type": "string"
+          },
+          "operation": {
+            "description": "add_node|remove_node|edit_node|add_edge|remove_edge|edit_branch|change_sla|change_owner|add_document_requirement|edit_threshold|rename|reorder|cr_apply",
+            "title": "Operation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation"
+        ],
+        "title": "CustomizationRequest",
+        "type": "object"
+      },
       "DecisionActionRequest": {
         "properties": {
           "is_actioned": {
@@ -2901,6 +3148,71 @@
           "status"
         ],
         "title": "DepartmentDetailOut",
+        "type": "object"
+      },
+      "DepartmentTemplateOut": {
+        "properties": {
+          "dept_key": {
+            "title": "Dept Key",
+            "type": "string"
+          },
+          "dept_type": {
+            "title": "Dept Type",
+            "type": "string"
+          },
+          "description_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Vi"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "display_name_vi": {
+            "title": "Display Name Vi",
+            "type": "string"
+          },
+          "industry_id": {
+            "format": "uuid",
+            "title": "Industry Id",
+            "type": "string"
+          },
+          "is_required": {
+            "title": "Is Required",
+            "type": "boolean"
+          },
+          "sequence_order": {
+            "title": "Sequence Order",
+            "type": "integer"
+          },
+          "suggested_headcount": {
+            "title": "Suggested Headcount",
+            "type": "object"
+          },
+          "template_id": {
+            "format": "uuid",
+            "title": "Template Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template_id",
+          "industry_id",
+          "dept_key",
+          "dept_type",
+          "display_name",
+          "display_name_vi",
+          "sequence_order",
+          "is_required"
+        ],
+        "title": "DepartmentTemplateOut",
         "type": "object"
       },
       "DistributeRequest": {
@@ -3161,6 +3473,128 @@
           "created_at"
         ],
         "title": "DistributionRow",
+        "type": "object"
+      },
+      "DlqActionOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "source",
+          "target_id",
+          "success",
+          "detail"
+        ],
+        "title": "DlqActionOut",
+        "type": "object"
+      },
+      "DlqItemOut": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Summary"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "payload": {
+            "title": "Payload",
+            "type": "object"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "id",
+          "created_at",
+          "payload"
+        ],
+        "title": "DlqItemOut",
+        "type": "object"
+      },
+      "DlqOverviewOut": {
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/DlqSummaryOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sources",
+          "total"
+        ],
+        "title": "DlqOverviewOut",
+        "type": "object"
+      },
+      "DlqSummaryOut": {
+        "properties": {
+          "dead_count": {
+            "title": "Dead Count",
+            "type": "integer"
+          },
+          "sample_row": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Row"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "dead_count"
+        ],
+        "title": "DlqSummaryOut",
         "type": "object"
       },
       "EdgeCreate": {
@@ -3856,6 +4290,84 @@
         "title": "FolderOut",
         "type": "object"
       },
+      "FormSubmissionCreate": {
+        "properties": {
+          "form_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Form Key",
+            "type": "string"
+          },
+          "payload": {
+            "title": "Payload",
+            "type": "object"
+          },
+          "source_channel": {
+            "default": "web",
+            "pattern": "^(web|mobile|webhook|email|zalo|api)$",
+            "title": "Source Channel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "form_key",
+          "payload"
+        ],
+        "title": "FormSubmissionCreate",
+        "type": "object"
+      },
+      "FormSubmissionOut": {
+        "properties": {
+          "form_key": {
+            "title": "Form Key",
+            "type": "string"
+          },
+          "payload": {
+            "title": "Payload",
+            "type": "object"
+          },
+          "source_channel": {
+            "title": "Source Channel",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "submission_id": {
+            "format": "uuid",
+            "title": "Submission Id",
+            "type": "string"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "submitted_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted By User Id"
+          }
+        },
+        "required": [
+          "submission_id",
+          "form_key",
+          "payload",
+          "submitted_at",
+          "status",
+          "source_channel"
+        ],
+        "title": "FormSubmissionOut",
+        "type": "object"
+      },
       "FrameworkRunDetail": {
         "properties": {
           "completed_at": {
@@ -4077,6 +4589,123 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "IndustryOut": {
+        "properties": {
+          "accent_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accent Color"
+          },
+          "ai_confidence_threshold": {
+            "title": "Ai Confidence Threshold",
+            "type": "number"
+          },
+          "compliance_notes_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compliance Notes Vi"
+          },
+          "core_workflow_count": {
+            "title": "Core Workflow Count",
+            "type": "integer"
+          },
+          "dept_count": {
+            "title": "Dept Count",
+            "type": "integer"
+          },
+          "description_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Vi"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "display_name_vi": {
+            "title": "Display Name Vi",
+            "type": "string"
+          },
+          "icon_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Key"
+          },
+          "industry_id": {
+            "format": "uuid",
+            "title": "Industry Id",
+            "type": "string"
+          },
+          "industry_key": {
+            "title": "Industry Key",
+            "type": "string"
+          },
+          "kpi_count": {
+            "title": "Kpi Count",
+            "type": "integer"
+          },
+          "primary_kpis": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Primary Kpis",
+            "type": "array"
+          },
+          "suggested_pricing_plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Pricing Plan"
+          },
+          "total_workflow_count": {
+            "title": "Total Workflow Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "industry_id",
+          "industry_key",
+          "display_name",
+          "display_name_vi",
+          "primary_kpis",
+          "ai_confidence_threshold",
+          "dept_count",
+          "core_workflow_count",
+          "total_workflow_count",
+          "kpi_count"
+        ],
+        "title": "IndustryOut",
         "type": "object"
       },
       "InterventionPlanOut": {
@@ -4424,6 +5053,125 @@
           }
         },
         "title": "KeyResultUpdate",
+        "type": "object"
+      },
+      "LineageEdgeOut": {
+        "properties": {
+          "edge_id": {
+            "format": "uuid",
+            "title": "Edge Id",
+            "type": "string"
+          },
+          "from_id": {
+            "title": "From Id",
+            "type": "string"
+          },
+          "from_kind": {
+            "title": "From Kind",
+            "type": "string"
+          },
+          "metadata": {
+            "title": "Metadata",
+            "type": "object"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "to_id": {
+            "title": "To Id",
+            "type": "string"
+          },
+          "to_kind": {
+            "title": "To Kind",
+            "type": "string"
+          },
+          "transformation": {
+            "title": "Transformation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "edge_id",
+          "from_kind",
+          "from_id",
+          "to_kind",
+          "to_id",
+          "transformation",
+          "metadata"
+        ],
+        "title": "LineageEdgeOut",
+        "type": "object"
+      },
+      "LineageWalkOut": {
+        "properties": {
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "edge_count": {
+            "title": "Edge Count",
+            "type": "integer"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/LineageEdgeOut"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "max_depth": {
+            "title": "Max Depth",
+            "type": "integer"
+          },
+          "node_count": {
+            "title": "Node Count",
+            "type": "integer"
+          },
+          "root_id": {
+            "title": "Root Id",
+            "type": "string"
+          },
+          "root_kind": {
+            "title": "Root Kind",
+            "type": "string"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "root_kind",
+          "root_id",
+          "direction",
+          "node_count",
+          "edge_count",
+          "truncated",
+          "max_depth",
+          "edges"
+        ],
+        "title": "LineageWalkOut",
         "type": "object"
       },
       "LockAcquire": {
@@ -5462,7 +6210,7 @@
           },
           "linked_workflows": {
             "items": {
-              "$ref": "#/components/schemas/WorkflowLinkOut"
+              "$ref": "#/components/schemas/ai_orchestrator__routers__okr__WorkflowLinkOut"
             },
             "title": "Linked Workflows",
             "type": "array"
@@ -6597,6 +7345,52 @@
           "actioned_at"
         ],
         "title": "RecentActionItem",
+        "type": "object"
+      },
+      "ReconcileOut": {
+        "properties": {
+          "events_walked": {
+            "title": "Events Walked",
+            "type": "integer"
+          },
+          "insert_errors": {
+            "title": "Insert Errors",
+            "type": "integer"
+          },
+          "inserted_node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Inserted Node Ids",
+            "type": "array"
+          },
+          "nodes_already_present": {
+            "title": "Nodes Already Present",
+            "type": "integer"
+          },
+          "nodes_in_projection": {
+            "title": "Nodes In Projection",
+            "type": "integer"
+          },
+          "nodes_inserted": {
+            "title": "Nodes Inserted",
+            "type": "integer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "events_walked",
+          "nodes_in_projection",
+          "nodes_already_present",
+          "nodes_inserted",
+          "insert_errors",
+          "inserted_node_ids"
+        ],
+        "title": "ReconcileOut",
         "type": "object"
       },
       "RecordingOut": {
@@ -8450,6 +9244,42 @@
         "title": "SubscriptionOut",
         "type": "object"
       },
+      "SweepOut": {
+        "properties": {
+          "per_run": {
+            "items": {
+              "$ref": "#/components/schemas/ReconcileOut"
+            },
+            "title": "Per Run",
+            "type": "array"
+          },
+          "runs_reconciled": {
+            "title": "Runs Reconciled",
+            "type": "integer"
+          },
+          "runs_scanned": {
+            "title": "Runs Scanned",
+            "type": "integer"
+          },
+          "total_insert_errors": {
+            "title": "Total Insert Errors",
+            "type": "integer"
+          },
+          "total_nodes_inserted": {
+            "title": "Total Nodes Inserted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "runs_scanned",
+          "runs_reconciled",
+          "total_nodes_inserted",
+          "total_insert_errors",
+          "per_run"
+        ],
+        "title": "SweepOut",
+        "type": "object"
+      },
       "TemplateCandidateOut": {
         "properties": {
           "category": {
@@ -9616,6 +10446,135 @@
         "title": "VendorOut",
         "type": "object"
       },
+      "WorkflowApprovalAction": {
+        "description": "Body for POST /workflow-runs/{run_id}/approve.",
+        "properties": {
+          "decision": {
+            "pattern": "^(approve|reject)$",
+            "title": "Decision",
+            "type": "string"
+          },
+          "decision_note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Note"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "WorkflowApprovalAction",
+        "type": "object"
+      },
+      "WorkflowApprovalOut": {
+        "properties": {
+          "approval_id": {
+            "format": "uuid",
+            "title": "Approval Id",
+            "type": "string"
+          },
+          "approver_roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Approver Roles",
+            "type": "array"
+          },
+          "approver_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approver User Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decision_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Note"
+          },
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "reason_prompt": {
+            "title": "Reason Prompt",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolved_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By User Id"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "sla_minutes": {
+            "title": "Sla Minutes",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approval_id",
+          "run_id",
+          "node_id",
+          "approver_roles",
+          "sla_minutes",
+          "reason_prompt",
+          "status",
+          "created_at"
+        ],
+        "title": "WorkflowApprovalOut",
+        "type": "object"
+      },
       "WorkflowCreate": {
         "properties": {
           "branch_id": {
@@ -9798,47 +10757,37 @@
         "title": "WorkflowLinkCreate",
         "type": "object"
       },
-      "WorkflowLinkOut": {
+      "WorkflowModeOut": {
         "properties": {
-          "contribution_weight": {
-            "title": "Contribution Weight",
+          "advanced_unlocked": {
+            "title": "Advanced Unlocked",
+            "type": "boolean"
+          },
+          "default_mode": {
+            "title": "Default Mode",
             "type": "string"
           },
-          "link_id": {
+          "developer_unlocked": {
+            "title": "Developer Unlocked",
+            "type": "boolean"
+          },
+          "enterprise_id": {
             "format": "uuid",
-            "title": "Link Id",
+            "title": "Enterprise Id",
             "type": "string"
           },
-          "notes": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Notes"
-          },
-          "okr_id": {
-            "format": "uuid",
-            "title": "Okr Id",
-            "type": "string"
-          },
-          "workflow_id": {
-            "format": "uuid",
-            "title": "Workflow Id",
-            "type": "string"
+          "user_overrides": {
+            "title": "User Overrides",
+            "type": "object"
           }
         },
         "required": [
-          "link_id",
-          "workflow_id",
-          "okr_id",
-          "contribution_weight",
-          "notes"
+          "enterprise_id",
+          "default_mode",
+          "advanced_unlocked",
+          "developer_unlocked"
         ],
-        "title": "WorkflowLinkOut",
+        "title": "WorkflowModeOut",
         "type": "object"
       },
       "WorkflowOut": {
@@ -10009,6 +10958,206 @@
           "blocked_okrs"
         ],
         "title": "WorkflowRecommendationOut",
+        "type": "object"
+      },
+      "WorkflowRunCreate": {
+        "description": "Body for POST /workflows/{id}/run. enterprise_id from JWT header only.",
+        "properties": {
+          "input_data": {
+            "title": "Input Data",
+            "type": "object"
+          },
+          "trigger_source": {
+            "default": "manual",
+            "pattern": "^(manual|schedule|webhook|event|api)$",
+            "title": "Trigger Source",
+            "type": "string"
+          }
+        },
+        "title": "WorkflowRunCreate",
+        "type": "object"
+      },
+      "WorkflowRunNodeOut": {
+        "properties": {
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "input_data": {
+            "title": "Input Data",
+            "type": "object"
+          },
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_type_key": {
+            "title": "Node Type Key",
+            "type": "string"
+          },
+          "output_data": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Data"
+          },
+          "retry_count": {
+            "title": "Retry Count",
+            "type": "integer"
+          },
+          "run_node_id": {
+            "format": "uuid",
+            "title": "Run Node Id",
+            "type": "string"
+          },
+          "sequence_order": {
+            "title": "Sequence Order",
+            "type": "integer"
+          },
+          "side_effect_class": {
+            "title": "Side Effect Class",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_node_id",
+          "node_id",
+          "node_type_key",
+          "side_effect_class",
+          "sequence_order",
+          "status",
+          "input_data",
+          "retry_count"
+        ],
+        "title": "WorkflowRunNodeOut",
+        "type": "object"
+      },
+      "WorkflowRunOut": {
+        "properties": {
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "error_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Summary"
+          },
+          "input_data": {
+            "title": "Input Data",
+            "type": "object"
+          },
+          "output_data": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Data"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "trigger_source": {
+            "title": "Trigger Source",
+            "type": "string"
+          },
+          "triggered_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triggered By User Id"
+          },
+          "workflow_id": {
+            "format": "uuid",
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "workflow_id",
+          "status",
+          "trigger_source",
+          "started_at",
+          "input_data"
+        ],
+        "title": "WorkflowRunOut",
         "type": "object"
       },
       "WorkflowTemplateOut": {
@@ -10185,6 +11334,106 @@
           }
         },
         "title": "WorkflowUpdate",
+        "type": "object"
+      },
+      "WorkflowVersionOut": {
+        "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "based_on_template_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On Template Version"
+          },
+          "change_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Reason"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "effective_date": {
+            "format": "date-time",
+            "title": "Effective Date",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "version_id": {
+            "format": "uuid",
+            "title": "Version Id",
+            "type": "string"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          },
+          "workflow_id": {
+            "format": "uuid",
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version_id",
+          "workflow_id",
+          "version_number",
+          "source",
+          "created_at",
+          "effective_date"
+        ],
+        "title": "WorkflowVersionOut",
         "type": "object"
       },
       "WorkspaceItem": {
@@ -10558,6 +11807,100 @@
         "title": "GenerateResponse",
         "type": "object"
       },
+      "ai_orchestrator__routers__industry_bootstrap__WorkflowLinkOut": {
+        "properties": {
+          "department_type": {
+            "title": "Department Type",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "display_name_vi": {
+            "title": "Display Name Vi",
+            "type": "string"
+          },
+          "industry_dept_id": {
+            "format": "uuid",
+            "title": "Industry Dept Id",
+            "type": "string"
+          },
+          "link_id": {
+            "format": "uuid",
+            "title": "Link Id",
+            "type": "string"
+          },
+          "recommendation_level": {
+            "title": "Recommendation Level",
+            "type": "string"
+          },
+          "sequence_order": {
+            "title": "Sequence Order",
+            "type": "integer"
+          },
+          "workflow_template_id": {
+            "format": "uuid",
+            "title": "Workflow Template Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "link_id",
+          "industry_dept_id",
+          "workflow_template_id",
+          "display_name",
+          "display_name_vi",
+          "department_type",
+          "recommendation_level",
+          "sequence_order"
+        ],
+        "title": "WorkflowLinkOut",
+        "type": "object"
+      },
+      "ai_orchestrator__routers__okr__WorkflowLinkOut": {
+        "properties": {
+          "contribution_weight": {
+            "title": "Contribution Weight",
+            "type": "string"
+          },
+          "link_id": {
+            "format": "uuid",
+            "title": "Link Id",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "okr_id": {
+            "format": "uuid",
+            "title": "Okr Id",
+            "type": "string"
+          },
+          "workflow_id": {
+            "format": "uuid",
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "link_id",
+          "workflow_id",
+          "okr_id",
+          "contribution_weight",
+          "notes"
+        ],
+        "title": "WorkflowLinkOut",
+        "type": "object"
+      },
       "ai_orchestrator__routers__reports__GenerateRequest": {
         "properties": {
           "owner_email": {
@@ -10621,6 +11964,681 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/admin/dlq": {
+      "get": {
+        "description": "Per-source dead/failed counts. Op uses this as a dashboard.",
+        "operationId": "dlq_overview_admin_dlq_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DlqOverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dlq Overview",
+        "tags": [
+          "DLQ Console"
+        ]
+      }
+    },
+    "/admin/dlq/chat/{outbox_id}/retry": {
+      "post": {
+        "operationId": "retry_chat_admin_dlq_chat__outbox_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "outbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Outbox Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DlqActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Chat",
+        "tags": [
+          "DLQ Console"
+        ]
+      }
+    },
+    "/admin/dlq/intake/{kind}/{intake_id}/requeue": {
+      "post": {
+        "description": "Flip a rejected intake row back to pending for re-claim.",
+        "operationId": "requeue_intake_admin_dlq_intake__kind___intake_id__requeue_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "maxLength": 16,
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "intake_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Intake Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DlqActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Requeue Intake",
+        "tags": [
+          "DLQ Console"
+        ]
+      }
+    },
+    "/admin/dlq/notification/{outbox_id}/discard": {
+      "post": {
+        "description": "Permanently drop a dead notification — no retry. Caller's explicit\ndecision (record in audit log).",
+        "operationId": "discard_notification_admin_dlq_notification__outbox_id__discard_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "outbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Outbox Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DlqActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discard Notification",
+        "tags": [
+          "DLQ Console"
+        ]
+      }
+    },
+    "/admin/dlq/notification/{outbox_id}/retry": {
+      "post": {
+        "description": "Flip dead → pending so the poller picks it back up.",
+        "operationId": "retry_notification_admin_dlq_notification__outbox_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "outbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Outbox Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DlqActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Notification",
+        "tags": [
+          "DLQ Console"
+        ]
+      }
+    },
+    "/admin/dlq/run/{run_id}/replay": {
+      "post": {
+        "description": "Resume a failed run from where it stopped. The runner's resume-aware\nloop preloads completed node outputs + skips them; only failed/pending\nnodes re-execute. Idempotent — repeated calls are no-ops if run is\nalready running or completed.",
+        "operationId": "replay_workflow_run_admin_dlq_run__run_id__replay_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DlqActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replay Workflow Run",
+        "tags": [
+          "DLQ Console"
+        ]
+      }
+    },
+    "/admin/dlq/{source}": {
+      "get": {
+        "operationId": "list_dlq_items_admin_dlq__source__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DlqItemOut"
+                  },
+                  "title": "Response List Dlq Items Admin Dlq  Source  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Dlq Items",
+        "tags": [
+          "DLQ Console"
+        ]
+      }
+    },
+    "/admin/reconcile/sweep": {
+      "post": {
+        "description": "Find all terminal runs in the last `hours` + reconcile each.\nReturns aggregate counts + per-run detail.",
+        "operationId": "admin_reconcile_sweep_admin_reconcile_sweep_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hours",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "maximum": 336,
+              "minimum": 1,
+              "title": "Hours",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SweepOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Reconcile Sweep",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/admin/workflow-runs/{run_id}/reconcile": {
+      "post": {
+        "description": "Re-INSERT any missing workflow_run_nodes rows for this run from\nthe workflow_events log. Idempotent: ON CONFLICT DO NOTHING.",
+        "operationId": "admin_reconcile_run_admin_workflow_runs__run_id__reconcile_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconcileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Reconcile Run",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/adoption/health/cohort-compare": {
       "post": {
         "description": "AI-HSC-016 — rank a tenant's health metric against an anonymised\npeer cohort.",
@@ -14431,6 +16449,142 @@
         ]
       }
     },
+    "/enterprises/{enterprise_id}/bootstrap-from-industry": {
+      "post": {
+        "description": "Clone industry template → enterprise's departments + workflows + KPI cache.\n\nK-12 anti-IDOR: enterprise_id in path MUST match X-Enterprise-ID header.\nIdempotent via enterprise_industry_bootstrap UNIQUE(enterprise_id); pass\nforce=true to drop+re-bootstrap (destructive).",
+        "operationId": "bootstrap_enterprise_from_industry_enterprises__enterprise_id__bootstrap_from_industry_post",
+        "parameters": [
+          {
+            "description": "Tenant enterprise UUID",
+            "in": "path",
+            "name": "enterprise_id",
+            "required": true,
+            "schema": {
+              "description": "Tenant enterprise UUID",
+              "format": "uuid",
+              "title": "Enterprise Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BootstrapRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BootstrapResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bootstrap Enterprise From Industry",
+        "tags": [
+          "Industry Template"
+        ]
+      }
+    },
+    "/enterprises/{enterprise_id}/bootstrap-status": {
+      "get": {
+        "operationId": "get_bootstrap_status_enterprises__enterprise_id__bootstrap_status_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enterprise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enterprise Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BootstrapStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Bootstrap Status",
+        "tags": [
+          "Industry Template"
+        ]
+      }
+    },
     "/enterprises/{enterprise_id}/org-detail": {
       "get": {
         "description": "Return the branches + departments under an enterprise.\n\nThe FE org tree page calls this when the user expands an enterprise\nleaf to show its internal structure (chi nhánh + phòng ban). Sits at\nthe bottom of v_corporate_tree (group → division → enterprise) — we\ndrop down two more levels here.\n\nAuthz: caller's enterprise must share workspace with the target\nenterprise. Otherwise 403.",
@@ -14542,6 +16696,121 @@
         "summary": "Move Enterprise",
         "tags": [
           "Corporate Tree"
+        ]
+      }
+    },
+    "/enterprises/{enterprise_id}/workflow-mode": {
+      "get": {
+        "operationId": "get_workflow_mode_enterprises__enterprise_id__workflow_mode_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enterprise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enterprise Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowModeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Workflow Mode",
+        "tags": [
+          "Industry Template"
+        ]
+      },
+      "patch": {
+        "operationId": "update_workflow_mode_enterprises__enterprise_id__workflow_mode_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enterprise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enterprise Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "title": "Body",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowModeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Workflow Mode",
+        "tags": [
+          "Industry Template"
         ]
       }
     },
@@ -14846,6 +17115,210 @@
         "summary": "Readiness"
       }
     },
+    "/health/temporal": {
+      "get": {
+        "description": "K8s readiness probe target. Returns 200 with detail when\nhealthy or deliberately disabled; 503 when the worker should be\nrunning but the cluster reports no pollers.",
+        "operationId": "temporal_health_health_temporal_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Temporal Health Health Temporal Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Temporal Health",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/industries": {
+      "get": {
+        "description": "List all active industries from `v_industry_overview` (Phase 2.8 — currently 3 of 8 seeded).",
+        "operationId": "list_industries_industries_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IndustryOut"
+                  },
+                  "title": "Response List Industries Industries Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Industries",
+        "tags": [
+          "Industry Template"
+        ]
+      }
+    },
+    "/industries/{industry_id}": {
+      "get": {
+        "description": "Full detail: industry + depts + workflows + KPIs + schemas + roles.",
+        "operationId": "get_industry_detail_industries__industry_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "industry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Industry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Get Industry Detail Industries  Industry Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Industry Detail",
+        "tags": [
+          "Industry Template"
+        ]
+      }
+    },
+    "/industries/{industry_id}/departments": {
+      "get": {
+        "operationId": "list_industry_departments_industries__industry_id__departments_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "industry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Industry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DepartmentTemplateOut"
+                  },
+                  "title": "Response List Industry Departments Industries  Industry Id  Departments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Industry Departments",
+        "tags": [
+          "Industry Template"
+        ]
+      }
+    },
+    "/industries/{industry_id}/workflows": {
+      "get": {
+        "operationId": "list_industry_workflows_industries__industry_id__workflows_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "industry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Industry Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "recommendation_level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(core|suggested|advanced)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Recommendation Level"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ai_orchestrator__routers__industry_bootstrap__WorkflowLinkOut"
+                  },
+                  "title": "Response List Industry Workflows Industries  Industry Id  Workflows Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Industry Workflows",
+        "tags": [
+          "Industry Template"
+        ]
+      }
+    },
     "/insights/feed": {
       "get": {
         "description": "Return AI-generated insight cards from latest analysis results.\nEach card: {id, title, body, category, run_id}",
@@ -14894,6 +17367,182 @@
         "summary": "Insights Feed",
         "tags": [
           "Dashboard & Insights"
+        ]
+      }
+    },
+    "/lineage/{kind}/{object_id}/downstream": {
+      "get": {
+        "description": "Walk the lineage graph forward from (kind, object_id). Answers\n'what did this object produce?'",
+        "operationId": "get_downstream_lineage_lineage__kind___object_id__downstream_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "object_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "title": "Object Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_depth",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Max Depth",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_nodes",
+            "required": false,
+            "schema": {
+              "default": 1000,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Max Nodes",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineageWalkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Downstream Lineage",
+        "tags": [
+          "Lineage"
+        ]
+      }
+    },
+    "/lineage/{kind}/{object_id}/upstream": {
+      "get": {
+        "description": "Walk the lineage graph backward from (kind, object_id). Answers\n'where did this object come from?'",
+        "operationId": "get_upstream_lineage_lineage__kind___object_id__upstream_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "object_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "title": "Object Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_depth",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Max Depth",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_nodes",
+            "required": false,
+            "schema": {
+              "default": 1000,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Max Nodes",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineageWalkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Upstream Lineage",
+        "tags": [
+          "Lineage"
         ]
       }
     },
@@ -16076,7 +18725,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkflowLinkOut"
+                  "$ref": "#/components/schemas/ai_orchestrator__routers__okr__WorkflowLinkOut"
                 }
               }
             },
@@ -18498,6 +21147,77 @@
         ]
       }
     },
+    "/workflow-form-submissions": {
+      "post": {
+        "description": "Ingest a form submission. Workflows with read_form_submission node\npick this up on next run.",
+        "operationId": "create_form_submission_workflow_form_submissions_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormSubmissionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormSubmissionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Form Submission",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
     "/workflow-node-types": {
       "get": {
         "description": "List the 45-row node_type_catalog (mig 068). FE builder palette\nreads this to render draggable node options.",
@@ -18560,6 +21280,273 @@
           }
         },
         "summary": "List Node Types",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
+    "/workflow-runs/{run_id}": {
+      "get": {
+        "description": "Poll run status. RLS scopes via enterprise_id GUC.",
+        "operationId": "get_workflow_run_workflow_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Workflow Run",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
+    "/workflow-runs/{run_id}/approvals": {
+      "get": {
+        "description": "List approval gates for a run (pending + historical).",
+        "operationId": "list_workflow_approvals_workflow_runs__run_id__approvals_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowApprovalOut"
+                  },
+                  "title": "Response List Workflow Approvals Workflow Runs  Run Id  Approvals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Workflow Approvals",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
+    "/workflow-runs/{run_id}/approve": {
+      "post": {
+        "description": "Approve or reject the pending approval gate of a run.\n\nBody: {decision: 'approve'|'reject', decision_note: str?}\n\nAuthorization: caller's role (X-User-Role from gateway-injected JWT)\nmust be in workflow_approvals.approver_roles for the pending gate.\nIf approver_user_id is set, X-User-ID must match exactly.\n\nK-13 anti-IDOR: server cross-checks role + user_id against the\npending row — cannot approve gates outside your remit.\n\nOn 'approve': run resumes in background via resume_after_approval.\nOn 'reject':  run fails terminally; no resume.",
+        "operationId": "approve_workflow_run_workflow_runs__run_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowApprovalAction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Workflow Run",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
+    "/workflow-runs/{run_id}/nodes": {
+      "get": {
+        "description": "Per-node execution detail. Ordered by sequence_order then started_at.",
+        "operationId": "list_workflow_run_nodes_workflow_runs__run_id__nodes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowRunNodeOut"
+                  },
+                  "title": "Response List Workflow Run Nodes Workflow Runs  Run Id  Nodes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Workflow Run Nodes",
         "tags": [
           "Workflow Builder"
         ]
@@ -19509,6 +22496,88 @@
         ]
       }
     },
+    "/workflows/{workflow_id}/customize": {
+      "post": {
+        "description": "Record a single customization event. Caller is responsible for\nsnapshotting (via separate /versions POST). v0 only logs the diff.",
+        "operationId": "record_customization_workflows__workflow_id__customize_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomizationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Record Customization Workflows  Workflow Id  Customize Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Customization",
+        "tags": [
+          "Industry Template"
+        ]
+      }
+    },
     "/workflows/{workflow_id}/edges": {
       "post": {
         "operationId": "create_edge_workflows__workflow_id__edges_post",
@@ -20322,6 +23391,173 @@
         ]
       }
     },
+    "/workflows/{workflow_id}/run": {
+      "post": {
+        "description": "Start a new workflow run.\n\nValidates every node in the workflow has a registered executor\nbefore persisting the run row — fail-fast prevents starting runs\nthat will stall halfway. Returns 202 with the run_id; the caller\npolls GET /workflow-runs/{id} for status.\n\nK-13 idempotency: pass Idempotency-Key header; duplicate POSTs\nreturn the existing run_id.",
+        "operationId": "start_workflow_run_workflows__workflow_id__run_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowRunCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Workflow Run",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
+    "/workflows/{workflow_id}/runs": {
+      "get": {
+        "description": "List recent runs of a workflow.",
+        "operationId": "list_workflow_runs_workflows__workflow_id__runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowRunOut"
+                  },
+                  "title": "Response List Workflow Runs Workflows  Workflow Id  Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Workflow Runs",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
     "/workflows/{workflow_id}/stats": {
       "get": {
         "description": "Aggregate báo cáo + thống kê for a workflow.\n\nReturns:\n  - file counts (total + per-step + per-document_kind)\n  - cross-link counts (incoming + outgoing)\n  - folder count\n  - per-dept KPI snapshots (joins kpi_measurements via the workflow's\n    department_id — caller's responsibility to ensure the dept has\n    recent KPI computations).\n\nRead-only aggregation; no Temporal needed (Phase 1 static digital twin).",
@@ -20425,6 +23661,63 @@
         "summary": "Get Workflow Tree",
         "tags": [
           "Workflow Builder"
+        ]
+      }
+    },
+    "/workflows/{workflow_id}/versions": {
+      "get": {
+        "operationId": "list_workflow_versions_workflows__workflow_id__versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowVersionOut"
+                  },
+                  "title": "Response List Workflow Versions Workflows  Workflow Id  Versions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Workflow Versions",
+        "tags": [
+          "Industry Template"
         ]
       }
     }

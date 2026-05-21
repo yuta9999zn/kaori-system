@@ -2,17 +2,21 @@
 
 > **Source:** Feature Tree v4.0 — `🌐 API Master Catalog` sheet (169 endpoints) + `🔄 API Dependencies` (42 edges).
 > **Format:** REST endpoints organised by Portal/Domain → Resource. Auth column shows JWT scope.
+> **Updated:** 2026-05-21 (Phase 2.8 Round 5 — N2 OpenAPI regen + SLA/RateLimit/Errors policy + 10 PM sources). Live snapshots: `docs/api-specs/pipeline.openapi.json` (24 paths) + `docs/api-specs/orchestrator.openapi.json` (163 paths) + auth-service `/v3/api-docs` springdoc-openapi.
+> **Cross-ref:** NFRS §2 Performance (SLA targets) · mig 099 tenant_quotas (rate limit) · `docs/specs/MESSAGE_DEFINITIONS.md` (RFC 7807 error codes) · CLAUDE.md §6 API conventions.
 
 ## Phase Distribution
 
-| Phase | API count |
-|---|---|
-| Phase 1 | 118 |
-| Phase 1-2 | 5 |
-| Phase 1.5 | 8 |
-| Phase 2 | 35 |
+| Phase | API count (Feature Tree v4.0 baseline) | Actual shipped (2026-05-21) |
+|---|---|---|
+| Phase 1 | 118 | 118 ✓ |
+| Phase 1-2 | 5 | 5 ✓ |
+| Phase 1.5 | 8 | 8 ✓ |
+| Phase 2 | 35 | 35 ✓ |
+| **Phase 2.5/2.6/2.7/2.8 NEW** (ship qua CR-0001..0012 + governance wiring) | — | **+~30** (PM extra connectors + AI nodes + lineage + DLQ + policy engine + CS vertical + claims framework) |
 
-**Total:** 166 endpoints
+**Total baseline:** 166 endpoints
+**Total actual:** ~187 paths (pipeline 24 + orchestrator 163 + auth ~10) — see live OpenAPI snapshots.
 
 ---
 
@@ -454,6 +458,21 @@
 | API-0116 | GET | `/api/v1/enterprise/process-mining/connectors` | List available source connectors | Phase 1 | JWT (tenant-scoped) |
 | API-0117 | POST | `/api/v1/enterprise/process-mining/connectors/{type}/test` | Test connector before mining | Phase 1 | JWT (tenant-scoped) |
 
+> **⭐ 10 PM connector sources shipped (post-CR-0008 IMPLEMENTING, 2026-05-21):**
+> | Source | Phase ship | Endpoint pattern |
+> |---|---|---|
+> | Postgres CDC | Phase 1 | `POST /process-mining/connectors/postgres-cdc` |
+> | Excel upload | Phase 1 | `POST /process-mining/connectors/excel-upload` |
+> | Zalo OA | Phase 1.5 | `POST /process-mining/connectors/zalo` |
+> | Gmail | P15-S10 D1 | `POST /process-mining/connectors/gmail-outlook` |
+> | Outlook | P15-S10 D1 | `POST /process-mining/connectors/gmail-outlook` (shared adapter) |
+> | Calendar | P15-S10 D2 | `POST /process-mining/connectors/calendar` |
+> | Slack | P2-S13 | `POST /process-mining/connectors/slack-teams` |
+> | Microsoft Teams | P2-S13 | `POST /process-mining/connectors/slack-teams` (shared) |
+> | SharePoint | P2-S13 | `POST /process-mining/connectors/sharepoint` |
+> | Webhook generic | P2-S13 | `POST /process-mining/connectors/webhook` |
+> Catalog baseline ("Phase 1 = 4 nguồn") obsolete sau CR-0008. URD US-C1 cập nhật v2.1 reflect 10 sources.
+
 ---
 
 ## Adoption Intel
@@ -781,3 +800,125 @@
 | `/p2/auth/field-key/rotate` | POST | Bump key version (Vault prod / inline dev) |
 
 **OpenAPI total at session close:** 115 paths (was 89 at session start). Drift artefacts regenerated each commit; `docs/api-specs/orchestrator.openapi.json` is the authoritative wire spec.
+
+**Live total 2026-05-21 (Round 5 N2 regen):** pipeline 24 paths · orchestrator **163 paths** · auth-service ~10 paths ≈ **~187 total**.
+
+---
+
+## Cross-cutting policies (Round 5 N2 additions)
+
+### SLA per-endpoint (NFRS §2 Performance)
+
+Targets baseline (Phase 1 → Phase 3):
+
+| NFR | Endpoint class | Phase 1 P99 | Phase 3 P99 |
+|---|---|---|---|
+| NFR-P-01 | API read (GET) | <200ms | <100ms |
+| NFR-P-02 | API write (POST/PATCH/DELETE) | <500ms | <250ms |
+| NFR-P-03 | Feature Store online | <20ms | <10ms |
+| NFR-P-04 | Insight 3-tuyến gen (LLM) | <15s | <10s |
+| NFR-P-05 | Qwen 14B 512 tok | <5s | <3s |
+| NFR-P-06 | Pipeline 5-step (10k rows) | <5 phút | <2 phút |
+| NFR-P-09 | Process Mining (50k events) | <10 phút | <3 phút |
+| NFR-P-10 | NOV monthly compute / tenant | <2 phút | <30s |
+| NFR-P-11 | Org Hierarchy tree load (≤5 cấp, ≤500 nodes) | <1s | <500ms |
+| NFR-P-12 | Document OCR tiếng Việt (1 trang A4) | <8s | <4s |
+
+> **Per-endpoint SLA column:** add tới từng row của catalog là follow-up dài (chuyển effort vào schema_history extension or `docs/specs/SLA_MATRIX.md`). Hiện tại class-level SLA áp dụng theo HTTP method/resource type. Endpoint specific SLA chỉ deviate khi feature override (e.g. NFR-P-04 cho LLM, NFR-P-09 cho PM mining).
+
+### Rate Limit per-endpoint (mig 099 tenant_quotas)
+
+Per-tenant per-resource quota system shipped Phase 2.7. 5 default quota types seeded per enterprise:
+
+| Quota type | Period | Default cap | Applies to endpoints |
+|---|---|---|---|
+| `llm_tokens_external` | per_day | 1,000,000 tokens | All `POST /v1/infer` external |
+| `llm_tokens_local` | per_day | 10,000,000 tokens | All `POST /v1/infer` Qwen + `/v1/embed` |
+| `workflow_concurrent` | rolling | 20 concurrent runs | `POST /workflows/{id}/run` |
+| `api_calls` | per_minute | 1000 req/min | Catch-all on all `/api/v1/*` |
+| `export_files` | per_day | 100 exports | `POST /reports/{id}/export` |
+
+429 response with `Retry-After` header per NFR-SEC-09. Override per plan in PRD §11 (BASIC/MID/MAX/ROI multipliers).
+
+### Error Codes (RFC 7807 Problem Details)
+
+All 4xx/5xx responses follow RFC 7807. Full catalog: `docs/specs/MESSAGE_DEFINITIONS.md` (SYS-ERR-* + USR-ERR-*).
+
+Common error class mappings:
+
+| HTTP | Code prefix | Trigger | Recovery |
+|---|---|---|---|
+| 400 | USR-ERR-400-* | Validation fail (Pydantic / zod) | Inline field error VN |
+| 401 | USR-ERR-401-* | JWT expired/invalid | Redirect `/login?return=` |
+| 403 | USR-ERR-403-ROLE | Role insufficient | "Permission denied — liên hệ admin" |
+| 403 | USR-ERR-403-CLAIM | Claim missing (NFRS §5.bis) | "Tính năng X cần quyền Y" |
+| 409 | USR-ERR-409-* | Resource conflict (dup, already-bootstrapped) | Modal "Conflict — recover" |
+| 422 | USR-ERR-422-* | Semantic validation (issues[]) | Per-field inline |
+| 429 | SYS-ERR-429-QUOTA | Tenant quota exceeded | Show plan + upgrade CTA |
+| 500 | SYS-ERR-500-* | Unhandled exception | Sentry capture + OTel span error |
+| 502 | SYS-ERR-502-LLM | LLM gateway fail/repair fail | Fallback Qwen / Retry |
+| 503 | SYS-ERR-503-* | Dependency down | `Retry-After` + degrade |
+
+### API Versioning Policy
+
+Current:
+- `/api/v1/*` — legacy Phase 1 endpoints (still primary in 2026-05)
+- `/api/v1/{portal}/*` — Phase 1 v4 new pattern (P1/P2/P3/P4/shared/billing)
+- `/api/v2/{portal}/*` — target Phase 2+ (microservices extraction defer Phase 3 per ADR-0010)
+
+Deprecation policy:
+- **Major version change**: 6-month deprecation window. v1 endpoints kept alive với `Deprecation: true` header + `Sunset: <date>` header pointing to retirement.
+- **Breaking change in same major**: KHÔNG cho phép. Use feature flag hoặc new endpoint.
+- **Additive change** (new field, new enum value): allowed any time.
+- **Field rename**: KHÔNG. Add new field + deprecate old (6 months).
+- **Endpoint move**: redirect 301 từ old → new during deprecation.
+
+Test invariant: drift between API_CATALOG_V4.md ↔ live OpenAPI snapshot CI-checked qua `scripts/dump_openapi.py --check`.
+
+### Outbound Webhooks Contract (Phase 2 EPIC notification)
+
+For tenant integrations consuming Kaori events (alerts, NOV digest, workflow run completion):
+
+**Request shape:**
+```json
+{
+  "event_id": "uuid",
+  "event_type": "workflow_run.completed" | "alert.fired" | "nov.monthly_digest",
+  "tenant_id": "...",
+  "timestamp": "2026-05-21T07:53:47Z",
+  "payload": { ... event-specific ... },
+  "signature": "hmac-sha256:..."
+}
+```
+
+**Headers:**
+- `X-Kaori-Event-Type: workflow_run.completed`
+- `X-Kaori-Signature: sha256=<hmac>` (HMAC-SHA256 with tenant webhook_secret)
+- `X-Kaori-Delivery-Id: <uuid>` (for idempotency on consumer side)
+- `Content-Type: application/json`
+- `User-Agent: Kaori-Webhook/1.0`
+
+**Retry policy:** 5 retries exponential backoff (1s, 2s, 4s, 8s, 16s) on 5xx or timeout. After 5 fails → DLQ + alert tenant integration owner. 4xx → no retry (consumer must fix).
+
+**Signature verification (consumer side):**
+```python
+import hmac, hashlib
+expected = hmac.new(webhook_secret.encode(), body, hashlib.sha256).hexdigest()
+if not hmac.compare_digest(expected, header_signature.split("=")[1]):
+    raise UnauthorizedSignature
+```
+
+**Event catalog (Phase 2+):**
+
+| Event type | Trigger | Phase |
+|---|---|---|
+| `workflow_run.started` | Run begins | Phase 2 |
+| `workflow_run.completed` | Run reaches terminal state | Phase 2 |
+| `workflow_run.failed` | Run fails (links DLQ entry) | Phase 2 |
+| `alert.fired` | publish_alert executor side effect | Phase 2 |
+| `insight.created` | publish_insight executor side effect | Phase 2 |
+| `nov.monthly_digest` | NOV cron monthly | Phase 2 |
+| `adoption.health_drop` | Health < 40 threshold | Phase 1.5 |
+| `quota.exceeded` | Tenant 429 hit (consumer alerting) | Phase 2.7 |
+
+Per-tenant webhook config endpoint TBD (defer to Phase 3 with self-service UI). Phase 1-2: webhook URL + secret configured per tenant manually qua Platform Admin P1.

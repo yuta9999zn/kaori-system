@@ -117,6 +117,42 @@ def _platform_mfa_master_key() -> bytes:
     return key
 
 
+# ─── K-13 idempotency helpers (Phase 2.9 closeout) ────────────────────
+
+
+async def _idempotency_short_circuit(
+    enterprise_id: UUID,
+    idempotency_key: Optional[str],
+    side_effect_class: str = "write_non_idempotent",
+) -> Optional[dict]:
+    """Return cached response_payload dict if duplicate Idempotency-Key,
+    else None. MFA enroll = write_non_idempotent because re-enroll
+    overwrites secret + drops backup codes — replay must be rejected.
+    """
+    if not idempotency_key:
+        return None
+    from ..workflow_runtime.idempotency_store import get_or_set
+    hit = await get_or_set(
+        enterprise_id=enterprise_id, key=idempotency_key,
+        side_effect_class=side_effect_class, ttl_seconds=86_400,
+    )
+    return hit.response_payload if hit.cached else None
+
+
+async def _record_idempotency_outcome(
+    enterprise_id: UUID,
+    idempotency_key: Optional[str],
+    response: dict,
+) -> None:
+    if not idempotency_key:
+        return
+    from ..workflow_runtime.idempotency_store import record_outcome
+    await record_outcome(
+        enterprise_id=enterprise_id, key=idempotency_key,
+        response_payload=response,
+    )
+
+
 # ─── MFA endpoints ───────────────────────────────────────────────────
 
 
@@ -153,6 +189,7 @@ async def enroll_mfa(
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
     x_user_id:       UUID = Header(..., alias="X-User-ID"),
     x_user_email:    Optional[str] = Header(None, alias="X-User-Email"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
     """Generate a fresh TOTP secret + 10 backup codes. Stores
     encrypted secret + hashed codes; returns the secret (base32 +
@@ -160,7 +197,17 @@ async def enroll_mfa(
 
     Re-enroll overwrites existing secret. enabled flips back to FALSE
     until /verify succeeds.
+
+    K-13: HIGH severity — double-enroll overwrites secret + drops
+    backup codes. Idempotency-Key header returns the original
+    enrollment payload (with the same secret + codes the caller
+    already saved) instead of generating a fresh one. Cached 24h.
     """
+    cached = await _idempotency_short_circuit(x_enterprise_id, idempotency_key,
+                                              side_effect_class="write_non_idempotent")
+    if cached is not None:
+        return MFAEnrollOut(**cached)
+
     master = _platform_mfa_master_key()
     secret = generate_secret()
     secret_enc = encrypt_secret(secret, master)
@@ -203,13 +250,15 @@ async def enroll_mfa(
     log.info("auth.mfa.enrolled",
              user_id=str(x_user_id), tenant_id=str(x_enterprise_id),
              backup_count=len(codes))
-    return MFAEnrollOut(
+    out = MFAEnrollOut(
         secret_b32=b32,
         otpauth_url=uri,
         backup_codes=codes,
         enrolled=True,
         qr_payload_size=len(uri),
     )
+    await _record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out
 
 
 @router.post("/mfa/verify", response_model=MFAVerifyOut)
@@ -217,12 +266,24 @@ async def verify_mfa(
     body: MFAVerifyRequest,
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
     x_user_id:       UUID = Header(..., alias="X-User-ID"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
     """Verify a TOTP code (6 digits) OR a backup code (10 alphanumeric).
 
     On first successful TOTP verify after /enroll, flips enabled=TRUE.
     Backup-code verify marks the code as used (single-use).
+
+    K-13: backup-code verify burns the code (single-use); double-click
+    on slow network could fire 2 calls. DB-level natural dedup wins the
+    race (`WHERE used_at IS NULL` returning rows), but client sees only
+    one success. Idempotency-Key caches the response so both replies
+    are identical — UX clean.
     """
+    cached = await _idempotency_short_circuit(x_enterprise_id, idempotency_key,
+                                              side_effect_class="write_non_idempotent")
+    if cached is not None:
+        return MFAVerifyOut(**cached)
+
     master = _platform_mfa_master_key()
     code = body.code.strip()
 
@@ -249,16 +310,20 @@ async def verify_mfa(
                         x_user_id,
                     )
                 log.info("auth.mfa.verified", user_id=str(x_user_id), method="totp")
-                return MFAVerifyOut(
+                out = MFAVerifyOut(
                     verified=True, enabled_after=True,
                     used_backup_code=False,
                     backup_codes_remaining=int(row["backup_codes_remaining"]),
                 )
-            return MFAVerifyOut(
+                await _record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+                return out
+            out = MFAVerifyOut(
                 verified=False, enabled_after=bool(row["enabled"]),
                 used_backup_code=False,
                 backup_codes_remaining=int(row["backup_codes_remaining"]),
             )
+            await _record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+            return out
 
         # Backup code path (10-char alphanumeric)
         if len(code) == 10 and code.isalnum():
@@ -282,17 +347,21 @@ async def verify_mfa(
                 log.info("auth.mfa.verified",
                          user_id=str(x_user_id), method="backup",
                          backup_remaining=remaining)
-                return MFAVerifyOut(
+                out = MFAVerifyOut(
                     verified=True, enabled_after=True,
                     used_backup_code=True,
                     backup_codes_remaining=remaining,
                 )
+                await _record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+                return out
 
-        return MFAVerifyOut(
+        out = MFAVerifyOut(
             verified=False, enabled_after=bool(row["enabled"]),
             used_backup_code=False,
             backup_codes_remaining=int(row["backup_codes_remaining"]),
         )
+        await _record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+        return out
 
 
 @router.get("/mfa/status", response_model=MFAStatusOut)

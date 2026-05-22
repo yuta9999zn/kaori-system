@@ -12129,6 +12129,22 @@
               ],
               "title": "X-User-Role"
             }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "responses": {
@@ -12161,7 +12177,7 @@
     },
     "/admin/dlq/intake/{kind}/{intake_id}/requeue": {
       "post": {
-        "description": "Flip a rejected intake row back to pending for re-claim.",
+        "description": "Flip a rejected intake row back to pending for re-claim.\n\nK-13: Idempotency-Key dedupes double-click. Without it a second\nrequeue could land while the row is mid-claim, racing the claimant.",
         "operationId": "requeue_intake_admin_dlq_intake__kind___intake_id__requeue_post",
         "parameters": [
           {
@@ -12209,6 +12225,22 @@
               ],
               "title": "X-User-Role"
             }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "responses": {
@@ -12241,7 +12273,7 @@
     },
     "/admin/dlq/notification/{outbox_id}/discard": {
       "post": {
-        "description": "Permanently drop a dead notification — no retry. Caller's explicit\ndecision (record in audit log).",
+        "description": "Permanently drop a dead notification — no retry. Caller's explicit\ndecision (record in audit log).\n\nK-13: discard is destructive; Idempotency-Key prevents a double-click\nfrom deleting one row then 404-ing on the second call.",
         "operationId": "discard_notification_admin_dlq_notification__outbox_id__discard_post",
         "parameters": [
           {
@@ -12279,6 +12311,22 @@
               ],
               "title": "X-User-Role"
             }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "responses": {
@@ -12311,7 +12359,7 @@
     },
     "/admin/dlq/notification/{outbox_id}/retry": {
       "post": {
-        "description": "Flip dead → pending so the poller picks it back up.",
+        "description": "Flip dead → pending so the poller picks it back up.\n\nK-13: pass Idempotency-Key header; double-click from ops dashboard\nreturns the original response instead of re-flipping a row that\nhas since changed status.",
         "operationId": "retry_notification_admin_dlq_notification__outbox_id__retry_post",
         "parameters": [
           {
@@ -12349,6 +12397,22 @@
               ],
               "title": "X-User-Role"
             }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "responses": {
@@ -12381,7 +12445,7 @@
     },
     "/admin/dlq/run/{run_id}/replay": {
       "post": {
-        "description": "Resume a failed run from where it stopped. The runner's resume-aware\nloop preloads completed node outputs + skips them; only failed/pending\nnodes re-execute. Idempotent — repeated calls are no-ops if run is\nalready running or completed.",
+        "description": "Resume a failed run from where it stopped. The runner's resume-aware\nloop preloads completed node outputs + skips them; only failed/pending\nnodes re-execute. Idempotent — repeated calls are no-ops if run is\nalready running or completed.\n\nK-13: Idempotency-Key header dedupes double-click; first call records\n409 outcome in ledger; subsequent calls within 24h return cached 409\nso background replay only schedules once per click.",
         "operationId": "replay_workflow_run_admin_dlq_run__run_id__replay_post",
         "parameters": [
           {
@@ -12435,6 +12499,22 @@
                 }
               ],
               "title": "X-User-Role"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -17855,7 +17935,7 @@
     },
     "/p2/auth/mfa/enroll": {
       "post": {
-        "description": "Generate a fresh TOTP secret + 10 backup codes. Stores\nencrypted secret + hashed codes; returns the secret (base32 +\notpauth URL) and PLAINTEXT codes so the user can save them.\n\nRe-enroll overwrites existing secret. enabled flips back to FALSE\nuntil /verify succeeds.",
+        "description": "Generate a fresh TOTP secret + 10 backup codes. Stores\nencrypted secret + hashed codes; returns the secret (base32 +\notpauth URL) and PLAINTEXT codes so the user can save them.\n\nRe-enroll overwrites existing secret. enabled flips back to FALSE\nuntil /verify succeeds.\n\nK-13: HIGH severity — double-enroll overwrites secret + drops\nbackup codes. Idempotency-Key header returns the original\nenrollment payload (with the same secret + codes the caller\nalready saved) instead of generating a fresh one. Cached 24h.",
         "operationId": "enroll_mfa_p2_auth_mfa_enroll_post",
         "parameters": [
           {
@@ -17892,6 +17972,22 @@
                 }
               ],
               "title": "X-User-Email"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -17978,7 +18074,7 @@
     },
     "/p2/auth/mfa/verify": {
       "post": {
-        "description": "Verify a TOTP code (6 digits) OR a backup code (10 alphanumeric).\n\nOn first successful TOTP verify after /enroll, flips enabled=TRUE.\nBackup-code verify marks the code as used (single-use).",
+        "description": "Verify a TOTP code (6 digits) OR a backup code (10 alphanumeric).\n\nOn first successful TOTP verify after /enroll, flips enabled=TRUE.\nBackup-code verify marks the code as used (single-use).\n\nK-13: backup-code verify burns the code (single-use); double-click\non slow network could fire 2 calls. DB-level natural dedup wins the\nrace (`WHERE used_at IS NULL` returning rows), but client sees only\none success. Idempotency-Key caches the response so both replies\nare identical — UX clean.",
         "operationId": "verify_mfa_p2_auth_mfa_verify_post",
         "parameters": [
           {
@@ -17999,6 +18095,22 @@
               "format": "uuid",
               "title": "X-User-Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],

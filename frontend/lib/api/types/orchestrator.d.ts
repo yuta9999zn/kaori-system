@@ -54,6 +54,9 @@ export interface paths {
         /**
          * Requeue Intake
          * @description Flip a rejected intake row back to pending for re-claim.
+         *
+         *     K-13: Idempotency-Key dedupes double-click. Without it a second
+         *     requeue could land while the row is mid-claim, racing the claimant.
          */
         post: operations["requeue_intake_admin_dlq_intake__kind___intake_id__requeue_post"];
         delete?: never;
@@ -75,6 +78,9 @@ export interface paths {
          * Discard Notification
          * @description Permanently drop a dead notification — no retry. Caller's explicit
          *     decision (record in audit log).
+         *
+         *     K-13: discard is destructive; Idempotency-Key prevents a double-click
+         *     from deleting one row then 404-ing on the second call.
          */
         post: operations["discard_notification_admin_dlq_notification__outbox_id__discard_post"];
         delete?: never;
@@ -95,6 +101,10 @@ export interface paths {
         /**
          * Retry Notification
          * @description Flip dead → pending so the poller picks it back up.
+         *
+         *     K-13: pass Idempotency-Key header; double-click from ops dashboard
+         *     returns the original response instead of re-flipping a row that
+         *     has since changed status.
          */
         post: operations["retry_notification_admin_dlq_notification__outbox_id__retry_post"];
         delete?: never;
@@ -118,6 +128,10 @@ export interface paths {
          *     loop preloads completed node outputs + skips them; only failed/pending
          *     nodes re-execute. Idempotent — repeated calls are no-ops if run is
          *     already running or completed.
+         *
+         *     K-13: Idempotency-Key header dedupes double-click; first call records
+         *     409 outcome in ledger; subsequent calls within 24h return cached 409
+         *     so background replay only schedules once per click.
          */
         post: operations["replay_workflow_run_admin_dlq_run__run_id__replay_post"];
         delete?: never;
@@ -1963,6 +1977,11 @@ export interface paths {
          *
          *     Re-enroll overwrites existing secret. enabled flips back to FALSE
          *     until /verify succeeds.
+         *
+         *     K-13: HIGH severity — double-enroll overwrites secret + drops
+         *     backup codes. Idempotency-Key header returns the original
+         *     enrollment payload (with the same secret + codes the caller
+         *     already saved) instead of generating a fresh one. Cached 24h.
          */
         post: operations["enroll_mfa_p2_auth_mfa_enroll_post"];
         delete?: never;
@@ -2003,6 +2022,12 @@ export interface paths {
          *
          *     On first successful TOTP verify after /enroll, flips enabled=TRUE.
          *     Backup-code verify marks the code as used (single-use).
+         *
+         *     K-13: backup-code verify burns the code (single-use); double-click
+         *     on slow network could fire 2 calls. DB-level natural dedup wins the
+         *     race (`WHERE used_at IS NULL` returning rows), but client sees only
+         *     one success. Idempotency-Key caches the response so both replies
+         *     are identical — UX clean.
          */
         post: operations["verify_mfa_p2_auth_mfa_verify_post"];
         delete?: never;
@@ -8220,6 +8245,7 @@ export interface operations {
             header: {
                 "X-Enterprise-ID": string;
                 "X-User-Role"?: string | null;
+                "Idempotency-Key"?: string | null;
             };
             path: {
                 outbox_id: string;
@@ -8254,6 +8280,7 @@ export interface operations {
             header: {
                 "X-Enterprise-ID": string;
                 "X-User-Role"?: string | null;
+                "Idempotency-Key"?: string | null;
             };
             path: {
                 kind: string;
@@ -8289,6 +8316,7 @@ export interface operations {
             header: {
                 "X-Enterprise-ID": string;
                 "X-User-Role"?: string | null;
+                "Idempotency-Key"?: string | null;
             };
             path: {
                 outbox_id: string;
@@ -8323,6 +8351,7 @@ export interface operations {
             header: {
                 "X-Enterprise-ID": string;
                 "X-User-Role"?: string | null;
+                "Idempotency-Key"?: string | null;
             };
             path: {
                 outbox_id: string;
@@ -8358,6 +8387,7 @@ export interface operations {
                 "X-Enterprise-ID": string;
                 "X-User-ID"?: string | null;
                 "X-User-Role"?: string | null;
+                "Idempotency-Key"?: string | null;
             };
             path: {
                 run_id: string;
@@ -11367,6 +11397,7 @@ export interface operations {
                 "X-Enterprise-ID": string;
                 "X-User-ID": string;
                 "X-User-Email"?: string | null;
+                "Idempotency-Key"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -11431,6 +11462,7 @@ export interface operations {
             header: {
                 "X-Enterprise-ID": string;
                 "X-User-ID": string;
+                "Idempotency-Key"?: string | null;
             };
             path?: never;
             cookie?: never;

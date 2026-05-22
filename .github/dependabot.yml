@@ -115,6 +115,13 @@ updates:
         patterns: ["*"]
 
   # ─── Docker base images ────────────────────────────────────────
+  # Python major-version bumps (3.11 → 3.14) ignored until Phase 3
+  # base-image cutover. Reason: PR #14/#25/#26 closed 2026-05-22 —
+  # python:3.14-slim is missing gcc/meson and 3.14 wheels not yet
+  # published for some pinned deps (asyncpg/pydantic-core/numpy). Same
+  # eco-system constraint pattern as PR #202 (OTel/Spring locked
+  # Phase 1-2). Coordinated 3.11 → 3.12 bump planned alongside Spring
+  # Boot 4.x + Java 25 holster (Phase 3 ADR).
   - package-ecosystem: "docker"
     directory: "/services/auth-service"
     schedule: {interval: "weekly", day: "monday"}
@@ -127,14 +134,23 @@ updates:
     directory: "/services/data-pipeline"
     schedule: {interval: "weekly", day: "monday"}
     commit-message: {prefix: "chore(docker)"}
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "docker"
     directory: "/services/ai-orchestrator"
     schedule: {interval: "weekly", day: "monday"}
     commit-message: {prefix: "chore(docker)"}
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "docker"
     directory: "/services/notification-service"
     schedule: {interval: "weekly", day: "monday"}
     commit-message: {prefix: "chore(docker)"}
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "docker"
     directory: "/frontend"
     schedule: {interval: "weekly", day: "monday"}

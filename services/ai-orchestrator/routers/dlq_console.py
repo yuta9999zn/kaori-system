@@ -67,6 +67,48 @@ def _require_admin(role: Optional[str]) -> None:
         )
 
 
+# K-13 helpers — Phase 2.9 closeout. Wire Idempotency-Key header on
+# all 5 ops endpoints (retry/replay/requeue/discard) so a double-click
+# from the ops dashboard doesn't re-fire the underlying side effect.
+# Cached responses live 24h in workflow_idempotency_records (mig 095).
+async def _idempotency_short_circuit(
+    enterprise_id: UUID,
+    idempotency_key: Optional[str],
+    side_effect_class: str = "external",
+) -> Optional[dict[str, Any]]:
+    """Return cached response_payload dict if duplicate Idempotency-Key,
+    else None (caller proceeds + records outcome at end).
+
+    Guard: when caller invokes the handler directly (not via FastAPI
+    HTTP route), the parameter receives the Header() default object
+    instead of None — isinstance check rules that out.
+    """
+    if not isinstance(idempotency_key, str) or not idempotency_key:
+        return None
+    from ..workflow_runtime.idempotency_store import get_or_set
+    hit = await get_or_set(
+        enterprise_id=enterprise_id, key=idempotency_key,
+        side_effect_class=side_effect_class, ttl_seconds=86_400,
+    )
+    return hit.response_payload if hit.cached else None
+
+
+async def _record_idempotency_outcome(
+    enterprise_id: UUID,
+    idempotency_key: Optional[str],
+    response: dict[str, Any],
+) -> None:
+    """Persist response_payload after side effect completes. No-op when
+    no Idempotency-Key provided (legacy callers stay unchanged)."""
+    if not isinstance(idempotency_key, str) or not idempotency_key:
+        return
+    from ..workflow_runtime.idempotency_store import record_outcome
+    await record_outcome(
+        enterprise_id=enterprise_id, key=idempotency_key,
+        response_payload=response,
+    )
+
+
 # ─── Overview ────────────────────────────────────────────────────
 
 
@@ -223,9 +265,19 @@ async def retry_notification(
     outbox_id:       UUID = Path(...),
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
     x_user_role:     Optional[str] = Header(default=None, alias="X-User-Role"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
-    """Flip dead → pending so the poller picks it back up."""
+    """Flip dead → pending so the poller picks it back up.
+
+    K-13: pass Idempotency-Key header; double-click from ops dashboard
+    returns the original response instead of re-flipping a row that
+    has since changed status.
+    """
     _require_admin(x_user_role)
+
+    cached = await _idempotency_short_circuit(x_enterprise_id, idempotency_key)
+    if cached is not None:
+        return DlqActionOut(**cached)
 
     async with acquire_for_tenant(x_enterprise_id) as conn:
         result = await conn.execute(
@@ -244,9 +296,11 @@ async def retry_notification(
                               detail="No dead row matched outbox_id")
     log.info("dlq.notification.retried",
               outbox_id=str(outbox_id), enterprise_id=str(x_enterprise_id))
-    return DlqActionOut(action="retry", source="notification_outbox",
+    out = DlqActionOut(action="retry", source="notification_outbox",
                           target_id=str(outbox_id), success=True,
                           detail=f"reset {rows} row(s) to pending")
+    await _record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out
 
 
 @router.post("/admin/dlq/chat/{outbox_id}/retry",
@@ -255,8 +309,13 @@ async def retry_chat(
     outbox_id:       UUID = Path(...),
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
     x_user_role:     Optional[str] = Header(default=None, alias="X-User-Role"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
     _require_admin(x_user_role)
+
+    cached = await _idempotency_short_circuit(x_enterprise_id, idempotency_key)
+    if cached is not None:
+        return DlqActionOut(**cached)
 
     async with acquire_for_tenant(x_enterprise_id) as conn:
         result = await conn.execute(
@@ -273,9 +332,11 @@ async def retry_chat(
     if rows == 0:
         raise HTTPException(status_code=404,
                               detail="No dead row matched outbox_id")
-    return DlqActionOut(action="retry", source="workflow_chat_outbox",
+    out = DlqActionOut(action="retry", source="workflow_chat_outbox",
                           target_id=str(outbox_id), success=True,
                           detail=f"reset {rows} row(s) to pending")
+    await _record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out
 
 
 @router.post("/admin/dlq/run/{run_id}/replay",
@@ -286,13 +347,22 @@ async def replay_workflow_run(
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
     x_user_id:       Optional[UUID] = Header(default=None, alias="X-User-ID"),
     x_user_role:     Optional[str]  = Header(default=None, alias="X-User-Role"),
+    idempotency_key: Optional[str]  = Header(default=None, alias="Idempotency-Key"),
 ):
     """Resume a failed run from where it stopped. The runner's resume-aware
     loop preloads completed node outputs + skips them; only failed/pending
     nodes re-execute. Idempotent — repeated calls are no-ops if run is
     already running or completed.
+
+    K-13: Idempotency-Key header dedupes double-click; first call records
+    409 outcome in ledger; subsequent calls within 24h return cached 409
+    so background replay only schedules once per click.
     """
     _require_admin(x_user_role)
+
+    cached = await _idempotency_short_circuit(x_enterprise_id, idempotency_key)
+    if cached is not None:
+        return DlqActionOut(**cached)
 
     # Reset run status to running so the state machine accepts the resume
     from workflow_runtime.runner import run_in_background
@@ -329,11 +399,13 @@ async def replay_workflow_run(
               run_id=str(run_id),
               enterprise_id=str(x_enterprise_id),
               actor=str(x_user_id) if x_user_id else None)
-    return DlqActionOut(
+    out = DlqActionOut(
         action="replay", source="workflow_runs",
         target_id=str(run_id), success=True,
         detail="run flipped to 'running'; resume scheduled in background",
     )
+    await _record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out
 
 
 @router.post("/admin/dlq/intake/{kind}/{intake_id}/requeue",
@@ -343,9 +415,18 @@ async def requeue_intake(
     intake_id:       UUID = Path(...),
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
     x_user_role:     Optional[str] = Header(default=None, alias="X-User-Role"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
-    """Flip a rejected intake row back to pending for re-claim."""
+    """Flip a rejected intake row back to pending for re-claim.
+
+    K-13: Idempotency-Key dedupes double-click. Without it a second
+    requeue could land while the row is mid-claim, racing the claimant.
+    """
     _require_admin(x_user_role)
+
+    cached = await _idempotency_short_circuit(x_enterprise_id, idempotency_key)
+    if cached is not None:
+        return DlqActionOut(**cached)
 
     if kind == "email":
         table, id_col = "workflow_email_intake", "email_id"
@@ -372,9 +453,11 @@ async def requeue_intake(
             status_code=404,
             detail=f"No rejected row matched {kind} intake {intake_id}",
         )
-    return DlqActionOut(action="requeue", source=table,
+    out = DlqActionOut(action="requeue", source=table,
                           target_id=str(intake_id), success=True,
                           detail=f"reset {rows} row(s) to pending")
+    await _record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out
 
 
 @router.post("/admin/dlq/notification/{outbox_id}/discard",
@@ -383,10 +466,20 @@ async def discard_notification(
     outbox_id:       UUID = Path(...),
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
     x_user_role:     Optional[str] = Header(default=None, alias="X-User-Role"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
     """Permanently drop a dead notification — no retry. Caller's explicit
-    decision (record in audit log)."""
+    decision (record in audit log).
+
+    K-13: discard is destructive; Idempotency-Key prevents a double-click
+    from deleting one row then 404-ing on the second call.
+    """
     _require_admin(x_user_role)
+
+    cached = await _idempotency_short_circuit(x_enterprise_id, idempotency_key)
+    if cached is not None:
+        return DlqActionOut(**cached)
+
     async with acquire_for_tenant(x_enterprise_id) as conn:
         result = await conn.execute(
             "DELETE FROM notification_outbox WHERE outbox_id = $1 AND status = 'dead'",
@@ -402,6 +495,8 @@ async def discard_notification(
     log.warning("dlq.notification.discarded",
                   outbox_id=str(outbox_id),
                   enterprise_id=str(x_enterprise_id))
-    return DlqActionOut(action="discard", source="notification_outbox",
+    out = DlqActionOut(action="discard", source="notification_outbox",
                           target_id=str(outbox_id), success=True,
                           detail=f"deleted {rows} row(s) permanently")
+    await _record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out

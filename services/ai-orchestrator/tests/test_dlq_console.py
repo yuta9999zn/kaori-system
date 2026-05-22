@@ -425,3 +425,141 @@ class TestDiscardNotification:
                 x_user_role="ADMIN",
             )
         assert exc.value.status_code == 404
+
+
+# ─── Phase 2.9 K-13 — Idempotency-Key coverage ────────────────────
+
+
+@pytest.mark.asyncio
+class TestIdempotencyKeyDlq:
+    """K-13 coverage Phase 2.9: 5 DLQ ops endpoints accept
+    Idempotency-Key header; duplicate Idempotency-Key returns cached
+    response without re-firing the side effect."""
+
+    async def test_short_circuit_returns_cached_when_duplicate(self, monkeypatch):
+        """Second call with same Idempotency-Key returns cached payload
+        without touching DB."""
+        from ai_orchestrator.routers.dlq_console import retry_notification
+
+        # Stub idempotency_store to simulate cache hit
+        cached_payload = {
+            "action": "retry",
+            "source": "notification_outbox",
+            "target_id": "00000000-0000-0000-0000-000000000001",
+            "success": True,
+            "detail": "reset 1 row(s) to pending (cached)",
+        }
+
+        class _Hit:
+            cached = True
+            response_payload = cached_payload
+
+        async def _fake_get_or_set(**kwargs):
+            return _Hit()
+
+        from ai_orchestrator.workflow_runtime import idempotency_store as _idem
+        monkeypatch.setattr(_idem, "get_or_set", _fake_get_or_set)
+
+        # acquire_for_tenant should NOT be called — short-circuit before DB
+        call_count = {"db": 0}
+
+        class _CM:
+            async def __aenter__(self):
+                call_count["db"] += 1
+                raise AssertionError("DB should not be touched on cache hit")
+            async def __aexit__(self, *a): return False
+
+        import ai_orchestrator.routers.dlq_console as _r
+        monkeypatch.setattr(_r, "acquire_for_tenant", lambda _: _CM())
+
+        result = await retry_notification(
+            outbox_id=uuid4(),
+            x_enterprise_id=uuid4(),
+            x_user_role="ADMIN",
+            idempotency_key="TEST-IDEMPOTENCY-DUPLICATE",
+        )
+        assert result.success is True
+        assert "cached" in result.detail
+        assert call_count["db"] == 0
+
+    async def test_records_outcome_when_first_call(self, monkeypatch):
+        """First call: handler executes + records outcome via
+        record_outcome() so future replays return the cached response."""
+        from ai_orchestrator.routers.dlq_console import retry_notification
+
+        class _Miss:
+            cached = False
+            response_payload = {}
+
+        async def _fake_get_or_set(**kwargs):
+            return _Miss()
+
+        recorded = {}
+
+        async def _fake_record(**kwargs):
+            recorded.update(kwargs)
+
+        from ai_orchestrator.workflow_runtime import idempotency_store as _idem
+        monkeypatch.setattr(_idem, "get_or_set", _fake_get_or_set)
+        monkeypatch.setattr(_idem, "record_outcome", _fake_record)
+
+        class _Conn:
+            async def execute(self, *a, **k): return "UPDATE 1"
+        class _CM:
+            async def __aenter__(self): return _Conn()
+            async def __aexit__(self, *a): return False
+
+        import ai_orchestrator.routers.dlq_console as _r
+        monkeypatch.setattr(_r, "acquire_for_tenant", lambda _: _CM())
+
+        tenant = uuid4()
+        result = await retry_notification(
+            outbox_id=uuid4(),
+            x_enterprise_id=tenant,
+            x_user_role="ADMIN",
+            idempotency_key="TEST-IDEMPOTENCY-FIRSTCALL",
+        )
+        assert result.success is True
+        # Verify record_outcome was called with our key
+        assert recorded.get("key") == "TEST-IDEMPOTENCY-FIRSTCALL"
+        assert recorded.get("enterprise_id") == tenant
+        assert recorded.get("response_payload", {}).get("action") == "retry"
+
+    async def test_no_idempotency_key_skips_helper(self, monkeypatch):
+        """Backwards compat: missing Idempotency-Key header means caller
+        opts out of K-13 ledger — handler executes normally without
+        touching idempotency_store."""
+        from ai_orchestrator.routers.dlq_console import retry_notification
+
+        idem_calls = {"get_or_set": 0, "record_outcome": 0}
+
+        async def _fail_get_or_set(**kwargs):
+            idem_calls["get_or_set"] += 1
+            raise AssertionError("should not call when no header")
+
+        async def _fail_record(**kwargs):
+            idem_calls["record_outcome"] += 1
+            raise AssertionError("should not call when no header")
+
+        from ai_orchestrator.workflow_runtime import idempotency_store as _idem
+        monkeypatch.setattr(_idem, "get_or_set", _fail_get_or_set)
+        monkeypatch.setattr(_idem, "record_outcome", _fail_record)
+
+        class _Conn:
+            async def execute(self, *a, **k): return "UPDATE 1"
+        class _CM:
+            async def __aenter__(self): return _Conn()
+            async def __aexit__(self, *a): return False
+
+        import ai_orchestrator.routers.dlq_console as _r
+        monkeypatch.setattr(_r, "acquire_for_tenant", lambda _: _CM())
+
+        result = await retry_notification(
+            outbox_id=uuid4(),
+            x_enterprise_id=uuid4(),
+            x_user_role="ADMIN",
+            idempotency_key=None,
+        )
+        assert result.success is True
+        assert idem_calls["get_or_set"] == 0
+        assert idem_calls["record_outcome"] == 0

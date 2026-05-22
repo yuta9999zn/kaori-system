@@ -471,3 +471,122 @@ class TestTenantIsolation:
         client = TestClient(_make_app())
         r = client.get("/p2/auth/field-key/status")
         assert r.status_code == 422
+
+
+# ─── Phase 2.9 K-13 — MFA Idempotency-Key coverage ─────────────────
+
+
+class TestIdempotencyKeyMfa:
+    """K-13 coverage Phase 2.9: enroll_mfa + verify_mfa accept
+    Idempotency-Key header. HIGH severity — double-enroll overwrites
+    TOTP secret + drops backup codes; Idempotency-Key returns the
+    original payload so the user keeps the codes they already saved."""
+
+    @pytest.fixture(autouse=True)
+    def _set_master_key(self, monkeypatch):
+        monkeypatch.setenv("KAORI_MFA_KEY", MASTER_KEY_B64)
+
+    def test_enroll_with_duplicate_key_returns_cached(self, monkeypatch):
+        from ai_orchestrator.routers import auth_security
+
+        # First call: cache miss → DB enroll
+        # Second call same key: cache hit → return original payload
+        cached_enroll = {
+            "secret_b32": "JBSWY3DPEHPK3PXP" * 2,   # placeholder 32 chars
+            "otpauth_url": "otpauth://totp/Kaori%20AI:user?secret=ABCD",
+            "backup_codes": ["CODE000001", "CODE000002"] * 5,
+            "enrolled": True,
+            "qr_payload_size": 80,
+        }
+
+        class _Hit:
+            cached = True
+            response_payload = cached_enroll
+
+        async def _fake_get_or_set(**kwargs):
+            return _Hit()
+
+        from ai_orchestrator.workflow_runtime import idempotency_store as _idem
+        monkeypatch.setattr(_idem, "get_or_set", _fake_get_or_set)
+
+        # DB should NOT be touched on cache hit
+        db_calls = {"count": 0}
+        conn = _make_conn()
+        original_execute = conn.execute
+
+        async def _counting_execute(*a, **k):
+            db_calls["count"] += 1
+            return await original_execute(*a, **k)
+        conn.execute = _counting_execute
+
+        with patch.object(auth_security, "acquire_for_tenant", _tenant_ctx(conn)):
+            client = TestClient(_make_app())
+            r = client.post(
+                "/p2/auth/mfa/enroll",
+                headers={**HEADERS, "Idempotency-Key": "TEST-IDEMPOTENCY-ENROLL-DUP"},
+            )
+        assert r.status_code == 201
+        body = r.json()
+        # Cached payload returned verbatim
+        assert len(body["backup_codes"]) == 10
+        assert body["enrolled"] is True
+        # DB enroll NEVER ran
+        assert db_calls["count"] == 0
+
+    def test_enroll_first_call_records_outcome(self, monkeypatch):
+        from ai_orchestrator.routers import auth_security
+
+        class _Miss:
+            cached = False
+            response_payload = {}
+
+        recorded = {}
+
+        async def _fake_get_or_set(**kwargs):
+            return _Miss()
+
+        async def _fake_record(**kwargs):
+            recorded.update(kwargs)
+
+        from ai_orchestrator.workflow_runtime import idempotency_store as _idem
+        monkeypatch.setattr(_idem, "get_or_set", _fake_get_or_set)
+        monkeypatch.setattr(_idem, "record_outcome", _fake_record)
+
+        conn = _make_conn()
+        with patch.object(auth_security, "acquire_for_tenant", _tenant_ctx(conn)):
+            client = TestClient(_make_app())
+            r = client.post(
+                "/p2/auth/mfa/enroll",
+                headers={**HEADERS, "Idempotency-Key": "TEST-IDEMPOTENCY-ENROLL-FIRSTCALL"},
+            )
+        assert r.status_code == 201
+        # Verify the outcome was recorded with our key
+        assert recorded.get("key") == "TEST-IDEMPOTENCY-ENROLL-FIRSTCALL"
+        rp = recorded.get("response_payload", {})
+        assert rp.get("enrolled") is True
+        assert "backup_codes" in rp
+
+    def test_enroll_no_key_skips_idempotency(self, monkeypatch):
+        from ai_orchestrator.routers import auth_security
+
+        idem_calls = {"get": 0, "record": 0}
+
+        async def _fail_get(**kwargs):
+            idem_calls["get"] += 1
+            raise AssertionError("get_or_set should not be called")
+
+        async def _fail_record(**kwargs):
+            idem_calls["record"] += 1
+            raise AssertionError("record_outcome should not be called")
+
+        from ai_orchestrator.workflow_runtime import idempotency_store as _idem
+        monkeypatch.setattr(_idem, "get_or_set", _fail_get)
+        monkeypatch.setattr(_idem, "record_outcome", _fail_record)
+
+        conn = _make_conn()
+        with patch.object(auth_security, "acquire_for_tenant", _tenant_ctx(conn)):
+            client = TestClient(_make_app())
+            r = client.post("/p2/auth/mfa/enroll", headers=HEADERS)
+        assert r.status_code == 201
+        assert idem_calls["get"] == 0
+        assert idem_calls["record"] == 0

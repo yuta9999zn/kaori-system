@@ -32,6 +32,7 @@ class TestK13OkrCluster:
 
         cached_payload = {
             "okr_id": str(uuid4()),
+            "enterprise_id": str(uuid4()),
             "workspace_id": str(uuid4()),
             "department_id": None,
             "objective_text": "Cached objective",
@@ -41,10 +42,8 @@ class TestK13OkrCluster:
             "period_end": "2026-06-30",
             "owner_user_id": None,
             "status": "DRAFT",
-            "progress_pct": "0.0000",
+            "progress": "0.0000",
             "notes": None,
-            "created_at": "2026-05-22T14:00:00+00:00",
-            "updated_at": "2026-05-22T14:00:00+00:00",
             "key_results": [],
             "linked_workflows": [],
         }

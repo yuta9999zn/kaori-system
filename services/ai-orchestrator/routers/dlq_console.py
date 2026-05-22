@@ -85,7 +85,7 @@ async def _idempotency_short_circuit(
     """
     if not isinstance(idempotency_key, str) or not idempotency_key:
         return None
-    from workflow_runtime.idempotency_store import get_or_set
+    from ..workflow_runtime.idempotency_store import get_or_set
     hit = await get_or_set(
         enterprise_id=enterprise_id, key=idempotency_key,
         side_effect_class=side_effect_class, ttl_seconds=86_400,
@@ -102,7 +102,7 @@ async def _record_idempotency_outcome(
     no Idempotency-Key provided (legacy callers stay unchanged)."""
     if not isinstance(idempotency_key, str) or not idempotency_key:
         return
-    from workflow_runtime.idempotency_store import record_outcome
+    from ..workflow_runtime.idempotency_store import record_outcome
     await record_outcome(
         enterprise_id=enterprise_id, key=idempotency_key,
         response_payload=response,

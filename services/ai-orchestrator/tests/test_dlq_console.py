@@ -476,7 +476,7 @@ class TestIdempotencyKeyDlq:
             outbox_id=uuid4(),
             x_enterprise_id=uuid4(),
             x_user_role="ADMIN",
-            idempotency_key="dup-key-abc-123",
+            idempotency_key="TEST-IDEMPOTENCY-DUPLICATE",
         )
         assert result.success is True
         assert "cached" in result.detail
@@ -517,11 +517,11 @@ class TestIdempotencyKeyDlq:
             outbox_id=uuid4(),
             x_enterprise_id=tenant,
             x_user_role="ADMIN",
-            idempotency_key="fresh-key-xyz",
+            idempotency_key="TEST-IDEMPOTENCY-FIRSTCALL",
         )
         assert result.success is True
         # Verify record_outcome was called with our key
-        assert recorded.get("key") == "fresh-key-xyz"
+        assert recorded.get("key") == "TEST-IDEMPOTENCY-FIRSTCALL"
         assert recorded.get("enterprise_id") == tenant
         assert recorded.get("response_payload", {}).get("action") == "retry"
 

@@ -523,7 +523,7 @@ class TestIdempotencyKeyMfa:
             client = TestClient(_make_app())
             r = client.post(
                 "/p2/auth/mfa/enroll",
-                headers={**HEADERS, "Idempotency-Key": "enroll-dup-key-1"},
+                headers={**HEADERS, "Idempotency-Key": "TEST-IDEMPOTENCY-ENROLL-DUP"},
             )
         assert r.status_code == 201
         body = r.json()
@@ -557,11 +557,11 @@ class TestIdempotencyKeyMfa:
             client = TestClient(_make_app())
             r = client.post(
                 "/p2/auth/mfa/enroll",
-                headers={**HEADERS, "Idempotency-Key": "enroll-fresh-1"},
+                headers={**HEADERS, "Idempotency-Key": "TEST-IDEMPOTENCY-ENROLL-FIRSTCALL"},
             )
         assert r.status_code == 201
         # Verify the outcome was recorded with our key
-        assert recorded.get("key") == "enroll-fresh-1"
+        assert recorded.get("key") == "TEST-IDEMPOTENCY-ENROLL-FIRSTCALL"
         rp = recorded.get("response_payload", {})
         assert rp.get("enrolled") is True
         assert "backup_codes" in rp

@@ -77,8 +77,13 @@ async def _idempotency_short_circuit(
     side_effect_class: str = "external",
 ) -> Optional[dict[str, Any]]:
     """Return cached response_payload dict if duplicate Idempotency-Key,
-    else None (caller proceeds + records outcome at end)."""
-    if not idempotency_key:
+    else None (caller proceeds + records outcome at end).
+
+    Guard: when caller invokes the handler directly (not via FastAPI
+    HTTP route), the parameter receives the Header() default object
+    instead of None — isinstance check rules that out.
+    """
+    if not isinstance(idempotency_key, str) or not idempotency_key:
         return None
     from workflow_runtime.idempotency_store import get_or_set
     hit = await get_or_set(
@@ -95,7 +100,7 @@ async def _record_idempotency_outcome(
 ) -> None:
     """Persist response_payload after side effect completes. No-op when
     no Idempotency-Key provided (legacy callers stay unchanged)."""
-    if not idempotency_key:
+    if not isinstance(idempotency_key, str) or not idempotency_key:
         return
     from workflow_runtime.idempotency_store import record_outcome
     await record_outcome(

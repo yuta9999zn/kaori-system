@@ -128,8 +128,12 @@ async def _idempotency_short_circuit(
     """Return cached response_payload dict if duplicate Idempotency-Key,
     else None. MFA enroll = write_non_idempotent because re-enroll
     overwrites secret + drops backup codes — replay must be rejected.
+
+    Guard: when caller invokes the handler directly (not via FastAPI
+    HTTP route), the parameter receives the Header() default object
+    instead of None — isinstance check rules that out.
     """
-    if not idempotency_key:
+    if not isinstance(idempotency_key, str) or not idempotency_key:
         return None
     from ..workflow_runtime.idempotency_store import get_or_set
     hit = await get_or_set(
@@ -144,7 +148,7 @@ async def _record_idempotency_outcome(
     idempotency_key: Optional[str],
     response: dict,
 ) -> None:
-    if not idempotency_key:
+    if not isinstance(idempotency_key, str) or not idempotency_key:
         return
     from ..workflow_runtime.idempotency_store import record_outcome
     await record_outcome(

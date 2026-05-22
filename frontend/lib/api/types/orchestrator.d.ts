@@ -3607,7 +3607,9 @@ export interface components {
              * Config
              * @default {}
              */
-            config: Record<string, never>;
+            config: {
+                [key: string]: unknown;
+            };
             /** Run Id */
             run_id: string;
             /** Templates */
@@ -4566,7 +4568,9 @@ export interface components {
             /** Change Reason */
             change_reason?: string | null;
             /** Diff */
-            diff?: Record<string, never>;
+            diff?: {
+                [key: string]: unknown;
+            };
             /**
              * Edit Mode
              * @description simple|advanced|developer
@@ -4650,7 +4654,9 @@ export interface components {
             /** Sequence Order */
             sequence_order: number;
             /** Suggested Headcount */
-            suggested_headcount?: Record<string, never>;
+            suggested_headcount?: {
+                [key: string]: unknown;
+            };
             /**
              * Template Id
              * Format: uuid
@@ -4764,7 +4770,9 @@ export interface components {
             /** Id */
             id: string;
             /** Payload */
-            payload: Record<string, never>;
+            payload: {
+                [key: string]: unknown;
+            };
             /** Source */
             source: string;
         };
@@ -4780,7 +4788,9 @@ export interface components {
             /** Dead Count */
             dead_count: number;
             /** Sample Row */
-            sample_row?: Record<string, never> | null;
+            sample_row?: {
+                [key: string]: unknown;
+            } | null;
             /** Source */
             source: string;
         };
@@ -4915,7 +4925,9 @@ export interface components {
             /** Yaml */
             yaml: string;
             /** Yaml Parsed */
-            yaml_parsed: Record<string, never>;
+            yaml_parsed: {
+                [key: string]: unknown;
+            };
         };
         /**
          * EnterpriseParentUpdate
@@ -5117,7 +5129,9 @@ export interface components {
             /** Form Key */
             form_key: string;
             /** Payload */
-            payload: Record<string, never>;
+            payload: {
+                [key: string]: unknown;
+            };
             /**
              * Source Channel
              * @default web
@@ -5129,7 +5143,9 @@ export interface components {
             /** Form Key */
             form_key: string;
             /** Payload */
-            payload: Record<string, never>;
+            payload: {
+                [key: string]: unknown;
+            };
             /** Source Channel */
             source_channel: string;
             /** Status */
@@ -5154,7 +5170,9 @@ export interface components {
             /** Consent External */
             consent_external: boolean;
             /** Content Json */
-            content_json?: Record<string, never> | null;
+            content_json?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Created At
              * Format: date-time
@@ -5399,7 +5417,9 @@ export interface components {
             /** From Kind */
             from_kind: string;
             /** Metadata */
-            metadata: Record<string, never>;
+            metadata: {
+                [key: string]: unknown;
+            };
             /** Node Id */
             node_id?: string | null;
             /** Run Id */
@@ -5639,9 +5659,13 @@ export interface components {
              */
             category: string;
             /** Config */
-            config?: Record<string, never>;
+            config?: {
+                [key: string]: unknown;
+            };
             /** Decision Config */
-            decision_config?: Record<string, never>;
+            decision_config?: {
+                [key: string]: unknown;
+            };
             /** Expected Mapping Template Id */
             expected_mapping_template_id?: string | null;
             /** Hashtags */
@@ -5664,7 +5688,9 @@ export interface components {
              */
             position_y: number;
             /** Required Document Types */
-            required_document_types?: Record<string, never>[];
+            required_document_types?: {
+                [key: string]: unknown;
+            }[];
             /**
              * Sequence Order
              * @default 0
@@ -5685,7 +5711,9 @@ export interface components {
             /** Category */
             category: string;
             /** Decision Config */
-            decision_config?: Record<string, never>;
+            decision_config?: {
+                [key: string]: unknown;
+            };
             /** Expected Mapping Template Id */
             expected_mapping_template_id: string | null;
             /** Hashtags */
@@ -5704,7 +5732,9 @@ export interface components {
             /** Position Y */
             position_y: number;
             /** Required Document Types */
-            required_document_types: Record<string, never>[];
+            required_document_types: {
+                [key: string]: unknown;
+            }[];
             /** Sequence Order */
             sequence_order: number;
             /** Side Effect Class */
@@ -5729,11 +5759,15 @@ export interface components {
             /** Compensating Action */
             compensating_action: string | null;
             /** Config Schema Json */
-            config_schema_json: Record<string, never>;
+            config_schema_json: {
+                [key: string]: unknown;
+            };
             /** Cost Band */
             cost_band: string;
             /** Default Retry Policy */
-            default_retry_policy: Record<string, never>;
+            default_retry_policy: {
+                [key: string]: unknown;
+            };
             /** Description Vi */
             description_vi: string;
             /** Is Irreversible */
@@ -5743,7 +5777,9 @@ export interface components {
             /** Pricing Tier Required */
             pricing_tier_required: string | null;
             /** Rate Limit Json */
-            rate_limit_json: Record<string, never> | null;
+            rate_limit_json: {
+                [key: string]: unknown;
+            } | null;
             /** Requires Saga */
             requires_saga: boolean;
             /** Side Effect Class */
@@ -5754,9 +5790,13 @@ export interface components {
         /** NodeUpdate */
         NodeUpdate: {
             /** Config */
-            config?: Record<string, never> | null;
+            config?: {
+                [key: string]: unknown;
+            } | null;
             /** Decision Config */
-            decision_config?: Record<string, never> | null;
+            decision_config?: {
+                [key: string]: unknown;
+            } | null;
             /** Expected Mapping Template Id */
             expected_mapping_template_id?: string | null;
             /** Hashtags */
@@ -5770,7 +5810,9 @@ export interface components {
             /** Position Y */
             position_y?: number | null;
             /** Required Document Types */
-            required_document_types?: Record<string, never>[] | null;
+            required_document_types?: {
+                [key: string]: unknown;
+            }[] | null;
             /** Sequence Order */
             sequence_order?: number | null;
             /** Title */
@@ -6237,7 +6279,9 @@ export interface components {
          */
         PlanStep: {
             /** Args */
-            args?: Record<string, never>;
+            args?: {
+                [key: string]: unknown;
+            };
             /**
              * Rationale
              * @default
@@ -6407,7 +6451,9 @@ export interface components {
             /** Ended At */
             ended_at?: string | null;
             /** Events */
-            events?: Record<string, never>[];
+            events?: {
+                [key: string]: unknown;
+            }[];
             /** Page Url */
             page_url?: string | null;
             /**
@@ -6490,7 +6536,9 @@ export interface components {
             /** Duration Seconds */
             duration_seconds: number;
             /** Events */
-            events: Record<string, never>[];
+            events: {
+                [key: string]: unknown;
+            }[];
             /**
              * Recording Id
              * Format: uuid
@@ -6516,7 +6564,9 @@ export interface components {
             /** Completed At */
             completed_at?: string | null;
             /** Content Json */
-            content_json?: Record<string, never> | null;
+            content_json?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Created At
              * Format: date-time
@@ -6615,7 +6665,9 @@ export interface components {
             /** Revenue Vnd */
             revenue_vnd: string;
             /** Variance */
-            variance?: Record<string, never> | null;
+            variance?: {
+                [key: string]: unknown;
+            } | null;
         };
         /**
          * RoleChangeRequest
@@ -6745,11 +6797,17 @@ export interface components {
             /** Algorithm */
             algorithm: string;
             /** Fuzzy */
-            fuzzy?: Record<string, never> | null;
+            fuzzy?: {
+                [key: string]: unknown;
+            } | null;
             /** Heuristic */
-            heuristic?: Record<string, never> | null;
+            heuristic?: {
+                [key: string]: unknown;
+            } | null;
             /** Inductive */
-            inductive?: Record<string, never> | null;
+            inductive?: {
+                [key: string]: unknown;
+            } | null;
         };
         /**
          * RunCreateRequest
@@ -6757,7 +6815,9 @@ export interface components {
          */
         RunCreateRequest: {
             /** Config */
-            config?: Record<string, never> | null;
+            config?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Consent External
              * @default false
@@ -6805,7 +6865,9 @@ export interface components {
              * Config
              * @default {}
              */
-            config: Record<string, never>;
+            config: {
+                [key: string]: unknown;
+            };
             /** Consent External */
             consent_external: boolean;
             /**
@@ -6827,7 +6889,9 @@ export interface components {
             /** Output Schema Repaired */
             output_schema_repaired?: boolean | null;
             /** Overview */
-            overview?: Record<string, never> | null;
+            overview?: {
+                [key: string]: unknown;
+            } | null;
             /** Pipeline Run Id */
             pipeline_run_id?: string | null;
             /** Question */
@@ -6840,7 +6904,9 @@ export interface components {
             /** Scope */
             scope: string;
             /** Source Ids */
-            source_ids?: Record<string, never>[] | null;
+            source_ids?: {
+                [key: string]: unknown;
+            }[] | null;
             /** Started At */
             started_at?: string | null;
             /** Status */
@@ -6887,7 +6953,9 @@ export interface components {
             /** Scope */
             scope: string;
             /** Source Ids */
-            source_ids?: Record<string, never>[] | null;
+            source_ids?: {
+                [key: string]: unknown;
+            }[] | null;
             /** Started At */
             started_at?: string | null;
             /** Status */
@@ -6923,7 +6991,9 @@ export interface components {
              * Input
              * @description Workflow-specific input. See docs/specs/AGENT_FRAMEWORK.md.
              */
-            input?: Record<string, never>;
+            input?: {
+                [key: string]: unknown;
+            };
             /**
              * Workflow Id
              * @description ID of a built-in workflow. v0: 'insight-to-action'. Tenant-defined workflows are not supported.
@@ -7257,7 +7327,9 @@ export interface components {
             /** Step Index */
             step_index: number;
             /** Tool Args */
-            tool_args?: Record<string, never> | null;
+            tool_args?: {
+                [key: string]: unknown;
+            } | null;
             /** Tool Name */
             tool_name?: string | null;
             /** Tool Ok */
@@ -7608,7 +7680,9 @@ export interface components {
              */
             enterprise_id: string;
             /** User Overrides */
-            user_overrides?: Record<string, never>;
+            user_overrides?: {
+                [key: string]: unknown;
+            };
         };
         /** WorkflowOut */
         WorkflowOut: {
@@ -7683,7 +7757,9 @@ export interface components {
          */
         WorkflowRunCreate: {
             /** Input Data */
-            input_data?: Record<string, never>;
+            input_data?: {
+                [key: string]: unknown;
+            };
             /**
              * Trigger Source
              * @default manual
@@ -7697,7 +7773,9 @@ export interface components {
             /** Error Message */
             error_message?: string | null;
             /** Input Data */
-            input_data: Record<string, never>;
+            input_data: {
+                [key: string]: unknown;
+            };
             /**
              * Node Id
              * Format: uuid
@@ -7706,7 +7784,9 @@ export interface components {
             /** Node Type Key */
             node_type_key: string;
             /** Output Data */
-            output_data?: Record<string, never> | null;
+            output_data?: {
+                [key: string]: unknown;
+            } | null;
             /** Retry Count */
             retry_count: number;
             /**
@@ -7730,9 +7810,13 @@ export interface components {
             /** Error Summary */
             error_summary?: string | null;
             /** Input Data */
-            input_data: Record<string, never>;
+            input_data: {
+                [key: string]: unknown;
+            };
             /** Output Data */
-            output_data?: Record<string, never> | null;
+            output_data?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Run Id
              * Format: uuid
@@ -7789,7 +7873,9 @@ export interface components {
             /** Edges */
             edges: components["schemas"]["EdgeOut"][];
             /** Nodes */
-            nodes: Record<string, never>[];
+            nodes: {
+                [key: string]: unknown;
+            }[];
             workflow: components["schemas"]["WorkflowOut"];
         };
         /** WorkflowUpdate */
@@ -7907,7 +7993,9 @@ export interface components {
              */
             occurred_at: string;
             /** Payload */
-            payload?: Record<string, never> | null;
+            payload?: {
+                [key: string]: unknown;
+            } | null;
             /** Source */
             source: string;
         };
@@ -8057,7 +8145,9 @@ export interface components {
              * Params
              * @description Opaque caller params forwarded to the template's system prompt (period, dataset filter, etc.).
              */
-            params?: Record<string, never>;
+            params?: {
+                [key: string]: unknown;
+            };
             /**
              * Template Id
              * Format: uuid
@@ -10627,7 +10717,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": Record<string, never>;
+                "application/json": {
+                    [key: string]: unknown;
+                };
             };
         };
         responses: {
@@ -10907,7 +10999,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -13763,7 +13857,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

@@ -396,7 +396,10 @@ main { padding: 28px 44px; max-width: 1200px; }
   <h2>Kaori AI — Toàn bộ 77 màn hình (version 2026-05-21 · Phase 2.8 Round 3)</h2>
   <p>16 P1 + 37 P2 + 8 P3 + 6 P4 + 6 P5 (Shared Infrastructure) + 4 P6 (Billing) = <strong>77 screens</strong>. Mỗi card có <strong>chức năng đầy đủ</strong> + <strong>bố cục cấu trúc</strong> + <strong>states (empty/loading/error/permission)</strong> cho các màn priority. ⭐ = ưu tiên build trước. Round 3 (2026-05-21) thêm 5 màn CS vertical (P2-33→P2-37) + rename BIL→P6, SH→P5 per BA 6-portal convention (BRD v4.1 / PRD v6.1 / RACI v1.1).</p>
   <p style="background: #ecfdf5; padding: 10px 14px; border-left: 3px solid #059669; border-radius: 4px; font-size: 13px; margin-top: 10px;">
-    <strong>✅ Scaffold landed 2026-05-23:</strong> 7 màn NEW (P2-31, P2-32, P2-33, P2-34, P2-35, P2-36, P2-37) đã có skeleton template + route page wired trong <code>frontend/components/p2/templates/75-81*.tsx</code> + <code>frontend/app/(app)/p2/{templates/industries,onboarding/bootstrap-preview,cs/*}/page.tsx</code>. Data layer + TanStack Query hooks chưa wire (stub <code>[]</code> + TODO markers); permission gates marked <code>TODO P2-XX-PERM:</code>. Step 2 FE restructure (sequence 1→4 anh chốt 2026-05-23).
+    <strong>✅ Scaffold landed 2026-05-23:</strong>
+    <br><b>Step 2 — Phase 2.8 P2 CS vertical (7 màn):</b> P2-31, P2-32, P2-33, P2-34, P2-35, P2-36, P2-37 → <code>frontend/components/p2/templates/75-81*.tsx</code> + <code>frontend/app/(app)/p2/{templates/industries,onboarding/bootstrap-preview,cs/*}/page.tsx</code>.
+    <br><b>Step 3 — P3/P4/P5/P6 portal scaffolds (24 màn):</b> 8 P3 Studio + 6 P4 Personal + 6 P5 Shared + 4 P6 Billing — all skeleton + route + per-portal foundation/navigation/layout. Shared <code>components/layout/PortalShell.tsx</code> tái sử dụng cho 4 portal mới.
+    <br>Data layer + TanStack Query hooks chưa wire (stub <code>[]</code> + TODO markers); permission gates marked <code>TODO PX-XX-PERM:</code>. CI billing exhausted tới 06-01 reset (per session 2026-05-23) — typecheck verified locally only.
   </p>
   <p style="background: #fff5f5; padding: 10px 14px; border-left: 3px solid #d64545; border-radius: 4px; font-size: 13px; margin-top: 10px;">
     <strong>⭐ Phase 2.8 redesign (2026-05-20 EOD):</strong> Anh's review chốt 11 cải tiến UX. Đã update:

@@ -157,11 +157,18 @@ Route base: `/p6/*` (was `/billing/*`).
 
 ## Coverage mapping vs current `frontend/` code
 
-Tracking which screens already have code in `frontend/app/` (last verified 2026-05-12). To be filled when FE restructure starts:
+Last verified 2026-05-23 after Phase 2.8 FE restructure Step 2 + Step 3.
 
-| # | Route | Status | Notes |
+| Portal | Routes wired | Templates scaffolded | Status |
 |---|---|---|---|
-| ... | ... | ⏳ | Tracker populated as FE work resumes |
+| P1 Platform | 21/16 (some sub-pages) | 31 in `components/p1/templates/` (design-source only, not consumed) | ✅ Plan B re-skin 2026-05-18 — all 21 cream/gold tokens |
+| P2 Enterprise | 66+ routes wired | 84 in `components/p2/templates/` (incl. 7 NEW P2-31..37 scaffolded 2026-05-23) | ✅ Phase 2.8 Step 2 done |
+| P3 Studio | 8 routes (incl. `[id]` dynamic) | 8 in `components/p3/templates/` | 🟡 Step 3 skeleton — anh design + data wire next |
+| P4 Personal | 6 routes (5 in `(app)` + 1 outside `/p4/login`) | 6 in `components/p4/templates/` | 🟡 Step 3 skeleton |
+| P5 Shared | 6 routes | 6 in `components/p5/templates/` | 🟡 Step 3 skeleton |
+| P6 Billing | 4 routes | 4 in `components/p6/templates/` | 🟡 Step 3 skeleton |
+
+Step 4 cleanup pending: rename `components/p1/` → `components/platform/` để khớp route `/platform/*` (per MIGRATION_REPORT_P1.md note).
 
 ---
 

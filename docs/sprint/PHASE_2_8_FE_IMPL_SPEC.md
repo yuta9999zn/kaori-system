@@ -2,7 +2,11 @@
 
 > **Version:** 1.1 · 2026-05-21 · sibling tới `feature-screens.html` + `workflow-builder-ux.html` + `feature-workflows.html` + `kaori-shared-glossary.html`.
 >
-> **Scaffold log (2026-05-23):** 7 màn NEW (**P2-31, P2-32, P2-33, P2-34, P2-35, P2-36, P2-37**) đã có skeleton template + route page wired. File location: `frontend/components/p2/templates/75-81*.tsx` + `frontend/app/(app)/p2/{templates/industries,onboarding/bootstrap-preview,cs/*}/page.tsx`. Data layer + TanStack Query hooks chưa wire — chỉ stub `[]` + TODO markers. Permission gates marked với `TODO P2-XX-PERM:` comments. Step 2 FE restructure (sequence 1→4 anh chốt 2026-05-23).
+> **Scaffold log (2026-05-23):**
+> - **Step 2 — Phase 2.8 UX alignment (P2 CS vertical):** 7 màn NEW (**P2-31, P2-32, P2-33, P2-34, P2-35, P2-36, P2-37**) đã có skeleton template + route page wired. File location: `frontend/components/p2/templates/75-81*.tsx` + `frontend/app/(app)/p2/{templates/industries,onboarding/bootstrap-preview,cs/*}/page.tsx`.
+> - **Step 3 — P3/P4/P5/P6 portal scaffolds (24 màn):** All 24 màn (8 P3 Studio + 6 P4 Personal + 6 P5 Shared Infra + 4 P6 Billing) đã có skeleton + route + per-portal foundation/navigation/layout. Shared `components/layout/PortalShell.tsx` được tái sử dụng cho 4 portal mới. File location: `frontend/components/p{3,4,5,6}/{foundation.tsx,navigation.ts,templates/*.tsx}` + `frontend/app/(app)/p{3,4,5,6}/**/page.tsx` (P4-01 login ngoài `(app)` group vì pre-auth).
+>
+> Data layer + TanStack Query hooks chưa wire — chỉ stub `[]` + TODO markers. Permission gates marked với `TODO PX-XX-PERM:` comments. Phase 2.8 IA note: P5 (Shared Infrastructure) hidden khỏi customer top nav — render qua permission claims (NFRS v1.1 §5.bis).
 >
 > **Thay đổi vs v1.0:** (a) cập nhật 72→**77 màn** sau rename BIL/SH→P5/P6 + thêm 5 CS screens; (b) thêm spec **P2-33..P2-37 Customer Service vertical**; (c) thêm §Permission Claims (link NFRS v1.1 §5.bis); (d) thêm §Accessibility WCAG 2.1 AA; (e) thêm §Mobile Responsiveness; (f) thêm §Observability OpenTelemetry; (g) thống nhất naming P5/P6 + STUDIO_ANALYST = STU-01; (h) clarify Phase 2.8 = sprint code; (i) map per-screen ↔ URD US-IDs; (j) test strategy full pyramid.
 >

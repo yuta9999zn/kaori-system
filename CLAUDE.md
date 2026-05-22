@@ -52,8 +52,8 @@ Chi tiết feature từng sprint: `docs/BACKLOG_V4.md`.
 
 | Service | Technology | Port | State |
 |---|---|---|---|
-| API Gateway | Java Spring Cloud Gateway (Spring Boot 3.2.5) | 8080 | ✅ chạy (ADR-0010) |
-| Auth Service | Java Spring Boot + Spring Security 3.2.5 | 8091 | ✅ chạy (MFA + sessions Phase 3 hardening) |
+| API Gateway | Java Spring Cloud Gateway (Spring Boot 3.2.5, Java 21 pom / Java 25 base image) | 8080 | ✅ chạy (ADR-0010); SB 4.x + Java 25 pom Phase 3 (ADR-0027) |
+| Auth Service | Java Spring Boot + Spring Security 3.2.5 (Java 21) | 8091 | ✅ chạy (MFA + sessions Phase 3 hardening); SB 4.x + Java 25 Phase 3 (ADR-0027) |
 | Data Pipeline | Python FastAPI 0.111.0 | 8092 | ✅ chạy — Phase B internal split `ingestion/` · `data_plane/` · `quality/` |
 | AI Orchestrator | Python FastAPI 0.111.0 | 8093 | ✅ chạy — Phase B internal split `reasoning/` · `workflow_runtime/` · `org_intel/` |
 | LLM Gateway | Python FastAPI | 8095 | ✅ chạy (output_schema validation, tool calling); ADR-0015 Qwen-first |
@@ -73,7 +73,7 @@ Chi tiết feature từng sprint: `docs/BACKLOG_V4.md`.
 | ClickHouse 3-node | 🔵 P15-S10 (infra-gated) | Silver tier columnar + OTel trace + NOV time-series (ADR-0012) |
 | HashiCorp Vault HA | ✅ wired Phase 1.5+ | secrets per-tenant path (K-18) |
 | Temporal cluster | 🔵 worker code ready, gated `TEMPORAL_ENABLE_WORKER=true` | workflow orchestrator (ADR-0011) |
-| OpenTelemetry + Jaeger + Prometheus + Loki + Sentry | 🔵 P1-S2 | OTel SDK mọi service, tenant_id mandatory span (K-19) |
+| OpenTelemetry + Jaeger + Prometheus + Loki + Sentry | 🔵 P1-S2 | OTel SDK mọi service, tenant_id mandatory span (K-19); Python pin 1.28.2 + instrumentation 0.49b2 Phase 1-2, forward-sync 1.40 + 0.51b2 Phase 3 (ADR-0028) |
 | Kubernetes 1.28 (FPT Cloud HCM) | 🔵 P15-S9 (infra-gated) | DEFER tới Phase 1.5 (ADR-0016) |
 | Pinecone managed (vector RAG) | 🔵 P15+ | Qdrant fallback cho data residency strict |
 

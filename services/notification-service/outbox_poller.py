@@ -193,6 +193,7 @@ class OutboxPoller:
 
     async def _attempt(self, pool: asyncpg.Pool, row: asyncpg.Record) -> None:
         outbox_id = row["outbox_id"]
+        enterprise_id = row["enterprise_id"]
         template = row["template"]
         recipient = row["recipient_email"]
         attempts = row["attempts"]
@@ -211,6 +212,7 @@ class OutboxPoller:
             "notification.outbox.attempt",
             attributes={
                 "outbox_id":   str(outbox_id),
+                "tenant_id":   str(enterprise_id),
                 "template":    template,
                 "attempt":     attempts + 1,
                 "max_attempts": max_attempts,

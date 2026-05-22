@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * Platform admin MFA verification — second leg of the 2-step gate.
@@ -24,7 +24,7 @@ import { ArrowLeft, ShieldCheck } from 'lucide-react';
 
 import { authApi } from '@/lib/api/client';
 import { useAuth, type Role } from '@/lib/auth-store';
-import { Button } from '@/components/p1/foundation';
+import { Button } from '@/components/platform/foundation';
 import { AuthBrandPanel, MobileLogo } from '../../../(auth)/_components/BrandPanel';
 
 const TOTP_STEP_SECONDS = 30;

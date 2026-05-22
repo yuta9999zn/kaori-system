@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { use } from 'react';
 import Link from 'next/link';
@@ -8,7 +8,7 @@ import { ArrowLeft, Building2, ExternalLink, AlertTriangle } from 'lucide-react'
 import { platformBillingApi, type BillingStatus } from '@/lib/api/platform';
 import {
   Badge, ErrorBanner, type ProblemDetails,
-} from '@/components/p1/foundation';
+} from '@/components/platform/foundation';
 import { fmtInt, fmtPct, fmtVND, fmtDate } from '@/lib/format';
 
 const STATUS_VARIANT: Record<BillingStatus, 'operational' | 'warning' | 'error'> = {

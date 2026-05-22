@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 /**
  * Kaori — Warm Boutique Design System
@@ -26,7 +26,7 @@
   --brand-900: #4F4126;
 
   /* ── Template token aliases ─────────────────────────────────────────
-   * components/p1/foundation re-exports use these `--primary-gold` /
+   * components/platform/foundation re-exports use these `--primary-gold` /
    * `--bg-sidebar` / `--text-primary` names verbatim (from the
    * platform-tenant templates). p2/foundation's <GlobalStyles> injects
    * the same set, but that runs only inside <AppShell>. Defining them

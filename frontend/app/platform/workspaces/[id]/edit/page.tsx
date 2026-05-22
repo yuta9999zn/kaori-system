@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -8,7 +8,7 @@ import { Save, Trash2, AlertTriangle } from 'lucide-react';
 import { workspaceApi, type WsStatus } from '@/lib/api/platform';
 import {
   Button, Input, Label, ErrorBanner, type ProblemDetails,
-} from '@/components/p1/foundation';
+} from '@/components/platform/foundation';
 
 const STATUS_OPTIONS: Array<{ value: WsStatus; label: string }> = [
   { value: 'active',    label: 'Đang hoạt động' },

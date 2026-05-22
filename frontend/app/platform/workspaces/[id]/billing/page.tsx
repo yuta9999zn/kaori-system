@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { use } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -7,7 +7,7 @@ import { Receipt, Users, AlertTriangle, Calendar } from 'lucide-react';
 import { workspaceBillingApi } from '@/lib/api/platform';
 import {
   Badge, ErrorBanner, QuotaBar, type ProblemDetails,
-} from '@/components/p1/foundation';
+} from '@/components/platform/foundation';
 import { fmtVND, fmtInt, fmtDate } from '@/lib/format';
 
 type BillingStatus = 'normal' | 'warn' | 'critical' | 'overage';

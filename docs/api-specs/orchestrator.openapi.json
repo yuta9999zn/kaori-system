@@ -87,6 +87,7 @@
       "AnalyzeRequest": {
         "properties": {
           "config": {
+            "additionalProperties": true,
             "default": {},
             "title": "Config",
             "type": "object"
@@ -2682,6 +2683,7 @@
           "value_vnd": {
             "anyOf": [
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -2753,6 +2755,7 @@
           "annual_revenue_vnd": {
             "anyOf": [
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -3008,6 +3011,7 @@
             "title": "Change Reason"
           },
           "diff": {
+            "additionalProperties": true,
             "title": "Diff",
             "type": "object"
           },
@@ -3193,6 +3197,7 @@
             "type": "integer"
           },
           "suggested_headcount": {
+            "additionalProperties": true,
             "title": "Suggested Headcount",
             "type": "object"
           },
@@ -3530,6 +3535,7 @@
             "type": "string"
           },
           "payload": {
+            "additionalProperties": true,
             "title": "Payload",
             "type": "object"
           },
@@ -3577,6 +3583,7 @@
           "sample_row": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -3866,6 +3873,7 @@
             "type": "string"
           },
           "yaml_parsed": {
+            "additionalProperties": true,
             "title": "Yaml Parsed",
             "type": "object"
           }
@@ -4299,6 +4307,7 @@
             "type": "string"
           },
           "payload": {
+            "additionalProperties": true,
             "title": "Payload",
             "type": "object"
           },
@@ -4323,6 +4332,7 @@
             "type": "string"
           },
           "payload": {
+            "additionalProperties": true,
             "title": "Payload",
             "type": "object"
           },
@@ -4389,6 +4399,7 @@
           "content_json": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -4823,6 +4834,7 @@
                 "type": "number"
               },
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
                 "type": "string"
               }
             ],
@@ -4835,6 +4847,7 @@
                 "type": "number"
               },
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
                 "type": "string"
               }
             ],
@@ -4875,6 +4888,7 @@
                 "type": "number"
               },
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
                 "type": "string"
               }
             ],
@@ -4900,6 +4914,7 @@
                 "type": "number"
               },
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
                 "type": "string"
               }
             ],
@@ -4918,10 +4933,12 @@
       "KeyResultOut": {
         "properties": {
           "baseline_value": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Baseline Value",
             "type": "string"
           },
           "current_value": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Current Value",
             "type": "string"
           },
@@ -4959,6 +4976,7 @@
             "type": "integer"
           },
           "target_value": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Target Value",
             "type": "string"
           },
@@ -4974,6 +4992,7 @@
             "title": "Unit"
           },
           "weight": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Weight",
             "type": "string"
           }
@@ -5002,6 +5021,7 @@
                 "type": "number"
               },
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
                 "type": "string"
               },
               {
@@ -5029,6 +5049,7 @@
                 "type": "number"
               },
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
                 "type": "string"
               },
               {
@@ -5040,9 +5061,12 @@
           "weight": {
             "anyOf": [
               {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
                 "type": "number"
               },
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
                 "type": "string"
               },
               {
@@ -5071,6 +5095,7 @@
             "type": "string"
           },
           "metadata": {
+            "additionalProperties": true,
             "title": "Metadata",
             "type": "object"
           },
@@ -5583,10 +5608,12 @@
             "type": "string"
           },
           "config": {
+            "additionalProperties": true,
             "title": "Config",
             "type": "object"
           },
           "decision_config": {
+            "additionalProperties": true,
             "title": "Decision Config",
             "type": "object"
           },
@@ -5640,6 +5667,7 @@
           },
           "required_document_types": {
             "items": {
+              "additionalProperties": true,
               "type": "object"
             },
             "title": "Required Document Types",
@@ -5688,6 +5716,7 @@
             "type": "string"
           },
           "decision_config": {
+            "additionalProperties": true,
             "title": "Decision Config",
             "type": "object"
           },
@@ -5740,6 +5769,7 @@
           },
           "required_document_types": {
             "items": {
+              "additionalProperties": true,
               "type": "object"
             },
             "title": "Required Document Types",
@@ -5812,6 +5842,7 @@
             "title": "Compensating Action"
           },
           "config_schema_json": {
+            "additionalProperties": true,
             "title": "Config Schema Json",
             "type": "object"
           },
@@ -5820,6 +5851,7 @@
             "type": "string"
           },
           "default_retry_policy": {
+            "additionalProperties": true,
             "title": "Default Retry Policy",
             "type": "object"
           },
@@ -5849,6 +5881,7 @@
           "rate_limit_json": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -5893,6 +5926,7 @@
           "config": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -5904,6 +5938,7 @@
           "decision_config": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -5988,6 +6023,7 @@
             "anyOf": [
               {
                 "items": {
+                  "additionalProperties": true,
                   "type": "object"
                 },
                 "type": "array"
@@ -6273,6 +6309,7 @@
             "type": "string"
           },
           "progress": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Progress",
             "type": "string"
           },
@@ -6388,6 +6425,7 @@
             "type": "string"
           },
           "progress": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Progress",
             "type": "string"
           },
@@ -7052,6 +7090,7 @@
         "description": "One executable step in the plan.\n\n``tool_name`` must match a tool in the chat registry (the same\nregistry the chat agent uses). ``args`` is the JSON arg payload\nthe LLM produced; the executor still strips forbidden keys (K-12 /\nK-16) before dispatch.\n\n``rationale`` is the planner's per-step justification. Surfaced in\nthe transcript so a human auditor can see WHY the planner picked\neach step, not just what it did.",
         "properties": {
           "args": {
+            "additionalProperties": true,
             "title": "Args",
             "type": "object"
           },
@@ -7482,6 +7521,7 @@
           },
           "events": {
             "items": {
+              "additionalProperties": true,
               "type": "object"
             },
             "maxItems": 10000,
@@ -7720,6 +7760,7 @@
           },
           "events": {
             "items": {
+              "additionalProperties": true,
               "type": "object"
             },
             "title": "Events",
@@ -7769,6 +7810,7 @@
           "content_json": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -8025,6 +8067,7 @@
           "variance": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -8309,6 +8352,7 @@
           "fuzzy": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -8320,6 +8364,7 @@
           "heuristic": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -8331,6 +8376,7 @@
           "inductive": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -8352,6 +8398,7 @@
           "config": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -8519,6 +8566,7 @@
             "title": "Completed At"
           },
           "config": {
+            "additionalProperties": true,
             "default": {},
             "title": "Config",
             "type": "object"
@@ -8585,6 +8633,7 @@
           "overview": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -8629,6 +8678,7 @@
             "anyOf": [
               {
                 "items": {
+                  "additionalProperties": true,
                   "type": "object"
                 },
                 "type": "array"
@@ -8781,6 +8831,7 @@
             "anyOf": [
               {
                 "items": {
+                  "additionalProperties": true,
                   "type": "object"
                 },
                 "type": "array"
@@ -8860,6 +8911,7 @@
             "type": "boolean"
           },
           "input": {
+            "additionalProperties": true,
             "description": "Workflow-specific input. See docs/specs/AGENT_FRAMEWORK.md.",
             "title": "Input",
             "type": "object"
@@ -9614,6 +9666,7 @@
           "tool_args": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -10079,6 +10132,7 @@
           "value_vnd": {
             "anyOf": [
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -10188,6 +10242,7 @@
           "annual_revenue_vnd": {
             "anyOf": [
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -10728,6 +10783,7 @@
                 "type": "number"
               },
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
                 "type": "string"
               }
             ],
@@ -10777,6 +10833,7 @@
             "type": "string"
           },
           "user_overrides": {
+            "additionalProperties": true,
             "title": "User Overrides",
             "type": "object"
           }
@@ -10964,6 +11021,7 @@
         "description": "Body for POST /workflows/{id}/run. enterprise_id from JWT header only.",
         "properties": {
           "input_data": {
+            "additionalProperties": true,
             "title": "Input Data",
             "type": "object"
           },
@@ -11003,6 +11061,7 @@
             "title": "Error Message"
           },
           "input_data": {
+            "additionalProperties": true,
             "title": "Input Data",
             "type": "object"
           },
@@ -11018,6 +11077,7 @@
           "output_data": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -11099,12 +11159,14 @@
             "title": "Error Summary"
           },
           "input_data": {
+            "additionalProperties": true,
             "title": "Input Data",
             "type": "object"
           },
           "output_data": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -11252,6 +11314,7 @@
           },
           "nodes": {
             "items": {
+              "additionalProperties": true,
               "type": "object"
             },
             "title": "Nodes",
@@ -11621,6 +11684,7 @@
           "payload": {
             "anyOf": [
               {
+                "additionalProperties": true,
                 "type": "object"
               },
               {
@@ -11861,6 +11925,7 @@
       "ai_orchestrator__routers__okr__WorkflowLinkOut": {
         "properties": {
           "contribution_weight": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Contribution Weight",
             "type": "string"
           },
@@ -11910,6 +11975,7 @@
             "type": "string"
           },
           "params": {
+            "additionalProperties": true,
             "description": "Opaque caller params forwarded to the template's system prompt (period, dataset filter, etc.).",
             "title": "Params",
             "type": "object"
@@ -16779,6 +16845,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": true,
                 "title": "Body",
                 "type": "object"
               }
@@ -17184,6 +17251,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "title": "Response Get Industry Detail Industries  Industry Id  Get",
                   "type": "object"
                 }
@@ -22554,6 +22622,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "title": "Response Record Customization Workflows  Workflow Id  Customize Post",
                   "type": "object"
                 }

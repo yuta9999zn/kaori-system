@@ -4,6 +4,7 @@
       "AnalyzeRequest": {
         "properties": {
           "config": {
+            "additionalProperties": true,
             "default": {},
             "title": "Config",
             "type": "object"
@@ -822,6 +823,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "title": "Response Get Explorer Snapshot Data Explorer Get",
                   "type": "object"
                 }

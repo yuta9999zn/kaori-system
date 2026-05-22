@@ -41,7 +41,7 @@ prometheus-fastapi-instrumentator==7.0.0
 
 # Phase 2 #2/#5 — distributed tracing (mirrored across all 4 Python
 # services so trace context propagates through the Kafka outbox hop).
-opentelemetry-api==1.28.2
+opentelemetry-api==1.41.1
 opentelemetry-sdk==1.28.2
 opentelemetry-exporter-otlp-proto-http==1.28.2
 opentelemetry-instrumentation-fastapi==0.49b2

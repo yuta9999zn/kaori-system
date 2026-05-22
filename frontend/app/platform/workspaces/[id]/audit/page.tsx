@@ -2,12 +2,9 @@
 
 import { use, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+
 import { workspaceAuditApi, type AuditEvent } from '@/lib/api/platform';
-import { DataTable, type Column } from '@/components/ui/data-table';
-import { Card, CardContent } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Badge, Button, ErrorBanner, type ProblemDetails } from '@/components/p1/foundation';
 import { fmtDateTime } from '@/lib/format';
 
 const PAGE_SIZE = 50;
@@ -23,129 +20,122 @@ export default function WorkspaceAuditPage({
   const currentCursor = cursors.length === 0 ? null : cursors[cursors.length - 1];
   const pageNumber    = cursors.length + 1;
 
-  const { data, isLoading, isError, error } = useQuery({
+  const query = useQuery({
     queryKey: ['workspace-audit', id, pageNumber, currentCursor],
     queryFn:  () => workspaceAuditApi.list(id, currentCursor, PAGE_SIZE),
     placeholderData: (prev) => prev,
     retry: false,
   });
 
-  const COLUMNS: Column<AuditEvent>[] = [
-    {
-      key: 'created_at',
-      header: 'Thời gian',
-      render: (e) => (
-        <span className="text-tiny text-[#8C8173] tabular-nums whitespace-nowrap">
-          {fmtDateTime(e.created_at)}
-        </span>
-      ),
-    },
-    {
-      key: 'event_type',
-      header: 'Sự kiện',
-      render: (e) => (
-        <code className="font-mono text-tiny text-brand-700 bg-brand-50 px-1.5 py-0.5 rounded">
-          {e.event_type}
-        </code>
-      ),
-    },
-    {
-      key: 'actor_email',
-      header: 'Tác nhân',
-      render: (e) =>
-        e.actor_email ? (
-          <div className="min-w-0">
-            <p className="text-small text-[#2F2F2F] truncate">{e.actor_email}</p>
-            {e.actor_role && <p className="text-tiny text-[#B0A698]">{e.actor_role}</p>}
-          </div>
-        ) : (
-          <Badge tone="neutral">Hệ thống</Badge>
-        ),
-    },
-    {
-      key: 'resource',
-      header: 'Tài nguyên',
-      render: (e) => (
-        <span className="text-small text-[#8C8173] truncate">{e.resource ?? '—'}</span>
-      ),
-    },
-    {
-      key: 'detail',
-      header: 'Chi tiết',
-      render: (e) => (
-        <span className="text-small text-[#2F2F2F]">{e.detail ?? '—'}</span>
-      ),
-    },
-    {
-      key: 'ip_address',
-      header: 'IP',
-      render: (e) => (
-        <span className="text-tiny text-[#B0A698] font-mono">{e.ip_address ?? '—'}</span>
-      ),
-    },
-  ];
-
-  const events     = data?.data ?? [];
-  const nextCursor = data?.meta.cursor ?? null;
+  const events     = query.data?.data ?? [];
+  const nextCursor = query.data?.meta.cursor ?? null;
   const canBack    = cursors.length > 0;
   const canNext    = !!nextCursor;
+  const problem    = query.error ? (query.error as unknown as ProblemDetails) : null;
 
   return (
     <div className="space-y-5">
-      <p className="text-small text-[#8C8173]">
-        Nhật ký kiểm toán bất biến (K-6). Mỗi quyết định tự động và hành động quản trị
-        đều được ghi lại với confidence và alternatives.
+      <p className="text-sm text-[var(--text-secondary)]">
+        Nhật ký kiểm toán bất biến (K-6). Mỗi quyết định tự động và hành động
+        quản trị đều được ghi lại với confidence và alternatives.
       </p>
 
-      {isLoading && (
+      {query.isLoading && (
         <div className="space-y-3">
-          {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12" />)}
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-12 rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] shadow-soft-sm animate-pulse"
+            />
+          ))}
         </div>
       )}
 
-      {isError && (
-        <Card className="border-warning-100 bg-warning-50/30">
-          <CardContent className="pt-6 text-small text-warning-700">
-            Backend cho audit log (<code className="font-mono">GET /workspaces/{id}/audit</code>){' '}
-            chưa được triển khai. Sẽ sẵn sàng sau bước 2.
-            {process.env.NODE_ENV !== 'production' && (
-              <p className="mt-1 text-tiny opacity-80">{(error as any)?.message}</p>
-            )}
-          </CardContent>
-        </Card>
+      {query.isError && (
+        <ErrorBanner
+          problem={problem}
+          message={`Backend audit log cho workspace ${id} chưa sẵn sàng.`}
+        />
       )}
 
-      {!isLoading && !isError && (
+      {!query.isLoading && !query.isError && (
         <>
-          <DataTable<AuditEvent>
-            columns={COLUMNS}
-            rows={events}
-            emptyMessage="Chưa có sự kiện nào được ghi lại."
-          />
-
-          {(canBack || canNext) && (
-            <div className="flex items-center justify-between px-1 text-small text-[#8C8173]">
-              <span>Trang {pageNumber}</span>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!canBack}
-                  onClick={() => setCursors((s) => s.slice(0, -1))}
-                >
-                  ←
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!canNext}
-                  onClick={() => setCursors((s) => [...s, nextCursor!])}
-                >
-                  →
-                </Button>
-              </div>
+          <div className="rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden shadow-soft-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-[var(--bg-app)]/60 text-[var(--text-secondary)]">
+                  <tr>
+                    <th className="text-left font-medium px-4 py-2.5 whitespace-nowrap">Thời gian</th>
+                    <th className="text-left font-medium px-4 py-2.5">Sự kiện</th>
+                    <th className="text-left font-medium px-4 py-2.5">Tác nhân</th>
+                    <th className="text-left font-medium px-4 py-2.5">Tài nguyên</th>
+                    <th className="text-left font-medium px-4 py-2.5">Chi tiết</th>
+                    <th className="text-left font-medium px-4 py-2.5">IP</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-color)]/60">
+                  {events.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-10 text-center text-[var(--text-secondary)]">
+                        Chưa có sự kiện nào được ghi lại.
+                      </td>
+                    </tr>
+                  )}
+                  {events.map((e) => (
+                    <tr key={`${e.created_at}-${e.event_type}-${e.actor_email ?? ''}`} className="hover:bg-[var(--bg-app)]/40 transition-colors">
+                      <td className="px-4 py-2.5 text-xs text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
+                        {fmtDateTime(e.created_at)}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <code className="font-mono text-xs text-[var(--primary-gold-dark)] bg-[var(--primary-gold)]/12 px-1.5 py-0.5 rounded">
+                          {e.event_type}
+                        </code>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {e.actor_email ? (
+                          <div className="min-w-0">
+                            <p className="text-sm text-[var(--text-primary)] truncate">{e.actor_email}</p>
+                            {e.actor_role && (
+                              <p className="text-[11px] text-[var(--text-secondary)]">{e.actor_role}</p>
+                            )}
+                          </div>
+                        ) : (
+                          <Badge variant="default">Hệ thống</Badge>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-sm text-[var(--text-secondary)] truncate">{e.resource ?? '—'}</td>
+                      <td className="px-4 py-2.5 text-sm text-[var(--text-primary)]">{e.detail ?? '—'}</td>
+                      <td className="px-4 py-2.5 text-xs text-[var(--text-secondary)] font-mono">{e.ip_address ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          )}
+
+            {(canBack || canNext || events.length > 0) && (
+              <div className="px-4 py-2.5 border-t border-[var(--border-color)]/60 flex items-center justify-between bg-[var(--bg-app)]/40 text-xs text-[var(--text-secondary)]">
+                <span>Trang <strong className="text-[var(--text-primary)]">{pageNumber}</strong></span>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setCursors((s) => s.slice(0, -1))}
+                    disabled={!canBack || query.isFetching}
+                  >
+                    ← Trước
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => nextCursor && setCursors((s) => [...s, nextCursor])}
+                    disabled={!canNext || query.isFetching}
+                  >
+                    Sau →
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
         </>
       )}
     </div>

@@ -25,7 +25,7 @@ _MAX_TEXT_LEN = 8000
 
 
 async def log_decision(
-    pool: asyncpg.Pool,
+    pool: Optional[asyncpg.Pool] = None,
     *,
     enterprise_id: Optional[str | UUID],
     run_id: Optional[str | UUID],
@@ -48,25 +48,27 @@ async def log_decision(
     if run_id:
         run_uuid = run_id if isinstance(run_id, UUID) else UUID(str(run_id))
 
+    # F1 follow-up — when pool is None, use the retry helper. When the
+    # caller passed an explicit pool (transitional + tests), keep the
+    # legacy pool.execute() shape so existing test mocks stay valid.
+    sql = """INSERT INTO decision_audit_log
+                (enterprise_id, run_id, decision_type, subject, chosen_value,
+                 confidence, method, alternatives, uncertainty_flags,
+                 llm_provider, reasoning)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11)"""
+    args = (
+        ent_uuid, run_uuid, decision_type,
+        _truncate(subject) or "", _truncate(chosen_value),
+        None, method, "[]", [], llm_provider, _truncate(reasoning),
+    )
+
     try:
-        await pool.execute(
-            """INSERT INTO decision_audit_log
-                  (enterprise_id, run_id, decision_type, subject, chosen_value,
-                   confidence, method, alternatives, uncertainty_flags,
-                   llm_provider, reasoning)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11)""",
-            ent_uuid,
-            run_uuid,
-            decision_type,
-            _truncate(subject) or "",
-            _truncate(chosen_value),
-            None,            # confidence — not available for LLM calls today
-            method,
-            "[]",            # alternatives — empty for direct LLM calls
-            [],              # uncertainty_flags
-            llm_provider,
-            _truncate(reasoning),
-        )
+        if pool is not None:
+            await pool.execute(sql, *args)
+        else:
+            from .db import acquire_with_retry
+            async with acquire_with_retry() as conn:
+                await conn.execute(sql, *args)
     except Exception as exc:
         log.error("audit.write_failed", subject=subject, error=str(exc))
 

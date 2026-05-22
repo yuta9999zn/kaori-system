@@ -29,9 +29,20 @@ from typing import AsyncIterator
 
 import structlog
 
+import os
+
 from ..engine.llm_router import llm_router
 from .registry import ToolRegistry, ToolDispatchError, get_default_registry
 from .schemas import SSEEvent
+from .tool_necessity import (
+    HIGH_CONFIDENCE,
+    ToolCall,
+    args_fingerprint,
+    assess_tool_call_loop,
+    log_loop_guardrail,
+    log_necessity_decision,
+    needs_tool_heuristic,
+)
 from .tools.base import ToolContext
 
 log = structlog.get_logger()
@@ -88,14 +99,35 @@ async def run_tool_loop(
 
     tools = reg.openai_tools_for_scope(ctx.scope)
 
+    # Knowing-doing gap mitigation (ADR-0023, paper arXiv 2605.14038).
+    # Heuristic on hop 0 only: if user message strongly indicates a
+    # tool is needed, force tool_choice="required" so the LLM cannot
+    # silently drop the tool call. Subsequent hops use 'auto' so the
+    # model can choose to stop the loop with a plain-text answer.
+    assessment = needs_tool_heuristic(user_message, scope=ctx.scope)
+    log_necessity_decision(
+        user_message=user_message,
+        assessment=assessment,
+        tenant_id=ctx.enterprise_id,
+    )
+    forced_tool_choice = (
+        "required" if assessment.confidence >= HIGH_CONFIDENCE else "auto"
+    )
+
+    # Loop guardrail history — accumulates across hops within this turn.
+    # See `tool_necessity.assess_tool_call_loop` (DPEPO depth/width pattern).
+    tool_call_history: list[ToolCall] = []
+
     final_text = ""
     for hop in range(MAX_HOPS):
+        # Only force on hop 0; subsequent hops should be free to answer.
+        tool_choice_for_hop = forced_tool_choice if hop == 0 else "auto"
         try:
             payload = await llm_router.chat(
                 messages=messages,
                 task=f"chat.{ctx.scope}",
                 tools=tools,
-                tool_choice="auto",
+                tool_choice=tool_choice_for_hop,
                 # K-4: chat default Qwen local. Plan §10 Q4 chốt cứng.
                 consent_external=False,
                 enterprise_id=ctx.enterprise_id or "",
@@ -143,6 +175,48 @@ async def run_tool_loop(
 
             yield SSEEvent(type="tool_call", tool=tool_name, args=tool_args)
 
+            # Loop guardrail: refuse dispatch if depth/width penalty trips.
+            # Surface a structured tool-error back to the model so it can
+            # change strategy on the next hop instead of looping.
+            loop_assessment = assess_tool_call_loop(
+                tool_name=tool_name,
+                args=tool_args if isinstance(tool_args, dict) else {},
+                history=tool_call_history,
+            )
+            log_loop_guardrail(
+                tool_name=tool_name,
+                assessment=loop_assessment,
+                tenant_id=ctx.enterprise_id,
+                hop=hop,
+            )
+            if loop_assessment.should_abort:
+                yield SSEEvent(
+                    type="tool_result",
+                    tool=tool_name,
+                    ok=False,
+                    preview=(
+                        f"[guardrail] {tool_name} đã được gọi lặp quá nhiều. "
+                        "Đổi cách tiếp cận hoặc trả lời từ context đã có."
+                    ),
+                )
+                messages.append({
+                    "role": "tool",
+                    "name": tool_name,
+                    "tool_call_id": tool_id,
+                    "content": json.dumps(
+                        {
+                            "ok": False,
+                            "error": "loop_guardrail_tripped",
+                            "depth_count": loop_assessment.depth_count,
+                            "width_count": loop_assessment.width_count,
+                            "reason": loop_assessment.reason,
+                        },
+                        ensure_ascii=False,
+                        default=str,
+                    ),
+                })
+                continue
+
             try:
                 ok, result = await reg.dispatch(
                     name=tool_name,
@@ -151,6 +225,14 @@ async def run_tool_loop(
                 )
             except ToolDispatchError as exc:
                 ok, result = False, str(exc)
+
+            tool_call_history.append(ToolCall(
+                tool_name=tool_name,
+                args_fingerprint=args_fingerprint(
+                    tool_args if isinstance(tool_args, dict) else {},
+                ),
+                hop=hop,
+            ))
 
             preview = _make_preview(result)
             yield SSEEvent(
@@ -199,7 +281,73 @@ async def run_tool_loop(
         final_text = "Mình chưa có câu trả lời dứt khoát cho câu hỏi này."
 
     yield SSEEvent(type="message", text=final_text)
+
+    # ─── End-of-turn fact extraction (mem0 port — ADR-0024) ──────────
+    # Opportunistic write to SEMANTIC L4 memory. Fire-and-forget per
+    # turn; failures swallowed to never affect chat hot path.
+    # Gated by CHAT_FACT_EXTRACTION_ENABLED env (default false) — em
+    # ship the wiring but keep disabled until anh opts in per tenant.
+    if _fact_extraction_enabled() and ctx.enterprise_id:
+        try:
+            await _seed_facts_from_turn(
+                user_message=user_message,
+                assistant_response=final_text,
+                ctx=ctx,
+            )
+        except Exception:  # noqa: BLE001 — never crash chat over memory
+            log.exception("chat.fact_extraction.failed",
+                          tenant_id=ctx.enterprise_id)
+
     yield SSEEvent(type="done")
+
+
+def _fact_extraction_enabled() -> bool:
+    return os.getenv("CHAT_FACT_EXTRACTION_ENABLED", "false").strip().lower() in {
+        "1", "true", "yes", "on"
+    }
+
+
+async def _seed_facts_from_turn(
+    *,
+    user_message: str,
+    assistant_response: str,
+    ctx: ToolContext,
+) -> None:
+    """Extract 0-5 facts from the user-assistant exchange and persist
+    each as MemoryType.SEMANTIC record in L4 (ADR-0024 follow-up wire).
+
+    Uses TCubeTransformer.extract_and_store_facts with the LLM gateway
+    client. Stub-friendly: caller can override LLM via env stub if needed.
+    """
+    from uuid import UUID
+
+    from ..reasoning.memory.service import MemoryService
+    from ..reasoning.trace_distiller.runner import _build_llm_client
+    from ..reasoning.trace_distiller.transformer import TCubeTransformer
+
+    # Build combined turn text — caller-side context separates user from
+    # assistant. Per-turn budget caps at ~4K chars to stay within
+    # extract_facts truncation guard.
+    combined = (
+        f"USER: {user_message[:1500]}\n\n"
+        f"ASSISTANT: {assistant_response[:2500]}"
+    )
+    # ToolContext doesn't carry session_id today; tag with user_id +
+    # scope so retrieve() can still differentiate per-user threads.
+    context = f"chat turn (scope={ctx.scope}, user={ctx.user_id or '-'})"
+
+    transformer = TCubeTransformer(_build_llm_client())
+    memsvc = MemoryService()  # InMemory default per Phase 1.5
+    tenant_uuid = UUID(ctx.enterprise_id) if ctx.enterprise_id else None
+    if tenant_uuid is None:
+        return
+    await transformer.extract_and_store_facts(
+        combined,
+        tenant_id=tenant_uuid,
+        memory_service=memsvc,
+        context=context,
+        source_ref=f"chat:user:{ctx.user_id or 'adhoc'}",
+    )
 
 
 def _make_preview(value, limit: int = 200) -> str:

@@ -41,6 +41,8 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.sdk.trace.sampling import TraceIdRatioBased
 
+from .kaori_sampler import build_sampler as _kaori_build_sampler
+
 # aiokafka instrumentation is imported lazily inside setup_tracing because
 # notification-service + llm-gateway don't ship the aiokafka instrumentor
 # dependency (no Kafka in their dep tree).
@@ -93,9 +95,15 @@ def setup_tracing(
     endpoint = os.getenv("OTLP_ENDPOINT", _DEFAULT_OTLP_ENDPOINT)
 
     resource = Resource.create({SERVICE_NAME: service_name})
+    # OBS-005 — path-aware head sampler. KAORI_USE_FLAT_SAMPLER=true env
+    # escape hatch rolls back to flat ratio without code change.
+    if os.getenv("KAORI_USE_FLAT_SAMPLER", "false").lower() in {"true", "1", "yes"}:
+        sampler = TraceIdRatioBased(_sample_rate())
+    else:
+        sampler = _kaori_build_sampler()
     provider = TracerProvider(
         resource=resource,
-        sampler=TraceIdRatioBased(_sample_rate()),
+        sampler=sampler,
     )
     provider.add_span_processor(
         BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint))

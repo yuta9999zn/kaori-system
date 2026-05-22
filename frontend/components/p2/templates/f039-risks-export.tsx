@@ -24,8 +24,7 @@ import {
   Button, Badge, Checkbox, ErrorBanner, SuccessBanner, api,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -168,7 +167,7 @@ export default function RisksExportPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/risks/export">
+    <>
       <PageHeader
         title="Xuất risk register"
         description="CSV (UTF-8 BOM) cho Excel Việt Nam. Lọc + chọn cột rồi tải về."
@@ -256,7 +255,7 @@ export default function RisksExportPage() {
           </Button>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -58,7 +58,7 @@ docker exec kaori-kafka-1 kafka-run-class.sh kafka.tools.GetOffsetShell \
 
 ## Permanent fix
 
-- Poisoned-message recurrence → add a DLQ topic `kaori.dlq.pipeline.events` (planned in `docs/architecture/SCALE_PLAN.md`). Consumer routes after-3-retry failures there instead of blocking the partition.
+- Poisoned-message recurrence → add a DLQ topic `kaori.dlq.pipeline.events` (planned in `docs/archive/architecture-v3/SCALE_PLAN.md`). Consumer routes after-3-retry failures there instead of blocking the partition.
 - Heavy-tenant fairness → partition by `enterprise_id` (already done) is a precondition; consumer concurrency per partition is the next lever.
 - Add Prometheus alert: `kafka_consumer_lag{group="ai-orchestrator-pipeline-consumer"} > 500` for 5 min.
 

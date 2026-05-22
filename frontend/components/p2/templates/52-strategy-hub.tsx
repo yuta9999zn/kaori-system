@@ -22,8 +22,7 @@ import {
 import {
   Button, Badge, ErrorBanner, api, cn, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -110,7 +109,7 @@ export default function StrategyHubPage() {
   }, []);
 
   return (
-    <AppShell currentPath="/p2/strategy">
+    <>
       <PageHeader
         title="Chiến lược"
         description="Theo dõi OKR, milestone và lịch họp review của workspace."
@@ -168,7 +167,7 @@ export default function StrategyHubPage() {
           </div>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }
 

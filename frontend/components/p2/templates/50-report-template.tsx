@@ -24,8 +24,7 @@ import {
 import {
   Button, Badge, ErrorBanner, api, cn, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -130,7 +129,7 @@ export default function ReportTemplatesPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/reports/templates">
+    <>
       <PageHeader
         title="Mẫu báo cáo"
         description="Bộ template dựng sẵn theo ngành. Bấm 'Dùng mẫu' để clone vào Builder."
@@ -258,7 +257,7 @@ export default function ReportTemplatesPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

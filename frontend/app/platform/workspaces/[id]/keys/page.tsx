@@ -3,31 +3,20 @@
 import { use, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  KeyRound,
-  Plus,
-  Trash2,
-  Copy,
-  Check,
-  AlertTriangle,
-  ShieldCheck,
+  KeyRound, Plus, Trash2, Copy, Check, AlertTriangle, ShieldCheck, X,
 } from 'lucide-react';
+
 import {
-  workspaceKeyApi,
-  type WorkspaceKey,
-  type KeyStatus,
+  workspaceKeyApi, type WorkspaceKey, type KeyStatus,
 } from '@/lib/api/platform';
-import { DataTable, type Column } from '@/components/ui/data-table';
-import { Card, CardContent } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Button } from '@/components/ui/button';
-import { Badge, type BadgeTone } from '@/components/ui/badge';
-import { Input, Label } from '@/components/ui/input';
-import { Modal } from '@/components/ui/modal';
+import {
+  Badge, Button, Input, Label, ErrorBanner, type ProblemDetails,
+} from '@/components/p1/foundation';
 import { fmtDateTime } from '@/lib/format';
 
-const STATUS_TONE: Record<KeyStatus, BadgeTone> = {
-  active:  'success',
-  revoked: 'neutral',
+const STATUS_VARIANT: Record<KeyStatus, 'operational' | 'default'> = {
+  active:  'operational',
+  revoked: 'default',
 };
 const STATUS_LABEL: Record<KeyStatus, string> = {
   active:  'Đang hoạt động',
@@ -35,8 +24,6 @@ const STATUS_LABEL: Record<KeyStatus, string> = {
 };
 
 function maskKey(keyId: string) {
-  // Display-only — backend never returns raw key on list. We hint at the
-  // first/last 4 chars of the UUID just so admins can disambiguate rows.
   if (keyId.length <= 8) return keyId;
   return `${keyId.slice(0, 4)}…${keyId.slice(-4)}`;
 }
@@ -47,36 +34,32 @@ export default function WorkspaceKeysPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
-  const qc = useQueryClient();
+  const qc     = useQueryClient();
 
-  const { data, isLoading, isError, error } = useQuery({
+  const query = useQuery({
     queryKey: ['workspace-keys', id],
     queryFn:  () => workspaceKeyApi.list(id),
     retry: false,
   });
 
-  // ----- Create -----
-  const [createOpen, setCreateOpen]     = useState(false);
-  const [createLabel, setCreateLabel]   = useState('');
-  const [createError, setCreateError]   = useState('');
-  const [revealedKey, setRevealedKey]   = useState<string | null>(null);
-  const [copied, setCopied]             = useState(false);
+  const [createOpen,  setCreateOpen]  = useState(false);
+  const [createLabel, setCreateLabel] = useState('');
+  const [createError, setCreateError] = useState<ProblemDetails | null>(null);
+  const [revealedKey, setRevealedKey] = useState<string | null>(null);
+  const [copied,      setCopied]      = useState(false);
+  const [revokeTarget, setRevokeTarget] = useState<WorkspaceKey | null>(null);
 
   const createMut = useMutation({
-    mutationFn: () =>
-      workspaceKeyApi.create(id, { label: createLabel.trim() || undefined }),
+    mutationFn: () => workspaceKeyApi.create(id, { label: createLabel.trim() || undefined }),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['workspace-keys', id] });
       setRevealedKey(res.data.raw_key);
       setCreateLabel('');
-      setCreateError('');
+      setCreateError(null);
     },
-    onError: (e: any) =>
-      setCreateError(e?.message ?? 'Không thể tạo khoá.'),
+    onError: (e: unknown) => setCreateError(e as ProblemDetails),
   });
 
-  // ----- Revoke -----
-  const [revokeTarget, setRevokeTarget] = useState<WorkspaceKey | null>(null);
   const revokeMut = useMutation({
     mutationFn: (keyId: string) => workspaceKeyApi.revoke(id, keyId),
     onSuccess: () => {
@@ -85,265 +68,271 @@ export default function WorkspaceKeysPage({
     },
   });
 
-  const handleCopy = async () => {
+  async function handleCopy() {
     if (!revealedKey) return;
     try {
       await navigator.clipboard.writeText(revealedKey);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Some browsers block clipboard API outside a user gesture; the
-      // <input readOnly> below still lets the user copy manually.
+      // Browser may block clipboard outside user gesture — readOnly input still copyable.
     }
-  };
+  }
 
-  const closeCreateFlow = () => {
+  function closeCreateFlow() {
     setCreateOpen(false);
     setRevealedKey(null);
     setCopied(false);
     setCreateLabel('');
-    setCreateError('');
-  };
+    setCreateError(null);
+  }
 
-  const COLUMNS: Column<WorkspaceKey>[] = [
-    {
-      key: 'label',
-      header: 'Khoá',
-      render: (k) => (
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center shrink-0">
-            <KeyRound className="w-4 h-4" strokeWidth={1.5} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-body-strong text-[#2F2F2F] truncate">
-              {k.label || 'Không có nhãn'}
-            </p>
-            <p className="text-tiny text-[#B0A698] font-mono truncate">
-              {maskKey(k.key_id)}
-            </p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Trạng thái',
-      render: (k) => (
-        <Badge tone={STATUS_TONE[k.status] ?? 'neutral'}>
-          {STATUS_LABEL[k.status] ?? k.status}
-        </Badge>
-      ),
-    },
-    {
-      key: 'created_at',
-      header: 'Tạo lúc',
-      render: (k) => (
-        <span className="text-small text-[#8C8173] tabular-nums">
-          {fmtDateTime(k.created_at)}
-        </span>
-      ),
-    },
-    {
-      key: 'revoked_at',
-      header: 'Thu hồi lúc',
-      render: (k) => (
-        <span className="text-tiny text-[#B0A698] tabular-nums">
-          {k.revoked_at ? fmtDateTime(k.revoked_at) : '—'}
-        </span>
-      ),
-    },
-    {
-      key: 'key_id',
-      header: '',
-      className: 'text-right',
-      render: (k) =>
-        k.status === 'active' ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setRevokeTarget(k)}
-            className="text-danger-600 hover:bg-danger-50"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </Button>
-        ) : (
-          <span className="text-tiny text-[#B0A698]">—</span>
-        ),
-    },
-  ];
-
-  const keys = data?.data ?? [];
+  const keys        = query.data?.data ?? [];
   const activeCount = keys.filter((k) => k.status === 'active').length;
+  const problem     = query.error ? (query.error as unknown as ProblemDetails) : null;
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-small text-[#8C8173]">
+        <p className="text-sm text-[var(--text-secondary)]">
           {keys.length > 0 ? (
             <>
-              <strong>{activeCount}</strong> khoá đang hoạt động trên tổng số{' '}
-              <strong>{keys.length}</strong>
+              <strong className="text-[var(--text-primary)]">{activeCount}</strong> khoá đang hoạt động trên tổng số{' '}
+              <strong className="text-[var(--text-primary)]">{keys.length}</strong>
             </>
           ) : (
             'Khoá API dùng để kích hoạt workspace và xác thực tích hợp.'
           )}
         </p>
         <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4 mr-1.5" />
           Tạo khoá mới
         </Button>
       </div>
 
-      {isLoading && (
+      {query.isLoading && (
         <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-14" />)}
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-14 rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] shadow-soft-sm animate-pulse"
+            />
+          ))}
         </div>
       )}
 
-      {isError && (
-        <Card className="border-warning-100 bg-warning-50/30">
-          <CardContent className="pt-6 text-small text-warning-700">
-            Không thể tải danh sách khoá API. Vui lòng thử lại sau.
-            {process.env.NODE_ENV !== 'production' && (
-              <p className="mt-1 text-tiny opacity-80">{(error as any)?.message}</p>
-            )}
-          </CardContent>
-        </Card>
+      {query.isError && (
+        <ErrorBanner problem={problem} message="Không thể tải danh sách khoá API." />
       )}
 
-      {!isLoading && !isError && (
-        <DataTable<WorkspaceKey>
-          columns={COLUMNS}
-          rows={keys}
-          emptyMessage="Chưa có khoá API nào trong workspace này."
-        />
+      {!query.isLoading && !query.isError && (
+        <div className="rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden shadow-soft-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-[var(--bg-app)]/60 text-[var(--text-secondary)]">
+                <tr>
+                  <th className="text-left font-medium px-4 py-2.5">Khoá</th>
+                  <th className="text-left font-medium px-4 py-2.5">Trạng thái</th>
+                  <th className="text-left font-medium px-4 py-2.5">Tạo lúc</th>
+                  <th className="text-left font-medium px-4 py-2.5">Thu hồi lúc</th>
+                  <th className="text-right font-medium px-4 py-2.5 w-20"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-color)]/60">
+                {keys.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-10 text-center text-[var(--text-secondary)]">
+                      Chưa có khoá API nào trong workspace này.
+                    </td>
+                  </tr>
+                )}
+                {keys.map((k) => (
+                  <tr key={k.key_id} className="hover:bg-[var(--bg-app)]/40 transition-colors">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)] flex items-center justify-center shrink-0">
+                          <KeyRound className="w-4 h-4" strokeWidth={1.5} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-medium text-[var(--text-primary)] truncate">
+                            {k.label || 'Không có nhãn'}
+                          </p>
+                          <p className="text-xs text-[var(--text-secondary)] font-mono truncate">{maskKey(k.key_id)}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant={STATUS_VARIANT[k.status]}>{STATUS_LABEL[k.status]}</Badge>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-[var(--text-secondary)] tabular-nums">
+                      {fmtDateTime(k.created_at)}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-[var(--text-secondary)] tabular-nums">
+                      {k.revoked_at ? fmtDateTime(k.revoked_at) : '—'}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {k.status === 'active' ? (
+                        <button
+                          type="button"
+                          onClick={() => setRevokeTarget(k)}
+                          className="p-1.5 text-[var(--text-secondary)] hover:text-[#9B5050] hover:bg-[var(--state-error)]/8 rounded-md-custom transition-colors"
+                          aria-label="Thu hồi khoá"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <span className="text-xs text-[var(--text-secondary)]">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
 
-      {/* ── Create / reveal modal ─────────────────────────────────────────── */}
-      <Modal
-        open={createOpen}
-        onClose={closeCreateFlow}
-        title={revealedKey ? 'Khoá đã được tạo' : 'Tạo khoá API mới'}
-        description={
-          revealedKey
-            ? 'Sao chép khoá ngay — sau khi đóng cửa sổ, khoá sẽ không thể hiển thị lại.'
-            : 'Khoá sẽ chỉ hiển thị một lần duy nhất sau khi tạo.'
-        }
-        footer={
-          revealedKey ? (
-            <Button onClick={closeCreateFlow}>
-              <Check className="w-4 h-4" />
-              Tôi đã sao chép
-            </Button>
-          ) : (
-            <>
-              <Button variant="outline" onClick={closeCreateFlow}>
-                Hủy
-              </Button>
-              <Button
-                loading={createMut.isPending}
-                onClick={() => { setCreateError(''); createMut.mutate(); }}
-              >
-                <Plus className="w-4 h-4" />
-                Tạo khoá
-              </Button>
-            </>
-          )
-        }
-      >
-        {revealedKey ? (
-          <div className="space-y-4">
-            <div className="flex items-start gap-2 text-tiny text-warning-700 bg-warning-50/60 border border-warning-100 rounded-xl px-3 py-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>
-                Đây là lần duy nhất khoá hiển thị đầy đủ. Hãy lưu vào kho mật khẩu hoặc biến môi trường ngay bây giờ.
-              </span>
+      {createOpen && (
+        <Modal onClose={closeCreateFlow}>
+          <header className="flex items-start justify-between gap-4 mb-4">
+            <div>
+              <h3 className="font-serif text-lg text-[var(--text-primary)]">
+                {revealedKey ? 'Khoá đã được tạo' : 'Tạo khoá API mới'}
+              </h3>
+              <p className="text-sm text-[var(--text-secondary)] mt-1">
+                {revealedKey
+                  ? 'Sao chép khoá ngay — sau khi đóng cửa sổ, khoá sẽ không thể hiển thị lại.'
+                  : 'Khoá sẽ chỉ hiển thị một lần duy nhất sau khi tạo.'}
+              </p>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="reveal-key">Khoá API</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="reveal-key"
-                  readOnly
-                  value={revealedKey}
-                  className="font-mono text-small"
-                  onFocus={(e) => e.currentTarget.select()}
-                />
-                <Button variant="outline" onClick={handleCopy}>
-                  {copied ? (
-                    <>
-                      <Check className="w-4 h-4" />
-                      Đã sao
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-4 h-4" />
-                      Sao chép
-                    </>
-                  )}
+            <button
+              type="button"
+              onClick={closeCreateFlow}
+              className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-md-custom hover:bg-[var(--bg-app)]"
+              aria-label="Đóng"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </header>
+
+          {revealedKey ? (
+            <div className="space-y-4">
+              <div className="flex items-start gap-2 text-xs text-[#9E814D] bg-[var(--state-warning)]/12 border border-[var(--state-warning)]/30 rounded-md-custom px-3 py-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  Đây là lần duy nhất khoá hiển thị đầy đủ. Hãy lưu vào kho mật khẩu
+                  hoặc biến môi trường ngay bây giờ.
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="reveal-key">Khoá API</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="reveal-key"
+                    readOnly
+                    value={revealedKey}
+                    className="font-mono text-sm"
+                    onFocus={(e) => e.currentTarget.select()}
+                  />
+                  <Button variant="secondary" onClick={handleCopy}>
+                    {copied ? (
+                      <><Check className="w-4 h-4 mr-1" /> Đã sao</>
+                    ) : (
+                      <><Copy className="w-4 h-4 mr-1" /> Sao chép</>
+                    )}
+                  </Button>
+                </div>
+              </div>
+              <div className="flex justify-end pt-2">
+                <Button onClick={closeCreateFlow}>
+                  <Check className="w-4 h-4 mr-1.5" /> Tôi đã sao chép
                 </Button>
               </div>
             </div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="key-label">Nhãn (không bắt buộc)</Label>
-              <Input
-                id="key-label"
-                placeholder="ví dụ: ci-runner, stg-deploy"
-                maxLength={100}
-                value={createLabel}
-                onChange={(e) => setCreateLabel(e.target.value)}
-              />
-              <p className="text-tiny text-[#B0A698]">
-                Tối đa 100 ký tự. Chỉ phục vụ mục đích nhận diện.
-              </p>
-            </div>
-
-            <div className="flex items-start gap-2 text-tiny text-[#8C8173] bg-info-50/50 border border-info-100 rounded-xl px-3 py-2">
-              <ShieldCheck className="w-4 h-4 text-info-600 shrink-0 mt-0.5" />
-              <span>
-                Khoá được sinh ngẫu nhiên 160-bit (định dạng <code className="font-mono">KAORI-XXXXXXXX-…</code>) và chỉ lưu hash SHA-256 trên máy chủ.
-              </span>
-            </div>
-
-            {createError && (
-              <div className="bg-danger-50 border border-danger-100 rounded-xl px-3 py-2">
-                <p className="text-danger-700 text-small">{createError}</p>
+          ) : (
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="key-label">Nhãn (không bắt buộc)</Label>
+                <Input
+                  id="key-label"
+                  placeholder="ví dụ: ci-runner, stg-deploy"
+                  maxLength={100}
+                  value={createLabel}
+                  onChange={(e) => setCreateLabel(e.target.value)}
+                />
+                <p className="text-xs text-[var(--text-secondary)]">Tối đa 100 ký tự. Chỉ phục vụ mục đích nhận diện.</p>
               </div>
-            )}
-          </div>
-        )}
-      </Modal>
 
-      {/* ── Revoke confirm modal ──────────────────────────────────────────── */}
-      <Modal
-        open={!!revokeTarget}
-        onClose={() => setRevokeTarget(null)}
-        title="Thu hồi khoá API"
-        description={
-          revokeTarget
-            ? `Thu hồi "${revokeTarget.label || 'khoá không nhãn'}"? Mọi tích hợp đang dùng khoá này sẽ ngừng hoạt động ngay lập tức.`
-            : ''
-        }
-        size="sm"
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setRevokeTarget(null)}>
-              Hủy
-            </Button>
+              <div className="flex items-start gap-2 text-xs text-[var(--text-secondary)] bg-[var(--state-info)]/10 border border-[var(--state-info)]/30 rounded-md-custom px-3 py-2">
+                <ShieldCheck className="w-4 h-4 text-[#52647D] shrink-0 mt-0.5" />
+                <span>
+                  Khoá được sinh ngẫu nhiên 160-bit (định dạng{' '}
+                  <code className="font-mono">KAORI-XXXXXXXX-…</code>) và chỉ lưu hash SHA-256
+                  trên máy chủ.
+                </span>
+              </div>
+
+              {createError && <ErrorBanner problem={createError} />}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="secondary" onClick={closeCreateFlow}>Hủy</Button>
+                <Button
+                  isLoading={createMut.isPending}
+                  onClick={() => { setCreateError(null); createMut.mutate(); }}
+                >
+                  <Plus className="w-4 h-4 mr-1.5" /> Tạo khoá
+                </Button>
+              </div>
+            </div>
+          )}
+        </Modal>
+      )}
+
+      {revokeTarget && (
+        <Modal onClose={() => setRevokeTarget(null)} small>
+          <header className="mb-3">
+            <h3 className="font-serif text-lg text-[var(--text-primary)]">Thu hồi khoá API</h3>
+            <p className="text-sm text-[var(--text-secondary)] mt-1">
+              Thu hồi <strong className="text-[var(--text-primary)]">"{revokeTarget.label || 'khoá không nhãn'}"</strong>?
+              Mọi tích hợp đang dùng khoá này sẽ ngừng hoạt động ngay lập tức.
+            </p>
+          </header>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setRevokeTarget(null)}>Hủy</Button>
             <Button
               variant="destructive"
-              loading={revokeMut.isPending}
+              isLoading={revokeMut.isPending}
               onClick={() => revokeTarget && revokeMut.mutate(revokeTarget.key_id)}
             >
-              <Trash2 className="w-4 h-4" />
-              Thu hồi
+              <Trash2 className="w-4 h-4 mr-1.5" /> Thu hồi
             </Button>
-          </>
-        }
-      />
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function Modal({
+  children, onClose, small,
+}: {
+  children: React.ReactNode;
+  onClose:  () => void;
+  small?:   boolean;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--text-primary)]/40 backdrop-blur-sm p-4"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div
+        className={`w-full ${small ? 'max-w-md' : 'max-w-lg'} rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] shadow-soft-lg p-6 animate-slide-up-fade`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {children}
+      </div>
     </div>
   );
 }

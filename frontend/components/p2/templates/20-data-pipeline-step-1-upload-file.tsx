@@ -21,10 +21,12 @@
 // Status enum after upload: schema_review (next: step-2-columns).
 // ============================================================================
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   UploadCloud, FileSpreadsheet, X, AlertCircle, CheckCircle2,
-  ChevronRight, ShieldCheck, FileDigit, Loader2,
+  ChevronRight, ShieldCheck, FileDigit, Loader2, Workflow as WorkflowIcon,
+  ArrowLeft,
 } from 'lucide-react';
 
 import {
@@ -32,7 +34,7 @@ import {
   api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
 import { WizardStepper } from '@/components/p2/foundation-wizard';
 // (NOTE: file 20-24 share the wizard stepper from _foundation_wizard.tsx.)
 
@@ -83,6 +85,36 @@ export default function PipelineStep1Upload() {
   const [problem, setProblem]   = useState<ProblemDetails | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // P15-S11 Tuần 8 — workflow card attachment. When the workflow tree
+  // viewer's "Tải lên" button redirected here, ?workflow_step_id= and
+  // ?workflow_id= are present. We forward the step ID as the
+  // X-Workflow-Step-ID header so the BE attaches the upload to that
+  // card (mig 053 workflow_step_documents).
+  const searchParams = useSearchParams();
+  const workflowStepId = searchParams?.get('workflow_step_id') ?? null;
+  const workflowId     = searchParams?.get('workflow_id')      ?? null;
+  const [workflowCtx, setWorkflowCtx] = useState<{ workflowName: string; stepTitle: string } | null>(null);
+
+  useEffect(() => {
+    if (!workflowStepId || !workflowId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const tree = await api<any>(`/api/v1/workflows/${workflowId}/tree`);
+        const node = (tree.nodes || []).find((n: any) => n.node_id === workflowStepId);
+        if (!cancelled && node) {
+          setWorkflowCtx({
+            workflowName: tree.workflow?.name_vi || tree.workflow?.name || 'workflow',
+            stepTitle:    node.title_vi || node.title || 'bước',
+          });
+        }
+      } catch {
+        // Best-effort header display — upload still works if banner data fails.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [workflowStepId, workflowId]);
 
   // -------------------------------------------------------------------------
   // Helpers
@@ -203,6 +235,13 @@ export default function PipelineStep1Upload() {
         : `upload-${item.id}`;
       xhr.setRequestHeader('Idempotency-Key', idem);
 
+      // P15-S11 Tuần 8 — workflow card attachment header. BE ingestor
+      // validates the step belongs to the enterprise + writes a
+      // workflow_step_documents row per bronze_file.
+      if (workflowStepId) {
+        xhr.setRequestHeader('X-Workflow-Step-ID', workflowStepId);
+      }
+
       patchItem(item.id, { status: 'uploading', progress: 0, problem: undefined });
       xhr.send(fd);
     });
@@ -241,16 +280,42 @@ export default function PipelineStep1Upload() {
   const advance = items.find((i) => i.status === 'success' || i.status === 'duplicate');
 
   return (
-    <AppShell currentPath="/p2/pipelines/new/upload">
+    <>
       <PageHeader
         title="Upload file"
-        description="Bước 1 / 5 — tải một hoặc nhiều file dữ liệu gốc để bắt đầu pipeline."
+        description={
+          workflowCtx
+            ? `Đang tải lên cho workflow "${workflowCtx.workflowName}" — bước "${workflowCtx.stepTitle}".`
+            : 'Bước 1 / 5 — tải một hoặc nhiều file dữ liệu gốc để bắt đầu pipeline.'
+        }
+        actions={workflowId ? (
+          <a href={`/p2/workflows/${workflowId}`}>
+            <Button variant="tertiary" size="md">
+              <ArrowLeft className="w-4 h-4 mr-2" /> Quay lại workflow
+            </Button>
+          </a>
+        ) : null}
       />
 
       <div className="px-6 lg:px-8 py-6 max-w-[900px] mx-auto space-y-6">
         {/* No pipelineId at step 1 — backend allocates run_id on upload.
             Stepper shows step 1 active; previous-step links are inert here. */}
         <WizardStepper current={1} pipelineId="" />
+
+        {workflowCtx && (
+          <div className="bg-[var(--primary-gold)]/10 border border-[var(--primary-gold)]/40 rounded-md-custom p-3 flex items-start gap-3">
+            <WorkflowIcon className="w-5 h-5 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0 text-xs">
+              <p className="font-medium text-[var(--text-primary)]">
+                Workflow: <span className="font-serif">{workflowCtx.workflowName}</span>
+              </p>
+              <p className="text-[var(--text-secondary)] mt-0.5">
+                Bước: <span className="font-medium">{workflowCtx.stepTitle}</span>.
+                {' '}File upload sẽ được gắn vào bước này — xem ở tab "Cây tài liệu" sau khi upload.
+              </p>
+            </div>
+          </div>
+        )}
 
         {problem && <ErrorBanner problem={problem} />}
 
@@ -352,7 +417,7 @@ export default function PipelineStep1Upload() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

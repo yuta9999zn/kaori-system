@@ -22,8 +22,7 @@ import {
   api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Role = 'MANAGER' | 'OPERATOR' | 'ANALYST' | 'VIEWER';
 
 const ROLES: Array<{ id: Role; title: string; desc: string }> = [
@@ -101,7 +100,7 @@ export default function UserInvite() {
   const parsed = parseEmails();
 
   return (
-    <AppShell currentPath="/p2/users/invite">
+    <>
       <PageHeader
         title="Mời người dùng mới"
         description="Gửi email kích hoạt — người được mời sẽ đặt mật khẩu lần đầu khi nhấn liên kết."
@@ -224,6 +223,6 @@ export default function UserInvite() {
           </div>
         </form>
       </div>
-    </AppShell>
+    </>
   );
 }

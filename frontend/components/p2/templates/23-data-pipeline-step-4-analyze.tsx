@@ -32,7 +32,7 @@ import {
   api,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
 import { WizardStepper } from '@/components/p2/foundation-wizard';
 
 interface AnalysisTemplate {
@@ -123,7 +123,7 @@ export default function PipelineStep4Analyze() {
   const blockedSelections = templates.filter((t) => selected.has(t.id) && t.needs_external_ai && !consentExt);
 
   return (
-    <AppShell currentPath={`/p2/pipelines/${pipelineId}/step-4-analyze`}>
+    <>
       <PageHeader
         title="Phân tích"
         description="Bước 4 / 5 — chọn template phân tích và quyết định nguồn AI."
@@ -248,7 +248,7 @@ export default function PipelineStep4Analyze() {
           onConfirm={confirmConsent}
         />
       )}
-    </AppShell>
+    </>
   );
 }
 

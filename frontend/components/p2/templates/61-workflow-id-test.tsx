@@ -24,8 +24,7 @@ import {
 import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, cn,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -136,7 +135,7 @@ export default function WorkflowTestPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/workflows">
+    <>
       <PageHeader
         title="Test workflow"
         description="Chạy thử trong sandbox — KHÔNG ghi Kafka, KHÔNG gửi email thật."
@@ -233,7 +232,7 @@ export default function WorkflowTestPage() {
           </div>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

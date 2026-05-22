@@ -118,4 +118,40 @@ public class AuthDtos {
         @NotBlank @Size(min = 6, max = 6)
         private String code;
     }
+
+    /**
+     * P2-AUTH-001 SSO — FE → auth-service swap of the one-shot
+     * {@code sso_code} (from /p2/auth/sso/{provider}/callback redirect)
+     * for a real RS256 JWT.
+     */
+    @Data
+    public static class SsoExchangeRequest {
+        @NotBlank
+        private String ssoCode;
+    }
+
+    /**
+     * P2-AUTH-001 SSO — ai-orchestrator's response to the internal
+     * {@code POST /p2/auth/sso/exchange-info} call. Used internally by
+     * {@code SsoExchangeService}; not exposed on any REST surface.
+     *
+     * ai-orchestrator returns snake_case JSON (Pydantic default), while
+     * Java fields are camelCase — explicit @JsonProperty mappings
+     * bridge the two without changing either side's idioms.
+     */
+    @Data
+    public static class SsoExchangeInfoResponse {
+        @com.fasterxml.jackson.annotation.JsonProperty("enterprise_id")
+        private String enterpriseId;
+        @com.fasterxml.jackson.annotation.JsonProperty("user_id")
+        private String userId;
+        @com.fasterxml.jackson.annotation.JsonProperty("sso_identity_id")
+        private String ssoIdentityId;
+        @com.fasterxml.jackson.annotation.JsonProperty("provider")
+        private String provider;
+        @com.fasterxml.jackson.annotation.JsonProperty("email")
+        private String email;
+        @com.fasterxml.jackson.annotation.JsonProperty("consumed_at")
+        private String consumedAt;
+    }
 }

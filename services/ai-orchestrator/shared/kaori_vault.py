@@ -114,6 +114,51 @@ class KaoriVault:
     # KV v2 operations
     # ------------------------------------------------------------------
 
+    def read_sync(self, path: str) -> dict[str, Any]:
+        """Synchronous KV v2 read for callers that can't await.
+
+        Used by shared/crypto.py (field-key resolver — called from sync
+        helper paths that the worker invokes from inside async DB calls,
+        but the worker itself doesn't want to plumb async through every
+        rule). Same network shape as async get() — separate httpx
+        Client so the two paths don't share connection pools.
+        """
+        url = f"{self.addr}/v1/{self.kv_mount}/data/{path}"
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                resp = client.get(url, headers=self._auth_headers())
+        except httpx.HTTPError as exc:
+            raise VaultError(f"Vault network error reading {path}: {exc}") from exc
+
+        if resp.status_code == 404:
+            raise VaultError(f"Vault path not found: {path}")
+        if resp.status_code == 403:
+            raise VaultError(f"Vault forbidden for {path} (token lacks read capability)")
+        if resp.status_code != 200:
+            raise VaultError(
+                f"Vault unexpected status {resp.status_code} reading {path}: {resp.text[:200]}"
+            )
+        body = resp.json()
+        try:
+            return body["data"]["data"]
+        except (KeyError, TypeError) as exc:
+            raise VaultError(f"Vault response shape unexpected for {path}: {exc}") from exc
+
+    def write_sync(self, path: str, data: dict[str, Any]) -> None:
+        """Synchronous KV v2 write — used by field-key rotation to
+        store a freshly-generated tenant key under a Vault path."""
+        url = f"{self.addr}/v1/{self.kv_mount}/data/{path}"
+        payload = {"data": data}
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                resp = client.post(url, headers=self._auth_headers(), json=payload)
+        except httpx.HTTPError as exc:
+            raise VaultError(f"Vault network error writing {path}: {exc}") from exc
+        if resp.status_code not in (200, 204):
+            raise VaultError(
+                f"Vault write {path} failed status {resp.status_code}: {resp.text[:200]}"
+            )
+
     async def get(self, path: str) -> dict[str, Any]:
         """Read latest version of a KV v2 secret.
 
@@ -178,6 +223,80 @@ class KaoriVault:
             raise VaultError(
                 f"Vault delete {path} failed status {resp.status_code}: {resp.text[:200]}"
             )
+
+    # ------------------------------------------------------------------
+    # K-18 transition helper
+    # ------------------------------------------------------------------
+
+    async def get_or_env(
+        self,
+        env_var: str,
+        vault_path: str,
+        *,
+        key: Optional[str] = None,
+        profile: Optional[str] = None,
+    ) -> str:
+        """Resolve a secret via Vault first, env-var fallback for
+        non-production profiles. K-18 enforcement.
+
+        Resolution chain:
+          1. Read `vault_path`; on success return data[key] (or the
+             single value if `key` not given).
+          2. On VaultError when `profile != "production"`: fall back
+             to os.getenv(env_var) and log a warning.
+          3. On VaultError when `profile == "production"`: re-raise.
+             Production MUST resolve via Vault per K-18.
+
+        `profile` defaults to env var KAORI_PROFILE (dev / staging /
+        production). Bare absence → "dev".
+
+        Use cases:
+          - llm-gateway resolving Anthropic API key during the Phase 1
+            → Phase 1.5+ transition, before the env var is retired.
+          - notification-service resolving SMTP creds.
+          - auth-service resolving the MFA master key (Phase 1.5
+            migration target per CLAUDE.md §15).
+        """
+        profile = profile or os.getenv("KAORI_PROFILE", "dev")
+        is_production = profile in ("production", "prod")
+
+        try:
+            data = await self.get(vault_path)
+        except VaultError as exc:
+            if is_production:
+                raise VaultError(
+                    f"K-18: production requires Vault '{vault_path}' to resolve; "
+                    f"env-var fallback to '{env_var}' is disabled. Original: {exc}"
+                ) from exc
+            env_val = os.getenv(env_var)
+            if env_val is None:
+                raise VaultError(
+                    f"Vault '{vault_path}' missing AND env var '{env_var}' unset. "
+                    f"Set one to proceed. Vault error: {exc}"
+                ) from exc
+            log.warning(
+                "kaori_vault.env_fallback",
+                vault_path=vault_path,
+                env_var=env_var,
+                profile=profile,
+                msg="Vault unreachable; using env-var fallback. Migrate to Vault before production.",
+            )
+            return env_val
+
+        if key is not None:
+            if key not in data:
+                raise VaultError(
+                    f"Vault '{vault_path}' returned data without expected key '{key}'. "
+                    f"Available keys: {sorted(data.keys())}"
+                )
+            return str(data[key])
+        # No key requested — collapse single-value secrets to the lone value.
+        if len(data) == 1:
+            return str(next(iter(data.values())))
+        raise VaultError(
+            f"Vault '{vault_path}' has {len(data)} keys; pass `key=` to disambiguate. "
+            f"Available: {sorted(data.keys())}"
+        )
 
     # ------------------------------------------------------------------
     # Internal

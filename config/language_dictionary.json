@@ -1,6 +1,6 @@
 {
-  "version": "1.1",
-  "description": "Multilingual semantic dictionary for SME business data columns. Covers EN / VI / JA / KO / ZH.",
+  "version": "1.2",
+  "description": "Multilingual semantic dictionary for SME business data columns. Covers EN / VI / JA / KO / ZH. v1.2 adds 12 logistics / supply-chain / workflow fields (order_id, region, country, channel, model, delivery_status, cycle_time, sla_target, sla_met, dealer_id, inventory_decision, approval_level) and prunes generic regional aliases from body_area so geographic 'region' resolves correctly.",
   "fields": {
     "date": {
       "description": "Date or timestamp of a transaction, visit, or record",
@@ -165,14 +165,16 @@
       }
     },
     "body_area": {
-      "description": "Body area or treatment zone",
+      "description": "Body area or treatment zone (clinic/spa/healthcare domain ONLY — geographic region maps to canonical 'region' instead)",
       "aliases": {
-        "en": ["body area", "area", "zone", "region", "part", "location", "treatment area"],
-        "vi": ["vùng", "vung", "vùng điều trị", "vung dieu tri",
-               "bộ phận", "bo phan", "khu vực", "khu vuc", "vị trí", "vi tri"],
-        "ja": ["部位", "施術部位", "エリア", "箇所", "場所", "治療部位"],
-        "ko": ["부위", "시술부위", "구역", "위치", "치료부위"],
-        "zh": ["部位", "区域", "施术部位", "部分", "治疗区域"]
+        "en": ["body area", "treatment area", "treatment zone", "anatomical area",
+               "body part", "body zone"],
+        "vi": ["vùng điều trị", "vung dieu tri", "vùng cơ thể", "vung co the",
+               "bộ phận cơ thể", "bo phan co the", "vùng da", "vung da",
+               "vùng spa", "vung spa"],
+        "ja": ["施術部位", "治療部位", "身体部位", "施術エリア"],
+        "ko": ["시술부위", "치료부위", "신체부위", "시술구역"],
+        "zh": ["施术部位", "治疗区域", "身体部位", "治疗部位"]
       }
     },
     "name": {
@@ -296,6 +298,158 @@
         "ja": ["参照番号", "取引番号", "No", "番号", "伝票番号", "受付番号"],
         "ko": ["참조번호", "거래번호", "No", "번호", "영수증번호"],
         "zh": ["参考编号", "交易编号", "编号", "凭证号", "单号"]
+      }
+    },
+    "order_id": {
+      "description": "Work order / sales order / distribution order unique identifier",
+      "aliases": {
+        "en": ["order id", "order_id", "work order", "work_order_id", "wo",
+               "work order id", "sales order", "so", "order no", "order number",
+               "po number", "purchase order", "ticket id", "case id"],
+        "vi": ["mã đơn hàng", "ma don hang", "số đơn", "so don", "đơn hàng",
+               "don hang", "mã work order", "ma wo", "số PO", "so po"],
+        "ja": ["注文番号", "受注番号", "オーダーID", "ワークオーダー", "発注番号"],
+        "ko": ["주문번호", "수주번호", "오더ID", "작업지시번호"],
+        "zh": ["订单号", "工单号", "订单编号", "采购订单", "工作订单"]
+      }
+    },
+    "region": {
+      "description": "Geographic region — country, area, market region (NOT body_area)",
+      "aliases": {
+        "en": ["region", "area", "zone", "geo", "geography", "territory",
+               "market region", "sales region", "operating region"],
+        "vi": ["vùng", "vung", "khu vực", "khu vuc", "miền", "mien",
+               "vùng địa lý", "vung dia ly", "khu vực kinh doanh", "khu vuc kinh doanh"],
+        "ja": ["地域", "エリア", "リージョン", "地方", "営業地域"],
+        "ko": ["지역", "권역", "리전", "영업지역"],
+        "zh": ["地区", "区域", "地域", "营业区域", "市场区域"]
+      }
+    },
+    "country": {
+      "description": "Country / nation code or name",
+      "aliases": {
+        "en": ["country", "nation", "country code", "iso country", "country name"],
+        "vi": ["quốc gia", "quoc gia", "nước", "nuoc", "đất nước", "dat nuoc",
+               "tên quốc gia", "ten quoc gia", "mã quốc gia"],
+        "ja": ["国", "国名", "国コード", "カントリー"],
+        "ko": ["국가", "나라", "국가명", "국가코드"],
+        "zh": ["国家", "国名", "国别", "国家代码"]
+      }
+    },
+    "channel": {
+      "description": "Acquisition / sales / fulfillment channel (online, store, API, manual)",
+      "aliases": {
+        "en": ["channel", "sales channel", "acquisition channel", "source channel",
+               "fulfillment channel", "intake channel", "distribution channel"],
+        "vi": ["kênh", "kenh", "kênh bán", "kenh ban", "kênh phân phối",
+               "kenh phan phoi", "kênh tiếp cận", "kenh tiep can",
+               "nguồn", "nguon"],
+        "ja": ["チャネル", "販売チャネル", "流通チャネル", "顧客チャネル"],
+        "ko": ["채널", "판매채널", "유통채널", "획득채널"],
+        "zh": ["渠道", "销售渠道", "分销渠道", "获取渠道"]
+      }
+    },
+    "model": {
+      "description": "Product model / SKU code / variant identifier",
+      "aliases": {
+        "en": ["model", "product model", "sku", "variant", "model code",
+               "product code", "model name", "vehicle model", "trim"],
+        "vi": ["mẫu", "mau", "mã sản phẩm", "ma san pham", "mẫu xe", "mau xe",
+               "model xe", "phiên bản", "phien ban", "mã mẫu", "ma mau"],
+        "ja": ["モデル", "型式", "モデル名", "車種", "型番"],
+        "ko": ["모델", "차종", "모델명", "사양", "트림"],
+        "zh": ["型号", "车型", "款式", "产品型号", "规格"]
+      }
+    },
+    "delivery_status": {
+      "description": "Status of a delivery / shipment (delivered / in-transit / pending / backorder)",
+      "aliases": {
+        "en": ["delivery status", "shipment status", "delivery state",
+               "fulfillment status", "shipping status", "delivered",
+               "on time", "in full", "otif"],
+        "vi": ["trạng thái giao", "trang thai giao", "tình trạng giao hàng",
+               "tinh trang giao hang", "tt giao", "trạng thái vận chuyển",
+               "đúng hạn", "dung han", "đủ số lượng", "du so luong"],
+        "ja": ["配送状況", "配送ステータス", "出荷状況", "オン・タイム"],
+        "ko": ["배송상태", "배송현황", "출하상태", "정시도착"],
+        "zh": ["配送状态", "运输状态", "出货状态", "准时交付"]
+      }
+    },
+    "cycle_time": {
+      "description": "Total cycle time / lead time / duration of a process or order",
+      "aliases": {
+        "en": ["cycle time", "lead time", "duration", "duration hours",
+               "total cycle hours", "total time", "processing time",
+               "turnaround time", "elapsed time"],
+        "vi": ["thời gian xử lý", "thoi gian xu ly", "tổng thời gian",
+               "tong thoi gian", "thời lượng", "thoi luong", "thời gian chu trình",
+               "lead time", "thời gian dẫn"],
+        "ja": ["サイクルタイム", "リードタイム", "処理時間", "所要時間"],
+        "ko": ["사이클타임", "리드타임", "처리시간", "소요시간"],
+        "zh": ["周期时间", "前置时间", "处理时间", "总耗时", "总时长"]
+      }
+    },
+    "sla_target": {
+      "description": "Service-level target (hours, days, percentage) for a step or process",
+      "aliases": {
+        "en": ["sla", "sla target", "target hours", "target sla",
+               "sla goal", "service level target", "target", "sla target hours"],
+        "vi": ["mục tiêu SLA", "muc tieu sla", "sla mục tiêu", "ngưỡng SLA",
+               "nguong sla", "thời gian mục tiêu", "thoi gian muc tieu"],
+        "ja": ["SLA", "SLA目標", "目標時間", "サービスレベル目標"],
+        "ko": ["SLA", "SLA목표", "목표시간", "서비스레벨"],
+        "zh": ["SLA", "SLA目标", "目标时间", "服务水平目标"]
+      }
+    },
+    "sla_met": {
+      "description": "Boolean / count indicating whether SLA was met (yes/no, 1/0)",
+      "aliases": {
+        "en": ["sla met", "sla compliance", "on sla", "within sla",
+               "sla success", "passed sla", "sla flag"],
+        "vi": ["đạt SLA", "dat sla", "tuân thủ SLA", "tuan thu sla",
+               "đáp ứng SLA", "dap ung sla", "trong SLA", "cờ SLA"],
+        "ja": ["SLA達成", "SLA遵守", "SLAクリア", "SLA成功"],
+        "ko": ["SLA달성", "SLA준수", "SLA충족", "SLA통과"],
+        "zh": ["SLA达成", "SLA合规", "SLA满足", "SLA通过"]
+      }
+    },
+    "dealer_id": {
+      "description": "Dealer / distributor / agent unique identifier",
+      "aliases": {
+        "en": ["dealer id", "dealer_id", "distributor id", "agent id",
+               "dealer code", "distributor code", "partner id", "reseller id"],
+        "vi": ["mã đại lý", "ma dai ly", "mã NPP", "ma npp", "mã nhà phân phối",
+               "ma nha phan phoi", "id đại lý", "id dai ly", "mã đối tác",
+               "ma doi tac"],
+        "ja": ["ディーラーID", "代理店ID", "販売店コード", "パートナーID"],
+        "ko": ["딜러ID", "대리점ID", "판매점코드", "파트너ID"],
+        "zh": ["经销商ID", "代理商ID", "分销商代码", "合作伙伴ID"]
+      }
+    },
+    "inventory_decision": {
+      "description": "Inventory availability decision at order intake (available / partial / backorder)",
+      "aliases": {
+        "en": ["inventory decision", "stock status", "availability",
+               "inventory status", "stock decision", "fulfillability",
+               "available", "partial", "backorder"],
+        "vi": ["tình trạng tồn kho", "tinh trang ton kho", "có hàng", "co hang",
+               "khả năng đáp ứng", "kha nang dap ung", "tồn kho", "ton kho",
+               "trạng thái tồn", "trang thai ton"],
+        "ja": ["在庫状況", "在庫判定", "在庫ステータス", "出荷可否"],
+        "ko": ["재고상태", "재고판정", "재고현황", "출하가능여부"],
+        "zh": ["库存状态", "库存判定", "库存情况", "供货状态"]
+      }
+    },
+    "approval_level": {
+      "description": "Escalation / approval tier (L1, L2, L3, manager, director, CFO, CEO)",
+      "aliases": {
+        "en": ["approval level", "escalation level", "approval tier",
+               "approval rank", "sign-off level", "auth level", "approver level"],
+        "vi": ["cấp phê duyệt", "cap phe duyet", "cấp duyệt", "cap duyet",
+               "mức duyệt", "muc duyet", "thứ tự duyệt", "thu tu duyet"],
+        "ja": ["承認レベル", "承認段階", "決裁レベル", "承認権限"],
+        "ko": ["승인레벨", "승인단계", "결재레벨", "승인권한"],
+        "zh": ["审批级别", "审批层级", "签批级别", "决策层级"]
       }
     }
   }

@@ -27,8 +27,7 @@ import {
   api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type SilverStatus = 'cleaned' | 'processing' | 'failed';
 
 interface SilverDataset {
@@ -83,7 +82,7 @@ export default function DataSilver() {
   );
 
   return (
-    <AppShell currentPath="/p2/data/silver">
+    <>
       <PageHeader
         title="Silver — dữ liệu đã sạch"
         description="Đã loại null, chuẩn hoá kiểu, deduplicate. PII đã được che (K-5)."
@@ -137,7 +136,7 @@ export default function DataSilver() {
       </div>
 
       {selected && <SilverDrawer dataset={selected} onClose={() => setSelected(null)} />}
-    </AppShell>
+    </>
   );
 }
 

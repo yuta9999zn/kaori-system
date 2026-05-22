@@ -44,6 +44,13 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
             // Sprint 7 PR D — F-013 onboarding page POSTs to /workspace/activate
             // with the activation key + initial admin credentials. No JWT yet.
             "/auth/workspace/activate",
+            // P2-AUTH-001 SSO — pre-auth OAuth dance. /start issues the
+            // authorize URL, /callback consumes the provider code, and
+            // /auth/sso/exchange swaps the resulting one-shot sso_code
+            // for a real JWT. None of these can carry a Bearer header —
+            // the user is by definition not yet authenticated.
+            "/api/v1/p2/auth/sso/",
+            "/auth/sso/exchange",
             "/health", "/actuator/health"
     );
 

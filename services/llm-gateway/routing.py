@@ -48,15 +48,20 @@ async def resolve_model(
             return _DEFAULT_INTERNAL_MODEL, "internal"
         return model_hint, method
 
-    row = await pool.fetchrow(
-        """
+    # F1 follow-up — when caller passes an explicit pool (tests +
+    # transitional), use it directly; else retry through helper.
+    sql = """
         SELECT r.default_model_id, m.provider
         FROM llm_task_routing r
         LEFT JOIN llm_models m ON m.model_id = r.default_model_id
         WHERE r.task_type = $1
-        """,
-        task,
-    )
+    """
+    if pool is not None:
+        row = await pool.fetchrow(sql, task)
+    else:
+        from .db import acquire_with_retry
+        async with acquire_with_retry() as conn:
+            row = await conn.fetchrow(sql, task)
     if row is None:
         log.info("llm_gateway.routing.no_rule_using_default", task=task)
         return _DEFAULT_INTERNAL_MODEL, "internal"
@@ -70,10 +75,14 @@ async def resolve_model(
 
 
 async def _provider_method(pool: asyncpg.Pool, model_id: str) -> str:
-    provider = await pool.fetchval(
-        "SELECT provider FROM llm_models WHERE model_id = $1",
-        model_id,
-    )
+    # F1 follow-up — honor explicit pool; retry via helper otherwise.
+    sql = "SELECT provider FROM llm_models WHERE model_id = $1"
+    if pool is not None:
+        provider = await pool.fetchval(sql, model_id)
+    else:
+        from .db import acquire_with_retry
+        async with acquire_with_retry() as conn:
+            provider = await conn.fetchval(sql, model_id)
     if provider in (None, "ollama", "internal"):
         return "internal"
     return "external"

@@ -25,8 +25,7 @@ import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Block schema
 // ============================================================================
@@ -145,7 +144,7 @@ export default function ReportBuilderPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/reports/builder">
+    <>
       <PageHeader
         title="Tạo báo cáo"
         description="Kéo block vào canvas, chỉnh tiêu đề + nội dung, xem preview ngay bên phải."
@@ -217,7 +216,7 @@ export default function ReportBuilderPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -11,15 +11,36 @@ excel_filesystem, zalo_metadata}/ (skeleton P1-S3, full impl Phase 1.5+).
 Phase 2 P2-S20 extracts this whole subpackage to services/process-mining/.
 """
 
+from .anomalies import (
+    BypassEvent,
+    BypassRiskScore,
+    ConformanceCheck,
+    ReworkLoop,
+    TokenReplayResult,
+    analyze_conformance,
+    detect_approval_bypass,
+    detect_rework_loops,
+    score_bypass_risk,
+    token_replay,
+)
 from .case_inference import infer_cases
+from .fuzzy_miner import FuzzyEdge, FuzzyMiner, FuzzyResult
 from .heuristic_miner import HeuristicMiner, MinedWorkflow
+from .inductive_miner import InductiveMiner, InductiveResult, ProcessTreeNode
 from .types import Event, EventLog, ProcessVariant
 
 __all__ = [
-    "Event",
-    "EventLog",
-    "ProcessVariant",
+    # Types
+    "Event", "EventLog", "ProcessVariant",
+    # Algorithms
+    "HeuristicMiner", "MinedWorkflow",
+    "InductiveMiner", "InductiveResult", "ProcessTreeNode",
+    "FuzzyMiner", "FuzzyResult", "FuzzyEdge",
+    # Anomaly detectors
+    "BypassEvent", "BypassRiskScore", "ConformanceCheck",
+    "ReworkLoop", "TokenReplayResult",
+    "analyze_conformance", "detect_approval_bypass",
+    "detect_rework_loops", "score_bypass_risk", "token_replay",
+    # Case inference
     "infer_cases",
-    "HeuristicMiner",
-    "MinedWorkflow",
 ]

@@ -21,6 +21,7 @@
 // ============================================================================
 
 import React, { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   ChevronLeft, Gavel, ShieldCheck, AlertTriangle, CheckCircle2,
   CheckSquare, Square, Loader2, FileText, Activity, Lightbulb,
@@ -32,8 +33,7 @@ import {
   api, formatVND,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Framework = 'NONE' | 'SWOT' | '6W' | '2H' | 'Fishbone' | 'MoM' | 'YoY';
 type RiskLabel = 'HIGH' | 'MEDIUM' | 'LOW';
 
@@ -93,7 +93,10 @@ const PROVIDER_BADGE: Record<Decision['llm_provider'], { variant: any; label: st
 };
 
 export default function DecisionDetailPage() {
-  const decisionId = window.location.pathname.split('/').filter(Boolean).pop() ?? '';
+  // usePathname() works in SSR + client; reading `window.location.pathname`
+  // at component body crashes Next prerender with "window is not defined".
+  const pathname   = usePathname() ?? '';
+  const decisionId = pathname.split('/').filter(Boolean).pop() ?? '';
 
   const [d,        setD]        = useState<Decision | null>(null);
   const [loading,  setLoading]  = useState(true);
@@ -151,7 +154,7 @@ export default function DecisionDetailPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/decisions">
+    <>
       <PageHeader
         title={d?.title ?? 'Quyết định'}
         description={d ? `Tạo lúc ${d.created_at} · ${FRAMEWORK_LABEL[d.framework]}` : 'Đang tải...'}
@@ -370,7 +373,7 @@ export default function DecisionDetailPage() {
           </>
         ) : null}
       </div>
-    </AppShell>
+    </>
   );
 }
 

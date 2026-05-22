@@ -182,9 +182,21 @@ async def acquire_for_tenant(
     pool = get_pool()
     async with pool.acquire() as conn:
         async with conn.transaction():
+            # P15-S11 live-test 2026-05-15: set BOTH legacy + new-style
+            # GUCs + the workspace_id GUC mig 059 introduced.
             await conn.execute(
-                "SELECT set_config('app.enterprise_id', $1, true)",
+                "SELECT set_config('app.enterprise_id',         $1, true), "
+                "       set_config('app.current_enterprise_id', $1, true)",
                 eid_str,
+            )
+            ws_row = await conn.fetchrow(
+                "SELECT workspace_id FROM enterprises WHERE enterprise_id = $1",
+                eid_str,
+            )
+            ws_str = str(ws_row["workspace_id"]) if ws_row and ws_row["workspace_id"] else ""
+            await conn.execute(
+                "SELECT set_config('app.current_workspace_id', $1, true)",
+                ws_str,
             )
             yield conn
         # Transaction commits here on normal exit; LOCAL setting clears.

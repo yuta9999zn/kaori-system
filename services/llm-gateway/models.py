@@ -219,3 +219,71 @@ class InferResponse(BaseModel):
                     "``attempts`` are forensic signal for caller-side "
                     "metrics. Absent when no output_schema was set.",
     )
+
+
+# ─── P15-S11 — Embedding endpoint (pgvector real impl) ──────────────
+
+
+class EmbedRequest(BaseModel):
+    text: str = Field(
+        ..., max_length=8000,
+        description="Text to embed. Capped at 8000 chars — longer inputs "
+                    "should be chunked by the caller. K-4 invariant: "
+                    "embedding ALWAYS runs locally (Ollama BGE-M3); "
+                    "consent_external has no effect here.",
+    )
+    enterprise_id: str = Field(
+        ..., max_length=64,
+        description="K-1 tenant context for the audit row. Required.",
+    )
+
+
+class EmbedResponse(BaseModel):
+    vector:     list[float] = Field(
+        ...,
+        description="Embedding vector. BGE-M3 default dim = 1024. Empty "
+                    "list when input text was empty.",
+    )
+    dim:        int    = Field(..., description="len(vector) — for caller sanity check.")
+    model_used: str    = Field(..., description="Model id Ollama answered with.")
+    latency_ms: int    = Field(..., description="Round-trip ms.")
+
+
+# Phase 2.5 — OCR / vision (Qwen2.5-VL via Ollama, local-only K-4)
+class OcrRequest(BaseModel):
+    image_b64: str = Field(
+        ..., min_length=4, max_length=15_000_000,
+        description="Base64-encoded image (PNG / JPG / WebP). Max 15 MB "
+                    "encoded ≈ 11 MB raw — fits one A4-resolution page "
+                    "or a typical CCCD / receipt photo. Multi-page PDFs "
+                    "must be rasterized + OCR'd page-by-page by the "
+                    "caller (data-pipeline handles this for scanned PDFs).",
+    )
+    enterprise_id: str = Field(
+        ..., max_length=64,
+        description="K-1 tenant context for audit row. Required.",
+    )
+    prompt: str = Field(
+        default="", max_length=2000,
+        description="Override the default Vietnamese-first OCR prompt. "
+                    "Leave empty for plain reading-order extraction; set "
+                    "to a structured-extraction prompt for targeted "
+                    "fields (e.g. 'Chỉ trích xuất mã số thuế').",
+    )
+    max_tokens: int = Field(
+        default=2000, ge=100, le=8000,
+        description="Output cap. Default 2000 fits ~3-4 KB of OCR text — "
+                    "enough for a CCCD or receipt; bump for full A4 pages "
+                    "of text (manuals, contracts).",
+    )
+
+
+class OcrResponse(BaseModel):
+    text:       str    = Field(
+        ...,
+        description="OCR'd text in natural reading order. Empty string "
+                    "when the input was empty / blank image.",
+    )
+    char_count: int    = Field(..., description="len(text) for sanity check.")
+    model_used: str    = Field(..., description="Vision model that answered.")
+    latency_ms: int    = Field(..., description="Round-trip ms.")

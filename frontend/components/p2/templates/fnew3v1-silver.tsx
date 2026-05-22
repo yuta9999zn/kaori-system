@@ -29,7 +29,7 @@ import {
   Button, Badge, ErrorBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
 import LineageModal from '@/components/p2/templates/fnew3v1-lineage-modal';
 
 // ============================================================================
@@ -130,7 +130,7 @@ export default function SilverDrillDownPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/data">
+    <>
       <PageHeader
         title="Silver — dữ liệu sạch"
         description="Đã làm sạch + che PII (K-5) · áp dụng cleaning rules · điểm chất lượng /dòng."
@@ -225,7 +225,7 @@ export default function SilverDrillDownPage() {
       {lineageFor && (
         <LineageModal fileId={lineageFor} onClose={() => setLineageFor(null)} />
       )}
-    </AppShell>
+    </>
   );
 }
 

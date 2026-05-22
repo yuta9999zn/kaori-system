@@ -25,8 +25,7 @@ import {
   Button,
   cn,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type SourceKind = 'upload' | 'silver' | 'template';
 
 const SOURCE_OPTIONS: Array<{
@@ -76,7 +75,7 @@ export default function PipelineNew() {
   }
 
   return (
-    <AppShell currentPath="/p2/pipelines/new">
+    <>
       <PageHeader
         title="Tạo pipeline mới"
         description="Chọn nguồn dữ liệu và đặt tên. Wizard 5 bước sẽ hướng dẫn phần còn lại."
@@ -188,6 +187,6 @@ export default function PipelineNew() {
           </Button>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

@@ -2,161 +2,549 @@
 'use client';
 
 // ============================================================================
-// 60. /p2/workflows/[id] — Workflow Detail (F-065 🔵 Phase 2)
+// 60. /p2/workflows/[id] — Workflow Builder + Tree Viewer
+//                          (P15-S11 Tuần 8 — anh's pivot 2026-05-15)
 // ----------------------------------------------------------------------------
-// Visual builder DAG-style cho workflow:
-//   - Header: tên + status pill + trigger config (cron/event).
-//   - Canvas trung tâm: list step dạng vertical chain (start → step1 → step2 → end).
-//     Mỗi step có icon theo kind (data/llm/condition/notification/wait), config
-//     inline khi chọn.
-//   - Right panel: inspector chỉnh thuộc tính step được chọn.
-//   - Footer: Save / Test (mở file 61) / Pause/Resume.
+// Two-tab page on the same workflow:
 //
-// Wire (Phase 2): `GET/PATCH /api/v1/workflows/{id}`. Backend Temporal.io
-// chuyển payload step → workflow definition.
+//   TAB "Builder" — vertical chain of CARDS (steps). Click → edit drawer
+//     with title + Vietnamese title + note + hashtags + required documents.
+//     Reorder via up/down chevrons (drag-drop is Phase 2 polish).
+//
+//   TAB "Cây tài liệu" — same chain but each card shows attached_documents[]
+//     pulled from GET /workflows/{id}/tree. This is anh's "sơ đồ tree" —
+//     where uploaded files live attached to the workflow step they came from.
+//
+// Backend (ai-orchestrator/routers/workflow_builder.py):
+//   GET  /api/v1/workflows/{id}                    — workflow header
+//   GET  /api/v1/workflows/{id}/tree               — nested workflow → cards → docs
+//   POST /api/v1/workflows/{id}/nodes              — add card
+//   PUT  /api/v1/workflows/{id}/nodes/{nid}        — edit card
+//   DELETE /api/v1/workflows/{id}/nodes/{nid}      — remove card
+//   POST /api/v1/workflows/{id}/edges              — connect cards (sequence)
 // ============================================================================
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Workflow, ArrowLeft, Save, PlayCircle, PauseCircle, Plus,
-  ArrowDown, Trash2, Database, Brain, GitBranch, Bell, Clock,
-  Settings as SettingsIcon, GripVertical, ShieldCheck, FlaskConical,
+  Workflow as WorkflowIcon, ArrowLeft, Save, Plus,
+  ArrowDown, Trash2, Hash, FileText, ChevronUp, ChevronDown,
+  Layers, Upload, ExternalLink, Loader2, X, Tag, FilePlus, Edit3,
+  GitBranch, ArrowRight, Network, Building2, Briefcase,
+  PlayCircle, PauseCircle, Archive, RotateCcw, CheckCircle2,
+  // Path B node icons
+  Clock, AlarmClock, Split, Merge, Bell, Boxes,
 } from 'lucide-react';
 
 import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
+import { SkeletonWorkflowDetail, SkeletonTreeTab, SkeletonReportsTab } from '@/components/p2/skeleton';
+import { formatProblem, SUCCESS } from '@/lib/i18n/messages';
 
-// ============================================================================
-// Step schema
-// ============================================================================
+// ─── Shapes mirror BE response ───────────────────────────────────
 
-type StepKind = 'data_query' | 'llm_call' | 'condition' | 'notification' | 'wait';
-
-interface StepMeta {
-  kind:        StepKind;
-  label:       string;
-  icon:        any;
-  description: string;
+interface WorkflowOut {
+  workflow_id:      string;
+  enterprise_id:    string;
+  department_id:    string;
+  branch_id:        string | null;
+  name:             string;
+  name_vi:          string | null;
+  description:      string | null;
+  category:         string | null;
+  state:            string;
+  version:          number;
+  source:           string;
+  created_at:       string;
+  last_modified_at: string;
 }
 
-const STEP_PALETTE: StepMeta[] = [
-  { kind: 'data_query',   label: 'Truy vấn dữ liệu', icon: Database,    description: 'SELECT từ Gold dataset.' },
-  { kind: 'llm_call',     label: 'Gọi LLM',           icon: Brain,        description: 'Gọi llm_router (K-3).' },
-  { kind: 'condition',    label: 'Điều kiện',         icon: GitBranch,   description: 'If/then nhánh logic.' },
-  { kind: 'notification', label: 'Thông báo',         icon: Bell,         description: 'Email · in-app · Kafka.' },
-  { kind: 'wait',         label: 'Chờ',                icon: Clock,        description: 'Sleep N giây/giờ.' },
-];
+interface RequiredDoc { kind: string; name: string; required: boolean }
 
-interface WorkflowStep {
-  id:    string;
-  kind:  StepKind;
-  name:  string;
-  // Polymorphic config — kept loose for template.
-  query?:           string;
-  prompt?:          string;
-  consent_external?: boolean;
-  condition?:       string;
-  channel?:         'email' | 'in_app' | 'kafka';
-  recipients?:      string;
-  wait_seconds?:    number;
+// Path B 2026-05-15 — 10 enterprise node types (4 cũ + 6 mới: wait_event /
+// sla_timer / parallel_split / parallel_join / subworkflow / notification).
+// Schema codes giữ nguyên kỹ thuật; UI labels relabel sang ngôn ngữ
+// business (Quyết định / Phân loại / Phê duyệt / Chờ sự kiện / Hạn xử lý /
+// Chạy song song / Hợp nhánh / Quy trình con / Thông báo).
+type WorkflowNodeType =
+  | 'step'
+  | 'decision_if_else'
+  | 'decision_switch'
+  | 'approval_gate'
+  | 'wait_event'
+  | 'sla_timer'
+  | 'parallel_split'
+  | 'parallel_join'
+  | 'subworkflow'
+  | 'notification';
+
+interface CardNode {
+  node_id:                 string;
+  workflow_id:             string;
+  title:                   string;
+  title_vi:                string | null;
+  note:                    string | null;
+  hashtags:                string[];
+  required_document_types: RequiredDoc[];
+  expected_mapping_template_id: string | null;
+  node_type:               WorkflowNodeType | string;
+  category:                string;
+  side_effect_class:       string;
+  position_x:              number;
+  position_y:              number;
+  sequence_order:          number;
+  decision_config?:        Record<string, any>;
+  attached_documents?:     AttachedDoc[];   // only present in tree response
 }
 
-let _seq = 0;
-function newStep(kind: StepKind): WorkflowStep {
-  _seq += 1;
-  const id = `st_${Date.now()}_${_seq}`;
-  switch (kind) {
-    case 'data_query':   return { id, kind, name: 'Truy vấn doanh thu', query: 'SELECT month, revenue FROM monthly_revenue_gold WHERE month >= NOW() - INTERVAL 90 DAY' };
-    case 'llm_call':     return { id, kind, name: 'Tóm tắt insight', prompt: 'Tóm tắt xu hướng doanh thu 90 ngày qua.', consent_external: false };
-    case 'condition':    return { id, kind, name: 'Doanh thu giảm > 10%?', condition: 'revenue_change_pct < -10' };
-    case 'notification': return { id, kind, name: 'Email cho MANAGER', channel: 'email', recipients: 'manager@acme.vn' };
-    case 'wait':         return { id, kind, name: 'Chờ 5 phút', wait_seconds: 300 };
-  }
+interface AttachedDoc {
+  attachment_id: string;
+  file_id:       string;
+  filename:      string;
+  row_count:     number;
+  sha256:        string;
+  document_kind: string | null;
+  uploaded_at:   string | null;
+  uploaded_by:   string | null;
+  notes:         string | null;
 }
 
-// ============================================================================
-// Page
-// ============================================================================
+interface EdgeOut {
+  edge_id:        string;
+  source_node_id: string;
+  target_node_id: string;
+  condition:      string | null;
+  label:          string | null;
+}
 
-export default function WorkflowDetailPage() {
-  const [name, setName] = useState('Insight digest hằng ngày');
-  const [status, setStatus] = useState<'active' | 'paused' | 'draft'>('active');
-  const [trigger, setTrigger] = useState<'cron' | 'event' | 'manual'>('cron');
-  const [triggerMeta, setTriggerMeta] = useState('0 8 * * *');
+interface TreeResponse {
+  workflow: WorkflowOut;
+  nodes:    CardNode[];
+  edges:    EdgeOut[];
+}
 
-  const [steps, setSteps] = useState<WorkflowStep[]>([
-    { id: 'st_1', kind: 'data_query',   name: 'Lấy insight 24h',         query: 'SELECT * FROM insights WHERE created_at > NOW() - INTERVAL 1 DAY' },
-    { id: 'st_2', kind: 'llm_call',     name: 'Tóm tắt 3 insight chính', prompt: 'Tóm tắt 3 insight quan trọng nhất, tone executive.', consent_external: false },
-    { id: 'st_3', kind: 'notification', name: 'Email MANAGER',            channel: 'email', recipients: 'manager@acme.vn' },
-  ]);
+// ─── Page ────────────────────────────────────────────────────────
 
-  const [selectedId, setSelectedId] = useState<string | null>(steps[0]?.id ?? null);
-  const [submitting, setSubmitting] = useState(false);
+export default function WorkflowDetailPage({ workflowId }: { workflowId: string }) {
+  const [tab, setTab] = useState<'builder' | 'tree' | 'reports'>('builder');
+  const [tree, setTree] = useState<TreeResponse | null>(null);
+  const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  // UAT #14 — feedback controls for state transitions.
+  const [confirmingTransition, setConfirmingTransition] = useState<string | null>(null);
+  const [transitionBusy, setTransitionBusy] = useState(false);
+  const [toast, setToast] = useState<{ kind: 'success' | 'error'; msg: string } | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4500);
+    return () => clearTimeout(t);
+  }, [toast]);
 
-  const selected = useMemo(() => steps.find((s) => s.id === selectedId) ?? null, [steps, selectedId]);
-
-  function addStep(kind: StepKind) {
-    const st = newStep(kind);
-    setSteps((prev) => [...prev, st]);
-    setSelectedId(st.id);
-  }
-
-  function patchStep(id: string, patch: Partial<WorkflowStep>) {
-    setSteps((prev) => prev.map((s) => s.id === id ? { ...s, ...patch } : s));
-  }
-
-  function deleteStep(id: string) {
-    setSteps((prev) => prev.filter((s) => s.id !== id));
-    if (selectedId === id) setSelectedId(null);
-  }
-
-  async function onSave() {
-    setSubmitting(true);
-    setProblem(null);
-    setSuccess(null);
+  const loadTree = useCallback(async () => {
+    setLoading(true);
     try {
-      await api(`/api/v1/workflows/wf_002`, {
-        method: 'PATCH',
-        body: JSON.stringify({ name, trigger, trigger_meta: triggerMeta, steps, status }),
-      });
-      setSuccess('Đã lưu workflow.');
+      const t = await api<TreeResponse>(`/api/v1/workflows/${workflowId}/tree`);
+      setTree(t);
+      if (!selectedCardId && t.nodes.length > 0) setSelectedCardId(t.nodes[0].node_id);
     } catch (e: any) {
       setProblem(e);
     } finally {
-      setSubmitting(false);
+      setLoading(false);
+    }
+  }, [workflowId, selectedCardId]);
+
+  useEffect(() => { loadTree(); }, [loadTree]);
+
+  const cards = tree?.nodes ?? [];
+  const sortedCards = useMemo(
+    () => [...cards].sort((a, b) => a.sequence_order - b.sequence_order),
+    [cards],
+  );
+  const selected = useMemo(
+    () => sortedCards.find((n) => n.node_id === selectedCardId) ?? null,
+    [sortedCards, selectedCardId],
+  );
+
+  // ─── card mutations ─────────────────────────────────────
+
+  async function addCard() {
+    const nextOrder = (sortedCards.at(-1)?.sequence_order ?? 0) + 1;
+    try {
+      const created = await api<CardNode>(`/api/v1/workflows/${workflowId}/nodes`, {
+        method: 'POST',
+        body: JSON.stringify({
+          title: `Bước ${nextOrder}`,
+          title_vi: `Bước ${nextOrder}`,
+          note: '',
+          hashtags: [],
+          required_document_types: [],
+          sequence_order: nextOrder,
+          position_x: 100 + (nextOrder - 1) * 220,
+          position_y: 100,
+        }),
+      });
+      // If we have a previous card, auto-edge previous → new for sequencing.
+      const prev = sortedCards.at(-1);
+      if (prev) {
+        try {
+          await api(`/api/v1/workflows/${workflowId}/edges`, {
+            method: 'POST',
+            body: JSON.stringify({
+              source_node_id: prev.node_id,
+              target_node_id: created.node_id,
+              label: 'next',
+            }),
+          });
+        } catch { /* edge add is best-effort */ }
+      }
+      await loadTree();
+      setSelectedCardId(created.node_id);
+      setSuccess(SUCCESS.node_added);
+    } catch (e: any) {
+      setProblem(e);
     }
   }
 
-  function onTogglePause() {
-    setStatus((prev) => (prev === 'active' ? 'paused' : 'active'));
+  // Debounced node-update with optimistic local apply.
+  //
+  // Each onChange in the CardEditor fires updateCard → we (a) apply the
+  // patch locally so the UI stays responsive, (b) accumulate patches
+  // per node in a ref, (c) restart a 600ms timer that flushes the
+  // accumulated patch to BE. This collapses bursts of keystrokes into
+  // a single PUT — avoids the gateway rate limit (60/min) tripping and
+  // avoids race conditions where mid-edit empty strings reach BE.
+  const pendingPatchesRef = useRef<Record<string, Partial<CardNode>>>({});
+  const debounceTimerRef  = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const DEBOUNCE_MS = 600;
+
+  const flushPatch = useCallback(async (nodeId: string) => {
+    const patch = pendingPatchesRef.current[nodeId];
+    if (!patch || Object.keys(patch).length === 0) return;
+    delete pendingPatchesRef.current[nodeId];
+    try {
+      await api(`/api/v1/workflows/${workflowId}/nodes/${nodeId}`, {
+        method: 'PUT',
+        body: JSON.stringify(patch),
+      });
+      // Light reload — fetches latest server state including sequence_order.
+      await loadTree();
+    } catch (e: any) {
+      setProblem(e);
+    }
+  }, [workflowId, loadTree]);
+
+  function updateCard(nodeId: string, patch: Partial<CardNode>) {
+    // 1. Optimistic local apply so the form field stays responsive.
+    setTree((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        nodes: prev.nodes.map((n) =>
+          n.node_id === nodeId ? { ...n, ...patch } : n,
+        ),
+      };
+    });
+
+    // 2. Accumulate patch fields per node.
+    pendingPatchesRef.current[nodeId] = {
+      ...(pendingPatchesRef.current[nodeId] ?? {}),
+      ...patch,
+    };
+
+    // 3. Restart debounce timer.
+    const existing = debounceTimerRef.current[nodeId];
+    if (existing) clearTimeout(existing);
+    debounceTimerRef.current[nodeId] = setTimeout(() => {
+      void flushPatch(nodeId);
+    }, DEBOUNCE_MS);
   }
 
+  async function deleteCard(nodeId: string) {
+    if (!confirm('Xoá bước này khỏi workflow? Tài liệu đã upload không bị xoá khỏi Bronze.')) return;
+    try {
+      await api(`/api/v1/workflows/${workflowId}/nodes/${nodeId}`, { method: 'DELETE' });
+      await loadTree();
+      if (selectedCardId === nodeId) setSelectedCardId(null);
+      setSuccess(SUCCESS.node_deleted);
+    } catch (e: any) {
+      setProblem(e);
+    }
+  }
+
+  // ─── Run workflow (commit 1 BE — POST /workflows/{id}/run) ─────────
+  // The Run button fires the in-process executor. Backend pre-flight
+  // rejects with 422 + missing_node_types[] if any node lacks an
+  // executor — we surface those node types so the manager knows the gap.
+  const [runBusy, setRunBusy] = useState(false);
+  const [lastRunId, setLastRunId] = useState<string | null>(null);
+
+  async function runWorkflow() {
+    setSuccess(null); setProblem(null); setRunBusy(true);
+    try {
+      const idemKey = `wf-run-${workflowId}-${Date.now()}`;
+      const resp = await api(`/api/v1/workflows/${workflowId}/run`, {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idemKey },
+        body: JSON.stringify({
+          input_data: {},
+          trigger_source: 'manual',
+        }),
+      });
+      const runId = resp?.run_id;
+      if (runId) {
+        setLastRunId(runId);
+        setSuccess(`Đã khởi chạy workflow. Run ID: ${runId}`);
+        setToast({ kind: 'success', msg: 'Workflow đang chạy — kiểm tra tab Lịch sử chạy.' });
+      } else {
+        setSuccess('Workflow được khởi chạy nhưng không nhận được run_id.');
+      }
+    } catch (e: any) {
+      setProblem(e);
+      // Pre-flight 422: list missing node types so the user knows what
+      // needs implementation in the next executor wave.
+      const missing = Array.isArray(e?.missing_node_types) ? e.missing_node_types : [];
+      const errMsg = missing.length
+        ? `Workflow có node chưa có executor: ${missing.join(', ')}`
+        : e?.title || 'Không thể khởi chạy workflow.';
+      setToast({ kind: 'error', msg: errMsg });
+    } finally {
+      setRunBusy(false);
+    }
+  }
+
+  async function transitionState(targetState: string) {
+    setSuccess(null); setProblem(null);
+    setTransitionBusy(true);
+    try {
+      await api(`/api/v1/workflows/${workflowId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ state: targetState }),
+      });
+      await loadTree();
+      const label: Record<string, string> = {
+        DRAFT: 'Đã chuyển về bản nháp.',
+        TESTING: 'Đã chuyển sang trạng thái Test.',
+        ACTIVE_BASELINE: 'Đã kích hoạt workflow.',
+        ARCHIVED: 'Đã lưu trữ workflow.',
+      };
+      const msg = label[targetState] || 'Đã cập nhật trạng thái.';
+      setSuccess(msg);
+      setToast({ kind: 'success', msg });
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e: any) {
+      setProblem(e);
+      // RFC 7807 dangling-branch envelope carries .issues[] — surface the
+      // first one in the toast so the manager doesn't have to scroll.
+      const firstIssue = Array.isArray(e?.issues) && e.issues[0]
+        ? `${e.issues[0].node_type ?? 'Node'} cần thêm nhánh`
+        : null;
+      const errMsg = e?.title || firstIssue || 'Không thể cập nhật trạng thái.';
+      setToast({ kind: 'error', msg: errMsg });
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      setTransitionBusy(false);
+      setConfirmingTransition(null);
+    }
+  }
+
+  // UAT #14 — pre-flight checks for ACTIVE_BASELINE so we can disable the
+  // activate button + tell the manager why. Mirrors the BE dangling-branch
+  // guard (K-17 decision nodes must have all branches wired).
+  const activationBlockers = useMemo<string[]>(() => {
+    if (!tree) return [];
+    const issues: string[] = [];
+    if (sortedCards.length === 0) {
+      issues.push('Workflow chưa có bước nào — thêm ít nhất 1 bước trước khi kích hoạt.');
+      return issues;
+    }
+    const outDegree: Record<string, number> = {};
+    for (const e of tree.edges) {
+      outDegree[e.source_node_id] = (outDegree[e.source_node_id] ?? 0) + 1;
+    }
+    for (const n of sortedCards) {
+      const out = outDegree[n.node_id] ?? 0;
+      const lbl = n.title_vi || n.title || 'Bước chưa đặt tên';
+      if (n.node_type === 'decision_if_else' && out < 2) {
+        issues.push(`"${lbl}" (Quyết định) cần 2 nhánh (Có / Không) — hiện ${out}.`);
+      } else if (n.node_type === 'decision_switch' && out < 2) {
+        issues.push(`"${lbl}" (Phân loại) cần ≥ 2 nhánh — hiện ${out}.`);
+      } else if (n.node_type === 'approval_gate' && out < 1) {
+        issues.push(`"${lbl}" (Phê duyệt) cần ít nhất 1 bước kế tiếp.`);
+      }
+    }
+    return issues;
+  }, [tree, sortedCards]);
+  const canActivate = activationBlockers.length === 0;
+
+  async function moveCard(nodeId: string, dir: -1 | 1) {
+    const idx = sortedCards.findIndex((n) => n.node_id === nodeId);
+    const swap = sortedCards[idx + dir];
+    if (!swap) return;
+    const a = sortedCards[idx];
+    try {
+      await Promise.all([
+        api(`/api/v1/workflows/${workflowId}/nodes/${a.node_id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ sequence_order: swap.sequence_order }),
+        }),
+        api(`/api/v1/workflows/${workflowId}/nodes/${swap.node_id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ sequence_order: a.sequence_order }),
+        }),
+      ]);
+      await loadTree();
+    } catch (e: any) {
+      setProblem(e);
+    }
+  }
+
+  if (loading && !tree) {
+    return (
+      <>
+        <PageHeader title="Đang tải workflow…" description="" />
+        <div className="px-6 lg:px-8 py-6 max-w-[1500px] mx-auto">
+          <SkeletonWorkflowDetail />
+        </div>
+      </>
+    );
+  }
+
+  if (!tree) {
+    return (
+      <>
+        <PageHeader title="Không mở được workflow" description="" />
+        <div className="px-6 lg:px-8 py-6 max-w-2xl mx-auto">
+          <ErrorBanner
+            problem={problem || { title: formatProblem({ status: 404 }) }}
+          />
+          <div className="mt-4 text-center">
+            <a href="/p2/workflows">
+              <Button variant="primary" size="md">
+                <ArrowLeft className="w-4 h-4 mr-2" /> Quay lại danh sách
+              </Button>
+            </a>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  const wf = tree.workflow;
+
   return (
-    <AppShell currentPath="/p2/workflows">
+    <>
       <PageHeader
-        title={name}
-        description={`Workflow ID: wf_002 · ${steps.length} bước`}
+        title={wf.name_vi || wf.name}
+        description={wf.description || `Workflow · ${sortedCards.length} bước · v${wf.version}`}
         actions={
           <>
-            <Badge variant={status === 'active' ? 'success' : status === 'paused' ? 'warning' : 'default'}>
-              {status === 'active' ? 'Đang chạy' : status === 'paused' ? 'Tạm dừng' : 'Bản nháp'}
+            <Badge variant={
+              wf.state === 'ACTIVE_BASELINE' ? 'success' :
+              wf.state === 'TESTING'         ? 'warning' :
+              wf.state === 'ARCHIVED'        ? 'default' :
+              wf.state === 'BROKEN'          ? 'destructive' :
+                                                'default'
+            }>
+              {wf.state === 'DRAFT'           ? 'Bản nháp' :
+               wf.state === 'TESTING'         ? 'Đang test' :
+               wf.state === 'ACTIVE_BASELINE' ? 'Đang chạy' :
+               wf.state === 'ARCHIVED'        ? 'Đã lưu trữ' :
+               wf.state}
             </Badge>
-            <a href="/p2/workflows"><Button variant="tertiary" size="md"><ArrowLeft className="w-4 h-4 mr-2" /> Danh sách</Button></a>
-            <a href="/p2/workflows/wf_002/test">
-              <Button variant="secondary" size="md"><FlaskConical className="w-4 h-4 mr-2" /> Test</Button>
+
+            {wf.state === 'DRAFT' && (
+              <>
+                <Button
+                  variant="secondary" size="md"
+                  onClick={() => transitionState('TESTING')}
+                  title="Chuyển sang trạng thái test trước khi kích hoạt"
+                  disabled={transitionBusy}
+                >
+                  <PlayCircle className="w-4 h-4 mr-2" /> Chạy thử
+                </Button>
+                <Button
+                  variant="primary" size="md"
+                  onClick={() => setConfirmingTransition('ACTIVE_BASELINE')}
+                  disabled={!canActivate || transitionBusy}
+                  title={canActivate
+                    ? 'Kết thúc thiết kế và kích hoạt workflow'
+                    : `Chưa thể kích hoạt: ${activationBlockers[0]}`}
+                >
+                  <CheckCircle2 className="w-4 h-4 mr-2" /> Kết thúc & Kích hoạt
+                </Button>
+              </>
+            )}
+
+            {wf.state === 'TESTING' && (
+              <>
+                <Button
+                  variant="tertiary" size="md"
+                  onClick={() => transitionState('DRAFT')}
+                  disabled={transitionBusy}
+                >
+                  <RotateCcw className="w-4 h-4 mr-2" /> Quay lại nháp
+                </Button>
+                <Button
+                  variant="primary" size="md"
+                  onClick={() => setConfirmingTransition('ACTIVE_BASELINE')}
+                  disabled={!canActivate || transitionBusy}
+                  title={canActivate
+                    ? 'Hoàn tất Test và kích hoạt workflow chính thức'
+                    : `Chưa thể kích hoạt: ${activationBlockers[0]}`}
+                >
+                  <CheckCircle2 className="w-4 h-4 mr-2" /> Hoàn tất Test → Kích hoạt
+                </Button>
+              </>
+            )}
+
+            {wf.state === 'ACTIVE_BASELINE' && (
+              <>
+                <Button
+                  variant="primary" size="md"
+                  onClick={runWorkflow}
+                  disabled={runBusy}
+                  title="Chạy workflow ngay với input rỗng. Pre-flight kiểm tra node executor có đủ không."
+                >
+                  {runBusy
+                    ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Đang khởi chạy…</>
+                    : <><PlayCircle className="w-4 h-4 mr-2" /> Chạy ngay</>}
+                </Button>
+                <Button
+                  variant="tertiary" size="md"
+                  onClick={() => transitionState('DRAFT')}
+                  title="Tạm dừng để chỉnh sửa"
+                >
+                  <PauseCircle className="w-4 h-4 mr-2" /> Tạm dừng
+                </Button>
+                <Button
+                  variant="secondary" size="md"
+                  onClick={() => {
+                    if (confirm('Lưu trữ workflow này? Sẽ ẩn khỏi danh sách chính nhưng dữ liệu giữ nguyên.'))
+                      transitionState('ARCHIVED');
+                  }}
+                >
+                  <Archive className="w-4 h-4 mr-2" /> Lưu trữ
+                </Button>
+              </>
+            )}
+
+            {wf.state === 'ARCHIVED' && (
+              <Button
+                variant="secondary" size="md"
+                onClick={() => transitionState('DRAFT')}
+                title="Khôi phục workflow đã lưu trữ"
+              >
+                <RotateCcw className="w-4 h-4 mr-2" /> Khôi phục
+              </Button>
+            )}
+
+            <a href="/p2/workflows">
+              <Button variant="tertiary" size="md"><ArrowLeft className="w-4 h-4 mr-2" /> Danh sách</Button>
             </a>
-            <Button variant="secondary" size="md" onClick={onTogglePause}>
-              {status === 'active' ? <PauseCircle className="w-4 h-4 mr-2" /> : <PlayCircle className="w-4 h-4 mr-2" />}
-              {status === 'active' ? 'Tạm dừng' : 'Kích hoạt'}
-            </Button>
-            <Button variant="primary" size="md" onClick={onSave} isLoading={submitting}>
-              <Save className="w-4 h-4 mr-2" /> Lưu
-            </Button>
           </>
         }
       />
@@ -165,292 +553,2192 @@ export default function WorkflowDetailPage() {
         {problem && <ErrorBanner problem={problem} />}
         {success && <SuccessBanner message={success} />}
 
-        {/* Header card: name + trigger */}
-        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Input label="Tên workflow" value={name} onChange={(e) => setName(e.target.value)} />
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-[var(--text-primary)]">Trigger</label>
-            <select
-              value={trigger}
-              onChange={(e) => setTrigger(e.target.value as any)}
-              className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
+        {lastRunId && (
+          <div
+            role="status"
+            className="flex items-center gap-3 p-3 rounded-md-custom bg-[var(--state-success)]/10 border border-[var(--state-success)]/30 text-[#166534]"
+          >
+            <PlayCircle className="h-5 w-5 shrink-0 text-[var(--state-success)]" />
+            <div className="flex-1 min-w-0 text-sm">
+              <span className="font-medium">Run đang chạy:</span>{' '}
+              <code className="text-xs bg-white/70 px-2 py-0.5 rounded">{lastRunId}</code>{' '}
+              · Trạng thái cập nhật trong tab Lịch sử chạy
+            </div>
+            <button
+              onClick={() => setLastRunId(null)}
+              className="text-xs px-2 py-1 hover:bg-white/60 rounded"
+              aria-label="Đóng"
             >
-              <option value="cron">Cron (định kỳ)</option>
-              <option value="event">Event (Kafka topic)</option>
-              <option value="manual">Thủ công</option>
-            </select>
+              <X className="h-4 w-4" />
+            </button>
           </div>
-          <Input
-            label={trigger === 'cron' ? 'Cron expression' : trigger === 'event' ? 'Tên topic / event' : 'Ghi chú'}
-            value={triggerMeta}
-            onChange={(e) => setTriggerMeta(e.target.value)}
-            placeholder={trigger === 'cron' ? '0 8 * * *' : trigger === 'event' ? 'kaori.user.invited' : 'Mô tả khi nào trigger thủ công'}
-            disabled={trigger === 'manual'}
-          />
-        </div>
+        )}
 
-        <div className="grid grid-cols-1 xl:grid-cols-[260px_1fr_320px] gap-4 min-h-[600px]">
-          {/* Left palette */}
-          <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-4 shadow-soft-sm">
-            <div className="flex items-center gap-2 mb-3">
-              <Plus className="w-4 h-4 text-[var(--primary-gold-dark)]" />
-              <h3 className="font-serif text-sm text-[var(--text-primary)]">Thêm bước</h3>
-            </div>
-            <div className="space-y-1.5">
-              {STEP_PALETTE.map((p) => {
-                const Icon = p.icon;
-                return (
-                  <button
-                    key={p.kind}
-                    onClick={() => addStep(p.kind)}
-                    className="w-full flex items-start gap-2 p-2 rounded-md-custom border border-transparent hover:border-[var(--primary-gold)]/30 hover:bg-[var(--bg-app)] transition-colors text-left"
-                  >
-                    <Icon className="w-4 h-4 text-[var(--primary-gold-dark)] mt-0.5 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-[var(--text-primary)]">{p.label}</p>
-                      <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-snug">{p.description}</p>
-                    </div>
-                  </button>
-                );
-              })}
+        {/* UAT #14 — surface activation blockers inline so the manager
+            sees them without hovering the button. */}
+        {(wf.state === 'DRAFT' || wf.state === 'TESTING') && activationBlockers.length > 0 && (
+          <div
+            role="status"
+            className="flex items-start gap-3 p-3 rounded-md-custom bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/30 text-[#8B6914]"
+          >
+            <AlarmClock className="h-5 w-5 shrink-0 mt-0.5 text-[var(--state-warning)]" />
+            <div className="flex-1 min-w-0 space-y-1">
+              <p className="text-sm font-medium">Cần hoàn thiện trước khi kích hoạt:</p>
+              <ul className="list-disc pl-4 text-xs space-y-0.5">
+                {activationBlockers.slice(0, 5).map((b, i) => <li key={i}>{b}</li>)}
+                {activationBlockers.length > 5 && (
+                  <li className="opacity-70">…và {activationBlockers.length - 5} vấn đề khác.</li>
+                )}
+              </ul>
             </div>
           </div>
+        )}
 
-          {/* Center DAG canvas */}
-          <DagCanvas
-            steps={steps}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            onDelete={deleteStep}
+        <Tabs tab={tab} onChange={setTab} />
+
+        {tab === 'builder' && (
+          <BuilderView
+            cards={sortedCards}
+            selected={selected}
+            onSelect={(id) => setSelectedCardId(id)}
+            onAddCard={addCard}
+            onUpdate={updateCard}
+            onDelete={deleteCard}
+            onMove={moveCard}
           />
+        )}
 
-          {/* Right inspector */}
-          <Inspector step={selected} onChange={(p) => selected && patchStep(selected.id, p)} />
-        </div>
+        {tab === 'tree' && (
+          <TreeView
+            workflowId={wf.workflow_id}
+            cards={sortedCards}
+          />
+        )}
 
-        <div className="flex items-start gap-2 p-3 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)] text-xs text-[var(--text-secondary)]">
-          <ShieldCheck className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" />
-          <p>
-            Step kind <span className="font-mono">llm_call</span> luôn đi qua <span className="font-mono">llm_router.py</span> (K-3).
-            <span className="font-mono"> consent_external=true</span> chỉ được phép khi workspace đã opt-in (K-4).
-          </p>
-        </div>
+        {tab === 'reports' && (
+          <ReportsTab workflowId={wf.workflow_id} />
+        )}
       </div>
-    </AppShell>
+
+      {/* UAT #14 — confirm modal + toast for state transitions. */}
+      {confirmingTransition && (
+        <ActivateConfirmModal
+          targetState={confirmingTransition}
+          cardsCount={sortedCards.length}
+          onCancel={() => setConfirmingTransition(null)}
+          onConfirm={() => transitionState(confirmingTransition)}
+          busy={transitionBusy}
+        />
+      )}
+      {toast && (
+        <FloatingToast
+          kind={toast.kind}
+          message={toast.msg}
+          onDismiss={() => setToast(null)}
+        />
+      )}
+    </>
   );
 }
 
-// ============================================================================
-// Sub-components
-// ============================================================================
+// ─── UAT #14 — Confirm modal + Toast (inline, no extra deps) ─────
 
-function DagCanvas({
-  steps, selectedId, onSelect, onDelete,
+function ActivateConfirmModal({
+  targetState, cardsCount, onCancel, onConfirm, busy,
 }: {
-  steps:      WorkflowStep[];
-  selectedId: string | null;
-  onSelect:   (id: string) => void;
-  onDelete:   (id: string) => void;
+  targetState: string;
+  cardsCount: number;
+  onCancel: () => void;
+  onConfirm: () => void;
+  busy: boolean;
 }) {
+  const isActivate = targetState === 'ACTIVE_BASELINE';
   return (
-    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom shadow-soft-sm overflow-hidden">
-      <div className="border-b border-[var(--border-color)] px-4 py-2 flex items-center justify-between bg-[var(--bg-app)]">
-        <div className="flex items-center gap-2">
-          <Workflow className="w-4 h-4 text-[var(--primary-gold-dark)]" />
-          <span className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">Canvas</span>
-        </div>
-        <span className="text-[11px] text-[var(--text-secondary)]">{steps.length} bước</span>
-      </div>
-      <div className="p-6 lg:p-8 min-h-[480px] flex flex-col items-center">
-        {/* Start node */}
-        <div className="w-32 h-12 rounded-full bg-[var(--state-success)]/15 border-2 border-[var(--state-success)]/40 flex items-center justify-center text-sm font-medium text-[#5C856A]">
-          ▶ Bắt đầu
+    <div
+      role="dialog" aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 animate-fade-in"
+      onClick={busy ? undefined : onCancel}
+    >
+      <div
+        className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom shadow-soft-lg w-full max-w-md mx-4 p-6 space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-md-custom bg-[var(--primary-gold)]/10 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5 text-[var(--primary-gold-dark)]" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-serif text-base text-[var(--text-primary)]">
+              {isActivate ? 'Kích hoạt workflow?' : 'Xác nhận chuyển trạng thái?'}
+            </h3>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">
+              {isActivate
+                ? `Workflow ${cardsCount} bước sẽ chuyển sang chạy chính thức. Mọi file upload sau khi kích hoạt sẽ chạy theo workflow này. Anh có thể tạm dừng để chỉnh sửa lại bất cứ lúc nào.`
+                : 'Hành động này sẽ thay đổi trạng thái workflow.'}
+            </p>
+          </div>
         </div>
 
-        {steps.length === 0 ? (
-          <p className="text-sm text-[var(--text-secondary)] my-12">Workflow trống — thêm bước ở cột trái.</p>
-        ) : (
-          steps.map((s, i) => (
-            <React.Fragment key={s.id}>
-              <Connector />
-              <StepNode
-                step={s}
-                index={i}
-                active={s.id === selectedId}
-                onClick={() => onSelect(s.id)}
-                onDelete={() => onDelete(s.id)}
-              />
-            </React.Fragment>
-          ))
-        )}
-
-        <Connector />
-        <div className="w-32 h-12 rounded-full bg-[var(--text-secondary)]/15 border-2 border-[var(--text-secondary)]/40 flex items-center justify-center text-sm font-medium text-[var(--text-secondary)]">
-          ■ Kết thúc
+        <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]/60">
+          <Button variant="tertiary" size="md" onClick={onCancel} disabled={busy}>
+            Hủy
+          </Button>
+          <Button variant="primary" size="md" onClick={onConfirm} disabled={busy}>
+            {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+            {isActivate ? 'Kích hoạt' : 'Xác nhận'}
+          </Button>
         </div>
       </div>
     </div>
   );
 }
 
-function Connector() {
+function FloatingToast({
+  kind, message, onDismiss,
+}: { kind: 'success' | 'error'; message: string; onDismiss: () => void }) {
+  const isSuccess = kind === 'success';
   return (
-    <div className="flex flex-col items-center my-1">
+    <div
+      role="status" aria-live="polite"
+      className={cn(
+        'fixed top-6 right-6 z-[60] max-w-sm rounded-md-custom border shadow-soft-lg px-4 py-3 flex items-start gap-3 animate-slide-up-fade',
+        isSuccess
+          ? 'bg-[var(--state-success)]/95 border-[var(--state-success)] text-white'
+          : 'bg-[var(--state-error)]/95 border-[var(--state-error)] text-white',
+      )}
+    >
+      <CheckCircle2 className={cn('w-5 h-5 shrink-0', !isSuccess && 'hidden')} />
+      <X className={cn('w-5 h-5 shrink-0', isSuccess && 'hidden')} />
+      <p className="text-sm flex-1">{message}</p>
+      <button
+        onClick={onDismiss}
+        aria-label="Đóng thông báo"
+        className="opacity-70 hover:opacity-100 transition-opacity shrink-0"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
+// ─── Tabs ────────────────────────────────────────────────────────
+
+function Tabs({ tab, onChange }: { tab: 'builder' | 'tree' | 'reports'; onChange: (t: any) => void }) {
+  return (
+    <div className="flex items-center gap-1 border-b border-[var(--border-color)]">
+      {[
+        { key: 'builder', label: 'Builder', icon: Edit3 },
+        { key: 'tree',    label: 'Cây tài liệu', icon: Layers },
+        { key: 'reports', label: 'Báo cáo',     icon: GitBranch },
+      ].map((t) => {
+        const Icon = t.icon;
+        const active = tab === t.key;
+        return (
+          <button
+            key={t.key}
+            onClick={() => onChange(t.key)}
+            className={cn(
+              'inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
+              active
+                ? 'border-[var(--primary-gold)] text-[var(--primary-gold-dark)]'
+                : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+            )}
+          >
+            <Icon className="w-4 h-4" /> {t.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── BuilderView ─────────────────────────────────────────────────
+
+function BuilderView({
+  cards, selected, onSelect, onAddCard, onUpdate, onDelete, onMove,
+}: {
+  cards: CardNode[];
+  selected: CardNode | null;
+  onSelect: (id: string) => void;
+  onAddCard: () => void;
+  onUpdate: (id: string, patch: Partial<CardNode>) => void;
+  onDelete: (id: string) => void;
+  onMove: (id: string, dir: -1 | 1) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4">
+      <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom shadow-soft-sm overflow-hidden">
+        <div className="border-b border-[var(--border-color)] px-4 py-2 flex items-center justify-between bg-[var(--bg-app)]">
+          <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+            <WorkflowIcon className="w-4 h-4 inline mr-1.5" /> Luồng bước
+          </span>
+          <Button size="sm" variant="primary" onClick={onAddCard}>
+            <Plus className="w-3.5 h-3.5 mr-1" /> Thêm bước
+          </Button>
+        </div>
+        <div className="p-6 min-h-[480px] flex flex-col items-center">
+          <div className="w-32 h-12 rounded-full bg-emerald-100 border-2 border-emerald-300 flex items-center justify-center text-sm font-medium text-emerald-800">
+            ▶ Bắt đầu
+          </div>
+
+          {cards.length === 0 ? (
+            <div className="text-sm text-[var(--text-secondary)] my-12 text-center">
+              <p className="mb-3">Workflow trống — bấm "Thêm bước" ở trên.</p>
+              <Button size="sm" variant="secondary" onClick={onAddCard}>
+                <Plus className="w-3.5 h-3.5 mr-1" /> Thêm bước đầu tiên
+              </Button>
+            </div>
+          ) : (
+            cards.map((c, i) => (
+              <React.Fragment key={c.node_id}>
+                <Connector from={i === 0 ? undefined : cards[i - 1]} />
+                <CardBox
+                  card={c}
+                  index={i}
+                  total={cards.length}
+                  active={selected?.node_id === c.node_id}
+                  onClick={() => onSelect(c.node_id)}
+                  onDelete={() => onDelete(c.node_id)}
+                  onMoveUp={() => onMove(c.node_id, -1)}
+                  onMoveDown={() => onMove(c.node_id, 1)}
+                />
+              </React.Fragment>
+            ))
+          )}
+
+          {cards.length > 0 && <Connector from={cards[cards.length - 1]} />}
+          <div className="w-32 h-12 rounded-full bg-gray-100 border-2 border-gray-300 flex items-center justify-center text-sm font-medium text-gray-700">
+            ■ Kết thúc
+          </div>
+        </div>
+      </div>
+
+      <CardEditor card={selected} onUpdate={onUpdate} />
+    </div>
+  );
+}
+
+// ─── Node-type visual style table ────────────────────────────────
+//
+// Anh's feedback 2026-05-15: if_else + switch trông giống step. Tách ra:
+//   • icon riêng (GitBranch / Network / CheckCircle2 / numbered)
+//   • accent border bên trái 4px theo màu node_type
+//   • badge nhỏ ghi loại bước (Quyết định / Chọn nhánh / Cần duyệt)
+//   • hint dòng tóm tắt decision_config / approver
+
+const NODE_TYPE_STYLES: Record<string, {
+  icon: React.ElementType | null;
+  label: string;
+  accent: string;       // tailwind class — left border + bg tint
+  iconBg: string;
+  iconText: string;
+  badgeBg: string;
+  badgeText: string;
+}> = {
+  decision_if_else: {
+    icon: GitBranch,
+    label: 'Quyết định',
+    accent: 'border-l-4 border-l-amber-500',
+    iconBg: 'bg-amber-100',
+    iconText: 'text-amber-700',
+    badgeBg: 'bg-amber-50',
+    badgeText: 'text-amber-800',
+  },
+  decision_switch: {
+    icon: Network,
+    label: 'Phân loại',
+    accent: 'border-l-4 border-l-violet-500',
+    iconBg: 'bg-violet-100',
+    iconText: 'text-violet-700',
+    badgeBg: 'bg-violet-50',
+    badgeText: 'text-violet-800',
+  },
+  approval_gate: {
+    icon: CheckCircle2,
+    label: 'Phê duyệt',
+    accent: 'border-l-4 border-l-emerald-500',
+    iconBg: 'bg-emerald-100',
+    iconText: 'text-emerald-700',
+    badgeBg: 'bg-emerald-50',
+    badgeText: 'text-emerald-800',
+  },
+  step: {
+    icon: null,
+    label: 'Bước nghiệp vụ',
+    accent: '',
+    iconBg: 'bg-[var(--primary-gold)]/15',
+    iconText: 'text-[var(--primary-gold-dark)]',
+    badgeBg: 'bg-slate-50',
+    badgeText: 'text-slate-600',
+  },
+  wait_event: {
+    icon: Clock,
+    label: 'Chờ sự kiện',
+    accent: 'border-l-4 border-l-blue-400',
+    iconBg: 'bg-blue-100',
+    iconText: 'text-blue-700',
+    badgeBg: 'bg-blue-50',
+    badgeText: 'text-blue-800',
+  },
+  sla_timer: {
+    icon: AlarmClock,
+    label: 'Hạn xử lý',
+    accent: 'border-l-4 border-l-rose-500',
+    iconBg: 'bg-rose-100',
+    iconText: 'text-rose-700',
+    badgeBg: 'bg-rose-50',
+    badgeText: 'text-rose-800',
+  },
+  parallel_split: {
+    icon: Split,
+    label: 'Chạy song song',
+    accent: 'border-l-4 border-l-indigo-500',
+    iconBg: 'bg-indigo-100',
+    iconText: 'text-indigo-700',
+    badgeBg: 'bg-indigo-50',
+    badgeText: 'text-indigo-800',
+  },
+  parallel_join: {
+    icon: Merge,
+    label: 'Hợp nhánh',
+    accent: 'border-l-4 border-l-indigo-500',
+    iconBg: 'bg-indigo-100',
+    iconText: 'text-indigo-700',
+    badgeBg: 'bg-indigo-50',
+    badgeText: 'text-indigo-800',
+  },
+  subworkflow: {
+    icon: Boxes,
+    label: 'Quy trình con',
+    accent: 'border-l-4 border-l-slate-500',
+    iconBg: 'bg-slate-100',
+    iconText: 'text-slate-700',
+    badgeBg: 'bg-slate-50',
+    badgeText: 'text-slate-700',
+  },
+  notification: {
+    icon: Bell,
+    label: 'Thông báo',
+    accent: 'border-l-4 border-l-sky-500',
+    iconBg: 'bg-sky-100',
+    iconText: 'text-sky-700',
+    badgeBg: 'bg-sky-50',
+    badgeText: 'text-sky-800',
+  },
+};
+
+function nodeStyle(t: string) {
+  return NODE_TYPE_STYLES[t] ?? NODE_TYPE_STYLES.step;
+}
+
+function isDecisionType(t: string) {
+  return t === 'decision_if_else' || t === 'decision_switch';
+}
+
+// ─── Doc status — required vs attached  ──────────────────────────
+//
+// Cards declare required_document_types[] with {kind, name, required}.
+// We count how many of the required-kinds have at least one attached
+// document, so the card can show "2/3 tài liệu" with colour coding.
+// Kind matching mirrors the BE normaliser in ingestor._normalize_kind:
+//   image / img / jpeg / jpg / png / tiff / webp  → 'image'
+//   word / doc → 'docx'   ·   excel / spreadsheet → 'xlsx'
+
+const _kindAlias: Record<string, string> = {
+  image: 'image', img: 'image', jpeg: 'image', jpg: 'image',
+  png: 'image', tiff: 'image', webp: 'image',
+  word: 'docx', doc: 'docx',
+  excel: 'xlsx', spreadsheet: 'xlsx',
+};
+function normalizeKind(k: string | null | undefined): string {
+  const x = (k ?? '').toLowerCase().replace(/^\./, '').trim();
+  return _kindAlias[x] ?? x;
+}
+
+interface DocStatus {
+  required_count:     number;
+  required_satisfied: number;
+  attached_count:     number;
+  missing_kinds:      string[];
+  is_complete:        boolean;       // all required kinds have ≥1 doc
+  has_unstructured:   boolean;       // any attached doc is unstructured (pdf/image/docx)
+}
+function computeDocStatus(card: CardNode): DocStatus {
+  const required = (card.required_document_types || []).filter((r) => r.required);
+  const attached = card.attached_documents || [];
+  const attachedKinds = new Set(attached.map((d) => normalizeKind(d.document_kind)));
+  const missing: string[] = [];
+  let satisfied = 0;
+  for (const r of required) {
+    if (attachedKinds.has(normalizeKind(r.kind))) satisfied += 1;
+    else missing.push(r.kind);
+  }
+  const unstructuredKinds = new Set(['pdf','docx','image','pptx','md']);
+  const hasUnstructured = attached.some((d) =>
+    unstructuredKinds.has(normalizeKind(d.document_kind)),
+  );
+  return {
+    required_count:     required.length,
+    required_satisfied: satisfied,
+    attached_count:     attached.length,
+    missing_kinds:      missing,
+    is_complete:        required.length === 0 || satisfied === required.length,
+    has_unstructured:   hasUnstructured,
+  };
+}
+
+// Compact tài-liệu badge for the Builder card row + Tree tab header.
+// Renders one of:
+//   "<n> tài liệu"          — no required kinds; informative only
+//   "<m>/<n> tài liệu"      — has required; green if complete, amber if missing
+//   "<n> tài liệu (file scan)" — unstructured docs present (DocSage pending)
+function DocStatusBadge({ card }: { card: CardNode }) {
+  const s = computeDocStatus(card);
+  if (s.required_count === 0 && s.attached_count === 0) return null;
+
+  // No required — pure informational
+  if (s.required_count === 0) {
+    return (
+      <span
+        title={s.has_unstructured
+          ? "Có tài liệu dạng PDF/Word/ảnh — Stage 6 DocSage chưa bật, chưa tự trích nội dung."
+          : `${s.attached_count} tài liệu đã đính kèm`}
+        className="inline-flex items-center text-[10px] font-medium text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded"
+      >
+        <FileText className="w-2.5 h-2.5 mr-0.5" />
+        {s.attached_count} tài liệu
+        {s.has_unstructured && (
+          <span className="ml-1 text-amber-700">(scan)</span>
+        )}
+      </span>
+    );
+  }
+
+  // Has required — colour by completion
+  const cls = s.is_complete
+    ? 'text-emerald-700 bg-emerald-50 border border-emerald-200'
+    : 'text-amber-700 bg-amber-50 border border-amber-200';
+  const tip = s.is_complete
+    ? `Đủ ${s.required_count} tài liệu bắt buộc.`
+    : `Còn thiếu: ${s.missing_kinds.join(', ')}`;
+  return (
+    <span
+      title={tip}
+      className={cn('inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded', cls)}
+    >
+      <FileText className="w-2.5 h-2.5 mr-0.5" />
+      {s.required_satisfied}/{s.required_count} tài liệu
+      {!s.is_complete && <span className="ml-1">· thiếu</span>}
+    </span>
+  );
+}
+
+function decisionSummary(card: CardNode): string | null {
+  if (card.node_type === 'decision_if_else') {
+    const cfg = card.decision_config ?? {};
+    if (Array.isArray(cfg.branches) && cfg.branches.length > 0) {
+      const elseIf = cfg.branches.filter((b: any) => b.kind === 'else_if').length;
+      const hasElse = cfg.branches.some((b: any) => b.kind === 'else');
+      const parts = ['if'];
+      if (elseIf > 0) parts.push(`${elseIf} × else if`);
+      if (hasElse) parts.push('else');
+      return parts.join(' · ');
+    }
+    const cond = cfg.condition;
+    return cond ? `Nếu: ${String(cond)}` : 'Chưa cấu hình điều kiện';
+  }
+  if (card.node_type === 'decision_switch') {
+    const cfg = card.decision_config ?? {};
+    const cases = Array.isArray(cfg.cases) ? cfg.cases.length : 0;
+    const hasDefault = !!cfg.default;
+    const expr = cfg.expression || cfg.switch_field;
+    if (cases > 0 || hasDefault) {
+      return `${expr ? expr + ' → ' : ''}${cases} case${hasDefault ? ' + default' : ''}`;
+    }
+    return 'Chưa cấu hình case';
+  }
+  if (card.node_type === 'approval_gate') {
+    const role = card.decision_config?.approver_role;
+    return role ? `Phê duyệt bởi: ${String(role)}` : 'Chưa chỉ định người duyệt';
+  }
+  if (card.node_type === 'wait_event') {
+    const ev = card.decision_config?.event_type;
+    const timeout = card.decision_config?.timeout_minutes;
+    if (ev) return `Chờ: ${ev}${timeout ? ` (tối đa ${timeout} phút)` : ''}`;
+    return 'Chưa chọn sự kiện chờ';
+  }
+  if (card.node_type === 'sla_timer') {
+    const mins = card.decision_config?.deadline_minutes;
+    const action = card.decision_config?.on_timeout_action;
+    if (mins) return `Hạn ${mins} phút${action ? ` → ${action}` : ''}`;
+    return 'Chưa cấu hình hạn';
+  }
+  if (card.node_type === 'parallel_split') {
+    const n = card.decision_config?.branch_count;
+    return n ? `Tách ${n} nhánh song song` : 'Cấu hình số nhánh';
+  }
+  if (card.node_type === 'parallel_join') {
+    const mode = card.decision_config?.join_mode;
+    return `Đợi nhánh xong${mode ? ` (${mode})` : ''}`;
+  }
+  if (card.node_type === 'subworkflow') {
+    const tgt = card.decision_config?.target_workflow_name || card.decision_config?.target_workflow_id;
+    return tgt ? `Gọi: ${String(tgt).slice(0, 36)}` : 'Chưa chọn workflow con';
+  }
+  if (card.node_type === 'notification') {
+    const channel = card.decision_config?.channel;
+    const recipients = card.decision_config?.recipients;
+    const n = Array.isArray(recipients) ? recipients.length : 0;
+    if (channel || n) return `${channel || 'kênh'} → ${n} người nhận`;
+    return 'Chưa cấu hình thông báo';
+  }
+  return null;
+}
+
+// Smart connector — vẽ nhánh out cho decision/approval node
+function Connector({ from }: { from?: CardNode }) {
+  // Default plain connector (step → next)
+  if (!from || from.node_type === 'step' || !from.node_type) {
+    return (
+      <div className="flex flex-col items-center my-1.5">
+        <div className="w-px h-6 bg-[var(--border-color)]" />
+        <ArrowDown className="w-3 h-3 text-[var(--text-secondary)]" />
+      </div>
+    );
+  }
+
+  // if_else — render 1 chip per branch
+  if (from.node_type === 'decision_if_else') {
+    const cfg = from.decision_config ?? {};
+    const branches: any[] = Array.isArray(cfg.branches) && cfg.branches.length > 0
+      ? cfg.branches
+      : [{ kind: 'if', condition: cfg.condition, label: 'ĐÚNG' },
+         { kind: 'else',                          label: 'SAI'  }];
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-1">
+        <div className="flex flex-wrap gap-1 justify-center max-w-[440px]">
+          {branches.slice(0, 6).map((b, i) => {
+            const isElse = b.kind === 'else';
+            const isIf = b.kind === 'if';
+            const tag = isIf ? 'IF' : isElse ? 'ELSE' : `ELSE IF ${i}`;
+            const text = b.label || (isElse ? 'Mặc định' : (b.condition ? String(b.condition).slice(0, 24) : '…'));
+            return (
+              <span key={i}
+                    className={cn(
+                      'inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border',
+                      isIf      ? 'bg-amber-500/15 text-amber-900 border-amber-300' :
+                      isElse    ? 'bg-slate-100 text-slate-700 border-slate-300' :
+                                  'bg-amber-100 text-amber-800 border-amber-200',
+                    )}>
+                <span className="font-bold">{tag}</span>
+                <span className="truncate max-w-[140px]">{text}</span>
+              </span>
+            );
+          })}
+          {branches.length > 6 && (
+            <span className="text-[10px] text-amber-600 italic">+{branches.length - 6} nhánh</span>
+          )}
+        </div>
+        <div className="w-px h-3 bg-amber-300 border-l-2 border-dashed border-amber-400" />
+        <ArrowDown className="w-3 h-3 text-amber-500" />
+      </div>
+    );
+  }
+
+  // switch — render 1 chip per case + default
+  if (from.node_type === 'decision_switch') {
+    const cfg = from.decision_config ?? {};
+    const cases: any[] = Array.isArray(cfg.cases) ? cfg.cases.slice(0, 6) : [];
+    const def = cfg.default;
+    const expr = cfg.expression || cfg.switch_field;
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-1">
+        {expr && (
+          <span className="text-[10px] font-mono text-violet-800 bg-violet-100 px-1.5 py-0.5 rounded">
+            {String(expr)}
+          </span>
+        )}
+        {cases.length === 0 && !def ? (
+          <span className="text-[10px] text-violet-500 italic">Switch — chưa có case</span>
+        ) : (
+          <div className="flex flex-wrap gap-1 justify-center max-w-[440px]">
+            {cases.map((c, i) => (
+              <span key={i}
+                    className="inline-flex items-center gap-1 text-[10px] font-medium text-violet-800 bg-violet-50 px-1.5 py-0.5 rounded border border-violet-200">
+                <span className="font-bold">⇢</span>
+                <span className="truncate max-w-[140px]">{String(c?.label || c?.value || `case ${i + 1}`)}</span>
+              </span>
+            ))}
+            {def && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-300">
+                <span className="font-bold">DEFAULT</span>
+                <span className="truncate max-w-[120px]">{String(def?.label || 'Mặc định')}</span>
+              </span>
+            )}
+            {Array.isArray(cfg.cases) && cfg.cases.length > 6 && (
+              <span className="text-[10px] text-violet-600 italic">+{cfg.cases.length - 6} case</span>
+            )}
+          </div>
+        )}
+        <div className="w-px h-3 bg-violet-300 border-l-2 border-dashed border-violet-400" />
+        <ArrowDown className="w-3 h-3 text-violet-500" />
+      </div>
+    );
+  }
+
+  if (from.node_type === 'approval_gate') {
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        <span className="inline-flex items-center text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+          ✓ Sau khi duyệt
+        </span>
+        <div className="w-px h-4 bg-emerald-300 border-l-2 border-dashed border-emerald-400" />
+        <ArrowDown className="w-3 h-3 text-emerald-500" />
+      </div>
+    );
+  }
+
+  if (from.node_type === 'parallel_split') {
+    const n = Math.max(2, Math.min(6, Number(from.decision_config?.branch_count ?? 2)));
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-1">
+        <span className="inline-flex items-center text-[10px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">
+          ⇶ Tách {n} nhánh song song
+        </span>
+        <div className="flex gap-2">
+          {Array.from({ length: n }).map((_, i) => (
+            <div key={i} className="flex flex-col items-center">
+              <div className="w-px h-4 bg-indigo-300 border-l-2 border-dashed border-indigo-400" />
+              <ArrowDown className="w-3 h-3 text-indigo-500" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (from.node_type === 'parallel_join') {
+    const mode = from.decision_config?.join_mode;
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        <span className="inline-flex items-center text-[10px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">
+          ⊕ Hợp nhánh{mode ? ` (${mode})` : ''}
+        </span>
+        <div className="w-px h-4 bg-indigo-300 border-l-2 border-dashed border-indigo-400" />
+        <ArrowDown className="w-3 h-3 text-indigo-500" />
+      </div>
+    );
+  }
+
+  if (from.node_type === 'sla_timer') {
+    const mins = from.decision_config?.deadline_minutes;
+    const action = from.decision_config?.on_timeout_action;
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        <span className="inline-flex items-center text-[10px] font-medium text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">
+          ⏱ {mins ? `${mins} phút` : 'Đặt hạn'}
+          {action ? ` → ${action}` : ''}
+        </span>
+        <div className="w-px h-4 bg-rose-300 border-l-2 border-dashed border-rose-400" />
+        <ArrowDown className="w-3 h-3 text-rose-500" />
+      </div>
+    );
+  }
+
+  if (from.node_type === 'wait_event') {
+    const ev = from.decision_config?.event_type;
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        <span className="inline-flex items-center text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">
+          ⌛ Chờ {ev ? `${ev}` : 'sự kiện'}
+        </span>
+        <div className="w-px h-4 bg-blue-300 border-l-2 border-dashed border-blue-400" />
+        <ArrowDown className="w-3 h-3 text-blue-500" />
+      </div>
+    );
+  }
+
+  if (from.node_type === 'subworkflow') {
+    const tgt = from.decision_config?.target_workflow_name || 'workflow con';
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        <span className="inline-flex items-center text-[10px] font-medium text-slate-700 bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded">
+          ⤵ Sau khi {String(tgt).slice(0, 30)} xong
+        </span>
+        <div className="w-px h-4 bg-slate-300 border-l-2 border-dashed border-slate-400" />
+        <ArrowDown className="w-3 h-3 text-slate-500" />
+      </div>
+    );
+  }
+
+  if (from.node_type === 'notification') {
+    const channel = from.decision_config?.channel;
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-0.5">
+        <span className="inline-flex items-center text-[10px] font-medium text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">
+          📤 Đã gửi qua {channel || 'kênh'}
+        </span>
+        <div className="w-px h-4 bg-sky-300 border-l-2 border-dashed border-sky-400" />
+        <ArrowDown className="w-3 h-3 text-sky-500" />
+      </div>
+    );
+  }
+
+  // fallback
+  return (
+    <div className="flex flex-col items-center my-1.5">
       <div className="w-px h-6 bg-[var(--border-color)]" />
       <ArrowDown className="w-3 h-3 text-[var(--text-secondary)]" />
     </div>
   );
 }
 
-function StepNode({
-  step: s, index, active, onClick, onDelete,
+function CardBox({
+  card, index, total, active, onClick, onDelete, onMoveUp, onMoveDown,
 }: {
-  step:    WorkflowStep;
-  index:   number;
-  active:  boolean;
-  onClick: () => void;
-  onDelete: () => void;
+  card: CardNode; index: number; total: number; active: boolean;
+  onClick: () => void; onDelete: () => void;
+  onMoveUp: () => void; onMoveDown: () => void;
 }) {
-  const meta = STEP_PALETTE.find((p) => p.kind === s.kind)!;
-  const Icon = meta.icon;
+  const style = nodeStyle(card.node_type || 'step');
+  const Icon = style.icon;
+  const summary = decisionSummary(card);
+  const isDecision = isDecisionType(card.node_type || '');
+
   return (
     <div
       onClick={onClick}
       className={cn(
-        'group relative w-[360px] max-w-full rounded-md-custom border-2 cursor-pointer transition-all p-3',
+        'group relative w-full max-w-[460px] rounded-md-custom border-2 cursor-pointer transition-all p-3.5',
+        style.accent,
         active
           ? 'border-[var(--primary-gold)] bg-[var(--primary-gold)]/8 shadow-soft-md'
           : 'border-[var(--border-color)] bg-[var(--bg-app)] hover:border-[var(--primary-gold)]/40',
       )}
     >
       <div className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-md-custom bg-[var(--primary-gold)]/15 flex items-center justify-center shrink-0">
-          <Icon className="w-4 h-4 text-[var(--primary-gold-dark)]" />
+        <div className={cn(
+          'w-9 h-9 rounded-md-custom flex items-center justify-center shrink-0',
+          style.iconBg, style.iconText,
+          'text-sm font-bold',
+        )}>
+          {Icon ? <Icon className="w-4 h-4" strokeWidth={2.25} /> : (index + 1)}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-medium">Bước {index + 1} · {meta.label}</span>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <p className="text-sm font-medium text-[var(--text-primary)] line-clamp-1">
+              {card.title_vi || card.title}
+            </p>
+            <span className={cn(
+              'inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded',
+              style.badgeBg, style.badgeText,
+            )}>
+              {style.label}
+            </span>
           </div>
-          <p className="text-sm font-medium text-[var(--text-primary)] mt-0.5 line-clamp-1">{s.name}</p>
+          {card.note && <p className="text-[11px] text-[var(--text-secondary)] line-clamp-1 mt-0.5">{card.note}</p>}
+          {summary && (
+            <p className={cn(
+              'text-[11px] mt-1 font-medium line-clamp-1',
+              isDecision ? 'text-amber-700' : 'text-emerald-700',
+              card.node_type === 'decision_switch' ? 'text-violet-700' : '',
+            )}>
+              {summary}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-1 mt-1.5">
+            {card.hashtags.slice(0, 3).map((h) => (
+              <span key={h} className="inline-flex items-center text-[10px] font-medium text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
+                #{h}
+              </span>
+            ))}
+            <DocStatusBadge card={card} />
+          </div>
         </div>
-        <button
-          onClick={(e) => { e.stopPropagation(); onDelete(); }}
-          className="opacity-0 group-hover:opacity-100 p-1 text-[var(--text-secondary)] hover:text-[var(--state-error)] transition-all"
-          aria-label="Xoá bước"
+        <div className="opacity-0 group-hover:opacity-100 flex flex-col gap-1 transition-opacity">
+          <button onClick={(e) => { e.stopPropagation(); onMoveUp(); }}  disabled={index === 0}
+                  className="p-0.5 hover:bg-[var(--bg-card)] rounded disabled:opacity-30">
+            <ChevronUp className="w-3 h-3" />
+          </button>
+          <button onClick={(e) => { e.stopPropagation(); onMoveDown(); }} disabled={index === total - 1}
+                  className="p-0.5 hover:bg-[var(--bg-card)] rounded disabled:opacity-30">
+            <ChevronDown className="w-3 h-3" />
+          </button>
+          <button onClick={(e) => { e.stopPropagation(); onDelete(); }}
+                  className="p-0.5 hover:bg-rose-50 rounded text-[var(--text-secondary)] hover:text-rose-600">
+            <Trash2 className="w-3 h-3" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── CardEditor ──────────────────────────────────────────────────
+
+function CardEditor({
+  card, onUpdate,
+}: { card: CardNode | null; onUpdate: (id: string, patch: Partial<CardNode>) => void }) {
+  if (!card) {
+    return (
+      <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm">
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <Edit3 className="w-10 h-10 text-[var(--text-secondary)]/30 mb-2" />
+          <p className="text-sm text-[var(--text-secondary)]">Chọn 1 bước để chỉnh nội dung.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm space-y-4 max-h-[760px] overflow-y-auto">
+      <div className="flex items-center gap-2 pb-3 border-b border-[var(--border-color)]/60">
+        <Edit3 className="w-4 h-4 text-[var(--primary-gold-dark)]" />
+        <h3 className="font-serif text-sm text-[var(--text-primary)]">Chỉnh bước</h3>
+      </div>
+
+      <Input
+        label="Tên bước (English / internal)"
+        value={card.title}
+        onChange={(e) => onUpdate(card.node_id, { title: e.target.value })}
+      />
+      <Input
+        label="Tên bước (Tiếng Việt)"
+        value={card.title_vi ?? ''}
+        onChange={(e) => onUpdate(card.node_id, { title_vi: e.target.value })}
+      />
+
+      <div className="space-y-1.5">
+        <label className="text-sm font-medium text-[var(--text-primary)]">Loại bước</label>
+        <select
+          value={card.node_type}
+          onChange={(e) => onUpdate(card.node_id, { node_type: e.target.value as any })}
+          className="w-full h-9 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
         >
-          <Trash2 className="w-3.5 h-3.5" />
+          <optgroup label="Nghiệp vụ cơ bản">
+            <option value="step">Bước nghiệp vụ — công việc thông thường</option>
+            <option value="approval_gate">Phê duyệt — chờ cấp trên ký</option>
+            <option value="notification">Thông báo — gửi email / Zalo / Teams</option>
+          </optgroup>
+          <optgroup label="Quyết định nghiệp vụ">
+            <option value="decision_if_else">Quyết định — rẽ theo điều kiện (đúng / sai / khác)</option>
+            <option value="decision_switch">Phân loại — rẽ theo nhiều giá trị (Bronze / Silver / Gold…)</option>
+          </optgroup>
+          <optgroup label="Điều phối thời gian">
+            <option value="wait_event">Chờ sự kiện — chờ khách ký / thanh toán / phản hồi</option>
+            <option value="sla_timer">Hạn xử lý — đếm ngược + cảnh báo / leo thang</option>
+          </optgroup>
+          <optgroup label="Điều phối nâng cao">
+            <option value="parallel_split">Chạy song song — tách N nhánh đồng thời</option>
+            <option value="parallel_join">Hợp nhánh — đợi các nhánh song song xong</option>
+            <option value="subworkflow">Quy trình con — gọi workflow khác</option>
+          </optgroup>
+        </select>
+        <p className="text-[10px] text-[var(--text-secondary)]">
+          Build Week: lưu metadata để hiển thị + audit. Runtime evaluate
+          (chạy theo điều kiện thật) sẽ bật cùng Temporal Phase 2.
+        </p>
+      </div>
+
+      {card.node_type === 'decision_if_else' && (
+        <IfElseBranchesEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
+      )}
+
+      {card.node_type === 'decision_switch' && (
+        <SwitchCasesEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
+      )}
+
+      {card.node_type === 'approval_gate' && (
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-[var(--text-primary)]">Role duyệt</label>
+          <select
+            value={card.decision_config?.approver_role ?? 'MANAGER'}
+            onChange={(e) => onUpdate(card.node_id, {
+              decision_config: { ...(card.decision_config ?? {}), approver_role: e.target.value },
+            })}
+            className="w-full h-9 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+          >
+            <option value="MANAGER">MANAGER</option>
+            <option value="ANALYST">ANALYST</option>
+            <option value="OPERATOR">OPERATOR</option>
+          </select>
+        </div>
+      )}
+
+      {card.node_type === 'wait_event' && (
+        <WaitEventEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
+      )}
+
+      {card.node_type === 'sla_timer' && (
+        <SlaTimerEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
+      )}
+
+      {card.node_type === 'parallel_split' && (
+        <ParallelSplitEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
+      )}
+
+      {card.node_type === 'parallel_join' && (
+        <ParallelJoinEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
+      )}
+
+      {card.node_type === 'subworkflow' && (
+        <SubworkflowEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
+      )}
+
+      {card.node_type === 'notification' && (
+        <NotificationEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
+      )}
+
+      <div className="space-y-1.5">
+        <label className="text-sm font-medium text-[var(--text-primary)]">Ghi chú</label>
+        <textarea
+          value={card.note ?? ''}
+          onChange={(e) => onUpdate(card.node_id, { note: e.target.value })}
+          rows={3}
+          placeholder="Mô tả công việc, người chịu trách nhiệm, lưu ý đặc biệt…"
+          className="w-full px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+        />
+      </div>
+
+      <HashtagsEditor
+        hashtags={card.hashtags}
+        onChange={(v) => onUpdate(card.node_id, { hashtags: v })}
+      />
+
+      <DocsEditor
+        docs={card.required_document_types}
+        onChange={(v) => onUpdate(card.node_id, { required_document_types: v })}
+      />
+    </div>
+  );
+}
+
+function HashtagsEditor({ hashtags, onChange }: { hashtags: string[]; onChange: (v: string[]) => void }) {
+  const [draft, setDraft] = useState('');
+  function addTag() {
+    const t = draft.trim().replace(/^#/, '');
+    if (!t) return;
+    if (!hashtags.includes(t)) onChange([...hashtags, t]);
+    setDraft('');
+  }
+  return (
+    <div className="space-y-1.5">
+      <label className="text-sm font-medium text-[var(--text-primary)]">
+        <Hash className="w-3.5 h-3.5 inline mr-1" /> Hashtag
+      </label>
+      <div className="flex flex-wrap gap-1 mb-1.5">
+        {hashtags.map((h) => (
+          <span key={h} className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+            #{h}
+            <button onClick={() => onChange(hashtags.filter((x) => x !== h))} className="text-blue-700 hover:text-blue-900">
+              <X className="w-2.5 h-2.5" />
+            </button>
+          </span>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
+          placeholder="prospect_data, q1_campaign…"
+          className="flex-1 px-3 py-1.5 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+        />
+        <button onClick={addTag} className="px-3 py-1.5 text-xs font-medium text-[var(--primary-gold-dark)] hover:bg-[var(--primary-gold)]/10 rounded-md-custom">
+          + Thêm
         </button>
       </div>
     </div>
   );
 }
 
-function Inspector({
-  step, onChange,
-}: { step: WorkflowStep | null; onChange: (patch: Partial<WorkflowStep>) => void }) {
-  if (!step) {
-    return (
-      <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm">
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <SettingsIcon className="w-10 h-10 text-[var(--text-secondary)]/30 mb-2" />
-          <p className="text-sm text-[var(--text-secondary)]">Chọn 1 bước để chỉnh thuộc tính.</p>
+function DocsEditor({
+  docs, onChange,
+}: { docs: RequiredDoc[]; onChange: (v: RequiredDoc[]) => void }) {
+  function update(i: number, patch: Partial<RequiredDoc>) {
+    onChange(docs.map((d, idx) => idx === i ? { ...d, ...patch } : d));
+  }
+  function add() {
+    onChange([...docs, { kind: 'csv', name: 'Tài liệu mới', required: false }]);
+  }
+  return (
+    <div className="space-y-1.5">
+      <label className="text-sm font-medium text-[var(--text-primary)]">
+        <FilePlus className="w-3.5 h-3.5 inline mr-1" /> Tài liệu cần nộp
+      </label>
+      {docs.length === 0 && (
+        <p className="text-[11px] text-[var(--text-secondary)] italic">Chưa có tài liệu yêu cầu.</p>
+      )}
+      {docs.map((d, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <select
+            value={d.kind}
+            onChange={(e) => update(i, { kind: e.target.value })}
+            className="h-8 px-2 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-xs focus:outline-none"
+          >
+            <option value="csv">CSV</option>
+            <option value="xlsx">Excel</option>
+            <option value="docx">Word</option>
+            <option value="pdf">PDF</option>
+            <option value="image">Hình</option>
+            <option value="json">JSON</option>
+            <option value="other">Khác</option>
+          </select>
+          <input
+            type="text"
+            value={d.name}
+            onChange={(e) => update(i, { name: e.target.value })}
+            placeholder="Tên tài liệu"
+            className="flex-1 h-8 px-2 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+          />
+          <label className="flex items-center gap-1 text-[11px] text-[var(--text-secondary)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={d.required}
+              onChange={(e) => update(i, { required: e.target.checked })}
+              className="w-3.5 h-3.5 accent-[var(--primary-gold)]"
+            />
+            bắt buộc
+          </label>
+          <button onClick={() => onChange(docs.filter((_, idx) => idx !== i))}
+                  className="p-1 text-[var(--text-secondary)] hover:text-rose-600">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ))}
+      <button onClick={add} className="text-xs font-medium text-[var(--primary-gold-dark)] hover:underline">
+        + Thêm tài liệu
+      </button>
+    </div>
+  );
+}
+
+// ─── IfElseBranchesEditor ────────────────────────────────────────
+//
+// decision_config schema (extended 2026-05-15 per anh's spec):
+//   {
+//     branches: [
+//       { id, kind: "if"|"else_if"|"else", condition?: string, label?: string },
+//       ...
+//     ]
+//   }
+// First branch MUST be kind="if"; "else" — if present — MUST be last.
+
+interface IfBranch { id: string; kind: 'if' | 'else_if' | 'else'; condition?: string; label?: string }
+
+function genId() { return 'b' + Math.random().toString(36).slice(2, 9); }
+
+function normalizeBranches(config: Record<string, any>): IfBranch[] {
+  // Migrate legacy { condition: "..." } → single if branch.
+  if (Array.isArray(config?.branches) && config.branches.length > 0) {
+    return config.branches.map((b: any, idx: number) => ({
+      id:        b.id ?? genId(),
+      kind:      idx === 0 ? 'if' : (b.kind === 'else' ? 'else' : 'else_if'),
+      condition: b.condition ?? '',
+      label:     b.label ?? '',
+    }));
+  }
+  // Legacy single-condition or empty
+  return [{
+    id: genId(),
+    kind: 'if',
+    condition: config?.condition ?? '',
+    label: config?.label ?? '',
+  }];
+}
+
+function IfElseBranchesEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  const branches = useMemo(() => normalizeBranches(config), [config]);
+
+  function commit(next: IfBranch[]) {
+    onChange({ ...config, branches: next });
+  }
+
+  function update(idx: number, patch: Partial<IfBranch>) {
+    commit(branches.map((b, i) => i === idx ? { ...b, ...patch } : b));
+  }
+
+  function addElseIf() {
+    // Insert else_if before "else" if exists, else append.
+    const elseIdx = branches.findIndex((b) => b.kind === 'else');
+    const newBr: IfBranch = { id: genId(), kind: 'else_if', condition: '', label: '' };
+    if (elseIdx === -1) commit([...branches, newBr]);
+    else commit([...branches.slice(0, elseIdx), newBr, ...branches.slice(elseIdx)]);
+  }
+
+  function addElse() {
+    if (branches.some((b) => b.kind === 'else')) return;
+    commit([...branches, { id: genId(), kind: 'else', label: '' }]);
+  }
+
+  function remove(idx: number) {
+    if (branches[idx].kind === 'if') return;   // protect first branch
+    commit(branches.filter((_, i) => i !== idx));
+  }
+
+  const hasElse = branches.some((b) => b.kind === 'else');
+
+  return (
+    <div className="space-y-2 border-l-4 border-amber-400 pl-3 bg-amber-50/40 py-2 rounded-r-md">
+      <div className="flex items-center justify-between">
+        <label className="text-sm font-medium text-amber-900">
+          <GitBranch className="w-3.5 h-3.5 inline mr-1" />
+          Các nhánh điều kiện
+        </label>
+        <span className="text-[10px] text-amber-700">
+          {branches.length} nhánh{hasElse ? ' (gồm else)' : ''}
+        </span>
+      </div>
+
+      {branches.map((b, i) => (
+        <div key={b.id} className="bg-white border border-amber-200 rounded-md p-2 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className={cn(
+              'inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded',
+              b.kind === 'if'      ? 'bg-amber-500 text-white' :
+              b.kind === 'else_if' ? 'bg-amber-200 text-amber-900' :
+                                     'bg-slate-200 text-slate-800',
+            )}>
+              {b.kind === 'if' ? 'IF' : b.kind === 'else_if' ? `ELSE IF ${i}` : 'ELSE'}
+            </span>
+            {b.kind !== 'if' && (
+              <button onClick={() => remove(i)}
+                      className="p-0.5 text-rose-600 hover:bg-rose-50 rounded"
+                      title="Xóa nhánh">
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+
+          {b.kind !== 'else' && (
+            <input
+              type="text"
+              value={b.condition ?? ''}
+              onChange={(e) => update(i, { condition: e.target.value })}
+              placeholder={i === 0 ? 'VD: order_total > 1000000' : 'VD: order_total > 500000'}
+              className="w-full h-8 px-2 bg-[var(--bg-app)] border border-amber-200 rounded text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-300"
+            />
+          )}
+          <input
+            type="text"
+            value={b.label ?? ''}
+            onChange={(e) => update(i, { label: e.target.value })}
+            placeholder={
+              b.kind === 'if' ? 'Nhãn (VD: Đơn lớn)' :
+              b.kind === 'else_if' ? 'Nhãn (VD: Đơn vừa)' :
+                                     'Nhãn (VD: Đơn nhỏ / mặc định)'
+            }
+            className="w-full h-8 px-2 bg-white border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
+          />
+        </div>
+      ))}
+
+      <div className="flex gap-2 pt-1">
+        <button
+          onClick={addElseIf}
+          className="text-[11px] font-medium text-amber-800 hover:bg-amber-100 px-2 py-1 rounded">
+          + Thêm else if
+        </button>
+        {!hasElse && (
+          <button
+            onClick={addElse}
+            className="text-[11px] font-medium text-slate-700 hover:bg-slate-100 px-2 py-1 rounded">
+            + Thêm else (mặc định)
+          </button>
+        )}
+      </div>
+      <p className="text-[10px] text-amber-700/80">
+        Đánh giá tuần tự: nhánh đầu tiên thỏa điều kiện sẽ chạy. Phase 2 evaluate; Phase 1 lưu metadata để render + audit.
+      </p>
+    </div>
+  );
+}
+
+// ─── SwitchCasesEditor ───────────────────────────────────────────
+//
+// decision_config schema:
+//   {
+//     expression: "customer.tier",
+//     cases: [ { id, value, label }, ... ],
+//     default: { id, label } | null
+//   }
+
+interface SwitchCase { id: string; value?: string; label?: string }
+
+function normalizeSwitch(config: Record<string, any>): { expression: string; cases: SwitchCase[]; default: SwitchCase | null } {
+  const expression = String(config?.expression ?? config?.switch_field ?? '');
+  let cases: SwitchCase[] = [];
+  if (Array.isArray(config?.cases)) {
+    cases = config.cases.map((c: any) => ({
+      id:    c.id ?? genId(),
+      value: c.value ?? '',
+      label: c.label ?? '',
+    }));
+  }
+  const def = config?.default ?? null;
+  return {
+    expression,
+    cases,
+    default: def ? { id: def.id ?? genId(), label: def.label ?? 'Mặc định' } : null,
+  };
+}
+
+function SwitchCasesEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  const state = useMemo(() => normalizeSwitch(config), [config]);
+
+  function commit(next: { expression: string; cases: SwitchCase[]; default: SwitchCase | null }) {
+    onChange({ ...config, expression: next.expression, cases: next.cases, default: next.default });
+  }
+
+  function updateExpr(e: string) {
+    commit({ ...state, expression: e });
+  }
+
+  function updateCase(idx: number, patch: Partial<SwitchCase>) {
+    commit({ ...state, cases: state.cases.map((c, i) => i === idx ? { ...c, ...patch } : c) });
+  }
+
+  function addCase() {
+    commit({ ...state, cases: [...state.cases, { id: genId(), value: '', label: '' }] });
+  }
+
+  function removeCase(idx: number) {
+    commit({ ...state, cases: state.cases.filter((_, i) => i !== idx) });
+  }
+
+  function addDefault() {
+    if (state.default) return;
+    commit({ ...state, default: { id: genId(), label: 'Mặc định' } });
+  }
+
+  function removeDefault() {
+    commit({ ...state, default: null });
+  }
+
+  function updateDefault(label: string) {
+    commit({ ...state, default: state.default ? { ...state.default, label } : null });
+  }
+
+  return (
+    <div className="space-y-2 border-l-4 border-violet-400 pl-3 bg-violet-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-violet-900 flex items-center">
+        <Network className="w-3.5 h-3.5 inline mr-1" />
+        Switch — biểu thức & nhánh case
+      </label>
+
+      <div className="space-y-1">
+        <label className="text-[11px] text-violet-700">Biểu thức / field cần đánh giá</label>
+        <input
+          type="text"
+          value={state.expression}
+          onChange={(e) => updateExpr(e.target.value)}
+          placeholder="VD: customer.tier  hoặc  order.status"
+          className="w-full h-8 px-2 bg-white border border-violet-200 rounded text-xs font-mono focus:outline-none focus:ring-2 focus:ring-violet-300"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        {state.cases.length === 0 && (
+          <p className="text-[11px] italic text-violet-700/70">Chưa có case nào — bấm "Thêm case" ở dưới.</p>
+        )}
+        {state.cases.map((c, i) => (
+          <div key={c.id} className="bg-white border border-violet-200 rounded-md p-2 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-500 text-white">
+                CASE {i + 1}
+              </span>
+              <button onClick={() => removeCase(i)}
+                      className="p-0.5 text-rose-600 hover:bg-rose-50 rounded"
+                      title="Xóa case">
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+            <input
+              type="text"
+              value={c.value ?? ''}
+              onChange={(e) => updateCase(i, { value: e.target.value })}
+              placeholder='Giá trị (VD: "platinum")'
+              className="w-full h-8 px-2 bg-[var(--bg-app)] border border-violet-200 rounded text-xs font-mono focus:outline-none focus:ring-2 focus:ring-violet-300"
+            />
+            <input
+              type="text"
+              value={c.label ?? ''}
+              onChange={(e) => updateCase(i, { label: e.target.value })}
+              placeholder="Nhãn (VD: Khách VIP)"
+              className="w-full h-8 px-2 bg-white border border-violet-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-violet-300"
+            />
+          </div>
+        ))}
+        {state.default && (
+          <div className="bg-white border border-slate-300 rounded-md p-2 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-500 text-white">
+                DEFAULT
+              </span>
+              <button onClick={removeDefault}
+                      className="p-0.5 text-rose-600 hover:bg-rose-50 rounded"
+                      title="Xóa default">
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+            <input
+              type="text"
+              value={state.default.label ?? ''}
+              onChange={(e) => updateDefault(e.target.value)}
+              placeholder="Nhãn nhánh mặc định"
+              className="w-full h-8 px-2 bg-white border border-slate-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
+          </div>
+        )}
+      </div>
+
+      <div className="flex gap-2 pt-1">
+        <button onClick={addCase}
+                className="text-[11px] font-medium text-violet-800 hover:bg-violet-100 px-2 py-1 rounded">
+          + Thêm case
+        </button>
+        {!state.default && (
+          <button onClick={addDefault}
+                  className="text-[11px] font-medium text-slate-700 hover:bg-slate-100 px-2 py-1 rounded">
+            + Thêm default
+          </button>
+        )}
+      </div>
+      <p className="text-[10px] text-violet-700/80">
+        Mỗi giá trị bằng `expression` rẽ sang 1 nhánh case. `default` chạy khi không case nào khớp.
+      </p>
+    </div>
+  );
+}
+
+// ─── WaitEventEditor ─────────────────────────────────────────────
+// "Chờ sự kiện" — workflow pauses until external event arrives or timeout.
+//
+// config: { event_type: 'customer_signed'|'payment_received'|'external_signal',
+//           event_name?: string, timeout_minutes?: number }
+
+function WaitEventEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  return (
+    <div className="space-y-2 border-l-4 border-blue-400 pl-3 bg-blue-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-blue-900 flex items-center">
+        <Clock className="w-3.5 h-3.5 inline mr-1" /> Chờ sự kiện gì?
+      </label>
+      <select
+        value={config.event_type ?? 'customer_signed'}
+        onChange={(e) => onChange({ ...config, event_type: e.target.value })}
+        className="w-full h-9 px-2 bg-white border border-blue-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-300"
+      >
+        <option value="customer_signed">Khách ký hợp đồng</option>
+        <option value="payment_received">Khách thanh toán</option>
+        <option value="document_uploaded">Khách upload tài liệu</option>
+        <option value="approval_received">Cấp trên phản hồi</option>
+        <option value="external_signal">Sự kiện hệ thống ngoài (webhook)</option>
+        <option value="custom">Tùy chỉnh</option>
+      </select>
+      {config.event_type === 'custom' && (
+        <input
+          type="text"
+          value={config.event_name ?? ''}
+          onChange={(e) => onChange({ ...config, event_name: e.target.value })}
+          placeholder="Tên sự kiện (VD: vendor_response_received)"
+          className="w-full h-8 px-2 bg-white border border-blue-200 rounded text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-300"
+        />
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="text-[11px] text-blue-700">Hết hạn (phút)</label>
+          <input
+            type="number"
+            min={1}
+            value={config.timeout_minutes ?? ''}
+            onChange={(e) => onChange({ ...config, timeout_minutes: e.target.value ? Number(e.target.value) : null })}
+            placeholder="VD: 2880 (= 2 ngày)"
+            className="w-full h-8 px-2 bg-white border border-blue-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-300"
+          />
+        </div>
+        <div>
+          <label className="text-[11px] text-blue-700">Khi hết hạn</label>
+          <select
+            value={config.on_timeout ?? 'continue'}
+            onChange={(e) => onChange({ ...config, on_timeout: e.target.value })}
+            className="w-full h-8 px-2 bg-white border border-blue-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-300"
+          >
+            <option value="continue">Tiếp tục workflow</option>
+            <option value="abort">Hủy workflow</option>
+            <option value="escalate">Báo cấp trên</option>
+          </select>
         </div>
       </div>
+      <p className="text-[10px] text-blue-700/80">
+        Phase 1 lưu metadata. Phase 2 Temporal worker đăng ký signal listener.
+      </p>
+    </div>
+  );
+}
+
+// ─── SlaTimerEditor ──────────────────────────────────────────────
+// "Hạn xử lý" — workflow tracks deadline; when breached triggers action.
+
+function SlaTimerEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  return (
+    <div className="space-y-2 border-l-4 border-rose-400 pl-3 bg-rose-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-rose-900 flex items-center">
+        <AlarmClock className="w-3.5 h-3.5 inline mr-1" /> Hạn xử lý
+      </label>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="text-[11px] text-rose-700">Thời hạn (phút)</label>
+          <input
+            type="number"
+            min={1}
+            value={config.deadline_minutes ?? ''}
+            onChange={(e) => onChange({ ...config, deadline_minutes: e.target.value ? Number(e.target.value) : null })}
+            placeholder="VD: 480 (= 8h)"
+            className="w-full h-8 px-2 bg-white border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
+          />
+        </div>
+        <div>
+          <label className="text-[11px] text-rose-700">Cảnh báo trước (phút)</label>
+          <input
+            type="number"
+            min={0}
+            value={config.warn_before_minutes ?? ''}
+            onChange={(e) => onChange({ ...config, warn_before_minutes: e.target.value ? Number(e.target.value) : null })}
+            placeholder="VD: 60"
+            className="w-full h-8 px-2 bg-white border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
+          />
+        </div>
+      </div>
+      <div>
+        <label className="text-[11px] text-rose-700">Khi quá hạn</label>
+        <select
+          value={config.on_timeout_action ?? 'notify'}
+          onChange={(e) => onChange({ ...config, on_timeout_action: e.target.value })}
+          className="w-full h-8 px-2 bg-white border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
+        >
+          <option value="notify">Cảnh báo nhẹ</option>
+          <option value="escalate">Leo thang lên cấp trên</option>
+          <option value="reassign">Giao cho người khác</option>
+          <option value="abort">Hủy workflow</option>
+        </select>
+      </div>
+      <input
+        type="text"
+        value={config.escalate_to ?? ''}
+        onChange={(e) => onChange({ ...config, escalate_to: e.target.value })}
+        placeholder="Người nhận leo thang (VD: department_manager / @giamdocsales)"
+        className="w-full h-8 px-2 bg-white border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
+      />
+      <p className="text-[10px] text-rose-700/80">
+        Phase 2 Temporal kích hoạt timer tự động. Phase 1 báo cáo SLA breach
+        qua dashboard.
+      </p>
+    </div>
+  );
+}
+
+// ─── ParallelSplitEditor ─────────────────────────────────────────
+
+function ParallelSplitEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  const branches: Array<{ id: string; label: string }> = Array.isArray(config.branches)
+    ? config.branches
+    : Array.from({ length: Number(config.branch_count ?? 2) }, (_, i) => ({
+        id: `pb${i + 1}`,
+        label: `Nhánh ${i + 1}`,
+      }));
+
+  function update(idx: number, label: string) {
+    const next = branches.map((b, i) => i === idx ? { ...b, label } : b);
+    onChange({ ...config, branches: next, branch_count: next.length });
+  }
+  function add() {
+    if (branches.length >= 6) return;
+    onChange({
+      ...config,
+      branches: [...branches, { id: `pb${branches.length + 1}`, label: `Nhánh ${branches.length + 1}` }],
+      branch_count: branches.length + 1,
+    });
+  }
+  function remove(idx: number) {
+    if (branches.length <= 2) return;
+    const next = branches.filter((_, i) => i !== idx);
+    onChange({ ...config, branches: next, branch_count: next.length });
+  }
+
+  return (
+    <div className="space-y-2 border-l-4 border-indigo-500 pl-3 bg-indigo-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-indigo-900 flex items-center">
+        <Split className="w-3.5 h-3.5 inline mr-1" /> Chạy song song
+      </label>
+      <p className="text-[10px] text-indigo-700">
+        VD: gửi review hợp đồng cho Pháp chế + Tài chính + Vận hành cùng lúc.
+      </p>
+      {branches.map((b, i) => (
+        <div key={b.id} className="flex items-center gap-2">
+          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500 text-white shrink-0">
+            #{i + 1}
+          </span>
+          <input
+            type="text"
+            value={b.label}
+            onChange={(e) => update(i, e.target.value)}
+            placeholder={`Tên nhánh ${i + 1}`}
+            className="flex-1 h-8 px-2 bg-white border border-indigo-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
+          />
+          {branches.length > 2 && (
+            <button onClick={() => remove(i)} className="p-0.5 text-rose-600 hover:bg-rose-50 rounded">
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+      ))}
+      {branches.length < 6 && (
+        <button onClick={add} className="text-[11px] font-medium text-indigo-800 hover:bg-indigo-100 px-2 py-1 rounded">
+          + Thêm nhánh
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ─── ParallelJoinEditor ──────────────────────────────────────────
+
+function ParallelJoinEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  return (
+    <div className="space-y-2 border-l-4 border-indigo-500 pl-3 bg-indigo-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-indigo-900 flex items-center">
+        <Merge className="w-3.5 h-3.5 inline mr-1" /> Hợp nhánh — điều kiện join
+      </label>
+      <div>
+        <label className="text-[11px] text-indigo-700">Khi nào tiếp tục?</label>
+        <select
+          value={config.join_mode ?? 'all'}
+          onChange={(e) => onChange({ ...config, join_mode: e.target.value })}
+          className="w-full h-8 px-2 bg-white border border-indigo-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
+        >
+          <option value="all">Tất cả nhánh xong (AND)</option>
+          <option value="any">Bất kỳ nhánh nào xong (OR)</option>
+          <option value="n_of_m">N trên tổng số (đa số)</option>
+        </select>
+      </div>
+      {config.join_mode === 'n_of_m' && (
+        <div>
+          <label className="text-[11px] text-indigo-700">N (số nhánh cần xong)</label>
+          <input
+            type="number"
+            min={1}
+            value={config.n_required ?? ''}
+            onChange={(e) => onChange({ ...config, n_required: e.target.value ? Number(e.target.value) : null })}
+            placeholder="VD: 2 (2 trên 3 reviewer OK)"
+            className="w-full h-8 px-2 bg-white border border-indigo-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
+          />
+        </div>
+      )}
+      <p className="text-[10px] text-indigo-700/80">
+        Phase 2 Temporal worker đếm token từ split tương ứng.
+      </p>
+    </div>
+  );
+}
+
+// ─── SubworkflowEditor ───────────────────────────────────────────
+
+function SubworkflowEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  const [workflows, setWorkflows] = React.useState<Array<{ workflow_id: string; name: string; name_vi: string | null }>>([]);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await api<any[]>('/api/v1/workflows?limit=200');
+        if (!cancelled) setWorkflows((list ?? []).map((w) => ({
+          workflow_id: w.workflow_id, name: w.name, name_vi: w.name_vi,
+        })));
+      } catch {}
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  return (
+    <div className="space-y-2 border-l-4 border-slate-500 pl-3 bg-slate-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-slate-900 flex items-center">
+        <Boxes className="w-3.5 h-3.5 inline mr-1" /> Quy trình con
+      </label>
+      <p className="text-[10px] text-slate-700">
+        VD: trong quy trình "Mở tài khoản khách" gọi quy trình con "KYC".
+      </p>
+      <select
+        value={config.target_workflow_id ?? ''}
+        onChange={(e) => {
+          const wf = workflows.find((w) => w.workflow_id === e.target.value);
+          onChange({
+            ...config,
+            target_workflow_id: e.target.value || null,
+            target_workflow_name: wf ? (wf.name_vi || wf.name) : null,
+          });
+        }}
+        className="w-full h-9 px-2 bg-white border border-slate-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-300"
+      >
+        <option value="">— chọn workflow con —</option>
+        {workflows.map((w) => (
+          <option key={w.workflow_id} value={w.workflow_id}>
+            {w.name_vi || w.name}
+          </option>
+        ))}
+      </select>
+      <div>
+        <label className="text-[11px] text-slate-700">Chế độ chạy</label>
+        <select
+          value={config.run_mode ?? 'sync'}
+          onChange={(e) => onChange({ ...config, run_mode: e.target.value })}
+          className="w-full h-8 px-2 bg-white border border-slate-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-300"
+        >
+          <option value="sync">Đồng bộ — đợi xong rồi đi tiếp</option>
+          <option value="async">Bất đồng bộ — fire & forget</option>
+        </select>
+      </div>
+    </div>
+  );
+}
+
+// ─── NotificationEditor ──────────────────────────────────────────
+
+function NotificationEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  const recipients: string[] = Array.isArray(config.recipients) ? config.recipients : [];
+  const [draft, setDraft] = React.useState('');
+
+  function addRecipient() {
+    const v = draft.trim();
+    if (!v || recipients.includes(v)) return;
+    onChange({ ...config, recipients: [...recipients, v] });
+    setDraft('');
+  }
+  function remove(r: string) {
+    onChange({ ...config, recipients: recipients.filter((x) => x !== r) });
+  }
+
+  return (
+    <div className="space-y-2 border-l-4 border-sky-500 pl-3 bg-sky-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-sky-900 flex items-center">
+        <Bell className="w-3.5 h-3.5 inline mr-1" /> Thông báo
+      </label>
+      <div>
+        <label className="text-[11px] text-sky-700">Kênh</label>
+        <select
+          value={config.channel ?? 'email'}
+          onChange={(e) => onChange({ ...config, channel: e.target.value })}
+          className="w-full h-8 px-2 bg-white border border-sky-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-sky-300"
+        >
+          <option value="email">Email</option>
+          <option value="zalo">Zalo</option>
+          <option value="teams">MS Teams</option>
+          <option value="telegram">Telegram</option>
+          <option value="sms">SMS</option>
+          <option value="in_app">Trong app</option>
+        </select>
+      </div>
+      <div>
+        <label className="text-[11px] text-sky-700">Người nhận</label>
+        <div className="flex flex-wrap gap-1 mb-1.5">
+          {recipients.map((r) => (
+            <span key={r} className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-700 bg-sky-100 px-2 py-0.5 rounded">
+              {r}
+              <button onClick={() => remove(r)} className="text-sky-700 hover:text-rose-600"><X className="w-2.5 h-2.5" /></button>
+            </span>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addRecipient(); } }}
+            placeholder="email / @user / role:MANAGER / dept:sales"
+            className="flex-1 h-8 px-2 bg-white border border-sky-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-sky-300"
+          />
+          <button onClick={addRecipient} className="px-3 py-1 text-xs font-medium text-sky-800 hover:bg-sky-100 rounded">+ Thêm</button>
+        </div>
+      </div>
+      <div>
+        <label className="text-[11px] text-sky-700">Mẫu nội dung</label>
+        <textarea
+          value={config.template ?? ''}
+          onChange={(e) => onChange({ ...config, template: e.target.value })}
+          rows={2}
+          placeholder="VD: Đơn {{order_id}} cần duyệt — xem tại {{link}}"
+          className="w-full px-2 py-1.5 bg-white border border-sky-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-sky-300"
+        />
+      </div>
+    </div>
+  );
+}
+
+// ─── TreeView ────────────────────────────────────────────────────
+
+interface CrossLink {
+  link_id:                 string;
+  source_workflow_id:      string;
+  target_workflow_id:      string;
+  link_type:               'triggers' | 'depends_on' | 'notifies' | 'data_handoff';
+  condition:               string | null;
+  label:                   string | null;
+  is_active:               boolean;
+  source_workflow_name:    string | null;
+  source_workflow_name_vi: string | null;
+  source_enterprise_name:  string | null;
+  source_node_title:       string | null;
+  source_node_title_vi:    string | null;
+  source_department_name:  string | null;
+  source_dept_type:        string | null;
+  target_workflow_name:    string | null;
+  target_workflow_name_vi: string | null;
+  target_enterprise_name:  string | null;
+  target_node_title:       string | null;
+  target_node_title_vi:    string | null;
+  target_department_name:  string | null;
+  target_dept_type:        string | null;
+  crosses_enterprise:      boolean;
+  crosses_department:      boolean;
+  crosses_branch:          boolean;
+  crosses_division:        boolean;
+  crosses_corporate_group: boolean;
+}
+
+function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[] }) {
+  const [crossLinks, setCrossLinks] = React.useState<CrossLink[]>([]);
+  const [linksLoading, setLinksLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    setLinksLoading(true);
+    (async () => {
+      try {
+        const links = await api<CrossLink[]>(`/api/v1/workflow-cross-links?workflow_id=${workflowId}`);
+        if (!cancelled) setCrossLinks(links ?? []);
+      } catch {
+        // Best-effort — cross-links section just renders empty on failure.
+      } finally {
+        if (!cancelled) setLinksLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [workflowId]);
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm">
+        <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--border-color)]/60">
+          <div>
+            <h3 className="font-serif text-base text-[var(--text-primary)]">Cây tài liệu</h3>
+            <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+              Workflow → Bước → Tài liệu đã upload. Click "Tải lên" để gắn file qua API.
+            </p>
+          </div>
+          <Badge variant="default">{cards.reduce((s, c) => s + (c.attached_documents?.length ?? 0), 0)} file</Badge>
+        </div>
+
+        {cards.length === 0 ? (
+          <p className="text-sm text-[var(--text-secondary)] py-8 text-center">Workflow chưa có bước nào.</p>
+        ) : (
+          <div className="space-y-3">
+            {cards.map((c, i) => (
+              <TreeStep key={c.node_id} index={i} card={c} workflowId={workflowId} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <CrossLinksSection
+        workflowId={workflowId}
+        links={crossLinks}
+        loading={linksLoading}
+      />
+    </div>
+  );
+}
+
+function CrossLinksSection({
+  workflowId, links, loading,
+}: { workflowId: string; links: CrossLink[]; loading: boolean }) {
+  const incoming = links.filter((l) => l.target_workflow_id === workflowId);
+  const outgoing = links.filter((l) => l.source_workflow_id === workflowId);
+
+  return (
+    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm">
+      <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--border-color)]/60">
+        <div>
+          <h3 className="font-serif text-base text-[var(--text-primary)]">
+            <Network className="w-4 h-4 inline mr-1.5 text-[var(--primary-gold-dark)]" />
+            Workflow liên quan
+          </h3>
+          <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+            Liên kết workflow giữa phòng ban / công ty / mảng / tập đoàn — Phase 2 sẽ tự trigger qua Temporal.
+          </p>
+        </div>
+        <Badge variant="default">{links.length} liên kết</Badge>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center py-4 text-[var(--text-secondary)] text-sm">
+          <Loader2 className="w-4 h-4 animate-spin mr-2" /> Đang tải liên kết…
+        </div>
+      ) : links.length === 0 ? (
+        <p className="text-[11px] italic text-[var(--text-secondary)] py-2">
+          Workflow này chưa có liên kết. Tạo cross-link qua{' '}
+          <code className="font-mono text-[10px] bg-[var(--bg-app)] px-1 py-0.5 rounded">
+            POST /api/v1/workflow-cross-links
+          </code>.
+        </p>
+      ) : (
+        <div className="space-y-4">
+          {incoming.length > 0 && (
+            <CrossLinkList title="Workflow trigger workflow này (→)" direction="incoming" links={incoming} />
+          )}
+          {outgoing.length > 0 && (
+            <CrossLinkList title="Workflow này trigger sang (←)" direction="outgoing" links={outgoing} />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CrossLinkList({
+  title, direction, links,
+}: { title: string; direction: 'incoming' | 'outgoing'; links: CrossLink[] }) {
+  return (
+    <div>
+      <h4 className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)] font-medium mb-2">
+        {title}
+      </h4>
+      <div className="space-y-1.5">
+        {links.map((l) => <CrossLinkRow key={l.link_id} link={l} direction={direction} />)}
+      </div>
+    </div>
+  );
+}
+
+function CrossLinkRow({ link: l, direction }: { link: CrossLink; direction: 'incoming' | 'outgoing' }) {
+  const otherWorkflow = direction === 'outgoing' ? l.target_workflow_id : l.source_workflow_id;
+  const otherName = direction === 'outgoing'
+    ? (l.target_workflow_name_vi || l.target_workflow_name || 'workflow')
+    : (l.source_workflow_name_vi || l.source_workflow_name || 'workflow');
+  const otherEnterprise = direction === 'outgoing' ? l.target_enterprise_name : l.source_enterprise_name;
+  const otherDept = direction === 'outgoing' ? l.target_department_name : l.source_department_name;
+
+  const linkTypeLabel: Record<CrossLink['link_type'], { vi: string; color: string }> = {
+    triggers:      { vi: 'Trigger',     color: 'text-emerald-700 bg-emerald-50' },
+    depends_on:    { vi: 'Phụ thuộc',   color: 'text-amber-700 bg-amber-50' },
+    notifies:      { vi: 'Thông báo',   color: 'text-blue-700 bg-blue-50' },
+    data_handoff:  { vi: 'Bàn giao DL', color: 'text-purple-700 bg-purple-50' },
+  };
+  const lt = linkTypeLabel[l.link_type];
+
+  return (
+    <div className="flex items-center gap-2 px-3 py-2 rounded-md-custom border border-[var(--border-color)] hover:bg-[var(--bg-app)]/50 text-sm">
+      <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded shrink-0', lt.color)}>
+        {lt.vi}
+      </span>
+      <ArrowRight className="w-3 h-3 text-[var(--text-secondary)] shrink-0" />
+      <div className="flex-1 min-w-0">
+        <a
+          href={`/p2/workflows/${otherWorkflow}`}
+          className="text-sm font-medium text-[var(--text-primary)] hover:text-[var(--primary-gold-dark)] truncate block"
+        >
+          {otherName}
+        </a>
+        <p className="text-[10px] text-[var(--text-secondary)] truncate">
+          {otherEnterprise || '—'}
+          {otherDept ? ` · ${otherDept}` : ''}
+        </p>
+      </div>
+      <CrossDimensionBadges link={l} />
+    </div>
+  );
+}
+
+function CrossDimensionBadges({ link: l }: { link: CrossLink }) {
+  const flags: Array<{ on: boolean; label: string; color: string }> = [
+    { on: l.crosses_department,      label: 'khác phòng',  color: 'text-blue-700 bg-blue-50' },
+    { on: l.crosses_enterprise,      label: 'khác cty',    color: 'text-amber-700 bg-amber-50' },
+    { on: l.crosses_branch,          label: 'khác CN',     color: 'text-teal-700 bg-teal-50' },
+    { on: l.crosses_division,        label: 'khác mảng',   color: 'text-purple-700 bg-purple-50' },
+    { on: l.crosses_corporate_group, label: 'khác T.đoàn', color: 'text-rose-700 bg-rose-50' },
+  ];
+  const visible = flags.filter((f) => f.on);
+  if (visible.length === 0) {
+    return <span className="text-[10px] text-[var(--text-secondary)] shrink-0">cùng phòng</span>;
+  }
+  return (
+    <div className="flex items-center gap-1 shrink-0">
+      {visible.map((f) => (
+        <span key={f.label} className={cn('text-[10px] px-1 py-0.5 rounded', f.color)}>
+          {f.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function TreeStep({ index, card, workflowId }: { index: number; card: CardNode; workflowId: string }) {
+  const docs = card.attached_documents ?? [];
+  return (
+    <div className="border border-[var(--border-color)] rounded-md-custom overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-3 py-2 bg-[var(--bg-app)] border-b border-[var(--border-color)]/60">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-6 h-6 rounded-md-custom bg-[var(--primary-gold)]/15 flex items-center justify-center text-xs font-bold text-[var(--primary-gold-dark)]">
+            {index + 1}
+          </div>
+          <span className="text-sm font-medium text-[var(--text-primary)] truncate">
+            {card.title_vi || card.title}
+          </span>
+          {card.hashtags.slice(0, 2).map((h) => (
+            <span key={h} className="text-[10px] font-medium text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
+              #{h}
+            </span>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <DocStatusBadge card={card} />
+          <UploadButton workflowId={workflowId} nodeId={card.node_id} />
+        </div>
+      </div>
+      <div className="p-3 space-y-1.5">
+        {docs.length === 0 ? (
+          <p className="text-[11px] text-[var(--text-secondary)] italic">Chưa có file nào.</p>
+        ) : (
+          docs.map((d) => (
+            <div key={d.attachment_id} className="flex items-center justify-between gap-2 text-xs px-2 py-1.5 hover:bg-[var(--bg-app)] rounded">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
+                <span className="text-[var(--text-primary)] truncate" title={d.filename}>{d.filename}</span>
+                {d.document_kind && (
+                  <span className="text-[10px] text-[var(--text-secondary)] uppercase">.{d.document_kind}</span>
+                )}
+              </div>
+              <div className="flex items-center gap-3 text-[10px] text-[var(--text-secondary)] shrink-0">
+                <span>{d.row_count} dòng</span>
+                {d.uploaded_at && <span>{new Date(d.uploaded_at).toLocaleDateString('vi-VN')}</span>}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+function UploadButton({ workflowId, nodeId }: { workflowId: string; nodeId: string }) {
+  // Build Week: simple link to the pipeline wizard pre-populated with the
+  // workflow_step_id. The Pipeline Wizard (already wired Tuần 8 Step 4.1)
+  // will pick up the header and pass it through ingest_file.
+  // We use a query param so the pipeline-wizard FE can read it.
+  const href = `/p2/pipelines/new?workflow_id=${workflowId}&workflow_step_id=${nodeId}`;
+  return (
+    <a href={href}>
+      <Button size="sm" variant="secondary">
+        <Upload className="w-3 h-3 mr-1" /> Tải lên
+      </Button>
+    </a>
+  );
+}
+
+// ─── Reports tab — Phase 2 (mig 058 stats endpoint) ─────────────────
+
+interface WorkflowStats {
+  workflow_id:     string;
+  workflow_name:   string;
+  department_id:   string;
+  node_count:      number;
+  edge_count:      number;
+  folder_count:    number;
+  total_files:     number;
+  files_per_step:  Record<string, number>;
+  files_per_kind:  Record<string, number>;
+  cross_links:     { incoming: number; outgoing: number };
+  recent_kpis:     Array<{
+    kpi_code: string; raw_value: number | null; classification: string | null;
+    period_kind: string | null; period_end: string | null; computed_at: string | null;
+  }>;
+}
+
+function ReportsTab({ workflowId }: { workflowId: string }) {
+  const [stats, setStats] = React.useState<WorkflowStats | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [problem, setProblem] = React.useState<ProblemDetails | null>(null);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    (async () => {
+      try {
+        const s = await api<WorkflowStats>(`/api/v1/workflows/${workflowId}/stats`);
+        if (!cancelled) setStats(s);
+      } catch (e: any) {
+        if (!cancelled) setProblem(e);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [workflowId]);
+
+  if (loading) {
+    return <SkeletonReportsTab />;
+  }
+  if (problem || !stats) {
+    return (
+      <ErrorBanner
+        problem={problem || { title: formatProblem({ status: 404 }) }}
+      />
     );
   }
 
-  const meta = STEP_PALETTE.find((m) => m.kind === step.kind)!;
-  const Icon = meta.icon;
-
   return (
-    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm space-y-4">
-      <div className="flex items-center gap-2 pb-3 border-b border-[var(--border-color)]/60">
-        <Icon className="w-4 h-4 text-[var(--primary-gold-dark)]" />
-        <h3 className="font-serif text-sm text-[var(--text-primary)]">{meta.label}</h3>
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatBox label="Tổng bước"   value={stats.node_count}    icon={Layers}     tone="text-[var(--primary-gold-dark)]" />
+        <StatBox label="Mũi tên nối" value={stats.edge_count}    icon={GitBranch}  tone="text-blue-700" />
+        <StatBox label="Folder"      value={stats.folder_count}  icon={FilePlus}   tone="text-purple-700" />
+        <StatBox label="Tổng file"   value={stats.total_files}   icon={FileText}   tone="text-emerald-700" />
       </div>
 
-      <Input label="Tên bước" value={step.name} onChange={(e) => onChange({ name: e.target.value })} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <KvCard
+          title="File theo loại tài liệu"
+          icon={FileText}
+          rows={Object.entries(stats.files_per_kind).map(([kind, count]) => ({
+            label: `.${kind}`,
+            value: `${count} file`,
+          }))}
+          emptyText="Chưa có file nào upload qua workflow này."
+        />
+        <KvCard
+          title="Liên kết với workflow khác"
+          icon={Network}
+          rows={[
+            { label: 'Trigger sang (outgoing)', value: `${stats.cross_links.outgoing}` },
+            { label: 'Được trigger (incoming)', value: `${stats.cross_links.incoming}` },
+          ]}
+        />
+      </div>
 
-      {step.kind === 'data_query' && (
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-[var(--text-primary)]">SQL query</label>
-          <textarea
-            value={step.query ?? ''}
-            onChange={(e) => onChange({ query: e.target.value })}
-            rows={5}
-            className="w-full px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-xs font-mono text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all resize-none"
-          />
-          <p className="text-[11px] text-[var(--text-secondary)]">Chỉ chạy trên Gold dataset. RLS tự áp tenant_id (K-1).</p>
-        </div>
-      )}
-
-      {step.kind === 'llm_call' && (
-        <>
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-[var(--text-primary)]">Prompt</label>
-            <textarea
-              value={step.prompt ?? ''}
-              onChange={(e) => onChange({ prompt: e.target.value })}
-              rows={5}
-              className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all resize-none"
-            />
+      <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm">
+        <h3 className="font-serif text-base text-[var(--text-primary)] mb-3">
+          KPI gần nhất (theo phòng ban)
+        </h3>
+        {stats.recent_kpis.length === 0 ? (
+          <p className="text-xs italic text-[var(--text-secondary)]">
+            Chưa có lần compute KPI cho phòng ban này. Chạy <code className="text-[10px] font-mono bg-[var(--bg-app)] px-1 rounded">reasoning/kpi_engine/</code> rồi
+            reload trang.
+          </p>
+        ) : (
+          <div className="space-y-1.5">
+            {stats.recent_kpis.slice(0, 10).map((k, i) => (
+              <div key={i} className="flex items-center justify-between gap-2 px-2 py-1.5 rounded hover:bg-[var(--bg-app)]/50">
+                <span className="text-sm font-medium text-[var(--text-primary)]">{k.kpi_code}</span>
+                <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                  <span className="font-mono">{k.raw_value !== null ? k.raw_value.toFixed(2) : 'N/A'}</span>
+                  {k.classification && (
+                    <span className={cn(
+                      'px-1.5 py-0.5 rounded text-[10px]',
+                      k.classification === 'good'     && 'bg-emerald-50 text-emerald-700',
+                      k.classification === 'warning'  && 'bg-amber-50 text-amber-700',
+                      k.classification === 'critical' && 'bg-rose-50 text-rose-700',
+                    )}>
+                      {k.classification}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
-          <label className="flex items-start gap-2 p-3 rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-app)]/40 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={!!step.consent_external}
-              onChange={(e) => onChange({ consent_external: e.target.checked })}
-              className="mt-0.5 w-4 h-4 accent-[var(--primary-gold)]"
-            />
-            <div>
-              <p className="text-xs font-medium text-[var(--text-primary)]">Cho phép AI ngoài</p>
-              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">K-4: yêu cầu workspace bật consent. K-5: PII tự che.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StatBox({
+  label, value, icon: Icon, tone,
+}: { label: string; value: number; icon: any; tone: string }) {
+  return (
+    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-4 shadow-soft-sm">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[10px] uppercase tracking-wider font-medium text-[var(--text-secondary)]">
+          {label}
+        </span>
+        <Icon className={cn('w-4 h-4', tone)} />
+      </div>
+      <p className="font-serif text-2xl text-[var(--text-primary)]">{value}</p>
+    </div>
+  );
+}
+
+function KvCard({
+  title, icon: Icon, rows, emptyText,
+}: {
+  title: string; icon: any;
+  rows: Array<{ label: string; value: string }>;
+  emptyText?: string;
+}) {
+  return (
+    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-4 shadow-soft-sm">
+      <h4 className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] mb-2">
+        <Icon className="w-3.5 h-3.5 inline mr-1.5" /> {title}
+      </h4>
+      {rows.length === 0 ? (
+        <p className="text-[11px] italic text-[var(--text-secondary)]">{emptyText || 'Chưa có dữ liệu.'}</p>
+      ) : (
+        <div className="space-y-1">
+          {rows.map((r, i) => (
+            <div key={i} className="flex items-center justify-between text-sm">
+              <span className="text-[var(--text-secondary)]">{r.label}</span>
+              <span className="font-medium text-[var(--text-primary)]">{r.value}</span>
             </div>
-          </label>
-        </>
-      )}
-
-      {step.kind === 'condition' && (
-        <Input
-          label="Biểu thức điều kiện"
-          value={step.condition ?? ''}
-          onChange={(e) => onChange({ condition: e.target.value })}
-          placeholder="VD: revenue_change_pct < -10"
-          helperText="JS expression — biến lấy từ output các bước trước."
-        />
-      )}
-
-      {step.kind === 'notification' && (
-        <>
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-[var(--text-primary)]">Kênh</label>
-            <select
-              value={step.channel ?? 'email'}
-              onChange={(e) => onChange({ channel: e.target.value as any })}
-              className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
-            >
-              <option value="email">Email (notification-service)</option>
-              <option value="in_app">In-app (Bell icon)</option>
-              <option value="kafka">Kafka topic</option>
-            </select>
-          </div>
-          <Input
-            label="Người nhận"
-            value={step.recipients ?? ''}
-            onChange={(e) => onChange({ recipients: e.target.value })}
-            placeholder="manager@acme.vn"
-          />
-        </>
-      )}
-
-      {step.kind === 'wait' && (
-        <Input
-          label="Số giây chờ"
-          type="number"
-          value={step.wait_seconds ?? 0}
-          onChange={(e) => onChange({ wait_seconds: Number(e.target.value) })}
-          helperText="Tối đa 86400 (1 ngày). Phase 2 hỗ trợ wait dài hơn qua Temporal Timer."
-        />
+          ))}
+        </div>
       )}
     </div>
   );

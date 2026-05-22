@@ -1,7 +1,11 @@
 # Kaori AI — Restructure Proposal (v3 codebase → v4 architecture)
 
-> **Status:** DRAFT proposal — chờ anh confirm trước khi em sửa code.
-> **Generated:** 2026-05-08
+> **Status (updated 2026-05-17):**
+> - **Phase A** documentation freeze ✅ COMPLETE — 5 strategic docs + BACKLOG_V4 + API_CATALOG_V4 + GAPS_V4 + 14 ADRs (0010-0024) shipped.
+> - **Phase B** internal folder restructure 🟢 PARTIAL — shipped opportunistically during 2026-05-17 marathon. `data-pipeline/{ingestion,data_plane/{bronze,silver,gold},quality}/` split + `ai-orchestrator/{reasoning/{trace_distiller,rag,memory},workflow_runtime,org_intel/{process_mining,adoption,economics,observability},chat,routers}/` split. Service-level extraction (P2-S19/S20) still requires explicit Phase B sign-off — em không tự ý extract.
+> - **Phase C** sprint code 🟢 PROGRESSING — Phase 1 v4 ship (8 sprints), Phase 1.5 ship (4 sprints), Phase 2 ~7/12 sprints ship (P2-S13/S14/S15/S16/S18/S21/S25 done; S17 skip Features:0; S19/S20 blocked; S22/S23/S24 not started).
+>
+> **Originally drafted:** 2026-05-08 (status was DRAFT — em chờ anh confirm)
 > **Reads:** `docs/GAPS_V4.md` · `docs/strategic/SAD_SKELETON_V2.md` · `docs/BACKLOG_V4.md`.
 
 ---

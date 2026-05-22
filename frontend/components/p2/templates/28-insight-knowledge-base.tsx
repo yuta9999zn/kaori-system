@@ -18,8 +18,7 @@ import {
 } from 'lucide-react';
 
 import { Button, Badge, cn } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 const SAMPLE_TOPICS = [
   {
     title:    'Churn prevention',
@@ -49,7 +48,7 @@ const SAMPLE_TOPICS = [
 
 export default function KnowledgeBasePage() {
   return (
-    <AppShell currentPath="/p2/insights/knowledge-base">
+    <>
       <PageHeader
         title="Knowledge Base"
         description="Tủ kiến thức từ insight + quyết định đã có. Phase 2 sẽ mở semantic search."
@@ -158,6 +157,6 @@ export default function KnowledgeBasePage() {
           </Button>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

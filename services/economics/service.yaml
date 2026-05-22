@@ -4,7 +4,7 @@ name:        economics
 display:     "Operational Economics (NOV Engine)"
 language:    python
 runtime:     "FastAPI + pandas/numpy"
-port:        TBD
+port:        8098                # reserved at P15-S9 follow-up; service goes live Phase 2 extract
 owner:       "@yuta9999zn"
 team:        kaori-core
 tier:        2

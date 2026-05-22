@@ -1,7 +1,8 @@
 # Medallion Layer Contract
 
-> Updated: 2026-04-27 · Sprint 4-5 / F-032 Gold Layer
-> Source of truth: CLAUDE.md §5
+> Updated: 2026-05-21 · Round 5 N3 sync với SRS §2 (8-step Silver pipeline) + 7-dim quality scorecard mig 065
+> Source of truth: CLAUDE.md §5 + `docs/ba/3.1_SRS_Software_Requirements_Specification.md §2` (BA layer)
+> Cross-ref: `docs/strategic/PIPELINE_UNIFIED.md` (12-stage pipeline) · `docs/ba/3.2_NFRS_Non_Functional_Requirements.md §11` (Data Quality NFRs)
 
 This document pins the **responsibility boundary** between Bronze, Silver, and Gold so future changes don't slip work from one layer into another. The medallion model only delivers value when each layer trusts the next layer's contract — leaks ("I'll just add a fallback in Gold to fix Silver") rot the architecture.
 
@@ -11,9 +12,68 @@ This document pins the **responsibility boundary** between Bronze, Silver, and G
 
 | Layer | Owns | MUST NOT do | Engine (today) | Engine (Phase 2 target) |
 |---|---|---|---|---|
-| **Bronze** | Raw file ingest. SHA-256 dedup (K-8). Append-only rows (K-2). Replay capability. | Cleaning. Column normalization. PII masking. Aggregates. | PostgreSQL `bronze_files` + `bronze_rows` | MinIO/S3 (Parquet) |
-| **Silver** | Cleaning rules (`silver/rule_catalog.py`). Type coercion. **Canonical column names** (per `config/language_dictionary.json`). PII masking before any external call (K-5). Partitioned by tenant + month. | Per-customer features. Per-tenant aggregates. Business metrics. | PostgreSQL `silver_rows` (`clean_data` JSONB) | ClickHouse |
-| **Gold** | Per-customer feature engineering (`gold_features`). Per-tenant rollups (`gold_aggregates`). Dashboard-optimised reads. **Trusts Silver canonical schema**. | Column rename / hint / fallback. Cleaning rules. PII work. Bronze replay. | PostgreSQL `gold_features` + `gold_aggregates` (migration 018) | PostgreSQL MV + Redis |
+| **Bronze (Đồng)** | Raw file ingest. SHA-256 dedup (K-8). Append-only rows (K-2). Replay capability. Magic-byte detect + spoof guard (P2.5). | Cleaning. Column normalization. PII masking. Aggregates. | PostgreSQL `bronze_files` + `bronze_rows` | MinIO/S3 (Parquet) |
+| **Silver (Bạc)** | 8-step transformation pipeline (see §Silver Pipeline below). Canonical column names (per `config/language_dictionary.json`). PII masking before any external call (K-5). Partitioned by tenant + month. **Quality gate ≥80% pass to Gold.** | Per-customer features. Per-tenant aggregates. Business metrics. | PostgreSQL `silver_rows` (`clean_data` JSONB) + per-domain tables mig 051 | ClickHouse (columnar) |
+| **Gold (Vàng)** | Per-customer feature engineering (`gold_features`). Per-tenant rollups (`gold_aggregates`). Dashboard-optimised reads. **Trusts Silver canonical schema. KHÔNG fallback Bronze/Silver direct** (memory `feedback_medallion_separation`). | Column rename / hint / fallback. Cleaning rules. PII work. Bronze replay. | PostgreSQL `gold_features` + `gold_aggregates` (mig 018) + Gold views (mig 052 — chỉ-từ-Silver, KHÔNG bronze_*/silver_rows/JSONB) | PostgreSQL MV + Redis |
+
+---
+
+## Silver Pipeline — 8-step transformation (canonical, per SRS §2)
+
+> Every row crossing Bronze → Silver MUST pass these 8 steps in order. Module map: `services/data-pipeline/silver/`. Drift detection: shape tests in `tests/test_silver_pipeline.py` enforce step ordering.
+
+| # | Step | Purpose | Module / file | K-rule | NFR target |
+|---|---|---|---|---|---|
+| 1 | **Schema validation** | Required columns present per `mapping_templates` (mig 048); enum values match domain dictionary | `silver/schema_validator.py` | K-9 NUMERIC(5,4)/(14,4) precision | NFR-DQ-02 reject rate ≤10% |
+| 2 | **Type cast** | Source string → typed (NUMERIC, BIGINT, DATE, BOOLEAN). Coerce-fail rows flagged not dropped | `silver/type_coercer.py` | — | — |
+| 3 | **Null handling** | Drop OR impute per rule (median/mean/forward-fill/business default); track null-rate dimension | `silver/null_handler.py` + `rule_catalog.py` Layer 1 Universal | — | NFR-DQ-01 ≥80% pass to Gold |
+| 4 | **Dedup** | SHA-256 row fingerprint per business key. Keep first/last/longest_non_empty per `rule_catalog.py` | `silver/dedup.py` (P2.5 dedup_records VN-aware) | K-8 idempotency | NFR-DQ-03 track dedup rate per tenant |
+| 5 | **PII masking VN** | Tên→`{{role:X}}`, SĐT→`{{phone:****1234}}`, CCCD→`{{cccd:hash:abc123}}`, email→hash, address→region only. F1 ≥0.95 on VN test corpus | `silver/pii_masker.py` (Vietnamese NER + regex hybrid) | K-5 PII redact | NFR-PR-01 F1 ≥0.95 · NFR-DQ-04 precision/recall ≥0.97/0.95 |
+| 6 | **Normalize** | SĐT → +84 E.164; tiền → VND integer; ngày → ISO 8601; tên công ty → canonical via `vn_company_normalizer`; địa chỉ → 4-level (province/district/ward/street) | `silver/normalizer.py` + `config/language_dictionary.json` | — | — |
+| 7 | **Outlier flag** | Z-score per-column (>3σ) + IQR (>1.5×) tag rows as `outlier_flag=true`. KHÔNG drop, chỉ flag — analyst quyết. | `silver/outlier_detector.py` | — | — |
+| 8 | **Lineage tag** | Every silver row carries `bronze_file_id` (FK) + `pipeline_run_id` + `silver_pipeline_version` + `transformations_applied[]` (json array of step IDs 1-7) | `silver/lineage_tagger.py` + `data_lineage_edges` mig 097 | K-19 OTel `tenant_id` span | NFR-DQ-05 lineage tag mọi record |
+
+**Gate ≥80%:** Weighted average of 7 quality dimensions (mig 065 + `silver/quality.py`) must ≥ tenant target threshold (default 0.80) before promote to Gold. If fail → batch DỪNG ở Silver, hiện scorecard, user duyệt cleaning rule tweaks. KHÔNG auto-skip to Gold.
+
+### 7-Dimension Quality Scorecard (mig 065 + `silver/quality.py`)
+
+Replaces single null-rate scalar (mig 003 `quality_score NUMERIC(5,4)` kept for backward compat). Each dimension scored 0..1, weighted average against tenant target:
+
+| Dim | Definition | Default weight |
+|---|---|---|
+| Completeness | 1 - (null cells / total cells), weighted by column importance | 0.20 |
+| Validity | % rows passing schema validation (step 1) | 0.20 |
+| Uniqueness | 1 - (dup rows / total rows) per business key | 0.15 |
+| Consistency | Cross-column rule pass rate (e.g. end_date > start_date) | 0.15 |
+| Timeliness | % rows with `event_ts` within expected freshness window | 0.10 |
+| Accuracy | Sample-audited correctness (manual scoring or domain-rule pass) | 0.10 |
+| Conformity | % values matching canonical formats (VN phone, ID, address) | 0.10 |
+
+Per-tenant weight override via `tenant_quality_config.dimension_weights` JSONB. Tenant target default 0.80 per NFR-DQ-01.
+
+---
+
+## Silver schema fields (canonical)
+
+Mandatory columns on every `silver_rows` row (per SRS §2 invariant):
+
+| Field | Type | Purpose |
+|---|---|---|
+| `silver_row_id` | UUID PK | Stable identifier |
+| `tenant_id` | UUID | K-1 RLS partition key |
+| `bronze_file_id` | UUID FK | Lineage upstream — points to `bronze_files.id` (mig 097 ObjectKind = `silver_row` upstream walks to `bronze_file`) |
+| `pipeline_run_id` | UUID FK | Which pipeline run produced this row |
+| `silver_pipeline_version` | TEXT | Code version applied (e.g. `silver_v2.3.1`) — replay reproducibility |
+| `clean_data` | JSONB | Canonical column names + values post-transformation |
+| `transformations_applied` | JSONB array | Step IDs 1-7 applied (audit which steps fired) |
+| `pii_masked_fields` | JSONB array | Which fields were masked at step 5 (audit + un-mask path for compliance request) |
+| `outlier_flag` | BOOLEAN | Step 7 output |
+| `quality_score` | NUMERIC(5,4) | Aggregate 7-dim weighted score |
+| `quality_dimensions` | JSONB | Per-dim breakdown (Completeness/Validity/.../Conformity) |
+| `created_at` | TIMESTAMPTZ | Append timestamp |
+| `partition_key` | TEXT GENERATED | `tenant_id || '_' || date_trunc('month', created_at)` for partitioning |
+
+RLS policy: `WHERE tenant_id = current_setting('app.tenant_id')::uuid`. Mig 005 (RLS) + mig 084 (Vault grants for read/write roles).
 
 ---
 

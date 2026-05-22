@@ -158,6 +158,7 @@ export const NAV_TREE: NavGroup[] = [
     title: 'Workflow',
     icon:  Workflow,
     children: [
+      { title: 'Cơ cấu tổ chức',  path: '/p2/org-tree',  phase: 2 },
       { title: 'Tất cả workflow', path: '/p2/workflows', phase: 2 },
     ],
   },

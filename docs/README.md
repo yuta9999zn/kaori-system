@@ -1,7 +1,8 @@
 # Kaori AI — Docs Index
 
 > Navigation map for `docs/`. Read this first.
-> Last reorganized: **2026-05-08** (v4.0 reset — Feature Tree v4.0 onboarded; v3 trackers archived)
+> Last reorganized: **2026-05-17** (Phase 1.5 closeout cleanup — sprint artefacts archived, v3 architecture + v3 tasks moved to `archive/`)
+> Prior reset: 2026-05-08 (v4.0 — Feature Tree v4.0 onboarded; v3 trackers archived)
 
 ---
 
@@ -47,9 +48,10 @@ Phase 1 v3 + Phase 2 Sprint 2.1+2.2 đã ship — code đó vẫn giữ, đượ
 
 ### 🛠️ Operational / runtime
 
-- [`runbooks/`](./runbooks/) — kafka lag, redis OOM, llm-gateway down, AI cost overrun. v4 sẽ thêm: temporal-down, dlq-flooding, vault-rotation, clickhouse-replication-lag.
+- [`runbooks/`](./runbooks/) — kafka lag, redis OOM, llm-gateway down, AI cost overrun, temporal-down, dlq-flooding, vault-rotation, clickhouse-replication-lag, telegram-bridge, slo-burn-rate.
 - [`api-specs/`](./api-specs/) — committed OpenAPI specs. CI gates trên `dump_openapi.py --check`.
 - [`uat/`](./uat/) — UAT scripts per feature.
+- [`sprint/`](./sprint/) — active sprint artefacts (P1-S*_ACCEPTANCE, current resume checklist, BUILD_WEEK_*). Closed-sprint plans/reviews moved to `archive/sprint/`.
 
 ### 📦 Source documents
 
@@ -57,7 +59,7 @@ Phase 1 v3 + Phase 2 Sprint 2.1+2.2 đã ship — code đó vẫn giữ, đượ
 
 ### ⛔ Archive (history only)
 
-- [`archive/`](./archive/) — v3 trackers, v3 backlog (`BACKLOG_v3.md`), v3 phase plans, snapshot CLAUDE.md trước reset.
+- [`archive/`](./archive/) — history. v3 trackers + `BACKLOG_v3.md` + v3 phase plans + `CLAUDE_v2.5.0.md` snapshot + `PHASE1_V4_CLOSEOUT.md` (closed 2026-05-08) + `architecture-v3/` (v3 SAD) + `sprint/{p15-s9,p15-s10,resume-checklists}/` (closed sprint artefacts) + `specs-v3/CHAT_TOOL_REGISTRY.md` (superseded by V4 spec).
 
 ---
 
@@ -74,28 +76,29 @@ docs/
 ├── HOW_TO_RUN_PILOT.md             ← anh-driven local pilot guide
 ├── PILOT_SEED.md                   ← Olist seed data ref
 ├── strategic/                      ← 5 strategic docs converted from docx ★
-│   ├── README.md
-│   ├── SAD_SKELETON_V2.md
-│   ├── PLAYBOOK_90DAY.md
-│   ├── PIPELINE_UNIFIED.md
-│   ├── REASONING_LAYER.md
-│   └── WORKFLOW_SYSTEM.md
-├── adr/                            ← Architecture Decision Records (v3 + v4)
-├── specs/                          ← per-feature contracts (some will rename to v4)
-├── runbooks/                       ← ops playbooks
+│   ├── README.md, SAD_SKELETON_V2, PLAYBOOK_90DAY, PIPELINE_UNIFIED,
+│   ├── REASONING_LAYER, WORKFLOW_SYSTEM
+│   ├── CDFL_INTEGRATION.md          ← descriptive framework port (ADR-0020)
+│   └── RAG_ADDENDUM_2026_05.md      ← RAG router + PageIndex + DocSage addendum
+├── adr/                            ← Architecture Decision Records (0001-0020)
+├── specs/                          ← per-feature contracts (16 docs; CHAT_TOOL_REGISTRY_V4, MEDALLION_CONTRACT, UI_SCREENS_INVENTORY, MESSAGE_DEFINITIONS, VALIDATION_RULES, RAG_VECTORLESS_AND_STRUCTURED, …)
+├── runbooks/                       ← 11 ops playbooks
 ├── api-specs/                      ← committed OpenAPI snapshots
-├── tasks/                          ← per-group BE/FE scope (legacy v3, replace by BACKLOG_V4)
-├── architecture/                   ← v3 architecture review (history)
+├── sprint/                         ← active sprint artefacts (acceptance, resume checklist, build-week prep)
 ├── product/                        ← BRD/PRD .docx + Feature Tree .xlsx (gitignored)
-├── uat/                            ← UAT scripts per feature
+├── uat/                            ← UAT scripts per feature (15 docs)
 ├── _v4_extract/                    ← raw JSON dump of 25 Excel sheets (regen MD source)
-└── archive/                        ← stale trackers + v3 backlog + CLAUDE.md snapshot
-    ├── BACKLOG_v3.md
-    ├── PHASE1_CLOSEOUT_PLAN.md
-    ├── PHASE2_PLAN.md
-    ├── CLAUDE_v2.5.0.md
-    ├── kaori-mvp-spec.md
-    └── phase_*_execution.md (legacy)
+└── archive/                        ← history (do NOT edit; for reference only)
+    ├── BACKLOG_v3.md, kaori-mvp-spec.md, CLAUDE_v2.5.0.md
+    ├── PHASE1_CLOSEOUT_PLAN.md, PHASE2_PLAN.md, phase_{1,2,3}_execution.md
+    ├── PHASE1_V4_CLOSEOUT.md          ← Phase 1 v4 closed 2026-05-08 (tag v4.0-phase1-complete)
+    ├── BACKEND_TASKS_PHASE.md, FRONTEND_TASKS_PHASE.md  ← v3 task scope (BACKLOG_V4 replaces)
+    ├── architecture-v3/               ← v3 SAD: ARCHITECTURE_REVIEW + SCALE_PLAN + TARGET_ARCHITECTURE_1M
+    ├── specs-v3/CHAT_TOOL_REGISTRY.md ← v3 chat spec (V4 wrapper in active specs/)
+    └── sprint/
+        ├── p15-s9/                    ← P15-S9 PLAN + REVIEW + CI_BACKLOG + PR_BODY
+        ├── p15-s10/                   ← P15-S10 PLAN + REVIEW
+        └── resume-checklists/         ← JUNE_2026 + BUILD_WEEK_NEXT_SESSION (superseded by P2_S15_RESUME)
 ```
 
 ---

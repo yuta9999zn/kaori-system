@@ -8,6 +8,7 @@ class TemplateType(str, Enum):
     RESET_PASSWORD = "reset-password"
     QUOTA_ALERT = "quota-alert"
     REPORT_READY = "report-ready"  # F-038 — fired by ai-orchestrator after a report run reaches status='ready'
+    WORKFLOW_FREEFORM = "workflow-freeform"  # workflow send_email node — context={subject, body, cc}
 
 
 class SendRequest(BaseModel):

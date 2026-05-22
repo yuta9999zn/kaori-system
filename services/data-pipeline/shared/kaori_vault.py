@@ -180,6 +180,80 @@ class KaoriVault:
             )
 
     # ------------------------------------------------------------------
+    # K-18 transition helper
+    # ------------------------------------------------------------------
+
+    async def get_or_env(
+        self,
+        env_var: str,
+        vault_path: str,
+        *,
+        key: Optional[str] = None,
+        profile: Optional[str] = None,
+    ) -> str:
+        """Resolve a secret via Vault first, env-var fallback for
+        non-production profiles. K-18 enforcement.
+
+        Resolution chain:
+          1. Read `vault_path`; on success return data[key] (or the
+             single value if `key` not given).
+          2. On VaultError when `profile != "production"`: fall back
+             to os.getenv(env_var) and log a warning.
+          3. On VaultError when `profile == "production"`: re-raise.
+             Production MUST resolve via Vault per K-18.
+
+        `profile` defaults to env var KAORI_PROFILE (dev / staging /
+        production). Bare absence → "dev".
+
+        Use cases:
+          - llm-gateway resolving Anthropic API key during the Phase 1
+            → Phase 1.5+ transition, before the env var is retired.
+          - notification-service resolving SMTP creds.
+          - auth-service resolving the MFA master key (Phase 1.5
+            migration target per CLAUDE.md §15).
+        """
+        profile = profile or os.getenv("KAORI_PROFILE", "dev")
+        is_production = profile in ("production", "prod")
+
+        try:
+            data = await self.get(vault_path)
+        except VaultError as exc:
+            if is_production:
+                raise VaultError(
+                    f"K-18: production requires Vault '{vault_path}' to resolve; "
+                    f"env-var fallback to '{env_var}' is disabled. Original: {exc}"
+                ) from exc
+            env_val = os.getenv(env_var)
+            if env_val is None:
+                raise VaultError(
+                    f"Vault '{vault_path}' missing AND env var '{env_var}' unset. "
+                    f"Set one to proceed. Vault error: {exc}"
+                ) from exc
+            log.warning(
+                "kaori_vault.env_fallback",
+                vault_path=vault_path,
+                env_var=env_var,
+                profile=profile,
+                msg="Vault unreachable; using env-var fallback. Migrate to Vault before production.",
+            )
+            return env_val
+
+        if key is not None:
+            if key not in data:
+                raise VaultError(
+                    f"Vault '{vault_path}' returned data without expected key '{key}'. "
+                    f"Available keys: {sorted(data.keys())}"
+                )
+            return str(data[key])
+        # No key requested — collapse single-value secrets to the lone value.
+        if len(data) == 1:
+            return str(next(iter(data.values())))
+        raise VaultError(
+            f"Vault '{vault_path}' has {len(data)} keys; pass `key=` to disambiguate. "
+            f"Available: {sorted(data.keys())}"
+        )
+
+    # ------------------------------------------------------------------
     # Internal
     # ------------------------------------------------------------------
 

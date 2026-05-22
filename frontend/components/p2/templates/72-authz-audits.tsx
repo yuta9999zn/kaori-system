@@ -29,8 +29,7 @@ import {
   Button, Badge, ErrorBanner, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type AuditKind =
   | 'permission_denied'
   | 'permission_allowed'
@@ -136,7 +135,7 @@ export default function AuthzAuditPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/authz/audit">
+    <>
       <PageHeader
         title="Authz Audit"
         description="Mọi sự kiện cấp/từ chối quyền + đổi vai trò + truy cập cross-workspace."
@@ -282,6 +281,6 @@ export default function AuthzAuditPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

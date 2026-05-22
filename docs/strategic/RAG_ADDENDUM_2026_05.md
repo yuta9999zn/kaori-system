@@ -171,4 +171,4 @@ P15-S10 + P15-S11 budget: ~1.5 sprints. Could compress into 1 if PageIndex is st
 - ADR-0019 (companion architectural decision)
 - `docs/specs/RAG_VECTORLESS_AND_STRUCTURED.md` (engineering spec for P15-S10/S11)
 - `docs/strategic/REASONING_LAYER.md` PART IV (4-tier RAG architecture — original)
-- `docs/PHASE1_V4_CLOSEOUT.md` deferred-to-Phase-1.5 list (now updated to include P15-S10/S11)
+- `docs/archive/PHASE1_V4_CLOSEOUT.md` deferred-to-Phase-1.5 list (now updated to include P15-S10/S11)

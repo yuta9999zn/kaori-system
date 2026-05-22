@@ -35,9 +35,18 @@ import structlog
 from fastapi import APIRouter, HTTPException
 from prometheus_client import Counter
 
-from . import audit, pii, providers, routing
+from . import ai_governance, audit, pii, providers, routing, tenant_quotas
 from .db import get_pool
-from .models import InferRequest, InferResponse, OutputValidation, TokenUsage
+from .models import (
+    EmbedRequest,
+    EmbedResponse,
+    InferRequest,
+    InferResponse,
+    OcrRequest,
+    OcrResponse,
+    OutputValidation,
+    TokenUsage,
+)
 from .output_validator import StructuredOutputError, validate_or_repair
 
 log = structlog.get_logger()
@@ -177,6 +186,57 @@ async def infer(req: InferRequest) -> InferResponse:
     else:
         scrubbed_messages = []
         prompt_for_provider = pii.redact(req.prompt) if method == "external" else req.prompt
+
+    # Phase 2.7 P2 — quota pre-flight gate. Estimate amount = prompt
+    # chars + max_tokens × 4 (rough char-per-token avg). Charges
+    # llm_tokens_external when method='external', llm_tokens_local
+    # otherwise. QuotaExceeded → 429 RFC 7807; infra failure on the
+    # quota path fails OPEN so the primary call isn't blocked when
+    # the quota table is unreachable.
+    #
+    # Defense-in-depth: tenant_quotas already absorbs infra errors via
+    # fail_open_on_infra_error=True. We wrap again here so even a
+    # contract bug (e.g. unexpected raise) can't 5xx the LLM dispatch.
+    # Only QuotaExceeded — the INTENTIONAL rejection — propagates.
+    quota_type = "llm_tokens_external" if method == "external" else "llm_tokens_local"
+    estimated_chars = (
+        sum(len(m.content or "") for m in (req.messages or []))
+        if has_messages else len(req.prompt)
+    ) + (req.max_tokens * 4)
+    try:
+        await tenant_quotas.check_and_consume(
+            pool,
+            enterprise_id=str(req.enterprise_id),
+            quota_type=quota_type,
+            amount=estimated_chars,
+        )
+    except tenant_quotas.QuotaExceeded as exc:
+        log.warning(
+            "llm_gateway.quota_exceeded",
+            quota_type=exc.quota_type, period=exc.period,
+            enterprise_id=str(req.enterprise_id),
+            max_value=exc.max_value, current=exc.current,
+        )
+        # 429 — Problem Details (K-14). RFC 7807 surfaces quota_type +
+        # period so the caller can tell the difference between
+        # llm_tokens_external (paid, raise consent_external=False to
+        # downgrade) vs llm_tokens_local (always free Qwen, retry next
+        # window).
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                f"quota '{exc.quota_type}' exceeded for window "
+                f"'{exc.period}' (current={exc.current} > max={exc.max_value})"
+            ),
+        ) from exc
+    except Exception:  # noqa: BLE001
+        # Defense-in-depth: contract violation in tenant_quotas →
+        # fail OPEN, let the call proceed.
+        log.exception(
+            "llm_gateway.quota_check_unexpected_failure",
+            quota_type=quota_type,
+            enterprise_id=str(req.enterprise_id),
+        )
 
     # TODO(follow-up): Redis-backed semantic cache lookup keyed by
     # (task, sha256(prompt_for_provider)). Sets cache_hit=True and
@@ -379,6 +439,48 @@ async def infer(req: InferRequest) -> InferResponse:
         reasoning=reasoning + pinned_suffix,
     )
 
+    # Phase 2.7 P3 — AI governance audit (ai_decision_audit). Best-
+    # effort parallel writer alongside decision_audit_log: governance
+    # captures the CALL (model + prompt hash + refs + confidence);
+    # decision_audit_log captures the resulting business decision.
+    #
+    # Defense-in-depth: ai_governance.record_ai_call already wraps DB
+    # work in try/except. We wrap again so even a contract bug can't
+    # 5xx the LLM dispatch — the user's response is already computed,
+    # the audit gap is recoverable.
+    governance_prompt = (
+        prompt_for_provider if not has_messages
+        else "\n\n".join(
+            (m.get("content") or "")
+            for m in scrubbed_messages
+            if m.get("role") in {"system", "user"}
+        )
+    )
+    try:
+        await ai_governance.record_ai_call(
+            pool,
+            enterprise_id=req.enterprise_id,
+            task_kind=req.task,
+            model_version=model_used,
+            model_provider=_provider_label(method, model_used),
+            prompt=governance_prompt,
+            output=completion,
+            confidence=None,
+            output_validated=output_validation_meta is not None,
+            consent_external=(method == "external"),
+            pii_redacted=(method == "external"),
+            run_id=req.run_id,
+            latency_ms=latency_ms,
+            token_input_count=input_chars,
+            token_output_count=len(completion),
+        )
+    except Exception:  # noqa: BLE001
+        log.exception(
+            "llm_gateway.governance_audit_unexpected_failure",
+            task_kind=req.task,
+            enterprise_id=str(req.enterprise_id),
+        )
+
     return InferResponse(
         completion=completion,
         model_used=model_used,
@@ -395,4 +497,155 @@ async def infer(req: InferRequest) -> InferResponse:
         tool_calls=tool_calls,
         finish_reason=finish_reason,
         output_validation=output_validation_meta,
+    )
+
+
+# ─── POST /v1/embed (P15-S11 — pgvector real impl) ──────────────────
+
+
+EMBED_CALLS_TOTAL = _register_counter(
+    "kaori_ai_embed_calls_total",
+    "P15-S11 — total embedding dispatch calls. Labels: model, tenant_id, status.",
+    labelnames=("model", "tenant_id", "status"),
+)
+
+
+@router.post("/v1/embed", response_model=EmbedResponse)
+async def embed(req: EmbedRequest) -> EmbedResponse:
+    """Embed `text` with the local BGE-M3 model and return the vector.
+
+    K-4 invariant: embeddings ALWAYS run locally (Ollama). consent_external
+    has no effect; tenant data does not leave the boundary for embedding
+    work regardless of opt-in flags. Pinecone / managed-vector adapters
+    Phase 2+ land as SEPARATE adapters; this endpoint stays local-only.
+    """
+    t0 = time.monotonic()
+    try:
+        vec = await providers.embed_text(req.text)
+        status_label = "success"
+    except Exception as exc:
+        log.error("llm_gateway.embed.failed",
+                  enterprise_id=req.enterprise_id, error=str(exc))
+        EMBED_CALLS_TOTAL.labels(
+            model=providers.EMBEDDING_MODEL,
+            tenant_id=req.enterprise_id, status="error",
+        ).inc()
+        raise HTTPException(status_code=502, detail="embedding upstream failed") from exc
+
+    EMBED_CALLS_TOTAL.labels(
+        model=providers.EMBEDDING_MODEL,
+        tenant_id=req.enterprise_id, status=status_label,
+    ).inc()
+
+    latency_ms = int((time.monotonic() - t0) * 1000)
+
+    # Phase 2.7 P3 — governance audit for embedding calls. K-4 means
+    # always local: consent_external=False, pii_redacted=False (nothing
+    # crossed the boundary). Defense-in-depth try/except — audit gap
+    # is recoverable, an embedding 5xx is not.
+    try:
+        await ai_governance.record_ai_call(
+            get_pool(),
+            enterprise_id=req.enterprise_id,
+            task_kind="embedding",
+            model_version=providers.EMBEDDING_MODEL,
+            model_provider="ollama",
+            prompt=req.text,
+            output="",
+            consent_external=False,
+            pii_redacted=False,
+            latency_ms=latency_ms,
+            token_input_count=len(req.text),
+            token_output_count=0,
+        )
+    except Exception:  # noqa: BLE001
+        log.exception("llm_gateway.embed.governance_failed",
+                       enterprise_id=req.enterprise_id)
+
+    return EmbedResponse(
+        vector=vec,
+        dim=len(vec),
+        model_used=providers.EMBEDDING_MODEL,
+        latency_ms=latency_ms,
+    )
+
+
+# ─── POST /v1/ocr (Phase 2.5 — Qwen2.5-VL local-only) ───────────────
+
+
+OCR_CALLS_TOTAL = _register_counter(
+    "kaori_ai_ocr_calls_total",
+    "Phase 2.5 — total OCR dispatch calls. Labels: model, tenant_id, status.",
+    labelnames=("model", "tenant_id", "status"),
+)
+
+
+@router.post("/v1/ocr", response_model=OcrResponse)
+async def ocr(req: OcrRequest) -> OcrResponse:
+    """Extract text from a base64-encoded image via the local Qwen2.5-VL.
+
+    K-4 invariant: OCR is ALWAYS local in Phase 2.5. No consent_external
+    opt-in path — image bytes carry PII that byte-level redaction can't
+    strip before send (CCCD photos, contract scans, receipts). Vendor
+    vision adapters are Phase 3 + require a separate ADR. The strict
+    `data_residency_strict=true` tenants would refuse external OCR
+    anyway; em surface a uniform behavior across tiers.
+
+    Mirrors /v1/embed: timer + try/except + 502 on upstream failure,
+    Prometheus counter labelled by model × tenant × status.
+    """
+    t0 = time.monotonic()
+    try:
+        text = await providers.ocr_image(
+            image_b64=req.image_b64,
+            prompt=req.prompt,
+            max_tokens=req.max_tokens,
+        )
+        status_label = "success"
+    except Exception as exc:
+        log.error("llm_gateway.ocr.failed",
+                  enterprise_id=req.enterprise_id, error=str(exc))
+        OCR_CALLS_TOTAL.labels(
+            model=providers.OCR_MODEL,
+            tenant_id=req.enterprise_id, status="error",
+        ).inc()
+        raise HTTPException(status_code=502, detail="OCR upstream failed") from exc
+
+    OCR_CALLS_TOTAL.labels(
+        model=providers.OCR_MODEL,
+        tenant_id=req.enterprise_id, status=status_label,
+    ).inc()
+
+    latency_ms = int((time.monotonic() - t0) * 1000)
+
+    # Phase 2.7 P3 — governance audit for OCR calls. K-4 enforces local
+    # only (image bytes can't be PII-redacted). prompt field captures
+    # the override prompt if any; image bytes are NOT hashed into the
+    # audit (15 MB cap on the input would blow up SHA hex string size
+    # and we already cap prompts at 1 MB in hash_prompt). Defense-in-
+    # depth try/except — audit gap is recoverable, an OCR 5xx is not.
+    try:
+        await ai_governance.record_ai_call(
+            get_pool(),
+            enterprise_id=req.enterprise_id,
+            task_kind="ocr",
+            model_version=providers.OCR_MODEL,
+            model_provider="ollama",
+            prompt=req.prompt or "<default-ocr-prompt>",
+            output=text,
+            consent_external=False,
+            pii_redacted=False,
+            latency_ms=latency_ms,
+            token_input_count=0,
+            token_output_count=len(text),
+        )
+    except Exception:  # noqa: BLE001
+        log.exception("llm_gateway.ocr.governance_failed",
+                       enterprise_id=req.enterprise_id)
+
+    return OcrResponse(
+        text=text,
+        char_count=len(text),
+        model_used=providers.OCR_MODEL,
+        latency_ms=latency_ms,
     )

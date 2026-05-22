@@ -35,6 +35,27 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
 
+  # K-18 — HashiCorp Vault dev mode for local + staging.
+  # Production (Phase 3) swaps to Helm chart with HA Raft (3 nodes) +
+  # KMS auto-unseal + AppRole auth method. The wrapper in
+  # services/*/shared/kaori_vault.py is unchanged across modes —
+  # only addr/token resolution differs.
+  vault:
+    image: hashicorp/vault:1.15
+    command: server -dev -dev-root-token-id=${KAORI_VAULT_DEV_TOKEN:-kaori-dev-root}
+    environment:
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+      VAULT_ADDR: http://0.0.0.0:8200
+    cap_add:
+      - IPC_LOCK
+    ports:
+      - "8200:8200"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8200/v1/sys/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   zookeeper:
     image: confluentinc/cp-zookeeper:7.5.0
     environment:
@@ -175,6 +196,24 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # P2-AUTH-001 SSO — shared secret with ai-orchestrator for the
+      # /p2/auth/sso/exchange-info handshake. Spring maps this env var
+      # to property `kaori.internal-svc-token` via the standard
+      # relaxed-binding rules (UPPER_SNAKE_CASE → kebab-case).
+      # KAORI_ORCHESTRATOR_BASE_URL likewise maps to
+      # `kaori.orchestrator-base-url`.
+      KAORI_INTERNAL_SVC_TOKEN: ${KAORI_INTERNAL_SVC_TOKEN:-}
+      KAORI_ORCHESTRATOR_BASE_URL: ${KAORI_ORCHESTRATOR_BASE_URL:-http://ai-orchestrator:8093}
+      # K-18 Vault wiring (auth-service side)
+      VAULT_ADDR:  ${VAULT_ADDR:-http://vault:8200}
+      VAULT_TOKEN: ${VAULT_TOKEN:-${KAORI_VAULT_DEV_TOKEN:-kaori-dev-root}}
+      KAORI_PROFILE: ${KAORI_PROFILE:-dev}
+      # Dev env: many migrations were applied manually outside Flyway
+      # (the dev DB pre-dates Flyway adoption for migs 042+). Repair
+      # syncs the history checksums to whatever the JAR ships. Production
+      # uses Flyway from day 1 so repair is a no-op there.
+      SPRING_FLYWAY_REPAIR_ON_MIGRATE: ${SPRING_FLYWAY_REPAIR_ON_MIGRATE:-true}
+      SPRING_FLYWAY_VALIDATE_ON_MIGRATE: ${SPRING_FLYWAY_VALIDATE_ON_MIGRATE:-false}
     ports:
       - "8091:8091"
     # B3 PR #9 — same memory budget as api-gateway (Spring Boot baseline).
@@ -249,6 +288,32 @@ services:
       # itself; the in-process llm_router is now an HTTP shim.
       LLM_GATEWAY_URL: http://llm-gateway:8095
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # P2-AUTH-001 SSO — OAuth client credentials. Set in top-level
+      # .env or pass via shell. Empty = provider disabled (router
+      # returns 503 from /sso/<provider>/start). KAORI_INTERNAL_SVC_TOKEN
+      # MUST match the same env var on auth-service for the internal
+      # exchange-info handshake to authenticate.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8080/api/v1/p2/auth/sso/google/callback}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      MICROSOFT_REDIRECT_URI: ${MICROSOFT_REDIRECT_URI:-http://localhost:8080/api/v1/p2/auth/sso/microsoft/callback}
+      # Optional single-tenant restriction. Leave empty for multi-tenant
+      # "common" authority (default — accepts any Entra ID + personal
+      # Microsoft account). Set to a tenant GUID to restrict.
+      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-}
+      KAORI_INTERNAL_SVC_TOKEN: ${KAORI_INTERNAL_SVC_TOKEN:-}
+      # K-18 Vault wiring. Dev mode uses root token "kaori-dev-root"
+      # baked into the dev server. Production swaps to AppRole tokens
+      # resolved at boot; kaori_vault.py wrapper handles both.
+      VAULT_ADDR:  ${VAULT_ADDR:-http://vault:8200}
+      VAULT_TOKEN: ${VAULT_TOKEN:-${KAORI_VAULT_DEV_TOKEN:-kaori-dev-root}}
+      # KAORI_PROFILE gates strict secret resolution. "production" =
+      # crypto.py + auth_security._platform_mfa_master_key refuse
+      # inline/env fallbacks; "dev"/"staging" allow transparent fallback
+      # with a warning log.
+      KAORI_PROFILE: ${KAORI_PROFILE:-dev}
     ports:
       - "8093:8093"
     # B3 PR #9 — bigger envelope than data-pipeline because LLM payloads

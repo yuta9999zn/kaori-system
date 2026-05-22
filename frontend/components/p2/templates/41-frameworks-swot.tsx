@@ -21,8 +21,7 @@ import {
   Button, Badge, ErrorBanner, Checkbox, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 interface Source { id: string; label: string; }
 interface Quadrant {
   items: Array<{ text: string; confidence: number }>;
@@ -67,7 +66,7 @@ export default function SwotPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/frameworks/swot">
+    <>
       <PageHeader
         title="SWOT"
         description="Strengths · Weaknesses · Opportunities · Threats — auto-fill 4 quadrant qua LLM router."
@@ -152,7 +151,7 @@ export default function SwotPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

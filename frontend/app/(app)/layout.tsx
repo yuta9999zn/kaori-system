@@ -19,6 +19,10 @@ import AppShell from "@/components/layout/AppShell";
  * The P2 template's own AppShell becomes the sole nav frame for that
  * sub-tree. Non-P2 pages (/dashboard, /pipeline, etc.) keep the global
  * shell unchanged.
+ *
+ * Note: /platform/* lives OUTSIDE the (app) route group entirely and
+ * brings its own AppShell via app/platform/layout.tsx — this layout
+ * never sees it.
  */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

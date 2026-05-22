@@ -29,8 +29,7 @@ import {
   Button, Badge, ErrorBanner, api, cn, formatVND,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -103,7 +102,7 @@ export default function GoldDrillDownPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/data">
+    <>
       <PageHeader
         title="Gold — features chuẩn hoá"
         description="Một dòng / khách hàng · revenue_at_risk + purchase metrics · is_actioned audit (K-9)."
@@ -213,7 +212,7 @@ export default function GoldDrillDownPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -34,8 +34,7 @@ import {
   api, formatVND,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Framework = 'NONE' | 'SWOT' | '6W' | '2H' | 'Fishbone' | 'MoM' | 'YoY';
 type RiskLabel = 'HIGH' | 'MEDIUM' | 'LOW';
 
@@ -219,7 +218,7 @@ export default function DecisionLogPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/decisions">
+    <>
       <PageHeader
         title="Nhật ký quyết định"
         description="Mọi quyết định AI đề xuất đều được audit log (K-6). Đánh dấu 'Đã hành động' để đóng góp vào North Star."
@@ -434,7 +433,7 @@ export default function DecisionLogPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

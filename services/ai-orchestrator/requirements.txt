@@ -44,3 +44,39 @@ jinja2==3.1.4
 # Pydantic EmailStr extras — used for owner_email field on the Reports
 # generate request body. Same package notification-service pulls in.
 email-validator==2.2.0
+
+# Phase 1.5 P15-S9 D3 — Temporal workflow worker (workflow_runtime/).
+# Worker is gated behind TEMPORAL_ENABLE_WORKER (default false) so the
+# dependency loads but does no I/O until explicitly enabled per env.
+# Pinned per K-20 spirit (no silent SDK upgrade across Phase 1.5 tags).
+temporalio==1.27.0
+
+# Phase 1.5 P15-S11 Tuần 5 — workflow YAML emitter (routers/workflow_from_cdfl.py).
+# PyYAML used to safe_dump the doc; also indirectly via Temporal worker
+# config + test_workflow_yaml_alignment. Pin matches workspace baseline.
+pyyaml==6.0.2
+
+# Phase 1.5 P15-S11 Hướng A — onboarding hook (routers/enterprise_users.py:onboard_from_csv).
+# Generates random unusable BCrypt password_hash for newly onboarded users
+# so Spring Security's BCryptPasswordEncoder (strength 10) can validate
+# during password reset. Matches WorkspaceMemberService.invite() in
+# auth-service. Pin matches the version already transitively present.
+bcrypt==4.2.0
+
+# Phase 2 wire (P15-S11 task #17) — Redis L2 adapter for Stage 7
+# Memory hierarchy. Per-tenant key prefix mem:l2:{tenant}: + 24h TTL.
+# Pin matches data-pipeline so the shared/redis client behaviour
+# stays consistent across services.
+redis[hiredis]==5.0.4
+
+# Phase 2 wire (P15-S11 task #18) — Neo4j adapter for Stage 5
+# Ontology 7-Primitives. Cypher with tenant label filter
+# (:Entity:_T<tenant_hash>) per PIPELINE_UNIFIED.md §7.7. Pin
+# follows the latest stable 5.x line.
+neo4j==5.25.0
+
+# P2-S25 — AES-256-GCM field encryption (P2-ENC-001) + TOTP support
+# for MFA flow (P2-AUTH-002). cryptography is the well-vetted standard
+# library; TOTP is implemented in shared/totp.py without pyotp to
+# minimise dependency surface.
+cryptography==42.0.0

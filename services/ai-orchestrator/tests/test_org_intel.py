@@ -17,8 +17,12 @@ from org_intel.adoption import (
     AI_SIG_001_workflow_abandonment,
     AI_SIG_002_ai_decision_override_rate,
     AI_SIG_003_side_channel_detection,
+    AI_SIG_004_workaround_file_creation,
     AI_SIG_005_manager_intervention_frequency,
     AI_SIG_006_workflow_completion_rate,
+    AI_SIG_007_negative_sentiment,
+    AI_SIG_008_time_on_task_variance,
+    AI_SIG_009_feature_usage_decline,
     HealthClassification,
     SignalSample,
     classify_health,
@@ -32,6 +36,7 @@ from org_intel.economics import (
     estimate_infrastructure_cost,
     estimate_integration_cost,
     estimate_people_cost,
+    estimate_revenue_ab_attribution,
     estimate_revenue_industry_benchmark,
     estimate_revenue_pre_post,
     time_to_payback_months,
@@ -221,6 +226,172 @@ def test_ai_sig_006_over_target_caps_at_1():
     assert s.score == 1.0
 
 
+# ─── P15-S9 D6 — 4 remaining signals ────────────────────────────────
+
+
+# AI-SIG-004 — Workaround file creation (parallel Excel files)
+
+
+def test_ai_sig_004_no_runs_no_files_returns_neutral():
+    """Empty window — neither numerator nor denominator. No signal yet."""
+    s = AI_SIG_004_workaround_file_creation(workflow_runs=0, suspicious_files=0)
+    assert s.score == 1.0
+    assert "no signal" in (s.note or "")
+
+
+def test_ai_sig_004_no_workarounds_scores_1():
+    """Workflow runs but no parallel Excel files = healthy."""
+    s = AI_SIG_004_workaround_file_creation(workflow_runs=50, suspicious_files=0)
+    assert s.score == 1.0
+    assert s.raw_count == 0
+
+
+def test_ai_sig_004_partial_workaround_proportional_score():
+    """5 workaround files vs 50 runs = 10% rate → score 0.9."""
+    s = AI_SIG_004_workaround_file_creation(workflow_runs=50, suspicious_files=5)
+    assert s.score == pytest.approx(0.9)
+    assert s.raw_count == 5
+    assert s.sample_size == 50
+
+
+def test_ai_sig_004_more_workarounds_than_runs_clamps_to_zero():
+    """5 workaround files in a window with 1 workflow run → entirely
+    bypassed; clamp to 0.0 instead of going negative."""
+    s = AI_SIG_004_workaround_file_creation(workflow_runs=1, suspicious_files=5)
+    assert s.score == 0.0
+
+
+# AI-SIG-007 — Negative sentiment
+
+
+def test_ai_sig_007_no_comments_returns_neutral():
+    s = AI_SIG_007_negative_sentiment(total_comments=0, negative_comments=0)
+    assert s.score == 1.0
+    assert "no signal" in (s.note or "")
+
+
+def test_ai_sig_007_all_negative_scores_zero():
+    s = AI_SIG_007_negative_sentiment(total_comments=10, negative_comments=10)
+    assert s.score == 0.0
+    assert s.raw_count == 10
+
+
+def test_ai_sig_007_partial_negative_proportional_score():
+    """3 negative out of 10 = 30% → score 0.7."""
+    s = AI_SIG_007_negative_sentiment(total_comments=10, negative_comments=3)
+    assert s.score == pytest.approx(0.7)
+
+
+# AI-SIG-008 — Time-on-task variance
+
+
+def test_ai_sig_008_no_baseline_returns_neutral():
+    """A workflow that just went live has no historical baseline yet."""
+    s = AI_SIG_008_time_on_task_variance(baseline_seconds=0, observed_seconds=120)
+    assert s.score == 1.0
+    assert "no baseline" in (s.note or "")
+
+
+def test_ai_sig_008_observed_at_or_below_baseline_scores_1():
+    """Faster than baseline = healthy. Equal = healthy."""
+    s = AI_SIG_008_time_on_task_variance(baseline_seconds=120, observed_seconds=90)
+    assert s.score == 1.0
+
+
+def test_ai_sig_008_observed_50_pct_over_baseline_scores_half():
+    """observed 1.5x baseline → halfway through the [baseline..2*baseline]
+    span → score 0.5."""
+    s = AI_SIG_008_time_on_task_variance(baseline_seconds=100, observed_seconds=150)
+    assert s.score == pytest.approx(0.5)
+
+
+def test_ai_sig_008_observed_at_or_above_2x_baseline_scores_zero():
+    """Spec threshold — 2x baseline = friction signal → score 0.
+    Beyond 2x stays clamped at 0."""
+    s = AI_SIG_008_time_on_task_variance(baseline_seconds=100, observed_seconds=200)
+    assert s.score == 0.0
+    s2 = AI_SIG_008_time_on_task_variance(baseline_seconds=100, observed_seconds=500)
+    assert s2.score == 0.0
+
+
+# AI-SIG-009 — Feature usage decline trend
+
+
+def test_ai_sig_009_no_baseline_returns_neutral():
+    """No prior baseline → workflow just deployed, no decline to detect."""
+    s = AI_SIG_009_feature_usage_decline(
+        baseline_uses_per_period=0, current_uses_per_period=10,
+    )
+    assert s.score == 1.0
+
+
+def test_ai_sig_009_usage_held_or_grew_scores_1():
+    """50 → 50 (held) and 50 → 70 (grew) both healthy."""
+    held = AI_SIG_009_feature_usage_decline(
+        baseline_uses_per_period=50, current_uses_per_period=50,
+    )
+    grew = AI_SIG_009_feature_usage_decline(
+        baseline_uses_per_period=50, current_uses_per_period=70,
+    )
+    assert held.score == 1.0
+    assert grew.score == 1.0
+
+
+def test_ai_sig_009_spec_example_50_to_30_drops_to_0_6():
+    """Spec example: 50/day → 30/day = signal. score = 30/50 = 0.6."""
+    s = AI_SIG_009_feature_usage_decline(
+        baseline_uses_per_period=50, current_uses_per_period=30,
+    )
+    assert s.score == pytest.approx(0.6)
+    # Composite ranking: 0.6 → 60 → AT_RISK band (50 ≤ x < 70)
+    assert "-40%" in (s.note or "")
+
+
+def test_ai_sig_009_zero_usage_scores_zero():
+    """Workflow abandoned this period → score 0."""
+    s = AI_SIG_009_feature_usage_decline(
+        baseline_uses_per_period=50, current_uses_per_period=0,
+    )
+    assert s.score == 0.0
+
+
+# Composite — verify all 9 signals can roll up cleanly
+
+
+def test_compute_composite_score_with_all_9_signals():
+    """All 9 SIG functions plug into compute_composite_score with the
+    same SignalSample contract — pinning the integration so a future
+    SignalSample shape change can't break the aggregator silently."""
+    samples = [
+        AI_SIG_001_workflow_abandonment(starts=10, completions=8),
+        AI_SIG_002_ai_decision_override_rate(decisions=10, overrides=2),
+        AI_SIG_003_side_channel_detection(
+            in_workflow_actions=8, side_channel_actions=2,
+        ),
+        AI_SIG_004_workaround_file_creation(workflow_runs=50, suspicious_files=5),
+        AI_SIG_005_manager_intervention_frequency(
+            completions=10, manager_interventions=1,
+        ),
+        AI_SIG_006_workflow_completion_rate(
+            target_completions=10, actual_completions=9,
+        ),
+        AI_SIG_007_negative_sentiment(total_comments=10, negative_comments=2),
+        AI_SIG_008_time_on_task_variance(
+            baseline_seconds=100, observed_seconds=120,
+        ),
+        AI_SIG_009_feature_usage_decline(
+            baseline_uses_per_period=50, current_uses_per_period=45,
+        ),
+    ]
+    result = compute_composite_score(samples)
+    assert len(result.per_signal) == 9
+    assert 70 <= result.composite <= 100
+    # Healthy band — no resistance dominant in this synthetic mix
+    assert result.classification in (
+        HealthClassification.EXCELLENT, HealthClassification.HEALTHY,
+    )
+
+
 def test_compute_composite_score_averages_signals():
     samples = [
         SignalSample(signal_id="X", score=1.0, raw_count=0, sample_size=10),
@@ -336,6 +507,111 @@ def test_industry_benchmarks_keys_are_uppercase():
     lookups even when normalised."""
     for key in INDUSTRY_BENCHMARKS:
         assert key == key.upper()
+
+
+# ---------------------------------------------------------------------------
+# NOV-REV-002 — A/B attribution method (P15-S10 D5)
+# ---------------------------------------------------------------------------
+
+
+def test_estimate_revenue_ab_treatment_beats_control_attributes_uplift():
+    """Treatment per-user > control per-user → positive uplift attributed
+    to total population (defaults to sum of both groups)."""
+    r = estimate_revenue_ab_attribution(
+        control_revenue_vnd=Decimal("100000000"),    # 100M VND across 100 users = 1M/user
+        treatment_revenue_vnd=Decimal("120000000"),  # 120M VND across 100 users = 1.2M/user
+        control_group_size=100,
+        treatment_group_size=100,
+    )
+    # Δ/user = 200,000 VND × population (200) = 40,000,000 VND
+    assert r.method == "a_b"
+    assert r.revenue_vnd == Decimal("40000000.0000")
+    assert r.confidence == Decimal("0.8")  # both groups in [100, 1000) bucket
+
+
+def test_estimate_revenue_ab_treatment_loses_returns_zero():
+    """Treatment underperforms → revenue_vnd = 0 but confidence + note
+    still convey the experiment outcome."""
+    r = estimate_revenue_ab_attribution(
+        control_revenue_vnd=Decimal("120000000"),    # 1.2M/user
+        treatment_revenue_vnd=Decimal("100000000"),  # 1M/user
+        control_group_size=100,
+        treatment_group_size=100,
+    )
+    assert r.revenue_vnd == Decimal("0")
+    assert r.confidence == Decimal("0.8")
+    assert "treatment did not beat control" in r.note
+
+
+def test_estimate_revenue_ab_scales_to_explicit_population():
+    """When total_population is supplied, scale to it rather than the
+    experiment cohort sum (i.e. project the uplift to a 100% rollout)."""
+    r = estimate_revenue_ab_attribution(
+        control_revenue_vnd=Decimal("100000000"),
+        treatment_revenue_vnd=Decimal("120000000"),
+        control_group_size=100,
+        treatment_group_size=100,
+        total_population=10_000,
+    )
+    # Δ/user = 200,000 × 10,000 = 2,000,000,000 VND
+    assert r.revenue_vnd == Decimal("2000000000.0000")
+
+
+def test_estimate_revenue_ab_zero_group_size_returns_zero():
+    """Zero or negative group size = malformed experiment; return 0 +
+    error note rather than ZeroDivisionError."""
+    r = estimate_revenue_ab_attribution(
+        control_revenue_vnd=Decimal("0"),
+        treatment_revenue_vnd=Decimal("100000000"),
+        control_group_size=0,
+        treatment_group_size=100,
+    )
+    assert r.revenue_vnd == Decimal("0")
+    assert r.confidence == Decimal("0")
+    assert "requires both groups" in r.note
+
+
+def test_estimate_revenue_ab_confidence_tiers():
+    """Sample-size thresholds: <30 → 0.2, <100 → 0.5, <1000 → 0.8, ≥1000 → 0.9."""
+    base = dict(
+        control_revenue_vnd=Decimal("0"),
+        treatment_revenue_vnd=Decimal("0"),
+    )
+    # Tiny sample — both 25
+    tiny = estimate_revenue_ab_attribution(
+        **base, control_group_size=25, treatment_group_size=25,
+    )
+    assert tiny.confidence == Decimal("0.2")
+
+    # Acceptable — both 50
+    acceptable = estimate_revenue_ab_attribution(
+        **base, control_group_size=50, treatment_group_size=50,
+    )
+    assert acceptable.confidence == Decimal("0.5")
+
+    # Good — both 500
+    good = estimate_revenue_ab_attribution(
+        **base, control_group_size=500, treatment_group_size=500,
+    )
+    assert good.confidence == Decimal("0.8")
+
+    # High — both 5000
+    high = estimate_revenue_ab_attribution(
+        **base, control_group_size=5000, treatment_group_size=5000,
+    )
+    assert high.confidence == Decimal("0.9")
+
+
+def test_estimate_revenue_ab_confidence_uses_smaller_group():
+    """Confidence is bounded by the SMALLER group (statistical power
+    is gated by the smaller sample, not the larger)."""
+    r = estimate_revenue_ab_attribution(
+        control_revenue_vnd=Decimal("0"),
+        treatment_revenue_vnd=Decimal("0"),
+        control_group_size=10000,    # huge
+        treatment_group_size=20,     # tiny
+    )
+    assert r.confidence == Decimal("0.2")
 
 
 def test_estimate_people_cost_time_times_rate():

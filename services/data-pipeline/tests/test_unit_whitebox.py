@@ -1276,10 +1276,29 @@ class TestGuessMime:
         """Branch: each extension in the lookup table returns the correct MIME type."""
         assert _guess_mime(ext) == expected_mime
 
-    @pytest.mark.parametrize("ext", [".unknown", ".pdf", ".docx", ".txt", "", ".xlsm"])
+    @pytest.mark.parametrize("ext", [".unknown", ".txt", "", ".xlsm"])
     def test_unknown_extension_returns_octet_stream(self, ext):
-        """Branch: extension not in table → fallback 'application/octet-stream'."""
+        """Branch: extension not in table → fallback 'application/octet-stream'.
+
+        Stage 6 placeholder branch (P15-S11+): PDF/DOCX/image/PPTX/Markdown
+        now have real MIME entries because the ingestor accepts them as
+        'unstructured_pending' rather than rejecting outright. Tests for
+        those moved to test_unstructured_mime_mappings below.
+        """
         assert _guess_mime(ext) == "application/octet-stream"
+
+    @pytest.mark.parametrize("ext,expected_mime", [
+        (".pdf",  "application/pdf"),
+        (".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+        (".png",  "image/png"),
+        (".jpg",  "image/jpeg"),
+        (".pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+        (".md",   "text/markdown"),
+    ])
+    def test_unstructured_mime_mappings(self, ext, expected_mime):
+        """Unstructured docs accepted at upload (Stage 6 placeholder) return
+        their proper MIME so the FE can render an appropriate icon."""
+        assert _guess_mime(ext) == expected_mime
 
 
 # ---------------------------------------------------------------------------

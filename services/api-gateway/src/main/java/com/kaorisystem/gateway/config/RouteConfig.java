@@ -45,6 +45,19 @@ public class RouteConfig {
                 .path("/auth/**")
                 .uri(authUrl))
 
+            // ---- P2-AUTH-001 SSO (OAuth start + callback — pre-auth) ----
+            // ai-orchestrator owns the OAuth dance. /start issues state +
+            // returns authorize_url. /callback consumes provider code,
+            // matches user by email, issues one-shot exchange code, 302s
+            // back to FE. auth-service /auth/sso/exchange then swaps the
+            // code for a real RS256 JWT (handled by the auth-public route
+            // above).
+            .route("sso-public", r -> r
+                .path("/api/v1/p2/auth/sso/**")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
             // ---- Health check ----
             .route("health", r -> r
                 .path("/health")
@@ -136,6 +149,46 @@ public class RouteConfig {
             // route at all → 404 at the edge.
             .route("dashboard-billing", r -> r
                 .path("/api/v1/dashboard/**", "/api/v1/billing/**")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
+            // ---- P15-S11 Tuần 8 — Workflow + corporate hierarchy ----
+            // ai-orchestrator's corporate_tree.py + workflow_builder.py +
+            // workflow_from_cdfl.py. MUST come before the auth-service
+            // /api/v1/enterprises/** catch-all so the orchestrator-served
+            // sub-paths (org-detail + parent) don't get shadowed.
+            .route("corporate-tree", r -> r
+                .path("/api/v1/corporate-tree/**",
+                      "/api/v1/corporate-groups/**",
+                      "/api/v1/business-divisions/**",
+                      "/api/v1/departments/**",
+                      "/api/v1/workflows/**",
+                      "/api/v1/workflow-templates",
+                      "/api/v1/workflow-cross-links/**",
+                      "/api/v1/workflow-step-folders/**",
+                      // P15-S11 Hướng A — RBAC tĩnh role-template lookup
+                      // (mig 061). /departments/{id}/role-template is
+                      // already covered by the /departments/** entry above;
+                      // /role-templates + /enterprise-users need their own.
+                      "/api/v1/role-templates",
+                      "/api/v1/role-templates/**",
+                      "/api/v1/enterprise-users/**",
+                      // P15-S11 — customer/vendor/contract read APIs
+                      // (mig 062/063). All resolve under ai-orchestrator;
+                      // auth-service has no overlap on these paths.
+                      "/api/v1/customers",
+                      "/api/v1/customers/**",
+                      "/api/v1/vendors",
+                      "/api/v1/vendors/**",
+                      "/api/v1/customer-contracts",
+                      "/api/v1/customer-contracts/**",
+                      "/api/v1/vendor-contracts",
+                      "/api/v1/vendor-contracts/**",
+                      // org-detail + parent live under enterprises/ but
+                      // are served by ai-orchestrator, not auth-service.
+                      "/api/v1/enterprises/*/org-detail",
+                      "/api/v1/enterprises/*/parent")
                 .filters(f -> f
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))

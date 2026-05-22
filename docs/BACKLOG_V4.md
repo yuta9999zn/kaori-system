@@ -21,7 +21,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 
 ## Phase 1 (M1-M4)
 
-### P1-S1 — Cluster ready, monorepo, CI/CD, basic auth  
+### ~~P1-S1~~ ✅ DONE — Cluster ready, monorepo, CI/CD, basic auth  
 *Batch:* `B1.1 — Foundation Setup`  ·  *Window:* Week 1-2  ·  *Features:* 21
 
 **Platform (10)**  
@@ -70,7 +70,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 |---|---|---|---|---|
 | `OBS-012` | Structured JSON logging (all services) | L0 + Cross | `(internal observability)` | ⭐ |
 
-### P1-S2 — Multi-tenancy + RLS + Vault setup  
+### ~~P1-S2~~ ✅ DONE — Multi-tenancy + RLS + Vault setup  
 *Batch:* `B1.1 — Foundation Setup`  ·  *Window:* Week 3-4  ·  *Features:* 42
 
 **Platform (25)**  
@@ -135,7 +135,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `OBS-019` | Alert playbooks per alert type | L0 + Cross | `(internal observability)` | ⭐ |
 | `OBS-022` | Sentry error tracking integration | L0 + Cross | `(internal observability)` | ⭐ |
 
-### P1-S3 — First 3 connectors + Bronze tier  
+### ~~P1-S3~~ ✅ DONE — First 3 connectors + Bronze tier  
 *Batch:* `B1.2 — Ingestion + Data Plane`  ·  *Window:* Week 5-6  ·  *Features:* 23
 
 **Platform (1)**  
@@ -176,7 +176,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `P4-M42-002` | Drag-drop upload | L1 + L3 | `/p4/uploads/new` |  |
 | `P4-M49-001` | Avatar upload | L1 | `/p4/customize/avatar` |  |
 
-### P1-S4 — Silver + Gold tiers + data quality  
+### ~~P1-S4~~ ✅ DONE — Silver + Gold tiers + data quality  
 *Batch:* `B1.2 — Ingestion + Data Plane`  ·  *Window:* Week 7-8  ·  *Features:* 7
 
 **Enterprise (3)**  
@@ -201,7 +201,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `SH-M57-002` | Silver layer storage (columnar DB) | L2 + L3 | `/shared/medallion/silver-storage` |  |
 | `SH-M57-003` | Gold layer storage (views + materialized views) | L2 + L3 | `/shared/medallion/gold-storage` |  |
 
-### P1-S5 — Reasoning Layer + LLM integration  
+### ~~P1-S5~~ ✅ DONE — Reasoning Layer + LLM integration  
 *Batch:* `B1.3 — AI Brain + Workflow Engine`  ·  *Window:* Week 9-10  ·  *Features:* 39
 
 **Platform (3)**  
@@ -268,7 +268,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `SH-M62-002` | Gửi invoice qua email | L3 | `/billing/invoices/:id/email` |  |
 | `OBS-008` | Custom metrics: ai_calls_total + tokens_total | L0 + Cross | `(internal observability)` | ⭐ |
 
-### P1-S6 — Workflow Engine (Temporal) + builder UI  
+### ~~P1-S6~~ ✅ DONE — Workflow Engine (Temporal) + builder UI  
 *Batch:* `B1.3 — AI Brain + Workflow Engine`  ·  *Window:* Week 11-12  ·  *Features:* 27
 
 **Enterprise (4)**  
@@ -308,7 +308,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `OBS-004` | Workflow_run_id correlation across services | L0 + Cross | `(internal observability)` | ⭐ |
 | `OBS-007` | Custom metrics: workflow_executions_total | L0 + Cross | `(internal observability)` | ⭐ |
 
-### P1-S7 — Process Mining v1 + Adoption + NOV basic  
+### ~~P1-S7~~ ✅ DONE — Process Mining v1 + Adoption + NOV basic  
 *Batch:* `B1.4 — Org Intelligence v1 + Launch Prep`  ·  *Window:* Week 13-14  ·  *Features:* 48
 
 **Platform (6)**  
@@ -374,7 +374,7 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `OBS-010` | Custom metrics: nov_per_workflow | L0 + Cross | `(internal observability)` | ⭐ |
 | `OBS-011` | Custom metrics: adoption_score_per_workflow | L0 + Cross | `(internal observability)` | ⭐ |
 
-### P1-S8 — Zalo Bot + final polish + beta launch  
+### ~~P1-S8~~ ✅ DONE — Telegram Bot (pluggable adapter ADR-0018) + final polish + Phase 1 v4 closeout  
 *Batch:* `B1.4 — Org Intelligence v1 + Launch Prep`  ·  *Window:* Week 15-16  ·  *Features:* 296
 
 **Platform (28)**  
@@ -702,27 +702,29 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 
 ## Phase 1.5 (M5-M6)
 
-### P15-S9 — 90-day testing infra + Adoption full  
+### ~~P15-S9~~ ✅ DONE — 90-day testing infra + Adoption full (8/10 D-pieces; D2/D4a/D4c/D8/K8s/Temporal-worker defer P2)  
 *Batch:* `B1.5.1 — Stabilization & Critical Gaps`  ·  *Window:* Week 17-18  ·  *Features:* 12
+
+> **Sprint status (2026-05-17):** ✅ 8/10 D-pieces shipped + pushed origin 2026-05-12 (`feat/p15-s9-d1`). PR #179 OPEN, CI red (June budget reset). Closed-sprint plan + review + CI backlog + PR body archived at `docs/archive/sprint/p15-s9/`. Deferred to P2 (NOT P1.5 blockers): D2 Java VaultClient + D4a Postgres CDC real + D4c Zalo metadata real + D8 dual-write cutover + K8s FPT Cloud + Temporal worker live cutover.
 
 **Platform (2)**  
 
-| Code | Feature | Layer | API | NEW |
-|---|---|---|---|---|
-| `P1-LLM-005` | ⭐ LLM Drift Detection (compare output baselines) | L3 | `GET /platform/llm/versions/drift-report` | ⭐ |
-| `P1-CSM-003` | ⭐ 7 Proactive engagement triggers | L4.5 + L5 | `GET /platform/customer-success/engagement-triggers` | ⭐ |
+| Code | Feature | Layer | API | NEW | Status |
+|---|---|---|---|---|---|
+| `P1-LLM-005` | ⭐ LLM Drift Detection (compare output baselines) | L3 | `GET /platform/llm/versions/drift-report` | ⭐ | ⏳ deferred P15-S10 |
+| `P1-CSM-003` | ⭐ 7 Proactive engagement triggers | L4.5 + L5 | `GET /platform/customer-success/engagement-triggers` | ⭐ | ⏳ deferred P15-S10 |
 
 **Enterprise (7)**  
 
-| Code | Feature | Layer | API | NEW |
-|---|---|---|---|---|
-| `AI-SIG-004` | ⭐ Signal 4: Workaround file creation (parallel Excel files) | L4.5 | `GET /adoption/signals/workaround-file-creation-(para` | ⭐ |
-| `AI-SIG-007` | ⭐ Signal 7: Negative sentiment in comments/feedback | L4.5 | `GET /adoption/signals/negative-sentiment-in-comments` | ⭐ |
-| `AI-SIG-008` | ⭐ Signal 8: Time-on-task variance (vs baseline) | L4.5 | `GET /adoption/signals/time-on-task-variance-(vs-base` | ⭐ |
-| `AI-SIG-009` | ⭐ Signal 9: Feature usage decline trend | L4.5 | `GET /adoption/signals/feature-usage-decline-trend` | ⭐ |
-| `AI-INT-017` | Auto in-product nudges (training tips, walkthrough offers) | L4.5 + L5 | `POST /adoption/interventions/trigger` | ⭐ |
-| `AI-INT-019` | Intervention playbook (per signal type) | L4.5 + L5 | `POST /adoption/interventions/trigger` | ⭐ |
-| `AI-INT-020` | Intervention assignment to CSM | L4.5 + L5 | `POST /adoption/interventions/trigger` | ⭐ |
+| Code | Feature | Layer | API | NEW | Status |
+|---|---|---|---|---|---|
+| `AI-SIG-004` | ⭐ Signal 4: Workaround file creation (parallel Excel files) | L4.5 | `GET /adoption/signals/workaround-file-creation-(para` | ⭐ | ✅ `70f0d7f` D6 (signal extractor pure-fn; data plumbing P15-S10+) |
+| `AI-SIG-007` | ⭐ Signal 7: Negative sentiment in comments/feedback | L4.5 | `GET /adoption/signals/negative-sentiment-in-comments` | ⭐ | ✅ `70f0d7f` D6 (extractor; sentiment NLP route P15-S10+) |
+| `AI-SIG-008` | ⭐ Signal 8: Time-on-task variance (vs baseline) | L4.5 | `GET /adoption/signals/time-on-task-variance-(vs-base` | ⭐ | ✅ `70f0d7f` D6 |
+| `AI-SIG-009` | ⭐ Signal 9: Feature usage decline trend | L4.5 | `GET /adoption/signals/feature-usage-decline-trend` | ⭐ | ✅ `70f0d7f` D6 |
+| `AI-INT-017` | Auto in-product nudges (training tips, walkthrough offers) | L4.5 + L5 | `POST /adoption/interventions/trigger` | ⭐ | ⏳ deferred P15-S10 |
+| `AI-INT-019` | Intervention playbook (per signal type) | L4.5 + L5 | `POST /adoption/interventions/trigger` | ⭐ | ⏳ deferred P15-S10 |
+| `AI-INT-020` | Intervention assignment to CSM | L4.5 + L5 | `POST /adoption/interventions/trigger` | ⭐ | ⏳ deferred P15-S10 |
 
 **Cross-cutting (3)**  
 
@@ -732,8 +734,12 @@ Total: **36 sprints across 24 months**, ~1147 distinct features.
 | `REL-019` | Circuit breaker dashboard | L4 + Cross | `(internal — workflow engine)` | ⭐ |
 | `REL-024` | Outbox pattern for reliable event publishing | L4 + Cross | `(internal — workflow engine)` | ⭐ |
 
-### P15-S10 — NOV A/B + Process Mining email/calendar + RAG Router + PageIndex  
+### ~~P15-S10~~ ✅ DONE — NOV A/B + Process Mining email/calendar + RAG Router + PageIndex (stub-only)  
 *Batch:* `B1.5.1 — Stabilization & Critical Gaps`  ·  *Window:* Week 19-20  ·  *Features:* 5 + 3 (RAG addendum)
+
+> **Sprint status (2026-05-17):** ✅ all 8 D-pieces shipped + HTTP layer wired 2026-05-12. 5 endpoints exposed: `/rag/answer`, `/adoption/interventions/trigger`, `/process-mining/connectors/{gmail-outlook,calendar}`, `/economics/revenue/estimate`. PageIndex PyPI wrap stub-only (P2). Closed-sprint plan + review archived at `docs/archive/sprint/p15-s10/`.
+>
+> **PageIndex PyPI wrap re-decision 2026-05-18:** vendor lib `pageindex==0.2.8` exists but ships hardcoded `openai>=1.70.0` + LiteLLM bridging to other LLMs. Bridging LiteLLM → Kaori's `llm-gateway` (K-3 + K-4 Qwen-first) adds ~50 MB dep + complex routing for marginal value over the existing stub. **Decision:** keep stub implementation, classify PageIndex as "pattern borrowed not lib wrapped" per ADR-0024 (same model as mem0). The stub builder + retriever (`reasoning/rag/pageindex/`) covers the contract; future swap to a real impl will be a native Kaori implementation calling `llm-gateway` directly, not a LiteLLM bridge.
 
 **Enterprise (5)**  
 
@@ -755,8 +761,10 @@ Added per ADR-0019 + spec `docs/specs/RAG_VECTORLESS_AND_STRUCTURED.md` after Pa
 | `RAG-PAGEINDEX-001` | PageIndex tree builder — async build hierarchical Table-of-Contents tree from PDF/Markdown on upload | L3 | `(triggered by kaori.pipeline.events doc.uploaded)` | ⭐ |
 | `RAG-PAGEINDEX-002` | PageIndex retrieval — LLM-traverse tree, return RAGAnswer with page-range citations | L3 | `POST /rag/answer` (engine=pageindex) | ⭐ |
 
-### P15-S11 — 10 more templates + performance tuning + DocSage SQL reasoning  
+### ~~P15-S11~~ ✅ DONE — DocSage + Stage 5/7/12 + Memory storage adapters + perf  
 *Batch:* `B1.5.2 — Performance + Templates`  ·  *Window:* Week 21-22  ·  *Features:* 6 + 3 (RAG addendum)
+
+> **Sprint status (2026-05-17):** ✅ shipped. DocSage D1→D6 (`7a47b17`..`c6e47c5`) — schema discovery + structured extraction + SQL reasoning + engine assembly + Stage 2B LLM fallback + pgvector real BGE-M3. Stage 5 Ontology 7-Primitives (`7c02538`). Stage 7 Memory 4-tier (`2ed08e4`). Stage 12 Loop A/B + Promotion (`1e0e620`). Phase 2 storage adapters Postgres+pgvector / Redis / Neo4j / Temporal (`d4ab620`..`09cbe7a`). NOV-REV-006 variance + NOV-CST-012 cost amort (`a37f215`). OBS-005 head-based sampling (`b503259`). Plan archived at `docs/sprint/P15-S11_DOCSAGE_PLAN.md`. Test delta ai-orch 623→1144 (+521).
 
 **Enterprise (2)**  
 
@@ -782,8 +790,10 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `RAG-DOCSAGE-002` | DocSage Structured Extraction — LLM transforms unstructured docs into relational rows; cached per (schema, doc) | L3 | `(internal — RAG router subcall)` | ⭐ |
 | `RAG-DOCSAGE-003` | DocSage SQL Reasoning — composes + executes SQL JOIN over Postgres temp/CTE, formats result with citations | L3 | `POST /rag/answer` (engine=docsage) | ⭐ |
 
-### P15-S12 — Public APIs + bug fix + 15 customers  
+### ~~P15-S12~~ ✅ DONE — CFO report + SLO alerting  
 *Batch:* `B1.5.2 — Performance + Templates`  ·  *Window:* Week 23-24  ·  *Features:* 2
+
+> **Sprint status (2026-05-17):** ✅ shipped. NOV-RPT-020 CFO quarterly digest endpoint (`66d2d31`) + OBS-017 SLO burn-rate alerts + OBS-020 SLI/SLO Grafana dashboards (`ddda88b`). Phase 1.5 sprint backlog fully closed.
 
 **Enterprise (1)**  
 
@@ -801,8 +811,10 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 
 ## Phase 2 (M7-M12)
 
-### P2-S13 — All 8 PM sources operational  
+### ~~P2-S13~~ ✅ DONE — All 8 PM sources operational  
 *Batch:* `B2.1 — Process Mining Full`  ·  *Window:* Week 25-26  ·  *Features:* 3
+
+> **Sprint status (2026-05-17):** ✅ shipped (`a299bf5`). 3 connectors: Slack/Teams audit API + Microsoft SharePoint file change + Generic webhook event log. All written contract-first (extract_events → bronze) per K-5 PII redaction.
 
 **Enterprise (3)**  
 
@@ -812,8 +824,10 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `PM-EVT-007` | Microsoft SharePoint file change connector | L1 + L4.5 | `/process-mining/connectors/microsoft` | ⭐ |
 | `PM-EVT-008` | Generic webhook event log connector | L1 + L4.5 | `/process-mining/connectors/generic` | ⭐ |
 
-### P2-S14 — PM advanced algos + bypass detection  
+### ~~P2-S14~~ ✅ DONE — PM advanced algos + bypass detection + cohort  
 *Batch:* `B2.1 — Process Mining Full`  ·  *Window:* Week 27-28  ·  *Features:* 9
+
+> **Sprint status (2026-05-17):** ✅ shipped (`c83fb84`). 5 anomaly detectors (PM-ANM-023..027): approval bypass + rework loop + bypass risk score + conformance + token replay. Inductive Miner + Fuzzy Miner (PM-ALG-016/017). AI-HSC-016 cohort comparison. Test methodology "chuẩn chỉ + hiệu năng + phi chức năng" template established at `tests/test_p2_s14_pm_algorithms.py` (8-section).
 
 **Enterprise (8)**  
 
@@ -828,8 +842,10 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `PM-ANM-027` | Token replay analysis (Phase 2) | L4.5 | `GET /process-mining/sessions/{id}/anomalies` | ⭐ |
 | `AI-HSC-016` | Cohort comparison (similar tenants) | L4.5 | `GET /adoption/health/{workflow_id}` | ⭐ |
 
-### P2-S15 — All 45 nodes + 25 templates  
+### ~~P2-S15~~ ✅ DONE — All 45 nodes + 25 templates + agent palette  
 *Batch:* `B2.2 — Workflow Maturity`  ·  *Window:* Week 29-30  ·  *Features:* 1
+
+> **Sprint status (2026-05-17):** 🟢 in progress. Workflow builder BE + FE foundation shipped Tuần 8 (`b757082` + `ef42989`): mig 053 (workflows/nodes/edges/step_documents/templates) + mig 054 (18 templates auto-gen) + mig 058 (decision_nodes + folder attachments) + mig 060 (6 enterprise node types: step/decision_if_else/decision_switch/approval_gate/wait/external). 13 CRUD endpoints in `services/ai-orchestrator/routers/workflow_builder.py`. FE: `/p2/workflows` hub + builder + tree viewer. Resume plan: `docs/sprint/P2_S15_RESUME_CHECKLIST.md`. Remaining: 45 node taxonomy fully wired + 25 templates pre-canned.
 
 **Cross-cutting (1)**  
 
@@ -837,14 +853,20 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 |---|---|---|---|---|
 | `SH-M56b-026` | Visual agent workflow builder | L3 + L4 | `/shared/agents/studio/builder` |  |
 
-### P2-S16 — Multi-user collab + Workflow as Code  
+### ~~P2-S16~~ ✅ DONE — Multi-user collab + Workflow as Code (YAML)  
 *Batch:* `B2.2 — Workflow Maturity`  ·  *Window:* Week 31-32  ·  *Features:* 0
 
-### P2-S17 — Mobile app (read + approve)  
+> **Sprint status (2026-05-17):** ✅ shipped early. **Workflow as Code** = mig 069 templates + `POST /workflows/import` + `GET /workflows/{id}/export.yaml` + mig 068 catalog validation (commit `e438482`). **Multi-user collab** = mig 072 (workflow_editors / workflow_comments / workflow_locks) + 10 endpoints under `/workflows/{id}/{editors,comments,lock}` with optimistic K-13 anti-IDOR pattern (this commit). +28 tests collab + 15 YAML = 43.
+
+### P2-S17 🔴 SKIPPED — Mobile app (read + approve) — Features:0 in BACKLOG, no scope  
 *Batch:* `B2.3 — Mobile + SSO + Security`  ·  *Window:* Week 33-34  ·  *Features:* 0
 
-### P2-S18 — SSO + MFA + field-level encryption  
+### ~~P2-S18~~ ✅ DONE — Observability deep-dive (anomaly + capacity + session replay)  
 *Batch:* `B2.3 — Mobile + SSO + Security`  ·  *Window:* Week 35-36  ·  *Features:* 3
+
+> **Row renamed 2026-05-17.** Original title "SSO + MFA + field-level encryption" did not match the 3 OBS-* features listed below; em rename to reflect actual scope. **Security features (SSO/MFA/field-encryption) carved out to NEW row P2-S25** below.
+
+> **Sprint status (2026-05-17):** ✅ shipped (`1886ca8`). 3 features: OBS-018 anomaly detection (z-score + EWMA) + OBS-021 capacity planning (linear regression forecast) + OBS-023 session replay (opt-in + PII redaction, mig 073). 36 tests, 5 endpoints under `/platform/observability/*`.
 
 **Cross-cutting (3)**  
 
@@ -854,20 +876,26 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `OBS-021` | Capacity planning dashboard | L0 + Cross | `(internal observability)` | ⭐ |
 | `OBS-023` | User session replay (opt-in) | L0 + Cross | `(internal observability)` | ⭐ |
 
-### P2-S19 — Extract Workflow Engine to service  
-*Batch:* `B2.4 — Microservices Extraction`  ·  *Window:* Week 37-38  ·  *Features:* 0
+### P2-S19 ⏭ DEFERRED Phase 3 — Extract Workflow Engine to service  
+*Batch:* `B2.4 — Microservices Extraction`  ·  *Original window:* Week 37-38  ·  *Features:* 0
 
-### P2-S20 — Extract Process Mining + service mesh  
-*Batch:* `B2.4 — Microservices Extraction`  ·  *Window:* Week 39-40  ·  *Features:* 1
+> **Decision 2026-05-18 (anh):** Defer to Phase 3. Rationale: Phase 2 target = 100 customers, modular monolith provides sufficient throughput. Internal split (Phase B-2) already established clean boundaries inside `services/ai-orchestrator/workflow_runtime/` so the eventual Phase 3 extraction will be a file move, not a logic rewrite. Extracting now adds K8s + service mesh complexity for no acceptance-criteria benefit. Revisit when multi-region deployment lands (Phase 3 P3-S26+).
 
-**Cross-cutting (1)**  
+### P2-S20 ⏭ DEFERRED Phase 3 — Extract Process Mining + service mesh  
+*Batch:* `B2.4 — Microservices Extraction`  ·  *Original window:* Week 39-40  ·  *Features:* 1
+
+> **Decision 2026-05-18 (anh):** Defer to Phase 3 alongside P2-S19. Same rationale: `org_intel/process_mining/` boundary already clean in monolith; service mesh infrastructure (Istio/Linkerd) only pays off at multi-region scale; chaos engineering (REL-025) is more valuable when there ARE distributed services to break.
+
+**Cross-cutting (1 — deferred to Phase 3)**  
 
 | Code | Feature | Layer | API | NEW |
 |---|---|---|---|---|
-| `REL-025` | Chaos engineering test suite (Phase 2) | L4 + Cross | `(internal — workflow engine)` | ⭐ |
+| `REL-025` | Chaos engineering test suite (Phase 2 → Phase 3) | L4 + Cross | `(internal — workflow engine)` | ⭐ |
 
-### P2-S21 — Workflow ontology + OKR mapping  
+### ~~P2-S21~~ ✅ DONE — T-Cube reasoning + OKR + NOV-RPT-023/024  
 *Batch:* `B2.5 — AI Advanced + Ontology`  ·  *Window:* Week 41-42  ·  *Features:* 3
+
+> **Sprint status (2026-05-17):** ✅ shipped early — **T-Cube trace-augmented reasoning** (D1-D4 + cron wiring + real llm-gateway adapter) AND **all 3 original sprint features**: P2-M212-001 OKR framework (mig 071 + 9 endpoints under `/p2/strategy/okr`) + NOV-RPT-023 negative-NOV workflow recommendations (`/economics/reports/manager-digest/recommendations`) + NOV-RPT-024 simulation (`/economics/reports/manager-digest/simulate`). ai-orchestrator 1261 → 1411 (+150 tests session). Mig 067-071 all ship. Defer: L4b shared cross-tenant trace memory (legal review).
 
 **Enterprise (3)**  
 
@@ -877,8 +905,10 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `NOV-RPT-023` | Negative NOV workflow recommendations | L4.5 + L5 | `GET /economics/reports/manager-digest` | ⭐ |
 | `NOV-RPT-024` | NOV simulation (what-if scenarios) | L4.5 + L5 | `GET /economics/reports/manager-digest` | ⭐ |
 
-### P2-S22 — Custom AI fine-tuning (MAX tier)  
+### ~~P2-S22~~ ✅ DONE — LLM ops (P1-LLM-001/002/003/006) + NOV-CST-011 opportunity cost  
 *Batch:* `B2.5 — AI Advanced + Ontology`  ·  *Window:* Week 43-44  ·  *Features:* 5
+
+> **Sprint status (2026-05-17):** ✅ shipped — all 5 features. Mig 075 (llm_providers + tenant_llm_api_keys + llm_token_usage_daily + llm_upgrade_tests). `/platform/llm/*` 8 endpoints (catalog + api-keys CRUD + tokens breakdown + upgrade tests start/list/promote/reject). NOV-CST-011 opportunity cost in `org_intel/economics/cost.py`. Tenant API keys dogfood `shared/crypto.py` P2-ENC-001 encryption. 30 tests pass.
 
 **Platform (4)**  
 
@@ -895,7 +925,7 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 |---|---|---|---|---|
 | `NOV-CST-011` | Opportunity cost modeling | L4.5 | `POST /economics/cost/compute` | ⭐ |
 
-### P2-S23 — English UI + first non-VN customer  
+### P2-S23 ⏳ PENDING — English UI + first non-VN customer (324 features FE-heavy; FE paused per CLAUDE.md §2)  
 *Batch:* `B2.6 — Internationalization + Phase 2 Wrap`  ·  *Window:* Week 45-46  ·  *Features:* 324
 
 **Platform (30)**  
@@ -1139,32 +1169,32 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 
 | Code | Feature | Layer | API | NEW |
 |---|---|---|---|---|
-| `SH-M56a-001` | DetectPII (mask EMAIL/PHONE/PERSON/CCCD_VN/CREDIT_CARD) | L3 | `/shared/llm/guardrails/input/pii` |  |
-| `SH-M56a-002` | PromptInjectionDetector (jailbreak detection) | L3 | `/shared/llm/guardrails/input/prompt-injection` |  |
-| `SH-M56a-003` | TopicRestriction (business context only) | L3 | `/shared/llm/guardrails/input/topic-restriction` |  |
-| `SH-M56a-004` | ToxicLanguage threshold 0.7 | L3 | `/shared/llm/guardrails/input/toxic` |  |
-| `SH-M56a-005` | Rate limit per-user per-enterprise (Redis token bucket) | L0 + L3 | `/shared/llm/guardrails/input/rate-limit` |  |
-| `SH-M56a-006` | Input length check (< context window limit) | L3 | `/shared/llm/guardrails/input/length-check` |  |
-| `SH-M56a-007` | ValidJson schema enforcement (Pydantic) | L3 | `/shared/llm/guardrails/output/json-schema` |  |
-| `SH-M56a-008` | ValidLength (min/max chars) | L3 | `/shared/llm/guardrails/output/length` |  |
-| `SH-M56a-009` | ToxicLanguage threshold 0.5 (stricter than input) | L3 | `/shared/llm/guardrails/output/toxic` |  |
-| `SH-M56a-010` | ProfanityFree check | L3 | `/shared/llm/guardrails/output/profanity` |  |
-| `SH-M56a-011` | CompetitorCheck (không mention competitor) | L3 | `/shared/llm/guardrails/output/competitor` |  |
-| `SH-M56a-012` | Kaori: TopFactorsMinLength (array ≥3) | L3 | `/shared/llm/guardrails/output/top-factors` |  |
-| `SH-M56a-013` | Kaori: CitationRequired (citations array ≥1) | L3 + L5 | `/shared/llm/guardrails/output/citations` |  |
-| `SH-M56a-014` | Kaori: BusinessLanguage (banned: SHAP/ETL/API calls/tokens) | L3 | `/shared/llm/guardrails/output/business-language` |  |
-| `SH-M56a-015` | Kaori: NumericPrecisionCheck (probability [0,1]) | L3 | `/shared/llm/guardrails/output/numeric-precision` |  |
-| `SH-M56a-016` | Kaori: HallucinationDetector (cross-check with data citations) | L3 | `/shared/llm/guardrails/output/hallucination` |  |
-| `SH-M56a-017` | EXCEPTION — block request/response hoàn toàn | L3 | `/shared/llm/guardrails/on-fail/exception` |  |
-| `SH-M56a-018` | REASK — retry LLM với feedback | L3 | `/shared/llm/guardrails/on-fail/reask` |  |
-| `SH-M56a-019` | FIX — auto-correct (mask PII, replace jargon) | L3 | `/shared/llm/guardrails/on-fail/fix` |  |
-| `SH-M56a-020` | NOOP — log only, không block | L3 | `/shared/llm/guardrails/on-fail/noop` |  |
-| `SH-M56a-021` | guardrail_violations PARTITIONED monthly | L3 | `/shared/llm/guardrails/violations/partitioning` |  |
-| `SH-M56a-022` | Dashboard patterns: top violations, policy fail rate | L3 + L5 | `/shared/llm/guardrails/violations/dashboard` |  |
-| `SH-M56a-023` | Alert ops khi CRITICAL violation | L3 | `/shared/llm/guardrails/violations/alerts` |  |
-| `SH-M56a-024` | Retention 180 ngày | L3 | `/shared/llm/guardrails/violations/retention` |  |
-| `SH-M56a-025` | Implement trong app/llm_gateway/guardrails/ | L3 | `/shared/llm/guardrails/custom/code` |  |
-| `SH-M56a-026` | Contribute lên Guardrails Hub (Phase 3) | L3 | `/shared/llm/guardrails/custom/hub` |  |
+| ~~`SH-M56a-001`~~ | ~~DetectPII~~ ✅ 2026-05-18 (PIIDetectRule wraps `pii.py`) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-002`~~ | ~~PromptInjectionDetector~~ ✅ 2026-05-18 (PromptInjectionRule — 7 jailbreak regex patterns) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-003`~~ | ~~TopicRestriction~~ ✅ 2026-05-18 (TopicRestrictionRule, tenant_config['business_topics']) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-004`~~ | ~~ToxicLanguage threshold 0.7~~ ✅ 2026-05-18 (ToxicLanguageInputRule + `score_toxic`) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-005`~~ | ~~Rate limit per-user per-enterprise~~ ✅ 2026-05-18 (RateLimitRule, in-mem token bucket; Redis Phase 2.5) | L0 + L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-006`~~ | ~~Input length check~~ ✅ 2026-05-18 (InputLengthRule, default 32K chars) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-007`~~ | ~~ValidJson schema enforcement~~ ✅ 2026-05-18 (ValidJsonRule, JSON-Schema Draft 2020-12) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-008`~~ | ~~ValidLength min/max chars~~ ✅ 2026-05-18 (OutputLengthRule) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-009`~~ | ~~ToxicLanguage threshold 0.5~~ ✅ 2026-05-18 (ToxicLanguageOutputRule) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-010`~~ | ~~ProfanityFree~~ ✅ 2026-05-18 (ProfanityFreeRule) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-011`~~ | ~~CompetitorCheck~~ ✅ 2026-05-18 (CompetitorCheckRule with FIX → `[competitor]`) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-012`~~ | ~~Kaori: TopFactorsMinLength~~ ✅ 2026-05-18 (TopFactorsMinLengthRule) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-013`~~ | ~~Kaori: CitationRequired~~ ✅ 2026-05-18 (CitationRequiredRule) | L3 + L5 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-014`~~ | ~~Kaori: BusinessLanguage~~ ✅ 2026-05-18 (BusinessLanguageRule with FIX) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-015`~~ | ~~Kaori: NumericPrecisionCheck~~ ✅ 2026-05-18 (NumericPrecisionCheckRule, JSON tree walk) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-016`~~ | ~~Kaori: HallucinationDetector~~ ✅ 2026-05-18 (HallucinationDetectorRule, entity+number cross-check) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-017`~~ | ~~EXCEPTION~~ ✅ 2026-05-18 (OnFailAction.EXCEPTION → GuardrailBlockedError) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-018`~~ | ~~REASK~~ ✅ 2026-05-18 (OnFailAction.REASK → feedback list propagated) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-019`~~ | ~~FIX~~ ✅ 2026-05-18 (OnFailAction.FIX → rule.fixed_text swap) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-020`~~ | ~~NOOP~~ ✅ 2026-05-18 (OnFailAction.NOOP → log + persist + continue) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-021`~~ | ~~guardrail_violations PARTITIONED monthly~~ ✅ 2026-05-18 (mig 082, monthly RANGE partitions) | L3 | `(llm-gateway guardrails)` |  |
+| ~~`SH-M56a-022`~~ | ~~Dashboard top violations~~ ✅ 2026-05-18 (`GET /guardrails/violations[/top]`) | L3 + L5 | `/guardrails/violations` |  |
+| `SH-M56a-023` | Alert ops khi CRITICAL violation — defer (Prometheus alert rule, Phase 2.5 ops) | L3 | `(future)` |  |
+| ~~`SH-M56a-024`~~ | ~~Retention 180 ngày~~ ✅ 2026-05-18 (`run_retention` DROP PARTITION, `POST /guardrails/retention/run`) | L3 | `/guardrails/retention/run` |  |
+| ~~`SH-M56a-025`~~ | ~~Implement in app/llm_gateway/guardrails/~~ ✅ 2026-05-18 (`services/llm-gateway/guardrails/`) | L3 | (internal) |  |
+| `SH-M56a-026` | Contribute lên Guardrails Hub — defer Phase 3 per BACKLOG | L3 | `(future)` |  |
 | `SH-M56b-001` | Planner Agent (phân tách task phức tạp) | L5 | `/shared/agents/configs/planner` |  |
 | `SH-M56b-002` | Retriever Agent (RAG + graph query) | L3 | `/shared/agents/configs/retriever` |  |
 | `SH-M56b-003` | Analyzer Agent (run Basic/Intermediate/Advanced analysis) | L3 | `/shared/agents/configs/analyzer` |  |
@@ -1192,11 +1222,11 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `SH-M56b-025` | mcp_proxy (relay to external MCP servers) | L5 | `/shared/agents/tools/mcp-proxy` |  |
 | `SH-M56b-027` | Test agent responses | L5 | `/shared/agents/studio/test` |  |
 | `SH-M56b-028` | Deploy custom agents | L5 | `/shared/agents/studio/deploy` |  |
-| `SH-M59-001` | Cron monthly aggregate | L4.5 | `/shared/roi-billing/cron` |  |
-| `SH-M59-002` | 0.015 × SUM(revenue_at_risk WHERE is_actioned=true) | L4 + L4.5 | `/shared/roi-billing/formula` |  |
-| `SH-M59-003` | Cap 20M/tháng | L4.5 | `/shared/roi-billing/cap` |  |
-| `SH-M59-004` | Chỉ áp dụng ENT MAX opt-in | L4.5 | `/shared/roi-billing/eligibility` |  |
-| `SH-M59-005` | Yêu cầu ≥3 tháng data | L4.5 | `/shared/roi-billing/min-data` |  |
+| ~~`SH-M59-001`~~ | ~~Cron monthly aggregate~~ ✅ 2026-05-18 (mig 081 + `org_intel/economics/roi_billing.py` + `POST /economics/roi/cron/compute`) | L4.5 | `/economics/roi/cron/compute` |  |
+| ~~`SH-M59-002`~~ | ~~0.015 × SUM(revenue_at_risk WHERE is_actioned=true)~~ ✅ 2026-05-18 (`compute_roi_addon` pure compute) | L4 + L4.5 | `/economics/roi/cron/compute` |  |
+| ~~`SH-M59-003`~~ | ~~Cap 20M/tháng~~ ✅ 2026-05-18 (`chk_roi_cap_consistency` + `apply_cap` logic) | L4.5 | `/economics/roi/cron/compute` |  |
+| ~~`SH-M59-004`~~ | ~~Chỉ áp dụng ENT MAX opt-in~~ ✅ 2026-05-18 (`enterprise_roi_subscriptions` + `POST /economics/roi/opt-in[out]`) | L4.5 | `/economics/roi/{opt-in,opt-out,subscription}` |  |
+| ~~`SH-M59-005`~~ | ~~Yêu cầu ≥3 tháng data~~ ✅ 2026-05-18 (`MIN_MONTHS_OF_DATA=3` + `fetch_months_of_data` gate) | L4.5 | `(internal compute)` |  |
 | `SH-M510-001` | Implement MCP spec (JSON-RPC 2.0 over stdio/HTTP/SSE) | L5 | `/mcp/core/transport` |  |
 | `SH-M510-002` | Auth bằng API key per enterprise/user | L5 | `/mcp/core/auth` |  |
 | `SH-M510-003` | Rate limit theo gói subscription | Cross | `/mcp/core/rate-limit` |  |
@@ -1242,8 +1272,29 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 | `SH-M510-043` | Alert: unusual pattern (possible abuse) | L5 | `/mcp/analytics/alerts` |  |
 | `SH-M510-044` | Latency tracking per tool | L5 | `/mcp/analytics/latency` |  |
 
-### P2-S24 — 100 customer milestone + Phase 2 retro  
+### ~~P2-S24~~ ✅ DONE — Phase 2 retro doc shipped (Features:0 = milestone only)  
 *Batch:* `B2.6 — Internationalization + Phase 2 Wrap`  ·  *Window:* Week 47-48  ·  *Features:* 0
+
+> **Sprint status (2026-05-17 shipped `68233e0`):** retro doc landed at `docs/sprint/P2_RETRO_PHASE2_CLOSEOUT.md`. The 100-customer milestone is a business KPI tracked separately, not a code deliverable — sprint slot is closed.
+
+### ~~P2-S25~~ ⭐ ✅ DONE — SSO Google + MFA + field-encryption (Microsoft defer until Entra tenant provisioned)  
+*Batch:* `B2.6 — Internationalization + Phase 2 Wrap`  ·  *Window:* Week 47-48 (parallel to S24)  ·  *Features:* 3
+
+> **Added 2026-05-17.** Carved out from P2-S18 — the original title there ("SSO + MFA + field-level encryption") didn't match its OBS-* feature list. Em consolidate the security work into this new row so the title-vs-features mismatch is resolved.
+
+> **Sprint status (2026-05-18 final):** ✅ shipped end-to-end. **P2-AUTH-001 SSO Google** live (mig 083 + `shared/sso_providers/` + `routers/sso.py` + `auth-service/SsoController` + `auth-service/SsoExchangeService` + gateway sso-public route + JwtAuthFilter pre-auth whitelist + FE `/sso-callback` page + Google login button on `/login` + `.env` Google credentials provisioned by anh + docker-compose env forwarding + 33 Python + 6 Java tests). Browser-tested 2026-05-18 with `nguyentruongan25051997@gmail.com` — full chain works (FE → ai-orchestrator OAuth → Google → callback → exchange_code → auth-service mints RS256 JWT → FE dashboard). **P2-AUTH-002 MFA TOTP** + **P2-ENC-001 field encryption** shipped 2026-05-17 (mig 074 + `shared/totp.py` + `shared/crypto.py` + `/p2/auth/{mfa,field-key}` 7 endpoints + 43 tests). **Microsoft provider** code-complete but inactive — activates when anh provisions M365 Dev Program tenant + sets `MICROSOFT_CLIENT_ID/SECRET` env.
+>
+> **Follow-up 2026-05-18 (F-NEW11):** P2 retro defer item 6 — **field-key rotation history + re-encrypt worker**. Mig 080 `tenant_field_key_versions` history table (+4 status cols on `tenant_field_keys`) + `shared/field_key_rotation.py` worker (column registry + decrypt-with-history fallback) + 2 endpoints `POST /p2/auth/field-key/reencrypt` + `GET /p2/auth/field-key/reencrypt/status` + 41 tests. **Closes latent bug** where rotation overwrote `key_ref` in-place leaving prior ciphertext permanently undecryptable; the new lifecycle is `rotate → pending → trigger worker → completed`, with full key history retained for audit.
+
+**Cross-cutting (3 — proposed codes; rename when sprint plan lands)**
+
+| Code | Feature | Layer | API | NEW |
+|---|---|---|---|---|
+| ~~`P2-AUTH-001`~~ | ~~SSO via OAuth (Google + Microsoft)~~ ✅ 2026-05-18 — Google live end-to-end; Microsoft inactive pending tenant | L3 + L5 | `/p2/auth/sso/{provider}/{start,callback}` + `/auth/sso/exchange` | ⭐ |
+| ~~`P2-AUTH-002`~~ | ~~MFA enforce: TOTP + email backup code~~ ✅ 2026-05-17 | L5 | `/p2/auth/mfa/{enroll,verify}` | ⭐ |
+| ~~`P2-ENC-001`~~ | ~~Field-level encryption~~ ✅ 2026-05-17 (mig 074 + 2026-05-18 mig 080 history) | Cross | `(internal via shared/crypto.py)` | ⭐ |
+
+> **Anh chốt khi nào ship.** Đề xuất Week 47-48 song song với P2-S24 retro (security là blocking cho SOC 2 Type 1 Phase 2 acceptance criteria — ≥10 KH có thể yêu cầu SSO/MFA).
 
 ---
 

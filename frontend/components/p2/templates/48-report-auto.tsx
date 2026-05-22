@@ -29,8 +29,7 @@ import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -178,7 +177,7 @@ export default function ReportAutoPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/reports/auto">
+    <>
       <PageHeader
         title="Báo cáo tự động"
         description="Cấu hình AI sinh báo cáo định kỳ. Phase 2 (F-038)."
@@ -352,7 +351,7 @@ export default function ReportAutoPage() {
         {/* Recent runs preview */}
         <RecentRunsPreview />
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -25,8 +25,7 @@ import {
 import {
   Button, Badge, ErrorBanner, api, cn, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -144,7 +143,7 @@ export default function AlertsListPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/alerts">
+    <>
       <PageHeader
         title="Cảnh báo"
         description="Sự kiện hệ thống cần chú ý — pipeline · billing · AI · dữ liệu."
@@ -244,7 +243,7 @@ export default function AlertsListPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

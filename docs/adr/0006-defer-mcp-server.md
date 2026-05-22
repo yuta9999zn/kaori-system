@@ -3,7 +3,7 @@
 > **Status:** accepted
 > **Date:** 2026-04-29
 > **Deciders:** Nguyen Truong An
-> **Related:** ADR-0007 · `docs/specs/CHAT_TOOL_REGISTRY.md` · `CLAUDE.md` §2 MCP Server row · K-15
+> **Related:** ADR-0007 · `docs/archive/specs-v3/CHAT_TOOL_REGISTRY.md` · `CLAUDE.md` §2 MCP Server row · K-15
 
 ## Context
 
@@ -49,5 +49,5 @@ The tool definitions use OpenAI tool format (`{type: "function", function: {...}
 ## References
 
 - ADR-0007 — Curated chat tool registry (the registry being deferred-from-MCP'd)
-- `docs/specs/CHAT_TOOL_REGISTRY.md` §5 "Out of scope"
+- `docs/archive/specs-v3/CHAT_TOOL_REGISTRY.md` §5 "Out of scope"
 - `CLAUDE.md` §2 row "MCP Server (Node.js, JSON-RPC 2.0) — Phase 2"

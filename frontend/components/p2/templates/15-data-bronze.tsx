@@ -27,8 +27,7 @@ import {
   api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type BronzeStatus = 'ingested' | 'parsing' | 'ready' | 'failed';
 
 interface BronzeFile {
@@ -98,7 +97,7 @@ export default function DataBronze() {
   }
 
   return (
-    <AppShell currentPath="/p2/data/bronze">
+    <>
       <PageHeader
         title="Bronze — dữ liệu thô"
         description="Lớp ingest đầu tiên. Append-only — mọi file gốc được giữ nguyên, không sửa, không xoá."
@@ -209,7 +208,7 @@ export default function DataBronze() {
           isReplaying={isReplaying}
         />
       )}
-    </AppShell>
+    </>
   );
 }
 

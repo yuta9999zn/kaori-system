@@ -7,7 +7,8 @@ from pydantic import BaseModel
 
 from datetime import datetime, timezone
 
-from ..data_plane.bronze.column_mapper import map_columns
+from ..data_plane.bronze.column_mapper import _LANGUAGE_DICT, map_columns
+from ..data_plane.bronze.llm_column_fallback import enrich_with_llm_fallback
 from ..shared.db import acquire_for_tenant
 from ..shared.event_bus import event_bus
 
@@ -85,6 +86,18 @@ async def get_schema(
                 detected_language=run["detected_language"] or "unknown",
                 run_id=str(req.run_id),
                 enterprise_id=str(x_enterprise_id),
+            )
+
+            # Stage 2B — LLM fallback (Qwen via llm-gateway, K-4) for
+            # any column that exact + fuzzy match didn't cover. Best-
+            # effort: on gateway failure the no_match rows stay as
+            # passthrough so /schema still responds.
+            await enrich_with_llm_fallback(
+                mappings,
+                language_dict=_LANGUAGE_DICT,
+                detected_lang=run["detected_language"] or "unknown",
+                enterprise_id=str(x_enterprise_id),
+                run_id=str(req.run_id),
             )
 
             # Persist auto-detected mappings so /clean/suggestions can pick

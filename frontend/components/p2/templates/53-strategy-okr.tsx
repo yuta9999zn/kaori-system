@@ -25,8 +25,7 @@ import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types & helpers
 // ============================================================================
@@ -186,7 +185,7 @@ export default function OkrPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/strategy/okr">
+    <>
       <PageHeader
         title="OKR"
         description="Mỗi Objective gồm tối đa 3 Key Result đo lường được. Cập nhật current value hàng tuần."
@@ -254,7 +253,7 @@ export default function OkrPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

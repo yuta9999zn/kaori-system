@@ -28,8 +28,7 @@ import {
   Button, Badge, ErrorBanner, SuccessBanner, cn,
   api, formatVND, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types — mirror BE Pydantic shape
 // ============================================================================
@@ -178,7 +177,7 @@ export default function CustomersAtRiskPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/customers/at-risk">
+    <>
       <PageHeader
         title="Khách hàng rủi ro"
         description="North Star Metric — đánh dấu khách hàng đã được xử lý để tính ROI."
@@ -313,7 +312,7 @@ export default function CustomersAtRiskPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -69,6 +69,54 @@
         "title": "Body_upload_file_upload_post",
         "type": "object"
       },
+      "CalendarRegisterRequest": {
+        "properties": {
+          "channel": {
+            "description": "'google_calendar' or 'outlook_calendar'",
+            "title": "Channel",
+            "type": "string"
+          },
+          "oauth_credential_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Credential Path"
+          },
+          "poll_interval_seconds": {
+            "default": 300,
+            "maximum": 3600.0,
+            "minimum": 60.0,
+            "title": "Poll Interval Seconds",
+            "type": "integer"
+          },
+          "tenant_calendar_id": {
+            "description": "Calendar id ('primary' for default user calendar)",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Tenant Calendar Id",
+            "type": "string"
+          },
+          "tenant_mailbox": {
+            "description": "Calendar owner email (OAuth principal)",
+            "maxLength": 255,
+            "minLength": 6,
+            "title": "Tenant Mailbox",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "tenant_calendar_id",
+          "tenant_mailbox"
+        ],
+        "title": "CalendarRegisterRequest",
+        "type": "object"
+      },
       "CleanSuggestRequest": {
         "properties": {
           "file_id": {
@@ -93,6 +141,167 @@
           "run_id"
         ],
         "title": "CleanSuggestRequest",
+        "type": "object"
+      },
+      "ConnectorRegisterResponse": {
+        "description": "Response shape for both endpoints. session_id is a stable handle\nthat the Temporal Process Mining worker uses for cursor state.",
+        "properties": {
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "connector_source": {
+            "title": "Connector Source",
+            "type": "string"
+          },
+          "next_poll_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Poll At"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "connector_source",
+          "channel",
+          "status"
+        ],
+        "title": "ConnectorRegisterResponse",
+        "type": "object"
+      },
+      "GenericWebhookMapping": {
+        "properties": {
+          "actor_path": {
+            "title": "Actor Path",
+            "type": "string"
+          },
+          "case_id_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id Path"
+          },
+          "event_id_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id Path"
+          },
+          "event_type_path": {
+            "title": "Event Type Path",
+            "type": "string"
+          },
+          "occurred_at_path": {
+            "title": "Occurred At Path",
+            "type": "string"
+          },
+          "payload_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Payload Keys",
+            "type": "array"
+          },
+          "pii_redact_paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pii Redact Paths",
+            "type": "array"
+          }
+        },
+        "required": [
+          "actor_path",
+          "event_type_path",
+          "occurred_at_path"
+        ],
+        "title": "GenericWebhookMapping",
+        "type": "object"
+      },
+      "GenericWebhookRegisterRequest": {
+        "properties": {
+          "mapping": {
+            "$ref": "#/components/schemas/GenericWebhookMapping"
+          },
+          "webhook_label": {
+            "description": "Tenant-friendly label, e.g. 'crm-events' or 'stripe-prod'",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Webhook Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "webhook_label",
+          "mapping"
+        ],
+        "title": "GenericWebhookRegisterRequest",
+        "type": "object"
+      },
+      "GmailOutlookRegisterRequest": {
+        "description": "POST body. enterprise_id is NEVER from here — K-12 header only.",
+        "properties": {
+          "channel": {
+            "description": "'gmail' or 'outlook'",
+            "title": "Channel",
+            "type": "string"
+          },
+          "oauth_credential_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vault path 'secret/tenant/{id}/connectors/gmail_oauth' in prod; env override in dev. Real adapters land P15-S11.",
+            "title": "Oauth Credential Path"
+          },
+          "poll_interval_seconds": {
+            "default": 300,
+            "maximum": 3600.0,
+            "minimum": 60.0,
+            "title": "Poll Interval Seconds",
+            "type": "integer"
+          },
+          "tenant_mailbox": {
+            "description": "The mailbox to poll (also derives received vs sent direction)",
+            "maxLength": 255,
+            "minLength": 6,
+            "title": "Tenant Mailbox",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "tenant_mailbox"
+        ],
+        "title": "GmailOutlookRegisterRequest",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -165,6 +374,85 @@
           "run_id"
         ],
         "title": "SchemaRequest",
+        "type": "object"
+      },
+      "SharePointRegisterRequest": {
+        "properties": {
+          "drive_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Drive Id",
+            "type": "string"
+          },
+          "oauth_credential_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Credential Path"
+          },
+          "poll_interval_seconds": {
+            "default": 300,
+            "maximum": 3600.0,
+            "minimum": 60.0,
+            "title": "Poll Interval Seconds",
+            "type": "integer"
+          },
+          "site_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Site Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "site_id",
+          "drive_id"
+        ],
+        "title": "SharePointRegisterRequest",
+        "type": "object"
+      },
+      "SlackTeamsRegisterRequest": {
+        "properties": {
+          "channel": {
+            "description": "'slack' or 'teams'",
+            "title": "Channel",
+            "type": "string"
+          },
+          "oauth_credential_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Credential Path"
+          },
+          "poll_interval_seconds": {
+            "default": 300,
+            "maximum": 3600.0,
+            "minimum": 60.0,
+            "title": "Poll Interval Seconds",
+            "type": "integer"
+          },
+          "workspace_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "workspace_id"
+        ],
+        "title": "SlackTeamsRegisterRequest",
         "type": "object"
       },
       "ValidationError": {
@@ -1071,6 +1359,276 @@
         ]
       }
     },
+    "/process-mining/connectors/calendar": {
+      "post": {
+        "description": "Register a Calendar metadata connector for this tenant.",
+        "operationId": "register_calendar_process_mining_connectors_calendar_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorRegisterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Calendar",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
+        ]
+      }
+    },
+    "/process-mining/connectors/generic": {
+      "post": {
+        "description": "PM-EVT-008 — generic webhook event-log connector. Tenants register\nthe mapping config; the actual webhook receiver endpoint (POST\n/process-mining/webhook/{label}) routes payloads here for mapping.",
+        "operationId": "register_generic_webhook_process_mining_connectors_generic_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericWebhookRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorRegisterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Generic Webhook",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
+        ]
+      }
+    },
+    "/process-mining/connectors/gmail-outlook": {
+      "post": {
+        "description": "Register a Gmail / Outlook metadata connector for this tenant.\n\nValidates channel + mailbox via the connector's own __init__ so any\nmisconfig surfaces as 422 immediately. Returns a session_id that\nthe worker uses as cursor key. Real polling fires when the\n`TEMPORAL_ENABLE_WORKER=true` flag is set (default false P15-S10).",
+        "operationId": "register_gmail_outlook_process_mining_connectors_gmail_outlook_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GmailOutlookRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorRegisterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Gmail Outlook",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
+        ]
+      }
+    },
+    "/process-mining/connectors/microsoft": {
+      "post": {
+        "description": "PM-EVT-007 — MS SharePoint file change connector via MS Graph\ndelta query.",
+        "operationId": "register_microsoft_sharepoint_process_mining_connectors_microsoft_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharePointRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorRegisterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Microsoft Sharepoint",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
+        ]
+      }
+    },
+    "/process-mining/connectors/slack-teams": {
+      "post": {
+        "description": "PM-EVT-006 — Slack Enterprise Grid / Teams audit-API connector.\n\nValidates channel + workspace via the connector's __init__. Real\npolling fires when TEMPORAL_ENABLE_WORKER=true AND the per-tenant\nOAuth onboarding completes (the Slack admin / Teams Tenant Admin\nconsent ships outside this endpoint).",
+        "operationId": "register_slack_teams_process_mining_connectors_slack_teams_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlackTeamsRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorRegisterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Slack Teams",
+        "tags": [
+          "Process Mining",
+          "Process Mining"
+        ]
+      }
+    },
     "/results/{run_id}": {
       "get": {
         "description": "Get all analysis results for a pipeline run.\n\nValidation: UUID-typed run_id and X-Enterprise-ID return 422 on\nmalformed values.",
@@ -1231,7 +1789,7 @@
     },
     "/upload": {
       "post": {
-        "description": "Upload a data file (Excel, CSV, ODS, ZIP, SQL).\nReturns run_id for status polling.\nIdempotent: same file hash from same enterprise → returns existing run_id.\n\nValidation: tenant + user headers must be valid UUIDs (FastAPI returns\n422 automatically on malformed values — no manual try/except needed).",
+        "description": "Upload a data file (Excel, CSV, ODS, ZIP, SQL).\n\nReturns run_id for status polling.\nIdempotent: same file hash from same enterprise → returns existing run_id.\n\nP15-S11 Tuần 8 — dept/branch/source attribution per mig 046-047\nplus optional workflow-card attachment per mig 053.\n\nHeaders:\n  - X-Department-ID     optional. Default = enterprise's Marketing default.\n  - X-Branch-ID         optional. Default = enterprise's is_default branch.\n  - X-Source-ID         optional. Default = the dept's Manual upload source.\n  - X-Workflow-Step-ID  optional. When supplied, the upload attaches to that\n                        workflow card — Bronze ingestor uses the card's\n                        `expected_mapping_template_id` (skips filename-glob\n                        guessing) and writes a workflow_step_documents row\n                        so the tree viewer shows the file under that card.\n\nCross-tenant guard: any supplied ID that doesn't belong to the enterprise\nreturns 400.\n\nValidation: tenant + user headers must be valid UUIDs (FastAPI returns\n422 automatically on malformed values).",
         "operationId": "upload_file_upload_post",
         "parameters": [
           {
@@ -1252,6 +1810,74 @@
               "format": "uuid",
               "title": "X-User-Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Department-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Department-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Branch-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Branch-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Source-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Source-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Workflow-Step-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workflow-Step-Id"
             }
           }
         ],

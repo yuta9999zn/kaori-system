@@ -27,8 +27,7 @@ import {
   Button, Badge, ErrorBanner, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Effect    = 'ALLOW' | 'DENY';
 type Action    = 'read' | 'write' | 'export' | 'decide';
 
@@ -97,7 +96,7 @@ export default function AbacBuilderPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/authz/abac/builder">
+    <>
       <PageHeader
         title="ABAC Policy Builder"
         description="Định nghĩa chính sách theo thuộc tính subject × resource × action × condition."
@@ -221,7 +220,7 @@ export default function AbacBuilderPage() {
           </Button>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

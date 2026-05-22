@@ -2,96 +2,116 @@
 'use client';
 
 // ============================================================================
-// 59. /p2/workflows — Workflows Hub (F-065 🔵 Phase 2)
+// 59. /p2/workflows — Workflows Hub (P15-S11 Tuần 8 — anh's pivot 2026-05-15)
 // ----------------------------------------------------------------------------
-// Catalog workflow + lịch sử run gần nhất:
-//   - 4 KPI tile (tổng workflow / đang chạy / lỗi 24h / chưa chạy 7 ngày).
-//   - Grid workflow card với trạng thái, ETA, lần run cuối.
-//   - Filter trigger type (cron/event/manual) + status (active/paused/draft).
-//   - AI suggestion: "Workspace có 12 lần Pipeline trùng pattern — tự động hoá?"
+// Workflow-first FE: doanh nghiệp số hóa quy trình từng phòng ban; mỗi
+// phòng ban có nhiều workflow; mỗi workflow có 5-7 bước (card); mỗi card
+// chứa note + hashtags + tài liệu cần upload. Khi user upload qua card →
+// data lưu theo cây workflow → bước → file.
 //
-// Phase 2 (F-065). Backend Phase 2 dùng Temporal.io 3-node cluster (CLAUDE.md
-// §2). Wire `GET /api/v1/workflows` + `POST /api/v1/workflows/{id}/run`.
+// Backend (mig 053/054 + ai-orchestrator routers/workflow_builder.py):
+//   GET  /api/v1/workflows
+//   POST /api/v1/workflows
+//   GET  /api/v1/workflow-templates
+//   POST /api/v1/workflows/from-template
 // ============================================================================
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Workflow, Plus, Search, Sparkles, ArrowRight, Clock,
-  CheckCircle2, AlertTriangle, PlayCircle, PauseCircle,
-  ChevronDown, Loader2, Cpu, Zap, ShieldCheck,
+  Workflow, Plus, Search, Sparkles, ArrowRight, FileText,
+  CheckCircle2, Loader2, Layers, ChevronDown, X, GitBranch, LayoutGrid,
 } from 'lucide-react';
 
 import {
-  Button, Badge, ErrorBanner, api, cn, type ProblemDetails,
+  Button, Badge, ErrorBanner, SuccessBanner, api, cn, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
+import { SkeletonCardGrid, SkeletonStatTiles } from '@/components/p2/skeleton';
+import { formatProblem } from '@/lib/i18n/messages';
 
-// ============================================================================
-// Types
-// ============================================================================
+// ─── Types ─────────────────────────────────────────────────────────
 
-type Trigger = 'cron' | 'event' | 'manual';
-type WorkflowStatus = 'active' | 'paused' | 'draft';
-type RunStatus = 'success' | 'running' | 'failed' | null;
+type WorkflowState = 'DRAFT' | 'TESTING' | 'ACTIVE_BASELINE' | 'ARCHIVED' | 'BROKEN';
+type DeptType     = 'marketing' | 'sales' | 'customer_service' | 'warehouse' | 'hr' | 'finance' | 'custom';
 
 interface WorkflowRow {
-  id:           string;
-  name:         string;
-  description:  string;
-  trigger:      Trigger;
-  trigger_meta: string;        // cron expr / event name / —
-  status:       WorkflowStatus;
-  steps_count:  number;
-  last_run_at:  string | null;
-  last_run_status: RunStatus;
-  next_run_at:  string | null;
+  workflow_id:      string;
+  enterprise_id:    string;
+  department_id:    string;
+  branch_id:        string | null;
+  name:             string;
+  name_vi:          string | null;
+  description:      string | null;
+  category:         string | null;
+  state:            WorkflowState;
+  version:          number;
+  source:           'user_built' | 'template_based' | 'process_mining_discovered';
+  created_at:       string;
+  last_modified_at: string;
 }
 
-const TRIGGER_META: Record<Trigger, { label: string; icon: any }> = {
-  cron:    { label: 'Cron',    icon: Clock },
-  event:   { label: 'Event',   icon: Zap },
-  manual:  { label: 'Thủ công', icon: PlayCircle },
+interface WorkflowTemplate {
+  template_id:        string;
+  display_name:       string;
+  display_name_vi:    string;
+  description:        string | null;
+  department_type:    DeptType;
+  category:           string | null;
+  estimated_setup_minutes: number;
+  node_count:         number;
+  edge_count:         number;
+}
+
+const DEPT_META: Record<DeptType, { label_vi: string; color: string }> = {
+  marketing:        { label_vi: 'Marketing',  color: 'text-pink-700 bg-pink-50' },
+  sales:            { label_vi: 'Sales',      color: 'text-blue-700 bg-blue-50' },
+  customer_service: { label_vi: 'CSKH',       color: 'text-purple-700 bg-purple-50' },
+  warehouse:        { label_vi: 'Kho vận',    color: 'text-green-700 bg-green-50' },
+  hr:               { label_vi: 'Nhân sự',    color: 'text-amber-700 bg-amber-50' },
+  finance:          { label_vi: 'Tài chính',  color: 'text-teal-700 bg-teal-50' },
+  custom:           { label_vi: 'Tùy chỉnh', color: 'text-gray-700 bg-gray-50' },
 };
 
-const STATUS_META: Record<WorkflowStatus, { label: string; variant: 'success' | 'default' | 'warning' }> = {
-  active: { label: 'Đang chạy', variant: 'success' },
-  paused: { label: 'Tạm dừng',  variant: 'warning' },
-  draft:  { label: 'Bản nháp',  variant: 'default' },
+const STATE_META: Record<WorkflowState, { label_vi: string; variant: 'default' | 'success' | 'warning' | 'destructive' }> = {
+  DRAFT:           { label_vi: 'Bản nháp',  variant: 'default' },
+  TESTING:         { label_vi: 'Đang test', variant: 'warning' },
+  ACTIVE_BASELINE: { label_vi: 'Đang chạy', variant: 'success' },
+  ARCHIVED:        { label_vi: 'Lưu trữ',   variant: 'default' },
+  BROKEN:          { label_vi: 'Lỗi',       variant: 'destructive' },
 };
 
-const MOCK_WORKFLOWS: WorkflowRow[] = [
-  { id: 'wf_001', name: 'Auto-cleanse weekly Bronze',           description: 'Mỗi Chủ nhật 23:00 — chạy cleaning rule mới nhất trên Bronze tuần.',  trigger: 'cron',   trigger_meta: '0 23 * * 0',          status: 'active', steps_count: 5, last_run_at: '2026-04-28T23:00:00+07:00', last_run_status: 'success', next_run_at: '2026-05-05T23:00:00+07:00' },
-  { id: 'wf_002', name: 'Insight digest hằng ngày',             description: 'Tổng hợp insight 24h gần nhất + email cho MANAGER.',                  trigger: 'cron',   trigger_meta: '0 8 * * *',           status: 'active', steps_count: 3, last_run_at: '2026-05-01T08:00:00+07:00', last_run_status: 'success', next_run_at: '2026-05-02T08:00:00+07:00' },
-  { id: 'wf_003', name: 'Retrigger pipeline khi schema thay đổi', description: 'Khi schema Bronze thay đổi, chạy lại pipeline downstream.',         trigger: 'event',  trigger_meta: 'kaori.schema.changed', status: 'active', steps_count: 4, last_run_at: '2026-04-30T14:32:00+07:00', last_run_status: 'failed',  next_run_at: null },
-  { id: 'wf_004', name: 'Quota alert 80% / 95%',                description: 'Cảnh báo email khi sắp chạm trần quota tháng (K-11).',                trigger: 'event',  trigger_meta: 'kaori.billing.threshold', status: 'active', steps_count: 2, last_run_at: '2026-04-30T08:00:00+07:00', last_run_status: 'success', next_run_at: null },
-  { id: 'wf_005', name: 'Backfill Gold dataset cuối tháng',     description: 'Tính lại metric Gold cho dataset doanh thu mỗi cuối tháng.',          trigger: 'cron',   trigger_meta: '0 2 1 * *',           status: 'paused', steps_count: 6, last_run_at: '2026-04-01T02:00:00+07:00', last_run_status: 'success', next_run_at: null },
-  { id: 'wf_006', name: 'Onboarding workflow khi user mời vào',   description: 'Gửi welcome email + tạo dashboard mặc định.',                          trigger: 'event',  trigger_meta: 'kaori.user.invited',   status: 'draft',  steps_count: 4, last_run_at: null,                          last_run_status: null,      next_run_at: null },
-];
-
-// ============================================================================
-// Page
-// ============================================================================
+// ─── Page ──────────────────────────────────────────────────────────
 
 export default function WorkflowsHubPage() {
   const [workflows, setWorkflows] = useState<WorkflowRow[]>([]);
+  const [templates, setTemplates] = useState<WorkflowTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
-  const [triggerFilter, setTriggerFilter] = useState<'all' | Trigger>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | WorkflowStatus>('all');
+  const [deptFilter, setDeptFilter] = useState<'all' | DeptType>('all');
+  const [stateFilter, setStateFilter] = useState<'all' | WorkflowState>('all');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  // Default group-by-dept — anh 2026-05-15: "1 phòng ban có nhiều workflow,
+  // phải cho họ tạo và kết nối với phòng ban khác". Flat grid mở rộng khó
+  // nhìn khi 1 doanh nghiệp có 30+ workflow nên section per dept là default.
+  const [viewMode, setViewMode] = useState<'by_dept' | 'grid'>('by_dept');
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const data = await api<{ items: WorkflowRow[] }>('/api/v1/workflows?limit=200');
-        if (!cancelled) setWorkflows(data.items ?? []);
-      } catch (e: any) {
+        const [wf, tpl] = await Promise.all([
+          api<WorkflowRow[]>('/api/v1/workflows'),
+          api<WorkflowTemplate[]>('/api/v1/workflow-templates'),
+        ]);
         if (!cancelled) {
-          setProblem(e);
-          setWorkflows(MOCK_WORKFLOWS);
+          setWorkflows(wf ?? []);
+          setTemplates(tpl ?? []);
         }
+      } catch (e: any) {
+        if (!cancelled) setProblem(e);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -102,120 +122,144 @@ export default function WorkflowsHubPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return workflows.filter((w) => {
-      if (triggerFilter !== 'all' && w.trigger !== triggerFilter) return false;
-      if (statusFilter !== 'all' && w.status !== statusFilter) return false;
-      if (q && !w.name.toLowerCase().includes(q) && !w.description.toLowerCase().includes(q)) return false;
+      if (deptFilter !== 'all' && deptKeyOf(w) !== deptFilter) return false;
+      if (stateFilter !== 'all' && w.state !== stateFilter) return false;
+      if (q) {
+        const hay = (w.name + ' ' + (w.name_vi || '') + ' ' + (w.description || '')).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
-  }, [workflows, search, triggerFilter, statusFilter]);
+  }, [workflows, search, deptFilter, stateFilter]);
 
-  const stats = useMemo(() => {
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    return {
-      total:    workflows.length,
-      active:   workflows.filter((w) => w.status === 'active').length,
-      failed24: workflows.filter((w) => w.last_run_status === 'failed' && w.last_run_at && (Date.now() - +new Date(w.last_run_at)) < 86_400_000).length,
-      stale:    workflows.filter((w) => w.last_run_at && new Date(w.last_run_at) < sevenDaysAgo && w.status === 'active').length,
-    };
+  const stats = useMemo(() => ({
+    total:     workflows.length,
+    drafts:    workflows.filter((w) => w.state === 'DRAFT').length,
+    active:    workflows.filter((w) => w.state === 'ACTIVE_BASELINE').length,
+    templates: templates.length,
+  }), [workflows, templates]);
+
+  // dept_type → 1 department_id (sniffed from existing workflows).
+  // Phase 2: replace by GET /api/v1/departments.
+  const deptIdByType = useMemo(() => {
+    const map: Partial<Record<DeptType, string>> = {};
+    for (const w of workflows) {
+      const k = deptKeyOf(w);
+      if (!map[k]) map[k] = w.department_id;
+    }
+    return map;
   }, [workflows]);
 
+  // Group filtered workflows by dept_type for the "by_dept" view.
+  const groupedByDept = useMemo(() => {
+    const g: Record<DeptType, WorkflowRow[]> = {} as any;
+    const order: DeptType[] = ['marketing', 'sales', 'customer_service', 'warehouse', 'hr', 'finance', 'custom'];
+    for (const d of order) g[d] = [];
+    for (const w of filtered) {
+      const k = deptKeyOf(w);
+      (g[k] = g[k] || []).push(w);
+    }
+    return { groups: g, order };
+  }, [filtered]);
+
+  async function onCloneTemplate(t: WorkflowTemplate, departmentId: string) {
+    setSuccess(null); setProblem(null);
+    try {
+      const created = await api<WorkflowRow>('/api/v1/workflows/from-template', {
+        method: 'POST',
+        body: JSON.stringify({ template_id: t.template_id, department_id: departmentId }),
+      });
+      setWorkflows((prev) => [created, ...prev]);
+      setSuccess(`Đã tạo workflow "${created.name}" từ template.`);
+      setPickerOpen(false);
+    } catch (e: any) {
+      setProblem(e);
+    }
+  }
+
   return (
-    <AppShell currentPath="/p2/workflows">
+    <>
       <PageHeader
         title="Workflow"
-        description="Tự động hoá tác vụ định kỳ + event-driven. Backend chạy trên Temporal.io (Phase 2)."
+        description="Số hóa quy trình phòng ban — kéo các bước, gắn tài liệu, hệ thống tự lưu theo cây workflow → bước → file."
         actions={
           <>
-            <Badge variant="info">Phase 2 · F-065</Badge>
-            <a href="/p2/workflows/new"><Button variant="primary" size="md"><Plus className="w-4 h-4 mr-2" /> Tạo workflow</Button></a>
+            <Button variant="secondary" size="md" onClick={() => setPickerOpen(true)}>
+              <Sparkles className="w-4 h-4 mr-2" /> Từ template
+            </Button>
+            <a href="/p2/workflows/new">
+              <Button variant="primary" size="md">
+                <Plus className="w-4 h-4 mr-2" /> Tạo workflow
+              </Button>
+            </a>
           </>
         }
       />
 
       <div className="px-6 lg:px-8 py-6 max-w-[1400px] mx-auto space-y-6">
-        {problem && (
-          <ErrorBanner
-            problem={{
-              ...problem,
-              title:  'Đang dùng dữ liệu mẫu',
-              detail: `${problem.title}${problem.detail ? ' — ' + problem.detail : ''}. Hiển thị fixture cho tới khi /api/v1/workflows sẵn sàng.`,
-            }}
-          />
-        )}
+        {problem && <ErrorBanner problem={problem} />}
+        {success && <SuccessBanner message={success} />}
 
-        {/* KPI tiles */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatTile label="Tổng workflow" value={stats.total} icon={Workflow} tone="text-[var(--text-primary)]" />
-          <StatTile label="Đang chạy"     value={stats.active} icon={CheckCircle2} tone="text-[var(--state-success)]" />
-          <StatTile label="Lỗi 24h"       value={stats.failed24} icon={AlertTriangle} tone="text-[var(--state-error)]" />
-          <StatTile label="Chưa chạy 7 ngày" value={stats.stale} icon={Clock} tone="text-[var(--state-warning)]" />
+          <StatTile label="Tổng workflow" value={stats.total} icon={Workflow} />
+          <StatTile label="Đang chạy"     value={stats.active}    icon={CheckCircle2} tone="text-emerald-700" />
+          <StatTile label="Bản nháp"      value={stats.drafts}    icon={FileText}     tone="text-amber-700" />
+          <StatTile label="Template sẵn"  value={stats.templates} icon={Layers}       tone="text-blue-700" />
         </div>
 
-        {/* AI suggestion */}
-        <SuggestionBanner />
+        <Toolbar
+          search={search} onSearch={setSearch}
+          deptFilter={deptFilter} onDeptFilter={setDeptFilter}
+          stateFilter={stateFilter} onStateFilter={setStateFilter}
+          viewMode={viewMode} onViewMode={setViewMode}
+        />
 
-        {/* Toolbar */}
-        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3 shadow-soft-sm">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm workflow theo tên/mô tả..."
-              className="w-full pl-9 pr-3 py-2 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-sm placeholder:text-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all"
-            />
-          </div>
-          <FilterPill label="Trigger" value={triggerFilter} onChange={setTriggerFilter} options={[
-            { value: 'all',    label: 'Tất cả' },
-            { value: 'cron',   label: 'Cron' },
-            { value: 'event',  label: 'Event' },
-            { value: 'manual', label: 'Thủ công' },
-          ]} />
-          <FilterPill label="Trạng thái" value={statusFilter} onChange={setStatusFilter} options={[
-            { value: 'all',    label: 'Tất cả' },
-            { value: 'active', label: 'Đang chạy' },
-            { value: 'paused', label: 'Tạm dừng' },
-            { value: 'draft',  label: 'Bản nháp' },
-          ]} />
-        </div>
-
-        {/* Grid */}
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-[var(--text-secondary)]">
-            <Loader2 className="w-5 h-5 animate-spin mr-2" /> Đang tải workflow...
-          </div>
+          <SkeletonCardGrid count={6} />
         ) : filtered.length === 0 ? (
-          <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom py-16 text-center">
-            <Workflow className="w-12 h-12 mx-auto text-[var(--text-secondary)]/40 mb-3" />
-            <p className="text-sm text-[var(--text-secondary)]">Không có workflow nào khớp bộ lọc.</p>
+          <EmptyState onPickTemplate={() => setPickerOpen(true)} />
+        ) : viewMode === 'grid' ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filtered.map((w) => <WorkflowCard key={w.workflow_id} wf={w} />)}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.map((w) => <WorkflowCard key={w.id} wf={w} />)}
+          <div className="space-y-6">
+            {groupedByDept.order.map((dept) => {
+              const list = groupedByDept.groups[dept] ?? [];
+              // Hide non-custom depts that have neither workflows nor sniffed
+              // department_id — they're not provisioned for this tenant.
+              if (list.length === 0 && !deptIdByType[dept] && dept !== 'custom') return null;
+              return (
+                <DeptSection
+                  key={dept}
+                  dept={dept}
+                  workflows={list}
+                  departmentId={deptIdByType[dept] ?? null}
+                  onPickTemplate={() => setPickerOpen(true)}
+                />
+              );
+            })}
           </div>
         )}
-
-        <div className="flex items-start gap-2 p-3 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)] text-xs text-[var(--text-secondary)]">
-          <ShieldCheck className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" />
-          <p>
-            Mỗi run của workflow ghi vào <span className="font-mono">decision_audit_log</span> (K-6) + Kafka topic
-            <span className="font-mono"> kaori.pipeline.events</span>. Failure tự động retry 5 lần (1s→2s→4s→8s→16s) trước khi đẩy DLQ.
-          </p>
-        </div>
       </div>
-    </AppShell>
+
+      {pickerOpen && (
+        <TemplatePicker
+          templates={templates}
+          workflows={workflows}
+          onClose={() => setPickerOpen(false)}
+          onClone={onCloneTemplate}
+        />
+      )}
+    </>
   );
 }
 
-// ============================================================================
-// Sub-components
-// ============================================================================
+// ─── Sub-components ────────────────────────────────────────────────
 
 function StatTile({
-  label, value, icon: Icon, tone,
-}: { label: string; value: number; icon: any; tone: string }) {
+  label, value, icon: Icon, tone = 'text-[var(--text-primary)]',
+}: { label: string; value: number; icon: any; tone?: string }) {
   return (
     <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm">
       <div className="flex items-center justify-between mb-2">
@@ -227,98 +271,306 @@ function StatTile({
   );
 }
 
-function FilterPill({
-  label, value, onChange, options,
-}: { label: string; value: string; onChange: (v: any) => void; options: { value: string; label: string }[] }) {
+function Toolbar({
+  search, onSearch, deptFilter, onDeptFilter, stateFilter, onStateFilter,
+  viewMode, onViewMode,
+}: any) {
   return (
-    <div className="relative">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="appearance-none h-9 pl-3 pr-9 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-xs font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 cursor-pointer hover:bg-[var(--bg-card)]"
-      >
-        {options.map((o) => <option key={o.value} value={o.value}>{label}: {o.label}</option>)}
-      </select>
-      <ChevronDown className="w-3.5 h-3.5 text-[var(--text-secondary)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-    </div>
-  );
-}
-
-function SuggestionBanner() {
-  return (
-    <div className="bg-gradient-to-br from-[var(--primary-gold)]/10 to-[var(--bg-card)] border border-[var(--primary-gold)]/30 rounded-lg-custom p-5 shadow-soft-sm">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-md-custom bg-[var(--primary-gold)]/15 flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5 text-[var(--primary-gold-dark)]" />
-          </div>
-          <div>
-            <h3 className="font-serif text-base text-[var(--text-primary)]">Đề xuất tự động hoá</h3>
-            <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed max-w-2xl">
-              Kaori phát hiện 12 lần pipeline cùng pattern (upload → cleansing rule X → analyze framework Y) trong 30 ngày qua.
-              Cân nhắc tạo workflow để tự động hoá.
-            </p>
-          </div>
-        </div>
-        <a href="/p2/workflows/new?suggestion=pipeline-pattern">
-          <Button variant="primary" size="sm">
-            Xem đề xuất <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-          </Button>
-        </a>
+    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-3 flex flex-col lg:flex-row gap-3 shadow-soft-sm">
+      <div className="relative flex-1 min-w-[200px]">
+        <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => onSearch(e.target.value)}
+          placeholder="Tìm workflow theo tên / mô tả…"
+          className="w-full pl-9 pr-3 py-2 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+        />
+      </div>
+      <FilterPill label="Phòng ban" value={deptFilter} onChange={onDeptFilter} options={[
+        { value: 'all', label: 'Tất cả' },
+        { value: 'marketing', label: 'Marketing' },
+        { value: 'sales', label: 'Sales' },
+        { value: 'customer_service', label: 'CSKH' },
+        { value: 'warehouse', label: 'Kho vận' },
+        { value: 'hr', label: 'Nhân sự' },
+        { value: 'finance', label: 'Tài chính' },
+      ]} />
+      <FilterPill label="Trạng thái" value={stateFilter} onChange={onStateFilter} options={[
+        { value: 'all', label: 'Tất cả' },
+        { value: 'DRAFT', label: 'Bản nháp' },
+        { value: 'TESTING', label: 'Đang test' },
+        { value: 'ACTIVE_BASELINE', label: 'Đang chạy' },
+        { value: 'ARCHIVED', label: 'Lưu trữ' },
+      ]} />
+      <div className="inline-flex bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom p-0.5">
+        <button onClick={() => onViewMode('by_dept')}
+                className={cn(
+                  'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded transition-colors',
+                  viewMode === 'by_dept'
+                    ? 'bg-white text-[var(--primary-gold-dark)] shadow-soft-sm'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                )}>
+          <Layers className="w-3.5 h-3.5" /> Theo phòng ban
+        </button>
+        <button onClick={() => onViewMode('grid')}
+                className={cn(
+                  'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded transition-colors',
+                  viewMode === 'grid'
+                    ? 'bg-white text-[var(--primary-gold-dark)] shadow-soft-sm'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                )}>
+          <LayoutGrid className="w-3.5 h-3.5" /> Tất cả
+        </button>
       </div>
     </div>
   );
 }
 
-function WorkflowCard({ wf: w }: { wf: WorkflowRow }) {
-  const trig = TRIGGER_META[w.trigger];
-  const TrigIcon = trig.icon;
-  const stt = STATUS_META[w.status];
+// ─── DeptSection ─────────────────────────────────────────────────
+// Section per dept_type. Header has count + "Tạo workflow cho phòng này"
+// CTA when departmentId is known. Empty section nudges user to add one.
+
+function DeptSection({
+  dept, workflows, departmentId, onPickTemplate,
+}: {
+  dept: DeptType;
+  workflows: WorkflowRow[];
+  departmentId: string | null;
+  onPickTemplate: () => void;
+}) {
+  const meta = DEPT_META[dept] ?? DEPT_META.custom;
+  const newHref = departmentId
+    ? `/p2/workflows/new?department_id=${encodeURIComponent(departmentId)}`
+    : '/p2/workflows/new';
+  const deptHref = departmentId
+    ? `/p2/departments/${encodeURIComponent(departmentId)}/workflows`
+    : null;
 
   return (
+    <section className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom shadow-soft-sm">
+      <header className="px-5 py-3 border-b border-[var(--border-color)]/60 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          {deptHref ? (
+            <a href={deptHref}
+               className={cn('text-sm font-medium px-2 py-0.5 rounded hover:underline', meta.color)}>
+              {meta.label_vi}
+            </a>
+          ) : (
+            <span className={cn('text-sm font-medium px-2 py-0.5 rounded', meta.color)}>{meta.label_vi}</span>
+          )}
+          <span className="text-xs text-[var(--text-secondary)]">
+            {workflows.length} workflow{workflows.length >= 2 ? ' (có thể nối chéo)' : ''}
+          </span>
+          {deptHref && workflows.length > 0 && (
+            <a href={deptHref}
+               className="text-[11px] font-medium text-[var(--primary-gold-dark)] hover:underline">
+              Xem trang phòng này →
+            </a>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          {workflows.length >= 2 && (
+            <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-medium text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded">
+              <GitBranch className="w-3 h-3" /> Cross-link sẵn sàng
+            </span>
+          )}
+          <a href={newHref}>
+            <Button variant="secondary" size="sm">
+              <Plus className="w-3.5 h-3.5 mr-1" /> Thêm vào phòng này
+            </Button>
+          </a>
+        </div>
+      </header>
+
+      {workflows.length === 0 ? (
+        <div className="px-5 py-8 text-center">
+          <p className="text-sm text-[var(--text-secondary)] mb-2">
+            {meta.label_vi} chưa có workflow.
+          </p>
+          <div className="flex items-center justify-center gap-2">
+            <a href={newHref}>
+              <Button variant="primary" size="sm"><Plus className="w-3.5 h-3.5 mr-1" /> Tạo trắng</Button>
+            </a>
+            <Button variant="tertiary" size="sm" onClick={onPickTemplate}>
+              <Sparkles className="w-3.5 h-3.5 mr-1" /> Từ template
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 p-4">
+          {workflows.map((w) => <WorkflowCard key={w.workflow_id} wf={w} />)}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function FilterPill({ label, value, onChange, options }: any) {
+  return (
+    <div className="relative">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="appearance-none h-9 pl-3 pr-9 bg-[var(--bg-app)] border border-[var(--border-color)] rounded-md-custom text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 cursor-pointer"
+      >
+        {options.map((o: any) => <option key={o.value} value={o.value}>{label}: {o.label}</option>)}
+      </select>
+      <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+    </div>
+  );
+}
+
+function WorkflowCard({ wf }: { wf: WorkflowRow }) {
+  const dept = DEPT_META[deptKeyOf(wf)] ?? DEPT_META.custom;
+  const state = STATE_META[wf.state] ?? STATE_META.DRAFT;
+  return (
     <a
-      href={`/p2/workflows/${w.id}`}
+      href={`/p2/workflows/${wf.workflow_id}`}
       className="group block bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] hover:border-[var(--primary-gold)]/50 hover:shadow-soft-md transition-all p-5"
     >
       <div className="flex items-start justify-between gap-2 mb-3">
         <div className="w-10 h-10 rounded-md-custom bg-[var(--primary-gold)]/10 flex items-center justify-center shrink-0">
           <Workflow className="w-5 h-5 text-[var(--primary-gold-dark)]" />
         </div>
-        <Badge variant={stt.variant}>{stt.label}</Badge>
+        <Badge variant={state.variant}>{state.label_vi}</Badge>
       </div>
-
-      <h3 className="font-serif text-base text-[var(--text-primary)] group-hover:text-[var(--primary-gold-dark)] transition-colors line-clamp-1">{w.name}</h3>
-      <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed line-clamp-2">{w.description}</p>
-
-      <div className="mt-3 pt-3 border-t border-[var(--border-color)]/60 space-y-1.5">
-        <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-          <span className="inline-flex items-center gap-1">
-            <TrigIcon className="w-3 h-3" /> {trig.label}
-          </span>
-          <span className="font-mono truncate ml-2">{w.trigger_meta || '—'}</span>
-        </div>
-        <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-          <span className="inline-flex items-center gap-1">
-            <Cpu className="w-3 h-3" /> {w.steps_count} bước
-          </span>
-          {w.last_run_at && (
-            <span className={cn('inline-flex items-center gap-1',
-              w.last_run_status === 'failed' ? 'text-[var(--state-error)]' :
-              w.last_run_status === 'success' ? 'text-[var(--state-success)]' :
-              'text-[var(--text-secondary)]',
-            )}>
-              {w.last_run_status === 'failed'  && <AlertTriangle className="w-3 h-3" />}
-              {w.last_run_status === 'success' && <CheckCircle2 className="w-3 h-3" />}
-              {w.last_run_status === 'running' && <Loader2 className="w-3 h-3 animate-spin" />}
-              {new Date(w.last_run_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
-            </span>
-          )}
-        </div>
+      <h3 className="font-serif text-base text-[var(--text-primary)] group-hover:text-[var(--primary-gold-dark)] transition-colors line-clamp-1">
+        {wf.name_vi || wf.name}
+      </h3>
+      {wf.description && (
+        <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed line-clamp-2">{wf.description}</p>
+      )}
+      <div className="mt-3 pt-3 border-t border-[var(--border-color)]/60 flex items-center justify-between text-[11px]">
+        <span className={cn('px-2 py-0.5 rounded text-xs font-medium', dept.color)}>{dept.label_vi}</span>
+        <span className="text-[var(--text-secondary)]">v{wf.version}</span>
       </div>
-
       <div className="mt-3 inline-flex items-center text-xs font-medium text-[var(--primary-gold-dark)] group-hover:translate-x-0.5 transition-transform">
         Mở workflow <ArrowRight className="w-3 h-3 ml-1" />
       </div>
     </a>
   );
+}
+
+function EmptyState({ onPickTemplate }: { onPickTemplate: () => void }) {
+  return (
+    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom py-16 text-center px-6">
+      <Workflow className="w-12 h-12 mx-auto text-[var(--text-secondary)]/40 mb-3" />
+      <h3 className="font-serif text-lg text-[var(--text-primary)] mb-2">Chưa có workflow nào</h3>
+      <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto mb-4">
+        Tạo workflow từ template (Sales / Marketing / CSKH / Kho vận / HR / Tài chính) hoặc bắt đầu trắng.
+      </p>
+      <Button variant="primary" size="md" onClick={onPickTemplate}>
+        <Sparkles className="w-4 h-4 mr-2" /> Xem template
+      </Button>
+    </div>
+  );
+}
+
+// ─── Template Picker Modal ────────────────────────────────────────
+
+function TemplatePicker({
+  templates, workflows, onClose, onClone,
+}: {
+  templates: WorkflowTemplate[];
+  workflows: WorkflowRow[];
+  onClose: () => void;
+  onClone: (t: WorkflowTemplate, departmentId: string) => void;
+}) {
+  // Map dept_type → department_id from existing workflows. The first
+  // workflow we see for a given dept tells us the UUID. For depts the
+  // tenant has no workflow yet, we surface a guidance message.
+  const deptIdByType: Record<string, string> = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const w of workflows) {
+      const key = deptKeyOf(w);
+      if (!map[key]) map[key] = w.department_id;
+    }
+    return map;
+  }, [workflows]);
+
+  const [selected, setSelected] = useState<WorkflowTemplate | null>(null);
+
+  const grouped = useMemo(() => {
+    const g: Record<DeptType, WorkflowTemplate[]> = {} as any;
+    for (const t of templates) {
+      if (!g[t.department_type]) g[t.department_type] = [];
+      g[t.department_type].push(t);
+    }
+    return g;
+  }, [templates]);
+
+  function handlePick(t: WorkflowTemplate) {
+    const did = deptIdByType[t.department_type];
+    if (!did) { setSelected(t); return; }
+    onClone(t, did);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={onClose}>
+      <div
+        className="bg-[var(--bg-card)] rounded-lg-custom shadow-soft-md max-w-4xl w-full max-h-[85vh] overflow-hidden flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-6 py-4 border-b border-[var(--border-color)] flex items-center justify-between">
+          <div>
+            <h3 className="font-serif text-lg text-[var(--text-primary)]">Chọn template workflow</h3>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+              {templates.length} template — 3 cho mỗi phòng ban × 6 phòng ban
+            </p>
+          </div>
+          <button onClick={onClose} className="p-1 hover:bg-[var(--bg-app)] rounded-md-custom">
+            <X className="w-5 h-5 text-[var(--text-secondary)]" />
+          </button>
+        </div>
+        <div className="overflow-y-auto p-6 space-y-6 flex-1">
+          {Object.entries(grouped).map(([dept, items]) => {
+            const meta = DEPT_META[dept as DeptType];
+            return (
+              <div key={dept}>
+                <h4 className={cn('text-sm font-medium mb-3 inline-block px-2 py-0.5 rounded', meta?.color)}>
+                  {meta?.label_vi || dept}
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {(items as WorkflowTemplate[]).map((t) => (
+                    <button
+                      key={t.template_id}
+                      onClick={() => handlePick(t)}
+                      className="text-left p-4 rounded-md-custom border border-[var(--border-color)] hover:border-[var(--primary-gold)] hover:bg-[var(--primary-gold)]/5 transition-all"
+                    >
+                      <h5 className="font-serif text-sm text-[var(--text-primary)] mb-1">{t.display_name_vi}</h5>
+                      <p className="text-[11px] text-[var(--text-secondary)] line-clamp-2 mb-2">{t.description}</p>
+                      <div className="flex items-center gap-2 text-[10px] text-[var(--text-secondary)]">
+                        <Layers className="w-3 h-3" /> {t.node_count} bước · ~{t.estimated_setup_minutes} phút
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+          {selected && !deptIdByType[selected.department_type] && (
+            <ErrorBanner problem={{
+              title: 'Chưa có phòng ban',
+              detail: `Workspace chưa có phòng ban ${DEPT_META[selected.department_type]?.label_vi}. ` +
+                      `Yêu cầu MANAGER tạo phòng ban trước khi clone template.`,
+            }} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function deptKeyOf(w: WorkflowRow): DeptType {
+  // Build Week: dept inferred from category since /api/v1/departments
+  // isn't wired yet. Phase 2 = join with departments table.
+  const cat = (w.category || '').toLowerCase();
+  if (cat.includes('campaign') || cat.includes('onboarding') || cat.includes('recovery')) return 'marketing';
+  if (cat.includes('pipeline') || cat.includes('risk'))   return 'sales';
+  if (cat.includes('ticket') || cat.includes('refund') || cat.includes('escalation')) return 'customer_service';
+  if (cat.includes('reorder') || cat.includes('alert') || cat.includes('quality'))    return 'warehouse';
+  if (cat.includes('hiring') || cat.includes('onboarding') || cat.includes('exit'))   return 'hr';
+  if (cat.includes('ap') || cat.includes('ar') || cat.includes('forecast'))           return 'finance';
+  return 'custom';
 }

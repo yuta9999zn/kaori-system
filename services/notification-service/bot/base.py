@@ -49,11 +49,36 @@ class BotSendError(RuntimeError):
 class ApprovalButton:
     """One button in a workflow-approval markup.
 
-    text — what the user sees
-    url  — where the tap navigates (Phase 1; Phase 1.5+ may use callback_data)
+    Exactly one of ``url`` and ``callback_data`` must be set. URL buttons
+    open a browser tab on tap (Phase 1 default — useful when the
+    approval page lives in the Kaori web app). callback_data buttons
+    POST a callback_query to the bot's webhook (Phase 1.5+ pattern —
+    allows the manager to approve from inside the chat without leaving
+    Telegram, used for fast-path approval gates).
+
+    Mutual exclusivity is checked at construction so a half-built markup
+    can't sneak past + render a non-functional button.
     """
     text: str
-    url: str
+    url: str | None = None
+    callback_data: str | None = None
+
+    def __post_init__(self) -> None:
+        if (self.url is None) == (self.callback_data is None):
+            raise ValueError(
+                "ApprovalButton requires exactly one of url / callback_data "
+                f"(got url={self.url!r}, callback_data={self.callback_data!r})"
+            )
+        # Telegram caps callback_data at 64 bytes UTF-8 per Bot API.
+        # Fail loud at construction so a 65-byte payload doesn't silently
+        # truncate at send time.
+        if self.callback_data is not None:
+            byte_len = len(self.callback_data.encode("utf-8"))
+            if byte_len > 64:
+                raise ValueError(
+                    f"callback_data must be <=64 bytes UTF-8 per Telegram Bot API "
+                    f"(got {byte_len} bytes)"
+                )
 
 
 @dataclass(frozen=True)

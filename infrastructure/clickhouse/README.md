@@ -1,6 +1,6 @@
-# `infrastructure/clickhouse/` — ClickHouse cluster (P15-S10)
+# `infrastructure/clickhouse/` — ClickHouse cluster
 
-> **Status:** skeleton folder. **Sprint P15-S10** (Phase 1.5 Sprint 10) deploys; not Phase 1.
+> **Status:** Phase 1.5 P15-S9 D8 scaffold landed (Helm + docker-compose + 3 reference schemas); deploy + dual-write cutover happens P15-S10.
 > **Decision:** ADR-0012 — Postgres + ClickHouse polyglot persistence.
 > **Used by:** `services/data-pipeline/data_plane/silver/` (Silver tier columnar) + observability (OTel trace storage warm 90 days) + `services/economics/` (NOV time-series) + `services/adoption-intel/` (signal events aggregation).
 
@@ -13,21 +13,38 @@ Phase 1 dùng Postgres only cho mọi workload (giảm ops cost). ClickHouse onb
 
 Phase 1 pilot Olist ~10K events → Postgres còn handle dễ.
 
-## Phase 1.5 layout
+## Layout
 
 ```
 infrastructure/clickhouse/
-├── README.md                     ← this file
-├── docker-compose.yml            (P15-S10) — 1-shard 1-replica dev
-├── helm/                         (P15-S10) — Altinity Operator + 3 nodes (sharded + replicated) prod
-├── schemas/                      (P15-S10) — Silver tier table DDL
-│   ├── silver_pipeline_rows.sql  ← partitioned by tenant_id + month
-│   ├── otel_traces.sql           ← TTL 90 days
-│   ├── otel_metrics.sql
-│   ├── workflow_executions.sql
-│   ├── adoption_events.sql
-│   └── nov_time_series.sql
-└── migrations/                   ← versioned DDL changes
+├── README.md                          ← this file
+├── docker-compose.yml                 ← landed P15-S9 D8 — 1-node dev with auto-applied schemas
+├── users.xml                          ← landed P15-S9 D8 — kaori_ro + kaori_writer dev profiles
+├── helm/                              ← landed P15-S9 D8 — Altinity Operator wrapper + ClickHouseInstallation CR
+│   ├── Chart.yaml                     ← upstream altinity-clickhouse-operator dep
+│   └── values.yaml                    ← 1-shard × 3-replica HA, OTel + ZooKeeper + MinIO backup wiring
+├── schemas/                           ← landed P15-S9 D8 — 3 reference Silver tables
+│   ├── 00_create_database.sql         ← bootstrap kaori_silver DB
+│   ├── 01_silver_pipeline_rows.sql    ← partitioned by tenant_id + month, TTL 365d
+│   ├── 02_otel_traces.sql             ← TTL 90d, K-19 service_name + tenant_id mandatory
+│   └── 03_nov_time_series.sql         ← SummingMergeTree daily + monthly rollup MV
+└── migrations/                        ← (Phase 1.5+) versioned DDL changes for schema evolution
+```
+
+To bring up dev locally (alongside the main Kaori stack):
+
+```
+docker compose -f docker-compose.yml \
+               -f infrastructure/clickhouse/docker-compose.yml up -d
+```
+
+The schemas/ files run automatically on first boot via the
+``/docker-entrypoint-initdb.d`` mount. Verify with:
+
+```
+docker exec kaori-clickhouse clickhouse-client \
+    --user kaori_writer --password kaori_writer_dev \
+    -q "SHOW TABLES FROM kaori_silver"
 ```
 
 ## Schema conventions (ADR-0013)

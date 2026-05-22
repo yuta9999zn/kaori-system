@@ -18,8 +18,7 @@ import {
   Button, Badge, ErrorBanner, Checkbox, cn,
   api, formatVND, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 interface Source { id: string; label: string; }
 interface TwoHResult {
   how:      { mechanism: string; steps: string[] };
@@ -58,7 +57,7 @@ export default function TwoHPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/frameworks/2h">
+    <>
       <PageHeader
         title="2H"
         description="How (cơ chế) · How much (định lượng) — đào sâu nguyên nhân + impact bằng số."
@@ -167,6 +166,6 @@ export default function TwoHPage() {
           <p>How much luôn rendered VND theo K-9 (NUMERIC 14,4) — không bao giờ "1M" / "$X" trong UI.</p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

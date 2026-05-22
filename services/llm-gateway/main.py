@@ -26,6 +26,7 @@ from .db import init_db_pool, close_db_pool
 from .errors import register_problem_handlers
 from .log_context import LogContextMiddleware
 from .router import router as v1_router
+from .router_guardrails import router as guardrails_router
 from .tracing import configure_structlog_with_trace, setup_tracing
 
 # Phase 2 #2/#5 — structlog with trace_id/span_id enrichment.
@@ -65,6 +66,7 @@ Instrumentator().instrument(app).expose(app)
 register_problem_handlers(app)
 
 app.include_router(v1_router, tags=["Inference"])
+app.include_router(guardrails_router)
 
 
 @app.get("/health")

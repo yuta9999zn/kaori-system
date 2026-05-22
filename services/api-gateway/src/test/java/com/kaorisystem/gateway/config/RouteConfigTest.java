@@ -82,6 +82,8 @@ class RouteConfigTest {
         Set<String> ids = routes().stream().map(Route::getId).collect(Collectors.toSet());
         assertThat(ids).containsExactlyInAnyOrder(
             "auth-public",
+            // P2-AUTH-001 SSO — OAuth start + callback for /api/v1/p2/auth/sso/**.
+            "sso-public",
             "health",
             "pipeline",
             "analytics",
@@ -102,6 +104,10 @@ class RouteConfigTest {
             "insights",
             "dashboard-billing",
             "users",
+            // P15-S11 Tuần 8 — corporate hierarchy + workflow builder +
+            // RBAC role templates + customer/vendor read APIs on
+            // ai-orchestrator. Single big route bucket.
+            "corporate-tree",
             // 3.2.b — single catchall replaces platform-keys + platform-workspaces.
             // Covers /api/v1/platform/{keys,workspaces,admins,billing,security,...}/**
             "platform"
@@ -116,6 +122,17 @@ class RouteConfigTest {
         assertResolvesTo("/auth/login",                    AUTH_URL);
         assertResolvesTo("/auth/forgot-password",          AUTH_URL);
         assertResolvesTo("/auth/workspace/activate/abc",   AUTH_URL);
+        // P2-AUTH-001 — exchange endpoint also lives on auth-service
+        assertResolvesTo("/auth/sso/exchange",             AUTH_URL);
+    }
+
+    @Test
+    @DisplayName("P2-AUTH-001 SSO start/callback land on ai-orchestrator")
+    void ssoOauthPathsGoToOrchestrator() {
+        assertResolvesTo("/api/v1/p2/auth/sso/google/start",     ORCH_URL);
+        assertResolvesTo("/api/v1/p2/auth/sso/google/callback",  ORCH_URL);
+        assertResolvesTo("/api/v1/p2/auth/sso/microsoft/start",  ORCH_URL);
+        assertResolvesTo("/api/v1/p2/auth/sso/exchange-info",    ORCH_URL);
     }
 
     @Test
@@ -146,6 +163,47 @@ class RouteConfigTest {
         // pipeline route uses /api/v1/data/** so adding new sub-paths needs
         // no further routing change.
         assertResolvesTo("/api/v1/data/explorer",          PIPE_URL);
+    }
+
+    @Test
+    @DisplayName("P15-S11 Hướng A — /api/v1/role-templates + /departments/{id}/role-template route to ai-orchestrator")
+    void roleTemplatesGoToOrchestrator() {
+        // mig 061 — onboarding approval flow asks ai-orchestrator for the
+        // suggested role when a new employee record lands. Regression
+        // guard so adding new role-template endpoints under the same root
+        // doesn't accidentally route to auth-service.
+        assertResolvesTo("/api/v1/role-templates",                              ORCH_URL);
+        assertResolvesTo("/api/v1/role-templates?dept_type=finance",            ORCH_URL);
+        assertResolvesTo("/api/v1/departments/" +
+                         "33333333-3333-3333-3333-333333333333/role-template",  ORCH_URL);
+    }
+
+    @Test
+    @DisplayName("P15-S11 Hướng A — /api/v1/enterprise-users/{id}/role routes to ai-orchestrator")
+    void enterpriseUsersGoToOrchestrator() {
+        // PATCH endpoint that applies a templated or override role +
+        // writes a workspace_audit_log row. Auth-service owns user
+        // CRUD under /api/v1/users, but role-write goes through
+        // ai-orchestrator so the template lookup + audit happen
+        // server-side in one transaction.
+        assertResolvesTo("/api/v1/enterprise-users/" +
+                         "44444444-4444-4444-4444-444444444444/role",           ORCH_URL);
+    }
+
+    @Test
+    @DisplayName("P15-S11 — customer/vendor/contract paths route to ai-orchestrator")
+    void customersAndVendorsGoToOrchestrator() {
+        // Mig 062/063 — customer + vendor + contracts read APIs land on
+        // ai-orchestrator. Regression guard so the FE list/detail pages
+        // don't 404 at the gateway after a deploy.
+        assertResolvesTo("/api/v1/customers",                                   ORCH_URL);
+        assertResolvesTo("/api/v1/customers/" +
+                         "55555555-5555-5555-5555-555555555555",                ORCH_URL);
+        assertResolvesTo("/api/v1/vendors",                                     ORCH_URL);
+        assertResolvesTo("/api/v1/vendors/" +
+                         "66666666-6666-6666-6666-666666666666",                ORCH_URL);
+        assertResolvesTo("/api/v1/customer-contracts?status=active",            ORCH_URL);
+        assertResolvesTo("/api/v1/vendor-contracts?status=active",              ORCH_URL);
     }
 
     @Test

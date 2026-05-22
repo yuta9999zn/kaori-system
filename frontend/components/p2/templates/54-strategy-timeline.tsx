@@ -20,8 +20,7 @@ import {
 } from 'lucide-react';
 
 import { Button, Badge, cn } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types & helpers
 // ============================================================================
@@ -116,7 +115,7 @@ export default function StrategyTimelinePage() {
   }, []);
 
   return (
-    <AppShell currentPath="/p2/strategy/timeline">
+    <>
       <PageHeader
         title="Lộ trình"
         description="Milestone của các initiative theo quý. Click thanh để xem chi tiết."
@@ -234,7 +233,7 @@ export default function StrategyTimelinePage() {
 
       {/* Drawer */}
       {selected && <DetailDrawer milestone={selected} onClose={() => setSelected(null)} />}
-    </AppShell>
+    </>
   );
 }
 

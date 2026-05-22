@@ -18,6 +18,7 @@
 // ============================================================================
 
 import React, { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   ChevronLeft, Lightbulb, Bookmark, Gavel, Clock, Database,
   AlertTriangle, CheckCircle2, X, ShieldCheck,
@@ -29,8 +30,7 @@ import {
   api, formatVND,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Impact   = 'HIGH' | 'MEDIUM' | 'LOW';
 type Status   = 'NEW' | 'REVIEWED' | 'CONVERTED' | 'DISMISSED';
 type Source   = 'bronze' | 'silver' | 'gold';
@@ -90,7 +90,10 @@ const STATUS_BADGE: Record<Status, { variant: any; label: string }> = {
 };
 
 export default function InsightDetailPage() {
-  const insightId = window.location.pathname.split('/').filter(Boolean).pop() ?? '';
+  // usePathname() works in SSR + client; reading `window.location.pathname`
+  // at component body crashes Next prerender with "window is not defined".
+  const pathname  = usePathname() ?? '';
+  const insightId = pathname.split('/').filter(Boolean).pop() ?? '';
 
   const [ins,     setIns]     = useState<Insight | null>(null);
   const [loading, setLoading] = useState(true);
@@ -171,7 +174,7 @@ export default function InsightDetailPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/insights">
+    <>
       <PageHeader
         title={ins?.title ?? 'Insight'}
         description={ins ? `Khám phá ${ins.created_at} từ ${ins.source_table}` : 'Đang tải...'}
@@ -423,7 +426,7 @@ export default function InsightDetailPage() {
           </div>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }
 

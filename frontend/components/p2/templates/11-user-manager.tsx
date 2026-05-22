@@ -27,8 +27,7 @@ import {
   api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Role   = 'MANAGER' | 'OPERATOR' | 'ANALYST' | 'VIEWER';
 type Status = 'active' | 'invited' | 'suspended';
 
@@ -146,7 +145,7 @@ export default function UserManager() {
   }
 
   return (
-    <AppShell currentPath="/p2/users">
+    <>
       <PageHeader
         title="Người dùng workspace"
         description="Quản lý vai trò và quyền truy cập của từng thành viên."
@@ -331,7 +330,7 @@ export default function UserManager() {
           </div>
         </div>
       )}
-    </AppShell>
+    </>
   );
 }
 

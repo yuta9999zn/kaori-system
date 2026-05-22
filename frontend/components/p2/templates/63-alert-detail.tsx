@@ -25,8 +25,7 @@ import {
 import {
   Button, Badge, ErrorBanner, SuccessBanner, api, cn, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -201,7 +200,7 @@ export default function AlertDetailPage() {
   const SrcIcon = src.icon;
 
   return (
-    <AppShell currentPath="/p2/alerts">
+    <>
       <PageHeader
         title={alert.title}
         description={`Cảnh báo ID: ${alert.id} · phát sinh ${new Date(alert.fired_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`}
@@ -368,7 +367,7 @@ export default function AlertDetailPage() {
           </div>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

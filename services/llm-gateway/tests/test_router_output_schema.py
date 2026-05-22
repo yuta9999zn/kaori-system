@@ -89,6 +89,12 @@ def _patch_for_invoke(invoke_mock):
         patch("llm_gateway.router.providers.invoke_chat",
               AsyncMock(return_value=("", "qwen2.5:14b", None, "stop"))),
         patch("llm_gateway.router.audit.log_decision", audit_mock),
+        # Phase 2.7 P3 — gov writer is best-effort; pin to no-op for tests.
+        patch("llm_gateway.router.ai_governance.record_ai_call",
+              new=AsyncMock(return_value=None)),
+        # Phase 2.7 P2 — quota gate fails open (returns None) on no-config.
+        patch("llm_gateway.router.tenant_quotas.check_and_consume",
+              new=AsyncMock(return_value=None)),
     ], audit_mock
 
 

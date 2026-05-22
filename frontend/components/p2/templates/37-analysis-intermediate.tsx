@@ -19,8 +19,7 @@ import {
 } from 'lucide-react';
 
 import { Button, Badge, ErrorBanner, cn, api, type ProblemDetails } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Framework = 'swot' | '6w' | '2h' | 'fishbone';
 
 interface Source { id: string; label: string; layer: 'silver' | 'gold'; row_count?: number; }
@@ -81,7 +80,7 @@ export default function AnalystIntermediatePage() {
   const canRun = picked.length >= 2 && picked.length <= 5 && question.trim().length > 0 && !creating;
 
   return (
-    <AppShell currentPath="/p2/analysis/intermediate">
+    <>
       <PageHeader
         title="Phân tích trung cấp"
         description="2-5 nguồn Silver/Gold + 1 khung phân tích."
@@ -229,6 +228,6 @@ export default function AnalystIntermediatePage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

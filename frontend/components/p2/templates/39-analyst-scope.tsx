@@ -22,8 +22,7 @@ import {
   Button, Badge, ErrorBanner, SuccessBanner, Checkbox, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Scope = 'single' | 'multi' | 'cross';
 type Tier  = 'basic' | 'intermediate' | 'advanced';
 
@@ -94,7 +93,7 @@ export default function AnalystScopePage() {
   }
 
   return (
-    <AppShell currentPath="/p2/analysis/scope">
+    <>
       <PageHeader
         title="Phạm vi phân tích"
         description="Mặc định scope per-tier + guard cross-workspace. Chỉ MANAGER cập nhật được."
@@ -218,6 +217,6 @@ export default function AnalystScopePage() {
           </>
         ) : null}
       </div>
-    </AppShell>
+    </>
   );
 }

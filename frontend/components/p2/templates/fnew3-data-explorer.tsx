@@ -31,8 +31,7 @@ import {
   Button, Badge, ErrorBanner, api, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types — mirror BE data_explorer.py response
 // ============================================================================
@@ -106,7 +105,7 @@ export default function DataExplorerPage() {
   }, []);
 
   return (
-    <AppShell currentPath="/p2/data">
+    <>
       <PageHeader
         title="Khám phá dữ liệu"
         description="Tổng quan 3 lớp Medallion — Bronze (thô) → Silver (sạch) → Gold (chuẩn hoá phân tích)."
@@ -254,7 +253,7 @@ export default function DataExplorerPage() {
           </>
         ) : null}
       </div>
-    </AppShell>
+    </>
   );
 }
 

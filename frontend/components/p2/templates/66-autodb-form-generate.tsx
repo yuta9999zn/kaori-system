@@ -25,8 +25,7 @@ import {
 import {
   Button, Badge, Input, Checkbox, ErrorBanner, SuccessBanner, cn,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -127,7 +126,7 @@ export default function FormGeneratePage() {
   }
 
   return (
-    <AppShell currentPath="/p2/auto-db/forms/generate">
+    <>
       <PageHeader
         title="Sinh form CRUD"
         description="Chọn schema + loại form → AI sinh form Next.js TSX với label tiếng Việt + validation."
@@ -255,7 +254,7 @@ export default function FormGeneratePage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

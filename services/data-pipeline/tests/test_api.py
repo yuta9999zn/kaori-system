@@ -384,6 +384,177 @@ class TestUploadBlackBox:
         )
         assert resp.status_code == 422
 
+    # --- P15-S11 Tuần 8 — dept/branch/source attribution --------------------
+
+    def test_upload_accepts_optional_dept_branch_source_headers(self, app_client):
+        """POST /upload with X-Department-ID + X-Branch-ID + X-Source-ID passes
+        them through to ingest_file as keyword arguments (Tuần 8 wiring)."""
+        captured = {}
+
+        async def _fake_ingest(**kwargs):
+            captured.update(kwargs)
+            return {
+                "run_id": RUN_ID,
+                "status": "uploading",
+                "sha256": "header_pass_through_test",
+                "department_id": kwargs["department_id"],
+                "branch_id":     kwargs["branch_id"],
+                "source_id":     kwargs["source_id"],
+            }
+
+        with patch(
+            "data_pipeline.routers.upload.ingest_file",
+            new=AsyncMock(side_effect=_fake_ingest),
+        ):
+            resp = app_client.post(
+                "/upload",
+                files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers={
+                    **HEADERS_A,
+                    "X-Department-ID": "22222222-2222-2222-2222-222222222222",
+                    "X-Branch-ID":     "11111111-1111-1111-1111-111111111111",
+                    "X-Source-ID":     "33333333-3333-3333-3333-333333333333",
+                },
+            )
+
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["department_id"] == "22222222-2222-2222-2222-222222222222"
+        assert body["branch_id"]     == "11111111-1111-1111-1111-111111111111"
+        assert body["source_id"]     == "33333333-3333-3333-3333-333333333333"
+        # Ingestor received the explicit IDs
+        assert captured["department_id"] == "22222222-2222-2222-2222-222222222222"
+        assert captured["branch_id"]     == "11111111-1111-1111-1111-111111111111"
+        assert captured["source_id"]     == "33333333-3333-3333-3333-333333333333"
+
+    def test_upload_optional_headers_default_to_none(self, app_client):
+        """Without dept/branch/source headers, ingest_file gets None and
+        resolves defaults internally — backwards compatible with legacy
+        clients and Olist pilot."""
+        captured = {}
+
+        async def _fake_ingest(**kwargs):
+            captured.update(kwargs)
+            return {
+                "run_id": RUN_ID,
+                "status": "uploading",
+                "sha256": "default_resolution_test",
+            }
+
+        with patch(
+            "data_pipeline.routers.upload.ingest_file",
+            new=AsyncMock(side_effect=_fake_ingest),
+        ):
+            resp = app_client.post(
+                "/upload",
+                files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers=HEADERS_A,  # only enterprise + user
+            )
+
+        assert resp.status_code == 200
+        assert captured["department_id"] is None
+        assert captured["branch_id"]     is None
+        assert captured["source_id"]     is None
+
+    def test_upload_invalid_dept_uuid_returns_422(self, app_client):
+        """X-Department-ID = non-UUID → FastAPI Header validation 422."""
+        resp = app_client.post(
+            "/upload",
+            files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+            headers={**HEADERS_A, "X-Department-ID": "not-a-uuid"},
+        )
+        assert resp.status_code == 422
+
+    def test_upload_cross_tenant_dept_returns_400(self, app_client):
+        """If ingest_file raises ValueError (cross-tenant guard), router
+        surfaces 400 with the resolver's message."""
+        with patch(
+            "data_pipeline.routers.upload.ingest_file",
+            new=AsyncMock(
+                side_effect=ValueError(
+                    "X-Department-ID 22222222-2222-2222-2222-222222222222 "
+                    "does not belong to enterprise"
+                )
+            ),
+        ):
+            resp = app_client.post(
+                "/upload",
+                files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers={
+                    **HEADERS_A,
+                    "X-Department-ID": "22222222-2222-2222-2222-222222222222",
+                },
+            )
+
+        assert resp.status_code == 400
+        assert "X-Department-ID" in resp.json()["detail"]
+
+    # --- P15-S11 Tuần 8 — X-Workflow-Step-ID attachment --------------------
+
+    def test_upload_passes_workflow_step_id_to_ingestor(self, app_client):
+        """POST /upload with X-Workflow-Step-ID forwards it to ingest_file."""
+        captured = {}
+
+        async def _fake_ingest(**kwargs):
+            captured.update(kwargs)
+            return {
+                "run_id": RUN_ID,
+                "status": "uploading",
+                "sha256": "workflow_attach_test",
+                "workflow_step_id": kwargs.get("workflow_step_id"),
+                "workflow_id": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+                "workflow_step_title": "Lead intake",
+            }
+
+        with patch(
+            "data_pipeline.routers.upload.ingest_file",
+            new=AsyncMock(side_effect=_fake_ingest),
+        ):
+            resp = app_client.post(
+                "/upload",
+                files={"file": ("leads.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers={
+                    **HEADERS_A,
+                    "X-Workflow-Step-ID": "66666666-6666-6666-6666-666666666666",
+                },
+            )
+
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["workflow_step_id"] == "66666666-6666-6666-6666-666666666666"
+        assert body["workflow_step_title"] == "Lead intake"
+        # Ingestor received the explicit step_id
+        assert captured["workflow_step_id"] == "66666666-6666-6666-6666-666666666666"
+
+    def test_upload_without_workflow_step_id_passes_none(self, app_client):
+        """Legacy upload — no X-Workflow-Step-ID → ingestor gets None."""
+        captured = {}
+
+        async def _fake_ingest(**kwargs):
+            captured.update(kwargs)
+            return {"run_id": RUN_ID, "status": "uploading", "sha256": "x"}
+
+        with patch(
+            "data_pipeline.routers.upload.ingest_file",
+            new=AsyncMock(side_effect=_fake_ingest),
+        ):
+            app_client.post(
+                "/upload",
+                files={"file": ("a.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers=HEADERS_A,
+            )
+
+        assert captured["workflow_step_id"] is None
+
+    def test_upload_invalid_workflow_step_uuid_returns_422(self, app_client):
+        """X-Workflow-Step-ID = non-UUID → FastAPI Header validation 422."""
+        resp = app_client.post(
+            "/upload",
+            files={"file": ("a.csv", VALID_CSV_CONTENT, "text/csv")},
+            headers={**HEADERS_A, "X-Workflow-Step-ID": "not-a-uuid"},
+        )
+        assert resp.status_code == 422
+
     # --- GET /upload/{run_id}/status ----------------------------------------
 
     def test_status_returns_404_when_run_not_found(self, app_client, conn):
@@ -1087,19 +1258,24 @@ class TestUAT:
         assert second_body["status"] == "duplicate"
         assert second_body["run_id"] == first_run_id
 
-    def test_uat_unsupported_format_rejected(self, app_client, conn):
-        """Uploading a .pdf file must return 400 with a meaningful error message."""
+    def test_uat_truly_unsupported_format_rejected(self, app_client, conn):
+        """Genuinely unknown extension (.exe) must return 400.
+
+        2026-05-17 — PDF/DOCX/image were moved from the rejection list to
+        the Stage 6 placeholder branch (accepted as 'unstructured_pending';
+        DocSage parses them later). The "unsupported" assertion now uses
+        an extension that has no path at all.
+        """
         resp = app_client.post(
             "/upload",
-            files={"file": ("presentation.pdf", b"%PDF-1.4 fake", "application/pdf")},
+            files={"file": ("malware.exe", b"MZ fake binary", "application/octet-stream")},
             headers=HEADERS_A,
         )
         assert resp.status_code == 400
         detail = resp.json()["detail"]
-        # The error should be actionable — mention the unsupported format
         assert any(
             keyword in detail.lower()
-            for keyword in ("unsupported", "pdf", "format", "type")
+            for keyword in ("unsupported", "exe", "format", "type")
         ), f"Expected meaningful error, got: {detail!r}"
 
     def test_uat_tenant_isolation(self, app_client, conn):

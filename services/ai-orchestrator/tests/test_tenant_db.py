@@ -24,6 +24,16 @@ def mock_conn() -> AsyncMock:
     conn = AsyncMock()
     conn.execute = AsyncMock(return_value=None)
 
+    # After mig 059 + the workspace-aware GUC bootstrap, acquire_for_tenant
+    # does: execute(set_config app.enterprise_id) → fetchrow(workspace_id)
+    # → execute(set_config app.current_workspace_id). The fetchrow MUST
+    # return a row containing 'workspace_id' or the helper raises KeyError.
+    ws_row = MagicMock()
+    ws_row.__getitem__ = lambda _self, k: (
+        UUID("cccccccc-cccc-cccc-cccc-cccccccccccc") if k == "workspace_id" else None
+    )
+    conn.fetchrow = AsyncMock(return_value=ws_row)
+
     tx = AsyncMock()
     tx.__aenter__.return_value = tx
     tx.__aexit__.return_value = False
@@ -48,17 +58,21 @@ def mock_pool(mock_conn) -> MagicMock:
 
 @pytest.mark.asyncio
 async def test_acquire_for_tenant_sets_app_enterprise_id_via_set_config(mock_pool, mock_conn):
+    """After mig 059 the bootstrap fires TWO execute() calls:
+        1. set_config('app.enterprise_id' + 'app.current_enterprise_id')
+        2. set_config('app.current_workspace_id') after workspace_id lookup
+    We verify the FIRST call carries the tenant id."""
     eid = uuid4()
     with patch("ai_orchestrator.shared.db.get_pool", return_value=mock_pool):
         async with db.acquire_for_tenant(eid) as conn:
             assert conn is mock_conn
 
-    mock_conn.execute.assert_awaited_once()
-    args = mock_conn.execute.await_args.args
-    sql = args[0]
+    assert mock_conn.execute.await_count == 2
+    first_call = mock_conn.execute.await_args_list[0]
+    sql = first_call.args[0]
     assert "set_config('app.enterprise_id'" in sql, f"unexpected SQL: {sql}"
     assert "true" in sql, f"set_config must use is_local=true: {sql}"
-    assert args[1] == str(eid)
+    assert first_call.args[1] == str(eid)
 
 
 @pytest.mark.asyncio
@@ -80,8 +94,9 @@ async def test_acquire_for_tenant_accepts_string(mock_pool, mock_conn):
     with patch("ai_orchestrator.shared.db.get_pool", return_value=mock_pool):
         async with db.acquire_for_tenant(eid_str) as _:
             pass
-    args = mock_conn.execute.await_args.args
-    assert args[1] == eid_str
+    # First execute carries enterprise_id (workspace_id GUC is second call)
+    first_call = mock_conn.execute.await_args_list[0]
+    assert first_call.args[1] == eid_str
 
 
 @pytest.mark.asyncio
@@ -90,8 +105,8 @@ async def test_acquire_for_tenant_accepts_uuid_object(mock_pool, mock_conn):
     with patch("ai_orchestrator.shared.db.get_pool", return_value=mock_pool):
         async with db.acquire_for_tenant(eid) as _:
             pass
-    args = mock_conn.execute.await_args.args
-    assert args[1] == "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+    first_call = mock_conn.execute.await_args_list[0]
+    assert first_call.args[1] == "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 
 
 # ---------------------------------------------------------------------------
@@ -136,9 +151,9 @@ async def test_tenant_conn_forwards_header_to_acquire(mock_pool, mock_conn):
         except StopAsyncIteration:
             pass
 
-    args = mock_conn.execute.await_args.args
-    assert "set_config('app.enterprise_id'" in args[0]
-    assert args[1] == str(eid)
+    first_call = mock_conn.execute.await_args_list[0]
+    assert "set_config('app.enterprise_id'" in first_call.args[0]
+    assert first_call.args[1] == str(eid)
 
 
 # ---------------------------------------------------------------------------

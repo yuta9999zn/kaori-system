@@ -37,8 +37,7 @@ import {
   api, formatVND, formatVNDLong, PRICING,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type PlanCode = 'PILOT' | 'BASIC' | 'MID' | 'MAX' | 'ROI';
 type AlertLvl = 'none' | 'warning' | 'critical';
 
@@ -111,7 +110,7 @@ export default function SubscriptionPage() {
   useEffect(() => { load(); }, []);
 
   return (
-    <AppShell currentPath="/p2/subscription">
+    <>
       <PageHeader
         title="Gói cước & Hạn mức"
         description="Theo dõi mức sử dụng tháng + so sánh kế hoạch + lịch sử thanh toán."
@@ -188,7 +187,7 @@ export default function SubscriptionPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

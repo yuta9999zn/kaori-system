@@ -46,7 +46,7 @@ Writes are **best-effort**: `services/*/shared/audit.py` swallows DB errors and 
 
 - **No mutable status field.** When a decision needs an "actioned" flag (e.g., F-NEW4 dashboard checkbox), we can't `UPDATE` the audit row. Sprint 7 PR D introduced `decision_actions` as a side-table specifically because of this constraint.
 - **Platform-scope decisions (cross-tenant) can't write here** — `enterprise_id NOT NULL` blocks them. Sprint 8 chat platform tools log via structlog only; Phase 2 adds a `platform_audit_log` mirror.
-- **Storage growth is unbounded.** Hot retention 90 d (per `docs/architecture/TARGET_ARCHITECTURE_1M.md`); cold archive to S3 in Phase 2.
+- **Storage growth is unbounded.** Hot retention 90 d (per `docs/archive/architecture-v3/TARGET_ARCHITECTURE_1M.md`); cold archive to S3 in Phase 2.
 
 ### Neutral / follow-ups
 

@@ -29,7 +29,7 @@ import {
   api,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
 import { WizardStepper } from '@/components/p2/foundation-wizard';
 
 type Category = 'UNIVERSAL' | 'BY_TYPE' | 'BY_PURPOSE' | 'AI_DETECTED';
@@ -113,7 +113,7 @@ export default function PipelineStep3Clean() {
   const destructiveSelected = rules.filter((r) => selected.has(r.id) && r.is_destructive);
 
   return (
-    <AppShell currentPath={`/p2/pipelines/${pipelineId}/step-3-clean`}>
+    <>
       <PageHeader
         title="Làm sạch dữ liệu"
         description="Bước 3 / 5 — chọn quy tắc làm sạch áp dụng từ Bronze sang Silver."
@@ -195,7 +195,7 @@ export default function PipelineStep3Clean() {
           </Button>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

@@ -28,7 +28,7 @@ import {
   api,
   type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
 import { WizardStepper } from '@/components/p2/foundation-wizard';
 
 type ColumnType = 'string' | 'integer' | 'numeric' | 'date' | 'boolean' | 'email' | 'phone' | 'currency';
@@ -105,7 +105,7 @@ export default function PipelineStep2Columns() {
   const lowConfCount = mappings.filter((m) => m.source === 'llm' || m.confidence < 0.7).length;
 
   return (
-    <AppShell currentPath={`/p2/pipelines/${pipelineId}/step-2-columns`}>
+    <>
       <PageHeader
         title="Cấu hình cột"
         description="Bước 2 / 5 — Kaori đã suy luận cột canonical, hãy duyệt + chỉnh sửa nếu cần."
@@ -243,7 +243,7 @@ export default function PipelineStep2Columns() {
           </Button>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

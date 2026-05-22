@@ -5,6 +5,233 @@
  */
 
 export interface paths {
+    "/admin/dlq": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dlq Overview
+         * @description Per-source dead/failed counts. Op uses this as a dashboard.
+         */
+        get: operations["dlq_overview_admin_dlq_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dlq/chat/{outbox_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Chat */
+        post: operations["retry_chat_admin_dlq_chat__outbox_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dlq/intake/{kind}/{intake_id}/requeue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Requeue Intake
+         * @description Flip a rejected intake row back to pending for re-claim.
+         */
+        post: operations["requeue_intake_admin_dlq_intake__kind___intake_id__requeue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dlq/notification/{outbox_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard Notification
+         * @description Permanently drop a dead notification — no retry. Caller's explicit
+         *     decision (record in audit log).
+         */
+        post: operations["discard_notification_admin_dlq_notification__outbox_id__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dlq/notification/{outbox_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Notification
+         * @description Flip dead → pending so the poller picks it back up.
+         */
+        post: operations["retry_notification_admin_dlq_notification__outbox_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dlq/run/{run_id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay Workflow Run
+         * @description Resume a failed run from where it stopped. The runner's resume-aware
+         *     loop preloads completed node outputs + skips them; only failed/pending
+         *     nodes re-execute. Idempotent — repeated calls are no-ops if run is
+         *     already running or completed.
+         */
+        post: operations["replay_workflow_run_admin_dlq_run__run_id__replay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dlq/{source}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Dlq Items */
+        get: operations["list_dlq_items_admin_dlq__source__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reconcile/sweep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Reconcile Sweep
+         * @description Find all terminal runs in the last `hours` + reconcile each.
+         *     Returns aggregate counts + per-run detail.
+         */
+        post: operations["admin_reconcile_sweep_admin_reconcile_sweep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/workflow-runs/{run_id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Reconcile Run
+         * @description Re-INSERT any missing workflow_run_nodes rows for this run from
+         *     the workflow_events log. Idempotent: ON CONFLICT DO NOTHING.
+         */
+        post: operations["admin_reconcile_run_admin_workflow_runs__run_id__reconcile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/adoption/health/cohort-compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cohort Compare
+         * @description AI-HSC-016 — rank a tenant's health metric against an anonymised
+         *     peer cohort.
+         */
+        post: operations["cohort_compare_adoption_health_cohort_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/adoption/interventions/trigger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trigger Intervention
+         * @description Resolve the per-tenant plan + capture the baseline.
+         *
+         *     Fails-CLOSED on misconfig (I1 self-review fix): if the tenant set
+         *     `requires_manager_approval=true` without binding Telegram, the
+         *     resolver raises and we return 422 — CSM tooling must reconcile
+         *     before retrying. Auto-firing the intervention would silently bypass
+         *     the audit gate the tenant explicitly opted into (K-6 spirit).
+         */
+        post: operations["trigger_intervention_adoption_interventions_trigger_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/query": {
         parameters: {
             query?: never;
@@ -270,6 +497,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/business-divisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Business Division */
+        post: operations["create_business_division_business_divisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-divisions/{division_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Business Division */
+        put: operations["update_business_division_business_divisions__division_id__put"];
+        post?: never;
+        /** Delete Business Division */
+        delete: operations["delete_business_division_business_divisions__division_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cdfl/plan-next-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan Next Action
+         * @description Rank candidate next actions using CDFL information gain.
+         */
+        post: operations["plan_next_action_cdfl_plan_next_action_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/chat/enterprise/stream": {
         parameters: {
             query?: never;
@@ -308,6 +590,131 @@ export interface paths {
          *     a future endpoint refactor can't accidentally bypass it.
          */
         post: operations["chat_platform_chat_platform_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/corporate-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Corporate Group */
+        post: operations["create_corporate_group_corporate_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/corporate-groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Corporate Group */
+        get: operations["get_corporate_group_corporate_groups__group_id__get"];
+        /** Update Corporate Group */
+        put: operations["update_corporate_group_corporate_groups__group_id__put"];
+        post?: never;
+        /**
+         * Archive Corporate Group
+         * @description Soft delete — sets status='archived'. Hard delete is intentionally
+         *     not supported (would cascade-orphan subsidiaries; do that via the
+         *     enterprise re-parent endpoint first).
+         */
+        delete: operations["archive_corporate_group_corporate_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/corporate-tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tree
+         * @description Flat list of all org nodes (group → division → enterprise) for
+         *     the caller's workspace. FE renders the tree by parent_id linking.
+         */
+        get: operations["list_tree_corporate_tree_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/corporate-tree/nested": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Nested Tree
+         * @description Build a nested tree shape from the flat view rows.
+         *
+         *     Shape:
+         *       {
+         *         "groups": [
+         *           { ...group..., "divisions": [
+         *               { ...division..., "enterprises": [ { ...enterprise..., "children": [...] } ] }
+         *           ]}
+         *         ]
+         *       }
+         */
+        get: operations["get_nested_tree_corporate_tree_nested_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customer-contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Customer Contracts */
+        get: operations["list_customer_contracts_customer_contracts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Customers */
+        get: operations["list_customers_customers_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -358,6 +765,23 @@ export interface paths {
          *     Best-effort emit; a Kafka outage doesn't roll back the DB write.
          */
         post: operations["upsert_customer_action_customers__customer_external_id__action_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{customer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Customer */
+        get: operations["get_customer_customers__customer_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -553,6 +977,535 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/departments/{department_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Department
+         * @description Department lookup. Workspace-scoped — Vingroup HQ user can read any
+         *     department in the same workspace (VinMart, VinFast, …). Used by the FE
+         *     department-workflows page to show dept name + parent enterprise.
+         */
+        get: operations["get_department_departments__department_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/departments/{department_id}/role-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resolve Role Template
+         * @description Resolve `(dept_type, seniority_level) → default_role` for an
+         *     onboarding approval flow. FE calls this when the approver opens the
+         *     "duyệt nhân viên" drawer; the response drives the "Đề xuất quyền"
+         *     hint + the writer payload when approve is clicked.
+         *
+         *     Resolution order:
+         *       1. Enterprise-specific override for (enterprise_id, dept_type,
+         *          seniority).
+         *       2. Global default for (dept_type, seniority).
+         *       3. 404 — caller must pick a role manually.
+         */
+        get: operations["resolve_role_template_departments__department_id__role_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/cost/compute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compute Cost
+         * @description NOV-CST-012 — straight-line amortization of one-time setup cost.
+         *
+         *     Body returns the full schedule (monthly allocation + cumulative +
+         *     remaining) so the CFO digest can render the table without a second
+         *     call. Pure function — no DB access; tenant header parsed for audit.
+         */
+        post: operations["compute_cost_economics_cost_compute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/nov/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Current Nov
+         * @description Latest digest for the tenant + classification hint.
+         *
+         *     Tenant scoping: the gateway-supplied ``X-Enterprise-Id`` header
+         *     populates the RLS GUC via ``acquire_for_tenant``. K-12 — header
+         *     extracted from JWT claims at the gateway, never trusted from the
+         *     body / query string.
+         */
+        get: operations["get_current_nov_economics_nov_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/nov/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Nov Trend
+         * @description Last N months of digests, oldest → newest. Front-end plots
+         *     left-to-right; the persistence layer reverses order before return.
+         */
+        get: operations["get_nov_trend_economics_nov_trend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/reports/manager-digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Manager Digest
+         * @description NOV-RPT-020 — CFO-style quarterly digest.
+         *
+         *     Aggregates 3 monthly digests + QoQ + YoY comparisons. Phase 1.5 only
+         *     supports period='quarterly'; monthly/annual variants land Phase 2.
+         */
+        get: operations["manager_digest_economics_reports_manager_digest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/reports/manager-digest/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Manager Digest Recommendations
+         * @description NOV-RPT-023 — top-K underperforming workflows + suggested
+         *     replacement templates + blocked OKRs.
+         *
+         *     Triggered when CFO digest shows negative NOV. Pure read endpoint —
+         *     suggestions are advisory, not auto-applied.
+         */
+        get: operations["manager_digest_recommendations_economics_reports_manager_digest_recommendations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/reports/manager-digest/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manager Digest Simulate
+         * @description NOV-RPT-024 — what-if simulation of NOV under a scenario change.
+         *
+         *     Loads the baseline monthly digest by period_label, applies the
+         *     scenario, returns projected NOV + 95% CI + assumptions.
+         */
+        post: operations["manager_digest_simulate_economics_reports_manager_digest_simulate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/revenue/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estimate Revenue
+         * @description Dispatch to one of 3 revenue estimators (NOV-REV-001/002/003).
+         *
+         *     Pure function — no DB access. Tenant header is still parsed for
+         *     audit logging + future per-tenant override hooks (vendor cap, etc.).
+         */
+        post: operations["estimate_revenue_economics_revenue_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/roi/billing-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Billing Lines */
+        get: operations["list_billing_lines_economics_roi_billing_lines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/roi/billing-lines/{billing_month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Billing Line */
+        get: operations["get_billing_line_economics_roi_billing_lines__billing_month__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/roi/cron/compute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cron Compute One
+         * @description SH-M59-001 — synchronously compute + persist the billing line
+         *     for the calling tenant for the given month. Idempotent: re-running
+         *     skips an existing line for the same (enterprise_id, billing_month).
+         *
+         *     Phase 2.5+ moves this onto a platform-admin endpoint that iterates
+         *     all opted-in tenants in one run.
+         */
+        post: operations["cron_compute_one_economics_roi_cron_compute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/roi/opt-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Opt In Roi
+         * @description SH-M59-004 — opt the calling tenant into ENT ROI tier. Eligibility
+         *     (≥3 months of data, SH-M59-005) is reported but not blocking — the
+         *     monthly cron will skip charging until it confirms.
+         */
+        post: operations["opt_in_roi_economics_roi_opt_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/roi/opt-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Opt Out Roi
+         * @description Opt back out. Existing billing lines stay untouched (K-2).
+         */
+        post: operations["opt_out_roi_economics_roi_opt_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/roi/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Month
+         * @description Compute without persisting. Useful for FE "how much would I
+         *     have been charged?" widgets.
+         */
+        post: operations["preview_month_economics_roi_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/economics/roi/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Subscription */
+        get: operations["get_subscription_economics_roi_subscription_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise-users/onboard-from-csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Onboard From Csv
+         * @description Bulk-onboard employees from a previously uploaded CSV.
+         *
+         *     Per row:
+         *       1. Extract email + full_name + department + seniority_level.
+         *       2. Classify the dept name (Vietnamese-aware) → dept_type enum.
+         *       3. Resolve department_id by (enterprise_id, dept_type, status='active').
+         *       4. Look up department_role_templates → default_role.
+         *       5. INSERT enterprise_users with status='pending' + random unusable
+         *          BCrypt hash. ON CONFLICT (enterprise_id, email) DO NOTHING.
+         *       6. Audit row: enterprise_user.onboarded.
+         *
+         *     Errors per row do NOT abort the batch — outcomes[] reports each one
+         *     so the manager can fix and re-upload. On `dry_run=true` no INSERT
+         *     happens; outcome='created' on dry_run means "would create".
+         */
+        post: operations["onboard_from_csv_enterprise_users_onboard_from_csv_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise-users/{user_id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Assign Role
+         * @description Apply a role change to a target user. Either template-derived or
+         *     explicit override; either way the audit row says which.
+         *
+         *     The caller's X-User-Role header is what the gateway forwards from
+         *     the JWT — auth-service signs JWTs whose claims include `role`. In
+         *     local-dev runs where the gateway is bypassed, MANAGER is hard-required.
+         */
+        patch: operations["assign_role_enterprise_users__user_id__role_patch"];
+        trace?: never;
+    };
+    "/enterprises/{enterprise_id}/bootstrap-from-industry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bootstrap Enterprise From Industry
+         * @description Clone industry template → enterprise's departments + workflows + KPI cache.
+         *
+         *     K-12 anti-IDOR: enterprise_id in path MUST match X-Enterprise-ID header.
+         *     Idempotent via enterprise_industry_bootstrap UNIQUE(enterprise_id); pass
+         *     force=true to drop+re-bootstrap (destructive).
+         */
+        post: operations["bootstrap_enterprise_from_industry_enterprises__enterprise_id__bootstrap_from_industry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprises/{enterprise_id}/bootstrap-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bootstrap Status */
+        get: operations["get_bootstrap_status_enterprises__enterprise_id__bootstrap_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprises/{enterprise_id}/org-detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Enterprise Org Detail
+         * @description Return the branches + departments under an enterprise.
+         *
+         *     The FE org tree page calls this when the user expands an enterprise
+         *     leaf to show its internal structure (chi nhánh + phòng ban). Sits at
+         *     the bottom of v_corporate_tree (group → division → enterprise) — we
+         *     drop down two more levels here.
+         *
+         *     Authz: caller's enterprise must share workspace with the target
+         *     enterprise. Otherwise 403.
+         */
+        get: operations["get_enterprise_org_detail_enterprises__enterprise_id__org_detail_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprises/{enterprise_id}/parent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Move Enterprise
+         * @description Re-parent an enterprise within the org tree.
+         *
+         *     Exactly one of the three FK fields determines the new parent:
+         *       - corporate_group_id   → enterprise sits directly under the group
+         *                                 (no division — for ungrouped subsidiaries)
+         *       - business_division_id → enterprise sits under a division
+         *       - parent_enterprise_id → enterprise is a sub-subsidiary of another
+         *                                 enterprise (e.g. VinFast Auto under VinFast)
+         *
+         *     Validation:
+         *       - target FK must point at a node in the same workspace
+         *       - parent_enterprise_id must not create a cycle through this enterprise
+         */
+        put: operations["move_enterprise_enterprises__enterprise_id__parent_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprises/{enterprise_id}/workflow-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Workflow Mode */
+        get: operations["get_workflow_mode_enterprises__enterprise_id__workflow_mode_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Workflow Mode */
+        patch: operations["update_workflow_mode_enterprises__enterprise_id__workflow_mode_patch"];
+        trace?: never;
+    };
     "/explainability/explain": {
         parameters: {
             query?: never;
@@ -690,6 +1643,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/health/temporal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Temporal Health
+         * @description K8s readiness probe target. Returns 200 with detail when
+         *     healthy or deliberately disabled; 503 when the worker should be
+         *     running but the cluster reports no pollers.
+         */
+        get: operations["temporal_health_health_temporal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/industries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Industries
+         * @description List all active industries from `v_industry_overview` (Phase 2.8 — currently 3 of 8 seeded).
+         */
+        get: operations["list_industries_industries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/industries/{industry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Industry Detail
+         * @description Full detail: industry + depts + workflows + KPIs + schemas + roles.
+         */
+        get: operations["get_industry_detail_industries__industry_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/industries/{industry_id}/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Industry Departments */
+        get: operations["list_industry_departments_industries__industry_id__departments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/industries/{industry_id}/workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Industry Workflows */
+        get: operations["list_industry_workflows_industries__industry_id__workflows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/insights/feed": {
         parameters: {
             query?: never;
@@ -703,6 +1752,48 @@ export interface paths {
          *     Each card: {id, title, body, category, run_id}
          */
         get: operations["insights_feed_insights_feed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lineage/{kind}/{object_id}/downstream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Downstream Lineage
+         * @description Walk the lineage graph forward from (kind, object_id). Answers
+         *     'what did this object produce?'
+         */
+        get: operations["get_downstream_lineage_lineage__kind___object_id__downstream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lineage/{kind}/{object_id}/upstream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Upstream Lineage
+         * @description Walk the lineage graph backward from (kind, object_id). Answers
+         *     'where did this object come from?'
+         */
+        get: operations["get_upstream_lineage_lineage__kind___object_id__upstream_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -725,6 +1816,758 @@ export interface paths {
         get: operations["metrics_metrics_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/field-key/reencrypt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trigger Reencrypt
+         * @description Run the field-key re-encrypt worker for the calling tenant.
+         *     Walks every registered encrypted column, decrypts via key history,
+         *     rewrites under the current key version. Idempotent — safe to call
+         *     repeatedly; rows already under current key are skipped.
+         *
+         *     Synchronous in this Phase 2 implementation. Phase 2.5+ moves the
+         *     work onto a Temporal worker (TEMPORAL_ENABLE_WORKER=true) for
+         *     tenants with high row counts.
+         */
+        post: operations["trigger_reencrypt_p2_auth_field_key_reencrypt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/field-key/reencrypt/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Reencrypt Status
+         * @description Report the tenant's current re-encrypt worker state. Returns
+         *     404 if the tenant has no field-encryption key provisioned yet.
+         */
+        get: operations["get_reencrypt_status_p2_auth_field_key_reencrypt_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/field-key/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate Field Key
+         * @description Rotate the tenant's field-encryption key. Increments version
+         *     and archives the prior key into tenant_field_key_versions so
+         *     existing ciphertext stays decryptable until the re-encrypt worker
+         *     (POST /field-key/reencrypt) rewrites every row under the new key.
+         *
+         *     Lifecycle:
+         *       1. Capture current (version, key_ref) — both old + new go into
+         *          tenant_field_key_versions so history fallback can decrypt
+         *          pre-rotation ciphertext.
+         *       2. Bump version on tenant_field_keys; install new key_ref.
+         *       3. Mark reencrypt_status='pending' so the worker (manual trigger
+         *          or scheduled) picks the tenant up.
+         *
+         *     First call for a new tenant inserts version=1 (no rotation; just
+         *     provisions the initial key) and skips the pending flag.
+         *
+         *     In dev profile, generates a fresh inline:base64 key. Production
+         *     swaps to writing to Vault path.
+         */
+        post: operations["rotate_field_key_p2_auth_field_key_rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/field-key/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Field Key Status */
+        get: operations["field_key_status_p2_auth_field_key_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disable Mfa
+         * @description Disable MFA — wipes secret + all backup codes. Caller is
+         *     expected to require a recent re-verification before invoking this
+         *     (frontend gate); router does NOT re-check here for simplicity.
+         */
+        delete: operations["disable_mfa_p2_auth_mfa_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/mfa/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enroll Mfa
+         * @description Generate a fresh TOTP secret + 10 backup codes. Stores
+         *     encrypted secret + hashed codes; returns the secret (base32 +
+         *     otpauth URL) and PLAINTEXT codes so the user can save them.
+         *
+         *     Re-enroll overwrites existing secret. enabled flips back to FALSE
+         *     until /verify succeeds.
+         */
+        post: operations["enroll_mfa_p2_auth_mfa_enroll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/mfa/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Mfa Status */
+        get: operations["get_mfa_status_p2_auth_mfa_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/mfa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Mfa
+         * @description Verify a TOTP code (6 digits) OR a backup code (10 alphanumeric).
+         *
+         *     On first successful TOTP verify after /enroll, flips enabled=TRUE.
+         *     Backup-code verify marks the code as used (single-use).
+         */
+        post: operations["verify_mfa_p2_auth_mfa_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/sso/exchange-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sso Exchange Info
+         * @description INTERNAL — auth-service Java side calls this to translate an
+         *     sso_code into the matched user, then mints a real JWT and returns
+         *     it to the FE.
+         *
+         *     Requires X-Internal-Service-Token == KAORI_INTERNAL_SVC_TOKEN env
+         *     var. The token is a shared secret between the two services; rotate
+         *     via Vault path `platform/auth/internal_service_token` Phase 2.5+.
+         */
+        post: operations["sso_exchange_info_p2_auth_sso_exchange_info_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/sso/{provider}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sso Callback
+         * @description Handle the provider's redirect after user authorization.
+         *
+         *     Validates state (CSRF), exchanges code for userinfo, matches by
+         *     email to an enterprise_users row, persists/refreshes the sso_identity,
+         *     issues a one-shot exchange code, redirects the browser to
+         *     return_url with ?sso_code=<code>.
+         *
+         *     Browser flow → FE picks up sso_code → POSTs to auth-service
+         *     /auth/sso/exchange (Java side TO BUILD) → gets JWT.
+         */
+        get: operations["sso_callback_p2_auth_sso__provider__callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/auth/sso/{provider}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sso Start
+         * @description Issue a state token and return the provider's authorization URL.
+         *     FE redirects the browser there next.
+         *
+         *     Pre-auth endpoint — no tenant header required (we don't know which
+         *     enterprise the user belongs to until callback resolves the email).
+         */
+        get: operations["sso_start_p2_auth_sso__provider__start_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/strategy/okr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Okrs
+         * @description List OKRs with optional period / status / department filter.
+         */
+        get: operations["list_okrs_p2_strategy_okr_get"];
+        put?: never;
+        /**
+         * Create Okr
+         * @description Create OKR + optional inline KRs. Progress recomputed on commit.
+         */
+        post: operations["create_okr_p2_strategy_okr_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/strategy/okr/{okr_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Okr
+         * @description Detail with KRs + linked workflows.
+         */
+        get: operations["get_okr_p2_strategy_okr__okr_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Okr */
+        delete: operations["delete_okr_p2_strategy_okr__okr_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Okr
+         * @description Patch objective/status/notes — never KRs (use sub-endpoint).
+         */
+        patch: operations["update_okr_p2_strategy_okr__okr_id__patch"];
+        trace?: never;
+    };
+    "/p2/strategy/okr/{okr_id}/key-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Key Result */
+        post: operations["add_key_result_p2_strategy_okr__okr_id__key_results_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/strategy/okr/{okr_id}/key-results/{kr_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Key Result */
+        delete: operations["delete_key_result_p2_strategy_okr__okr_id__key_results__kr_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Key Result */
+        patch: operations["update_key_result_p2_strategy_okr__okr_id__key_results__kr_id__patch"];
+        trace?: never;
+    };
+    "/p2/strategy/okr/{okr_id}/link-workflow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Workflow
+         * @description Link a workflow to this OKR with a contribution weight.
+         */
+        post: operations["link_workflow_p2_strategy_okr__okr_id__link_workflow_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/p2/strategy/okr/{okr_id}/link-workflow/{workflow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink Workflow */
+        delete: operations["unlink_workflow_p2_strategy_okr__okr_id__link_workflow__workflow_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tenant Keys */
+        get: operations["list_tenant_keys_platform_llm_api_keys_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/api-keys/{provider_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disable Tenant Key */
+        delete: operations["disable_tenant_key_platform_llm_api_keys__provider_key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/api-keys/{provider_key}/new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Tenant Key
+         * @description Encrypt the raw API key with the tenant's field-encryption key
+         *     (mig 074 dogfood) + upsert one row per (tenant, provider).
+         */
+        post: operations["add_tenant_key_platform_llm_api_keys__provider_key__new_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/catalog/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Providers
+         * @description Global provider catalog. Tenant header still required (K-12)
+         *     for audit trail.
+         */
+        get: operations["list_providers_platform_llm_catalog_providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/tokens/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Token Breakdown */
+        get: operations["token_breakdown_platform_llm_tokens_breakdown_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/versions/upgrade-test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Upgrade Tests */
+        get: operations["list_upgrade_tests_platform_llm_versions_upgrade_test_get"];
+        put?: never;
+        /**
+         * Start Upgrade Test
+         * @description Start a 90-day shadow A/B test (P1-LLM-006). The candidate
+         *     runs alongside `current_model` — the orchestrator decides whether
+         *     to mirror calls to it based on tenant's `shadow_sample_rate` setting
+         *     (default 5% — implemented in llm-gateway adapter, not here).
+         */
+        post: operations["start_upgrade_test_platform_llm_versions_upgrade_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/versions/upgrade-test/{test_id}/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Promote Upgrade Test */
+        post: operations["promote_upgrade_test_platform_llm_versions_upgrade_test__test_id__promote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/llm/versions/upgrade-test/{test_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Upgrade Test */
+        post: operations["reject_upgrade_test_platform_llm_versions_upgrade_test__test_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/observability/capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Capacity Forecast
+         * @description Project resource usage `horizon_days` ahead via linear regression.
+         */
+        get: operations["capacity_forecast_platform_observability_capacity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/observability/metric-anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Detect Metric Anomalies
+         * @description Detect anomalies in a recent window of a metric's time series.
+         *
+         *     Phase 1.5 reads from api_request_log + etl_run_log aggregations.
+         *     Phase 2 will plumb through OTel/Prometheus directly.
+         */
+        get: operations["detect_metric_anomalies_platform_observability_metric_anomalies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/observability/sessions/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Consent
+         * @description Return current consent state for the calling user, or null if
+         *     no consent record exists yet (implies not-opted-in).
+         */
+        get: operations["get_consent_platform_observability_sessions_consent_get"];
+        put?: never;
+        /**
+         * Set Consent
+         * @description Grant or revoke session-replay consent for the calling user.
+         */
+        post: operations["set_consent_platform_observability_sessions_consent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/observability/sessions/{session_id}/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Recording
+         * @description Submit a redacted session recording. Server re-applies redaction
+         *     (defense-in-depth) before persisting.
+         */
+        post: operations["submit_recording_platform_observability_sessions__session_id__record_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/observability/sessions/{session_id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Replay
+         * @description Fetch the recorded event stream. Returns redacted events
+         *     (K-5) — the raw was never stored.
+         */
+        get: operations["get_replay_platform_observability_sessions__session_id__replay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/process-mining/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mine Workflow
+         * @description Run Heuristic Miner over inline events; return discovered workflow.
+         *
+         *     Build Week demo flow:
+         *         FE uploads CSV → BE normalises to events → POST here →
+         *         rendered as graph on Process Mining canvas screen.
+         *
+         *     Session-id mode is reserved for post-Build-Week. Returns 501 if used.
+         */
+        post: operations["mine_workflow_process_mining_mine_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/process-mining/sessions/{session_id}/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get Anomalies
+         * @description PM-ANM-023..027 — run 5 anomaly detectors over inline events.
+         */
+        post: operations["get_anomalies_process_mining_sessions__session_id__anomalies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/process-mining/sessions/{session_id}/run-algorithm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Algorithm
+         * @description PM-ALG-016/017 — dispatch one of 3 algorithms over inline events.
+         */
+        post: operations["run_algorithm_process_mining_sessions__session_id__run_algorithm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rag/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Query
+         * @description Route + dispatch a RAG query.
+         *
+         *     Default heuristic dispatch per RAG_ADDENDUM_2026_05.md:
+         *       - doc-citation pattern → pageindex
+         *       - short insight query → pgvector
+         *       - long multi-entity question → docsage
+         *       - default → pgvector
+         *
+         *     Tenant whitelist (tenant_settings.rag_engines) restricts which engines
+         *     can answer. If every whitelisted engine raises NotImplementedError
+         *     (DocSage stub today), responds 503 rather than silently bypassing
+         *     the policy (R1 self-review fix).
+         *
+         *     ranking=cdfl_ig: bypass heuristic dispatch + force PageIndex path,
+         *     then re-rank leaves via CDFLRagReranker. Subsequent calls for the
+         *     same tenant accumulate session state — leaves visited many times
+         *     lose IG; unexplored leaves get an uncertainty bonus. Phase 1.5
+         *     in-memory only.
+         */
+        post: operations["answer_query_rag_answer_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -846,6 +2689,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/role-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Role Templates
+         * @description List role templates visible to the caller.
+         *
+         *     Default returns 35 global rows. When `include_overrides=true` and the
+         *     caller's enterprise has overrides, those shadow the globals in the
+         *     response (only the override row is returned per `(dept_type,
+         *     seniority)` pair). Set `include_overrides=false` to always read the
+         *     raw global defaults (admin use case).
+         */
+        get: operations["list_role_templates_role_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shared/agents/sessions": {
         parameters: {
             query?: never;
@@ -865,6 +2734,31 @@ export interface paths {
          *     (completed | failed | escalated).
          */
         post: operations["start_session_shared_agents_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shared/agents/studio/builder/palette": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Agent Builder Palette
+         * @description Return curated palette for the agent workflow builder.
+         *
+         *     Reads mig 068 node_type_catalog and joins with the AGENT_PALETTE_BUCKETS
+         *     curation. Tenant-isolated via JWT header (K-12) though the catalog
+         *     itself is global (no tenant_id column) — `acquire_for_tenant` still
+         *     enforces the GUC for downstream RLS calls in same session.
+         */
+        get: operations["get_agent_builder_palette_shared_agents_studio_builder_palette_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -915,6 +2809,745 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vendor-contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Vendor Contracts */
+        get: operations["list_vendor_contracts_vendor_contracts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vendors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Vendors */
+        get: operations["list_vendors_vendors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vendors/{vendor_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Vendor */
+        get: operations["get_vendor_vendors__vendor_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow-cross-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Cross Links
+         * @description List cross-workflow links visible to the caller. When workflow_id
+         *     is supplied, returns only links touching that workflow (in or out).
+         */
+        get: operations["list_cross_links_workflow_cross_links_get"];
+        put?: never;
+        /**
+         * Create Cross Link
+         * @description Declare a cross-workflow dependency.
+         *
+         *     Per anh 2026-05-15: 1 phòng ban có nhiều workflow; workflow phòng A
+         *     có thể liên quan workflow phòng B của công ty khác / chi nhánh khác /
+         *     mảng khác. This endpoint records the link statically; Phase 2 Temporal
+         *     runtime will fire on link_type='triggers'.
+         */
+        post: operations["create_cross_link_workflow_cross_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow-cross-links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Cross Link */
+        delete: operations["delete_cross_link_workflow_cross_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow-form-submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Form Submission
+         * @description Ingest a form submission. Workflows with read_form_submission node
+         *     pick this up on next run.
+         */
+        post: operations["create_form_submission_workflow_form_submissions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow-node-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Node Types
+         * @description List the 45-row node_type_catalog (mig 068). FE builder palette
+         *     reads this to render draggable node options.
+         */
+        get: operations["list_node_types_workflow_node_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Workflow Run
+         * @description Poll run status. RLS scopes via enterprise_id GUC.
+         */
+        get: operations["get_workflow_run_workflow_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow-runs/{run_id}/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Workflow Approvals
+         * @description List approval gates for a run (pending + historical).
+         */
+        get: operations["list_workflow_approvals_workflow_runs__run_id__approvals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow-runs/{run_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Workflow Run
+         * @description Approve or reject the pending approval gate of a run.
+         *
+         *     Body: {decision: 'approve'|'reject', decision_note: str?}
+         *
+         *     Authorization: caller's role (X-User-Role from gateway-injected JWT)
+         *     must be in workflow_approvals.approver_roles for the pending gate.
+         *     If approver_user_id is set, X-User-ID must match exactly.
+         *
+         *     K-13 anti-IDOR: server cross-checks role + user_id against the
+         *     pending row — cannot approve gates outside your remit.
+         *
+         *     On 'approve': run resumes in background via resume_after_approval.
+         *     On 'reject':  run fails terminally; no resume.
+         */
+        post: operations["approve_workflow_run_workflow_runs__run_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow-runs/{run_id}/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Workflow Run Nodes
+         * @description Per-node execution detail. Ordered by sequence_order then started_at.
+         */
+        get: operations["list_workflow_run_nodes_workflow_runs__run_id__nodes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow-step-folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Folder
+         * @description Create a folder under a workflow card. Optional parent_folder_id
+         *     for nested sub-folders Windows-style. Per anh's directive 'sắp xếp
+         *     ngăn nắp giống folder Win' 2026-05-15.
+         */
+        post: operations["create_folder_workflow_step_folders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow-step-folders/{folder_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Archive Folder
+         * @description Soft-delete (sets status='archived'). Attached files stay; their
+         *     folder_id remains pointing here but FE filters out archived.
+         */
+        delete: operations["archive_folder_workflow_step_folders__folder_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Workflow Templates
+         * @description List global workflow templates. Filter by dept_type and/or
+         *     industry for the 'New Workflow' picker UI.
+         */
+        get: operations["list_workflow_templates_workflow_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflow/from-cdfl-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Workflow From Cdfl Plan
+         * @description Emit a valid Temporal workflow YAML from a CDFL plan response.
+         */
+        post: operations["workflow_from_cdfl_plan_workflow_from_cdfl_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Workflows */
+        get: operations["list_workflows_workflows_get"];
+        put?: never;
+        /**
+         * Create Workflow
+         * @description Create workflow. department_id can be ANY dept in the caller's
+         *     workspace (Vingroup HQ user creating a workflow under a VinMart dept
+         *     is valid). enterprise_id is derived from the dept, not from caller.
+         */
+        post: operations["create_workflow_workflows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/from-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clone From Template
+         * @description Clone a global template → real workflow + nodes + edges for this enterprise.
+         *
+         *     The template's node `client_id`s ("n1", "n2"...) are replaced with
+         *     real UUIDs before insert, and the edges' `source_client_id` /
+         *     `target_client_id` are rewritten to point at those UUIDs.
+         */
+        post: operations["clone_from_template_workflows_from_template_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Workflow Yaml
+         * @description Parse YAML → validate against mig 068 catalog → create workflow.
+         *
+         *     Failure modes (RFC 7807 400):
+         *       - YAML parse error
+         *       - Missing required top-level keys
+         *       - Unknown node_type (not in mig 068 catalog)
+         *       - Edge references undefined node id
+         *       - Duplicate node id
+         */
+        post: operations["import_workflow_yaml_workflows_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Workflow */
+        get: operations["get_workflow_workflows__workflow_id__get"];
+        /** Update Workflow */
+        put: operations["update_workflow_workflows__workflow_id__put"];
+        post?: never;
+        /** Delete Workflow */
+        delete: operations["delete_workflow_workflows__workflow_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Comments */
+        get: operations["list_comments_workflows__workflow_id__comments_get"];
+        put?: never;
+        /** Post Comment */
+        post: operations["post_comment_workflows__workflow_id__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/comments/{comment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Comment */
+        patch: operations["update_comment_workflows__workflow_id__comments__comment_id__patch"];
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/customize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Customization
+         * @description Record a single customization event. Caller is responsible for
+         *     snapshotting (via separate /versions POST). v0 only logs the diff.
+         */
+        post: operations["record_customization_workflows__workflow_id__customize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/edges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Edge */
+        post: operations["create_edge_workflows__workflow_id__edges_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/edges/{edge_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Edge */
+        delete: operations["delete_edge_workflows__workflow_id__edges__edge_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/editors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Editors */
+        get: operations["list_editors_workflows__workflow_id__editors_get"];
+        put?: never;
+        /** Add Editor */
+        post: operations["add_editor_workflows__workflow_id__editors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/editors/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Editor */
+        delete: operations["remove_editor_workflows__workflow_id__editors__user_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Editor Role */
+        patch: operations["update_editor_role_workflows__workflow_id__editors__user_id__patch"];
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/export.yaml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Workflow Yaml
+         * @description Render the workflow + its nodes + edges as YAML for round-trip
+         *     portability. Joins workflow_nodes with node_type_catalog so the
+         *     exported `node_type` is the catalog key (not the row id).
+         */
+        get: operations["export_workflow_yaml_workflows__workflow_id__export_yaml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check Lock
+         * @description Return current lock holder or null if free. Auto-prunes expired.
+         */
+        get: operations["check_lock_workflows__workflow_id__lock_get"];
+        put?: never;
+        /**
+         * Acquire Lock
+         * @description Acquire an edit lock. Conflict (409) if another user holds a
+         *     non-expired lock; same-user re-acquire refreshes acquired_at.
+         */
+        post: operations["acquire_lock_workflows__workflow_id__lock_post"];
+        /**
+         * Release Lock
+         * @description Release lock. Caller must echo the lock_token issued on acquire.
+         */
+        delete: operations["release_lock_workflows__workflow_id__lock_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Node */
+        post: operations["create_node_workflows__workflow_id__nodes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/nodes/{node_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Node */
+        put: operations["update_node_workflows__workflow_id__nodes__node_id__put"];
+        post?: never;
+        /** Delete Node */
+        delete: operations["delete_node_workflows__workflow_id__nodes__node_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Workflow Run
+         * @description Start a new workflow run.
+         *
+         *     Validates every node in the workflow has a registered executor
+         *     before persisting the run row — fail-fast prevents starting runs
+         *     that will stall halfway. Returns 202 with the run_id; the caller
+         *     polls GET /workflow-runs/{id} for status.
+         *
+         *     K-13 idempotency: pass Idempotency-Key header; duplicate POSTs
+         *     return the existing run_id.
+         */
+        post: operations["start_workflow_run_workflows__workflow_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Workflow Runs
+         * @description List recent runs of a workflow.
+         */
+        get: operations["list_workflow_runs_workflows__workflow_id__runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Workflow Stats
+         * @description Aggregate báo cáo + thống kê for a workflow.
+         *
+         *     Returns:
+         *       - file counts (total + per-step + per-document_kind)
+         *       - cross-link counts (incoming + outgoing)
+         *       - folder count
+         *       - per-dept KPI snapshots (joins kpi_measurements via the workflow's
+         *         department_id — caller's responsibility to ensure the dept has
+         *         recent KPI computations).
+         *
+         *     Read-only aggregation; no Temporal needed (Phase 1 static digital twin).
+         */
+        get: operations["get_workflow_stats_workflows__workflow_id__stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Workflow Tree
+         * @description Hierarchical tree: workflow → nodes (each with attached_documents[]) → edges.
+         *
+         *     FE renders this as the file-organizer view — user sees their workflow
+         *     as a tree of cards, each card showing the documents uploaded into it.
+         */
+        get: operations["get_workflow_tree_workflows__workflow_id__tree_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflow_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Workflow Versions */
+        get: operations["list_workflow_versions_workflows__workflow_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -934,6 +3567,40 @@ export interface components {
             /** Question */
             question: string;
         };
+        /**
+         * ActionScoreIn
+         * @description One ranked action from a CDFL plan response — input to the emitter.
+         */
+        ActionScoreIn: {
+            /** Action */
+            action: string;
+            /**
+             * Best Score
+             * @default 0
+             */
+            best_score: number;
+            /** Mean Score */
+            mean_score: number;
+            /**
+             * Visit Proxy
+             * @default 0
+             */
+            visit_proxy: number;
+        };
+        /**
+         * ActionScoreOut
+         * @description One ranked action in the plan response.
+         */
+        ActionScoreOut: {
+            /** Action */
+            action: string;
+            /** Best Score */
+            best_score: number;
+            /** Mean Score */
+            mean_score: number;
+            /** Visit Proxy */
+            visit_proxy: number;
+        };
         /** AnalyzeRequest */
         AnalyzeRequest: {
             /**
@@ -945,6 +3612,51 @@ export interface components {
             run_id: string;
             /** Templates */
             templates: string[];
+        };
+        /** AnomaliesRequest */
+        AnomaliesRequest: {
+            /**
+             * Bypass Sample Limit
+             * @default 100
+             */
+            bypass_sample_limit: number;
+            /** Designed Sequence */
+            designed_sequence?: string[] | null;
+            /** Events */
+            events?: components["schemas"]["_EventInline"][];
+            /** Expected Replay Sequence */
+            expected_replay_sequence?: string[] | null;
+            /** Required Approver Step */
+            required_approver_step?: string | null;
+            /**
+             * Rework Min Occurrence
+             * @default 2
+             */
+            rework_min_occurrence: number;
+        };
+        /** AnomalyAlertOut */
+        AnomalyAlertOut: {
+            /** Algorithm */
+            algorithm: string;
+            /** Baseline */
+            baseline: number;
+            /** Deviation */
+            deviation: number;
+            /** Metric */
+            metric: string;
+            /** Severity */
+            severity: string;
+            /** Threshold */
+            threshold: number;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Value */
+            value: number;
+            /** Z Score */
+            z_score: number;
         };
         /** AskRequest */
         AskRequest: {
@@ -987,6 +3699,248 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** BillingLineOut */
+        BillingLineOut: {
+            /** Actioned Revenue At Risk Vnd */
+            actioned_revenue_at_risk_vnd: string;
+            /**
+             * Billing Month
+             * Format: date
+             */
+            billing_month: string;
+            /** Cap Applied */
+            cap_applied: boolean;
+            /** Cap Threshold Vnd */
+            cap_threshold_vnd: string;
+            /** Capped Roi Addon Vnd */
+            capped_roi_addon_vnd: string;
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /** Computed By Run Id */
+            computed_by_run_id: string | null;
+            /** Eligibility Met */
+            eligibility_met: boolean;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Months Of Data */
+            months_of_data: number;
+            /** Notes */
+            notes: string | null;
+            /** Rate */
+            rate: string;
+            /** Raw Roi Addon Vnd */
+            raw_roi_addon_vnd: string;
+        };
+        /** BootstrapRequest */
+        BootstrapRequest: {
+            /**
+             * Dept Keys To Skip
+             * @description Skip these dept_keys; only honoured for is_required=FALSE.
+             */
+            dept_keys_to_skip?: string[];
+            /**
+             * Dry Run
+             * @description If TRUE, return preview WITHOUT writing departments/workflows.
+             * @default false
+             */
+            dry_run: boolean;
+            /**
+             * Force
+             * @description If TRUE and enterprise already bootstrapped, drop prior bootstrap row + redo. Destructive.
+             * @default false
+             */
+            force: boolean;
+            /**
+             * Industry Id
+             * Format: uuid
+             */
+            industry_id: string;
+        };
+        /** BootstrapResultOut */
+        BootstrapResultOut: {
+            /** Bootstrap Id */
+            bootstrap_id: string | null;
+            /** Created Department Ids */
+            created_department_ids?: string[];
+            /** Created Workflow Ids */
+            created_workflow_ids?: string[];
+            /** Depts Created */
+            depts_created: number;
+            /** Dry Run */
+            dry_run: boolean;
+            /**
+             * Industry Id
+             * Format: uuid
+             */
+            industry_id: string;
+            /** Industry Key */
+            industry_key: string;
+            /** Kpis Created */
+            kpis_created: number;
+            /** Roles Seeded */
+            roles_seeded: number;
+            /** Schemas Seeded */
+            schemas_seeded: number;
+            /** Skipped Dept Keys */
+            skipped_dept_keys?: string[];
+            /** Warning */
+            warning?: string | null;
+            /** Workflows Created */
+            workflows_created: number;
+        };
+        /** BootstrapStatusOut */
+        BootstrapStatusOut: {
+            /** Bootstrap Id */
+            bootstrap_id?: string | null;
+            /** Bootstrapped */
+            bootstrapped: boolean;
+            /** Bootstrapped At */
+            bootstrapped_at?: string | null;
+            /**
+             * Depts Created
+             * @default 0
+             */
+            depts_created: number;
+            /** Industry Id */
+            industry_id?: string | null;
+            /** Industry Key */
+            industry_key?: string | null;
+            /** Review Completed At */
+            review_completed_at?: string | null;
+            /**
+             * Workflows Created
+             * @default 0
+             */
+            workflows_created: number;
+        };
+        /** BusinessDivisionCreate */
+        BusinessDivisionCreate: {
+            /**
+             * Corporate Group Id
+             * Format: uuid
+             */
+            corporate_group_id: string;
+            /** Description */
+            description?: string | null;
+            /** Industry Hint */
+            industry_hint?: string | null;
+            /** Name */
+            name: string;
+            /** Name Vi */
+            name_vi?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** BusinessDivisionOut */
+        BusinessDivisionOut: {
+            /**
+             * Corporate Group Id
+             * Format: uuid
+             */
+            corporate_group_id: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Division Id
+             * Format: uuid
+             */
+            division_id: string;
+            /** Industry Hint */
+            industry_hint: string | null;
+            /** Name */
+            name: string;
+            /** Name Vi */
+            name_vi: string | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Status */
+            status: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /** BusinessDivisionUpdate */
+        BusinessDivisionUpdate: {
+            /** Description */
+            description?: string | null;
+            /** Industry Hint */
+            industry_hint?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Name Vi */
+            name_vi?: string | null;
+            /** Sort Order */
+            sort_order?: number | null;
+            /** Status */
+            status?: string | null;
+        };
+        /** CFODigestResponse */
+        CFODigestResponse: {
+            /** Amortized Setup Vnd */
+            amortized_setup_vnd: string;
+            cost_breakdown: components["schemas"]["_CostBreakdownOut"];
+            /** Cost Total Vnd */
+            cost_total_vnd: string;
+            /** Enterprise Id */
+            enterprise_id: string;
+            /** Month Count */
+            month_count: number;
+            /** Monthly Run Rate Vnd */
+            monthly_run_rate_vnd: string;
+            /** Notes */
+            notes: string[];
+            /** Nov Total Vnd */
+            nov_total_vnd: string;
+            qoq: components["schemas"]["_PeriodComparisonOut"] | null;
+            /** Quarter */
+            quarter: string;
+            /** Quarter End */
+            quarter_end: string;
+            /** Quarter Start */
+            quarter_start: string;
+            /** Revenue Total Vnd */
+            revenue_total_vnd: string;
+            yoy: components["schemas"]["_PeriodComparisonOut"] | null;
+        };
+        /** CapacityForecastOut */
+        CapacityForecastOut: {
+            /** Capacity Limit */
+            capacity_limit: number;
+            /** Current Usage */
+            current_usage: number;
+            /** Horizon Days */
+            horizon_days: number;
+            /** Projected Date To Limit */
+            projected_date_to_limit: string | null;
+            /** Projected Usage Horizon */
+            projected_usage_horizon: number;
+            /** R Squared */
+            r_squared: number;
+            /** Recommendation */
+            recommendation: string;
+            /** Resource */
+            resource: string;
+            /** Slope Per Day */
+            slope_per_day: number;
+            /** Usage Pct Now */
+            usage_pct_now: number;
+        };
         /**
          * ChatRequest
          * @description A single user message. Stateless v0 — caller passes the visible
@@ -1016,6 +3970,245 @@ export interface components {
              */
             role: "user" | "assistant";
         };
+        /** CloneFromTemplateRequest */
+        CloneFromTemplateRequest: {
+            /** Branch Id */
+            branch_id?: string | null;
+            /** Custom Name */
+            custom_name?: string | null;
+            /**
+             * Department Id
+             * Format: uuid
+             */
+            department_id: string;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+        };
+        /** CohortCompareRequest */
+        CohortCompareRequest: {
+            /**
+             * Higher Is Better
+             * @default true
+             */
+            higher_is_better: boolean;
+            /** Peer Samples */
+            peer_samples: components["schemas"]["_HealthSampleIn"][];
+            /** Target Value */
+            target_value: number;
+        };
+        /** CommentCreate */
+        CommentCreate: {
+            /** Body */
+            body: string;
+            /** Node Id */
+            node_id?: string | null;
+            /** Parent Comment Id */
+            parent_comment_id?: string | null;
+        };
+        /** CommentOut */
+        CommentOut: {
+            /**
+             * Author User Id
+             * Format: uuid
+             */
+            author_user_id: string;
+            /** Body */
+            body: string;
+            /**
+             * Comment Id
+             * Format: uuid
+             */
+            comment_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /** Node Id */
+            node_id: string | null;
+            /** Parent Comment Id */
+            parent_comment_id: string | null;
+            /** Resolved */
+            resolved: boolean;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolved By */
+            resolved_by: string | null;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
+        /** CommentUpdate */
+        CommentUpdate: {
+            /** Body */
+            body?: string | null;
+            /** Resolved */
+            resolved?: boolean | null;
+        };
+        /** ComputationOut */
+        ComputationOut: {
+            /** Actioned Revenue At Risk Vnd */
+            actioned_revenue_at_risk_vnd: string;
+            /** Cap Applied */
+            cap_applied: boolean;
+            /** Cap Threshold Vnd */
+            cap_threshold_vnd: string;
+            /** Capped Roi Addon Vnd */
+            capped_roi_addon_vnd: string;
+            /** Eligibility Met */
+            eligibility_met: boolean;
+            /** Months Of Data */
+            months_of_data: number;
+            /** Rate */
+            rate: string;
+            /** Raw Roi Addon Vnd */
+            raw_roi_addon_vnd: string;
+        };
+        /** ComputeRequest */
+        ComputeRequest: {
+            /**
+             * Billing Month
+             * Format: date
+             * @description First day of the month to bill.
+             */
+            billing_month: string;
+        };
+        /** ConsentOut */
+        ConsentOut: {
+            /**
+             * Consent Id
+             * Format: uuid
+             */
+            consent_id: string;
+            /** Granted */
+            granted: boolean;
+            /** Granted At */
+            granted_at: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** ConsentRequest */
+        ConsentRequest: {
+            /** Granted */
+            granted: boolean;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** CorporateGroupCreate */
+        CorporateGroupCreate: {
+            /** Description */
+            description?: string | null;
+            /** Founded Year */
+            founded_year?: number | null;
+            /** Headquarters */
+            headquarters?: string | null;
+            /** Name */
+            name: string;
+            /** Name Vi */
+            name_vi?: string | null;
+            /** Website */
+            website?: string | null;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /** CorporateGroupOut */
+        CorporateGroupOut: {
+            /**
+             * Corporate Group Id
+             * Format: uuid
+             */
+            corporate_group_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string | null;
+            /** Founded Year */
+            founded_year: number | null;
+            /** Headquarters */
+            headquarters: string | null;
+            /** Name */
+            name: string;
+            /** Name Vi */
+            name_vi: string | null;
+            /** Status */
+            status: string;
+            /** Website */
+            website: string | null;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /** CorporateGroupUpdate */
+        CorporateGroupUpdate: {
+            /** Description */
+            description?: string | null;
+            /** Headquarters */
+            headquarters?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Name Vi */
+            name_vi?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Website */
+            website?: string | null;
+        };
+        /** CostAmortizeRequest */
+        CostAmortizeRequest: {
+            /**
+             * Months Elapsed
+             * @default 1
+             */
+            months_elapsed: number;
+            /**
+             * Term Months
+             * @default 12
+             */
+            term_months: number;
+            /** Total Setup Vnd */
+            total_setup_vnd: string;
+        };
+        /** CostAmortizeResponse */
+        CostAmortizeResponse: {
+            /** Cumulative Amortized Vnd */
+            cumulative_amortized_vnd: string;
+            /** Fully Amortized */
+            fully_amortized: boolean;
+            /** Monthly Amortized Vnd */
+            monthly_amortized_vnd: string;
+            /** Months Elapsed */
+            months_elapsed: number;
+            /** Months Remaining */
+            months_remaining: number;
+            /** Remaining To Amortize Vnd */
+            remaining_to_amortize_vnd: string;
+            /** Term Months */
+            term_months: number;
+            /** Total Setup Vnd */
+            total_setup_vnd: string;
+        };
         /**
          * CriticVerdict
          * @description Output of the critic LLM after it reviews the executor transcript.
@@ -1043,6 +4236,184 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** CronOutcomeOut */
+        CronOutcomeOut: {
+            computation: components["schemas"]["ComputationOut"] | null;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Status */
+            status: string;
+        };
+        /** CronRunOut */
+        CronRunOut: {
+            /**
+             * Billing Month
+             * Format: date
+             */
+            billing_month: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Outcomes */
+            outcomes: components["schemas"]["CronOutcomeOut"][];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Run Kind */
+            run_kind: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Total Addon Vnd */
+            total_addon_vnd: string;
+            /** Total Computed */
+            total_computed: number;
+            /** Total Skipped */
+            total_skipped: number;
+        };
+        /** CrossLinkCreate */
+        CrossLinkCreate: {
+            /** Condition */
+            condition?: string | null;
+            /** Label */
+            label?: string | null;
+            /**
+             * Link Type
+             * @default triggers
+             */
+            link_type: string;
+            /** Source Node Id */
+            source_node_id?: string | null;
+            /**
+             * Source Workflow Id
+             * Format: uuid
+             */
+            source_workflow_id: string;
+            /** Target Node Id */
+            target_node_id?: string | null;
+            /**
+             * Target Workflow Id
+             * Format: uuid
+             */
+            target_workflow_id: string;
+        };
+        /**
+         * CrossLinkEnrichedOut
+         * @description Tree-viewer shape — adds display names + cross-dimension flags.
+         */
+        CrossLinkEnrichedOut: {
+            /** Condition */
+            condition: string | null;
+            /** Crosses Branch */
+            crosses_branch: boolean;
+            /** Crosses Corporate Group */
+            crosses_corporate_group: boolean;
+            /** Crosses Department */
+            crosses_department: boolean;
+            /** Crosses Division */
+            crosses_division: boolean;
+            /** Crosses Enterprise */
+            crosses_enterprise: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Label */
+            label: string | null;
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /** Link Type */
+            link_type: string;
+            /** Source Department Name */
+            source_department_name: string | null;
+            /** Source Dept Type */
+            source_dept_type: string | null;
+            /** Source Enterprise Name */
+            source_enterprise_name: string | null;
+            /** Source Node Id */
+            source_node_id: string | null;
+            /** Source Node Title */
+            source_node_title: string | null;
+            /** Source Node Title Vi */
+            source_node_title_vi: string | null;
+            /**
+             * Source Workflow Id
+             * Format: uuid
+             */
+            source_workflow_id: string;
+            /** Source Workflow Name */
+            source_workflow_name: string | null;
+            /** Source Workflow Name Vi */
+            source_workflow_name_vi: string | null;
+            /** Target Department Name */
+            target_department_name: string | null;
+            /** Target Dept Type */
+            target_dept_type: string | null;
+            /** Target Enterprise Name */
+            target_enterprise_name: string | null;
+            /** Target Node Id */
+            target_node_id: string | null;
+            /** Target Node Title */
+            target_node_title: string | null;
+            /** Target Node Title Vi */
+            target_node_title_vi: string | null;
+            /**
+             * Target Workflow Id
+             * Format: uuid
+             */
+            target_workflow_id: string;
+            /** Target Workflow Name */
+            target_workflow_name: string | null;
+            /** Target Workflow Name Vi */
+            target_workflow_name_vi: string | null;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /** CrossLinkOut */
+        CrossLinkOut: {
+            /** Condition */
+            condition: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Label */
+            label: string | null;
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /** Link Type */
+            link_type: string;
+            /** Source Node Id */
+            source_node_id: string | null;
+            /**
+             * Source Workflow Id
+             * Format: uuid
+             */
+            source_workflow_id: string;
+            /** Target Node Id */
+            target_node_id: string | null;
+            /**
+             * Target Workflow Id
+             * Format: uuid
+             */
+            target_workflow_id: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
         /** CustomerActionRequest */
         CustomerActionRequest: {
             /**
@@ -1069,12 +4440,222 @@ export interface components {
             /** Revenue At Risk */
             revenue_at_risk: number;
         };
+        /** CustomerContractOut */
+        CustomerContractOut: {
+            /** Attachment Uri */
+            attachment_uri: string | null;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Contract No */
+            contract_no: string;
+            /** Contract Type */
+            contract_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Customer Code */
+            customer_code?: string | null;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Customer Signer Title */
+            customer_signer_title: string | null;
+            /** Description */
+            description: string | null;
+            /** End At */
+            end_at: string | null;
+            /** Note */
+            note: string | null;
+            /** Payment Schedule */
+            payment_schedule: string | null;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Renewal Type */
+            renewal_type: string | null;
+            /** Signed At */
+            signed_at: string | null;
+            /** Signed By Customer */
+            signed_by_customer: string | null;
+            /** Signed By Us */
+            signed_by_us: string | null;
+            /** Start At */
+            start_at: string | null;
+            /** Status */
+            status: string;
+            /** Us Signer Title */
+            us_signer_title: string | null;
+            /** Value Vnd */
+            value_vnd: string | null;
+        };
+        /** CustomerDetailOut */
+        CustomerDetailOut: {
+            /** Contracts */
+            contracts: components["schemas"]["CustomerContractOut"][];
+            customer: components["schemas"]["CustomerOut"];
+        };
+        /** CustomerOut */
+        CustomerOut: {
+            /** Address */
+            address: string | null;
+            /** Annual Revenue Vnd */
+            annual_revenue_vnd: string | null;
+            /** Assigned Account Manager */
+            assigned_account_manager: string | null;
+            /** Certifications */
+            certifications: string | null;
+            /** City */
+            city: string | null;
+            /** Code */
+            code: string;
+            /** Contact Person */
+            contact_person: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credit Rating */
+            credit_rating: string | null;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Customer Type */
+            customer_type: string;
+            /** Email */
+            email: string | null;
+            /** Employees Count */
+            employees_count: number | null;
+            /** Experience Summary */
+            experience_summary: string | null;
+            /** First Contact Date */
+            first_contact_date: string | null;
+            /** Industry */
+            industry: string | null;
+            /** Note */
+            note: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Relationship Tier */
+            relationship_tier: string | null;
+            /** Status */
+            status: string;
+            /** Tax Code */
+            tax_code: string | null;
+            /** Titles Awards */
+            titles_awards: string | null;
+            /** Years In Business */
+            years_in_business: number | null;
+        };
+        /** CustomizationRequest */
+        CustomizationRequest: {
+            /** Change Reason */
+            change_reason?: string | null;
+            /** Diff */
+            diff?: Record<string, never>;
+            /**
+             * Edit Mode
+             * @description simple|advanced|developer
+             * @default simple
+             */
+            edit_mode: string;
+            /**
+             * Operation
+             * @description add_node|remove_node|edit_node|add_edge|remove_edge|edit_branch|change_sla|change_owner|add_document_requirement|edit_threshold|rename|reorder|cr_apply
+             */
+            operation: string;
+        };
         /** DecisionActionRequest */
         DecisionActionRequest: {
             /** Is Actioned */
             is_actioned: boolean;
             /** Notes */
             notes?: string | null;
+        };
+        /** DepartmentDetailOut */
+        DepartmentDetailOut: {
+            /**
+             * Active Count
+             * @default 0
+             */
+            active_count: number;
+            /** Branch Id */
+            branch_id?: string | null;
+            /** Branch Name */
+            branch_name?: string | null;
+            /**
+             * Department Id
+             * Format: uuid
+             */
+            department_id: string;
+            /** Dept Type */
+            dept_type: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Enterprise Name */
+            enterprise_name?: string | null;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /**
+             * Workflow Count
+             * @default 0
+             */
+            workflow_count: number;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /** DepartmentTemplateOut */
+        DepartmentTemplateOut: {
+            /** Dept Key */
+            dept_key: string;
+            /** Dept Type */
+            dept_type: string;
+            /** Description Vi */
+            description_vi?: string | null;
+            /** Display Name */
+            display_name: string;
+            /** Display Name Vi */
+            display_name_vi: string;
+            /**
+             * Industry Id
+             * Format: uuid
+             */
+            industry_id: string;
+            /** Is Required */
+            is_required: boolean;
+            /** Sequence Order */
+            sequence_order: number;
+            /** Suggested Headcount */
+            suggested_headcount?: Record<string, never>;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
         };
         /** DistributeRequest */
         DistributeRequest: {
@@ -1161,6 +4742,246 @@ export interface components {
             /** Triggered By User */
             triggered_by_user?: string | null;
         };
+        /** DlqActionOut */
+        DlqActionOut: {
+            /** Action */
+            action: string;
+            /** Detail */
+            detail: string;
+            /** Source */
+            source: string;
+            /** Success */
+            success: boolean;
+            /** Target Id */
+            target_id: string;
+        };
+        /** DlqItemOut */
+        DlqItemOut: {
+            /** Created At */
+            created_at: string;
+            /** Error Summary */
+            error_summary?: string | null;
+            /** Id */
+            id: string;
+            /** Payload */
+            payload: Record<string, never>;
+            /** Source */
+            source: string;
+        };
+        /** DlqOverviewOut */
+        DlqOverviewOut: {
+            /** Sources */
+            sources: components["schemas"]["DlqSummaryOut"][];
+            /** Total */
+            total: number;
+        };
+        /** DlqSummaryOut */
+        DlqSummaryOut: {
+            /** Dead Count */
+            dead_count: number;
+            /** Sample Row */
+            sample_row?: Record<string, never> | null;
+            /** Source */
+            source: string;
+        };
+        /** EdgeCreate */
+        EdgeCreate: {
+            /** Condition */
+            condition?: string | null;
+            /** Label */
+            label?: string | null;
+            /**
+             * Source Node Id
+             * Format: uuid
+             */
+            source_node_id: string;
+            /**
+             * Target Node Id
+             * Format: uuid
+             */
+            target_node_id: string;
+        };
+        /** EdgeOut */
+        EdgeOut: {
+            /** Condition */
+            condition: string | null;
+            /**
+             * Edge Id
+             * Format: uuid
+             */
+            edge_id: string;
+            /** Label */
+            label: string | null;
+            /**
+             * Source Node Id
+             * Format: uuid
+             */
+            source_node_id: string;
+            /**
+             * Target Node Id
+             * Format: uuid
+             */
+            target_node_id: string;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
+        /** EditorCreate */
+        EditorCreate: {
+            /**
+             * Role
+             * @default EDITOR
+             */
+            role: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** EditorOut */
+        EditorOut: {
+            /** Accepted */
+            accepted: boolean;
+            /** Accepted At */
+            accepted_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Editor Id
+             * Format: uuid
+             */
+            editor_id: string;
+            /** Invited By */
+            invited_by: string | null;
+            /** Role */
+            role: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
+        /** EditorRoleUpdate */
+        EditorRoleUpdate: {
+            /** Role */
+            role: string;
+        };
+        /**
+         * EmitRequest
+         * @description Request body. Mirrors /cdfl/plan-next-action response so FE can
+         *     pipe one endpoint's output into the other.
+         */
+        EmitRequest: {
+            /** Current State */
+            current_state: string;
+            /**
+             * Intervention Channel
+             * @description log_only = no external notification node; email/telegram/zalo emit external node with REL-012 compensation.
+             * @default log_only
+             * @enum {string}
+             */
+            intervention_channel: "log_only" | "email" | "telegram" | "zalo";
+            /** Top Actions */
+            top_actions: components["schemas"]["ActionScoreIn"][];
+            /**
+             * Workflow Name Suffix
+             * @description Optional human-readable suffix for the workflow id. Allowed chars: [a-z0-9_-]. Auto-derived from current_state + top action when omitted.
+             */
+            workflow_name_suffix?: string | null;
+        };
+        /**
+         * EmitResponse
+         * @description Response shape. `yaml_parsed` lets the FE preview without YAML lib.
+         */
+        EmitResponse: {
+            /**
+             * K17 Check
+             * @default passed
+             */
+            k17_check: string;
+            /** Workflow Id */
+            workflow_id: string;
+            /** Yaml */
+            yaml: string;
+            /** Yaml Parsed */
+            yaml_parsed: Record<string, never>;
+        };
+        /**
+         * EnterpriseParentUpdate
+         * @description Drag-drop re-parent payload — at most one of the three FKs at a time.
+         */
+        EnterpriseParentUpdate: {
+            /** Business Division Id */
+            business_division_id?: string | null;
+            /** Corporate Group Id */
+            corporate_group_id?: string | null;
+            /** Parent Enterprise Id */
+            parent_enterprise_id?: string | null;
+        };
+        /**
+         * EventIn
+         * @description One event for the inline mine request.
+         */
+        EventIn: {
+            /** Actor */
+            actor?: string | null;
+            /** Case Id */
+            case_id?: string | null;
+            /** Event Id */
+            event_id: string;
+            /** Event Type */
+            event_type: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Source */
+            source: string;
+        };
+        /** ExchangeRequest */
+        ExchangeRequest: {
+            /** Sso Code */
+            sso_code: string;
+        };
+        /** ExchangeResponse */
+        ExchangeResponse: {
+            /**
+             * Consumed At
+             * Format: date-time
+             */
+            consumed_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Sso Identity Id
+             * Format: uuid
+             */
+            sso_identity_id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** ExplainRequest */
         ExplainRequest: {
             /**
@@ -1201,6 +5022,130 @@ export interface components {
              * @description Billing period this quota covers, e.g. '2026-05'.
              */
             period: string;
+        };
+        /** FieldKeyRotateOut */
+        FieldKeyRotateOut: {
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** New Version */
+            new_version: number;
+            /** Old Version */
+            old_version: number;
+            /**
+             * Rotated At
+             * Format: date-time
+             */
+            rotated_at: string;
+        };
+        /** FieldKeyStatusOut */
+        FieldKeyStatusOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /**
+             * Key Id
+             * Format: uuid
+             */
+            key_id: string;
+            /** Key Ref Kind */
+            key_ref_kind: string;
+            /** Rotated At */
+            rotated_at: string | null;
+            /** Version */
+            version: number;
+        };
+        /** FolderCreate */
+        FolderCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Node Id
+             * Format: uuid
+             */
+            node_id: string;
+            /** Parent Folder Id */
+            parent_folder_id?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
+        /** FolderOut */
+        FolderOut: {
+            /**
+             * Folder Id
+             * Format: uuid
+             */
+            folder_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Node Id
+             * Format: uuid
+             */
+            node_id: string;
+            /** Parent Folder Id */
+            parent_folder_id: string | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Status */
+            status: string;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
+        /** FormSubmissionCreate */
+        FormSubmissionCreate: {
+            /** Form Key */
+            form_key: string;
+            /** Payload */
+            payload: Record<string, never>;
+            /**
+             * Source Channel
+             * @default web
+             */
+            source_channel: string;
+        };
+        /** FormSubmissionOut */
+        FormSubmissionOut: {
+            /** Form Key */
+            form_key: string;
+            /** Payload */
+            payload: Record<string, never>;
+            /** Source Channel */
+            source_channel: string;
+            /** Status */
+            status: string;
+            /**
+             * Submission Id
+             * Format: uuid
+             */
+            submission_id: string;
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Submitted By User Id */
+            submitted_by_user_id?: string | null;
         };
         /** FrameworkRunDetail */
         FrameworkRunDetail: {
@@ -1280,6 +5225,559 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** IndustryOut */
+        IndustryOut: {
+            /** Accent Color */
+            accent_color?: string | null;
+            /** Ai Confidence Threshold */
+            ai_confidence_threshold: number;
+            /** Compliance Notes Vi */
+            compliance_notes_vi?: string | null;
+            /** Core Workflow Count */
+            core_workflow_count: number;
+            /** Dept Count */
+            dept_count: number;
+            /** Description Vi */
+            description_vi?: string | null;
+            /** Display Name */
+            display_name: string;
+            /** Display Name Vi */
+            display_name_vi: string;
+            /** Icon Key */
+            icon_key?: string | null;
+            /**
+             * Industry Id
+             * Format: uuid
+             */
+            industry_id: string;
+            /** Industry Key */
+            industry_key: string;
+            /** Kpi Count */
+            kpi_count: number;
+            /** Primary Kpis */
+            primary_kpis: string[];
+            /** Suggested Pricing Plan */
+            suggested_pricing_plan?: string | null;
+            /** Total Workflow Count */
+            total_workflow_count: number;
+        };
+        /**
+         * InterventionPlanOut
+         * @description Resolved plan — channel + gate + rationale. FE/CSM tooling shows
+         *     rationale on the audit timeline.
+         */
+        InterventionPlanOut: {
+            /** Channel */
+            channel: string;
+            /** Gate */
+            gate: string;
+            /** Locale */
+            locale: string;
+            /** Rationale */
+            rationale: string;
+        };
+        /**
+         * InterventionTriggerRequest
+         * @description POST body. enterprise_id is NEVER trusted from here — read from
+         *     X-Enterprise-Id header (K-12).
+         */
+        InterventionTriggerRequest: {
+            /** Intervention Id */
+            intervention_id: string;
+            /**
+             * Intervention Type
+             * @description Domain-specific type — 'csm_email', 'in_product_nudge', 'manager_callout', etc. Used for analytics + audit.
+             */
+            intervention_type: string;
+            /**
+             * Pre Score
+             * @description Composite adoption health score at trigger time.
+             */
+            pre_score: number;
+            tenant_settings: components["schemas"]["TenantSettingsIn"];
+            /** Workflow Id */
+            workflow_id: string;
+        };
+        /** InterventionTriggerResponse */
+        InterventionTriggerResponse: {
+            /** Baseline Captured At */
+            baseline_captured_at: string;
+            /** Checkpoint Due At 14D */
+            checkpoint_due_at_14d: string;
+            /** Checkpoint Due At 30D */
+            checkpoint_due_at_30d: string;
+            /** Intervention Id */
+            intervention_id: string;
+            plan: components["schemas"]["InterventionPlanOut"];
+            /** Workflow Id */
+            workflow_id: string;
+        };
+        /** KeyResultIn */
+        KeyResultIn: {
+            /**
+             * Baseline Value
+             * @default 0
+             */
+            baseline_value: number | string;
+            /**
+             * Current Value
+             * @default 0
+             */
+            current_value: number | string;
+            /** Kr Text */
+            kr_text: string;
+            /** Kr Text Vi */
+            kr_text_vi?: string | null;
+            /** Metric Type */
+            metric_type: string;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /** Target Value */
+            target_value: number | string;
+            /** Unit */
+            unit?: string | null;
+            /**
+             * Weight
+             * @default 0.25
+             */
+            weight: number | string;
+        };
+        /** KeyResultOut */
+        KeyResultOut: {
+            /** Baseline Value */
+            baseline_value: string;
+            /** Current Value */
+            current_value: string;
+            /**
+             * Kr Id
+             * Format: uuid
+             */
+            kr_id: string;
+            /** Kr Text */
+            kr_text: string;
+            /** Kr Text Vi */
+            kr_text_vi: string | null;
+            /** Metric Type */
+            metric_type: string;
+            /**
+             * Okr Id
+             * Format: uuid
+             */
+            okr_id: string;
+            /** Sort Order */
+            sort_order: number;
+            /** Target Value */
+            target_value: string;
+            /** Unit */
+            unit: string | null;
+            /** Weight */
+            weight: string;
+        };
+        /** KeyResultUpdate */
+        KeyResultUpdate: {
+            /** Current Value */
+            current_value?: number | string | null;
+            /** Kr Text */
+            kr_text?: string | null;
+            /** Target Value */
+            target_value?: number | string | null;
+            /** Weight */
+            weight?: number | string | null;
+        };
+        /** LineageEdgeOut */
+        LineageEdgeOut: {
+            /**
+             * Edge Id
+             * Format: uuid
+             */
+            edge_id: string;
+            /** From Id */
+            from_id: string;
+            /** From Kind */
+            from_kind: string;
+            /** Metadata */
+            metadata: Record<string, never>;
+            /** Node Id */
+            node_id?: string | null;
+            /** Run Id */
+            run_id?: string | null;
+            /** To Id */
+            to_id: string;
+            /** To Kind */
+            to_kind: string;
+            /** Transformation */
+            transformation: string;
+        };
+        /** LineageWalkOut */
+        LineageWalkOut: {
+            /** Direction */
+            direction: string;
+            /** Edge Count */
+            edge_count: number;
+            /** Edges */
+            edges: components["schemas"]["LineageEdgeOut"][];
+            /** Max Depth */
+            max_depth: number;
+            /** Node Count */
+            node_count: number;
+            /** Root Id */
+            root_id: string;
+            /** Root Kind */
+            root_kind: string;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** LockAcquire */
+        LockAcquire: {
+            /**
+             * Intent
+             * @default edit
+             */
+            intent: string;
+            /**
+             * Ttl Seconds
+             * @default 600
+             */
+            ttl_seconds: number;
+        };
+        /** LockOut */
+        LockOut: {
+            /**
+             * Acquired At
+             * Format: date-time
+             */
+            acquired_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Held By User Id
+             * Format: uuid
+             */
+            held_by_user_id: string;
+            /** Intent */
+            intent: string;
+            /**
+             * Lock Id
+             * Format: uuid
+             */
+            lock_id: string;
+            /**
+             * Lock Token
+             * Format: uuid
+             */
+            lock_token: string;
+            /** Ttl Seconds */
+            ttl_seconds: number;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
+        /** LockRelease */
+        LockRelease: {
+            /**
+             * Lock Token
+             * Format: uuid
+             */
+            lock_token: string;
+        };
+        /** MFAEnrollOut */
+        MFAEnrollOut: {
+            /**
+             * Backup Codes
+             * @description Show ONCE; user records.
+             */
+            backup_codes: string[];
+            /**
+             * Enrolled
+             * @default false
+             */
+            enrolled: boolean;
+            /** Otpauth Url */
+            otpauth_url: string;
+            /** Qr Payload Size */
+            qr_payload_size: number;
+            /** Secret B32 */
+            secret_b32: string;
+        };
+        /** MFAStatusOut */
+        MFAStatusOut: {
+            /** Backup Codes Remaining */
+            backup_codes_remaining: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Enrolled */
+            enrolled: boolean;
+            /** Enrolled At */
+            enrolled_at: string | null;
+            /** Last Verified At */
+            last_verified_at: string | null;
+        };
+        /** MFAVerifyOut */
+        MFAVerifyOut: {
+            /** Backup Codes Remaining */
+            backup_codes_remaining: number;
+            /** Enabled After */
+            enabled_after: boolean;
+            /** Used Backup Code */
+            used_backup_code: boolean;
+            /** Verified */
+            verified: boolean;
+        };
+        /** MFAVerifyRequest */
+        MFAVerifyRequest: {
+            /**
+             * Code
+             * @description 6-digit TOTP code OR a backup code (10 chars).
+             */
+            code: string;
+        };
+        /**
+         * MineRequest
+         * @description Inline mine request — caller passes events directly.
+         *
+         *     For session-id-backed mode (load from Bronze) use `session_id` —
+         *     inline `events` MUST be empty in that case. Either mode required.
+         */
+        MineRequest: {
+            /** Events */
+            events?: components["schemas"]["EventIn"][];
+            /**
+             * Min Frequency
+             * @default 1
+             */
+            min_frequency: number;
+            /** Session Id */
+            session_id?: string | null;
+        };
+        /**
+         * MinedWorkflowOut
+         * @description Serialised MinedWorkflow. Tuple keys flattened to 'from|to' strings.
+         */
+        MinedWorkflowOut: {
+            /** Avg Durations */
+            avg_durations: {
+                [key: string]: number;
+            };
+            /** Case Count */
+            case_count: number;
+            /** Direct Follows */
+            direct_follows: {
+                [key: string]: number;
+            };
+            /** Event Counts */
+            event_counts: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * NOVCurrentResponse
+         * @description GET /economics/nov/current envelope.
+         *
+         *     Returns null `current` (HTTP 200, not 404) when no digest exists
+         *     yet — a brand-new tenant + workflow hasn't run; the dashboard
+         *     renders an empty state rather than an error tile.
+         */
+        NOVCurrentResponse: {
+            /**
+             * Classification
+             * @description positive / negative / no_data — drives tile colour
+             */
+            classification: string;
+            current: components["schemas"]["NOVMonthEntry"] | null;
+        };
+        /**
+         * NOVMonthEntry
+         * @description One month's NOV digest, formatted for the dashboard tile.
+         */
+        NOVMonthEntry: {
+            /** Ai Cost Vnd */
+            ai_cost_vnd: string;
+            /** Cost Vnd */
+            cost_vnd: string;
+            /** Infra Cost Vnd */
+            infra_cost_vnd: string;
+            /** Integration Cost Vnd */
+            integration_cost_vnd: string;
+            /** Is Negative */
+            is_negative: boolean;
+            /** Month Start */
+            month_start: string;
+            /** Nov Vnd */
+            nov_vnd: string;
+            /** People Cost Vnd */
+            people_cost_vnd: string;
+            /** Revenue Confidence */
+            revenue_confidence: string;
+            /** Revenue Method */
+            revenue_method: string;
+            /** Revenue Vnd */
+            revenue_vnd: string;
+            /** Revision */
+            revision: number;
+        };
+        /**
+         * NOVTrendResponse
+         * @description GET /economics/nov/trend envelope. Months are oldest → newest.
+         */
+        NOVTrendResponse: {
+            /** Months */
+            months: components["schemas"]["NOVMonthEntry"][];
+        };
+        /** NodeCreate */
+        NodeCreate: {
+            /**
+             * Category
+             * @default data_input
+             */
+            category: string;
+            /** Config */
+            config?: Record<string, never>;
+            /** Decision Config */
+            decision_config?: Record<string, never>;
+            /** Expected Mapping Template Id */
+            expected_mapping_template_id?: string | null;
+            /** Hashtags */
+            hashtags?: string[];
+            /**
+             * Node Type
+             * @default step
+             */
+            node_type: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Position X
+             * @default 0
+             */
+            position_x: number;
+            /**
+             * Position Y
+             * @default 0
+             */
+            position_y: number;
+            /** Required Document Types */
+            required_document_types?: Record<string, never>[];
+            /**
+             * Sequence Order
+             * @default 0
+             */
+            sequence_order: number;
+            /**
+             * Side Effect Class
+             * @default read_only
+             */
+            side_effect_class: string;
+            /** Title */
+            title: string;
+            /** Title Vi */
+            title_vi?: string | null;
+        };
+        /** NodeOut */
+        NodeOut: {
+            /** Category */
+            category: string;
+            /** Decision Config */
+            decision_config?: Record<string, never>;
+            /** Expected Mapping Template Id */
+            expected_mapping_template_id: string | null;
+            /** Hashtags */
+            hashtags: string[];
+            /**
+             * Node Id
+             * Format: uuid
+             */
+            node_id: string;
+            /** Node Type */
+            node_type: string;
+            /** Note */
+            note: string | null;
+            /** Position X */
+            position_x: number;
+            /** Position Y */
+            position_y: number;
+            /** Required Document Types */
+            required_document_types: Record<string, never>[];
+            /** Sequence Order */
+            sequence_order: number;
+            /** Side Effect Class */
+            side_effect_class: string;
+            /** Title */
+            title: string;
+            /** Title Vi */
+            title_vi: string | null;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
+        /**
+         * NodeTypeCatalogOut
+         * @description One row of mig 068 node_type_catalog — drives builder palette + retry policy.
+         */
+        NodeTypeCatalogOut: {
+            /** Category */
+            category: string;
+            /** Compensating Action */
+            compensating_action: string | null;
+            /** Config Schema Json */
+            config_schema_json: Record<string, never>;
+            /** Cost Band */
+            cost_band: string;
+            /** Default Retry Policy */
+            default_retry_policy: Record<string, never>;
+            /** Description Vi */
+            description_vi: string;
+            /** Is Irreversible */
+            is_irreversible: boolean;
+            /** Node Type Key */
+            node_type_key: string;
+            /** Pricing Tier Required */
+            pricing_tier_required: string | null;
+            /** Rate Limit Json */
+            rate_limit_json: Record<string, never> | null;
+            /** Requires Saga */
+            requires_saga: boolean;
+            /** Side Effect Class */
+            side_effect_class: string;
+            /** Sort Order */
+            sort_order: number;
+        };
+        /** NodeUpdate */
+        NodeUpdate: {
+            /** Config */
+            config?: Record<string, never> | null;
+            /** Decision Config */
+            decision_config?: Record<string, never> | null;
+            /** Expected Mapping Template Id */
+            expected_mapping_template_id?: string | null;
+            /** Hashtags */
+            hashtags?: string[] | null;
+            /** Node Type */
+            node_type?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Position X */
+            position_x?: number | null;
+            /** Position Y */
+            position_y?: number | null;
+            /** Required Document Types */
+            required_document_types?: Record<string, never>[] | null;
+            /** Sequence Order */
+            sequence_order?: number | null;
+            /** Title */
+            title?: string | null;
+            /** Title Vi */
+            title_vi?: string | null;
+        };
         /**
          * NorthStarTileResponse
          * @description Dashboard tile payload — three numbers + a teaser of recently
@@ -1309,6 +5807,267 @@ export interface components {
              */
             total_at_risk_vnd: number;
         };
+        /** OKRCreate */
+        OKRCreate: {
+            /** Department Id */
+            department_id?: string | null;
+            /** Key Results */
+            key_results?: components["schemas"]["KeyResultIn"][];
+            /** Notes */
+            notes?: string | null;
+            /** Objective Text */
+            objective_text: string;
+            /** Objective Text Vi */
+            objective_text_vi?: string | null;
+            /** Owner User Id */
+            owner_user_id?: string | null;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Workspace Id */
+            workspace_id?: string | null;
+        };
+        /** OKRDetailOut */
+        OKRDetailOut: {
+            /** Department Id */
+            department_id: string | null;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Key Results */
+            key_results?: components["schemas"]["KeyResultOut"][];
+            /** Linked Workflows */
+            linked_workflows?: components["schemas"]["ai_orchestrator__routers__okr__WorkflowLinkOut"][];
+            /** Notes */
+            notes: string | null;
+            /** Objective Text */
+            objective_text: string;
+            /** Objective Text Vi */
+            objective_text_vi: string | null;
+            /**
+             * Okr Id
+             * Format: uuid
+             */
+            okr_id: string;
+            /** Owner User Id */
+            owner_user_id: string | null;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Progress */
+            progress: string;
+            /** Status */
+            status: string;
+            /** Workspace Id */
+            workspace_id: string | null;
+        };
+        /** OKROut */
+        OKROut: {
+            /** Department Id */
+            department_id: string | null;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Notes */
+            notes: string | null;
+            /** Objective Text */
+            objective_text: string;
+            /** Objective Text Vi */
+            objective_text_vi: string | null;
+            /**
+             * Okr Id
+             * Format: uuid
+             */
+            okr_id: string;
+            /** Owner User Id */
+            owner_user_id: string | null;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Progress */
+            progress: string;
+            /** Status */
+            status: string;
+            /** Workspace Id */
+            workspace_id: string | null;
+        };
+        /** OKRRefOut */
+        OKRRefOut: {
+            /** Contribution Weight */
+            contribution_weight: string;
+            /** Objective Text */
+            objective_text: string;
+            /**
+             * Okr Id
+             * Format: uuid
+             */
+            okr_id: string;
+            /** Progress */
+            progress: string;
+        };
+        /** OKRUpdate */
+        OKRUpdate: {
+            /** Notes */
+            notes?: string | null;
+            /** Objective Text */
+            objective_text?: string | null;
+            /** Objective Text Vi */
+            objective_text_vi?: string | null;
+            /** Status */
+            status?: string | null;
+        };
+        /**
+         * OnboardFromCsvRequest
+         * @description Bronze-tier file to read employees from. Column names default to
+         *     the canonical layout shipped in `data/sample/users-onboarding-approval.csv`
+         *     but can be overridden when an enterprise uses a different schema.
+         */
+        OnboardFromCsvRequest: {
+            /**
+             * Bronze File Id
+             * Format: uuid
+             */
+            bronze_file_id: string;
+            /**
+             * Dept Col
+             * @default department
+             */
+            dept_col: string;
+            /**
+             * Dry Run
+             * @description When TRUE, no INSERT happens — the response describes what WOULD be created so the manager can preview before commit.
+             * @default false
+             */
+            dry_run: boolean;
+            /**
+             * Email Col
+             * @default email
+             */
+            email_col: string;
+            /**
+             * Name Col
+             * @default full_name
+             */
+            name_col: string;
+            /**
+             * Seniority Col
+             * @default seniority_level
+             */
+            seniority_col: string;
+        };
+        /** OnboardFromCsvResponse */
+        OnboardFromCsvResponse: {
+            /**
+             * Bronze File Id
+             * Format: uuid
+             */
+            bronze_file_id: string;
+            /** Created */
+            created: number;
+            /** Dry Run */
+            dry_run: boolean;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Errors */
+            errors: number;
+            /** Outcomes */
+            outcomes: components["schemas"]["OnboardRowOutcome"][];
+            /** Skipped Existing */
+            skipped_existing: number;
+            /** Skipped No Dept */
+            skipped_no_dept: number;
+            /** Skipped No Template */
+            skipped_no_template: number;
+            /** Total Rows */
+            total_rows: number;
+        };
+        /** OnboardRowOutcome */
+        OnboardRowOutcome: {
+            /** Department Id */
+            department_id?: string | null;
+            /** Dept Type */
+            dept_type?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Error */
+            error?: string | null;
+            /** Outcome */
+            outcome: string;
+            /** Role */
+            role?: string | null;
+            /** Row Index */
+            row_index: number;
+            /** Template Id */
+            template_id?: string | null;
+            /** User Id */
+            user_id?: string | null;
+        };
+        /** OptInOut */
+        OptInOut: {
+            /** Eligibility Confirmed At */
+            eligibility_confirmed_at: string | null;
+            /** Eligibility Met */
+            eligibility_met: boolean;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Months Of Data */
+            months_of_data: number;
+            /**
+             * Opted In At
+             * Format: date-time
+             */
+            opted_in_at: string;
+        };
+        /** OptOutOut */
+        OptOutOut: {
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /**
+             * Opted Out At
+             * Format: date-time
+             */
+            opted_out_at: string;
+        };
         /** OverrideRequest */
         OverrideRequest: {
             /**
@@ -1331,6 +6090,46 @@ export interface components {
             reason?: string | null;
         };
         /**
+         * PaletteNode
+         * @description Single palette entry — catalog row + agent-specific bucket label.
+         */
+        PaletteNode: {
+            /** Bucket */
+            bucket: string;
+            /** Category */
+            category: string;
+            /** Cost Band */
+            cost_band: string;
+            /** Description Vi */
+            description_vi: string;
+            /** Is Irreversible */
+            is_irreversible: boolean;
+            /** Node Type Key */
+            node_type_key: string;
+            /** Pricing Tier Required */
+            pricing_tier_required: string | null;
+            /** Requires Saga */
+            requires_saga: boolean;
+            /** Side Effect Class */
+            side_effect_class: string;
+            /** Sort Order */
+            sort_order: number;
+        };
+        /**
+         * PaletteResponse
+         * @description Full palette grouped by bucket. FE renders bucket sections.
+         */
+        PaletteResponse: {
+            /** Buckets */
+            buckets: {
+                [key: string]: components["schemas"]["PaletteNode"][];
+            };
+            /** Catalog Total */
+            catalog_total: number;
+            /** Total Nodes */
+            total_nodes: number;
+        };
+        /**
          * Plan
          * @description Planner output. The orchestrator hands this to the executor
          *     verbatim — no re-ordering, no per-step re-prompting.
@@ -1347,6 +6146,81 @@ export interface components {
             rationale: string;
             /** Steps */
             steps: components["schemas"]["PlanStep"][];
+        };
+        /**
+         * PlanRequest
+         * @description Plan request. Format mirrors /process-mining/mine output exactly so
+         *     FE can pipe one endpoint's response into the other.
+         *
+         *     `direct_follows` keys are "from|to" delimited strings (same convention
+         *     as MinedWorkflowOut). Counts must be positive ints.
+         *
+         *     `current_state` is the event_type the agent is currently "standing at" —
+         *     typically the most-recent event in a customer journey or the latest
+         *     process step that completed.
+         */
+        PlanRequest: {
+            /** Current State */
+            current_state: string;
+            /** Direct Follows */
+            direct_follows: {
+                [key: string]: number;
+            };
+            /**
+             * Horizon
+             * @default 5
+             */
+            horizon: number;
+            /**
+             * Information Gain Weight
+             * @default 1
+             */
+            information_gain_weight: number;
+            /**
+             * Num Rollouts
+             * @default 6
+             */
+            num_rollouts: number;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number | null;
+            /**
+             * Temperature
+             * @default 0
+             */
+            temperature: number;
+            /**
+             * Top K
+             * @default 3
+             */
+            top_k: number;
+            /**
+             * Uncertainty Weight
+             * @default 1
+             */
+            uncertainty_weight: number;
+        };
+        /**
+         * PlanResponse
+         * @description Top-K actions ranked by CDFL information gain (descending).
+         *
+         *     `current_state` echoed for FE convenience.
+         *     `theory_position` line is the honest niche statement from luận văn —
+         *     surfaced so the UI tooltip can show "this is CDFL's research position"
+         *     without claiming SOTA.
+         */
+        PlanResponse: {
+            /** Current State */
+            current_state: string;
+            /**
+             * Theory Position
+             * @default CDFL (Convergent Dual-Field Learning) ranking — bounded compute exploration with scaling advantage in tabular environments. Niche per NNL-NTHT 8-phase benchmark; not SOTA RL replacement.
+             */
+            theory_position: string;
+            /** Top Actions */
+            top_actions: components["schemas"]["ActionScoreOut"][];
         };
         /**
          * PlanStep
@@ -1372,6 +6246,95 @@ export interface components {
             /** Tool Name */
             tool_name: string;
         };
+        /** ProviderOut */
+        ProviderOut: {
+            /** Cost Per 1K Input */
+            cost_per_1k_input: string;
+            /** Cost Per 1K Output */
+            cost_per_1k_output: string;
+            /** Default Models */
+            default_models: string[];
+            /** Display Name */
+            display_name: string;
+            /** Is External */
+            is_external: boolean;
+            /**
+             * Provider Id
+             * Format: uuid
+             */
+            provider_id: string;
+            /** Provider Key */
+            provider_key: string;
+            /** Requires Api Key */
+            requires_api_key: boolean;
+            /** Supports Streaming */
+            supports_streaming: boolean;
+        };
+        /**
+         * RAGAnswerRequest
+         * @description POST /rag/answer body. tenant_id is NEVER read from here — K-12.
+         *     The router extracts it from the X-Enterprise-Id header.
+         */
+        RAGAnswerRequest: {
+            /**
+             * Engines Whitelist
+             * @description Optional per-call whitelist. Tenant-level whitelist in tenant_settings.rag_engines takes precedence; this is a narrowing override (intersection).
+             */
+            engines_whitelist?: string[] | null;
+            /**
+             * Locale
+             * @description 'vi' or 'en'
+             * @default vi
+             */
+            locale: string;
+            /**
+             * Max Citations
+             * @default 5
+             */
+            max_citations: number;
+            /** Query Text */
+            query_text: string;
+        };
+        /**
+         * RAGAnswerResponse
+         * @description Engine response envelope. FE renders `answer` as the chat reply
+         *     and `citations` as the source trail.
+         */
+        RAGAnswerResponse: {
+            /** Answer */
+            answer: string;
+            /** Citations */
+            citations: components["schemas"]["RAGCitationOut"][];
+            /** Cost Usd */
+            cost_usd?: number | null;
+            /** Engine Name */
+            engine_name: string;
+            /** Latency Ms */
+            latency_ms?: number | null;
+        };
+        /**
+         * RAGCitationOut
+         * @description One citation. Per-engine fields are optional so FE renders only
+         *     the populated ones.
+         */
+        RAGCitationOut: {
+            /** Engine Name */
+            engine_name: string;
+            /** Node Path */
+            node_path?: string[] | null;
+            /** Page Range */
+            page_range?: string | null;
+            /** Rows Returned */
+            rows_returned?: number | null;
+            /** Similarity */
+            similarity?: number | null;
+            /** Snippet */
+            snippet?: string | null;
+            /** Source Id */
+            source_id: string;
+            /** Sql Query */
+            sql_query?: string | null;
+        };
         /** RecentActionItem */
         RecentActionItem: {
             /**
@@ -1385,6 +6348,164 @@ export interface components {
             customer_external_id: string;
             /** Revenue At Risk */
             revenue_at_risk: number;
+        };
+        /** ReconcileOut */
+        ReconcileOut: {
+            /** Events Walked */
+            events_walked: number;
+            /** Insert Errors */
+            insert_errors: number;
+            /** Inserted Node Ids */
+            inserted_node_ids: string[];
+            /** Nodes Already Present */
+            nodes_already_present: number;
+            /** Nodes In Projection */
+            nodes_in_projection: number;
+            /** Nodes Inserted */
+            nodes_inserted: number;
+            /** Run Id */
+            run_id: string;
+        };
+        /** RecordingOut */
+        RecordingOut: {
+            /** Duration Seconds */
+            duration_seconds: number;
+            /** Ended At */
+            ended_at: string | null;
+            /** Event Count */
+            event_count: number;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Page Url */
+            page_url: string | null;
+            /**
+             * Recording Id
+             * Format: uuid
+             */
+            recording_id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** RecordingSubmit */
+        RecordingSubmit: {
+            /** Ended At */
+            ended_at?: string | null;
+            /** Events */
+            events?: Record<string, never>[];
+            /** Page Url */
+            page_url?: string | null;
+            /**
+             * Retention Days
+             * @default 30
+             */
+            retention_days: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** User Agent */
+            user_agent?: string | null;
+        };
+        /** ReencryptColumnOut */
+        ReencryptColumnOut: {
+            /** Column */
+            column: string;
+            /** Failed Pks */
+            failed_pks: string[];
+            /** Rows Already Current */
+            rows_already_current: number;
+            /** Rows Failed */
+            rows_failed: number;
+            /** Rows Reencrypted */
+            rows_reencrypted: number;
+            /** Rows Scanned */
+            rows_scanned: number;
+        };
+        /** ReencryptRunOut */
+        ReencryptRunOut: {
+            /** Columns */
+            columns: components["schemas"]["ReencryptColumnOut"][];
+            /** Current Version */
+            current_version: number;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Status */
+            status: string;
+            /** Total Failed */
+            total_failed: number;
+            /** Total Reencrypted */
+            total_reencrypted: number;
+        };
+        /** ReencryptStatusOut */
+        ReencryptStatusOut: {
+            /** Current Version */
+            current_version: number;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** History Depth */
+            history_depth: number;
+            /** Reencrypt Completed At */
+            reencrypt_completed_at: string | null;
+            /** Reencrypt Error */
+            reencrypt_error: string | null;
+            /** Reencrypt Started At */
+            reencrypt_started_at: string | null;
+            /** Reencrypt Status */
+            reencrypt_status: string;
+        };
+        /** ReplayOut */
+        ReplayOut: {
+            /** Duration Seconds */
+            duration_seconds: number;
+            /** Events */
+            events: Record<string, never>[];
+            /**
+             * Recording Id
+             * Format: uuid
+             */
+            recording_id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
         };
         /**
          * ReportDetail
@@ -1465,6 +6586,170 @@ export interface components {
              * @description Pass back as ``cursor`` query param to fetch the next page. Absent when no more rows.
              */
             next_cursor?: string | null;
+        };
+        /**
+         * RevenueEstimateRequest
+         * @description POST /economics/revenue/estimate body. Method discriminates which
+         *     inputs are read; the others are ignored. Decimal-as-str on the way
+         *     in (precision-safe — see _to_month_entry rationale).
+         */
+        RevenueEstimateRequest: {
+            a_b?: components["schemas"]["_ABInputs"] | null;
+            industry_benchmark?: components["schemas"]["_BenchmarkInputs"] | null;
+            /**
+             * Method
+             * @description 'pre_post' | 'a_b' | 'industry_benchmark' | 'variance'
+             */
+            method: string;
+            pre_post?: components["schemas"]["_PrePostInputs"] | null;
+            variance?: components["schemas"]["_VarianceInputs"] | null;
+        };
+        /** RevenueEstimateResponse */
+        RevenueEstimateResponse: {
+            /** Confidence */
+            confidence: string;
+            /** Method */
+            method: string;
+            /** Note */
+            note?: string | null;
+            /** Revenue Vnd */
+            revenue_vnd: string;
+            /** Variance */
+            variance?: Record<string, never> | null;
+        };
+        /**
+         * RoleChangeRequest
+         * @description Either template-resolved OR explicit-override. Exactly one path
+         *     must be present:
+         *
+         *     * template path  — provide `department_id + seniority_level`.
+         *     * override path  — provide `role`.
+         *
+         *     Sending both = 422 (the FE is meant to pick one). Sending neither =
+         *     422 (nothing to do).
+         */
+        RoleChangeRequest: {
+            /** Department Id */
+            department_id?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Role */
+            role?: string | null;
+            /** Seniority Level */
+            seniority_level?: string | null;
+        };
+        /** RoleChangeResponse */
+        RoleChangeResponse: {
+            /**
+             * Audit Event Id
+             * Format: uuid
+             */
+            audit_event_id: string;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Previous Role */
+            previous_role: string;
+            /** Role */
+            role: string;
+            /** Source */
+            source: string;
+            /** Template Id */
+            template_id?: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** RoleTemplateOut */
+        RoleTemplateOut: {
+            /** Default Role */
+            default_role: string;
+            /** Dept Type */
+            dept_type: string;
+            /** Description Vi */
+            description_vi: string | null;
+            /** Enterprise Id */
+            enterprise_id: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Is Override
+             * @description TRUE when this row was an enterprise-specific override (enterprise_id matched). FALSE when the resolver fell back to a global default row.
+             * @default false
+             */
+            is_override: boolean;
+            /** Overridable */
+            overridable: boolean;
+            /** Seniority Level */
+            seniority_level: string;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+        };
+        /**
+         * RoleTemplateResolveOut
+         * @description Response shape for the dept-scoped resolve endpoint. Bundles the
+         *     chosen template plus the dept info the FE needs to render the
+         *     "đề xuất quyền: MANAGER" hint next to the approve button.
+         */
+        RoleTemplateResolveOut: {
+            /**
+             * Department Id
+             * Format: uuid
+             */
+            department_id: string;
+            /** Dept Type */
+            dept_type: string;
+            /** Seniority Level */
+            seniority_level: string;
+            template: components["schemas"]["RoleTemplateOut"];
+        };
+        /** RunAlgorithmRequest */
+        RunAlgorithmRequest: {
+            /**
+             * Algorithm
+             * @description 'heuristic' | 'inductive' | 'fuzzy'
+             */
+            algorithm: string;
+            /**
+             * Correlation Threshold
+             * @default 0.2
+             */
+            correlation_threshold: number;
+            /** Events */
+            events?: components["schemas"]["_EventInline"][];
+            /**
+             * Min Case Support
+             * @default 0
+             */
+            min_case_support: number;
+            /**
+             * Min Frequency
+             * @default 1
+             */
+            min_frequency: number;
+            /**
+             * Significance Threshold
+             * @default 0.1
+             */
+            significance_threshold: number;
+        };
+        /** RunAlgorithmResponse */
+        RunAlgorithmResponse: {
+            /** Algorithm */
+            algorithm: string;
+            /** Fuzzy */
+            fuzzy?: Record<string, never> | null;
+            /** Heuristic */
+            heuristic?: Record<string, never> | null;
+            /** Inductive */
+            inductive?: Record<string, never> | null;
         };
         /**
          * RunCreateRequest
@@ -1687,6 +6972,67 @@ export interface components {
             /** Workflow Id */
             workflow_id: string;
         };
+        /**
+         * SimulateRequest
+         * @description What-if scenario request. period_label identifies the baseline
+         *     digest row to load; all change fields default to 0 so the request
+         *     is partial-friendly.
+         */
+        SimulateRequest: {
+            /**
+             * Ai Cost Change Pct
+             * @description Decimal-as-str
+             * @default 0
+             */
+            ai_cost_change_pct: string;
+            /**
+             * Cost Reduction Pct
+             * @description Decimal-as-str
+             * @default 0
+             */
+            cost_reduction_pct: string;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * People Cost Change Pct
+             * @description Decimal-as-str
+             * @default 0
+             */
+            people_cost_change_pct: string;
+            /**
+             * Period Label
+             * @description 'YYYY-MM' baseline month
+             */
+            period_label: string;
+            /**
+             * Revenue Uplift Pct
+             * @description Decimal-as-str
+             * @default 0
+             */
+            revenue_uplift_pct: string;
+            /**
+             * User Count Change
+             * @default 0
+             */
+            user_count_change: number;
+        };
+        /** SimulationResultOut */
+        SimulationResultOut: {
+            /** Assumptions */
+            assumptions: string[];
+            /** Baseline Nov Vnd */
+            baseline_nov_vnd: string;
+            /** Confidence High Vnd */
+            confidence_high_vnd: string;
+            /** Confidence Low Vnd */
+            confidence_low_vnd: string;
+            /** Delta Pct */
+            delta_pct: string;
+            /** Delta Vnd */
+            delta_vnd: string;
+            /** Projected Nov Vnd */
+            projected_nov_vnd: string;
+        };
         /** SourceItem */
         SourceItem: {
             /** Id */
@@ -1718,6 +7064,68 @@ export interface components {
             /** Items */
             items: components["schemas"]["SourceItem"][];
         };
+        /** StartResponse */
+        StartResponse: {
+            /** Authorize Url */
+            authorize_url: string;
+            /** State */
+            state: string;
+        };
+        /** SubscriptionOut */
+        SubscriptionOut: {
+            /** Eligibility Confirmed At */
+            eligibility_confirmed_at: string | null;
+            /** Eligibility Met */
+            eligibility_met: boolean;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** Months Of Data */
+            months_of_data: number;
+            /** Notes */
+            notes: string | null;
+            /** Opted In */
+            opted_in: boolean;
+            /** Opted In At */
+            opted_in_at: string | null;
+            /** Opted Out At */
+            opted_out_at: string | null;
+        };
+        /** SweepOut */
+        SweepOut: {
+            /** Per Run */
+            per_run: components["schemas"]["ReconcileOut"][];
+            /** Runs Reconciled */
+            runs_reconciled: number;
+            /** Runs Scanned */
+            runs_scanned: number;
+            /** Total Insert Errors */
+            total_insert_errors: number;
+            /** Total Nodes Inserted */
+            total_nodes_inserted: number;
+        };
+        /** TemplateCandidateOut */
+        TemplateCandidateOut: {
+            /** Category */
+            category: string | null;
+            /** Department Type */
+            department_type: string;
+            /** Display Name */
+            display_name: string;
+            /** Display Name Vi */
+            display_name_vi: string;
+            /** Estimated Setup Minutes */
+            estimated_setup_minutes: number;
+            /** Industry Vertical */
+            industry_vertical: string | null;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+        };
         /** TemplateCatalogueItem */
         TemplateCatalogueItem: {
             /** Code */
@@ -1731,6 +7139,89 @@ export interface components {
         TemplateCatalogueResponse: {
             /** Items */
             items: components["schemas"]["TemplateCatalogueItem"][];
+        };
+        /** TenantKeyCreate */
+        TenantKeyCreate: {
+            /**
+             * Api Key
+             * @description Raw API key — server encrypts before persist.
+             */
+            api_key: string;
+            /** Label */
+            label?: string | null;
+        };
+        /** TenantKeyOut */
+        TenantKeyOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Key Id
+             * Format: uuid
+             */
+            key_id: string;
+            /** Label */
+            label: string | null;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Provider Key */
+            provider_key: string;
+            /** Rotated At */
+            rotated_at: string | null;
+        };
+        /**
+         * TenantSettingsIn
+         * @description Subset of tenant settings the resolver needs. Caller (CSM tooling)
+         *     loads from tenant config + posts; we don't read DB here so the
+         *     endpoint stays pure-function testable.
+         */
+        TenantSettingsIn: {
+            /**
+             * Locale
+             * @description 'vi' or 'en'
+             * @default vi
+             */
+            locale: string;
+            /**
+             * Requires Manager Approval
+             * @default false
+             */
+            requires_manager_approval: boolean;
+            /** Telegram Chat Id */
+            telegram_chat_id?: string | null;
+            /**
+             * Zalo Oa Configured
+             * @default false
+             */
+            zalo_oa_configured: boolean;
+        };
+        /** TokenBreakdownRow */
+        TokenBreakdownRow: {
+            /** Cache Hit Count */
+            cache_hit_count: number;
+            /** Call Count */
+            call_count: number;
+            /** Cost Usd */
+            cost_usd: string;
+            /** Cost Vnd */
+            cost_vnd: string;
+            /** Error Count */
+            error_count: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /**
+             * Period Day
+             * Format: date
+             */
+            period_day: string;
+            /** Provider Key */
+            provider_key: string;
         };
         /** TopFactor */
         TopFactor: {
@@ -1774,6 +7265,91 @@ export interface components {
             /** Tool Result */
             tool_result?: unknown | null;
         };
+        /** TreeNodeOut */
+        TreeNodeOut: {
+            /** Display Name */
+            display_name: string;
+            /** Level */
+            level: number;
+            /** Name */
+            name: string;
+            /**
+             * Node Id
+             * Format: uuid
+             */
+            node_id: string;
+            /** Node Type */
+            node_type: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Status */
+            status: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /** UpgradeTestCreate */
+        UpgradeTestCreate: {
+            /** Candidate Model */
+            candidate_model: string;
+            /** Candidate Version */
+            candidate_version: string;
+            /** Current Model */
+            current_model: string;
+            /** Current Version */
+            current_version: string;
+            /** Notes */
+            notes?: string | null;
+            /** Provider Key */
+            provider_key: string;
+            /**
+             * Test Days
+             * @default 90
+             */
+            test_days: number;
+        };
+        /** UpgradeTestOut */
+        UpgradeTestOut: {
+            /** Agreement Rate */
+            agreement_rate: string | null;
+            /** Avg Cost Delta Usd */
+            avg_cost_delta_usd: string | null;
+            /** Candidate Model */
+            candidate_model: string;
+            /** Candidate Version */
+            candidate_version: string;
+            /** Current Model */
+            current_model: string;
+            /** Current Version */
+            current_version: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Notes */
+            notes: string | null;
+            /** Provider Key */
+            provider_key: string;
+            /** Shadow Call Count */
+            shadow_call_count: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Status */
+            status: string;
+            /**
+             * Test Id
+             * Format: uuid
+             */
+            test_id: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1782,6 +7358,489 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VendorContractOut */
+        VendorContractOut: {
+            /** Attachment Uri */
+            attachment_uri: string | null;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Contract No */
+            contract_no: string;
+            /** Contract Type */
+            contract_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Description */
+            description: string | null;
+            /** End At */
+            end_at: string | null;
+            /** Note */
+            note: string | null;
+            /** Payment Schedule */
+            payment_schedule: string | null;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Renewal Type */
+            renewal_type: string | null;
+            /** Signed At */
+            signed_at: string | null;
+            /** Signed By Us */
+            signed_by_us: string | null;
+            /** Signed By Vendor */
+            signed_by_vendor: string | null;
+            /** Start At */
+            start_at: string | null;
+            /** Status */
+            status: string;
+            /** Us Signer Title */
+            us_signer_title: string | null;
+            /** Value Vnd */
+            value_vnd: string | null;
+            /** Vendor Code */
+            vendor_code?: string | null;
+            /**
+             * Vendor Id
+             * Format: uuid
+             */
+            vendor_id: string;
+            /** Vendor Name */
+            vendor_name?: string | null;
+            /** Vendor Signer Title */
+            vendor_signer_title: string | null;
+        };
+        /** VendorDetailOut */
+        VendorDetailOut: {
+            /** Contracts */
+            contracts: components["schemas"]["VendorContractOut"][];
+            vendor: components["schemas"]["VendorOut"];
+        };
+        /** VendorOut */
+        VendorOut: {
+            /** Address */
+            address: string | null;
+            /** Annual Revenue Vnd */
+            annual_revenue_vnd: string | null;
+            /** Certifications */
+            certifications: string | null;
+            /** City */
+            city: string | null;
+            /** Code */
+            code: string;
+            /** Contact Person */
+            contact_person: string | null;
+            /** Country */
+            country: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credit Rating */
+            credit_rating: string | null;
+            /** Email */
+            email: string | null;
+            /** Employees Count */
+            employees_count: number | null;
+            /** Experience Summary */
+            experience_summary: string | null;
+            /** First Contract Date */
+            first_contract_date: string | null;
+            /** Industries Served */
+            industries_served: string | null;
+            /** Managed By */
+            managed_by: string | null;
+            /** Note */
+            note: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Reliability Tier */
+            reliability_tier: string | null;
+            /** Services Offered */
+            services_offered: string | null;
+            /** Status */
+            status: string;
+            /** Tax Code */
+            tax_code: string | null;
+            /** Titles Awards */
+            titles_awards: string | null;
+            /**
+             * Vendor Id
+             * Format: uuid
+             */
+            vendor_id: string;
+            /** Vendor Name */
+            vendor_name: string;
+            /** Vendor Type */
+            vendor_type: string;
+            /** Years In Business */
+            years_in_business: number | null;
+        };
+        /**
+         * WorkflowApprovalAction
+         * @description Body for POST /workflow-runs/{run_id}/approve.
+         */
+        WorkflowApprovalAction: {
+            /** Decision */
+            decision: string;
+            /** Decision Note */
+            decision_note?: string | null;
+        };
+        /** WorkflowApprovalOut */
+        WorkflowApprovalOut: {
+            /**
+             * Approval Id
+             * Format: uuid
+             */
+            approval_id: string;
+            /** Approver Roles */
+            approver_roles: string[];
+            /** Approver User Id */
+            approver_user_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decision Note */
+            decision_note?: string | null;
+            /**
+             * Node Id
+             * Format: uuid
+             */
+            node_id: string;
+            /** Reason Prompt */
+            reason_prompt: string;
+            /** Resolved At */
+            resolved_at?: string | null;
+            /** Resolved By User Id */
+            resolved_by_user_id?: string | null;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Sla Minutes */
+            sla_minutes: number;
+            /** Status */
+            status: string;
+        };
+        /** WorkflowCreate */
+        WorkflowCreate: {
+            /** Branch Id */
+            branch_id?: string | null;
+            /** Business Function */
+            business_function?: string | null;
+            /** Category */
+            category?: string | null;
+            /**
+             * Department Id
+             * Format: uuid
+             */
+            department_id: string;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+            /** Name Vi */
+            name_vi?: string | null;
+        };
+        /** WorkflowImportRequest */
+        WorkflowImportRequest: {
+            /** Branch Id */
+            branch_id?: string | null;
+            /**
+             * Department Id
+             * Format: uuid
+             */
+            department_id: string;
+            /** Yaml Content */
+            yaml_content: string;
+        };
+        /** WorkflowImportResponse */
+        WorkflowImportResponse: {
+            /** Edges Created */
+            edges_created: number;
+            /** Name */
+            name: string;
+            /** Nodes Created */
+            nodes_created: number;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
+        /** WorkflowLinkCreate */
+        WorkflowLinkCreate: {
+            /**
+             * Contribution Weight
+             * @default 0.5
+             */
+            contribution_weight: number | string;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
+        /** WorkflowModeOut */
+        WorkflowModeOut: {
+            /** Advanced Unlocked */
+            advanced_unlocked: boolean;
+            /** Default Mode */
+            default_mode: string;
+            /** Developer Unlocked */
+            developer_unlocked: boolean;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /** User Overrides */
+            user_overrides?: Record<string, never>;
+        };
+        /** WorkflowOut */
+        WorkflowOut: {
+            /** Branch Id */
+            branch_id: string | null;
+            /** Category */
+            category: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Department Id
+             * Format: uuid
+             */
+            department_id: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Enterprise Id
+             * Format: uuid
+             */
+            enterprise_id: string;
+            /**
+             * Last Modified At
+             * Format: date-time
+             */
+            last_modified_at: string;
+            /** Name */
+            name: string;
+            /** Name Vi */
+            name_vi: string | null;
+            /** Source */
+            source: string;
+            /** State */
+            state: string;
+            /** Version */
+            version: number;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
+        /** WorkflowRecommendationOut */
+        WorkflowRecommendationOut: {
+            /** Blocked Okrs */
+            blocked_okrs: components["schemas"]["OKRRefOut"][];
+            /** Current Roi */
+            current_roi: string;
+            /** Department Type */
+            department_type: string;
+            /** Nov Vnd */
+            nov_vnd: string;
+            /** Reason Vi */
+            reason_vi: string;
+            /** Severity */
+            severity: string;
+            suggested_template: components["schemas"]["TemplateCandidateOut"] | null;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+            /** Workflow Name */
+            workflow_name: string;
+        };
+        /**
+         * WorkflowRunCreate
+         * @description Body for POST /workflows/{id}/run. enterprise_id from JWT header only.
+         */
+        WorkflowRunCreate: {
+            /** Input Data */
+            input_data?: Record<string, never>;
+            /**
+             * Trigger Source
+             * @default manual
+             */
+            trigger_source: string;
+        };
+        /** WorkflowRunNodeOut */
+        WorkflowRunNodeOut: {
+            /** Ended At */
+            ended_at?: string | null;
+            /** Error Message */
+            error_message?: string | null;
+            /** Input Data */
+            input_data: Record<string, never>;
+            /**
+             * Node Id
+             * Format: uuid
+             */
+            node_id: string;
+            /** Node Type Key */
+            node_type_key: string;
+            /** Output Data */
+            output_data?: Record<string, never> | null;
+            /** Retry Count */
+            retry_count: number;
+            /**
+             * Run Node Id
+             * Format: uuid
+             */
+            run_node_id: string;
+            /** Sequence Order */
+            sequence_order: number;
+            /** Side Effect Class */
+            side_effect_class: string;
+            /** Started At */
+            started_at?: string | null;
+            /** Status */
+            status: string;
+        };
+        /** WorkflowRunOut */
+        WorkflowRunOut: {
+            /** Ended At */
+            ended_at?: string | null;
+            /** Error Summary */
+            error_summary?: string | null;
+            /** Input Data */
+            input_data: Record<string, never>;
+            /** Output Data */
+            output_data?: Record<string, never> | null;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Status */
+            status: string;
+            /** Trigger Source */
+            trigger_source: string;
+            /** Triggered By User Id */
+            triggered_by_user_id?: string | null;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+        };
+        /** WorkflowTemplateOut */
+        WorkflowTemplateOut: {
+            /** Category */
+            category: string | null;
+            /** Department Type */
+            department_type: string;
+            /** Description */
+            description: string | null;
+            /** Display Name */
+            display_name: string;
+            /** Display Name Vi */
+            display_name_vi: string;
+            /** Edge Count */
+            edge_count: number;
+            /** Estimated Setup Minutes */
+            estimated_setup_minutes: number;
+            /** Industry Vertical */
+            industry_vertical: string | null;
+            /** Node Count */
+            node_count: number;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+        };
+        /**
+         * WorkflowTreeOut
+         * @description Hierarchical shape for FE tree viewer.
+         */
+        WorkflowTreeOut: {
+            /** Edges */
+            edges: components["schemas"]["EdgeOut"][];
+            /** Nodes */
+            nodes: Record<string, never>[];
+            workflow: components["schemas"]["WorkflowOut"];
+        };
+        /** WorkflowUpdate */
+        WorkflowUpdate: {
+            /** Category */
+            category?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Name Vi */
+            name_vi?: string | null;
+            /** State */
+            state?: string | null;
+        };
+        /** WorkflowVersionOut */
+        WorkflowVersionOut: {
+            /** Approved At */
+            approved_at?: string | null;
+            /** Approved By */
+            approved_by?: string | null;
+            /** Based On Template Version */
+            based_on_template_version?: number | null;
+            /** Change Reason */
+            change_reason?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by?: string | null;
+            /**
+             * Effective Date
+             * Format: date-time
+             */
+            effective_date: string;
+            /** Source */
+            source: string;
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+            /** Version Number */
+            version_number: number;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
         };
         /** WorkspaceItem */
         WorkspaceItem: {
@@ -1798,6 +7857,106 @@ export interface components {
         WorkspacesResponse: {
             /** Items */
             items: components["schemas"]["WorkspaceItem"][];
+        };
+        /** _ABInputs */
+        _ABInputs: {
+            /** Control Group Size */
+            control_group_size: number;
+            /** Control Revenue Vnd */
+            control_revenue_vnd: string;
+            /** Total Population */
+            total_population?: number | null;
+            /** Treatment Group Size */
+            treatment_group_size: number;
+            /** Treatment Revenue Vnd */
+            treatment_revenue_vnd: string;
+        };
+        /** _BenchmarkInputs */
+        _BenchmarkInputs: {
+            /** Annual Revenue Vnd */
+            annual_revenue_vnd: string;
+            /** Industry */
+            industry: string;
+        };
+        /** _CostBreakdownOut */
+        _CostBreakdownOut: {
+            /** Ai Vnd */
+            ai_vnd: string;
+            /** Infra Vnd */
+            infra_vnd: string;
+            /** Integration Vnd */
+            integration_vnd: string;
+            /** People Vnd */
+            people_vnd: string;
+            /** Total Vnd */
+            total_vnd: string;
+        };
+        /** _EventInline */
+        _EventInline: {
+            /** Actor */
+            actor?: string | null;
+            /** Case Id */
+            case_id?: string | null;
+            /** Event Id */
+            event_id: string;
+            /** Event Type */
+            event_type: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Payload */
+            payload?: Record<string, never> | null;
+            /** Source */
+            source: string;
+        };
+        /** _HealthSampleIn */
+        _HealthSampleIn: {
+            /** Metric Value */
+            metric_value: number;
+            /**
+             * Sample Window Days
+             * @default 30
+             */
+            sample_window_days: number;
+            /** Tenant Id Hashed */
+            tenant_id_hashed: string;
+        };
+        /** _PeriodComparisonOut */
+        _PeriodComparisonOut: {
+            /** Absolute Delta */
+            absolute_delta: string;
+            /** Other Period Vnd */
+            other_period_vnd: string;
+            /** Relative Delta */
+            relative_delta: string;
+            /** This Period Vnd */
+            this_period_vnd: string;
+            /** Verdict */
+            verdict: string;
+        };
+        /** _PrePostInputs */
+        _PrePostInputs: {
+            /** Revenue 30D After Vnd */
+            revenue_30d_after_vnd: string;
+            /** Revenue 30D Before Vnd */
+            revenue_30d_before_vnd: string;
+        };
+        /**
+         * _VarianceInputs
+         * @description NOV-REV-006 — predicted vs actual variance check.
+         */
+        _VarianceInputs: {
+            /** Actual Vnd */
+            actual_vnd: string;
+            /**
+             * Predicted Confidence
+             * @default 0.7
+             */
+            predicted_confidence: string;
+            /** Predicted Vnd */
+            predicted_vnd: string;
         };
         /** GenerateRequest */
         ai_orchestrator__routers__frameworks__GenerateRequest: {
@@ -1835,6 +7994,56 @@ export interface components {
              * @default queued
              */
             status: string;
+        };
+        /** WorkflowLinkOut */
+        ai_orchestrator__routers__industry_bootstrap__WorkflowLinkOut: {
+            /** Department Type */
+            department_type: string;
+            /** Display Name */
+            display_name: string;
+            /** Display Name Vi */
+            display_name_vi: string;
+            /**
+             * Industry Dept Id
+             * Format: uuid
+             */
+            industry_dept_id: string;
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /** Recommendation Level */
+            recommendation_level: string;
+            /** Sequence Order */
+            sequence_order: number;
+            /**
+             * Workflow Template Id
+             * Format: uuid
+             */
+            workflow_template_id: string;
+        };
+        /** WorkflowLinkOut */
+        ai_orchestrator__routers__okr__WorkflowLinkOut: {
+            /** Contribution Weight */
+            contribution_weight: string;
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Okr Id
+             * Format: uuid
+             */
+            okr_id: string;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
         };
         /** GenerateRequest */
         ai_orchestrator__routers__reports__GenerateRequest: {
@@ -1883,6 +8092,385 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    dlq_overview_admin_dlq_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DlqOverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_chat_admin_dlq_chat__outbox_id__retry_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path: {
+                outbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DlqActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    requeue_intake_admin_dlq_intake__kind___intake_id__requeue_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path: {
+                kind: string;
+                intake_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DlqActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_notification_admin_dlq_notification__outbox_id__discard_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path: {
+                outbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DlqActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_notification_admin_dlq_notification__outbox_id__retry_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path: {
+                outbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DlqActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_workflow_run_admin_dlq_run__run_id__replay_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+                "X-User-Role"?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DlqActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_dlq_items_admin_dlq__source__get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path: {
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DlqItemOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_reconcile_sweep_admin_reconcile_sweep_post: {
+        parameters: {
+            query?: {
+                hours?: number;
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SweepOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_reconcile_run_admin_workflow_runs__run_id__reconcile_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconcileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cohort_compare_adoption_health_cohort_compare_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CohortCompareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trigger_intervention_adoption_interventions_trigger_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterventionTriggerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterventionTriggerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ai_query_ai_query_post: {
         parameters: {
             query?: never;
@@ -2356,6 +8944,144 @@ export interface operations {
             };
         };
     };
+    create_business_division_business_divisions_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessDivisionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessDivisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_business_division_business_divisions__division_id__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                division_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessDivisionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessDivisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_business_division_business_divisions__division_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                division_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_next_action_cdfl_plan_next_action_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     chat_enterprise_chat_enterprise_stream_post: {
         parameters: {
             query?: never;
@@ -2416,6 +9142,277 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_corporate_group_corporate_groups_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporateGroupCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporateGroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_corporate_group_corporate_groups__group_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporateGroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_corporate_group_corporate_groups__group_id__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporateGroupUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporateGroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_corporate_group_corporate_groups__group_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tree_corporate_tree_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreeNodeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_nested_tree_corporate_tree_nested_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_customer_contracts_customer_contracts_get: {
+        parameters: {
+            query?: {
+                customer_id?: string | null;
+                status?: string | null;
+                contract_type?: string | null;
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerContractOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_customers_customers_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                customer_type?: string | null;
+                relationship_tier?: string | null;
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"][];
                 };
             };
             /** @description Validation Error */
@@ -2490,6 +9487,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerActionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_customer_customers__customer_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetailOut"];
                 };
             };
             /** @description Validation Error */
@@ -2789,6 +9819,838 @@ export interface operations {
             };
         };
     };
+    get_department_departments__department_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                department_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_role_template_departments__department_id__role_template_get: {
+        parameters: {
+            query: {
+                seniority_level: string;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                /** @description Department UUID */
+                department_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleTemplateResolveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compute_cost_economics_cost_compute_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostAmortizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostAmortizeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_current_nov_economics_nov_current_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NOVCurrentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_nov_trend_economics_nov_trend_get: {
+        parameters: {
+            query?: {
+                /** @description How many months of history to return. */
+                months?: number;
+            };
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NOVTrendResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manager_digest_economics_reports_manager_digest_get: {
+        parameters: {
+            query?: {
+                /** @description 'quarterly' only Phase 1.5 */
+                period?: string;
+                /** @description ISO-ish 'YYYY-Qn' label. Defaults to the quarter containing today. */
+                quarter?: string | null;
+                /** @description Monthly-amortized setup cost to fold into the digest (decimal-as-str). Caller computes via /economics/cost/compute then passes the result here. */
+                setup_monthly_vnd?: string;
+            };
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CFODigestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manager_digest_recommendations_economics_reports_manager_digest_recommendations_get: {
+        parameters: {
+            query?: {
+                /** @description ISO 'YYYY-Qn' (defaults to current) */
+                quarter?: string | null;
+                top_k?: number;
+            };
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRecommendationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manager_digest_simulate_economics_reports_manager_digest_simulate_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    estimate_revenue_economics_revenue_estimate_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevenueEstimateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevenueEstimateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_billing_lines_economics_roi_billing_lines_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                from?: string | null;
+                to?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingLineOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_billing_line_economics_roi_billing_lines__billing_month__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                billing_month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingLineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cron_compute_one_economics_roi_cron_compute_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComputeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CronRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    opt_in_roi_economics_roi_opt_in_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptInOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    opt_out_roi_economics_roi_opt_out_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptOutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_month_economics_roi_preview_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComputeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CronRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_subscription_economics_roi_subscription_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    onboard_from_csv_enterprise_users_onboard_from_csv_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardFromCsvRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardFromCsvResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_role_enterprise_users__user_id__role_patch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path: {
+                /** @description Target user UUID */
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleChangeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bootstrap_enterprise_from_industry_enterprises__enterprise_id__bootstrap_from_industry_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+            };
+            path: {
+                /** @description Tenant enterprise UUID */
+                enterprise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BootstrapRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BootstrapResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bootstrap_status_enterprises__enterprise_id__bootstrap_status_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                enterprise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BootstrapStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_enterprise_org_detail_enterprises__enterprise_id__org_detail_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                enterprise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_enterprise_enterprises__enterprise_id__parent_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                enterprise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnterpriseParentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_workflow_mode_enterprises__enterprise_id__workflow_mode_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                enterprise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowModeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_workflow_mode_enterprises__enterprise_id__workflow_mode_patch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                enterprise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowModeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     explain_endpoint_explainability_explain_post: {
         parameters: {
             query?: never;
@@ -2988,6 +10850,141 @@ export interface operations {
             };
         };
     };
+    temporal_health_health_temporal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    list_industries_industries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndustryOut"][];
+                };
+            };
+        };
+    };
+    get_industry_detail_industries__industry_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                industry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_industry_departments_industries__industry_id__departments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                industry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentTemplateOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_industry_workflows_industries__industry_id__workflows_get: {
+        parameters: {
+            query?: {
+                recommendation_level?: string | null;
+            };
+            header?: never;
+            path: {
+                industry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ai_orchestrator__routers__industry_bootstrap__WorkflowLinkOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     insights_feed_insights_feed_get: {
         parameters: {
             query?: {
@@ -3021,6 +11018,80 @@ export interface operations {
             };
         };
     };
+    get_downstream_lineage_lineage__kind___object_id__downstream_get: {
+        parameters: {
+            query?: {
+                max_depth?: number;
+                max_nodes?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                kind: string;
+                object_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineageWalkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_upstream_lineage_lineage__kind___object_id__upstream_get: {
+        parameters: {
+            query?: {
+                max_depth?: number;
+                max_nodes?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                kind: string;
+                object_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineageWalkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     metrics_metrics_get: {
         parameters: {
             query?: never;
@@ -3037,6 +11108,1371 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    trigger_reencrypt_p2_auth_field_key_reencrypt_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReencryptRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reencrypt_status_p2_auth_field_key_reencrypt_status_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReencryptStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rotate_field_key_p2_auth_field_key_rotate_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldKeyRotateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    field_key_status_p2_auth_field_key_status_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldKeyStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_mfa_p2_auth_mfa_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enroll_mfa_p2_auth_mfa_enroll_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+                "X-User-Email"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MFAEnrollOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_mfa_status_p2_auth_mfa_status_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MFAStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_mfa_p2_auth_mfa_verify_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MFAVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MFAVerifyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sso_exchange_info_p2_auth_sso_exchange_info_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Internal-Service-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExchangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sso_callback_p2_auth_sso__provider__callback_get: {
+        parameters: {
+            query?: {
+                code?: string | null;
+                state?: string | null;
+                error?: string | null;
+            };
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sso_start_p2_auth_sso__provider__start_get: {
+        parameters: {
+            query?: {
+                return_url?: string | null;
+            };
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_okrs_p2_strategy_okr_get: {
+        parameters: {
+            query?: {
+                period?: string | null;
+                status?: string | null;
+                department_id?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OKROut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_okr_p2_strategy_okr_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OKRCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OKRDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_okr_p2_strategy_okr__okr_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OKRDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_okr_p2_strategy_okr__okr_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_okr_p2_strategy_okr__okr_id__patch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OKRUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OKROut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_key_result_p2_strategy_okr__okr_id__key_results_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyResultIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_key_result_p2_strategy_okr__okr_id__key_results__kr_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+                kr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_key_result_p2_strategy_okr__okr_id__key_results__kr_id__patch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+                kr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyResultUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_workflow_p2_strategy_okr__okr_id__link_workflow_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ai_orchestrator__routers__okr__WorkflowLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_workflow_p2_strategy_okr__okr_id__link_workflow__workflow_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                okr_id: string;
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tenant_keys_platform_llm_api_keys_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantKeyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_tenant_key_platform_llm_api_keys__provider_key__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                provider_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_tenant_key_platform_llm_api_keys__provider_key__new_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                provider_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantKeyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantKeyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_providers_platform_llm_catalog_providers_get: {
+        parameters: {
+            query?: {
+                include_inactive?: boolean;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    token_breakdown_platform_llm_tokens_breakdown_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                provider?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenBreakdownRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_upgrade_tests_platform_llm_versions_upgrade_test_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpgradeTestOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_upgrade_test_platform_llm_versions_upgrade_test_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpgradeTestCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpgradeTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    promote_upgrade_test_platform_llm_versions_upgrade_test__test_id__promote_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpgradeTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_upgrade_test_platform_llm_versions_upgrade_test__test_id__reject_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpgradeTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    capacity_forecast_platform_observability_capacity_get: {
+        parameters: {
+            query: {
+                resource: string;
+                horizon_days?: number;
+                lookback_days?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapacityForecastOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detect_metric_anomalies_platform_observability_metric_anomalies_get: {
+        parameters: {
+            query: {
+                /** @description Metric name to scan, e.g. 'api_p95_ms' */
+                metric: string;
+                window?: number;
+                algorithm?: string;
+                severity_min?: string;
+                lookback_hours?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalyAlertOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_consent_platform_observability_sessions_consent_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_consent_platform_observability_sessions_consent_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_recording_platform_observability_sessions__session_id__record_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordingSubmit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_replay_platform_observability_sessions__session_id__replay_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mine_workflow_process_mining_mine_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinedWorkflowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_anomalies_process_mining_sessions__session_id__anomalies_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnomaliesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_algorithm_process_mining_sessions__session_id__run_algorithm_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunAlgorithmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunAlgorithmResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_query_rag_answer_post: {
+        parameters: {
+            query?: {
+                /** @description default = heuristic engine dispatch; cdfl_ig = PageIndex tree leaves re-ranked by CDFL information gain (novelty + uncertainty per NNL-NTHT, in-memory per-tenant session model). */
+                ranking?: "default" | "cdfl_ig";
+            };
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RAGAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RAGAnswerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3215,6 +12651,40 @@ export interface operations {
             };
         };
     };
+    list_role_templates_role_templates_get: {
+        parameters: {
+            query?: {
+                dept_type?: string | null;
+                include_overrides?: boolean;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleTemplateOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_session_shared_agents_sessions_post: {
         parameters: {
             query?: never;
@@ -3239,6 +12709,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_agent_builder_palette_shared_agents_studio_builder_palette_get: {
+        parameters: {
+            query?: {
+                /** @description Filter to one bucket. Omit to get full palette. */
+                bucket?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaletteResponse"];
                 };
             };
             /** @description Validation Error */
@@ -3314,6 +12818,1582 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_vendor_contracts_vendor_contracts_get: {
+        parameters: {
+            query?: {
+                vendor_id?: string | null;
+                status?: string | null;
+                contract_type?: string | null;
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorContractOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_vendors_vendors_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                vendor_type?: string | null;
+                reliability_tier?: string | null;
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_vendor_vendors__vendor_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                vendor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cross_links_workflow_cross_links_get: {
+        parameters: {
+            query?: {
+                workflow_id?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrossLinkEnrichedOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_cross_link_workflow_cross_links_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrossLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrossLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_cross_link_workflow_cross_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_form_submission_workflow_form_submissions_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormSubmissionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmissionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_node_types_workflow_node_types_get: {
+        parameters: {
+            query?: {
+                /** @description Filter to one of the 6 categories. Omit to get all 45 rows. */
+                category?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeTypeCatalogOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_workflow_run_workflow_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_workflow_approvals_workflow_runs__run_id__approvals_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowApprovalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_workflow_run_workflow_runs__run_id__approve_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+                "X-User-Role"?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowApprovalAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_workflow_run_nodes_workflow_runs__run_id__nodes_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunNodeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_folder_workflow_step_folders_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FolderCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_folder_workflow_step_folders__folder_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_workflow_templates_workflow_templates_get: {
+        parameters: {
+            query?: {
+                department_type?: string | null;
+                /** @description P2-S15: filter by industry_vertical for cohort-style template discovery (AI-HSC-016). */
+                industry?: string | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowTemplateOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    workflow_from_cdfl_plan_workflow_from_cdfl_plan_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmitResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_workflows_workflows_get: {
+        parameters: {
+            query?: {
+                department_id?: string | null;
+                state?: string | null;
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_workflow_workflows_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clone_from_template_workflows_from_template_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloneFromTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_workflow_yaml_workflows_import_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowImportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_workflow_workflows__workflow_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_workflow_workflows__workflow_id__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_workflow_workflows__workflow_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_comments_workflows__workflow_id__comments_get: {
+        parameters: {
+            query?: {
+                node_id?: string | null;
+                resolved?: boolean | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_comment_workflows__workflow_id__comments_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_comment_workflows__workflow_id__comments__comment_id__patch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path: {
+                workflow_id: string;
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_customization_workflows__workflow_id__customize_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomizationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_edge_workflows__workflow_id__edges_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdgeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdgeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_edge_workflows__workflow_id__edges__edge_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+                edge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_editors_workflows__workflow_id__editors_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_editor_workflows__workflow_id__editors_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditorCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_editor_workflows__workflow_id__editors__user_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_editor_role_workflows__workflow_id__editors__user_id__patch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditorRoleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_workflow_yaml_workflows__workflow_id__export_yaml_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-yaml": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_lock_workflows__workflow_id__lock_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LockOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acquire_lock_workflows__workflow_id__lock_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockAcquire"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_lock_workflows__workflow_id__lock_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockRelease"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_node_workflows__workflow_id__nodes_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_node_workflows__workflow_id__nodes__node_id__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_node_workflows__workflow_id__nodes__node_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_workflow_run_workflows__workflow_id__run_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowRunCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_workflow_runs_workflows__workflow_id__runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_workflow_stats_workflows__workflow_id__stats_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_workflow_tree_workflows__workflow_id__tree_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowTreeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_workflow_versions_workflows__workflow_id__versions_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowVersionOut"][];
                 };
             };
             /** @description Validation Error */

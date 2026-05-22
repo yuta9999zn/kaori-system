@@ -4,7 +4,7 @@ name:        process-mining
 display:     "Process Mining Engine"
 language:    python
 runtime:     "FastAPI + pm4py / custom Heuristic Miner"
-port:        TBD
+port:        8096                # reserved at P15-S9 follow-up; service goes live Phase 2 extract
 owner:       "@yuta9999zn"
 team:        kaori-core
 tier:        2

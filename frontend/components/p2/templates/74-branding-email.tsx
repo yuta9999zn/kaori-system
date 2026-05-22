@@ -33,8 +33,7 @@ import {
   Button, Badge, Input, ErrorBanner, SuccessBanner, cn,
   api, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type TemplateKey =
   | 'invite'
   | 'password_reset'
@@ -135,7 +134,7 @@ export default function BrandingEmailPage() {
   }
 
   return (
-    <AppShell currentPath="/p2/branding/email">
+    <>
       <PageHeader
         title="Mẫu email"
         description="5 template được notification-service dùng. Phase 1 đã wire 2 template; Phase 2 mở editor."
@@ -282,6 +281,6 @@ export default function BrandingEmailPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

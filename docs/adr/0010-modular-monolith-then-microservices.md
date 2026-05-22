@@ -61,3 +61,14 @@ Phase 3 mới full microservices (extract reasoning + adoption + economics).
 - `docs/strategic/SAD_SKELETON_V2.md` PART XIV Roadmap (Phase 1 → Phase 3 evolution path)
 - `docs/strategic/WORKFLOW_SYSTEM.md` Phần 0.2 "Why Workflow System v2.0"
 - ADR-0001 (single repo)
+
+## Update 2026-05-18 — Phase 2 extraction deferred
+
+Anh decided to defer P2-S19 (Workflow Engine extraction) and P2-S20 (Process Mining + service mesh) to **Phase 3** alongside multi-region deployment (P3-S26+). Rationale:
+
+- Phase 2 target = 100 customers. Modular monolith (`ai-orchestrator`) provides sufficient throughput at this scale; no acceptance-criteria forces extraction.
+- The Phase B-2 internal restructure (commits `783a9ac` → `5b7c153`, Phase 1 sprints) already established clean module boundaries inside `services/ai-orchestrator/{reasoning,workflow_runtime,org_intel}/` — Phase 3 extraction becomes a file move, not a logic rewrite.
+- Service mesh (Istio/Linkerd) + chaos engineering (REL-025) only pay off when there ARE distributed services to coordinate + break. Investing in them at 100-customer monolith scale = premature.
+- K8s FPT Cloud cluster provisioning (originally P15-S9 Task K) is also deferred — extracting services without the K8s host platform doubles the deployment-complexity surface area.
+
+The original "trigger criteria" in this ADR (peak memory > 4 GB, p95 +30%) still applies and stays the early-warning signal for moving the trigger forward inside Phase 3.

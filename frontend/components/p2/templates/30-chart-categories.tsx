@@ -19,8 +19,7 @@ import {
 } from 'lucide-react';
 
 import { Badge, Button, cn } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 type Category = 'comparison' | 'composition' | 'distribution' | 'relationship';
 
 interface ChartItem {
@@ -80,7 +79,7 @@ export default function ChartCategoriesPage() {
   const cat = CATALOGUE[active];
 
   return (
-    <AppShell currentPath="/p2/charts/category">
+    <>
       <PageHeader
         title="Biểu đồ theo loại"
         description="Tài liệu 15 loại biểu đồ chia theo mục đích phân tích. Phase 2 sẽ thêm tính năng lưu template."
@@ -176,6 +175,6 @@ export default function ChartCategoriesPage() {
           </div>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

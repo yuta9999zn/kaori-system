@@ -24,8 +24,7 @@ import {
 import {
   Button, Badge, ErrorBanner, api, cn, type ProblemDetails,
 } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
-
+import { PageHeader } from '@/components/p2/shell';
 // ============================================================================
 // Types
 // ============================================================================
@@ -103,7 +102,7 @@ export default function AutoDbHubPage() {
     'success';
 
   return (
-    <AppShell currentPath="/p2/auto-db">
+    <>
       <PageHeader
         title="Auto DB"
         description="AI tự đề xuất schema, sinh form CRUD và theo dõi chất lượng dữ liệu."
@@ -202,7 +201,7 @@ export default function AutoDbHubPage() {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }
 

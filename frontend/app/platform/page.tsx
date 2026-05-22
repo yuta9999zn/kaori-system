@@ -1,12 +1,26 @@
-"use client";
+'use client';
 
-import { useQuery } from "@tanstack/react-query";
-import { Building2, Users, PlayCircle, Activity, Cpu, Wifi, AlertCircle } from "lucide-react";
-import { api } from "@/lib/api";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { KpiCard } from "@/components/ui/kpi-card";
-import { Badge, type BadgeTone } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+/**
+ * /platform — landing dashboard for platform admins.
+ *
+ * Re-skinned 2026-05-18 to cream/gold (components/p1/foundation +
+ * PageHeader). Data fetching + 60s refetch interval preserved.
+ *
+ * Backend: GET /api/v1/platform/stats (PlatformController). Returns
+ * counters + 3 infra health probes (Ollama / Kafka / P95 latency).
+ */
+
+import { useQuery } from '@tanstack/react-query';
+import {
+  Building2, Users, PlayCircle, Activity, Cpu, Wifi,
+  CheckCircle2, AlertTriangle, XCircle,
+} from 'lucide-react';
+
+import { api } from '@/lib/api';
+import {
+  Badge, ErrorBanner, type ProblemDetails,
+} from '@/components/p1/foundation';
+import { PageHeader } from '@/components/p1/shell';
 
 interface PlatformStats {
   total_workspaces:  number;
@@ -19,71 +33,137 @@ interface PlatformStats {
   p95_latency_ms:    number;
 }
 
+type InfraStatus = 'ok' | 'warn' | 'error';
+
 export default function PlatformDashboardPage() {
-  const { data, isLoading } = useQuery<{ data: PlatformStats }>({
-    queryKey: ["platform-stats"],
-    queryFn:  () => api("/api/v1/platform/stats"),
-    staleTime: 30_000,
+  const query = useQuery<{ data: PlatformStats }>({
+    queryKey:        ['platform-stats'],
+    queryFn:         () => api('/api/v1/platform/stats'),
+    staleTime:       30_000,
     refetchInterval: 60_000,
   });
 
-  const s = data?.data;
+  const stats   = query.data?.data;
+  const problem = query.error ? (query.error as unknown as ProblemDetails) : null;
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-h1 font-serif text-[#2F2F2F]">Platform Dashboard</h1>
-        <p className="text-small text-[#8C8173] mt-1">Tổng quan toàn hệ thống Kaori SaaS.</p>
-      </div>
+    <>
+      <PageHeader
+        title="Tổng quan nền tảng"
+        description="Sức khoẻ hạ tầng + đếm tăng trưởng workspace, người dùng, pipeline runs."
+      />
 
-      {isLoading ? (
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)}
-        </div>
-      ) : s && (
-        <>
+      <div className="px-6 lg:px-8 py-6 space-y-6">
+        {problem && <ErrorBanner problem={problem} />}
+
+        {query.isLoading && !stats && (
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-            <KpiCard label="Tổng workspaces"   value={s.total_workspaces}  icon={<Building2 className="w-5 h-5" />}   tone="brand" />
-            <KpiCard label="Workspaces đang hoạt động" value={s.active_workspaces} icon={<Activity className="w-5 h-5" />} tone="success" />
-            <KpiCard label="Tổng người dùng"   value={s.total_users}       icon={<Users className="w-5 h-5" />}       tone="neutral" />
-            <KpiCard label="Runs hôm nay"       value={s.runs_today}        icon={<PlayCircle className="w-5 h-5" />}  tone="info" />
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-28 rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] shadow-soft-sm animate-pulse"
+              />
+            ))}
           </div>
+        )}
 
-          {/* Infrastructure health */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Trạng thái hạ tầng</CardTitle>
-            </CardHeader>
-            <CardContent className="pb-6">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {stats && (
+          <>
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+              <KpiCard
+                label="Tổng workspaces"
+                value={stats.total_workspaces}
+                icon={<Building2 className="w-5 h-5" />}
+              />
+              <KpiCard
+                label="Đang hoạt động"
+                value={stats.active_workspaces}
+                icon={<Activity className="w-5 h-5" />}
+                accent="success"
+              />
+              <KpiCard
+                label="Tổng người dùng"
+                value={stats.total_users}
+                icon={<Users className="w-5 h-5" />}
+              />
+              <KpiCard
+                label="Runs hôm nay"
+                value={stats.runs_today}
+                icon={<PlayCircle className="w-5 h-5" />}
+              />
+            </div>
+
+            <section className="rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] shadow-soft-sm overflow-hidden">
+              <header className="px-5 py-4 border-b border-[var(--border-color)]/60">
+                <h2 className="font-serif text-lg text-[var(--text-primary)]">Trạng thái hạ tầng</h2>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                  Refresh mỗi 60s — cảnh báo khi vượt ngưỡng.
+                </p>
+              </header>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-[var(--border-color)]/60">
                 <InfraItem
                   label="Ollama (Qwen2.5)"
                   icon={Cpu}
-                  status={s.ollama_online ? "ok" : "error"}
-                  detail={s.ollama_online ? "Online" : "Offline"}
+                  status={stats.ollama_online ? 'ok' : 'error'}
+                  detail={stats.ollama_online ? 'Online' : 'Offline'}
                 />
                 <InfraItem
-                  label="Kafka Consumer Lag"
+                  label="Kafka consumer lag"
                   icon={Wifi}
-                  status={s.kafka_lag > 1000 ? "warn" : "ok"}
-                  detail={`${s.kafka_lag} messages`}
+                  status={stats.kafka_lag > 1000 ? 'warn' : 'ok'}
+                  detail={`${stats.kafka_lag.toLocaleString('vi-VN')} messages`}
                 />
                 <InfraItem
-                  label="P95 Latency"
+                  label="P95 latency"
                   icon={Activity}
-                  status={s.p95_latency_ms > 2000 ? "warn" : "ok"}
-                  detail={`${s.p95_latency_ms} ms`}
+                  status={stats.p95_latency_ms > 2000 ? 'warn' : 'ok'}
+                  detail={`${stats.p95_latency_ms} ms`}
                 />
               </div>
-            </CardContent>
-          </Card>
+            </section>
 
-          <div className="flex items-center gap-2 text-tiny text-[#B0A698]">
-            <span>Tổng số runs tất cả thời gian:</span>
-            <span className="font-semibold text-[#8C8173]">{s.total_runs.toLocaleString("vi-VN")}</span>
-          </div>
-        </>
-      )}
+            <div className="text-xs text-[var(--text-secondary)] flex items-center gap-2">
+              <span>Tổng pipeline runs tất cả thời gian:</span>
+              <span className="font-semibold text-[var(--text-primary)] tabular-nums">
+                {stats.total_runs.toLocaleString('vi-VN')}
+              </span>
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+function KpiCard({
+  label, value, icon, accent,
+}: {
+  label:   string;
+  value:   number;
+  icon:    React.ReactNode;
+  accent?: 'success';
+}) {
+  return (
+    <div className="rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] p-5 shadow-soft-sm hover:shadow-soft-md transition-shadow">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs uppercase tracking-wider text-[var(--text-secondary)] font-medium">
+            {label}
+          </p>
+          <p className="font-serif text-3xl text-[var(--text-primary)] mt-1.5 tabular-nums">
+            {value.toLocaleString('vi-VN')}
+          </p>
+        </div>
+        <div
+          className={
+            accent === 'success'
+              ? 'shrink-0 w-10 h-10 rounded-md-custom bg-[var(--state-success)]/15 text-[#5C856A] flex items-center justify-center'
+              : 'shrink-0 w-10 h-10 rounded-md-custom bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)] flex items-center justify-center'
+          }
+        >
+          {icon}
+        </div>
+      </div>
     </div>
   );
 }
@@ -91,19 +171,37 @@ export default function PlatformDashboardPage() {
 function InfraItem({
   label, icon: Icon, status, detail,
 }: {
-  label: string; icon: any; status: "ok" | "warn" | "error"; detail: string;
+  label:  string;
+  icon:   React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  status: InfraStatus;
+  detail: string;
 }) {
-  const tone: BadgeTone = status === "ok" ? "success" : status === "warn" ? "warning" : "danger";
+  const variant = status === 'ok' ? 'operational' : status === 'warn' ? 'warning' : 'error';
+  const StatusIcon =
+    status === 'ok' ? CheckCircle2 : status === 'warn' ? AlertTriangle : XCircle;
+  const statusText = status === 'ok' ? 'OK' : status === 'warn' ? 'Chú ý' : 'Lỗi';
+
   return (
-    <div className="flex items-center gap-3 p-3 rounded-xl border border-subtle bg-muted">
-      <div className={`p-2 rounded-lg ${status === "ok" ? "bg-success-50 text-success-600" : status === "warn" ? "bg-warning-50 text-warning-600" : "bg-danger-50 text-danger-600"}`}>
+    <div className="flex items-center gap-3 p-4 bg-[var(--bg-card)]">
+      <div
+        className={
+          status === 'ok'
+            ? 'p-2 rounded-md-custom bg-[var(--state-success)]/12 text-[#5C856A]'
+            : status === 'warn'
+              ? 'p-2 rounded-md-custom bg-[var(--state-warning)]/12 text-[#9E814D]'
+              : 'p-2 rounded-md-custom bg-[var(--state-error)]/12 text-[#9B5050]'
+        }
+      >
         <Icon className="w-4 h-4" strokeWidth={1.75} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-small text-[#2F2F2F] truncate">{label}</p>
-        <p className="text-tiny text-[#B0A698]">{detail}</p>
+        <p className="text-sm text-[var(--text-primary)] truncate">{label}</p>
+        <p className="text-xs text-[var(--text-secondary)] mt-0.5">{detail}</p>
       </div>
-      <Badge tone={tone}>{status === "ok" ? "OK" : status === "warn" ? "Chú ý" : "Lỗi"}</Badge>
+      <Badge variant={variant} className="shrink-0">
+        <StatusIcon className="w-3 h-3 mr-1" />
+        {statusText}
+      </Badge>
     </div>
   );
 }

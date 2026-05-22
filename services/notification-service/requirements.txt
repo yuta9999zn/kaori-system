@@ -10,7 +10,7 @@ prometheus-fastapi-instrumentator==7.0.0
 
 # Issue #6 outbox poller — read pending notification rows from
 # notification_outbox in the shared Postgres.
-asyncpg==0.30.0
+asyncpg==0.31.0
 opentelemetry-instrumentation-asyncpg==0.49b2
 
 # Phase 2 #2/#5 — distributed tracing. notification-service has no Kafka

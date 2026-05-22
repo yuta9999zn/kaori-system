@@ -1,11 +1,11 @@
-# UI Screens Inventory — 70 screens across 6 portals
+# UI Screens Inventory — 77 screens across 6 portals
 
-> **Source:** `D:\Kaori Document\define màn hình.txt` (2026-05-09)
-> **Last imported:** 2026-05-12
+> **Source:** `D:\Kaori Document\define màn hình.txt` (2026-05-09) + Phase 2.8 Round 3 expansion (2026-05-21)
+> **Last imported:** 2026-05-12 · **Last updated:** 2026-05-23 (Phase 2.8 scaffold + BIL→P6 + SH→P5 rename per BRD v4.1 / PRD v6.1 / RACI v1.1)
 > **Audience:** Frontend (route + page scaffolding), Product (scope tracking)
-> **Cross-ref:** `D:\Kaori Document\frontend template\` for design templates per portal (memory `feedback_design_templates`)
+> **Cross-ref:** `D:\Kaori Document\frontend template\` for design templates per portal (memory `feedback_design_templates`). FE Impl Spec: `docs/sprint/PHASE_2_8_FE_IMPL_SPEC.md`. Screen catalog HTML: `docs/sprint/feature-screens.html`.
 
-70 screens total. Numbering: per-portal sequential. Each row = one Next.js route.
+77 screens total = 16 P1 + 37 P2 + 8 P3 + 6 P4 + 6 P5 (Shared) + 4 P6 (Billing). Numbering: per-portal sequential. Each row = one Next.js route.
 
 ---
 
@@ -34,7 +34,7 @@ Route base: `/platform/*`. Users: SUPER_ADMIN, ADMIN, SUPPORT, CSM. MFA required
 
 ---
 
-## P2 — Enterprise Portal (30 screens)
+## P2 — Enterprise Portal (37 screens)
 
 Route base: `/p2/*`. Users: MANAGER (≥1 required), OPERATOR, ANALYST, VIEWER.
 
@@ -70,6 +70,13 @@ Route base: `/p2/*`. Users: MANAGER (≥1 required), OPERATOR, ANALYST, VIEWER.
 | P2-28 | Process Mining | Scope, findings, translate to workflow |
 | P2-29 | Risk / Strategy / OKR Workspace | Combined planning canvas |
 | P2-30 | Subscription & Quota | Usage, forecast, upgrade CTA |
+| P2-31 ⭐ | Industry Template Library | Catalog 8 ngành; bootstrap entry (ADR-0026, scaffolded 2026-05-23) |
+| P2-32 ⭐ | Bootstrap Preview | Dry-run preview pre-confirm; 2-step type-to-confirm (scaffolded 2026-05-23) |
+| P2-33 ⭐ | CS Ticket Inbox & Triage | Multi-channel triage (email/Zalo/web/phone) — workflow D.1 (scaffolded 2026-05-23) |
+| P2-34 ⭐ | CS Ticket Detail | Conversation + customer 360 + AI suggested reply — D.1+D.2 (scaffolded 2026-05-23) |
+| P2-35 ⭐ | NPS Dashboard & Follow-up | Scorecard + auto-followup rules — D.3 (scaffolded 2026-05-23) |
+| P2-36 ⭐ | Refund Approval Queue | Policy match + claim-gated approve — D.4 (scaffolded 2026-05-23) |
+| P2-37 ⭐ | Churn Save Workspace | Kanban risk tier + NOV impact + playbooks — D.5 (scaffolded 2026-05-23) |
 
 ---
 
@@ -105,31 +112,31 @@ Route base: `/p4/*`. Users: PERSONAL_USER (self only).
 
 ---
 
-## Billing (4 screens)
+## P5 — Shared Infrastructure (6 screens — was "SH-*" pre-Round 3)
 
-Route base: `/billing/*`.
+Route base: `/p5/*` (was `/shared/*`).
 
 | # | Screen | Purpose |
 |---|---|---|
-| BIL-01 | Payment Methods | Card / bank / wallet management |
-| BIL-02 | Invoice List / Detail | History + per-invoice line items |
-| BIL-03 | Subscription Lifecycle | Renew, upgrade, downgrade, cancel |
-| BIL-04 | ROI Hybrid Billing Report | Revenue-saved tracking for ENT ROI plan |
+| P5-01 | Guardrails Review | LLM output validation review (K-3 / output_schema fails) |
+| P5-02 | MCP Server Console | MCP authz + tool catalog (K-15) |
+| P5-03 | Observability Trace Detail | Per-trace tenant_id timeline (K-19) |
+| P5-04 | DLQ Review / Retry | Per-topic DLQ inspection + manual replay |
+| P5-05 | Audit Event Detail | Per-event drilldown |
+| P5-06 | Knowledge Graph / Lineage / Blast Radius | Neo4j 7-Primitives view + impact analysis |
 
 ---
 
-## Shared / System (6 screens)
+## P6 — Billing (4 screens — was "BIL-*" pre-Round 3)
 
-Route base: `/shared/*`.
+Route base: `/p6/*` (was `/billing/*`).
 
 | # | Screen | Purpose |
 |---|---|---|
-| SH-01 | Guardrails Review | LLM output validation review (K-3 / output_schema fails) |
-| SH-02 | MCP Server Console | MCP authz + tool catalog (K-15) |
-| SH-03 | Observability Trace Detail | Per-trace tenant_id timeline (K-19) |
-| SH-04 | DLQ Review / Retry | Per-topic DLQ inspection + manual replay |
-| SH-05 | Audit Event Detail | Per-event drilldown |
-| SH-06 | Knowledge Graph / Lineage / Blast Radius | Neo4j 7-Primitives view + impact analysis |
+| P6-01 | Payment Methods | Card / bank / wallet management |
+| P6-02 | Invoice List / Detail | History + per-invoice line items |
+| P6-03 | Subscription Lifecycle | Renew, upgrade, downgrade, cancel |
+| P6-04 | ROI Hybrid Billing Report | Revenue-saved tracking for ENT ROI plan |
 
 ---
 

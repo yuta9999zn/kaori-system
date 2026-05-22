@@ -2,6 +2,8 @@
 
 > **Version:** 1.1 · 2026-05-21 · sibling tới `feature-screens.html` + `workflow-builder-ux.html` + `feature-workflows.html` + `kaori-shared-glossary.html`.
 >
+> **Scaffold log (2026-05-23):** 7 màn NEW (**P2-31, P2-32, P2-33, P2-34, P2-35, P2-36, P2-37**) đã có skeleton template + route page wired. File location: `frontend/components/p2/templates/75-81*.tsx` + `frontend/app/(app)/p2/{templates/industries,onboarding/bootstrap-preview,cs/*}/page.tsx`. Data layer + TanStack Query hooks chưa wire — chỉ stub `[]` + TODO markers. Permission gates marked với `TODO P2-XX-PERM:` comments. Step 2 FE restructure (sequence 1→4 anh chốt 2026-05-23).
+>
 > **Thay đổi vs v1.0:** (a) cập nhật 72→**77 màn** sau rename BIL/SH→P5/P6 + thêm 5 CS screens; (b) thêm spec **P2-33..P2-37 Customer Service vertical**; (c) thêm §Permission Claims (link NFRS v1.1 §5.bis); (d) thêm §Accessibility WCAG 2.1 AA; (e) thêm §Mobile Responsiveness; (f) thêm §Observability OpenTelemetry; (g) thống nhất naming P5/P6 + STUDIO_ANALYST = STU-01; (h) clarify Phase 2.8 = sprint code; (i) map per-screen ↔ URD US-IDs; (j) test strategy full pyramid.
 >
 > **Purpose:** Bridge giữa **UX spec** (feature-screens.html + workflow-builder-ux.html) và **code FE** (Next.js 16 + TS). Mỗi màn priority có: route, component tree, state, API, permission gates, empty/loading/error states, **US-ID traceback**. FE team có thể implement theo spec này khi anh restructure FE template xong (CLAUDE.md §2 hiện ĐANG TẠM DỪNG).

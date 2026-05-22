@@ -46,6 +46,10 @@ from ..shared.crypto import (
     resolve_tenant_key,
 )
 from ..shared.db import acquire_for_tenant
+from ..shared.idempotency_helper import (
+    idempotency_short_circuit,
+    record_idempotency_outcome,
+)
 
 log = structlog.get_logger()
 
@@ -214,10 +218,20 @@ async def add_tenant_key(
     body: TenantKeyCreate,
     provider_key: str = Path(..., min_length=1, max_length=32),
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
     """Encrypt the raw API key with the tenant's field-encryption key
     (mig 074 dogfood) + upsert one row per (tenant, provider).
+
+    K-13: financial impact — wrong-clicking "rotate" twice would not
+    create 2 vendor keys (UPSERT clamps to 1 row), but billing audit log
+    would show 2 rotations. Idempotency-Key collapses to 1 audit entry.
     """
+    cached = await idempotency_short_circuit(x_enterprise_id, idempotency_key,
+                                              side_effect_class="write_idempotent")
+    if cached is not None:
+        return TenantKeyOut(**cached)
+
     async with acquire_for_tenant(x_enterprise_id) as conn:
         provider = await conn.fetchrow(
             "SELECT provider_id, requires_api_key FROM llm_providers "
@@ -249,12 +263,14 @@ async def add_tenant_key(
         )
     log.info("llm.api_key.stored",
              tenant_id=str(x_enterprise_id), provider=provider_key)
-    return TenantKeyOut(
+    out = TenantKeyOut(
         key_id=row["key_id"], provider_key=provider_key,
         label=row["label"], enabled=row["enabled"],
         last_used_at=row["last_used_at"], created_at=row["created_at"],
         rotated_at=row["rotated_at"],
     )
+    await record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out
 
 
 @router.delete("/api-keys/{provider_key}", status_code=204)
@@ -323,12 +339,21 @@ async def token_breakdown(
 async def start_upgrade_test(
     body: UpgradeTestCreate,
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
     """Start a 90-day shadow A/B test (P1-LLM-006). The candidate
     runs alongside `current_model` — the orchestrator decides whether
     to mirror calls to it based on tenant's `shadow_sample_rate` setting
     (default 5% — implemented in llm-gateway adapter, not here).
+
+    K-13: Idempotency-Key dedupes double-click; without it, 2 RUNNING
+    test rows for same (tenant, candidate) would compete for shadow traffic.
     """
+    cached = await idempotency_short_circuit(x_enterprise_id, idempotency_key,
+                                              side_effect_class="write_non_idempotent")
+    if cached is not None:
+        return UpgradeTestOut(**cached)
+
     async with acquire_for_tenant(x_enterprise_id) as conn:
         provider = await conn.fetchrow(
             "SELECT provider_id FROM llm_providers WHERE provider_key = $1",
@@ -352,7 +377,9 @@ async def start_upgrade_test(
              tenant_id=str(x_enterprise_id),
              test_id=str(row["test_id"]),
              candidate=f"{body.candidate_model}/{body.candidate_version}")
-    return _upgrade_test_to_out(row, body.provider_key)
+    out = _upgrade_test_to_out(row, body.provider_key)
+    await record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out
 
 
 @router.get("/versions/upgrade-test", response_model=list[UpgradeTestOut])
@@ -381,7 +408,16 @@ async def promote_upgrade_test(
     test_id: UUID = Path(...),
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
     x_user_id: UUID = Header(..., alias="X-User-ID"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
+    """K-13: promote is IRREVERSIBLE in business terms (new baseline starts
+    billing). Idempotency-Key prevents double-fire 404 (2nd call would see
+    status=PROMOTED + return 404 with WHERE status='RUNNING')."""
+    cached = await idempotency_short_circuit(x_enterprise_id, idempotency_key,
+                                              side_effect_class="write_non_idempotent")
+    if cached is not None:
+        return UpgradeTestOut(**cached)
+
     async with acquire_for_tenant(x_enterprise_id) as conn:
         row = await conn.fetchrow(
             """UPDATE llm_upgrade_tests
@@ -401,7 +437,9 @@ async def promote_upgrade_test(
         )
     log.info("llm.upgrade_test.promoted",
              tenant_id=str(x_enterprise_id), test_id=str(test_id))
-    return _upgrade_test_to_out(row, row["provider_key"])
+    out = _upgrade_test_to_out(row, row["provider_key"])
+    await record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out
 
 
 @router.post("/versions/upgrade-test/{test_id}/reject",
@@ -409,7 +447,15 @@ async def promote_upgrade_test(
 async def reject_upgrade_test(
     test_id: UUID = Path(...),
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
+    """K-13: same dedupe pattern as promote — 2nd reject click after status
+    flipped REJECTED would see 404."""
+    cached = await idempotency_short_circuit(x_enterprise_id, idempotency_key,
+                                              side_effect_class="write_non_idempotent")
+    if cached is not None:
+        return UpgradeTestOut(**cached)
+
     async with acquire_for_tenant(x_enterprise_id) as conn:
         row = await conn.fetchrow(
             """UPDATE llm_upgrade_tests
@@ -427,7 +473,9 @@ async def reject_upgrade_test(
             status_code=404,
             detail="upgrade test not found or not in RUNNING status",
         )
-    return _upgrade_test_to_out(row, row["provider_key"])
+    out = _upgrade_test_to_out(row, row["provider_key"])
+    await record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out
 
 
 def _upgrade_test_to_out(row, provider_key: str) -> UpgradeTestOut:

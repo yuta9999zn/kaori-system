@@ -36,6 +36,10 @@ from fastapi import APIRouter, Header, HTTPException, Path, Query
 from pydantic import BaseModel, Field, field_validator
 
 from ..shared.db import acquire_for_tenant
+from ..shared.idempotency_helper import (
+    idempotency_short_circuit,
+    record_idempotency_outcome,
+)
 
 log = structlog.get_logger()
 
@@ -234,8 +238,18 @@ def _row_to_kr(row) -> KeyResultOut:
 async def create_okr(
     body: OKRCreate,
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
-    """Create OKR + optional inline KRs. Progress recomputed on commit."""
+    """Create OKR + optional inline KRs. Progress recomputed on commit.
+
+    K-13: pass Idempotency-Key header; double-click on save button returns
+    the original OKR (with the same okr_id) instead of creating a 2nd row.
+    """
+    cached = await idempotency_short_circuit(x_enterprise_id, idempotency_key,
+                                              side_effect_class="write_non_idempotent")
+    if cached is not None:
+        return OKRDetailOut(**cached)
+
     async with acquire_for_tenant(x_enterprise_id) as conn:
         async with conn.transaction():
             okr_row = await conn.fetchrow(
@@ -277,6 +291,7 @@ async def create_okr(
         key_results=[_row_to_kr(r) for r in kr_rows],
         linked_workflows=[],
     )
+    await record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
     return out
 
 
@@ -393,7 +408,14 @@ async def add_key_result(
     body: KeyResultIn,
     okr_id: UUID = Path(...),
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
+    """K-13: Idempotency-Key dedupes double-click add-KR."""
+    cached = await idempotency_short_circuit(x_enterprise_id, idempotency_key,
+                                              side_effect_class="write_non_idempotent")
+    if cached is not None:
+        return KeyResultOut(**cached)
+
     async with acquire_for_tenant(x_enterprise_id) as conn:
         async with conn.transaction():
             parent = await conn.fetchrow(
@@ -412,7 +434,9 @@ async def add_key_result(
                 body.baseline_value, body.weight, body.unit, body.sort_order,
             )
             await _recalc_progress(conn, okr_id)
-    return _row_to_kr(row)
+    out = _row_to_kr(row)
+    await record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out
 
 
 @router.patch("/{okr_id}/key-results/{kr_id}", response_model=KeyResultOut)
@@ -470,8 +494,19 @@ async def link_workflow(
     body: WorkflowLinkCreate,
     okr_id: UUID = Path(...),
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
-    """Link a workflow to this OKR with a contribution weight."""
+    """Link a workflow to this OKR with a contribution weight.
+
+    K-13: DB-level UNIQUE(workflow_id, okr_id) already prevents duplicate;
+    Idempotency-Key returns the original link payload so client gets the
+    same 201 on retry (instead of 409 from UNIQUE conflict).
+    """
+    cached = await idempotency_short_circuit(x_enterprise_id, idempotency_key,
+                                              side_effect_class="write_idempotent")
+    if cached is not None:
+        return WorkflowLinkOut(**cached)
+
     async with acquire_for_tenant(x_enterprise_id) as conn:
         okr_row = await conn.fetchrow(
             "SELECT 1 FROM okrs WHERE okr_id = $1", okr_id
@@ -500,12 +535,14 @@ async def link_workflow(
                     detail="workflow already linked to this OKR",
                 ) from e
             raise
-    return WorkflowLinkOut(
+    out = WorkflowLinkOut(
         link_id=row["link_id"], workflow_id=row["workflow_id"],
         okr_id=row["okr_id"],
         contribution_weight=Decimal(row["contribution_weight"]),
         notes=row["notes"],
     )
+    await record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out
 
 
 @router.delete("/{okr_id}/link-workflow/{workflow_id}", status_code=204)

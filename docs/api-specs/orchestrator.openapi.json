@@ -17713,7 +17713,7 @@
     },
     "/p2/auth/field-key/reencrypt": {
       "post": {
-        "description": "Run the field-key re-encrypt worker for the calling tenant.\nWalks every registered encrypted column, decrypts via key history,\nrewrites under the current key version. Idempotent — safe to call\nrepeatedly; rows already under current key are skipped.\n\nSynchronous in this Phase 2 implementation. Phase 2.5+ moves the\nwork onto a Temporal worker (TEMPORAL_ENABLE_WORKER=true) for\ntenants with high row counts.",
+        "description": "Run the field-key re-encrypt worker for the calling tenant.\nWalks every registered encrypted column, decrypts via key history,\nrewrites under the current key version. Idempotent — safe to call\nrepeatedly; rows already under current key are skipped.\n\nSynchronous in this Phase 2 implementation. Phase 2.5+ moves the\nwork onto a Temporal worker (TEMPORAL_ENABLE_WORKER=true) for\ntenants with high row counts.\n\nK-13: re-encrypt is natural-idempotent (rows already current skip)\nbut worker invocation is heavy (scans all encrypted columns).\nIdempotency-Key dedupes worker runs from double-click on admin panel\nso we don't pay the scan cost twice.",
         "operationId": "trigger_reencrypt_p2_auth_field_key_reencrypt_post",
         "parameters": [
           {
@@ -17724,6 +17724,22 @@
               "format": "uuid",
               "title": "X-Enterprise-Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -17801,7 +17817,7 @@
     },
     "/p2/auth/field-key/rotate": {
       "post": {
-        "description": "Rotate the tenant's field-encryption key. Increments version\nand archives the prior key into tenant_field_key_versions so\nexisting ciphertext stays decryptable until the re-encrypt worker\n(POST /field-key/reencrypt) rewrites every row under the new key.\n\nLifecycle:\n  1. Capture current (version, key_ref) — both old + new go into\n     tenant_field_key_versions so history fallback can decrypt\n     pre-rotation ciphertext.\n  2. Bump version on tenant_field_keys; install new key_ref.\n  3. Mark reencrypt_status='pending' so the worker (manual trigger\n     or scheduled) picks the tenant up.\n\nFirst call for a new tenant inserts version=1 (no rotation; just\nprovisions the initial key) and skips the pending flag.\n\nIn dev profile, generates a fresh inline:base64 key. Production\nswaps to writing to Vault path.",
+        "description": "Rotate the tenant's field-encryption key. Increments version\nand archives the prior key into tenant_field_key_versions so\nexisting ciphertext stays decryptable until the re-encrypt worker\n(POST /field-key/reencrypt) rewrites every row under the new key.\n\nK-13: rotation writes to Vault under prod profile — wasteful double\nVault writes from double-click would litter the secret store with\nabandoned keys. Idempotency-Key collapses to 1 rotation.\n\nLifecycle:\n  1. Capture current (version, key_ref) — both old + new go into\n     tenant_field_key_versions so history fallback can decrypt\n     pre-rotation ciphertext.\n  2. Bump version on tenant_field_keys; install new key_ref.\n  3. Mark reencrypt_status='pending' so the worker (manual trigger\n     or scheduled) picks the tenant up.\n\nFirst call for a new tenant inserts version=1 (no rotation; just\nprovisions the initial key) and skips the pending flag.\n\nIn dev profile, generates a fresh inline:base64 key. Production\nswaps to writing to Vault path.",
         "operationId": "rotate_field_key_p2_auth_field_key_rotate_post",
         "parameters": [
           {
@@ -17812,6 +17828,22 @@
               "format": "uuid",
               "title": "X-Enterprise-Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -18462,7 +18494,7 @@
         ]
       },
       "post": {
-        "description": "Create OKR + optional inline KRs. Progress recomputed on commit.",
+        "description": "Create OKR + optional inline KRs. Progress recomputed on commit.\n\nK-13: pass Idempotency-Key header; double-click on save button returns\nthe original OKR (with the same okr_id) instead of creating a 2nd row.",
         "operationId": "create_okr_p2_strategy_okr_post",
         "parameters": [
           {
@@ -18473,6 +18505,22 @@
               "format": "uuid",
               "title": "X-Enterprise-Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -18676,6 +18724,7 @@
     },
     "/p2/strategy/okr/{okr_id}/key-results": {
       "post": {
+        "description": "K-13: Idempotency-Key dedupes double-click add-KR.",
         "operationId": "add_key_result_p2_strategy_okr__okr_id__key_results_post",
         "parameters": [
           {
@@ -18696,6 +18745,22 @@
               "format": "uuid",
               "title": "X-Enterprise-Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -18866,7 +18931,7 @@
     },
     "/p2/strategy/okr/{okr_id}/link-workflow": {
       "post": {
-        "description": "Link a workflow to this OKR with a contribution weight.",
+        "description": "Link a workflow to this OKR with a contribution weight.\n\nK-13: DB-level UNIQUE(workflow_id, okr_id) already prevents duplicate;\nIdempotency-Key returns the original link payload so client gets the\nsame 201 on retry (instead of 409 from UNIQUE conflict).",
         "operationId": "link_workflow_p2_strategy_okr__okr_id__link_workflow_post",
         "parameters": [
           {
@@ -18887,6 +18952,22 @@
               "format": "uuid",
               "title": "X-Enterprise-Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -19080,7 +19161,7 @@
     },
     "/platform/llm/api-keys/{provider_key}/new": {
       "post": {
-        "description": "Encrypt the raw API key with the tenant's field-encryption key\n(mig 074 dogfood) + upsert one row per (tenant, provider).",
+        "description": "Encrypt the raw API key with the tenant's field-encryption key\n(mig 074 dogfood) + upsert one row per (tenant, provider).\n\nK-13: financial impact — wrong-clicking \"rotate\" twice would not\ncreate 2 vendor keys (UPSERT clamps to 1 row), but billing audit log\nwould show 2 rotations. Idempotency-Key collapses to 1 audit entry.",
         "operationId": "add_tenant_key_platform_llm_api_keys__provider_key__new_post",
         "parameters": [
           {
@@ -19102,6 +19183,22 @@
               "format": "uuid",
               "title": "X-Enterprise-Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -19341,7 +19438,7 @@
         ]
       },
       "post": {
-        "description": "Start a 90-day shadow A/B test (P1-LLM-006). The candidate\nruns alongside `current_model` — the orchestrator decides whether\nto mirror calls to it based on tenant's `shadow_sample_rate` setting\n(default 5% — implemented in llm-gateway adapter, not here).",
+        "description": "Start a 90-day shadow A/B test (P1-LLM-006). The candidate\nruns alongside `current_model` — the orchestrator decides whether\nto mirror calls to it based on tenant's `shadow_sample_rate` setting\n(default 5% — implemented in llm-gateway adapter, not here).\n\nK-13: Idempotency-Key dedupes double-click; without it, 2 RUNNING\ntest rows for same (tenant, candidate) would compete for shadow traffic.",
         "operationId": "start_upgrade_test_platform_llm_versions_upgrade_test_post",
         "parameters": [
           {
@@ -19352,6 +19449,22 @@
               "format": "uuid",
               "title": "X-Enterprise-Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -19395,6 +19508,7 @@
     },
     "/platform/llm/versions/upgrade-test/{test_id}/promote": {
       "post": {
+        "description": "K-13: promote is IRREVERSIBLE in business terms (new baseline starts\nbilling). Idempotency-Key prevents double-fire 404 (2nd call would see\nstatus=PROMOTED + return 404 with WHERE status='RUNNING').",
         "operationId": "promote_upgrade_test_platform_llm_versions_upgrade_test__test_id__promote_post",
         "parameters": [
           {
@@ -19425,6 +19539,22 @@
               "format": "uuid",
               "title": "X-User-Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -19458,6 +19588,7 @@
     },
     "/platform/llm/versions/upgrade-test/{test_id}/reject": {
       "post": {
+        "description": "K-13: same dedupe pattern as promote — 2nd reject click after status\nflipped REJECTED would see 404.",
         "operationId": "reject_upgrade_test_platform_llm_versions_upgrade_test__test_id__reject_post",
         "parameters": [
           {
@@ -19478,6 +19609,22 @@
               "format": "uuid",
               "title": "X-Enterprise-Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],

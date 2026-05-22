@@ -30,7 +30,7 @@ class TestK13OkrCluster:
         from ai_orchestrator.routers.okr import create_okr
         from ai_orchestrator.routers.okr import OKRCreate
 
-        cached = {
+        cached_payload = {
             "okr_id": str(uuid4()),
             "workspace_id": str(uuid4()),
             "department_id": None,
@@ -51,7 +51,7 @@ class TestK13OkrCluster:
 
         class _Hit:
             cached = True
-            response_payload = cached
+            response_payload = cached_payload
 
         async def _fake_get_or_set(**kwargs):
             return _Hit()
@@ -97,7 +97,7 @@ class TestK13LlmOpsCluster:
     async def test_promote_returns_cached_on_duplicate(self, monkeypatch):
         from ai_orchestrator.routers.llm_ops import promote_upgrade_test
 
-        cached = {
+        cached_payload = {
             "test_id": str(uuid4()),
             "provider_key": "anthropic",
             "current_model": "claude-sonnet-4-6",
@@ -115,7 +115,7 @@ class TestK13LlmOpsCluster:
 
         class _Hit:
             cached = True
-            response_payload = cached
+            response_payload = cached_payload
 
         async def _fake_get_or_set(**kwargs):
             return _Hit()
@@ -156,7 +156,7 @@ class TestK13FieldKeyCluster:
         from ai_orchestrator.routers.auth_security import rotate_field_key
 
         tenant = uuid4()
-        cached = {
+        cached_payload = {
             "enterprise_id": str(tenant),
             "old_version": 1,
             "new_version": 2,
@@ -165,7 +165,7 @@ class TestK13FieldKeyCluster:
 
         class _Hit:
             cached = True
-            response_payload = cached
+            response_payload = cached_payload
 
         async def _fake_get_or_set(**kwargs):
             return _Hit()

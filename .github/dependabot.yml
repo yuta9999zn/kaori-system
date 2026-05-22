@@ -16,6 +16,11 @@ updates:
       prefix: "ci(deps)"
 
   # ─── Java / Maven ──────────────────────────────────────────────
+  # Spring Boot 3.2.5 + Java 21 pinned Phase 1-2 per ADR-0027. Coordinated
+  # bump to 4.0.x + Java 25 + springdoc 3.x scheduled Phase 3 (Year 2).
+  # Precedent for ignore rules below: PR #130 (springdoc), PR #202 (OTel/Spring
+  # lock), PR #211 closed 2026-05-23 (SB 3.2.5 → 4.0.6 auth-service),
+  # PR #213 closed 2026-05-23 (spring group api-gateway).
   - package-ecosystem: "maven"
     directory: "/services/auth-service"
     schedule:
@@ -24,12 +29,16 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(auth)"
-    # springdoc 3.x requires Spring Boot 3.5+ — we are on 3.2.5. The
-    # 2.5.0 -> 3.0.3 PR (#130) failed CI with EndpointCondition errors
-    # in actuator. Stay on springdoc 2.x until we bump Spring Boot.
     ignore:
+      # springdoc 3.x requires Spring Boot 3.5+ — we are on 3.2.5. PR #130
+      # (2.5.0 → 3.0.3) failed CI with EndpointCondition errors in actuator.
       - dependency-name: "org.springdoc:*"
         update-types: ["version-update:semver-major"]
+      # ADR-0027 — hold Spring Boot 3.2.5 through Phase 2 close.
+      - dependency-name: "org.springframework.boot:*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "org.springframework.cloud:*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       spring:
         patterns: ["org.springframework*", "io.spring.*"]
@@ -47,6 +56,12 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(gateway)"
+    ignore:
+      # ADR-0027 — hold Spring Boot 3.2.5 through Phase 2 close.
+      - dependency-name: "org.springframework.boot:*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "org.springframework.cloud:*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       spring:
         patterns: ["org.springframework*", "io.spring.*"]
@@ -57,6 +72,13 @@ updates:
         patterns: ["*"]
 
   # ─── Python / pip ──────────────────────────────────────────────
+  # OTel 1.28.2 + instrumentation 0.49b2 pinned Phase 1-2 per ADR-0028.
+  # Coordinated bump to 1.40 + 0.51b2 (skip 0.50b due to aiokafka regression)
+  # scheduled Phase 3 alongside Grafana/Prometheus/Loki semantic convention
+  # rename audit. Precedent: PR #202 (OTel/Spring lock 2026-05-22),
+  # PR #212/#215/#228 closed 2026-05-23 (OTel-instrumentation 0.49b2 → 0.63b1).
+  # pandas 2.x semver-major held — PR #224 closed 2026-05-23 (pandas 3.0
+  # breaking changes: Copy-on-Write default, NEP 50, deprecated APIs).
   - package-ecosystem: "pip"
     directory: "/services/data-pipeline"
     schedule:
@@ -65,6 +87,11 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(pipeline)"
+    ignore:
+      - dependency-name: "opentelemetry-*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "pandas"
+        update-types: ["version-update:semver-major"]
     groups:
       security:
         applies-to: security-updates
@@ -78,6 +105,11 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(orchestrator)"
+    ignore:
+      - dependency-name: "opentelemetry-*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "pandas"
+        update-types: ["version-update:semver-major"]
     groups:
       security:
         applies-to: security-updates
@@ -91,6 +123,9 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(notify)"
+    ignore:
+      - dependency-name: "opentelemetry-*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       security:
         applies-to: security-updates

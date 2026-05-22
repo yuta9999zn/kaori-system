@@ -456,11 +456,16 @@ async def field_key_status(
 @router.post("/field-key/rotate", response_model=FieldKeyRotateOut)
 async def rotate_field_key(
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
     """Rotate the tenant's field-encryption key. Increments version
     and archives the prior key into tenant_field_key_versions so
     existing ciphertext stays decryptable until the re-encrypt worker
     (POST /field-key/reencrypt) rewrites every row under the new key.
+
+    K-13: rotation writes to Vault under prod profile — wasteful double
+    Vault writes from double-click would litter the secret store with
+    abandoned keys. Idempotency-Key collapses to 1 rotation.
 
     Lifecycle:
       1. Capture current (version, key_ref) — both old + new go into
@@ -476,6 +481,11 @@ async def rotate_field_key(
     In dev profile, generates a fresh inline:base64 key. Production
     swaps to writing to Vault path.
     """
+    cached = await _idempotency_short_circuit(x_enterprise_id, idempotency_key,
+                                              side_effect_class="write_non_idempotent")
+    if cached is not None:
+        return FieldKeyRotateOut(**cached)
+
     new_key_b64 = generate_key_b64()
     # K-18: production stores in Vault and returns the path. Dev keeps
     # inline:base64 for transparent local testing.
@@ -577,12 +587,14 @@ async def rotate_field_key(
                          old_version=old_version,
                          new_version=new_version)
 
-    return FieldKeyRotateOut(
+    out = FieldKeyRotateOut(
         enterprise_id=x_enterprise_id,
         old_version=old_version,
         new_version=new_version,
         rotated_at=row["rotated_at"] or datetime.now(timezone.utc),
     )
+    await _record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out
 
 
 # ─── Re-encrypt worker endpoints (P2 retro item 6) ───────────────────
@@ -622,6 +634,7 @@ class ReencryptStatusOut(BaseModel):
 @router.post("/field-key/reencrypt", response_model=ReencryptRunOut, status_code=200)
 async def trigger_reencrypt(
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
     """Run the field-key re-encrypt worker for the calling tenant.
     Walks every registered encrypted column, decrypts via key history,
@@ -631,11 +644,21 @@ async def trigger_reencrypt(
     Synchronous in this Phase 2 implementation. Phase 2.5+ moves the
     work onto a Temporal worker (TEMPORAL_ENABLE_WORKER=true) for
     tenants with high row counts.
+
+    K-13: re-encrypt is natural-idempotent (rows already current skip)
+    but worker invocation is heavy (scans all encrypted columns).
+    Idempotency-Key dedupes worker runs from double-click on admin panel
+    so we don't pay the scan cost twice.
     """
+    cached = await _idempotency_short_circuit(x_enterprise_id, idempotency_key,
+                                              side_effect_class="write_idempotent")
+    if cached is not None:
+        return ReencryptRunOut(**cached)
+
     async with acquire_for_tenant(x_enterprise_id) as conn:
         report = await reencrypt_tenant(conn, x_enterprise_id)
 
-    return ReencryptRunOut(
+    out = ReencryptRunOut(
         enterprise_id=x_enterprise_id,
         status=report.status,
         current_version=report.current_version,
@@ -656,6 +679,8 @@ async def trigger_reencrypt(
         ],
         error=report.error,
     )
+    await _record_idempotency_outcome(x_enterprise_id, idempotency_key, out.model_dump())
+    return out
 
 
 @router.get("/field-key/reencrypt/status", response_model=ReencryptStatusOut)

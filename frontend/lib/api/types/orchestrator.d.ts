@@ -1855,6 +1855,11 @@ export interface paths {
          *     Synchronous in this Phase 2 implementation. Phase 2.5+ moves the
          *     work onto a Temporal worker (TEMPORAL_ENABLE_WORKER=true) for
          *     tenants with high row counts.
+         *
+         *     K-13: re-encrypt is natural-idempotent (rows already current skip)
+         *     but worker invocation is heavy (scans all encrypted columns).
+         *     Idempotency-Key dedupes worker runs from double-click on admin panel
+         *     so we don't pay the scan cost twice.
          */
         post: operations["trigger_reencrypt_p2_auth_field_key_reencrypt_post"];
         delete?: never;
@@ -1899,6 +1904,10 @@ export interface paths {
          *     and archives the prior key into tenant_field_key_versions so
          *     existing ciphertext stays decryptable until the re-encrypt worker
          *     (POST /field-key/reencrypt) rewrites every row under the new key.
+         *
+         *     K-13: rotation writes to Vault under prod profile — wasteful double
+         *     Vault writes from double-click would litter the secret store with
+         *     abandoned keys. Idempotency-Key collapses to 1 rotation.
          *
          *     Lifecycle:
          *       1. Capture current (version, key_ref) — both old + new go into
@@ -2130,6 +2139,9 @@ export interface paths {
         /**
          * Create Okr
          * @description Create OKR + optional inline KRs. Progress recomputed on commit.
+         *
+         *     K-13: pass Idempotency-Key header; double-click on save button returns
+         *     the original OKR (with the same okr_id) instead of creating a 2nd row.
          */
         post: operations["create_okr_p2_strategy_okr_post"];
         delete?: never;
@@ -2172,7 +2184,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add Key Result */
+        /**
+         * Add Key Result
+         * @description K-13: Idempotency-Key dedupes double-click add-KR.
+         */
         post: operations["add_key_result_p2_strategy_okr__okr_id__key_results_post"];
         delete?: never;
         options?: never;
@@ -2210,6 +2225,10 @@ export interface paths {
         /**
          * Link Workflow
          * @description Link a workflow to this OKR with a contribution weight.
+         *
+         *     K-13: DB-level UNIQUE(workflow_id, okr_id) already prevents duplicate;
+         *     Idempotency-Key returns the original link payload so client gets the
+         *     same 201 on retry (instead of 409 from UNIQUE conflict).
          */
         post: operations["link_workflow_p2_strategy_okr__okr_id__link_workflow_post"];
         delete?: never;
@@ -2282,6 +2301,10 @@ export interface paths {
          * Add Tenant Key
          * @description Encrypt the raw API key with the tenant's field-encryption key
          *     (mig 074 dogfood) + upsert one row per (tenant, provider).
+         *
+         *     K-13: financial impact — wrong-clicking "rotate" twice would not
+         *     create 2 vendor keys (UPSERT clamps to 1 row), but billing audit log
+         *     would show 2 rotations. Idempotency-Key collapses to 1 audit entry.
          */
         post: operations["add_tenant_key_platform_llm_api_keys__provider_key__new_post"];
         delete?: never;
@@ -2344,6 +2367,9 @@ export interface paths {
          *     runs alongside `current_model` — the orchestrator decides whether
          *     to mirror calls to it based on tenant's `shadow_sample_rate` setting
          *     (default 5% — implemented in llm-gateway adapter, not here).
+         *
+         *     K-13: Idempotency-Key dedupes double-click; without it, 2 RUNNING
+         *     test rows for same (tenant, candidate) would compete for shadow traffic.
          */
         post: operations["start_upgrade_test_platform_llm_versions_upgrade_test_post"];
         delete?: never;
@@ -2361,7 +2387,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Promote Upgrade Test */
+        /**
+         * Promote Upgrade Test
+         * @description K-13: promote is IRREVERSIBLE in business terms (new baseline starts
+         *     billing). Idempotency-Key prevents double-fire 404 (2nd call would see
+         *     status=PROMOTED + return 404 with WHERE status='RUNNING').
+         */
         post: operations["promote_upgrade_test_platform_llm_versions_upgrade_test__test_id__promote_post"];
         delete?: never;
         options?: never;
@@ -2378,7 +2409,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reject Upgrade Test */
+        /**
+         * Reject Upgrade Test
+         * @description K-13: same dedupe pattern as promote — 2nd reject click after status
+         *     flipped REJECTED would see 404.
+         */
         post: operations["reject_upgrade_test_platform_llm_versions_upgrade_test__test_id__reject_post"];
         delete?: never;
         options?: never;
@@ -11241,6 +11276,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-Enterprise-ID": string;
+                "Idempotency-Key"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -11303,6 +11339,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-Enterprise-ID": string;
+                "Idempotency-Key"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -11636,6 +11673,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-Enterprise-ID": string;
+                "Idempotency-Key"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -11772,6 +11810,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-Enterprise-ID": string;
+                "Idempotency-Key"?: string | null;
             };
             path: {
                 okr_id: string;
@@ -11879,6 +11918,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-Enterprise-ID": string;
+                "Idempotency-Key"?: string | null;
             };
             path: {
                 okr_id: string;
@@ -12010,6 +12050,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-Enterprise-ID": string;
+                "Idempotency-Key"?: string | null;
             };
             path: {
                 provider_key: string;
@@ -12147,6 +12188,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-Enterprise-ID": string;
+                "Idempotency-Key"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -12183,6 +12225,7 @@ export interface operations {
             header: {
                 "X-Enterprise-ID": string;
                 "X-User-ID": string;
+                "Idempotency-Key"?: string | null;
             };
             path: {
                 test_id: string;
@@ -12216,6 +12259,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-Enterprise-ID": string;
+                "Idempotency-Key"?: string | null;
             };
             path: {
                 test_id: string;

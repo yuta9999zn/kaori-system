@@ -36,7 +36,7 @@ scikit-learn==1.8.0
 # torch is not included — pure CPU sklearn is sufficient for Phase 1
 
 # Issue #4 — Kafka event schema validation (infrastructure/kafka/schemas/)
-jsonschema==4.23.0
+jsonschema==4.26.0
 
 # F-038 Reports — Jinja2 used for system_prompt templating
 # ({{enterprise_name}}, {{period}}) before forwarding to llm-gateway.

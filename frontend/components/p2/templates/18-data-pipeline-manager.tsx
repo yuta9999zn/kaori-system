@@ -119,11 +119,13 @@ export default function PipelineManager() {
   }
   useEffect(() => { load(true); }, []);
 
-  // F-NEW2 SSE stream — patches updated runs in place. EventSource only sends
-  // GET, no body, so we attach JWT via query string with a short-lived
-  // streaming token (server endpoint /api/v1/pipelines/stream/token).
-  // For template preview we open the live stream when a JWT is in localStorage.
+  // F-NEW2 SSE stream — disabled until BE wires /api/v1/pipelines/stream/token
+  // + /api/v1/pipelines/events handlers. Without the guard the page fires a
+  // POST that 404s on every mount, noising the console and triggering global
+  // error banners. Re-enable by flipping SSE_ENABLED once the BE handler ships.
+  const SSE_ENABLED = false;
   useEffect(() => {
+    if (!SSE_ENABLED) return;
     let es: EventSource | null = null;
     let cancelled = false;
     (async () => {

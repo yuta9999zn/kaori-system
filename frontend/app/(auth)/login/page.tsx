@@ -53,7 +53,7 @@ export default function LoginPage() {
         data.refreshToken,
       );
       localStorage.setItem("kaori.refresh_token", data.refreshToken);
-      router.push("/dashboard");
+      router.push("/p2/dashboard");
     } catch (err: unknown) {
       const res = (err as any)?.response;
       if (res?.status === 423) {
@@ -135,12 +135,13 @@ export default function LoginPage() {
             <div className="space-y-2">
               <Label htmlFor="email">{t("auth.login.email")}</Label>
               <Input
-                id="email"
+                id="enterprise-email"
+                name="enterprise-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                autoComplete="email"
+                autoComplete="off"
                 placeholder="you@company.com"
                 disabled={loading}
               />
@@ -150,12 +151,13 @@ export default function LoginPage() {
               <Label htmlFor="password">{t("auth.login.password")}</Label>
               <div className="relative">
                 <Input
-                  id="password"
+                  id="enterprise-password"
+                  name="enterprise-password"
                   type={showPwd ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  autoComplete="current-password"
+                  autoComplete="new-password"
                   placeholder="••••••••"
                   disabled={loading}
                   className="pr-10"

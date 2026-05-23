@@ -172,7 +172,7 @@ export default function CorporateTreePage() {
         title="Cơ cấu tổ chức"
         description="Cây phả hệ tập đoàn → mảng → công ty con → chi nhánh → phòng ban. Click phòng ban để tạo workflow."
         actions={
-          <Badge variant="info">Vingroup-class</Badge>
+          <Badge variant="info">Đa cấp tổ chức</Badge>
         }
       />
 

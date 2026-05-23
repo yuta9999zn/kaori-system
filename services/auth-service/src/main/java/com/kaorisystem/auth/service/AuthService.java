@@ -35,6 +35,7 @@ public class AuthService {
     private final StringRedisTemplate redis;
     private final NotificationClient notificationClient;
     private final PlatformKeyService platformKeyService;
+    private final RlsBypassHelper rlsBypass;
     /** Optional — only called when a platform token is being logged out. */
     private final org.springframework.beans.factory.ObjectProvider<com.kaorisystem.auth.repository.AdminSessionRepository> adminSessionRepoProvider;
     private final org.springframework.beans.factory.ObjectProvider<SessionValidator> sessionValidatorProvider;
@@ -328,6 +329,12 @@ public class AuthService {
 
     @Transactional
     public LoginResponse activateWorkspace(ActivateKeyRequest req) {
+        // Cross-tenant lookup: workspace_keys → enterprises JOIN filters via
+        // RLS on `enterprises` (mig 105 admin_bypass policy). The activation
+        // caller has no tenant context yet (no JWT), so we authorise the
+        // current tx as admin to let the JOIN see the row.
+        rlsBypass.disableForTx();
+
         // Validate key via PlatformKeyService (fixes the workspace_id→enterprise_id join)
         if (!platformKeyService.isActiveKey(req.getWorkspaceKey())) {
             throw new InvalidCredentialsException("Invalid or revoked workspace key.");

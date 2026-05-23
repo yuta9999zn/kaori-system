@@ -26,7 +26,7 @@ from uuid import UUID
 
 import structlog
 
-from shared.db_retry import (
+from ..shared.db_retry import (
     DbWriteExhausted,
     retry_db_write as _retry_db_write,
     is_retryable as _is_retryable,

@@ -92,8 +92,14 @@ public class WorkspaceService {
         // Industry lives on enterprises, not workspaces — seed the row so the
         // PATCH/GET round-trip surfaces it. F-013 onboarding may later rewrite
         // the enterprise name when an activation key is consumed.
+        //
+        // Platform admin has no tenant context (no app.current_enterprise_id /
+        // app.current_workspace_id) so the isolation_enterprises RLS policy
+        // would deny the INSERT. Authorise via admin_bypass_enterprises
+        // (added in mig 105) before seeding.
         String returnedIndustry = null;
         if (industry != null && !industry.isBlank()) {
+            rlsBypass.disableForTx();
             workspaceRepository.seedEnterprise(saved.getWorkspaceId(), saved.getName(), industry);
             returnedIndustry = industry;
         }

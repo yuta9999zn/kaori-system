@@ -2,7 +2,7 @@
 
 > **Version:** 4.0.1 | **Updated:** 2026-05-24 (doc-sync pass: screen count reconciled to 77; migration ledger refreshed). K-21 added 2026-05-23 — UUIDv7 internal + ULID external hybrid, ADR-0029, mig 104, shared/ids.py.
 >
-> **Migration ledger (2026-05-24):** 102 `.sql` files in `infrastructure/postgres/migrations/`, max number **105** (`105_admin_bypass_enterprises` — RLS drift fix, from pilot UAT on `main`). Gaps 77/78/79 (SSO renumber). ⚠️ Numbering note: K-21's `104` was added on branch *after* `105` already existed on `main`, so 104 sorts before 105 in Flyway (independent migrations — no ordering break). Running pilot DB applies 89; migs 100-104 are stubbed (`skip phase2 DDL on pilot DB`).
+> **Migration ledger (2026-05-24):** 102 `.sql` files in `infrastructure/postgres/migrations/`, max number **105** (`105_admin_bypass_enterprises` — RLS drift fix, from pilot UAT on `main`). Gaps 77/78/79 (SSO renumber). ⚠️ Numbering note: K-21's `104` was added on branch *after* `105` already existed on `main`, so 104 sorts before 105 in Flyway (independent migrations — no ordering break). Running pilot DB is a deliberately lean subset: canonical through ~mig 084 + industry templates (101-104, applied 2026-05-24); migs **085-100 stubbed** (`skip phase2 DDL` — workflow execution, governance, adoption, policy/quota NOT in pilot). Full map + cutover impact → `docs/runbooks/pilot-db-state.md`.
 >
 > **Pointers (đọc on-demand khi cần):**
 > - `docs/SPRINT_HISTORY.md` — toàn bộ §14 (Phase 1 → 2.8 Round 5 commit hash + test deltas + waves)

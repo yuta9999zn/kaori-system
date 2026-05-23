@@ -925,8 +925,10 @@ Added per ADR-0019. DocSage 3-module pipeline for multi-entity cross-doc QA (89.
 |---|---|---|---|---|
 | `NOV-CST-011` | Opportunity cost modeling | L4.5 | `POST /economics/cost/compute` | ⭐ |
 
-### P2-S23 ⏳ PENDING — English UI + first non-VN customer (324 features FE-heavy; FE paused per CLAUDE.md §2)  
+### P2-S23 ⏭ GATED-ON-FE — English UI + first non-VN customer (324 features FE-heavy; FE paused per CLAUDE.md §2)  
 *Batch:* `B2.6 — Internationalization + Phase 2 Wrap`  ·  *Window:* Week 45-46  ·  *Features:* 324
+
+> **Decision 2026-05-24 (anh): Phase 2 closes here.** S22 ✅ + S24 ✅ (retro) shipped; S23 is the **only** remaining Phase 2 sprint and it is **324 features FE-heavy** (English UI + i18n catalog) — unbuildable while FE is paused (CLAUDE.md §2). Not abandoned: it is **gated on the FE restructure** (the i18n layer rides on the same wiring the restructure introduces — see the P2-03 reference pattern). Unblocks automatically when the FE restructure delivers the route/component shell + the validation/message fixtures already prepared. Until then Phase 2 is **BE-complete**; do not start S23 BE in isolation (no customer value without the FE).
 
 **Platform (30)**  
 

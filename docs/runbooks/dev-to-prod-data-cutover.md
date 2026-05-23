@@ -135,30 +135,33 @@ Em flagged this exact failure mode in [[project_2026_05_18_sso_google_live]] whe
 
 ### Step 4b — ⚠️ Stubbed pilot migrations (schema_history LIES)
 
-**Critical, easy to miss.** The pilot DB has migrations whose `flyway_schema_history` row says `success=true` but whose **DDL was never executed** — they were hand-inserted to skip Phase 2.8 schema on the lean pilot DB. Detect them:
+**Critical, easy to miss.** The pilot DB has migrations whose `flyway_schema_history` row says `success=true` but whose **DDL was never executed** — hand-inserted to skip the heavy Phase 2.5/2.6/2.7/2.8 schema on the lean pilot DB. Full map: [`pilot-db-state.md`](pilot-db-state.md). Detect the ones still missing (the `NOT ILIKE` clause excludes rows we've since back-filled and marked honest):
 
 ```bash
 psql -U kaori -d kaori -c \
-  "SELECT version, description FROM flyway_schema_history WHERE description ILIKE '%skip phase2 DDL%' ORDER BY version;"
-# As of 2026-05-24 this returns migs 100, 101, 102, 103, 104.
+  "SELECT version, description FROM flyway_schema_history
+    WHERE description ILIKE '%skip phase2 DDL%'
+      AND description NOT ILIKE '%DDL applied to pilot%'
+    ORDER BY CAST(version AS INT);"
+# As of 2026-05-24 this returns migs 085-100 (101-104 were back-filled to pilot, so excluded).
 ```
 
-Because the dump carries this history, prod Flyway will see 100-104 as **already applied and skip them** — so prod silently inherits the same missing tables (`industry_templates`, `industry_department_templates`, `customer_workflow_versions`, `workflow_customizations`, … the entire Phase 2.8 Industry-Template + customer-versioning feature) and the quota-knob column + UUIDv7/ULID functions. No error is raised; the gap only surfaces when a customer hits P2-31/P2-32 (Industry Library / Bootstrap Preview).
+Because the dump carries this history, prod Flyway will see 085-100 as **already applied and skip them** — so prod silently inherits the same missing schema: **workflow execution** (`workflow_runs` 088, `workflow_events` 094, `workflow_idempotency_records` 095, approvals/forms/outputs), **adoption + NOV** (090), **ontology/lineage/governance** (096-098), **policy engine + `tenant_quotas`** (099-100), and the extended node catalog (085-087). No error is raised; the gap surfaces only when a customer runs a workflow / hits a governed endpoint.
 
-**Remediation — apply the real DDL manually after restore, before go-live.** The migration files are idempotent-friendly (`CREATE TABLE IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`), so re-running their bodies is safe; do NOT delete the history rows (would force an out-of-order re-apply behind mig 105):
+**Remediation — apply the real DDL manually after restore, before go-live**, in version order (some migs ALTER tables created by earlier stubbed ones — e.g. 100 needs 099's `tenant_quotas`). Files are idempotent-friendly (`CREATE TABLE IF NOT EXISTS`, `ON CONFLICT DO NOTHING`, `CREATE OR REPLACE FUNCTION`); do NOT delete the history rows (would force an out-of-order re-apply behind mig 105):
 
 ```bash
-for n in 100 101 102 103 104; do
+for n in 085 086 087 088 089 090 091 092 093 094 095 096 097 098 099 100; do
   f=$(ls infrastructure/postgres/migrations/${n}_*.sql | head -1)
   echo "applying real DDL for mig $n: $(basename "$f")"
-  psql -U <prod_user> -d kaori_prod -f "$f"   # idempotent guards make this safe; 103 seed uses ON CONFLICT — verify before prod
+  psql -U <prod_user> -d kaori_prod -v ON_ERROR_STOP=1 -f "$f"
 done
-# Verify the feature tables now exist:
-psql -U <prod_user> -d kaori_prod -c "\dt industry_templates"
-psql -U <prod_user> -d kaori_prod -c "SELECT count(*) FROM industry_templates;"   # expect 3 (retail/finance/generic_sme) after mig 103 seed
+# Spot-check a few feature tables now exist:
+psql -U <prod_user> -d kaori_prod -c "\dt workflow_runs"
+psql -U <prod_user> -d kaori_prod -c "\dt tenant_quotas"
 ```
 
-> If the pilot ever stops stubbing these (i.e. anh applies them to the pilot DB itself), this step becomes a no-op — the `ILIKE '%skip phase2 DDL%'` query returns zero rows and the dump carries the real tables. Re-run the detection query each cutover; don't assume.
+> Re-run the detection query each cutover; don't assume. As pilot back-fills more migs (marking them `[DDL applied to pilot <date>]`), the query auto-narrows.
 
 ## Step 5 — Tenant field-key re-encryption
 

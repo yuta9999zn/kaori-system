@@ -162,7 +162,8 @@ Tracking which screens already have code in `frontend/app/` (last verified 2026-
 
 | # | Route | Status | Notes |
 |---|---|---|---|
-| ... | ... | ⏳ | Tracker populated as FE work resumes |
+| **P2-03** | `/p2/dashboard/overview` | ✅ **WIRED** | **Reference pattern** (2026-05-24). First screen on real backend: `useQuery` + `api<T>()`, dashboard/state + north-star + billing + insights/feed, loading/error/empty/state-machine. Header comment = the playbook to replicate. Mock kept at `09-dashboard-overview.tsx`. |
+| (others) | ... | ⏳ | Replicate P2-03 pattern as FE work resumes |
 
 > **⚠️ Legacy mock route wrappers (resolve during FE restructure).** `frontend/app/` currently holds ~124 `page.tsx` files vs the 77 canonical screens here — the extra are dynamic `[id]` routes, pipeline sub-steps, and **6 orphaned legacy-mock wrappers** that duplicate canonical `[id]` routes and are not linked from anywhere: `p2/decisions/id`, `p2/insights/id-detail`, `p2/users/id-detail`, `p2/workflows/detail` (already a redirect alias), `p2/workflows/id-test`, `p2/alerts/detail`. Each thinly wraps a numbered template under `components/p2/templates/NN-*` (anh's mockup library). Decision 2026-05-24: **keep as-is**, fold into the canonical `[id]` routes when FE restructure resumes (§2 CLAUDE.md). Do NOT count them as screens.
 

@@ -1,6 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 4.0.0 | **Updated:** 2026-05-22 (slim refactor — chuyển §3/§7/§12/§14a-c/§14 detail sang `docs/` để giảm context size. Content cũ giữ nguyên trong các pointer file dưới đây.)
+> **Version:** 4.0.1 | **Updated:** 2026-05-23 (K-21 added — UUIDv7 internal + ULID external hybrid, ADR-0029, mig 104, shared/ids.py).
 >
 > **Pointers (đọc on-demand khi cần):**
 > - `docs/SPRINT_HISTORY.md` — toàn bộ §14 (Phase 1 → 2.8 Round 5 commit hash + test deltas + waves)
@@ -121,6 +121,7 @@ D:\Kaori System\
 | **K-18** | Phase 1.5+ — Vault is the only secret store; no env-var secrets in production profile | Centralised rotation + audit per access |
 | **K-19** | OpenTelemetry mandatory; every span MUST carry attribute `tenant_id` | Cross-tenant trace search + leak detection (ADR-0013) |
 | **K-20** | LLM version pinning per workflow (`model: claude-sonnet-4-6`, `version: "2026-01-01"`); no silent vendor upgrade | Drift control + reproducibility (ADR-0015) |
+| **K-21** | New tables Phase 2.9+ → `DEFAULT gen_uuid_v7()` (not `gen_random_uuid()`). External-facing public IDs → `TEXT(26) DEFAULT gen_ulid()`. Existing UUIDv4 columns untouched (no data migration). Mirror in app layer: `services/ai-orchestrator/shared/ids.py`. | B-tree locality + URL-friendly externals (ADR-0029) |
 
 ---
 

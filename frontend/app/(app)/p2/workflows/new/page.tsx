@@ -66,31 +66,41 @@ function NewWorkflowPageInner() {
     let cancelled = false;
     setLoadingDepts(true);
     (async () => {
-      // Preferred path: when org-tree passes ?enterprise_id=, fetch the
-      // enterprise's full org-detail to get real dept names + dept_types.
-      if (preEntId) {
-        try {
-          const detail = await api<any>(`/api/v1/enterprises/${preEntId}/org-detail`);
-          if (cancelled) return;
-          const list = (detail.departments || []).map((d: any) => ({
-            department_id: d.department_id,
-            dept_type:     (d.dept_type || 'custom') as DeptType,
-          }));
-          setDepartments(list);
-          if (preDeptId && list.find((d: any) => d.department_id === preDeptId)) {
-            setDeptId(preDeptId);
-          } else if (list.length > 0 && !preDeptId) {
-            setDeptId(list[0].department_id);
-          }
-          return;
-        } catch (e: any) {
-          // Fall through to legacy sniff path on error.
-          if (!cancelled) setProblem(e);
-        }
-      }
-
-      // Fallback: sniff dept_ids from existing workflows.
+      // Single outer try/finally so EVERY exit path (incl. the early return
+      // on the org-detail success branch) clears the loading flag. Bug fix
+      // 2026-05-24: the success branch used to `return` before
+      // setLoadingDepts(false), leaving the page stuck on "Đang tải danh
+      // sách phòng ban…" whenever org-detail returned 200.
       try {
+        // Preferred path: when org-tree passes ?enterprise_id=, fetch the
+        // enterprise's full org-detail to get real dept names + dept_types.
+        if (preEntId) {
+          try {
+            const detail = await api<any>(`/api/v1/enterprises/${preEntId}/org-detail`);
+            if (cancelled) return;
+            const list = (detail.departments || []).map((d: any) => ({
+              department_id: d.department_id,
+              dept_type:     (d.dept_type || 'custom') as DeptType,
+            }));
+            setDepartments(list);
+            if (preDeptId && list.find((d: any) => d.department_id === preDeptId)) {
+              setDeptId(preDeptId);
+            } else if (preDeptId) {
+              // Pre-supplied dept not in this enterprise's list — keep it as
+              // the selected id anyway (POST validates at BE) so the form is
+              // still submittable instead of silently empty.
+              setDeptId(preDeptId);
+            } else if (list.length > 0) {
+              setDeptId(list[0].department_id);
+            }
+            return;
+          } catch (e: any) {
+            // Fall through to legacy sniff path on error.
+            if (!cancelled) setProblem(e);
+          }
+        }
+
+        // Fallback: sniff dept_ids from existing workflows.
         const wfs = await api<any[]>('/api/v1/workflows?limit=200');
         if (cancelled) return;
         const seen: Record<string, DepartmentSnapshot> = {};

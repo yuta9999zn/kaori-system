@@ -300,7 +300,7 @@ Quy trình chi tiết per feature kind (template / rule / node / connector / met
 |---|---|
 | **Phase 1** (M1-M4, 8 sprints) | ✅ COMPLETE 2026-05-08; tag `v4.0-phase1-complete` |
 | **Phase 1.5** (M5-M6, 4 sprints) | ✅ COMPLETE 2026-05-17; ai-orch 514→1261 |
-| **Phase 2** (M7-M12, 12 sprints) | 🟡 IN PROGRESS — S13/S14/S15/S16/S18/S21/S25 ship; S17 skip; S19/S20 defer Phase 3; S22/S23/S24 not started |
+| **Phase 2** (M7-M12, 12 sprints) | 🟡 BE COMPLETE — S13/S14/S15/S16/S18/S21/**S22**/**S24**(retro)/S25 ship; S17 skip; S19/S20 defer Phase 3. Only open item: **S23 (English UI/i18n, 324 feat FE-heavy) gated on FE restructure** (§2) — Phase 2 closes when FE delivers i18n. |
 | **Phase 2.5** ⭐ NEW (MinerU + AI catalog) | ✅ COMPLETE 2026-05-19 (10/10 BE; FE bbox highlight defer) |
 | **Workflow Execution Closeout** | ✅ COMPLETE 2026-05-19 — registry 45/45 (100% catalog coverage); 25/25 templates LIVE |
 | **Phase 2.6** (Orchestration Hardening) | ✅ 9/12 ship; 3 defer infra-gated (CDC / ClickHouse / Streaming) |

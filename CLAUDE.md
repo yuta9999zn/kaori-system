@@ -1,6 +1,8 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 4.0.1 | **Updated:** 2026-05-23 (K-21 added — UUIDv7 internal + ULID external hybrid, ADR-0029, mig 104, shared/ids.py).
+> **Version:** 4.0.1 | **Updated:** 2026-05-24 (doc-sync pass: screen count reconciled to 77; migration ledger refreshed). K-21 added 2026-05-23 — UUIDv7 internal + ULID external hybrid, ADR-0029, mig 104, shared/ids.py.
+>
+> **Migration ledger (2026-05-24):** 102 `.sql` files in `infrastructure/postgres/migrations/`, max number **105** (`105_admin_bypass_enterprises` — RLS drift fix, from pilot UAT on `main`). Gaps 77/78/79 (SSO renumber). ⚠️ Numbering note: K-21's `104` was added on branch *after* `105` already existed on `main`, so 104 sorts before 105 in Flyway (independent migrations — no ordering break). Running pilot DB applies 89; migs 100-104 are stubbed (`skip phase2 DDL on pilot DB`).
 >
 > **Pointers (đọc on-demand khi cần):**
 > - `docs/SPRINT_HISTORY.md` — toàn bộ §14 (Phase 1 → 2.8 Round 5 commit hash + test deltas + waves)
@@ -65,7 +67,7 @@ Chi tiết feature từng sprint: `docs/BACKLOG_V4.md`.
 
 | Component | State | Notes |
 |---|---|---|
-| PostgreSQL 15 + pgvector | ✅ chạy | RLS multi-tenancy cutover (ADR-0013); 100 migs tại 2026-05-21 |
+| PostgreSQL 15 + pgvector | ✅ chạy | RLS multi-tenancy cutover (ADR-0013); 102 mig files (max 105) tại 2026-05-24 |
 | Redis 7 | ✅ chạy | cache + idempotency 24h + rate limit; Redis Streams (ADR-0017) |
 | Kafka Confluent 7.5 | ✅ chạy | topic v3 legacy; Phase 2 mở rộng |
 | Ollama / Qwen 2.5 14B | ✅ chạy | **default LLM cho mọi tenant** + BGE-M3 embedding + Qwen2-VL OCR (ADR-0015) |
@@ -306,7 +308,7 @@ Quy trình chi tiết per feature kind (template / rule / node / connector / met
 | **Phase 2.8** (Industry Template 3-tier + UX redesign) | ✅ Round 5 closeout 2026-05-21 EOD — 4-layer alignment (code ↔ UX spec ↔ FE Impl Spec v1.1 ↔ BA v2.1) |
 | **Phase 3** (Year 2, 12 sprints) | ⏳ NOT STARTED |
 
-**Branch state 2026-05-21:** `feat/p15-s9-d1` ahead `main` ~250 commits. ai-orchestrator 2350+ tests, llm-gateway 210, data-pipeline 695. PR #179 OPEN, CI red (June reset pending). Migrations: 100 .sql files.
+**Branch state 2026-05-24:** `chore/uuid-v7-ulid-hybrid` ahead `main` 1 commit (bdcc50b, K-21). PR #179 (feat/p15-s9-d1, ~250 commits) MERGED 2026-05-22 — `main` is canonical. ai-orchestrator 2350+ tests, llm-gateway 210, data-pipeline 695 (counts from 2026-05-21 snapshot, not re-verified). Migrations: 102 .sql files (max 105; 104 = K-21 UUIDv7, 105 = admin-bypass RLS from pilot UAT).
 
 **Phase 2.8 = anh's "rõ vật thể" redesign — BE foundation + UX spec.** FE Workflow Library page (per-industry empty state + "Tạo workflow đầu tiên cho phòng Sales") đợi FE restructure resume per §2.
 

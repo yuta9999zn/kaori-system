@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * Platform admin login — separate path from the enterprise /login.
@@ -30,7 +30,7 @@ import { authApi } from '@/lib/api/client';
 import { useAuth, type Role } from '@/lib/auth-store';
 import {
   Button, Input, Label, ErrorBanner, type ProblemDetails,
-} from '@/components/p1/foundation';
+} from '@/components/platform/foundation';
 import { AuthBrandPanel, MobileLogo } from '../../(auth)/_components/BrandPanel';
 
 interface PlatformLoginData {

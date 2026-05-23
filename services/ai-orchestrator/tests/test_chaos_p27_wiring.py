@@ -190,7 +190,7 @@ class TestApprovalGatePolicyChaos:
         class _FakeCM:
             async def __aenter__(self): return _FakeConn()
             async def __aexit__(self, *a): return False
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _e: _FakeCM())
 
         ex = ApprovalGateExecutor()
@@ -253,7 +253,7 @@ class TestOutputLineageChaos:
             else:
                 yield _LineageConn()
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", _acquire)
 
         ex = PublishInsightExecutor()
@@ -317,7 +317,7 @@ class TestCompoundGovernanceFailure:
                 raise ConnectionRefusedError("lineage db unreachable")
                 yield None  # unreachable
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", _acquire)
 
         # Also fail policy_engine (defense — output executors don't use

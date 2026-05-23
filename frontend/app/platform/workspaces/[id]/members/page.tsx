@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { use, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,7 +11,7 @@ import {
 } from '@/lib/api/platform';
 import {
   Badge, Button, Input, Label, ErrorBanner, type ProblemDetails,
-} from '@/components/p1/foundation';
+} from '@/components/platform/foundation';
 import { fmtDateTime } from '@/lib/format';
 
 const ROLE_VARIANT: Record<MemberRole, 'current' | 'info' | 'operational' | 'default'> = {

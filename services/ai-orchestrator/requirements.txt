@@ -36,14 +36,14 @@ scikit-learn==1.8.0
 # torch is not included — pure CPU sklearn is sufficient for Phase 1
 
 # Issue #4 — Kafka event schema validation (infrastructure/kafka/schemas/)
-jsonschema==4.23.0
+jsonschema==4.26.0
 
 # F-038 Reports — Jinja2 used for system_prompt templating
 # ({{enterprise_name}}, {{period}}) before forwarding to llm-gateway.
 jinja2==3.1.4
 # Pydantic EmailStr extras — used for owner_email field on the Reports
 # generate request body. Same package notification-service pulls in.
-email-validator==2.2.0
+email-validator==2.3.0
 
 # Phase 1.5 P15-S9 D3 — Temporal workflow worker (workflow_runtime/).
 # Worker is gated behind TEMPORAL_ENABLE_WORKER (default false) so the

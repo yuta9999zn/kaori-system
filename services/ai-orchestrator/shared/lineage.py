@@ -102,7 +102,7 @@ async def record_edge(
     """Append-only INSERT. ON CONFLICT DO NOTHING via UNIQUE constraint
     so callers can re-fire safely (e.g. resume after worker crash).
     """
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         await conn.execute(
@@ -133,7 +133,7 @@ async def record_edges_batch(
     edge_list = list(edges)
     if not edge_list:
         return 0
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     inserted = 0
     async with acquire_for_tenant(enterprise_id) as conn:
@@ -213,7 +213,7 @@ async def _walk(
     visited: set[tuple[str, str]] = {(kind, object_id)}
     queue: deque[tuple[str, str, int]] = deque([(kind, object_id, 0)])
 
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         while queue:

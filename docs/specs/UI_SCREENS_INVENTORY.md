@@ -1,11 +1,12 @@
 # UI Screens Inventory — 77 screens across 6 portals
 
 > **Source:** `D:\Kaori Document\define màn hình.txt` (2026-05-09) + Phase 2.8 Round 3 expansion (2026-05-21)
-> **Last imported:** 2026-05-12 · **Last updated:** 2026-05-23 (Phase 2.8 scaffold + BIL→P6 + SH→P5 rename per BRD v4.1 / PRD v6.1 / RACI v1.1)
+> **Last imported:** 2026-05-12 · **Synced to Phase 2.8 Round 3:** 2026-05-24 (P2.8 scaffold + BIL→P6 + SH→P5 rename per BRD v4.1 / PRD v6.1 / RACI v1.1)
+> **Canonical screen catalog:** `docs/sprint/feature-screens.html` (card-level, v 2026-05-21 Round 3) — this file is the route/scope mirror.
 > **Audience:** Frontend (route + page scaffolding), Product (scope tracking)
 > **Cross-ref:** `D:\Kaori Document\frontend template\` for design templates per portal (memory `feedback_design_templates`). FE Impl Spec: `docs/sprint/PHASE_2_8_FE_IMPL_SPEC.md`. Screen catalog HTML: `docs/sprint/feature-screens.html`.
 
-77 screens total = 16 P1 + 37 P2 + 8 P3 + 6 P4 + 6 P5 (Shared) + 4 P6 (Billing). Numbering: per-portal sequential. Each row = one Next.js route.
+77 screens total (16 P1 + 37 P2 + 8 P3 + 6 P4 + 6 P5 + 4 P6). Numbering: per-portal sequential. Each row = one Next.js route. Round 3 (2026-05-21) added 7 P2 screens (P2-31..37) and renamed Shared→P5, Billing→P6 per BA 6-portal convention (BRD v4.1 / PRD v6.1).
 
 ---
 
@@ -70,7 +71,7 @@ Route base: `/p2/*`. Users: MANAGER (≥1 required), OPERATOR, ANALYST, VIEWER.
 | P2-28 | Process Mining | Scope, findings, translate to workflow |
 | P2-29 | Risk / Strategy / OKR Workspace | Combined planning canvas |
 | P2-30 | Subscription & Quota | Usage, forecast, upgrade CTA |
-| P2-31 ⭐ | Industry Template Library | Catalog 8 ngành; bootstrap entry (ADR-0026, scaffolded 2026-05-23) |
+| P2-31 ⭐ | Industry Template Library | Catalog 8 ngành; bootstrap entry (ADR-0026, mig 101/103, scaffolded 2026-05-23) |
 | P2-32 ⭐ | Bootstrap Preview | Dry-run preview pre-confirm; 2-step type-to-confirm (scaffolded 2026-05-23) |
 | P2-33 ⭐ | CS Ticket Inbox & Triage | Multi-channel triage (email/Zalo/web/phone) — workflow D.1 (scaffolded 2026-05-23) |
 | P2-34 ⭐ | CS Ticket Detail | Conversation + customer 360 + AI suggested reply — D.1+D.2 (scaffolded 2026-05-23) |
@@ -112,24 +113,24 @@ Route base: `/p4/*`. Users: PERSONAL_USER (self only).
 
 ---
 
-## P5 — Shared Infrastructure (6 screens — was "SH-*" pre-Round 3)
+## P5 — Shared Infrastructure (6 screens)
 
-Route base: `/p5/*` (was `/shared/*`).
+Route base: `/shared/*`. (Renamed from `SH-*` in Round 3 per 6-portal convention; route stays `/shared/*` per CLAUDE.md §1.)
 
 | # | Screen | Purpose |
 |---|---|---|
 | P5-01 | Guardrails Review | LLM output validation review (K-3 / output_schema fails) |
 | P5-02 | MCP Server Console | MCP authz + tool catalog (K-15) |
 | P5-03 | Observability Trace Detail | Per-trace tenant_id timeline (K-19) |
-| P5-04 | DLQ Review / Retry | Per-topic DLQ inspection + manual replay |
+| P5-04 | DLQ Recovery Console | 5-source unified DLQ inspection + manual replay (Phase 2.7) |
 | P5-05 | Audit Event Detail | Per-event drilldown |
 | P5-06 | Knowledge Graph / Lineage / Blast Radius | Neo4j 7-Primitives view + impact analysis |
 
 ---
 
-## P6 — Billing (4 screens — was "BIL-*" pre-Round 3)
+## P6 — Billing (4 screens)
 
-Route base: `/p6/*` (was `/billing/*`).
+Route base: `/billing/*`. (Renamed from `BIL-*` in Round 3 per 6-portal convention; route stays `/billing/*` per CLAUDE.md §1.)
 
 | # | Screen | Purpose |
 |---|---|---|
@@ -161,7 +162,10 @@ Tracking which screens already have code in `frontend/app/` (last verified 2026-
 
 | # | Route | Status | Notes |
 |---|---|---|---|
-| ... | ... | ⏳ | Tracker populated as FE work resumes |
+| **P2-03** | `/p2/dashboard/overview` | ✅ **WIRED** | **Reference pattern** (2026-05-24). First screen on real backend: `useQuery` + `api<T>()`, dashboard/state + north-star + billing + insights/feed, loading/error/empty/state-machine. Header comment = the playbook to replicate. Mock kept at `09-dashboard-overview.tsx`. |
+| (others) | ... | ⏳ | Replicate P2-03 pattern as FE work resumes |
+
+> **⚠️ Legacy mock route wrappers (resolve during FE restructure).** `frontend/app/` currently holds ~124 `page.tsx` files vs the 77 canonical screens here — the extra are dynamic `[id]` routes, pipeline sub-steps, and **6 orphaned legacy-mock wrappers** that duplicate canonical `[id]` routes and are not linked from anywhere: `p2/decisions/id`, `p2/insights/id-detail`, `p2/users/id-detail`, `p2/workflows/detail` (already a redirect alias), `p2/workflows/id-test`, `p2/alerts/detail`. Each thinly wraps a numbered template under `components/p2/templates/NN-*` (anh's mockup library). Decision 2026-05-24: **keep as-is**, fold into the canonical `[id]` routes when FE restructure resumes (§2 CLAUDE.md). Do NOT count them as screens.
 
 ---
 

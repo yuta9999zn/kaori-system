@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -9,7 +9,7 @@ import {
 import { platformBillingApi, type BillingStatus } from '@/lib/api/platform';
 import {
   ErrorBanner, type ProblemDetails,
-} from '@/components/p1/foundation';
+} from '@/components/platform/foundation';
 import { fmtInt, fmtVND, fmtVNDShort, fmtDate, fmtDateTime } from '@/lib/format';
 
 const STATUS_COLOR: Record<BillingStatus, string> = {

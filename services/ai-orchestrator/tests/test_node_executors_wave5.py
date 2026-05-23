@@ -255,7 +255,7 @@ class TestEnrich:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await EnrichExecutor().execute(_ctx(), {
@@ -308,7 +308,7 @@ class TestWaitForCondition:
         class _CM:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await WaitForConditionExecutor().execute(_ctx(), {
@@ -328,7 +328,7 @@ class TestWaitForCondition:
         class _CM:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await WaitForConditionExecutor().execute(_ctx(), {
@@ -411,7 +411,7 @@ class TestReadCalendarChat:
         class _CM:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await ReadCalendarExecutor().execute(_ctx(), {
@@ -444,7 +444,7 @@ class TestReadFileUpload:
         class _CM:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await ReadFileUploadExecutor().execute(
@@ -490,7 +490,7 @@ class TestSendSms:
         class _CM:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await SendSmsExecutor().execute(_ctx(), {
@@ -530,7 +530,7 @@ class TestExportFile:
         class _CM:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await ExportFileExecutor().execute(_ctx(), {

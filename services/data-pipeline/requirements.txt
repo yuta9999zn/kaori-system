@@ -16,7 +16,7 @@ redis[hiredis]==5.0.4
 
 # File parsing (reuse existing deps)
 pandas==2.2.2
-openpyxl==3.1.2
+openpyxl==3.1.5
 xlrd==2.0.1
 odfpy==1.4.1
 python-magic==0.4.27
@@ -56,7 +56,7 @@ pybreaker==1.2.0
 tenacity==8.5.0
 
 # Issue #4 — Kafka event schema validation (infrastructure/kafka/schemas/)
-jsonschema==4.23.0
+jsonschema==4.26.0
 
 # P15-S11 D2 — Stage 6 text extraction for the DocSage pipeline. Pure
 # Python, MIT/BSD; OCR (scanned PDFs / images) deferred to Phase 2 when

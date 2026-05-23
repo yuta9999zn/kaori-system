@@ -89,7 +89,7 @@ def bind_log_context(**kwargs: Any) -> None:
 
     Example::
 
-        from shared.log_context import bind_log_context, unbind_log_context
+        from ai_orchestrator.shared.log_context import bind_log_context, unbind_log_context
 
         async def handle_message(msg):
             bind_log_context(

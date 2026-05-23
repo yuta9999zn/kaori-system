@@ -8,8 +8,15 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Build context is ./services/ai-orchestrator (set in docker-compose)
 COPY . /app/ai_orchestrator/
 
-# config/, utils/, etl/ are volume-mounted from repo root at runtime
-ENV PYTHONPATH=/app
+# config/, utils/, etl/ are volume-mounted from repo root at runtime.
+# Adding /app/ai_orchestrator to PYTHONPATH lets sibling-package imports
+# (`from shared.X import ...`) resolve from inside the package the same way
+# they resolve under pytest in CI (cwd=services/ai-orchestrator/). Keeping
+# both paths means the source files don't need per-context import shims and
+# `DbWriteExhausted` (etc.) keeps a single module identity across the runtime
+# and the test process — the alternative (`from ..shared.X`) loaded the class
+# twice when tests imported the same file via two different module paths.
+ENV PYTHONPATH=/app:/app/ai_orchestrator
 
 EXPOSE 8093
 

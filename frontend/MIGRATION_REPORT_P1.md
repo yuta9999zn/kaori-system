@@ -1,4 +1,4 @@
-# Platform Portal — Cream/Gold Re-skin Migration
+﻿# Platform Portal — Cream/Gold Re-skin Migration
 
 > Generated: 2026-05-18 (Plan B: re-skin `/platform/*` in place)
 > Production route tree: `/platform/*` under `frontend/app/platform/`
@@ -21,14 +21,15 @@ It was deleted in the same commit that landed Plan B.
 
 | File | Purpose |
 |---|---|
-| `components/p1/foundation.tsx` | Re-export of `components/p2/foundation.tsx`. Both portals share the cream/gold/Playfair token set. |
-| `components/p1/navigation.ts` | `NAV_TREE` for the platform-admin sidebar — all paths normalised to `/platform/*`. Role-gated children (SUPER_ADMIN). |
-| `components/p1/shell.tsx` | Strict TS `<AppShell>` + `<PageHeader>`. Uses Next.js `<Link>` + `usePathname()` + `useAuth`. Logout redirects to `/platform/login`. |
-| `components/p1/templates/` | 31 design-reference templates (auto-converted JSX→TSX). Carry `@ts-nocheck`. Not consumed at runtime — they are anh's design source. |
+| `components/platform/foundation.tsx` | Re-export of `components/p2/foundation.tsx`. Both portals share the cream/gold/Playfair token set. |
+| `components/platform/navigation.ts` | `NAV_TREE` for the platform-admin sidebar — all paths normalised to `/platform/*`. Role-gated children (SUPER_ADMIN). |
+| `components/platform/shell.tsx` | Strict TS `<AppShell>` + `<PageHeader>`. Uses Next.js `<Link>` + `usePathname()` + `useAuth`. Logout redirects to `/platform/login`. |
+| `components/platform/templates/` | 31 design-reference templates (auto-converted JSX→TSX). Carry `@ts-nocheck`. Not consumed at runtime — they are anh's design source. |
 
-> The folder is named `p1/` (not `platform/`) for legacy reasons — it
-> started as a parallel "Portal 1" scaffold. Rename is a future cleanup;
-> URL/runtime impact is zero.
+> **Rename complete 2026-05-23 (Step 4 of FE restructure sequence)** — `components/p1/`
+> renamed to `components/platform/` via `git mv`. All 27 import call-sites + `globals.css`
+> + this report updated to `@/components/platform/*`. URL/runtime impact: zero (no route
+> change). History preserved through git mv detection.
 
 ## Platform layout
 
@@ -38,7 +39,7 @@ now 50 lines):
   {SUPER_ADMIN, ADMIN, SUPPORT}.
 - `/platform/login` renders without shell (public).
 - Every other `/platform/*` path renders inside `<AppShell>` from
-  `components/p1/shell`.
+  `components/platform/shell`.
 - Sub-layouts under `/platform/billing`, `/platform/security`, and
   `/platform/workspaces/[id]` keep rendering their own section headers
   and tab bars inside the AppShell's `<main>`.
@@ -46,8 +47,8 @@ now 50 lines):
 ## Graduated pages — all 21 done as of 2026-05-18
 
 Every `/platform/*` route now uses the cream/gold `--primary-gold` /
-`--bg-sidebar` / `--text-primary` token vocab via `components/p1/foundation`
-+ `components/p1/shell`. Data fetching, mutations, react-query keys,
+`--bg-sidebar` / `--text-primary` token vocab via `components/platform/foundation`
++ `components/platform/shell`. Data fetching, mutations, react-query keys,
 route logic preserved across the migration; only the visual layer
 changed.
 
@@ -136,7 +137,7 @@ terminal banner — it always prints `Local: http://localhost:<port>`).
 
 ## Token aliases for public pages
 
-`components/p1/foundation` re-exports from `p2/foundation`, which uses
+`components/platform/foundation` re-exports from `p2/foundation`, which uses
 template tokens (`--primary-gold`, `--bg-sidebar`, `--text-primary`,
 etc.). These are injected at runtime by `<GlobalStyles />` — but that
 component renders only inside `<AppShell>`.

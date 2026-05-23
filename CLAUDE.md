@@ -1,6 +1,8 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
-> **Version:** 4.0.0 | **Updated:** 2026-05-22 (slim refactor — chuyển §3/§7/§12/§14a-c/§14 detail sang `docs/` để giảm context size. Content cũ giữ nguyên trong các pointer file dưới đây.)
+> **Version:** 4.0.1 | **Updated:** 2026-05-24 (doc-sync pass: screen count reconciled to 77; migration ledger refreshed). K-21 added 2026-05-23 — UUIDv7 internal + ULID external hybrid, ADR-0029, mig 104, shared/ids.py.
+>
+> **Migration ledger (2026-05-24):** 102 `.sql` files in `infrastructure/postgres/migrations/`, max number **105** (`105_admin_bypass_enterprises` — RLS drift fix, from pilot UAT on `main`). Gaps 77/78/79 (SSO renumber). ⚠️ Numbering note: K-21's `104` was added on branch *after* `105` already existed on `main`, so 104 sorts before 105 in Flyway (independent migrations — no ordering break). Running pilot DB is a deliberately lean subset: canonical through ~mig 084 + industry templates (101-104, applied 2026-05-24); migs **085-100 stubbed** (`skip phase2 DDL` — workflow execution, governance, adoption, policy/quota NOT in pilot). Full map + cutover impact → `docs/runbooks/pilot-db-state.md`.
 >
 > **Pointers (đọc on-demand khi cần):**
 > - `docs/SPRINT_HISTORY.md` — toàn bộ §14 (Phase 1 → 2.8 Round 5 commit hash + test deltas + waves)
@@ -52,8 +54,8 @@ Chi tiết feature từng sprint: `docs/BACKLOG_V4.md`.
 
 | Service | Technology | Port | State |
 |---|---|---|---|
-| API Gateway | Java Spring Cloud Gateway (Spring Boot 3.2.5) | 8080 | ✅ chạy (ADR-0010) |
-| Auth Service | Java Spring Boot + Spring Security 3.2.5 | 8091 | ✅ chạy (MFA + sessions Phase 3 hardening) |
+| API Gateway | Java Spring Cloud Gateway (Spring Boot 3.2.5, Java 21 pom / Java 25 base image) | 8080 | ✅ chạy (ADR-0010); SB 4.x + Java 25 pom Phase 3 (ADR-0027) |
+| Auth Service | Java Spring Boot + Spring Security 3.2.5 (Java 21) | 8091 | ✅ chạy (MFA + sessions Phase 3 hardening); SB 4.x + Java 25 Phase 3 (ADR-0027) |
 | Data Pipeline | Python FastAPI 0.111.0 | 8092 | ✅ chạy — Phase B internal split `ingestion/` · `data_plane/` · `quality/` |
 | AI Orchestrator | Python FastAPI 0.111.0 | 8093 | ✅ chạy — Phase B internal split `reasoning/` · `workflow_runtime/` · `org_intel/` |
 | LLM Gateway | Python FastAPI | 8095 | ✅ chạy (output_schema validation, tool calling); ADR-0015 Qwen-first |
@@ -65,7 +67,7 @@ Chi tiết feature từng sprint: `docs/BACKLOG_V4.md`.
 
 | Component | State | Notes |
 |---|---|---|
-| PostgreSQL 15 + pgvector | ✅ chạy | RLS multi-tenancy cutover (ADR-0013); 100 migs tại 2026-05-21 |
+| PostgreSQL 15 + pgvector | ✅ chạy | RLS multi-tenancy cutover (ADR-0013); 102 mig files (max 105) tại 2026-05-24 |
 | Redis 7 | ✅ chạy | cache + idempotency 24h + rate limit; Redis Streams (ADR-0017) |
 | Kafka Confluent 7.5 | ✅ chạy | topic v3 legacy; Phase 2 mở rộng |
 | Ollama / Qwen 2.5 14B | ✅ chạy | **default LLM cho mọi tenant** + BGE-M3 embedding + Qwen2-VL OCR (ADR-0015) |
@@ -73,7 +75,7 @@ Chi tiết feature từng sprint: `docs/BACKLOG_V4.md`.
 | ClickHouse 3-node | 🔵 P15-S10 (infra-gated) | Silver tier columnar + OTel trace + NOV time-series (ADR-0012) |
 | HashiCorp Vault HA | ✅ wired Phase 1.5+ | secrets per-tenant path (K-18) |
 | Temporal cluster | 🔵 worker code ready, gated `TEMPORAL_ENABLE_WORKER=true` | workflow orchestrator (ADR-0011) |
-| OpenTelemetry + Jaeger + Prometheus + Loki + Sentry | 🔵 P1-S2 | OTel SDK mọi service, tenant_id mandatory span (K-19) |
+| OpenTelemetry + Jaeger + Prometheus + Loki + Sentry | 🔵 P1-S2 | OTel SDK mọi service, tenant_id mandatory span (K-19); Python pin 1.28.2 + instrumentation 0.49b2 Phase 1-2, forward-sync 1.40 + 0.51b2 Phase 3 (ADR-0028) |
 | Kubernetes 1.28 (FPT Cloud HCM) | 🔵 P15-S9 (infra-gated) | DEFER tới Phase 1.5 (ADR-0016) |
 | Pinecone managed (vector RAG) | 🔵 P15+ | Qdrant fallback cho data residency strict |
 
@@ -121,6 +123,7 @@ D:\Kaori System\
 | **K-18** | Phase 1.5+ — Vault is the only secret store; no env-var secrets in production profile | Centralised rotation + audit per access |
 | **K-19** | OpenTelemetry mandatory; every span MUST carry attribute `tenant_id` | Cross-tenant trace search + leak detection (ADR-0013) |
 | **K-20** | LLM version pinning per workflow (`model: claude-sonnet-4-6`, `version: "2026-01-01"`); no silent vendor upgrade | Drift control + reproducibility (ADR-0015) |
+| **K-21** | New tables Phase 2.9+ → `DEFAULT gen_uuid_v7()` (not `gen_random_uuid()`). External-facing public IDs → `TEXT(26) DEFAULT gen_ulid()`. Existing UUIDv4 columns untouched (no data migration). Mirror in app layer: `services/ai-orchestrator/shared/ids.py`. | B-tree locality + URL-friendly externals (ADR-0029) |
 
 ---
 
@@ -297,7 +300,7 @@ Quy trình chi tiết per feature kind (template / rule / node / connector / met
 |---|---|
 | **Phase 1** (M1-M4, 8 sprints) | ✅ COMPLETE 2026-05-08; tag `v4.0-phase1-complete` |
 | **Phase 1.5** (M5-M6, 4 sprints) | ✅ COMPLETE 2026-05-17; ai-orch 514→1261 |
-| **Phase 2** (M7-M12, 12 sprints) | 🟡 IN PROGRESS — S13/S14/S15/S16/S18/S21/S25 ship; S17 skip; S19/S20 defer Phase 3; S22/S23/S24 not started |
+| **Phase 2** (M7-M12, 12 sprints) | 🟡 BE COMPLETE — S13/S14/S15/S16/S18/S21/**S22**/**S24**(retro)/S25 ship; S17 skip; S19/S20 defer Phase 3. Only open item: **S23 (English UI/i18n, 324 feat FE-heavy) gated on FE restructure** (§2) — Phase 2 closes when FE delivers i18n. |
 | **Phase 2.5** ⭐ NEW (MinerU + AI catalog) | ✅ COMPLETE 2026-05-19 (10/10 BE; FE bbox highlight defer) |
 | **Workflow Execution Closeout** | ✅ COMPLETE 2026-05-19 — registry 45/45 (100% catalog coverage); 25/25 templates LIVE |
 | **Phase 2.6** (Orchestration Hardening) | ✅ 9/12 ship; 3 defer infra-gated (CDC / ClickHouse / Streaming) |
@@ -305,7 +308,7 @@ Quy trình chi tiết per feature kind (template / rule / node / connector / met
 | **Phase 2.8** (Industry Template 3-tier + UX redesign) | ✅ Round 5 closeout 2026-05-21 EOD — 4-layer alignment (code ↔ UX spec ↔ FE Impl Spec v1.1 ↔ BA v2.1) |
 | **Phase 3** (Year 2, 12 sprints) | ⏳ NOT STARTED |
 
-**Branch state 2026-05-21:** `feat/p15-s9-d1` ahead `main` ~250 commits. ai-orchestrator 2350+ tests, llm-gateway 210, data-pipeline 695. PR #179 OPEN, CI red (June reset pending). Migrations: 100 .sql files.
+**Branch state 2026-05-24:** `chore/uuid-v7-ulid-hybrid` ahead `main` 1 commit (bdcc50b, K-21). PR #179 (feat/p15-s9-d1, ~250 commits) MERGED 2026-05-22 — `main` is canonical. ai-orchestrator 2350+ tests, llm-gateway 210, data-pipeline 695 (counts from 2026-05-21 snapshot, not re-verified). Migrations: 102 .sql files (max 105; 104 = K-21 UUIDv7, 105 = admin-bypass RLS from pilot UAT).
 
 **Phase 2.8 = anh's "rõ vật thể" redesign — BE foundation + UX spec.** FE Workflow Library page (per-industry empty state + "Tạo workflow đầu tiên cho phòng Sales") đợi FE restructure resume per §2.
 

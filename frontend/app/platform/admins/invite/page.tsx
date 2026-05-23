@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -9,8 +9,8 @@ import { ArrowLeft, Mail, ShieldCheck, Headphones, UserCog } from 'lucide-react'
 import { platformAdminApi, type PlatformRole } from '@/lib/api/platform';
 import {
   Button, Input, Label, ErrorBanner, type ProblemDetails,
-} from '@/components/p1/foundation';
-import { PageHeader } from '@/components/p1/shell';
+} from '@/components/platform/foundation';
+import { PageHeader } from '@/components/platform/shell';
 
 const ROLE_DESCRIPTIONS: Record<PlatformRole, {
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;

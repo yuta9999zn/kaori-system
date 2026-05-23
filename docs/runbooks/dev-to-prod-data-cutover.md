@@ -126,12 +126,42 @@ The schema_history table tracks which migrations have run. After pg_restore it c
 kubectl exec -n kaori postgres-primary-0 -- psql -U postgres -d kaori_prod -c \
   "SELECT version, description, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 10;"
 
-# Expected: most recent row matches what em see in dev — 087 currently (compare_to_template catalog ship)
+# Expected: most recent row matches what em see in dev — 105 currently (admin-bypass RLS drift fix)
 # If prod is BEHIND, that means anh's auth-service Flyway will try to re-apply migs already in the dump → checksum mismatch
 # Mitigation: SPRING_FLYWAY_VALIDATE_ON_MIGRATE=false on the FIRST auth-service start; flip back to true after first successful boot
 ```
 
 Em flagged this exact failure mode in [[project_2026_05_18_sso_google_live]] when local Flyway state went inconsistent post-renumber of mig 080-083. The `SPRING_FLYWAY_VALIDATE_ON_MIGRATE=false` knob is the proven workaround.
+
+### Step 4b — ⚠️ Stubbed pilot migrations (schema_history LIES)
+
+**Critical, easy to miss.** The pilot DB has migrations whose `flyway_schema_history` row says `success=true` but whose **DDL was never executed** — hand-inserted to skip the heavy Phase 2.5/2.6/2.7/2.8 schema on the lean pilot DB. Full map: [`pilot-db-state.md`](pilot-db-state.md). Detect the ones still missing (the `NOT ILIKE` clause excludes rows we've since back-filled and marked honest):
+
+```bash
+psql -U kaori -d kaori -c \
+  "SELECT version, description FROM flyway_schema_history
+    WHERE description ILIKE '%skip phase2 DDL%'
+      AND description NOT ILIKE '%DDL applied to pilot%'
+    ORDER BY CAST(version AS INT);"
+# As of 2026-05-24 this returns migs 085-100 (101-104 were back-filled to pilot, so excluded).
+```
+
+Because the dump carries this history, prod Flyway will see 085-100 as **already applied and skip them** — so prod silently inherits the same missing schema: **workflow execution** (`workflow_runs` 088, `workflow_events` 094, `workflow_idempotency_records` 095, approvals/forms/outputs), **adoption + NOV** (090), **ontology/lineage/governance** (096-098), **policy engine + `tenant_quotas`** (099-100), and the extended node catalog (085-087). No error is raised; the gap surfaces only when a customer runs a workflow / hits a governed endpoint.
+
+**Remediation — apply the real DDL manually after restore, before go-live**, in version order (some migs ALTER tables created by earlier stubbed ones — e.g. 100 needs 099's `tenant_quotas`). Files are idempotent-friendly (`CREATE TABLE IF NOT EXISTS`, `ON CONFLICT DO NOTHING`, `CREATE OR REPLACE FUNCTION`); do NOT delete the history rows (would force an out-of-order re-apply behind mig 105):
+
+```bash
+for n in 085 086 087 088 089 090 091 092 093 094 095 096 097 098 099 100; do
+  f=$(ls infrastructure/postgres/migrations/${n}_*.sql | head -1)
+  echo "applying real DDL for mig $n: $(basename "$f")"
+  psql -U <prod_user> -d kaori_prod -v ON_ERROR_STOP=1 -f "$f"
+done
+# Spot-check a few feature tables now exist:
+psql -U <prod_user> -d kaori_prod -c "\dt workflow_runs"
+psql -U <prod_user> -d kaori_prod -c "\dt tenant_quotas"
+```
+
+> Re-run the detection query each cutover; don't assume. As pilot back-fills more migs (marking them `[DDL applied to pilot <date>]`), the query auto-narrows.
 
 ## Step 5 — Tenant field-key re-encryption
 

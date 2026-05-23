@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { use, useState } from 'react';
 import Link from 'next/link';
@@ -15,7 +15,7 @@ import {
 } from '@/lib/api/platform';
 import {
   Badge, Button, Input, Label, ErrorBanner, type ProblemDetails,
-} from '@/components/p1/foundation';
+} from '@/components/platform/foundation';
 import { fmtDateTime } from '@/lib/format';
 
 interface RoleMeta {

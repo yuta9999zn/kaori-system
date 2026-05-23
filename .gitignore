@@ -99,3 +99,9 @@ docs/product/_extracted/
 # Kaggle / external reference datasets — pull via scripts/, not source of truth
 data/kaggle/
 data/anphu/
+
+# CodeGraph MCP index — local-per-machine knowledge graph (~55MB SQLite + WAL).
+# Rebuild via `codegraph init`. Never commit; the index lags writes and is
+# machine-specific. (.codegraph/ ships its own .gitignore for the .db files,
+# but ignoring the dir at root keeps it out of `git status` entirely.)
+.codegraph/

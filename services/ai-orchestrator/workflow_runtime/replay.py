@@ -67,7 +67,7 @@ async def load_cached_snapshot(
 ) -> Optional[CachedSnapshot]:
     """Load workflow_runs row + per-node rows into a CachedSnapshot.
     Returns None if the run doesn't exist (or RLS hides it)."""
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         run_row = await conn.fetchrow(

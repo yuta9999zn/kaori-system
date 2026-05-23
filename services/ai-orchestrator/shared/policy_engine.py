@@ -116,7 +116,7 @@ async def _load_rules_from_db() -> list[PolicyRule]:
     """Load enabled rules from policy_rules table, sorted by priority asc.
     Cached for _CACHE_TTL_S seconds — admins can force reload via
     reload_cache()."""
-    from shared.db import get_pool
+    from ai_orchestrator.shared.db import get_pool
 
     pool = get_pool()
     async with pool.acquire() as conn:

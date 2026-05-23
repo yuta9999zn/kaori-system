@@ -437,6 +437,73 @@ async def get_department(
     return DepartmentDetailOut(**dict(row))
 
 
+# ─── Department list + create (MANAGER UX gap) ───────────────────────
+
+
+class DepartmentSummaryOut(BaseModel):
+    department_id:   UUID
+    name:            str
+    dept_type:       str
+    status:          str
+    description:     Optional[str] = None
+    pii_sensitivity: str
+    workflow_count:  int = 0
+    created_at:      datetime
+
+
+class DepartmentCreate(BaseModel):
+    name:            str = Field(..., min_length=1, max_length=200)
+    dept_type:       str = Field(
+        ...,
+        pattern=r"^(marketing|sales|customer_service|warehouse|hr|finance|custom)$",
+    )
+    description:     Optional[str] = Field(default=None, max_length=2000)
+    pii_sensitivity: str = Field(default="normal", pattern=r"^(low|normal|high|restricted)$")
+
+
+@router.get("/departments", response_model=list[DepartmentSummaryOut])
+async def list_departments(
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """List active departments for the current enterprise. RLS scopes
+    via acquire_for_tenant — MANAGER sees own enterprise only."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        rows = await conn.fetch(
+            """SELECT d.department_id, d.name, d.dept_type, d.status,
+                      d.description, d.pii_sensitivity, d.created_at,
+                      (SELECT COUNT(*) FROM workflows w
+                          WHERE w.department_id = d.department_id) AS workflow_count
+                 FROM departments d
+                ORDER BY d.created_at ASC"""
+        )
+    return [DepartmentSummaryOut(**dict(r)) for r in rows]
+
+
+@router.post("/departments", response_model=DepartmentSummaryOut, status_code=201)
+async def create_department(
+    body: DepartmentCreate,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Create a department under the caller's enterprise. enterprise_id
+    comes from JWT-forwarded X-Enterprise-ID (K-12), never from body."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(
+            """INSERT INTO departments
+                   (enterprise_id, name, dept_type, status, pii_sensitivity, description)
+               VALUES ($1, $2, $3, 'active', $4, $5)
+            RETURNING department_id, name, dept_type, status,
+                      description, pii_sensitivity, created_at""",
+            x_enterprise_id, body.name, body.dept_type, body.pii_sensitivity, body.description,
+        )
+    log.info(
+        "departments.create",
+        department_id=str(row["department_id"]),
+        enterprise_id=str(x_enterprise_id),
+        dept_type=body.dept_type,
+    )
+    return DepartmentSummaryOut(workflow_count=0, **dict(row))
+
+
 @router.get("/workflows", response_model=list[WorkflowOut])
 async def list_workflows(
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),

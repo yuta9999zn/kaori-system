@@ -419,7 +419,7 @@ main { padding: 28px 44px; max-width: 1200px; }
     <br>• <b>Workflow content per dept</b> (workflow templates render trong builder của các screen): xem catalog kỹ thuật ở <a href="feature-workflows.html"><code>feature-workflows.html</code></a> (internal — for dev/AI agent, KHÔNG dành cho khách).
     <br>• <b>SME-facing workflow builder UX</b> mockup interactive (Template Library → Detail → Card Stack → Card Editor, 4-step post-bootstrap): <a href="workflow-builder-ux.html"><code>workflow-builder-ux.html</code></a>.
     <br>• <b>FE implementation spec</b> per màn priority (route + component tree + state + API + permission + states): <a href="PHASE_2_8_FE_IMPL_SPEC.md"><code>PHASE_2_8_FE_IMPL_SPEC.md</code></a>.
-    <br><b>📌 Phân biệt screens vs workflows:</b> <em>Screens</em> = FE pages render bằng Next.js (Dashboard / Org / Builder / Results / etc.) — 72 tổng cộng. <em>Workflows</em> = template content (25 mig 069 + 10 system + 5 auxiliary) chạy bên trong screen P2-26 Builder, sống ở catalog kia. CS / Sales / Finance verticals KHÔNG cần dedicated screens — chúng render dynamically trong Builder khi user chọn dept tương ứng.
+    <br><b>📌 Phân biệt screens vs workflows:</b> <em>Screens</em> = FE pages render bằng Next.js (Dashboard / Org / Builder / Results / etc.) — <b>77 tổng cộng</b> (Round 3 thêm 5 màn CS vertical P2-33..37). <em>Workflows</em> = template content (25 mig 069 + 10 system + 5 auxiliary = 40) chạy bên trong screen P2-26 Builder, sống ở catalog kia. Sales / Finance verticals render dynamically trong Builder khi user chọn dept; CS vertical có dedicated screens (P2-33..37).
   </p>
 </div>
 
@@ -430,7 +430,7 @@ main { padding: 28px 44px; max-width: 1200px; }
 <div class="intro" id="navigation-ia" style="background: #fafbfc; border-left: 3px solid #4ECDC4;">
   <h2 style="margin-bottom: 6px;">P2 Enterprise Portal — Navigation IA (Business vs Platform/Internal split)</h2>
   <p style="font-size: 11.5px; color: #9aa5b1; margin-top: -4px; margin-bottom: 6px;">
-    <em>Scope: bảng dưới chỉ thuộc về <b>P2 Enterprise Portal top nav</b> (32 screens). P1 (16 admin) + P3 (8 Studio) + P4 (6 Personal) + Billing (4) + Shared (6) là các portal/group riêng, không nằm trong P2 nav. Tổng 72 màn vẫn đúng theo title.</em>
+    <em>Scope: bảng dưới chỉ thuộc về <b>P2 Enterprise Portal top nav</b> (32 screens). P1 (16 admin) + P3 (8 Studio) + P4 (6 Personal) + P6 Billing (4) + P5 Shared (6) là các portal/group riêng, không nằm trong P2 nav. P2 còn 5 màn CS vertical (P2-33..37) ngoài top nav → tổng P2 = 37, toàn hệ = <b>77 màn</b> đúng theo title.</em>
   </p>
   <p style="font-size: 13px; color: #52606d;">
     Anh's spec 2026-05-20: "Các màn AI Decision Log / Observability / DLQ / MCP Console / Guardrails Review rất quan trọng nhưng KHÔNG nên nằm ngang hàng với màn nghiệp vụ."

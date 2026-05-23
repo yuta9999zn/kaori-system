@@ -85,7 +85,7 @@ async def load_lifecycle_rules(enterprise_id: UUID) -> list[LifecycleRule]:
     """Read mig-096 seed. Called by validate_lifecycle_transition
     transparently — exposed for admin tools that want to display the
     full graph."""
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         rows = await conn.fetch(
@@ -120,7 +120,7 @@ async def validate_lifecycle_transition(
             is_recovery=False, description="idempotent no-op",
         )
 
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         row = await conn.fetchrow(
@@ -189,7 +189,7 @@ async def load_edge_types(enterprise_id: UUID) -> dict[str, EdgeTypeSpec]:
     if _EDGE_CACHE is not None:
         return _EDGE_CACHE
 
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         rows = await conn.fetch(

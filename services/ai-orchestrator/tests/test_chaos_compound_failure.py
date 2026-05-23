@@ -67,7 +67,7 @@ def _stub_state_store(monkeypatch, *, nodes, run_id, eid, wf_id,
     """Stub state_store so reads succeed but writes raise
     DbWriteExhausted when fail_writes=True."""
     from ai_orchestrator.workflow_runtime import state_store as _store
-    from shared.db_retry import DbWriteExhausted
+    from ai_orchestrator.shared.db_retry import DbWriteExhausted
 
     async def _load_wf(eid, wf):
         return {
@@ -261,7 +261,7 @@ async def test_cf3_approval_gate_policy_down_state_writes_fail(monkeypatch):
         async def __aenter__(self): return _FakeConn()
         async def __aexit__(self, *a): return False
 
-    import shared.db as _db
+    import ai_orchestrator.shared.db as _db
     monkeypatch.setattr(_db, "acquire_for_tenant", lambda _e: _FakeCM())
 
     async def _no_compensate(*a, **k): pass
@@ -344,7 +344,7 @@ async def test_cf4_reconciler_heals_after_compound_failure(monkeypatch):
     @asynccontextmanager
     async def _acq(_eid):
         yield conn
-    import shared.db as _db
+    import ai_orchestrator.shared.db as _db
     monkeypatch.setattr(_db, "acquire_for_tenant", _acq)
 
     result = await reconciler.reconcile_run(eid, run_id)

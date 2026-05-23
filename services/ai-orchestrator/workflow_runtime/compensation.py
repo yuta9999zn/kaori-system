@@ -97,7 +97,7 @@ async def _comp_send_retraction_email(
     """Inverse of send_email — enqueues a 'this previous message was
     sent in error' email to the same recipient. Looks up the original
     outbox row by source_ref derived from the node output."""
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     out = node_state.get("output_data") or {}
     original_id = out.get("outbox_id")
@@ -156,7 +156,7 @@ async def _comp_cancel_approval(
 ) -> CompensationResult:
     """Mark pending workflow_approvals row as cancelled. Idempotent —
     terminal rows untouched."""
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         result = await conn.execute(
@@ -187,7 +187,7 @@ async def _comp_delete_task(
     node_state:    dict[str, Any],
 ) -> CompensationResult:
     """Mark task created by create_task as cancelled. Idempotent."""
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     out = node_state.get("output_data") or {}
     task_id = out.get("task_id")
@@ -225,7 +225,7 @@ async def _comp_retract_alert(
 ) -> CompensationResult:
     """Mark alert created by publish_alert as auto-acknowledged with a
     note. Idempotent — once acknowledged, repeated calls are no-ops."""
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     out = node_state.get("output_data") or {}
     alert_id = out.get("alert_id")
@@ -279,7 +279,7 @@ async def run_compensation_chain(
     Best-effort: a handler failure on one node does NOT abort the chain
     (other compensations still try). Each result recorded for audit.
     """
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     result = SagaRunResult(run_id=run_id)
 

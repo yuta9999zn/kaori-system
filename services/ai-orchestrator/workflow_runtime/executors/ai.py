@@ -478,7 +478,7 @@ class CallRiskDetectionExecutor(NodeExecutor):
             classify_health,
             compute_composite_score,
         )
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             extractor = SignalExtractor(

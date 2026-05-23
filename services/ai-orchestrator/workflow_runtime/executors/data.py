@@ -93,7 +93,7 @@ class ReadTableExecutor(NodeExecutor):
             select_list = "*"
 
         # Lazy import to avoid circular dep in tests
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         filters = config.get("filter") or {}
         if not isinstance(filters, dict):
@@ -164,7 +164,7 @@ class ReadEmailExecutor(NodeExecutor):
         latest_first = bool(config.get("latest_first"))
         order_dir = "DESC" if latest_first else "ASC"
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             async with conn.transaction():
@@ -287,7 +287,7 @@ class UpdateRecordExecutor(NodeExecutor):
             f" WHERE {pk_col} = ${len(args)}"
         )
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             result = await conn.execute(sql, *args)

@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 from uuid import uuid4
 
-from shared.lineage import (
+from ai_orchestrator.shared.lineage import (
     LineageEdge,
     LineageWalk,
     ObjectKind,
@@ -43,7 +43,7 @@ class TestRecordEdge:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         await record_edge(
@@ -68,7 +68,7 @@ class TestRecordEdge:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         await record_edge(
@@ -104,7 +104,7 @@ class TestRecordEdgesBatch:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await record_edges_batch(
@@ -124,7 +124,7 @@ class TestRecordEdgesBatch:
 @pytest.mark.asyncio
 class TestWalkValidation:
     async def test_invalid_direction_raises(self):
-        from shared.lineage import _walk
+        from ai_orchestrator.shared.lineage import _walk
         with pytest.raises(ValueError):
             await _walk(enterprise_id=uuid4(), kind="x", object_id="y",
                           max_depth=5, max_nodes=100, direction="sideways")
@@ -148,7 +148,7 @@ class TestWalk:
         class _CM:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await walk_upstream(
@@ -182,7 +182,7 @@ class TestWalk:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await walk_upstream(
@@ -215,7 +215,7 @@ class TestWalk:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await walk_downstream(
@@ -244,7 +244,7 @@ class TestWalk:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await walk_downstream(
@@ -288,7 +288,7 @@ class TestWalk:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await walk_downstream(

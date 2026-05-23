@@ -96,7 +96,7 @@ class PostgresTierStore(TierStore):
                     json.dumps(record.metadata, ensure_ascii=False),
                 )
 
-        from shared.db_retry import retry_db_write
+        from ai_orchestrator.shared.db_retry import retry_db_write
         await retry_db_write("memory_l3.put", _do)
         return record
 

@@ -31,7 +31,7 @@ import structlog
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Path, Query
 from pydantic import BaseModel
 
-from shared.db import acquire_for_tenant
+from ai_orchestrator.shared.db import acquire_for_tenant
 
 log = structlog.get_logger()
 router = APIRouter()

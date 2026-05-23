@@ -26,7 +26,7 @@ from uuid import UUID
 
 import structlog
 
-from shared.db_retry import (
+from ai_orchestrator.shared.db_retry import (
     DbWriteExhausted,
     retry_db_write as _retry_db_write,
     is_retryable as _is_retryable,
@@ -41,7 +41,7 @@ log = structlog.get_logger()
 async def load_run(enterprise_id: UUID, run_id: UUID) -> Optional[dict[str, Any]]:
     """Read a workflow_runs row. Returns None if not found (or RLS hidden).
     Caller decides whether to raise on missing."""
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         row = await conn.fetchrow(
@@ -55,7 +55,7 @@ async def load_run(enterprise_id: UUID, run_id: UUID) -> Optional[dict[str, Any]
 async def fetch_run_status(enterprise_id: UUID, run_id: UUID) -> Optional[str]:
     """Lightweight status read — used by the resume flow to decide
     workflow_started vs workflow_resumed event tagging."""
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         row = await conn.fetchrow(
@@ -99,7 +99,7 @@ async def upsert_run_side_columns(
     )
 
     async def _do():
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
         async with acquire_for_tenant(enterprise_id) as conn:
             await conn.execute(sql, *params)
 
@@ -128,7 +128,7 @@ async def upsert_run_node(
     caller (runner) catches DbWriteExhausted + degrades gracefully.
     """
     async def _do():
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
         async with acquire_for_tenant(enterprise_id) as conn:
             await conn.execute(
                 """INSERT INTO workflow_run_nodes
@@ -164,7 +164,7 @@ async def load_completed_node_outputs(
 ) -> dict[str, dict[str, Any]]:
     """Read every workflow_run_nodes row already in 'completed' state.
     Returns map keyed by node_id (str) → output_data dict."""
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         rows = await conn.fetch(
@@ -193,7 +193,7 @@ async def load_resolved_approvals(
 ) -> dict[str, dict[str, Any]]:
     """Read every workflow_approvals row for this run with terminal
     state. Returns map keyed by node_id (str)."""
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         rows = await conn.fetch(
@@ -218,7 +218,7 @@ async def load_workflow_definition(
         {workflow_id, enterprise_id, workspace_id, nodes, edges}
     Or None if the workflow doesn't exist / RLS hides it.
     """
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         wf_row = await conn.fetchrow(

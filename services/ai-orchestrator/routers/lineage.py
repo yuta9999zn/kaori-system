@@ -53,7 +53,7 @@ async def get_upstream_lineage(
 ):
     """Walk the lineage graph backward from (kind, object_id). Answers
     'where did this object come from?'"""
-    from shared.lineage import walk_upstream
+    from ai_orchestrator.shared.lineage import walk_upstream
 
     walk = await walk_upstream(
         enterprise_id=x_enterprise_id,
@@ -73,7 +73,7 @@ async def get_downstream_lineage(
 ):
     """Walk the lineage graph forward from (kind, object_id). Answers
     'what did this object produce?'"""
-    from shared.lineage import walk_downstream
+    from ai_orchestrator.shared.lineage import walk_downstream
 
     walk = await walk_downstream(
         enterprise_id=x_enterprise_id,

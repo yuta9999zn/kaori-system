@@ -111,7 +111,7 @@ async def record_ai_call(
     if confidence is not None and not (0.0 <= float(confidence) <= 1.0):
         raise ValueError("ai_governance.record_ai_call: confidence must be 0..1")
 
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     prompt_h = hash_prompt(prompt)
     output_h = hash_output(output) if output else None
@@ -161,7 +161,7 @@ async def record_human_override(
     Returns True if a row was updated; False if audit_id not found
     (or RLS hidden).
     """
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         result = await conn.execute(
@@ -198,7 +198,7 @@ async def list_for_tenant(
     if limit < 1 or limit > 10_000:
         raise ValueError("limit must be 1..10000")
 
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     where = ""
     if only_overridden:

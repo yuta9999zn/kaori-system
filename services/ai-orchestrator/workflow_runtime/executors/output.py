@@ -49,7 +49,7 @@ async def _emit_output_lineage(
     so a downed lineage table doesn't break the output pipeline.
     """
     try:
-        from shared.lineage import ObjectKind, record_edge
+        from ai_orchestrator.shared.lineage import ObjectKind, record_edge
         await record_edge(
             enterprise_id=ctx.enterprise_id,
             from_kind=ObjectKind.WORKFLOW_RUN_NODE,
@@ -136,7 +136,7 @@ class PublishInsightExecutor(NodeExecutor):
         if not isinstance(source_data_raw, dict):
             raise NodeExecutorError("publish_insight.source_data must be dict")
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             row = await conn.fetchrow(
@@ -219,7 +219,7 @@ class PublishAlertExecutor(NodeExecutor):
         if not isinstance(payload_raw, dict):
             raise NodeExecutorError("publish_alert.payload must be dict")
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             row = await conn.fetchrow(
@@ -321,7 +321,7 @@ class CreateTaskExecutor(NodeExecutor):
         if not isinstance(metadata_raw, dict):
             raise NodeExecutorError("create_task.metadata must be dict")
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             row = await conn.fetchrow(
@@ -408,7 +408,7 @@ class DisplayDashboardExecutor(NodeExecutor):
         if not isinstance(payload_raw, dict):
             raise NodeExecutorError("display_dashboard.payload must resolve to dict")
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             row = await conn.fetchrow(
@@ -542,7 +542,7 @@ class SaveToDatabaseExecutor(NodeExecutor):
         args.append(ctx.run_id)
         args.append(ctx.node_id)
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             row = await conn.fetchrow(sql, *args)

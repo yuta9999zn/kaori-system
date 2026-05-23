@@ -65,7 +65,27 @@ must collapse to one with **zero** behavioural change.
 
 ## Recommendation
 
-Schedule as a **dedicated PR** (Option A). It is mechanical but wide; the value
-is removing a latent prod-crash, not a feature, so it can wait for a low-traffic
-window. CI is currently green — there is no fire. Do NOT fold it into an
-unrelated PR.
+Schedule as a **dedicated PR**. It is mechanical but wide; the value is removing
+a latent prod-crash, not a feature, so it can wait for a low-traffic window. Do
+NOT fold it into an unrelated PR.
+
+## ✅ RESOLVED — shipped 2026-05-24 (PR #251, Option B)
+
+Done via **Option B** (canonical `ai_orchestrator.shared`), not the originally
+floated Option A. Re-analysis showed Option A was *not* least-churn: 64 app
+files already use relative `from ..shared` which resolves to
+`ai_orchestrator.shared`, so converging there left those untouched and avoided
+changing the Docker boot (`WORKDIR`/`PYTHONPATH`/`CMD`) — lower risk than
+rewriting 64 imports + the boot. The `/app/ai_orchestrator` PYTHONPATH entry was
+**kept** (reasoning/workflow_runtime/org_intel still use top-level), so a
+`tests/test_no_toplevel_shared_import.py` guard locks `shared` against
+regression instead.
+
+- Scope: **`shared` only** (the proven PR #247 crash). 43 files converted +
+  guard test.
+- Verified 0 behaviour change: baseline 2565 passed/1 skipped == after-refactor
+  2565/1; chaos subset 69/69; CI service-env (python/ai-orchestrator) green.
+- **Follow-up still open:** `reasoning` / `workflow_runtime` / `org_intel` carry
+  the same latent dual pattern (top-level + relative imports). Not yet unified —
+  bounded out of #251 to keep blast radius small. Same playbook applies when
+  scheduled.

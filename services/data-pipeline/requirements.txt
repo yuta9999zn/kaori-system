@@ -37,7 +37,7 @@ httpx==0.27.0
 # Utilities
 python-dotenv==1.0.1
 structlog==24.1.0
-prometheus-fastapi-instrumentator==7.0.0
+prometheus-fastapi-instrumentator==7.1.0
 
 # Phase 2 #2/#5 — distributed tracing (mirrored across all 4 Python
 # services so trace context propagates through the Kafka outbox hop).

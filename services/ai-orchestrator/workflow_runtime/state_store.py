@@ -26,20 +26,11 @@ from uuid import UUID
 
 import structlog
 
-try:
-    # Container path — package = ai_orchestrator, relative reach to sibling.
-    from ..shared.db_retry import (
-        DbWriteExhausted,
-        retry_db_write as _retry_db_write,
-        is_retryable as _is_retryable,
-    )
-except ImportError:
-    # CI path — pytest cwd = services/ai-orchestrator/, `shared` is top-level.
-    from shared.db_retry import (  # type: ignore
-        DbWriteExhausted,
-        retry_db_write as _retry_db_write,
-        is_retryable as _is_retryable,
-    )
+from shared.db_retry import (
+    DbWriteExhausted,
+    retry_db_write as _retry_db_write,
+    is_retryable as _is_retryable,
+)
 
 log = structlog.get_logger()
 

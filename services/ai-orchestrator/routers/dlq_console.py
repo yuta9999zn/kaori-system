@@ -31,14 +31,7 @@ import structlog
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Path, Query
 from pydantic import BaseModel
 
-try:
-    # Container path: package = ai_orchestrator, PYTHONPATH=/app, so `shared` is
-    # not on sys.path at the top level — only reachable as `..shared`.
-    from ..shared.db import acquire_for_tenant
-except ImportError:
-    # CI path: pytest cwd = services/ai-orchestrator/, `shared/` is a sibling
-    # importable as a top-level package.
-    from shared.db import acquire_for_tenant  # type: ignore
+from shared.db import acquire_for_tenant
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -371,12 +364,8 @@ async def replay_workflow_run(
     if cached is not None:
         return DlqActionOut(**cached)
 
-    # Reset run status to running so the state machine accepts the resume.
-    # See top-of-file import for the dual-context try/except rationale.
-    try:
-        from ..workflow_runtime.runner import run_in_background
-    except ImportError:
-        from workflow_runtime.runner import run_in_background  # type: ignore
+    # Reset run status to running so the state machine accepts the resume
+    from workflow_runtime.runner import run_in_background
 
     async with acquire_for_tenant(x_enterprise_id) as conn:
         row = await conn.fetchrow(

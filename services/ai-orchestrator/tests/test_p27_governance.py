@@ -12,8 +12,8 @@ import pytest
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from shared.ai_governance import hash_output, hash_prompt
-from shared.policy_engine import (
+from ai_orchestrator.shared.ai_governance import hash_output, hash_prompt
+from ai_orchestrator.shared.policy_engine import (
     PolicyDecision,
     PolicyRule,
     evaluate,
@@ -21,7 +21,7 @@ from shared.policy_engine import (
     reload_cache,
     set_cache,
 )
-from shared.tenant_quotas import (
+from ai_orchestrator.shared.tenant_quotas import (
     QuotaExceeded,
     QuotaNotConfigured,
     _window_bounds,
@@ -63,7 +63,7 @@ class TestHashPrompt:
 @pytest.mark.asyncio
 class TestRecordAiCall:
     async def test_missing_required_fields_raises(self):
-        from shared.ai_governance import record_ai_call
+        from ai_orchestrator.shared.ai_governance import record_ai_call
         with pytest.raises(ValueError, match="task_kind"):
             await record_ai_call(
                 enterprise_id=uuid4(), task_kind="",
@@ -76,7 +76,7 @@ class TestRecordAiCall:
             )
 
     async def test_invalid_confidence_raises(self):
-        from shared.ai_governance import record_ai_call
+        from ai_orchestrator.shared.ai_governance import record_ai_call
         with pytest.raises(ValueError, match="confidence"):
             await record_ai_call(
                 enterprise_id=uuid4(), task_kind="t",
@@ -85,7 +85,7 @@ class TestRecordAiCall:
             )
 
     async def test_successful_insert(self, monkeypatch):
-        from shared.ai_governance import record_ai_call
+        from ai_orchestrator.shared.ai_governance import record_ai_call
 
         captured = {"args": None}
         new_id = uuid4()
@@ -99,7 +99,7 @@ class TestRecordAiCall:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await record_ai_call(
@@ -339,7 +339,7 @@ class TestCheckAndConsume:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         check = await check_and_consume(
@@ -362,7 +362,7 @@ class TestCheckAndConsume:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         with pytest.raises(QuotaNotConfigured):
@@ -395,7 +395,7 @@ class TestCheckAndConsume:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         check = await check_and_consume(
@@ -425,7 +425,7 @@ class TestCheckAndConsume:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         with pytest.raises(QuotaExceeded) as exc:
@@ -454,7 +454,7 @@ class TestGetUsage:
         class _CM:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await get_usage(
@@ -475,7 +475,7 @@ class TestGetUsage:
         class _CM:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await get_usage(

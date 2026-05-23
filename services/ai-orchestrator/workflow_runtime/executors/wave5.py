@@ -347,7 +347,7 @@ class EnrichExecutor(NodeExecutor):
         select_cols = ", ".join([lookup_key] + attach_cols)
         sql = f"SELECT {select_cols} FROM {lookup_table} WHERE {lookup_key} = ANY($1)"
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             records = await conn.fetch(sql, list(wanted_keys))
@@ -437,7 +437,7 @@ class WaitForConditionExecutor(NodeExecutor):
             args.append(_resolve(val, ctx))
         sql = f"SELECT * FROM {table} WHERE {' AND '.join(where_parts)} LIMIT 1"
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         start = time.monotonic()
         polls = 0
@@ -598,7 +598,7 @@ class _IntakeClaimer:
             f"WHERE {self.primary_key}=$2"
         )
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             async with conn.transaction():
                 row = await conn.fetchrow(sql, queue_key)
@@ -730,7 +730,7 @@ class ReadFileUploadExecutor(NodeExecutor):
         except ValueError:
             raise NodeExecutorError(f"read_file_upload.file_id not UUID: {file_id_raw!r}")
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             row = await conn.fetchrow(
                 """SELECT file_id, original_filename, sha256_hex, mime_type,
@@ -811,7 +811,7 @@ class SendSmsExecutor(NodeExecutor):
 
         source_ref = ctx.idempotency_key or f"wfsms:{ctx.run_id}:{ctx.node_id}"
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             existing = await conn.fetchrow(
                 "SELECT outbox_id FROM workflow_chat_outbox "
@@ -903,7 +903,7 @@ class ExportFileExecutor(NodeExecutor):
             "schema":    list(rows[0].keys()) if rows and isinstance(rows[0], dict) else [],
         }
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             row = await conn.fetchrow(
                 """INSERT INTO workflow_export_files

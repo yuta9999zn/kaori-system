@@ -32,7 +32,7 @@ def _stub_acquire(monkeypatch, conn):
     @asynccontextmanager
     async def _fake(_eid):
         yield conn
-    import shared.db as _db
+    import ai_orchestrator.shared.db as _db
     monkeypatch.setattr(_db, "acquire_for_tenant", _fake)
 
 
@@ -162,7 +162,7 @@ async def test_infra_error_before_quota_read_defaults_open(monkeypatch):
     async def _fail(_eid):
         raise ConnectionRefusedError("pool exhausted before any read")
         yield None  # unreachable
-    import shared.db as _db
+    import ai_orchestrator.shared.db as _db
     monkeypatch.setattr(_db, "acquire_for_tenant", _fail)
 
     # No caller override + connect fails immediately → policy unknown →

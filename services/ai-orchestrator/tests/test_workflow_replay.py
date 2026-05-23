@@ -238,7 +238,7 @@ class TestReplayHarnessDB:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         from workflow_runtime.replay import load_cached_snapshot
@@ -294,7 +294,7 @@ class TestReplayHarnessDB:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
         monkeypatch.setattr(_es, "load_event_stream", fake_load)
         monkeypatch.setattr(_replay, "load_event_stream", fake_load)
@@ -345,7 +345,7 @@ class TestReplayHarnessDB:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
         monkeypatch.setattr(_es, "load_event_stream", fake_load)
         monkeypatch.setattr(_replay, "load_event_stream", fake_load)

@@ -546,7 +546,7 @@ class SendChatMessageExecutor(NodeExecutor):
 
         source_ref = ctx.idempotency_key or f"wfchat:{ctx.run_id}:{ctx.node_id}"
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             existing = await conn.fetchrow(
@@ -626,7 +626,7 @@ class ReadWebhookExecutor(NodeExecutor):
         latest_first = bool(config.get("latest_first"))
         order_dir = "DESC" if latest_first else "ASC"
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             async with conn.transaction():

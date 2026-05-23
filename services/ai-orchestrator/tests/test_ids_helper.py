@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 import uuid
 
-from shared.ids import _CROCKFORD, uuid7, ulid
+from ai_orchestrator.shared.ids import _CROCKFORD, uuid7, ulid
 
 
 # ─── uuid7 ───────────────────────────────────────────────────────────

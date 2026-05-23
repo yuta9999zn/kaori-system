@@ -31,7 +31,7 @@ from ai_orchestrator.reasoning.memory.types import (
 # pytest.raises does an isinstance check; if the raised + expected
 # come from different module paths, the check fails. Always match
 # production import path.
-from shared.db_retry import DbWriteExhausted
+from ai_orchestrator.shared.db_retry import DbWriteExhausted
 
 
 @pytest.fixture(autouse=True)

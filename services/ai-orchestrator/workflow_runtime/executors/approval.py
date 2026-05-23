@@ -85,7 +85,7 @@ class ApprovalGateExecutor(NodeExecutor):
         #                       short-circuit (policy wins over config)
         #   allow / no match → fall through to config's auto_threshold
         try:
-            from shared.policy_engine import evaluate as _policy_evaluate
+            from ai_orchestrator.shared.policy_engine import evaluate as _policy_evaluate
             policy_ctx = {
                 "enterprise_id":   str(ctx.enterprise_id),
                 "node_type_key":   "approval_gate",
@@ -156,7 +156,7 @@ class ApprovalGateExecutor(NodeExecutor):
                     },
                 )
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         # UPSERT into workflow_approvals — retry-safe by (run_id, node_id).
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
@@ -256,7 +256,7 @@ class ReadFormSubmissionExecutor(NodeExecutor):
                     f"read_form_submission.submission_id not a UUID: {submission_id!r}"
                 )
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             if sid is not None:

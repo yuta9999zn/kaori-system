@@ -87,7 +87,7 @@ async def reconcile_run(
         return result
 
     # Look up which workflow_run_nodes rows already exist.
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
     async with acquire_for_tenant(enterprise_id) as conn:
         existing_rows = await conn.fetch(
             "SELECT node_id FROM workflow_run_nodes WHERE run_id = $1",
@@ -198,7 +198,7 @@ async def reconcile_recent(
 
     since = datetime.now(timezone.utc) - timedelta(hours=hours)
 
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
     async with acquire_for_tenant(enterprise_id) as conn:
         # Find runs with events in the window that are in terminal
         # state (completed/failed/cancelled). Skip running/pending —

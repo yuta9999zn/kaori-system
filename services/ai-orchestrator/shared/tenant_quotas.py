@@ -174,7 +174,7 @@ async def _check_and_consume_inner(
     fail_open_if_unconfigured: bool,
     policy_holder: Optional[list] = None,
 ) -> QuotaCheck:
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         async with conn.transaction():
@@ -276,7 +276,7 @@ async def get_usage(
 ) -> Optional[QuotaCheck]:
     """Read current usage without incrementing. Returns None if no
     quota row is configured."""
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         quota_row = await conn.fetchrow(

@@ -365,7 +365,7 @@ async def replay_workflow_run(
         return DlqActionOut(**cached)
 
     # Reset run status to running so the state machine accepts the resume
-    from workflow_runtime.runner import run_in_background
+    from ..workflow_runtime.runner import run_in_background
 
     async with acquire_for_tenant(x_enterprise_id) as conn:
         row = await conn.fetchrow(

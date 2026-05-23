@@ -3058,6 +3058,45 @@
         "title": "DecisionActionRequest",
         "type": "object"
       },
+      "DepartmentCreate": {
+        "properties": {
+          "dept_type": {
+            "pattern": "^(marketing|sales|customer_service|warehouse|hr|finance|custom)$",
+            "title": "Dept Type",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "pii_sensitivity": {
+            "default": "normal",
+            "pattern": "^(low|normal|high|restricted)$",
+            "title": "Pii Sensitivity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "dept_type"
+        ],
+        "title": "DepartmentCreate",
+        "type": "object"
+      },
       "DepartmentDetailOut": {
         "properties": {
           "active_count": {
@@ -3152,6 +3191,62 @@
           "status"
         ],
         "title": "DepartmentDetailOut",
+        "type": "object"
+      },
+      "DepartmentSummaryOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "department_id": {
+            "format": "uuid",
+            "title": "Department Id",
+            "type": "string"
+          },
+          "dept_type": {
+            "title": "Dept Type",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pii_sensitivity": {
+            "title": "Pii Sensitivity",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "workflow_count": {
+            "default": 0,
+            "title": "Workflow Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "department_id",
+          "name",
+          "dept_type",
+          "status",
+          "pii_sensitivity",
+          "created_at"
+        ],
+        "title": "DepartmentSummaryOut",
         "type": "object"
       },
       "DepartmentTemplateOut": {
@@ -15488,6 +15583,106 @@
         "summary": "Revoke Override",
         "tags": [
           "Decisions"
+        ]
+      }
+    },
+    "/departments": {
+      "get": {
+        "description": "List active departments for the current enterprise. RLS scopes\nvia acquire_for_tenant — MANAGER sees own enterprise only.",
+        "operationId": "list_departments_departments_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DepartmentSummaryOut"
+                  },
+                  "title": "Response List Departments Departments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Departments",
+        "tags": [
+          "Workflow Builder"
+        ]
+      },
+      "post": {
+        "description": "Create a department under the caller's enterprise. enterprise_id\ncomes from JWT-forwarded X-Enterprise-ID (K-12), never from body.",
+        "operationId": "create_department_departments_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepartmentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Department",
+        "tags": [
+          "Workflow Builder"
         ]
       }
     },

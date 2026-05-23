@@ -1,10 +1,10 @@
 # UI Screens Inventory — 77 screens across 6 portals
 
-> **Source:** `D:\Kaori Document\define màn hình.txt` (2026-05-09)
-> **Last imported:** 2026-05-12 · **Synced to Phase 2.8 Round 3:** 2026-05-24
+> **Source:** `D:\Kaori Document\define màn hình.txt` (2026-05-09) + Phase 2.8 Round 3 expansion (2026-05-21)
+> **Last imported:** 2026-05-12 · **Synced to Phase 2.8 Round 3:** 2026-05-24 (P2.8 scaffold + BIL→P6 + SH→P5 rename per BRD v4.1 / PRD v6.1 / RACI v1.1)
 > **Canonical screen catalog:** `docs/sprint/feature-screens.html` (card-level, v 2026-05-21 Round 3) — this file is the route/scope mirror.
 > **Audience:** Frontend (route + page scaffolding), Product (scope tracking)
-> **Cross-ref:** `D:\Kaori Document\frontend template\` for design templates per portal (memory `feedback_design_templates`)
+> **Cross-ref:** `D:\Kaori Document\frontend template\` for design templates per portal (memory `feedback_design_templates`). FE Impl Spec: `docs/sprint/PHASE_2_8_FE_IMPL_SPEC.md`. Screen catalog HTML: `docs/sprint/feature-screens.html`.
 
 77 screens total (16 P1 + 37 P2 + 8 P3 + 6 P4 + 6 P5 + 4 P6). Numbering: per-portal sequential. Each row = one Next.js route. Round 3 (2026-05-21) added 7 P2 screens (P2-31..37) and renamed Shared→P5, Billing→P6 per BA 6-portal convention (BRD v4.1 / PRD v6.1).
 
@@ -71,13 +71,13 @@ Route base: `/p2/*`. Users: MANAGER (≥1 required), OPERATOR, ANALYST, VIEWER.
 | P2-28 | Process Mining | Scope, findings, translate to workflow |
 | P2-29 | Risk / Strategy / OKR Workspace | Combined planning canvas |
 | P2-30 | Subscription & Quota | Usage, forecast, upgrade CTA |
-| P2-31 | Industry Template Library | Per-industry workflow template catalog (mig 101/103) |
-| P2-32 | Bootstrap Preview | Preview departments + workflows before applying industry template (ADR-0026) |
-| P2-33 | CS Ticket Inbox | Customer-success vertical — ticket queue + Today Queue |
-| P2-34 | Ticket Detail + SLA Timer | Per-ticket detail, SLA countdown, resolution actions |
-| P2-35 | NPS Dashboard | NPS score trend, detractor/promoter breakdown |
-| P2-36 | Refund Approval Queue | Refund request review + approval workflow |
-| P2-37 | Churn Save Workspace | At-risk save campaign canvas (CS vertical) |
+| P2-31 ⭐ | Industry Template Library | Catalog 8 ngành; bootstrap entry (ADR-0026, mig 101/103, scaffolded 2026-05-23) |
+| P2-32 ⭐ | Bootstrap Preview | Dry-run preview pre-confirm; 2-step type-to-confirm (scaffolded 2026-05-23) |
+| P2-33 ⭐ | CS Ticket Inbox & Triage | Multi-channel triage (email/Zalo/web/phone) — workflow D.1 (scaffolded 2026-05-23) |
+| P2-34 ⭐ | CS Ticket Detail | Conversation + customer 360 + AI suggested reply — D.1+D.2 (scaffolded 2026-05-23) |
+| P2-35 ⭐ | NPS Dashboard & Follow-up | Scorecard + auto-followup rules — D.3 (scaffolded 2026-05-23) |
+| P2-36 ⭐ | Refund Approval Queue | Policy match + claim-gated approve — D.4 (scaffolded 2026-05-23) |
+| P2-37 ⭐ | Churn Save Workspace | Kanban risk tier + NOV impact + playbooks — D.5 (scaffolded 2026-05-23) |
 
 ---
 
@@ -113,9 +113,9 @@ Route base: `/p4/*`. Users: PERSONAL_USER (self only).
 
 ---
 
-## P5 — Shared / System (6 screens)
+## P5 — Shared Infrastructure (6 screens)
 
-Route base: `/shared/*`. (Renamed from `SH-*` in Round 3 per 6-portal convention.)
+Route base: `/shared/*`. (Renamed from `SH-*` in Round 3 per 6-portal convention; route stays `/shared/*` per CLAUDE.md §1.)
 
 | # | Screen | Purpose |
 |---|---|---|
@@ -130,7 +130,7 @@ Route base: `/shared/*`. (Renamed from `SH-*` in Round 3 per 6-portal convention
 
 ## P6 — Billing (4 screens)
 
-Route base: `/billing/*`. (Renamed from `BIL-*` in Round 3 per 6-portal convention.)
+Route base: `/billing/*`. (Renamed from `BIL-*` in Round 3 per 6-portal convention; route stays `/billing/*` per CLAUDE.md §1.)
 
 | # | Screen | Purpose |
 |---|---|---|

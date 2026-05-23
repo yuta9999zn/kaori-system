@@ -16,7 +16,7 @@ redis[hiredis]==5.0.4
 
 # File parsing (reuse existing deps)
 pandas==2.2.2
-openpyxl==3.1.2
+openpyxl==3.1.5
 xlrd==2.0.1
 odfpy==1.4.1
 python-magic==0.4.27

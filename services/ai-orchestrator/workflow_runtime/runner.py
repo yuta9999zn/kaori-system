@@ -161,7 +161,7 @@ class WorkflowRunner:
     ) -> UUID:
         """Insert workflow_runs row (or return existing on idempotency hit).
         Returns run_id."""
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(enterprise_id) as conn:
             if idempotency_key:
@@ -231,7 +231,7 @@ class WorkflowRunner:
         row + emits a metric so ops can spot the divergence.
         """
         async def _do():
-            from shared.db import acquire_for_tenant
+            from ai_orchestrator.shared.db import acquire_for_tenant
             async with acquire_for_tenant(enterprise_id) as conn:
                 async with conn.transaction():
                     try:
@@ -727,7 +727,7 @@ async def resume_after_approval(
     convert it to 'completed' via _replay_approval, then proceed to
     downstream nodes.
     """
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     # Sanity check: run actually in awaiting_approval state
     async with acquire_for_tenant(enterprise_id) as conn:

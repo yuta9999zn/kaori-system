@@ -42,7 +42,7 @@ class TestPersistHealthSnapshot:
             async def __aexit__(self, *a):
                 return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         out = await persist_health_snapshot(bad)
@@ -72,7 +72,7 @@ class TestPersistHealthSnapshot:
             async def __aexit__(self, *a):
                 return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         out = await persist_health_snapshot(good)

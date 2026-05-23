@@ -425,7 +425,7 @@ class TestSendChatMessage:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await SendChatMessageExecutor().execute(_ctx(), {
@@ -453,7 +453,7 @@ class TestSendChatMessage:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await SendChatMessageExecutor().execute(_ctx(), {
@@ -490,7 +490,7 @@ class TestReadWebhook:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await ReadWebhookExecutor().execute(_ctx(), {

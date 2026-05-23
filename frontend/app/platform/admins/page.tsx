@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -9,8 +9,8 @@ import {
 import { api } from '@/lib/api';
 import {
   Badge, Button, ErrorBanner, type ProblemDetails,
-} from '@/components/p1/foundation';
-import { PageHeader } from '@/components/p1/shell';
+} from '@/components/platform/foundation';
+import { PageHeader } from '@/components/platform/shell';
 import { fmtDateTime } from '@/lib/format';
 
 type PlatformRole = 'SUPER_ADMIN' | 'ADMIN' | 'SUPPORT';

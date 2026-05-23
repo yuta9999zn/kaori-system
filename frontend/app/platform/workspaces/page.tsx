@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * /platform/workspaces — list enterprise workspaces (F-008).
@@ -6,7 +6,7 @@
  * Re-skinned 2026-05-18 to the cream/gold platform design system. Combines
  * the prior implementation's strengths (react-query, cursor pagination,
  * dynamic-route link to detail page) with the cream/gold shell tokens via
- * components/p1/foundation + PageHeader.
+ * components/platform/foundation + PageHeader.
  *
  * Backend: GET /api/v1/platform/workspaces?cursor=&limit=
  *   → { data: Workspace[], meta: { cursor, total } }
@@ -23,8 +23,8 @@ import { Plus, Search, Eye, Edit2, Ban } from 'lucide-react';
 import {
   Button, Badge, Input, ErrorBanner,
   type ProblemDetails,
-} from '@/components/p1/foundation';
-import { PageHeader } from '@/components/p1/shell';
+} from '@/components/platform/foundation';
+import { PageHeader } from '@/components/platform/shell';
 import { useAuth } from '@/lib/auth-store';
 import { workspaceApi, type Workspace, type WsStatus } from '@/lib/api/platform';
 

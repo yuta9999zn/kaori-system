@@ -154,7 +154,9 @@ export default function DashboardOverview() {
               </div>
             )}
 
-            {snap.state === 'empty'      && <EmptyState />}
+            {/* BE returns 'no_data' for a brand-new workspace; treat it as
+                'empty' so the user sees the upload CTA instead of a blank page. */}
+            {(snap.state === 'empty' || (snap.state as string) === 'no_data') && <EmptyState />}
             {snap.state === 'uploading'  && <UploadingState />}
             {snap.state === 'processing' && <ProcessingState recent={snap.recent_runs ?? []} />}
             {snap.state === 'completed'  && <CompletedState snap={snap} />}

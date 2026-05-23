@@ -101,7 +101,7 @@ async def append_event(
     mismatch). The trigger on workflow_events also blocks any UPDATE
     or DELETE — appends only.
     """
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     payload_json = json.dumps(payload or {}, ensure_ascii=False, default=str)
 
@@ -146,7 +146,7 @@ async def load_event_stream(
 ) -> list[WorkflowEvent]:
     """Read all events for a run ordered by sequence_no. Used by replay
     harness + admin debugging."""
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         rows = await conn.fetch(
@@ -273,7 +273,7 @@ async def find_runs_needing_projection_rebuild(
     projection from workflow_events. Useful for cache invalidation +
     nightly reconciliation sweeps.
     """
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         rows = await conn.fetch(

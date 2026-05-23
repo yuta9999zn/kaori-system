@@ -81,7 +81,7 @@ def _fake_db(monkeypatch, *, fetchrow_return=None, execute_return="INSERT 0 1"):
         async def __aenter__(self): return _Conn()
         async def __aexit__(self, *a): return False
 
-    import shared.db as _db
+    import ai_orchestrator.shared.db as _db
     monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
     return spy
 
@@ -191,7 +191,7 @@ class TestPublishAlert:
             async def __aenter__(self): return _Conn()
             async def __aexit__(self, *a): return False
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _: _CM())
 
         result = await PublishAlertExecutor().execute(_ctx(), {

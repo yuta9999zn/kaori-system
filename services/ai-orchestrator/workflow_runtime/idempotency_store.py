@@ -92,7 +92,7 @@ async def get_or_set(
          conflict UPDATE attempt_count + return cached=True (race lost).
       4. Return cached=False (caller proceeds with side effect).
     """
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     expires_at = datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)
 
@@ -201,7 +201,7 @@ async def record_outcome(
     side effect succeeds (or fails non-retriably) so future retries
     return the cached payload instead of re-firing.
     """
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         result = await conn.execute(
@@ -222,7 +222,7 @@ async def record_outcome(
 async def sweep_expired(enterprise_id: UUID, limit: int = 5_000) -> int:
     """Background-job entry: delete rows past expires_at. Returns
     number of rows removed."""
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     async with acquire_for_tenant(enterprise_id) as conn:
         result = await conn.execute(

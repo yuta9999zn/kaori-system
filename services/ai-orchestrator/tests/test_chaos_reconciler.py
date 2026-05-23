@@ -37,7 +37,7 @@ def _stub_acquire(monkeypatch, conn):
     @asynccontextmanager
     async def _fake(_eid):
         yield conn
-    import shared.db as _db
+    import ai_orchestrator.shared.db as _db
     monkeypatch.setattr(_db, "acquire_for_tenant", _fake)
 
 

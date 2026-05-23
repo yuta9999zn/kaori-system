@@ -44,10 +44,32 @@ axiosRetry(api, {
   shouldResetTimeout: true,
 });
 
+// Public endpoints that must NOT receive an Authorization header even when
+// the browser still has a leftover token in localStorage. /auth/workspace/activate
+// is the offender that surfaced the bug — Spring Security treats a token-bearing
+// request as authenticated, runs role-check, and 403s a SUPER_ADMIN platform
+// token trying to bootstrap an enterprise. Symptoms: 403 + empty body, no JSON.
+const PUBLIC_PATHS = [
+  "/auth/workspace/activate",
+  "/auth/login",
+  "/auth/platform/login",
+  "/auth/refresh",
+  "/auth/platform/refresh",
+];
+
 // Attach JWT + Idempotency-Key to every request
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("kaori.access_token");
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  const url      = config.url ?? "";
+  const isPublic = PUBLIC_PATHS.some((p) => url.includes(p));
+  const token    = localStorage.getItem("kaori.access_token");
+  if (token && !isPublic) {
+    config.headers.Authorization = `Bearer ${token}`;
+  } else if (isPublic) {
+    // Strip any header that an earlier caller (or a default header config)
+    // might have set, so leftover localStorage tokens can't poison the
+    // bootstrap request.
+    delete config.headers.Authorization;
+  }
 
   // K-13 — gateway IdempotencyFilter rejects POST/PUT/PATCH/DELETE under
   // /api/v1/** without an Idempotency-Key header (400 RFC 7807). Generate a
@@ -55,7 +77,6 @@ api.interceptors.request.use((config) => {
   // explicitly want to retry the same logical mutation can override the
   // header before the request reaches this interceptor.
   const method = (config.method ?? "get").toLowerCase();
-  const url    = config.url ?? "";
   const isMutation = ["post", "put", "patch", "delete"].includes(method);
   const isApiV1    = url.includes("/api/v1/");
   if (isMutation && isApiV1 && !config.headers["Idempotency-Key"]) {

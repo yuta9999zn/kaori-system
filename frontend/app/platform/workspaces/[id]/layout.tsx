@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * Workspace detail layout — breadcrumb back link + section header + tab bar.
@@ -16,7 +16,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Building2 } from 'lucide-react';
 
 import { workspaceApi, type WsStatus } from '@/lib/api/platform';
-import { Badge, cn } from '@/components/p1/foundation';
+import { Badge, cn } from '@/components/platform/foundation';
 
 const STATUS_VARIANT: Record<WsStatus, 'operational' | 'warning' | 'degraded'> = {
   active:    'operational',

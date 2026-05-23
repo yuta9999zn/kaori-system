@@ -86,7 +86,7 @@ export default function RegisterPage() {
         data.refreshToken,
       );
       localStorage.setItem("kaori.refresh_token", data.refreshToken);
-      router.push("/dashboard");
+      router.push("/p2/dashboard");
     } catch (err: unknown) {
       const res = (err as { response?: { status?: number; data?: { message?: string } } })?.response;
       if (res?.status === 400) {

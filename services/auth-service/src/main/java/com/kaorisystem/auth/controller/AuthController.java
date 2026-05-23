@@ -129,6 +129,13 @@ public class AuthController {
         } catch (AuthService.InvalidCredentialsException e) {
             return ResponseEntity.status(400)
                     .body(new ErrorResponse(400, "INVALID_KEY", e.getMessage()));
+        } catch (com.kaorisystem.auth.service.PlatformKeyService.KeyNotFoundException e) {
+            // Without this catch, Spring Security's ExceptionTranslationFilter
+            // treats the uncaught exception as access-denied and returns 403
+            // with an empty body — opaque to the FE register form. Map to a
+            // typed 400 so callers can show "key invalid / revoked / used".
+            return ResponseEntity.status(400)
+                    .body(new ErrorResponse(400, "INVALID_KEY", e.getMessage()));
         }
     }
 }

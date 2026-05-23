@@ -70,7 +70,7 @@ export const NAV_TREE: NavGroup[] = [
     icon:  BarChart2,
     children: [
       { title: 'Chart Picker',  path: '/p2/charts/picker',    phase: 1 },
-      { title: 'Theo loại',      path: '/p2/charts/category',  phase: 2 },
+      { title: 'Theo loại',      path: '/p2/charts/categories', phase: 2 },
     ],
   },
   {
@@ -158,8 +158,9 @@ export const NAV_TREE: NavGroup[] = [
     title: 'Workflow',
     icon:  Workflow,
     children: [
-      { title: 'Cơ cấu tổ chức',  path: '/p2/org-tree',  phase: 2 },
-      { title: 'Tất cả workflow', path: '/p2/workflows', phase: 2 },
+      { title: 'Phòng ban',       path: '/p2/departments', phase: 1 },
+      { title: 'Cơ cấu tổ chức',  path: '/p2/org-tree',    phase: 2 },
+      { title: 'Tất cả workflow', path: '/p2/workflows',   phase: 2 },
     ],
   },
   {

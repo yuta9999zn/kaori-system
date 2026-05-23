@@ -47,7 +47,7 @@ async def list_active_tenants_for_adoption() -> list[TenantHealthTask]:
     """Read-only: pull every active enterprise that needs a health
     snapshot. 'Needs' = last snapshot older than 1 hour OR no snapshot
     yet."""
-    from shared.db import get_pool
+    from ai_orchestrator.shared.db import get_pool
 
     pool = get_pool()
     async with pool.acquire() as conn:
@@ -77,7 +77,7 @@ async def compute_tenant_health_snapshot(task: TenantHealthTask) -> HealthSnapsh
         classify_health,
         SignalExtractor,
     )
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     eid = UUID(task.enterprise_id)
     try:
@@ -113,7 +113,7 @@ async def persist_health_snapshot(result: HealthSnapshotResult) -> HealthSnapsho
     (tenant, captured_hour) → identical row state."""
     if result.error:
         return result
-    from shared.db import acquire_for_tenant
+    from ai_orchestrator.shared.db import acquire_for_tenant
 
     eid = UUID(result.enterprise_id)
     async with acquire_for_tenant(eid) as conn:

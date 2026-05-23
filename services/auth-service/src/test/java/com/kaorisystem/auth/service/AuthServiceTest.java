@@ -47,6 +47,7 @@ class AuthServiceTest {
         to call it once. */
     @Mock private NotificationClient           notificationClient;
     @Mock private PlatformKeyService           platformKeyService;
+    @Mock private com.kaorisystem.auth.service.RlsBypassHelper rlsBypass;
     /** 3.1.a optional deps — getIfAvailable() returns null on the default mock,
         which matches the production "no platform-token kind, do nothing" path. */
     @Mock private org.springframework.beans.factory.ObjectProvider<com.kaorisystem.auth.repository.AdminSessionRepository> adminSessionRepoProvider;

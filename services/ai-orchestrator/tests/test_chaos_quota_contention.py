@@ -33,7 +33,7 @@ def _stub_acquire(monkeypatch, conn):
     @asynccontextmanager
     async def _fake(_eid):
         yield conn
-    import shared.db as _db
+    import ai_orchestrator.shared.db as _db
     monkeypatch.setattr(_db, "acquire_for_tenant", _fake)
 
 
@@ -196,7 +196,7 @@ async def test_pool_acquire_failure_returns_sentinel(monkeypatch):
     async def _fake(_eid):
         raise ConnectionRefusedError("pool exhausted / DB unreachable")
         yield None  # unreachable
-    import shared.db as _db
+    import ai_orchestrator.shared.db as _db
     monkeypatch.setattr(_db, "acquire_for_tenant", _fake)
 
     result = await tenant_quotas.check_and_consume(

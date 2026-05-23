@@ -1,9 +1,9 @@
-'use client';
+﻿'use client';
 
 /**
  * Platform admin portal layout.
  *
- * Cream/gold AppShell from `components/p1/shell` (template tokens —
+ * Cream/gold AppShell from `components/platform/shell` (template tokens —
  * `--primary-gold`, `--bg-sidebar`, `--text-primary`) replaces the prior
  * inline 266-line sidebar. Visual layer is now shared with anything else
  * that mounts the same `<AppShell>` (currently only this tree).
@@ -27,7 +27,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth, type Role } from '@/lib/auth-store';
-import { AppShell } from '@/components/p1/shell';
+import { AppShell } from '@/components/platform/shell';
 
 const PLATFORM_ROLES: readonly Role[] = ['SUPER_ADMIN', 'ADMIN', 'SUPPORT'];
 

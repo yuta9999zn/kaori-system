@@ -5,7 +5,9 @@
 > **Audience:** Frontend (form-field validators + error-message wiring), Backend (server-side echo of same constraints — never trust FE alone, K-3 / K-12 spirit)
 > **Cross-ref:** error codes in `docs/specs/MESSAGE_DEFINITIONS.md`
 
-This spec is the **single canonical source** of input validation. Both FE and BE MUST implement identical constraints. Drift surfaces when CI snapshot test (planned P15-S11) diffs FE form-validator output vs BE Pydantic `field_validator` against fixture inputs.
+This spec is the **single canonical source** of input validation. Both FE and BE MUST implement identical constraints.
+
+**Enforcement (BE live since 2026-05-24):** §2 is executable in `services/ai-orchestrator/shared/validators.py`, driven by the shared fixture contract `services/ai-orchestrator/tests/fixtures/validation_rules_fixtures.json` and asserted by `tests/test_validation_rules_parity.py`. Add a rule here → add a fixture case → the test fails until the validator implements it. **FE half is deferred to FE restructure (CLAUDE.md §2)**: when FE resumes, its form validator consumes the *same* fixture JSON, so FE↔BE drift surfaces as a test failure on whichever side falls behind. Until then, BE constraints are enforced; FE parity is not yet automated.
 
 ---
 
@@ -119,10 +121,10 @@ Trim convention: tất cả String field auto-trim leading/trailing space; nội
 | Concern | Rule | Error |
 |---|---|---|
 | Type | String (URL structure) | — |
-| Length | Total ≤ 255, mỗi label ≤ 63 | `USER-ERR5` |
-| Chars | Per RFC 3986 (host/path/query/fragment); special chars percent-encoded | `USER-ERR4` |
-| Structure | • Bắt đầu `http://` hoặc `https://` (nếu thiếu auto-add `https://`)<br>• Host có ≥1 `.`<br>• Mỗi label: `A-Z` `a-z` `0-9` `-`, không toàn số/special, không bắt đầu/kết thúc bằng `-` hoặc `.` | `USER-ERR4` |
-| Business | Path/query/fragment optional; chứa script/mã độc → reject | `USER-ERR4` |
+| Length | Total ≤ 255, mỗi label ≤ 63 | `USR-ERR5` |
+| Chars | Per RFC 3986 (host/path/query/fragment); special chars percent-encoded | `USR-ERR4` |
+| Structure | • Bắt đầu `http://` hoặc `https://` (nếu thiếu auto-add `https://`)<br>• Host có ≥1 `.`<br>• Mỗi label: `A-Z` `a-z` `0-9` `-`, không toàn số/special, không bắt đầu/kết thúc bằng `-` hoặc `.` | `USR-ERR4` |
+| Business | Path/query/fragment optional; chứa script/mã độc → reject | `USR-ERR4` |
 
 ### 2.10 Symbol / Code (mã hiệu văn bản, `doc_no`)
 
@@ -130,8 +132,8 @@ Trim convention: tất cả String field auto-trim leading/trailing space; nội
 |---|---|---|
 | Type | String | — |
 | Length | ≤50 | — |
-| Chars | `A-Z` (auto-uppercase nếu thường), tiếng Việt `Ă Â Ê Đ Ô Ơ Ư`, `0-9`, `:` `/` `-` | `USER-ERR4` |
-| Structure | `Số/KýhiệuVB-KýhiệuVB`; không cách chữ; số < 10 thêm `0` ở đầu | `USER-ERR4` |
+| Chars | `A-Z` (auto-uppercase nếu thường), tiếng Việt `Ă Â Ê Đ Ô Ơ Ư`, `0-9`, `:` `/` `-` | `USR-ERR4` |
+| Structure | `Số/KýhiệuVB-KýhiệuVB`; không cách chữ; số < 10 thêm `0` ở đầu | `USR-ERR4` |
 
 ### 2.11 Address (`address`)
 

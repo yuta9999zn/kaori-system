@@ -155,7 +155,7 @@ class TestApprovalGateValidation:
         def _fake_acquire(_eid):
             return _FakeCM()
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", _fake_acquire)
 
         result = await ex.execute(ctx, {
@@ -222,7 +222,7 @@ class TestReadFormSubmissionValidation:
         def _fake_acquire(_eid):
             return _FakeCM()
 
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", _fake_acquire)
 
         result = await ex.execute(_ctx(), {
@@ -258,7 +258,7 @@ class TestApprovalGatePolicyOverride:
 
     @pytest.fixture(autouse=True)
     def _reset_policy_cache(self):
-        from shared.policy_engine import reload_cache
+        from ai_orchestrator.shared.policy_engine import reload_cache
         reload_cache()  # clear stale rules from earlier tests
         yield
         reload_cache()
@@ -270,7 +270,7 @@ class TestApprovalGatePolicyOverride:
         """When amount=200M + department=finance, the seeded rule
         forces approver_roles=['CFO'] regardless of what config said.
         Auto-threshold is SKIPPED because policy forces approval."""
-        from shared.policy_engine import (
+        from ai_orchestrator.shared.policy_engine import (
             PolicyRule, set_cache,
         )
         set_cache([
@@ -308,7 +308,7 @@ class TestApprovalGatePolicyOverride:
         class _FakeCM:
             async def __aenter__(self): return _FakeConn()
             async def __aexit__(self, *a): return False
-        import shared.db as _db
+        import ai_orchestrator.shared.db as _db
         monkeypatch.setattr(_db, "acquire_for_tenant", lambda _e: _FakeCM())
 
         ex = ApprovalGateExecutor()
@@ -340,7 +340,7 @@ class TestApprovalGatePolicyOverride:
     ):
         """Same rule in cache, but amount=5M (below 100M) → rule doesn't
         match → auto_threshold short-circuit runs as configured."""
-        from shared.policy_engine import (
+        from ai_orchestrator.shared.policy_engine import (
             PolicyRule, set_cache,
         )
         set_cache([
@@ -385,7 +385,7 @@ class TestApprovalGatePolicyOverride:
     async def test_deny_action_raises_node_executor_error(self):
         """If a future rule has action='deny' for this node, the
         executor must raise NodeExecutorError — no pause, no DB row."""
-        from shared.policy_engine import (
+        from ai_orchestrator.shared.policy_engine import (
             PolicyRule, set_cache,
         )
         set_cache([

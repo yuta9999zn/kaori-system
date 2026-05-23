@@ -275,7 +275,7 @@ class TriggerWorkflowExecutor(NodeExecutor):
             # Synchronous coupling — Phase 4. v0 fires async.
             log.warning("trigger_workflow.wait_for_complete_not_supported_v0")
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
         from ..runner import WorkflowRunner, run_in_background
 
         # K-12 check: target workflow must exist in caller's tenant.
@@ -388,7 +388,7 @@ class GenerateReportExecutor(NodeExecutor):
             "recipient_emails":  recipients,
         }
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             row = await conn.fetchrow(

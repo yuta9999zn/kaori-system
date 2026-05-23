@@ -1,10 +1,10 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Wallet } from 'lucide-react';
 
-import { cn } from '@/components/p1/foundation';
+import { cn } from '@/components/platform/foundation';
 
 const TABS = [
   { href: '/platform/billing/overview', label: 'Tổng quan' },

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -11,7 +11,7 @@ import {
 } from '@/lib/api/platform';
 import {
   Badge, Button, ErrorBanner, type ProblemDetails,
-} from '@/components/p1/foundation';
+} from '@/components/platform/foundation';
 import { fmtInt, fmtPct, fmtVND } from '@/lib/format';
 
 const STATUS_VARIANT: Record<BillingStatus, 'operational' | 'warning' | 'error'> = {

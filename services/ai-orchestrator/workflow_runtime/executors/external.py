@@ -69,7 +69,7 @@ class SendEmailExecutor(NodeExecutor):
             f"wf:{ctx.run_id}:{ctx.node_id}"
         )
 
-        from shared.db import acquire_for_tenant
+        from ai_orchestrator.shared.db import acquire_for_tenant
 
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
             # Check existing first (idempotency dedup).

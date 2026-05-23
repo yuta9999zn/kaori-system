@@ -2,29 +2,64 @@
 Shared Kafka producer for data-pipeline service.
 Produces events to pipeline.* topics (K-11: immutable contract — add fields only).
 """
+import asyncio
 import json
 import os
 from typing import Optional
 
 import structlog
 from aiokafka import AIOKafkaProducer
+from aiokafka.errors import KafkaConnectionError
 
 log = structlog.get_logger()
 
 _producer: Optional[AIOKafkaProducer] = None
 
+# `docker compose restart` (not `up`) skips depends_on healthcheck gating, so
+# data-pipeline can come up before Kafka finishes electing a controller — the
+# AIOKafkaProducer.start() call then raises KafkaConnectionError and the
+# FastAPI lifespan aborts. Retry a handful of times before giving up so the
+# normal restart-after-host-reboot path doesn't strand the container in
+# "Up (unhealthy)" with no app process.
+_BOOTSTRAP_RETRY_ATTEMPTS = 10
+_BOOTSTRAP_RETRY_DELAY_SEC = 3.0
+
 
 async def init_kafka():
     global _producer
     bootstrap = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
-    _producer = AIOKafkaProducer(
-        bootstrap_servers=bootstrap,
-        value_serializer=lambda v: json.dumps(v).encode("utf-8"),
-        acks="all",
-        enable_idempotence=True,
-    )
-    await _producer.start()
-    log.info("kafka.producer.started", bootstrap=bootstrap)
+    last_err: Optional[Exception] = None
+    for attempt in range(1, _BOOTSTRAP_RETRY_ATTEMPTS + 1):
+        _producer = AIOKafkaProducer(
+            bootstrap_servers=bootstrap,
+            value_serializer=lambda v: json.dumps(v).encode("utf-8"),
+            acks="all",
+            enable_idempotence=True,
+        )
+        try:
+            await _producer.start()
+            log.info("kafka.producer.started", bootstrap=bootstrap, attempt=attempt)
+            return
+        except KafkaConnectionError as e:
+            last_err = e
+            log.warning(
+                "kafka.producer.bootstrap_retry",
+                bootstrap=bootstrap,
+                attempt=attempt,
+                max_attempts=_BOOTSTRAP_RETRY_ATTEMPTS,
+                error=str(e),
+            )
+            # Producer left in failed state — close it before next attempt
+            # to avoid leaking the inner client.
+            try:
+                await _producer.stop()
+            except Exception:
+                pass
+            _producer = None
+            if attempt < _BOOTSTRAP_RETRY_ATTEMPTS:
+                await asyncio.sleep(_BOOTSTRAP_RETRY_DELAY_SEC)
+    log.error("kafka.producer.bootstrap_exhausted", bootstrap=bootstrap)
+    raise last_err if last_err else KafkaConnectionError("Unable to bootstrap Kafka")
 
 
 async def close_kafka():

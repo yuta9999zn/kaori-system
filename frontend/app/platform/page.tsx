@@ -1,9 +1,9 @@
-'use client';
+﻿'use client';
 
 /**
  * /platform — landing dashboard for platform admins.
  *
- * Re-skinned 2026-05-18 to cream/gold (components/p1/foundation +
+ * Re-skinned 2026-05-18 to cream/gold (components/platform/foundation +
  * PageHeader). Data fetching + 60s refetch interval preserved.
  *
  * Backend: GET /api/v1/platform/stats (PlatformController). Returns
@@ -19,8 +19,8 @@ import {
 import { api } from '@/lib/api';
 import {
   Badge, ErrorBanner, type ProblemDetails,
-} from '@/components/p1/foundation';
-import { PageHeader } from '@/components/p1/shell';
+} from '@/components/platform/foundation';
+import { PageHeader } from '@/components/platform/shell';
 
 interface PlatformStats {
   total_workspaces:  number;

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -7,7 +7,7 @@ import { Download, FileText, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { platformBillingApi, type BillingStatus } from '@/lib/api/platform';
 import {
   Button, Input, Label, ErrorBanner, type ProblemDetails,
-} from '@/components/p1/foundation';
+} from '@/components/platform/foundation';
 
 const PLAN_OPTIONS = ['', 'PILOT', 'ENT_BASIC', 'ENT_MID', 'ENT_MAX', 'ENT_ROI'];
 const STATUS_OPTIONS: ('' | BillingStatus)[] = ['', 'normal', 'warn', 'critical', 'overage'];

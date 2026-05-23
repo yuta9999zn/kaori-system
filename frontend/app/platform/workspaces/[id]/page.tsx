@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { use } from 'react';
 import Link from 'next/link';
@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 
 import { workspaceApi } from '@/lib/api/platform';
-import { ErrorBanner, type ProblemDetails } from '@/components/p1/foundation';
+import { ErrorBanner, type ProblemDetails } from '@/components/platform/foundation';
 import { fmtDateTime } from '@/lib/format';
 
 export default function WorkspaceOverviewPage({

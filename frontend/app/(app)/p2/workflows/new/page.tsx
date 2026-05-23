@@ -12,7 +12,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Workflow, ArrowLeft, Plus, Loader2, Lock } from 'lucide-react';
 
 import { Button, Input, ErrorBanner, api, type ProblemDetails } from '@/components/p2/foundation';
-import { AppShell, PageHeader } from '@/components/p2/shell';
+import { PageHeader } from '@/components/p2/shell';
+import { useAuth } from '@/lib/auth-store';
 
 
 type DeptType = 'marketing' | 'sales' | 'customer_service' | 'warehouse' | 'hr' | 'finance' | 'custom';
@@ -46,18 +47,24 @@ function NewWorkflowPageInner() {
   const searchParams = useSearchParams();
   // Pre-filled from /p2/org-tree click-through (org-tree always sends both).
   const preDeptId    = searchParams?.get('department_id') ?? null;
-  const preEntId     = searchParams?.get('enterprise_id') ?? null;
+  // Fall back to the signed-in user's enterprise_id when the URL param is
+  // missing — landing on /p2/workflows/new directly (sidebar, deep link)
+  // still needs to load the dept list.
+  const userEntId    = useAuth((s) => s.user?.enterprise_id);
+  const preEntId     = searchParams?.get('enterprise_id') ?? userEntId ?? null;
 
   const [name, setName] = useState('');
   const [nameVi, setNameVi] = useState('');
   const [description, setDescription] = useState('');
   const [departments, setDepartments] = useState<DepartmentSnapshot[]>([]);
   const [deptId, setDeptId] = useState<string>(preDeptId ?? '');
+  const [loadingDepts, setLoadingDepts] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    setLoadingDepts(true);
     (async () => {
       // Preferred path: when org-tree passes ?enterprise_id=, fetch the
       // enterprise's full org-detail to get real dept names + dept_types.
@@ -107,6 +114,8 @@ function NewWorkflowPageInner() {
         if (!preDeptId && list.length > 0) setDeptId(list[0].department_id);
       } catch (e: any) {
         if (!cancelled) setProblem(e);
+      } finally {
+        if (!cancelled) setLoadingDepts(false);
       }
     })();
     return () => { cancelled = true; };
@@ -134,7 +143,7 @@ function NewWorkflowPageInner() {
   }
 
   return (
-    <AppShell currentPath="/p2/workflows">
+    <>
       <PageHeader
         title="Workflow mới"
         description="Tạo workflow trắng. Sau khi tạo, thêm từng bước và gắn tài liệu."
@@ -178,10 +187,18 @@ function NewWorkflowPageInner() {
               Phòng ban
               {preDeptId && <Lock className="w-3 h-3 text-[var(--text-secondary)]" />}
             </label>
-            {departments.length === 0 ? (
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                Đang tải… nếu không có phòng ban, yêu cầu MANAGER tạo phòng ban trước.
+            {loadingDepts ? (
+              <p className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1.5">
+                <Loader2 className="w-3 h-3 animate-spin" /> Đang tải danh sách phòng ban…
               </p>
+            ) : departments.length === 0 ? (
+              <div className="text-[11px] text-[var(--text-secondary)] bg-[var(--bg-app)] border border-[var(--border-color)]/60 rounded-md-custom px-3 py-2">
+                Doanh nghiệp chưa có phòng ban nào. Vào{' '}
+                <a href="/p2/departments" className="text-[var(--primary-gold-dark)] hover:underline">
+                  /p2/departments
+                </a>
+                {' '}tạo phòng ban trước (cần quyền MANAGER).
+              </div>
             ) : (
               <select
                 value={deptId}
@@ -228,6 +245,6 @@ function NewWorkflowPageInner() {
           Hoặc <a href="/p2/workflows" className="text-[var(--primary-gold-dark)] hover:underline">tạo từ template</a> để có sẵn 5 bước theo phòng ban.
         </p>
       </div>
-    </AppShell>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -9,8 +9,8 @@ import { ArrowLeft, ArrowRight, Check, Building2, Tag, ClipboardCheck } from 'lu
 import { workspaceApi, type CreateWorkspaceBody } from '@/lib/api/platform';
 import {
   Badge, Button, Input, Label, ErrorBanner, cn, type ProblemDetails,
-} from '@/components/p1/foundation';
-import { PageHeader } from '@/components/p1/shell';
+} from '@/components/platform/foundation';
+import { PageHeader } from '@/components/platform/shell';
 
 const STEPS = [
   { id: 1, title: 'Thông tin chung', icon: Building2 },

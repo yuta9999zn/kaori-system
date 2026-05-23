@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -13,7 +13,7 @@ import {
 } from '@/lib/api/platform';
 import {
   Badge, Button, Input, Label, ErrorBanner, type ProblemDetails,
-} from '@/components/p1/foundation';
+} from '@/components/platform/foundation';
 
 type Step = 'idle' | 'pending' | 'verified';
 

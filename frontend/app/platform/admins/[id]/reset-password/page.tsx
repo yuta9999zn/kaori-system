@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { use, useState } from 'react';
 import Link from 'next/link';
@@ -9,8 +9,8 @@ import { ArrowLeft, KeyRound, ShieldAlert, CheckCircle2 } from 'lucide-react';
 import { platformAdminApi } from '@/lib/api/platform';
 import {
   Button, ErrorBanner, type ProblemDetails,
-} from '@/components/p1/foundation';
-import { PageHeader } from '@/components/p1/shell';
+} from '@/components/platform/foundation';
+import { PageHeader } from '@/components/platform/shell';
 
 export default function AdminResetPasswordPage({
   params,

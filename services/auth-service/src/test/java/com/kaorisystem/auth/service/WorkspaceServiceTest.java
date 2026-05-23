@@ -36,6 +36,8 @@ import static org.mockito.Mockito.verify;
 class WorkspaceServiceTest {
 
     @Mock private WorkspaceRepository workspaceRepository;
+    @Mock private com.kaorisystem.auth.repository.WorkspaceAuditLogRepository auditLogRepository;
+    @Mock private com.kaorisystem.auth.service.RlsBypassHelper rlsBypass;
 
     @InjectMocks
     private WorkspaceService workspaceService;

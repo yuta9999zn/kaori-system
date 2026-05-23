@@ -43,7 +43,7 @@ jsonschema==4.23.0
 jinja2==3.1.4
 # Pydantic EmailStr extras — used for owner_email field on the Reports
 # generate request body. Same package notification-service pulls in.
-email-validator==2.2.0
+email-validator==2.3.0
 
 # Phase 1.5 P15-S9 D3 — Temporal workflow worker (workflow_runtime/).
 # Worker is gated behind TEMPORAL_ENABLE_WORKER (default false) so the

@@ -30,6 +30,10 @@ const DEPT_LABEL: Record<DeptType, string> = {
 
 interface DepartmentSnapshot {
   department_id: string;
+  // Real department name from the backend (org-detail). This is what the
+  // picker MUST show — never a hardcoded dept_type label, which collapses
+  // distinct depts (e.g. "JM" and "Kinh doanh" are both dept_type=sales).
+  name?:         string;
   dept_type:     DeptType;
 }
 
@@ -80,6 +84,7 @@ function NewWorkflowPageInner() {
             if (cancelled) return;
             const list = (detail.departments || []).map((d: any) => ({
               department_id: d.department_id,
+              name:          d.name,
               dept_type:     (d.dept_type || 'custom') as DeptType,
             }));
             setDepartments(list);
@@ -218,7 +223,9 @@ function NewWorkflowPageInner() {
               >
                 {departments.map((d) => (
                   <option key={d.department_id} value={d.department_id}>
-                    {DEPT_LABEL[d.dept_type] || d.dept_type}
+                    {/* Real dept name first; dept_type label only as a last
+                        resort when name is unavailable (sniff fallback). */}
+                    {d.name || DEPT_LABEL[d.dept_type] || d.dept_type}
                     {d.department_id === preDeptId ? ' (từ cây tổ chức)' : ''}
                   </option>
                 ))}

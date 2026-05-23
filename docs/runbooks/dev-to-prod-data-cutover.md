@@ -126,12 +126,39 @@ The schema_history table tracks which migrations have run. After pg_restore it c
 kubectl exec -n kaori postgres-primary-0 -- psql -U postgres -d kaori_prod -c \
   "SELECT version, description, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 10;"
 
-# Expected: most recent row matches what em see in dev — 087 currently (compare_to_template catalog ship)
+# Expected: most recent row matches what em see in dev — 105 currently (admin-bypass RLS drift fix)
 # If prod is BEHIND, that means anh's auth-service Flyway will try to re-apply migs already in the dump → checksum mismatch
 # Mitigation: SPRING_FLYWAY_VALIDATE_ON_MIGRATE=false on the FIRST auth-service start; flip back to true after first successful boot
 ```
 
 Em flagged this exact failure mode in [[project_2026_05_18_sso_google_live]] when local Flyway state went inconsistent post-renumber of mig 080-083. The `SPRING_FLYWAY_VALIDATE_ON_MIGRATE=false` knob is the proven workaround.
+
+### Step 4b — ⚠️ Stubbed pilot migrations (schema_history LIES)
+
+**Critical, easy to miss.** The pilot DB has migrations whose `flyway_schema_history` row says `success=true` but whose **DDL was never executed** — they were hand-inserted to skip Phase 2.8 schema on the lean pilot DB. Detect them:
+
+```bash
+psql -U kaori -d kaori -c \
+  "SELECT version, description FROM flyway_schema_history WHERE description ILIKE '%skip phase2 DDL%' ORDER BY version;"
+# As of 2026-05-24 this returns migs 100, 101, 102, 103, 104.
+```
+
+Because the dump carries this history, prod Flyway will see 100-104 as **already applied and skip them** — so prod silently inherits the same missing tables (`industry_templates`, `industry_department_templates`, `customer_workflow_versions`, `workflow_customizations`, … the entire Phase 2.8 Industry-Template + customer-versioning feature) and the quota-knob column + UUIDv7/ULID functions. No error is raised; the gap only surfaces when a customer hits P2-31/P2-32 (Industry Library / Bootstrap Preview).
+
+**Remediation — apply the real DDL manually after restore, before go-live.** The migration files are idempotent-friendly (`CREATE TABLE IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`), so re-running their bodies is safe; do NOT delete the history rows (would force an out-of-order re-apply behind mig 105):
+
+```bash
+for n in 100 101 102 103 104; do
+  f=$(ls infrastructure/postgres/migrations/${n}_*.sql | head -1)
+  echo "applying real DDL for mig $n: $(basename "$f")"
+  psql -U <prod_user> -d kaori_prod -f "$f"   # idempotent guards make this safe; 103 seed uses ON CONFLICT — verify before prod
+done
+# Verify the feature tables now exist:
+psql -U <prod_user> -d kaori_prod -c "\dt industry_templates"
+psql -U <prod_user> -d kaori_prod -c "SELECT count(*) FROM industry_templates;"   # expect 3 (retail/finance/generic_sme) after mig 103 seed
+```
+
+> If the pilot ever stops stubbing these (i.e. anh applies them to the pilot DB itself), this step becomes a no-op — the `ILIKE '%skip phase2 DDL%'` query returns zero rows and the dump carries the real tables. Re-run the detection query each cutover; don't assume.
 
 ## Step 5 — Tenant field-key re-encryption
 

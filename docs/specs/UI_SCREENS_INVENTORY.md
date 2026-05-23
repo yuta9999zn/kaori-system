@@ -1,11 +1,12 @@
-# UI Screens Inventory — 70 screens across 6 portals
+# UI Screens Inventory — 77 screens across 6 portals
 
 > **Source:** `D:\Kaori Document\define màn hình.txt` (2026-05-09)
-> **Last imported:** 2026-05-12
+> **Last imported:** 2026-05-12 · **Synced to Phase 2.8 Round 3:** 2026-05-24
+> **Canonical screen catalog:** `docs/sprint/feature-screens.html` (card-level, v 2026-05-21 Round 3) — this file is the route/scope mirror.
 > **Audience:** Frontend (route + page scaffolding), Product (scope tracking)
 > **Cross-ref:** `D:\Kaori Document\frontend template\` for design templates per portal (memory `feedback_design_templates`)
 
-70 screens total. Numbering: per-portal sequential. Each row = one Next.js route.
+77 screens total (16 P1 + 37 P2 + 8 P3 + 6 P4 + 6 P5 + 4 P6). Numbering: per-portal sequential. Each row = one Next.js route. Round 3 (2026-05-21) added 7 P2 screens (P2-31..37) and renamed Shared→P5, Billing→P6 per BA 6-portal convention (BRD v4.1 / PRD v6.1).
 
 ---
 
@@ -34,7 +35,7 @@ Route base: `/platform/*`. Users: SUPER_ADMIN, ADMIN, SUPPORT, CSM. MFA required
 
 ---
 
-## P2 — Enterprise Portal (30 screens)
+## P2 — Enterprise Portal (37 screens)
 
 Route base: `/p2/*`. Users: MANAGER (≥1 required), OPERATOR, ANALYST, VIEWER.
 
@@ -70,6 +71,13 @@ Route base: `/p2/*`. Users: MANAGER (≥1 required), OPERATOR, ANALYST, VIEWER.
 | P2-28 | Process Mining | Scope, findings, translate to workflow |
 | P2-29 | Risk / Strategy / OKR Workspace | Combined planning canvas |
 | P2-30 | Subscription & Quota | Usage, forecast, upgrade CTA |
+| P2-31 | Industry Template Library | Per-industry workflow template catalog (mig 101/103) |
+| P2-32 | Bootstrap Preview | Preview departments + workflows before applying industry template (ADR-0026) |
+| P2-33 | CS Ticket Inbox | Customer-success vertical — ticket queue + Today Queue |
+| P2-34 | Ticket Detail + SLA Timer | Per-ticket detail, SLA countdown, resolution actions |
+| P2-35 | NPS Dashboard | NPS score trend, detractor/promoter breakdown |
+| P2-36 | Refund Approval Queue | Refund request review + approval workflow |
+| P2-37 | Churn Save Workspace | At-risk save campaign canvas (CS vertical) |
 
 ---
 
@@ -105,31 +113,31 @@ Route base: `/p4/*`. Users: PERSONAL_USER (self only).
 
 ---
 
-## Billing (4 screens)
+## P5 — Shared / System (6 screens)
 
-Route base: `/billing/*`.
+Route base: `/shared/*`. (Renamed from `SH-*` in Round 3 per 6-portal convention.)
 
 | # | Screen | Purpose |
 |---|---|---|
-| BIL-01 | Payment Methods | Card / bank / wallet management |
-| BIL-02 | Invoice List / Detail | History + per-invoice line items |
-| BIL-03 | Subscription Lifecycle | Renew, upgrade, downgrade, cancel |
-| BIL-04 | ROI Hybrid Billing Report | Revenue-saved tracking for ENT ROI plan |
+| P5-01 | Guardrails Review | LLM output validation review (K-3 / output_schema fails) |
+| P5-02 | MCP Server Console | MCP authz + tool catalog (K-15) |
+| P5-03 | Observability Trace Detail | Per-trace tenant_id timeline (K-19) |
+| P5-04 | DLQ Recovery Console | 5-source unified DLQ inspection + manual replay (Phase 2.7) |
+| P5-05 | Audit Event Detail | Per-event drilldown |
+| P5-06 | Knowledge Graph / Lineage / Blast Radius | Neo4j 7-Primitives view + impact analysis |
 
 ---
 
-## Shared / System (6 screens)
+## P6 — Billing (4 screens)
 
-Route base: `/shared/*`.
+Route base: `/billing/*`. (Renamed from `BIL-*` in Round 3 per 6-portal convention.)
 
 | # | Screen | Purpose |
 |---|---|---|
-| SH-01 | Guardrails Review | LLM output validation review (K-3 / output_schema fails) |
-| SH-02 | MCP Server Console | MCP authz + tool catalog (K-15) |
-| SH-03 | Observability Trace Detail | Per-trace tenant_id timeline (K-19) |
-| SH-04 | DLQ Review / Retry | Per-topic DLQ inspection + manual replay |
-| SH-05 | Audit Event Detail | Per-event drilldown |
-| SH-06 | Knowledge Graph / Lineage / Blast Radius | Neo4j 7-Primitives view + impact analysis |
+| P6-01 | Payment Methods | Card / bank / wallet management |
+| P6-02 | Invoice List / Detail | History + per-invoice line items |
+| P6-03 | Subscription Lifecycle | Renew, upgrade, downgrade, cancel |
+| P6-04 | ROI Hybrid Billing Report | Revenue-saved tracking for ENT ROI plan |
 
 ---
 
@@ -155,6 +163,8 @@ Tracking which screens already have code in `frontend/app/` (last verified 2026-
 | # | Route | Status | Notes |
 |---|---|---|---|
 | ... | ... | ⏳ | Tracker populated as FE work resumes |
+
+> **⚠️ Legacy mock route wrappers (resolve during FE restructure).** `frontend/app/` currently holds ~124 `page.tsx` files vs the 77 canonical screens here — the extra are dynamic `[id]` routes, pipeline sub-steps, and **6 orphaned legacy-mock wrappers** that duplicate canonical `[id]` routes and are not linked from anywhere: `p2/decisions/id`, `p2/insights/id-detail`, `p2/users/id-detail`, `p2/workflows/detail` (already a redirect alias), `p2/workflows/id-test`, `p2/alerts/detail`. Each thinly wraps a numbered template under `components/p2/templates/NN-*` (anh's mockup library). Decision 2026-05-24: **keep as-is**, fold into the canonical `[id]` routes when FE restructure resumes (§2 CLAUDE.md). Do NOT count them as screens.
 
 ---
 

@@ -54,7 +54,7 @@ temporalio==1.27.0
 # Phase 1.5 P15-S11 Tuần 5 — workflow YAML emitter (routers/workflow_from_cdfl.py).
 # PyYAML used to safe_dump the doc; also indirectly via Temporal worker
 # config + test_workflow_yaml_alignment. Pin matches workspace baseline.
-pyyaml==6.0.2
+pyyaml==6.0.3
 
 # Phase 1.5 P15-S11 Hướng A — onboarding hook (routers/enterprise_users.py:onboard_from_csv).
 # Generates random unusable BCrypt password_hash for newly onboarded users

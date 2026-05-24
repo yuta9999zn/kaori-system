@@ -314,20 +314,16 @@ class TestUploadBlackBox:
         assert resp.status_code == 400
 
     def test_upload_valid_csv_returns_run_id_and_sha256(self, app_client, conn):
-        """POST /upload with a valid CSV returns 200 with run_id, status, and sha256."""
-        conn.fetchval.return_value = None   # no existing run
+        """Async path: a valid CSV returns 202 {run_id, status:'uploading'} and
+        ingests in the background; the FE polls /upload/{run_id}/status."""
+        conn.fetchrow.return_value = None   # no existing (duplicate) run
         conn.execute.return_value = None
 
-        # We also need to patch ingest_file since it calls asyncpg inside
+        # The background task calls ingest_file after the response — mock it so
+        # the TestClient's post-response background run is a no-op.
         with patch(
             "data_pipeline.routers.upload.ingest_file",
-            new=AsyncMock(
-                return_value={
-                    "run_id": RUN_ID,
-                    "status": "uploading",
-                    "sha256": "abc123",
-                }
-            ),
+            new=AsyncMock(return_value={"run_id": RUN_ID, "status": "uploading"}),
         ):
             resp = app_client.post(
                 "/upload",
@@ -335,35 +331,30 @@ class TestUploadBlackBox:
                 headers=HEADERS_A,
             )
 
-        assert resp.status_code == 200
+        assert resp.status_code == 202
         body = resp.json()
         assert "run_id" in body
-        assert "sha256" in body
-        assert body["status"] in ("uploading", "duplicate")
+        assert body["status"] == "uploading"
 
     def test_upload_duplicate_file_returns_existing_run_id(self, app_client, conn):
-        """Second upload of same file must return {status: 'duplicate'} with original run_id."""
+        """Re-upload of the same file (K-8) short-circuits to the existing
+        non-failed run: 200 {run_id: existing, is_duplicate: true}."""
         original_run_uuid = uuid.UUID(RUN_ID)
+        # Async-path dedup queries pipeline_runs via fetchrow — return the
+        # existing run so the handler reuses it without spawning a background job.
+        conn.fetchrow.return_value = {
+            "run_id": original_run_uuid, "status": "bronze_complete",
+        }
 
-        with patch(
-            "data_pipeline.routers.upload.ingest_file",
-            new=AsyncMock(
-                return_value={
-                    "run_id": RUN_ID,
-                    "status": "duplicate",
-                    "sha256": "deadbeef",
-                }
-            ),
-        ):
-            resp = app_client.post(
-                "/upload",
-                files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
-                headers=HEADERS_A,
-            )
+        resp = app_client.post(
+            "/upload",
+            files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
+            headers=HEADERS_A,
+        )
 
         assert resp.status_code == 200
         body = resp.json()
-        assert body["status"] == "duplicate"
+        assert body["is_duplicate"] is True
         assert body["run_id"] == RUN_ID
 
     def test_upload_missing_enterprise_id_header_returns_422(self, app_client):
@@ -417,12 +408,10 @@ class TestUploadBlackBox:
                 },
             )
 
-        assert resp.status_code == 200
-        body = resp.json()
-        assert body["department_id"] == "22222222-2222-2222-2222-222222222222"
-        assert body["branch_id"]     == "11111111-1111-1111-1111-111111111111"
-        assert body["source_id"]     == "33333333-3333-3333-3333-333333333333"
-        # Ingestor received the explicit IDs
+        assert resp.status_code == 202
+        # 202 body is just {run_id, status}; the dept/branch/source pass-through
+        # is verified on the background ingest_file call (runs after response).
+        assert "run_id" in resp.json()
         assert captured["department_id"] == "22222222-2222-2222-2222-222222222222"
         assert captured["branch_id"]     == "11111111-1111-1111-1111-111111111111"
         assert captured["source_id"]     == "33333333-3333-3333-3333-333333333333"
@@ -451,7 +440,7 @@ class TestUploadBlackBox:
                 headers=HEADERS_A,  # only enterprise + user
             )
 
-        assert resp.status_code == 200
+        assert resp.status_code == 202
         assert captured["department_id"] is None
         assert captured["branch_id"]     is None
         assert captured["source_id"]     is None
@@ -465,18 +454,19 @@ class TestUploadBlackBox:
         )
         assert resp.status_code == 422
 
-    def test_upload_cross_tenant_dept_returns_400(self, app_client):
-        """If ingest_file raises ValueError (cross-tenant guard), router
-        surfaces 400 with the resolver's message."""
-        with patch(
-            "data_pipeline.routers.upload.ingest_file",
-            new=AsyncMock(
-                side_effect=ValueError(
-                    "X-Department-ID 22222222-2222-2222-2222-222222222222 "
-                    "does not belong to enterprise"
-                )
-            ),
-        ):
+    def test_upload_cross_tenant_dept_rejected_async(self, app_client, conn):
+        """Async path: a cross-tenant X-Department-ID is accepted into the queue
+        (202) but the background ingest raises the resolver's ValueError, which
+        the _safe_ingest wrapper turns into a 'failed' run (no data crosses —
+        ingest_file raises BEFORE any Bronze write, preserving K-1). The FE
+        surfaces it via the status poll."""
+        ingest_mock = AsyncMock(
+            side_effect=ValueError(
+                "X-Department-ID 22222222-2222-2222-2222-222222222222 "
+                "does not belong to enterprise"
+            )
+        )
+        with patch("data_pipeline.routers.upload.ingest_file", new=ingest_mock):
             resp = app_client.post(
                 "/upload",
                 files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
@@ -486,8 +476,12 @@ class TestUploadBlackBox:
                 },
             )
 
-        assert resp.status_code == 400
-        assert "X-Department-ID" in resp.json()["detail"]
+        assert resp.status_code == 202
+        assert "run_id" in resp.json()
+        # Background ran the (rejecting) ingest, then the wrapper marked the run
+        # failed via conn.execute (the INSERT ... status='failed' UPSERT).
+        ingest_mock.assert_awaited()
+        assert conn.execute.await_count >= 1
 
     # --- P15-S11 Tuần 8 — X-Workflow-Step-ID attachment --------------------
 
@@ -997,7 +991,7 @@ class TestPipelineIntegration:
                 files={"file": ("data.csv", VALID_CSV_CONTENT, "text/csv")},
                 headers=HEADERS_A,
             )
-        assert upload_resp.status_code == 200
+        assert upload_resp.status_code == 202
         returned_run_id = upload_resp.json()["run_id"]
 
         # Now poll status — DB has the run
@@ -1070,7 +1064,7 @@ class TestPipelineIntegration:
                 files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
                 headers=HEADERS_A,
             )
-        assert upload_resp.status_code == 200, upload_resp.text
+        assert upload_resp.status_code == 202, upload_resp.text
 
         # ---- Step 2: Schema ----
         raw_data = json.dumps({"name": "Alice", "amount": "1000", "date": "01/03/2024"})
@@ -1197,7 +1191,7 @@ class TestUAT:
                 headers=HEADERS_A,
             )
 
-        assert upload_resp.status_code == 200
+        assert upload_resp.status_code == 202
         body = upload_resp.json()
         assert "run_id" in body
         returned_run_id = body["run_id"]
@@ -1233,29 +1227,23 @@ class TestUAT:
                 files={"file": ("report.csv", VALID_CSV_CONTENT, "text/csv")},
                 headers=HEADERS_A,
             )
-        assert first_resp.status_code == 200
+        assert first_resp.status_code == 202
         first_run_id = first_resp.json()["run_id"]
 
-        # Second upload — same content, ingestor detects duplicate
-        with patch(
-            "data_pipeline.routers.upload.ingest_file",
-            new=AsyncMock(
-                return_value={
-                    "run_id": first_run_id,   # same run_id
-                    "status": "duplicate",
-                    "sha256": "same_content_hash",
-                }
-            ),
-        ):
-            second_resp = app_client.post(
-                "/upload",
-                files={"file": ("report.csv", VALID_CSV_CONTENT, "text/csv")},
-                headers=HEADERS_A,
-            )
+        # Second upload — same content. Async dedup (K-8) finds the existing
+        # non-failed run via the pipeline_runs lookup and short-circuits to it.
+        conn.fetchrow.return_value = {
+            "run_id": uuid.UUID(first_run_id), "status": "bronze_complete",
+        }
+        second_resp = app_client.post(
+            "/upload",
+            files={"file": ("report.csv", VALID_CSV_CONTENT, "text/csv")},
+            headers=HEADERS_A,
+        )
 
         assert second_resp.status_code == 200
         second_body = second_resp.json()
-        assert second_body["status"] == "duplicate"
+        assert second_body["is_duplicate"] is True
         assert second_body["run_id"] == first_run_id
 
     def test_uat_truly_unsupported_format_rejected(self, app_client, conn):
@@ -1299,7 +1287,7 @@ class TestUAT:
                 files={"file": ("private_data.csv", VALID_CSV_CONTENT, "text/csv")},
                 headers=HEADERS_A,
             )
-        assert upload_resp.status_code == 200
+        assert upload_resp.status_code == 202
         run_id = upload_resp.json()["run_id"]
 
         # Enterprise B tries to access enterprise A's run — DB WHERE clause excludes it
@@ -1333,7 +1321,7 @@ class TestUAT:
                 files={"file": ("sales.csv", VALID_CSV_CONTENT, "text/csv")},
                 headers=HEADERS_A,
             )
-        assert r.status_code == 200, f"Upload failed: {r.text}"
+        assert r.status_code == 202, f"Upload failed: {r.text}"
         assert r.json()["status"] == "uploading"
 
         # ---- 2. Status polling → bronze_complete ----

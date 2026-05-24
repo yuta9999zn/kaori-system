@@ -61,16 +61,21 @@ MAX_FILE_SIZE_BYTES = int(os.getenv("UPLOAD_MAX_SIZE_MB", 100)) * 1024 * 1024
 
 
 async def ingest_file(
-    file: UploadFile,
-    run_id: str,
-    enterprise_id: str,
-    uploaded_by: str,
-    db_pool,
-    kafka_producer,
+    file: Optional[UploadFile] = None,
+    run_id: str = "",
+    enterprise_id: str = "",
+    uploaded_by: str = "",
+    db_pool=None,
+    kafka_producer=None,
     department_id: Optional[str] = None,
     branch_id: Optional[str] = None,
     source_id: Optional[str] = None,
     workflow_step_id: Optional[str] = None,
+    # Async-upload support: the handler reads the file then runs this in a
+    # BackgroundTask, where the UploadFile stream is already closed. Passing
+    # the pre-read bytes + filename lets ingest run without a live stream.
+    content: Optional[bytes] = None,
+    filename: Optional[str] = None,
 ) -> dict:
     """Stage 1: Raw file → Bronze landing.
 
@@ -87,7 +92,8 @@ async def ingest_file(
     matched on (enterprise, source, filename glob). FE uses it to pre-fill
     Stage 2C column mapping confirmation.
     """
-    ext = Path(file.filename or "").suffix.lower()
+    _fname = filename or (file.filename if file else "") or ""
+    ext = Path(_fname).suffix.lower()
     if ext not in ALL_ACCEPTED_EXTENSIONS:
         raise ValueError(
             f"Unsupported file type: {ext}. "
@@ -97,8 +103,10 @@ async def ingest_file(
         )
     is_unstructured = ext in UNSTRUCTURED_EXTENSIONS
 
-    # Read file content (chunked to avoid memory issues)
-    content = await _read_chunked(file)
+    # Read file content (chunked to avoid memory issues). When the caller
+    # already read the bytes (async-upload BackgroundTask), reuse them.
+    if content is None:
+        content = await _read_chunked(file)
 
     if len(content) > MAX_FILE_SIZE_BYTES:
         raise ValueError(f"File too large: {len(content) / 1024 / 1024:.1f}MB (max {MAX_FILE_SIZE_BYTES // 1024 // 1024}MB)")
@@ -111,8 +119,8 @@ async def ingest_file(
     from ..silver.document_type import detect_document_type as _detect_dt
     detection = _detect_dt(
         content=content,
-        mime_type=file.content_type,
-        filename=file.filename,
+        mime_type=(file.content_type if file else None),
+        filename=_fname,
     )
     log.info("pipeline.ingest.detected",
              run_id=run_id,
@@ -126,7 +134,7 @@ async def ingest_file(
     log.info("pipeline.ingest.start",
              run_id=run_id,
              enterprise_id=enterprise_id,
-             filename=file.filename,
+             filename=_fname,
              size_bytes=len(content),
              sha256=sha256[:16] + "...")
 
@@ -300,7 +308,7 @@ async def ingest_file(
             uuid.UUID(run_id),
             uuid.UUID(enterprise_id),
             uuid.UUID(uploaded_by),
-            file.filename,
+            _fname,
             len(content),
             sha256,
             _guess_mime(ext),
@@ -323,7 +331,7 @@ async def ingest_file(
             extract = _docsage_extract(
                 content=content,
                 mime_type=_guess_mime(ext),
-                filename=file.filename or "",
+                filename=_fname or "",
             )
 
             # Phase 2.5 — OCR escape hatch. If pypdf/python-docx couldn't
@@ -411,7 +419,7 @@ async def ingest_file(
                 file_id,
                 uuid.UUID(run_id),
                 uuid.UUID(enterprise_id),
-                file.filename,
+                _fname,
                 "unstructured",
                 ext.lstrip("."),
                 json.dumps(extraction_meta, ensure_ascii=False),
@@ -442,7 +450,7 @@ async def ingest_file(
                     uuid.UUID(uploaded_by),
                 )
             log.info("pipeline.ingest.unstructured_extracted",
-                     run_id=run_id, filename=file.filename, ext=ext,
+                     run_id=run_id, filename=_fname, ext=ext,
                      workflow_step_id=workflow_step_id,
                      docsage_status=extract.status,
                      docsage_page_count=extract.page_count,
@@ -498,14 +506,14 @@ async def ingest_file(
                 conn,
                 enterprise_id,
                 org["source_id"],
-                file.filename or "",
+                _fname or "",
             )
 
     # Parse in background (don't block upload response). Attribution IDs
     # propagate so bronze_files + bronze_rows inserts carry them.
     asyncio.create_task(
         _parse_and_land(
-            content, ext, run_id, enterprise_id, file.filename,
+            content, ext, run_id, enterprise_id, _fname,
             db_pool, kafka_producer,
             branch_id=str(org["branch_id"]),
             department_id=str(org["department_id"]),
@@ -522,7 +530,7 @@ async def ingest_file(
     await kafka_producer.send_event(kafka_topics.PIPELINE_UPLOAD_RECEIVED, {
         "run_id": run_id,
         "enterprise_id": enterprise_id,
-        "filename": file.filename,
+        "filename": _fname,
         "sha256": sha256,
         "size_bytes": len(content),
         "department_id": str(org["department_id"]),

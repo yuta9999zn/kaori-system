@@ -1,5 +1,6 @@
 """Schema router — POST /schema (get mappings), POST /schema/confirm"""
 import json
+import time
 from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException
@@ -16,6 +17,11 @@ from ..shared.db import acquire_for_tenant
 from ..shared.event_bus import event_bus
 
 router = APIRouter()
+
+# Total wall-clock budget for the LLM column-naming fallback across every
+# sheet in one /schema request. Keeps multi-sheet workbooks under the gateway
+# response timeout; the fallback itself is disabled on the pilot (7B).
+_FALLBACK_BUDGET_S = 12.0
 
 
 def _publish_status(run_id, status: str) -> None:
@@ -70,6 +76,13 @@ async def get_schema(
             req.run_id,
         )
 
+        # Shared budget for the (best-effort) LLM column-naming fallback
+        # across ALL sheets in this request, so a multi-sheet workbook stays
+        # within the gateway's response timeout. Sheets past the budget keep
+        # passthrough names — the FE's 🔴 "cần xác nhận" tier lets the user
+        # name them anyway.
+        fallback_deadline = time.monotonic() + _FALLBACK_BUDGET_S
+
         result = []
         for file_row in files:
             file_id = file_row["file_id"]
@@ -119,25 +132,12 @@ async def get_schema(
                 enterprise_id=str(x_enterprise_id),
             )
 
-            # Stage 2B — LLM fallback (Qwen via llm-gateway, K-4) for
-            # any column that exact + fuzzy match didn't cover. Best-
-            # effort: on gateway failure the no_match rows stay as
-            # passthrough so /schema still responds.
-            await enrich_with_llm_fallback(
-                mappings,
-                language_dict=_LANGUAGE_DICT,
-                detected_lang=run["detected_language"] or "unknown",
-                enterprise_id=str(x_enterprise_id),
-                run_id=str(req.run_id),
-            )
-
-            # Enrich each mapping with value-level info the FE needs to be
-            # usable: sample values + null %, an empty/unnamed flag so the FE
-            # can collapse blank Excel columns into one group, a
-            # data-as-header warning, and — crucially — a value-sniffed type
-            # when the name-based pass produced no semantic type (every dict
-            # entry currently lacks data_type, so otherwise everything is
-            # "text"). See column_mapper.sniff_value_type.
+            # Value-level enrichment FIRST: sample values + null %, an
+            # empty/unnamed flag so the FE can collapse blank Excel columns
+            # into one group, a data-as-header warning, and a value-sniffed
+            # type when the name-based pass produced none (every dict entry
+            # lacks data_type, so otherwise everything is "text"). Doing this
+            # before the LLM fallback lets the fallback skip blank columns.
             for m in mappings:
                 col = m["source_column"]
                 non_empty, null_pct, samples = _col_stats(col)
@@ -154,6 +154,20 @@ async def get_schema(
                         if "VALUE_SNIFFED_TYPE" not in flags:
                             flags.append("VALUE_SNIFFED_TYPE")
                         m["uncertainty_flags"] = flags
+
+            # Stage 2B — LLM fallback (Qwen via llm-gateway, K-4) for columns
+            # exact+fuzzy didn't cover. Best-effort + bounded: it skips blank
+            # columns, is disabled on the pilot (7B too slow), and shares a
+            # request-wide deadline so a multi-sheet workbook can't blow the
+            # gateway timeout (was: 1 call/sheet × 5s × 9 sheets → 504).
+            await enrich_with_llm_fallback(
+                mappings,
+                language_dict=_LANGUAGE_DICT,
+                detected_lang=run["detected_language"] or "unknown",
+                enterprise_id=str(x_enterprise_id),
+                run_id=str(req.run_id),
+                deadline=fallback_deadline,
+            )
 
             # Persist auto-detected mappings so /clean/suggestions can pick
             # them up even when the user submits an empty overrides list at

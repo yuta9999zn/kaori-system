@@ -88,6 +88,9 @@ class RouteConfigTest {
             // Dedicated long-timeout route for large file uploads (300s);
             // declared before "pipeline" so /api/v1/upload matches it first.
             "pipeline-upload",
+            // Dedicated 90s route for /schema (multi-sheet + LLM naming),
+            // declared before "pipeline" so /api/v1/schema matches it first.
+            "pipeline-schema",
             "pipeline",
             "analytics",
             // F-060 — customer at-risk list/action endpoints on

@@ -15,6 +15,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
+import time
+
+from data_pipeline.data_plane.bronze import llm_column_fallback as _fb
 from data_pipeline.data_plane.bronze.llm_column_fallback import (
     MAX_BATCH,
     enrich_with_llm_fallback,
@@ -26,6 +29,14 @@ LANG_DICT = {
     "order_amount":  {"description": "Số tiền đơn"},
     "order_date":    {"description": "Ngày đặt"},
 }
+
+
+@pytest.fixture(autouse=True)
+def _enable_fallback(monkeypatch):
+    """FALLBACK_ENABLED is resolved from env at import; the pilot sets
+    SCHEMA_LLM_FALLBACK=0 so the test container imports it as False. Force it
+    on for the gateway-path tests; the 'disabled' test flips it back off."""
+    monkeypatch.setattr(_fb, "FALLBACK_ENABLED", True)
 
 
 def _gateway_response(rows: list[dict]) -> dict:
@@ -235,3 +246,57 @@ async def test_overflow_beyond_max_batch():
         assert out[i]["method"] == "llm_fallback", f"row {i} not spliced"
     for i in range(MAX_BATCH, MAX_BATCH + 5):
         assert out[i]["method"] == "no_match", f"overflow row {i} accidentally spliced"
+
+
+# ─── Pilot guard: disabled / skip-empty / deadline ──────────────────
+
+
+@pytest.mark.asyncio
+async def test_disabled_skips_gateway(monkeypatch):
+    """SCHEMA_LLM_FALLBACK off (pilot) → never touches the gateway."""
+    monkeypatch.setattr(_fb, "FALLBACK_ENABLED", False)
+    mappings = [
+        {"source_column": "x", "canonical_name": "x", "data_type": "text",
+         "confidence": 0.0, "method": "no_match", "uncertainty_flags": []},
+    ]
+    with patch("data_pipeline.data_plane.bronze.llm_column_fallback.httpx.AsyncClient") as ac:
+        out = await enrich_with_llm_fallback(mappings, LANG_DICT, "vi", enterprise_id="x")
+    ac.assert_not_called()
+    assert out[0]["method"] == "no_match"
+
+
+@pytest.mark.asyncio
+async def test_empty_and_unnamed_columns_skipped(monkeypatch):
+    """Blank / Unnamed columns are never sent — nothing to name, and they
+    dominate the batch on real workbooks. All-empty batch → no gateway call."""
+    monkeypatch.setattr(_fb, "FALLBACK_ENABLED", True)
+    mappings = [
+        {"source_column": "Unnamed: 3", "canonical_name": "unnamed:_3",
+         "data_type": "text", "confidence": 0.0, "method": "no_match",
+         "uncertainty_flags": [], "looks_unnamed": True, "is_empty": False},
+        {"source_column": "blank_col", "canonical_name": "blank_col",
+         "data_type": "text", "confidence": 0.0, "method": "no_match",
+         "uncertainty_flags": [], "looks_unnamed": False, "is_empty": True},
+    ]
+    with patch("data_pipeline.data_plane.bronze.llm_column_fallback.httpx.AsyncClient") as ac:
+        out = await enrich_with_llm_fallback(mappings, LANG_DICT, "vi", enterprise_id="x")
+    ac.assert_not_called()
+    assert all(m["method"] == "no_match" for m in out)
+
+
+@pytest.mark.asyncio
+async def test_deadline_exceeded_skips_gateway(monkeypatch):
+    """Past the shared cross-sheet deadline → skip (passthrough) so a
+    multi-sheet workbook can't blow the gateway timeout."""
+    monkeypatch.setattr(_fb, "FALLBACK_ENABLED", True)
+    mappings = [
+        {"source_column": "x", "canonical_name": "x", "data_type": "text",
+         "confidence": 0.0, "method": "no_match", "uncertainty_flags": []},
+    ]
+    with patch("data_pipeline.data_plane.bronze.llm_column_fallback.httpx.AsyncClient") as ac:
+        out = await enrich_with_llm_fallback(
+            mappings, LANG_DICT, "vi", enterprise_id="x",
+            deadline=time.monotonic() - 1.0,   # already past
+        )
+    ac.assert_not_called()
+    assert out[0]["method"] == "no_match"

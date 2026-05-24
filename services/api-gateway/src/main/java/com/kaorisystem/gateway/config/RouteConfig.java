@@ -82,9 +82,23 @@ public class RouteConfig {
                 .metadata("response-timeout", 300000)   // 5 min (ms), per-route override
                 .uri(pipelineUrl))
 
+            // ---- Schema detection (multi-sheet + best-effort LLM naming) ----
+            // Dedicated route BEFORE "pipeline" with a longer timeout. A
+            // multi-sheet workbook samples rows + runs column-naming per sheet;
+            // the global 30s is too tight and 504s. The fallback is itself
+            // budget-bounded (schema.py) so this is a safety ceiling, not a
+            // licence to hang.
+            .route("pipeline-schema", r -> r
+                .path("/api/v1/schema/**")
+                .filters(f -> f
+                    .stripPrefix(0)
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .metadata("response-timeout", 90000)    // 90s (ms), per-route override
+                .uri(pipelineUrl))
+
             .route("pipeline", r -> r
                 .path("/api/v1/pipeline/**", "/api/v1/pipelines/**",
-                      "/api/v1/schema/**",   "/api/v1/clean/**",
+                      "/api/v1/clean/**",
                       "/api/v1/analyze/**",  "/api/v1/results/**",
                       // F-NEW3 — Data Explorer hub overview at /data/explorer
                       // (and future /data/** drill-down endpoints).

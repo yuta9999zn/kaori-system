@@ -59,6 +59,24 @@ const SOURCE_BADGE: Record<SourceKind, { variant: any; label: string }> = {
 
 const TYPE_OPTIONS: ColumnType[] = ['string', 'integer', 'numeric', 'date', 'boolean', 'email', 'phone', 'currency'];
 
+// ── BE↔FE field mapping. The data-pipeline /schema contract is
+//   POST /schema {run_id} → {sheets:[{mappings:[{source_column, canonical_name,
+//   data_type, confidence, method, uncertainty_flags, alternatives}]}]}.
+//   We flatten the sheets + translate field names to this component's shape. ──
+function _mapType(dt: string): ColumnType {
+  const t = (dt || '').toLowerCase();
+  if (t === 'text' || t === 'string') return 'string';
+  return (['integer', 'numeric', 'date', 'boolean', 'email', 'phone', 'currency'].includes(t)
+    ? t : 'string') as ColumnType;
+}
+function _mapSource(method: string): SourceKind {
+  const m = (method || '').toLowerCase();
+  if (m === 'exact') return 'exact';
+  if (m === 'fuzzy') return 'fuzzy';
+  if (m.includes('llm') || m === 'no_match') return 'llm';
+  return 'manual';
+}
+
 export default function PipelineStep2Columns() {
   const params = useParams<{ id: string }>();
   const pipelineId = params?.id ?? '';
@@ -72,8 +90,24 @@ export default function PipelineStep2Columns() {
     setLoading(true);
     setProblem(null);
     try {
-      const res = await api<{ mappings: ColumnMapping[] }>(`/api/v1/schema/${pipelineId}`);
-      setMappings(res.mappings ?? []);
+      // Real BE contract: POST /schema {run_id} → {sheets:[{mappings:[...]}]}.
+      const res = await api<{ sheets: any[] }>(`/api/v1/schema`, {
+        method: 'POST',
+        body: JSON.stringify({ run_id: pipelineId }),
+      });
+      const flat: ColumnMapping[] = (res.sheets ?? []).flatMap((s: any) =>
+        (s.mappings ?? []).map((m: any) => ({
+          detected_name:  m.source_column,
+          canonical_name: m.canonical_name,
+          type:           _mapType(m.data_type),
+          confidence:     m.confidence ?? 0,
+          source:         _mapSource(m.method),
+          null_pct:       0,
+          sample_values:  [],
+          is_pii:         (m.uncertainty_flags ?? []).some((f: string) => String(f).includes('PII')),
+        })),
+      );
+      setMappings(flat);
     } catch (err: any) {
       setProblem(err);
     } finally {
@@ -90,9 +124,18 @@ export default function PipelineStep2Columns() {
     setConfirming(true);
     setProblem(null);
     try {
-      await api(`/api/v1/schema/${pipelineId}/confirm`, {
+      // Real BE contract: POST /schema/confirm {run_id, overrides:[{source_column,
+      // canonical_name, data_type}]}.
+      await api(`/api/v1/schema/confirm`, {
         method: 'POST',
-        body: JSON.stringify({ mappings }),
+        body: JSON.stringify({
+          run_id: pipelineId,
+          overrides: mappings.map((m) => ({
+            source_column:  m.detected_name,
+            canonical_name: m.canonical_name,
+            data_type:      m.type,
+          })),
+        }),
       });
       window.location.href = `/p2/pipelines/${pipelineId}/step-3-clean`;
     } catch (err: any) {

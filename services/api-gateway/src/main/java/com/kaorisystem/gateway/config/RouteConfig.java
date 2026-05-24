@@ -68,9 +68,22 @@ public class RouteConfig {
             //   data-pipeline owns POST /analyze (creates analysis_run) and
             //   GET /results/{run_id} (reads analysis_results joined by run_id).
             //   They were routed to ai-orchestrator by mistake → 404.
+            // ---- File upload (large multipart → long-running ingest) ----
+            // Dedicated route BEFORE "pipeline" so big xlsx/csv uploads get a
+            // generous response-timeout. The global 30s (application.yml) is
+            // too short for a 10MB+ workbook: chunked read + magic-byte
+            // detection + SHA-256 + Bronze write on the pilot box exceeds it
+            // → 504 Gateway Timeout. Other pipeline calls keep the tight 30s.
+            .route("pipeline-upload", r -> r
+                .path("/api/v1/upload/**")
+                .filters(f -> f
+                    .stripPrefix(0)
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .metadata("response-timeout", 300000)   // 5 min (ms), per-route override
+                .uri(pipelineUrl))
+
             .route("pipeline", r -> r
                 .path("/api/v1/pipeline/**", "/api/v1/pipelines/**",
-                      "/api/v1/upload/**",
                       "/api/v1/schema/**",   "/api/v1/clean/**",
                       "/api/v1/analyze/**",  "/api/v1/results/**",
                       // F-NEW3 — Data Explorer hub overview at /data/explorer

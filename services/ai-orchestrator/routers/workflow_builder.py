@@ -76,6 +76,12 @@ class WorkflowOut(BaseModel):
     workflow_id:        UUID
     enterprise_id:      UUID
     department_id:      UUID
+    # Real department name + type, resolved by JOIN. The FE MUST render
+    # department_name (never a hardcoded dept_type→label map, which collapses
+    # distinct depts of the same type — e.g. "JM" and "Kinh doanh" are both
+    # dept_type=sales). dept_type stays available for grouping/icons only.
+    department_name:    Optional[str] = None
+    dept_type:          Optional[str] = None
     branch_id:          Optional[UUID]
     name:               str
     name_vi:            Optional[str]
@@ -239,11 +245,22 @@ async def _resolve_dept_workspace_match(conn, caller_enterprise_id: UUID, depart
     return row["enterprise_id"], row["workspace_id"]
 
 
+# Canonical workflow SELECT — always LEFT JOIN departments so WorkflowOut
+# carries the real department_name/dept_type and the FE never has to guess a
+# label from dept_type. Callers append their own WHERE (qualify with `w.`).
+_WF_SELECT = (
+    "SELECT w.*, d.name AS department_name, d.dept_type "
+    "FROM workflows w LEFT JOIN departments d ON d.department_id = w.department_id"
+)
+
+
 def _row_to_workflow(row) -> WorkflowOut:
     return WorkflowOut(
         workflow_id=row["workflow_id"],
         enterprise_id=row["enterprise_id"],
         department_id=row["department_id"],
+        department_name=row.get("department_name") if hasattr(row, "get") else None,
+        dept_type=row.get("dept_type") if hasattr(row, "get") else None,
         branch_id=row["branch_id"],
         name=row["name"],
         name_vi=row["name_vi"],
@@ -514,15 +531,15 @@ async def list_workflows(
     async with acquire_for_tenant(x_enterprise_id) as conn:
         # Mig 059 — workspace-scoped RLS. No explicit enterprise filter
         # at app layer; RLS narrows via app.current_workspace_id GUC.
-        sql = "SELECT * FROM workflows WHERE TRUE"
+        sql = _WF_SELECT + " WHERE TRUE"
         params: list[Any] = []
         if department_id is not None:
-            sql += f" AND department_id = ${len(params) + 1}"
+            sql += f" AND w.department_id = ${len(params) + 1}"
             params.append(department_id)
         if state is not None:
-            sql += f" AND state = ${len(params) + 1}"
+            sql += f" AND w.state = ${len(params) + 1}"
             params.append(state)
-        sql += " ORDER BY last_modified_at DESC LIMIT $" + str(len(params) + 1)
+        sql += " ORDER BY w.last_modified_at DESC LIMIT $" + str(len(params) + 1)
         params.append(limit)
         rows = await conn.fetch(sql, *params)
     return [_row_to_workflow(r) for r in rows]
@@ -541,17 +558,21 @@ async def create_workflow(
         target_enterprise_id, workspace_id = await _resolve_dept_workspace_match(
             conn, x_enterprise_id, body.department_id,
         )
-        row = await conn.fetchrow(
+        inserted = await conn.fetchrow(
             """INSERT INTO workflows
                   (enterprise_id, workspace_id, branch_id, department_id,
                    name, name_vi, description, category, business_function,
                    state, source, created_by, last_modified_by)
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'DRAFT', 'user_built', $10, $10)
-               RETURNING *""",
+               RETURNING workflow_id""",
             target_enterprise_id, workspace_id, body.branch_id, body.department_id,
             body.name, body.name_vi, body.description,
             body.category, body.business_function,
             x_user_id,
+        )
+        # Re-fetch with the JOIN so the response carries department_name/dept_type.
+        row = await conn.fetchrow(
+            _WF_SELECT + " WHERE w.workflow_id = $1", inserted["workflow_id"],
         )
     return _row_to_workflow(row)
 
@@ -563,7 +584,7 @@ async def get_workflow(
 ):
     async with acquire_for_tenant(x_enterprise_id) as conn:
         row = await conn.fetchrow(
-            "SELECT * FROM workflows WHERE workflow_id = $1",
+            _WF_SELECT + " WHERE w.workflow_id = $1",
             workflow_id,
         )
     if row is None:
@@ -624,6 +645,11 @@ async def update_workflow(
                     },
                 )
         row = await conn.fetchrow(sql, *params)
+        if row is not None:
+            # Re-fetch with the JOIN so the response carries department_name.
+            row = await conn.fetchrow(
+                _WF_SELECT + " WHERE w.workflow_id = $1", workflow_id,
+            )
     if row is None:
         raise HTTPException(status_code=404, detail="workflow not found")
     return _row_to_workflow(row)
@@ -860,7 +886,7 @@ async def get_workflow_tree(
         # Workspace-scoped RLS — drop caller-enterprise filter so a
         # Vingroup HQ user can read any subsidiary's workflow tree.
         wf_row = await conn.fetchrow(
-            "SELECT * FROM workflows WHERE workflow_id = $1",
+            _WF_SELECT + " WHERE w.workflow_id = $1",
             workflow_id,
         )
         if wf_row is None:

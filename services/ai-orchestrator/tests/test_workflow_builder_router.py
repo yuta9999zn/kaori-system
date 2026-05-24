@@ -221,10 +221,12 @@ class TestListWorkflows:
 class TestCreateWorkflow:
 
     def test_happy_path_creates_workflow(self, app_client, conn):
-        # 1st fetchrow = dept guard, 2nd = INSERT RETURNING
+        # 1st fetchrow = dept guard, 2nd = INSERT RETURNING workflow_id,
+        # 3rd = re-fetch with JOIN departments (department_name/dept_type).
         conn.fetchrow.side_effect = [
-            _dept_row(),        # dept guard (workspace-aware after mig 059)
-            _wf_row(),          # INSERT RETURNING *
+            _dept_row(),                                       # dept guard
+            _row(workflow_id=UUID(WORKFLOW_ID)),               # INSERT RETURNING workflow_id
+            _wf_row(department_name="JM", dept_type="sales"),  # re-fetch (JOIN)
         ]
         resp = app_client.post(
             "/workflows",
@@ -233,6 +235,9 @@ class TestCreateWorkflow:
         )
         assert resp.status_code == 201, resp.text
         assert resp.json()["state"] == "DRAFT"
+        # Response must carry the REAL department name (no hardcoded label).
+        assert resp.json()["department_name"] == "JM"
+        assert resp.json()["dept_type"] == "sales"
 
     def test_dept_not_in_enterprise_returns_404(self, app_client, conn):
         """After mig 059 + _resolve_dept_workspace_match, missing dept

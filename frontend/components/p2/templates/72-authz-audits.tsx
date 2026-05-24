@@ -117,7 +117,7 @@ export default function AuthzAuditPage() {
       if (kindFilter !== 'ALL') params.set('kind', kindFilter);
       if (search.trim())        params.set('actor', search.trim());
       const res = await fetch(`/api/v2/enterprise/authz/audit/export.csv?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${window.localStorage.getItem('kaori_jwt') ?? ''}` },
+        headers: { Authorization: `Bearer ${window.localStorage.getItem('kaori.access_token') ?? window.localStorage.getItem('kaori_jwt') ?? ''}` },
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();

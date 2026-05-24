@@ -124,6 +124,53 @@ export default function PipelineStep1Upload() {
     setItems((prev) => prev.map((i) => i.id === id ? { ...i, ...patch } : i));
   }
 
+  // ── Async upload: build the display result + poll the run status until the
+  // background Bronze ingest reaches a terminal state. ─────────────────────
+  function _resultFor(runId: string, rows: number, file: File): UploadResponse {
+    const ext = file.name.toLowerCase().split('.').pop() ?? 'csv';
+    const fmt = (['csv', 'xlsx', 'parquet', 'json'].includes(ext) ? ext : 'csv') as UploadResponse['detected_format'];
+    return {
+      bronze_file_id:  '',
+      pipeline_run_id: runId,
+      is_duplicate:    false,
+      rows:            rows ?? 0,
+      size_bytes:      file.size,
+      detected_format: fmt,
+      next_step_path:  `/p2/pipelines/${runId}/step-2-columns`,
+    };
+  }
+
+  function pollStatus(itemId: string, runId: string, file: File) {
+    const TERMINAL_OK = ['bronze_complete', 'silver_complete', 'analysis_complete',
+                         'schema_review', 'unstructured_pending'];
+    let tries = 0;
+    const tick = async () => {
+      tries += 1;
+      try {
+        const st = await api<any>(`/api/v1/upload/${runId}/status`);
+        if (TERMINAL_OK.includes(st.status)) {
+          patchItem(itemId, {
+            status: 'success', progress: 100,
+            result: _resultFor(runId, st.row_count_bronze ?? st.row_count ?? 0, file),
+          });
+          return;
+        }
+        if (st.status === 'failed') {
+          patchItem(itemId, {
+            status: 'failed',
+            problem: { title: 'Xử lý file thất bại', detail: st.error_message ?? undefined },
+          });
+          return;
+        }
+      } catch {
+        // 404 while the background INSERT hasn't landed yet → keep polling.
+      }
+      if (tries < 150) setTimeout(tick, 2000);   // ~5 min ceiling
+      else patchItem(itemId, { status: 'failed', problem: { title: 'Quá thời gian xử lý file' } });
+    };
+    setTimeout(tick, 1500);
+  }
+
   function removeItem(id: string) {
     setItems((prev) => prev.filter((i) => i.id !== id));
   }
@@ -198,12 +245,23 @@ export default function PipelineStep1Upload() {
       xhr.onload = () => {
         if (xhr.status >= 200 && xhr.status < 300) {
           try {
-            const res: UploadResponse = JSON.parse(xhr.responseText);
-            patchItem(item.id, {
-              status:   res.is_duplicate ? 'duplicate' : 'success',
-              progress: 100,
-              result:   res,
-            });
+            const res: any = JSON.parse(xhr.responseText);
+            const runId = res.run_id ?? res.pipeline_run_id;
+            if (res.is_duplicate) {
+              // K-8 hit — existing run reused (already processed).
+              patchItem(item.id, {
+                status: 'duplicate', progress: 100,
+                result: _resultFor(runId, res.rows ?? 0, item.file),
+              });
+            } else if (res.detected_format != null || res.rows != null) {
+              // Synchronous result (workflow-card path) — show immediately.
+              patchItem(item.id, { status: 'success', progress: 100, result: res });
+            } else {
+              // Async accepted (202 {run_id, status:'uploading'}) — the heavy
+              // Bronze ingest runs in the background; poll until it finishes.
+              patchItem(item.id, { status: 'uploading', progress: 100 });
+              pollStatus(item.id, runId, item.file);
+            }
           } catch (e) {
             patchItem(item.id, {
               status:  'failed',
@@ -226,7 +284,7 @@ export default function PipelineStep1Upload() {
       };
 
       xhr.open('POST', `${API_BASE}/api/v1/upload`);
-      const tok = window.localStorage.getItem('kaori_jwt');
+      const tok = window.localStorage.getItem('kaori.access_token') ?? window.localStorage.getItem('kaori_jwt');
       if (tok) xhr.setRequestHeader('Authorization', `Bearer ${tok}`);
       // Per-file Idempotency-Key — sha256 if computed (retry of same file is
       // dedup-safe), else item.id. No pipelineId yet — upload allocates one.
@@ -470,7 +528,10 @@ function UploadRow({
 
         {it.status === 'success' && it.result && (
           <p className="text-[11px] text-[#5C856A]">
-            ✓ {it.result.detected_format.toUpperCase()} · {it.result.rows.toLocaleString('vi-VN')} hàng ·{' '}
+            {/* Defensive: a 200 with a partial/odd body (or a detector that
+                returned null) must NOT crash the React tree via .toUpperCase()
+                on undefined. */}
+            ✓ {(it.result.detected_format ?? '?').toUpperCase()} · {(it.result.rows ?? 0).toLocaleString('vi-VN')} hàng ·{' '}
             <a
               href={it.result.next_step_path || `/p2/pipelines/${it.result.pipeline_run_id}/step-2-columns`}
               className="text-[var(--primary-gold-dark)] hover:underline"
@@ -482,7 +543,7 @@ function UploadRow({
 
         {it.status === 'duplicate' && it.result && (
           <p className="text-[11px] text-[#52647D]">
-            ↺ File đã upload trước đó — tái dùng <span className="font-mono">{it.result.bronze_file_id.slice(0, 8)}…</span>
+            ↺ File đã upload trước đó — tái dùng <span className="font-mono">{(it.result.bronze_file_id ?? '').slice(0, 8)}…</span>
           </p>
         )}
       </div>

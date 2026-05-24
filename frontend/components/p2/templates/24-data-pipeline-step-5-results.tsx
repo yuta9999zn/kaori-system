@@ -71,8 +71,27 @@ export default function PipelineStep5Results() {
     setLoading(true);
     setProblem(null);
     try {
-      const res = await api<AnalysisRun>(`/api/v1/analytics/runs/${runId}`);
-      setRun(res);
+      // Real BE: GET /analytics/runs/{id} → {id, run_id, templates, status,
+      // overview, completed_at, template_results:[{results_payload}]}.
+      // Flatten each template's results_payload.blocks into ChartBlock[].
+      const raw = await api<any>(`/api/v1/analytics/runs/${runId}`);
+      const be = String(raw.status || '');
+      const status = (be === 'done' || be === 'analysis_complete' || be === 'completed') ? 'completed'
+                   : be === 'failed' ? 'failed'
+                   : 'analyzing';   // queued/running → keep polling
+      const blocks: ChartBlock[] = (raw.template_results ?? []).flatMap((tr: any) => {
+        let p = tr.results_payload;
+        if (typeof p === 'string') { try { p = JSON.parse(p); } catch { p = {}; } }
+        return (p && p.blocks) ? p.blocks : [];
+      });
+      setRun({
+        id:               raw.id ?? runId,
+        status,
+        consent_external: false,
+        template_ids:     raw.templates ?? [],
+        blocks,
+        finished_at:      raw.completed_at ?? undefined,
+      });
     } catch (err: any) {
       setProblem(err);
     } finally {

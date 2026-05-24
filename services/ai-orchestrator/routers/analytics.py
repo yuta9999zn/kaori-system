@@ -48,9 +48,12 @@ async def create_analysis_run(
 
     async with acquire_for_tenant(x_enterprise_id) as conn:
         # Verify pipeline run belongs to this enterprise
+        # pipeline_runs PK is run_id (UUID) — there is no `id` column. The
+        # old `SELECT id ... WHERE id=$1` 500'd the analyze step (same bug
+        # dashboard.py already fixed).
         row = await conn.fetchrow("""
-            SELECT id FROM pipeline_runs
-            WHERE id = $1 AND enterprise_id = $2
+            SELECT run_id FROM pipeline_runs
+            WHERE run_id = $1 AND enterprise_id = $2
         """, body.run_id, x_enterprise_id)
         if not row:
             raise HTTPException(404, "Pipeline run not found")

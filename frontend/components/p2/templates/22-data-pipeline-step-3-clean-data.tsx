@@ -67,9 +67,24 @@ export default function PipelineStep3Clean() {
     setLoading(true);
     setProblem(null);
     try {
-      const res = await api<{ rules: CleaningRule[] }>(`/api/v1/clean/suggestions/${pipelineId}`);
-      setRules(res.rules ?? []);
-      setSelected(new Set(res.rules.filter((r) => r.is_recommended).map((r) => r.id)));
+      // Real BE: POST /clean/suggestions {run_id} → {rules:[{rule_id, name,
+      // description, category, applies_to_col, safe}]}.
+      const res = await api<{ rules: any[] }>(`/api/v1/clean/suggestions`, {
+        method: 'POST',
+        body: JSON.stringify({ run_id: pipelineId }),
+      });
+      const mapped: CleaningRule[] = (res.rules ?? []).map((r: any) => ({
+        id:               r.rule_id,
+        category:         r.category,
+        name:             r.name,
+        description:      r.description,
+        affected_columns: [],
+        estimated_impact: '',
+        is_recommended:   !!r.safe,
+        is_destructive:   !r.safe,
+      }));
+      setRules(mapped);
+      setSelected(new Set(mapped.filter((r) => r.is_recommended).map((r) => r.id)));
     } catch (err: any) {
       setProblem(err);
     } finally {
@@ -93,8 +108,8 @@ export default function PipelineStep3Clean() {
       await api('/api/v1/clean/apply', {
         method: 'POST',
         body: JSON.stringify({
-          pipeline_run_id: pipelineId,
-          rule_ids:        Array.from(selected),
+          run_id:    pipelineId,
+          rule_ids:  Array.from(selected),
         }),
       });
       window.location.href = `/p2/pipelines/${pipelineId}/step-4-analyze`;

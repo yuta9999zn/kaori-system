@@ -62,11 +62,22 @@ export default function PipelineStep3Clean() {
   const [loading,  setLoading]  = useState(true);
   const [problem,  setProblem]  = useState<ProblemDetails | null>(null);
   const [applying, setApplying] = useState(false);
+  // Already-cleaned: a run at silver_complete must NOT be re-cleaned (BE guard
+  // 400s). Show a calm "done → Step 4" state instead of a hard red error.
+  const [cleaned,  setCleaned]  = useState(false);
 
   async function load() {
     setLoading(true);
     setProblem(null);
     try {
+      // If Silver is already built (e.g. user navigated back to Step 3), don't
+      // offer cleaning again — surface the done-state. Cheap status probe.
+      const st = await api<{ status: string }>(`/api/v1/upload/${pipelineId}/status`);
+      if (st.status === 'silver_complete' || st.status === 'analysis_complete') {
+        setCleaned(true);
+        setLoading(false);
+        return;
+      }
       // Real BE: POST /clean/suggestions {run_id} → {rules:[{rule_id, name,
       // description, category, applies_to_col, safe}]}.
       const res = await api<{ rules: any[] }>(`/api/v1/clean/suggestions`, {
@@ -155,6 +166,34 @@ export default function PipelineStep3Clean() {
       <div className="px-6 lg:px-8 py-6 max-w-[1100px] mx-auto space-y-6">
         <WizardStepper current={3} pipelineId={pipelineId} />
 
+        {cleaned ? (
+          <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] shadow-soft-sm p-8 text-center space-y-4">
+            <div className="w-12 h-12 mx-auto rounded-full bg-[var(--state-success)]/12 flex items-center justify-center">
+              <ShieldCheck className="w-6 h-6 text-[var(--state-success)]" />
+            </div>
+            <div>
+              <h3 className="font-serif text-lg text-[var(--text-primary)]">Dữ liệu đã được làm sạch</h3>
+              <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-md mx-auto">
+                Bước này đã hoàn tất cho lần chạy hiện tại (Silver đã sẵn sàng). Bạn có thể sang Bước 4
+                để phân tích. Muốn làm sạch lại với quy tắc khác? Tải lại file ở Bước 1.
+              </p>
+            </div>
+            <div className="flex items-center justify-center gap-3 pt-1">
+              <Button
+                variant="secondary"
+                onClick={() => (window.location.href = `/p2/pipelines/${pipelineId}/step-2-columns`)}
+              >
+                <ChevronLeft className="w-4 h-4 mr-1" />
+                Quay lại Bước 2
+              </Button>
+              <Button onClick={() => (window.location.href = `/p2/pipelines/${pipelineId}/step-4-analyze`)}>
+                Sang Bước 4 — Phân tích
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </Button>
+            </div>
+          </div>
+        ) : (
+        <>
         <ErrorBanner problem={problem} />
 
         {destructiveSelected.length > 0 && (
@@ -227,6 +266,8 @@ export default function PipelineStep3Clean() {
             <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
         </div>
+        </>
+        )}
       </div>
     </>
   );

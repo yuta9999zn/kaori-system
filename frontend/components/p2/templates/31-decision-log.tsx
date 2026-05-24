@@ -179,7 +179,7 @@ export default function DecisionLogPage() {
       // fetch + Blob — never put JWT in URL (Sprint 7 PR A pattern)
       const res = await fetch(`/api/v1/decisions/export.csv?${params.toString()}`, {
         headers: {
-          Authorization: `Bearer ${window.localStorage.getItem('kaori_jwt') ?? ''}`,
+          Authorization: `Bearer ${window.localStorage.getItem('kaori.access_token') ?? window.localStorage.getItem('kaori_jwt') ?? ''}`,
           Accept:        'text/csv, application/problem+json',
         },
       });

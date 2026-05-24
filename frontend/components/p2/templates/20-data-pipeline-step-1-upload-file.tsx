@@ -226,7 +226,7 @@ export default function PipelineStep1Upload() {
       };
 
       xhr.open('POST', `${API_BASE}/api/v1/upload`);
-      const tok = window.localStorage.getItem('kaori_jwt');
+      const tok = window.localStorage.getItem('kaori.access_token') ?? window.localStorage.getItem('kaori_jwt');
       if (tok) xhr.setRequestHeader('Authorization', `Bearer ${tok}`);
       // Per-file Idempotency-Key — sha256 if computed (retry of same file is
       // dedup-safe), else item.id. No pipelineId yet — upload allocates one.

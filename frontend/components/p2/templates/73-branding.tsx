@@ -164,7 +164,7 @@ export default function BrandingPage() {
       const res = await fetch('/api/v1/branding/logo', {
         method:  'POST',
         headers: {
-          Authorization:    `Bearer ${window.localStorage.getItem('kaori_jwt') ?? ''}`,
+          Authorization:    `Bearer ${window.localStorage.getItem('kaori.access_token') ?? window.localStorage.getItem('kaori_jwt') ?? ''}`,
           'Idempotency-Key': (crypto as any).randomUUID?.() ?? `idem-${Date.now()}`,
           // Content-Type set automatically by browser including boundary
         },

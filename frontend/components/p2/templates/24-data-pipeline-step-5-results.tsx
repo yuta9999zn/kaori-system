@@ -17,7 +17,7 @@
 // CSV export uses fetch+Blob (no JWT in URL — Sprint 7 PR A).
 // ============================================================================
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import {
   ChevronLeft, Sparkles, Download, Share2, Lightbulb, AlertCircle,
@@ -66,20 +66,39 @@ export default function PipelineStep5Results() {
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [staleFinalizer, setStaleFinalizer] = useState(false);
+  const startRef = useRef<number>(Date.now());
 
   async function load() {
     setLoading(true);
     setProblem(null);
     try {
       // Real BE: GET /analytics/runs/{id} → {id, run_id, templates, status,
-      // overview, completed_at, template_results:[{results_payload}]}.
+      // overview, completed_at, template_results:[{status, results_payload}]}.
       // Flatten each template's results_payload.blocks into ChartBlock[].
       const raw = await api<any>(`/api/v1/analytics/runs/${runId}`);
       const be = String(raw.status || '');
-      const status = (be === 'done' || be === 'analysis_complete' || be === 'completed') ? 'completed'
+      const trs = raw.template_results ?? [];
+
+      // Best-effort: if every template has settled (done/failed) but the
+      // run-level status hasn't flipped after 60s (finalizer lag), render the
+      // results anyway with a warning rather than spin forever. The BE
+      // finalizer fix makes this rare — this is the belt-and-suspenders.
+      const allSettled = trs.length > 0 &&
+        trs.every((t: any) => ['done', 'failed'].includes(String(t.status)));
+      const lagged = (be === 'running' || be === 'queued' || be === '') &&
+        allSettled && (Date.now() - startRef.current > 60_000);
+      setStaleFinalizer(lagged);
+
+      // NB: terminal status is 'analysis_complete' (PipelineStatus) — mapping
+      // BE 'done' to 'completed' here was a bug: PIPELINE_STATUS_BADGE has no
+      // 'completed' key, so the badge crashed and the export buttons / done
+      // header never showed once the run finished.
+      const status = (be === 'done' || be === 'analysis_complete' || be === 'completed' || lagged)
+                       ? 'analysis_complete'
                    : be === 'failed' ? 'failed'
                    : 'analyzing';   // queued/running → keep polling
-      const blocks: ChartBlock[] = (raw.template_results ?? []).flatMap((tr: any) => {
+      const blocks: ChartBlock[] = trs.flatMap((tr: any) => {
         let p = tr.results_payload;
         if (typeof p === 'string') { try { p = JSON.parse(p); } catch { p = {}; } }
         return (p && p.blocks) ? p.blocks : [];
@@ -154,6 +173,16 @@ export default function PipelineStep5Results() {
         <WizardStepper current={5} pipelineId={pipelineId} />
 
         <ErrorBanner problem={problem} />
+
+        {staleFinalizer && (
+          <div className="rounded-md-custom bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/30 p-3 flex items-start gap-3">
+            <AlertCircle className="w-4 h-4 text-[var(--state-warning)] shrink-0 mt-0.5" />
+            <p className="text-sm text-[#9E814D]">
+              Các phân tích đã chạy xong và kết quả hiển thị bên dưới, nhưng hệ thống chưa kịp đánh dấu
+              "hoàn tất". Đây là kết quả thật — bạn có thể tải lại trang sau ít phút nếu trạng thái chưa cập nhật.
+            </p>
+          </div>
+        )}
 
         {run && (
           <div className="flex items-start gap-4 p-4 rounded-lg-custom bg-[var(--bg-card)] border border-[var(--border-color)] shadow-soft-sm">

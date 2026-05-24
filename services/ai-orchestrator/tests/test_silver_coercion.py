@@ -10,7 +10,37 @@ restores numeric dtype on read while leaving identifier-like text alone.
 import pandas as pd
 import pytest
 
-from ai_orchestrator.reasoning.legacy_analytics.runner import _coerce_numeric
+from ai_orchestrator.reasoning.legacy_analytics.runner import (
+    _coerce_numeric, _drop_empty_columns,
+)
+
+
+# ── _drop_empty_columns ──────────────────────────────────────────────────────
+
+def test_drop_fully_empty_column():
+    df = _drop_empty_columns(pd.DataFrame({
+        "amount":     ["100", "200", "300"],
+        "ghi_chu":    [None, None, None],   # fully empty
+        "unnamed_5":  ["", "  ", ""],        # blank/whitespace only
+    }))
+    assert "amount" in df.columns
+    assert "ghi_chu" not in df.columns
+    assert "unnamed_5" not in df.columns
+
+
+def test_keep_column_with_any_data():
+    # a sparse column with even one real value is kept (carries data)
+    df = _drop_empty_columns(pd.DataFrame({
+        "sparse": [None, "", "42"],
+        "region": ["R0", "R1", "R2"],
+    }))
+    assert list(df.columns) == ["sparse", "region"]
+
+
+def test_drop_empty_does_not_explode_on_all_empty():
+    # degenerate frame — return as-is rather than an empty frame
+    df = _drop_empty_columns(pd.DataFrame({"a": [None], "b": [""]}))
+    assert len(df.columns) >= 1
 
 
 def test_integer_string_column_becomes_numeric():

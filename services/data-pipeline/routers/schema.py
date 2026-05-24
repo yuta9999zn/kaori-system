@@ -1,5 +1,6 @@
 """Schema router — POST /schema (get mappings), POST /schema/confirm"""
 import json
+import time
 from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException
@@ -7,12 +8,20 @@ from pydantic import BaseModel
 
 from datetime import datetime, timezone
 
-from ..data_plane.bronze.column_mapper import _LANGUAGE_DICT, map_columns
+from ..data_plane.bronze.column_mapper import (
+    _LANGUAGE_DICT, map_columns,
+    sniff_value_type, is_unnamed, header_looks_like_data,
+)
 from ..data_plane.bronze.llm_column_fallback import enrich_with_llm_fallback
 from ..shared.db import acquire_for_tenant
 from ..shared.event_bus import event_bus
 
 router = APIRouter()
+
+# Total wall-clock budget for the LLM column-naming fallback across every
+# sheet in one /schema request. Keeps multi-sheet workbooks under the gateway
+# response timeout; the fallback itself is disabled on the pilot (7B).
+_FALLBACK_BUDGET_S = 12.0
 
 
 def _publish_status(run_id, status: str) -> None:
@@ -67,19 +76,54 @@ async def get_schema(
             req.run_id,
         )
 
+        # Shared budget for the (best-effort) LLM column-naming fallback
+        # across ALL sheets in this request, so a multi-sheet workbook stays
+        # within the gateway's response timeout. Sheets past the budget keep
+        # passthrough names — the FE's 🔴 "cần xác nhận" tier lets the user
+        # name them anyway.
+        fallback_deadline = time.monotonic() + _FALLBACK_BUDGET_S
+
         result = []
         for file_row in files:
             file_id = file_row["file_id"]
-            # Get column names from first non-header row
-            sample = await conn.fetchrow(
-                "SELECT raw_data FROM bronze_rows WHERE file_id=$1 LIMIT 1",
+            # Sample rows for both column names AND value-level signals
+            # (sample values, null %, value-based type sniffing). One row
+            # only gave names — the FE then had nothing to show in "Mẫu"
+            # and every type fell back to string.
+            rows = await conn.fetch(
+                "SELECT raw_data FROM bronze_rows WHERE file_id=$1 LIMIT 200",
                 file_id
             )
-            if not sample:
+            if not rows:
                 continue
 
-            raw = json.loads(sample["raw_data"]) if isinstance(sample["raw_data"], str) else sample["raw_data"]
-            source_cols = list(raw.keys())
+            parsed = [
+                json.loads(r["raw_data"]) if isinstance(r["raw_data"], str) else r["raw_data"]
+                for r in rows
+            ]
+            source_cols = list(parsed[0].keys())
+            col_values: dict[str, list] = {c: [] for c in source_cols}
+            for row in parsed:
+                for c in source_cols:
+                    col_values[c].append(row.get(c))
+
+            def _col_stats(col: str):
+                """Return (non_empty_values, null_pct, up-to-3 distinct samples)
+                computed over the sampled rows."""
+                vals = col_values.get(col, [])
+                non_empty = [v for v in vals if v not in (None, "") and str(v).strip() != ""]
+                null_pct = (round(100.0 * (len(vals) - len(non_empty)) / len(vals), 1)
+                            if vals else 100.0)
+                seen: set[str] = set()
+                samples: list[str] = []
+                for v in non_empty:
+                    sv = str(v).strip()
+                    if sv not in seen:
+                        seen.add(sv)
+                        samples.append(sv)
+                    if len(samples) >= 3:
+                        break
+                return non_empty, null_pct, samples
 
             mappings = map_columns(
                 source_columns=source_cols,
@@ -88,16 +132,41 @@ async def get_schema(
                 enterprise_id=str(x_enterprise_id),
             )
 
-            # Stage 2B — LLM fallback (Qwen via llm-gateway, K-4) for
-            # any column that exact + fuzzy match didn't cover. Best-
-            # effort: on gateway failure the no_match rows stay as
-            # passthrough so /schema still responds.
+            # Value-level enrichment FIRST: sample values + null %, an
+            # empty/unnamed flag so the FE can collapse blank Excel columns
+            # into one group, a data-as-header warning, and a value-sniffed
+            # type when the name-based pass produced none (every dict entry
+            # lacks data_type, so otherwise everything is "text"). Doing this
+            # before the LLM fallback lets the fallback skip blank columns.
+            for m in mappings:
+                col = m["source_column"]
+                non_empty, null_pct, samples = _col_stats(col)
+                m["sample_values"] = samples
+                m["null_pct"] = null_pct
+                m["looks_unnamed"] = is_unnamed(col)
+                m["is_empty"] = null_pct >= 100.0
+                m["header_looks_like_data"] = header_looks_like_data(col)
+                if m.get("method") == "no_match" or (m.get("data_type") or "text") == "text":
+                    sniffed = sniff_value_type(non_empty)
+                    if sniffed:
+                        m["data_type"] = sniffed
+                        flags = list(m.get("uncertainty_flags") or [])
+                        if "VALUE_SNIFFED_TYPE" not in flags:
+                            flags.append("VALUE_SNIFFED_TYPE")
+                        m["uncertainty_flags"] = flags
+
+            # Stage 2B — LLM fallback (Qwen via llm-gateway, K-4) for columns
+            # exact+fuzzy didn't cover. Best-effort + bounded: it skips blank
+            # columns, is disabled on the pilot (7B too slow), and shares a
+            # request-wide deadline so a multi-sheet workbook can't blow the
+            # gateway timeout (was: 1 call/sheet × 5s × 9 sheets → 504).
             await enrich_with_llm_fallback(
                 mappings,
                 language_dict=_LANGUAGE_DICT,
                 detected_lang=run["detected_language"] or "unknown",
                 enterprise_id=str(x_enterprise_id),
                 run_id=str(req.run_id),
+                deadline=fallback_deadline,
             )
 
             # Persist auto-detected mappings so /clean/suggestions can pick

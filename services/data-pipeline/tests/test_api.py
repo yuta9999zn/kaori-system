@@ -690,18 +690,23 @@ class TestSchemaBlackBox:
     def test_schema_returns_200_when_bronze_complete(self, app_client, conn):
         """POST /schema returns 200 with sheet mappings when status is bronze_complete."""
         conn.fetchrow.side_effect = [
-            # First call: run lookup
+            # Only call now: run lookup. Bronze rows moved to conn.fetch.
             _mock_row(detected_language="en", status="bronze_complete"),
-            # Second call: sample bronze row (inside the file loop)
-            _mock_row(raw_data=json.dumps({"name": "Alice", "amount": "1000"})),
         ]
         conn.fetch.side_effect = [
-            # bronze_files fetch
+            # 1) bronze_files fetch
             [_mock_row(
                 file_id=uuid.UUID(FILE_ID),
                 sheet_name="Sheet1",
                 detected_purpose="transaction_list",
             )],
+            # 2) bronze_rows sample fetch (LIMIT 200) — multiple rows so the
+            #    sample-value / null% / type-sniff enrichment has data.
+            [
+                _mock_row(raw_data=json.dumps({"name": "Alice", "amount": "1000"})),
+                _mock_row(raw_data=json.dumps({"name": "Bob",   "amount": "2000"})),
+                _mock_row(raw_data=json.dumps({"name": "Cara",  "amount": "3000"})),
+            ],
         ]
         conn.execute.return_value = None
 
@@ -714,6 +719,14 @@ class TestSchemaBlackBox:
         body = resp.json()
         assert body["run_id"] == RUN_ID
         assert "sheets" in body
+        m = {x["source_column"]: x for x in body["sheets"][0]["mappings"]}
+        # Enriched contract the FE depends on: real samples + null% + flags.
+        assert m["amount"]["sample_values"] == ["1000", "2000", "3000"]
+        assert m["amount"]["null_pct"] == 0.0
+        assert m["amount"]["looks_unnamed"] is False
+        assert m["amount"]["is_empty"] is False
+        # Value-sniff: dict types every column "text"; all-integer cells → integer.
+        assert m["amount"]["data_type"] == "integer"
 
     def test_schema_confirm_returns_200_and_advances_status(self, app_client, conn):
         """POST /schema/confirm returns 200 with status=confirmed and clears cleaning_pending."""
@@ -833,15 +846,16 @@ class TestCleanBlackBox:
         assert resp.status_code == 400
         assert "status" in resp.json()["detail"].lower()
 
-    def test_apply_returns_200_for_cleaning_pending(self, app_client, conn):
-        """POST /clean/apply returns 200 with silver_rows count when run is cleaning_pending."""
-        import pandas as pd  # noqa: PLC0415
-
+    def test_apply_returns_202_and_runs_async(self, app_client, conn):
+        """POST /clean/apply is async: validates (status + schema exists) then
+        returns 202 'cleaning'; the Silver write runs in a BackgroundTask.
+        The FE polls GET /upload/{run_id}/status until 'silver_complete'."""
         conn.fetchrow.return_value = _mock_row(
             run_id=uuid.UUID(RUN_ID),
             status="cleaning_pending",
         )
-        # canonical_schemas + bronze_files join
+        conn.fetchval.return_value = 1   # has_schema check passes
+        # The background task then consumes these (schema_rows, bronze_rows).
         conn.fetch.side_effect = [
             [
                 _mock_row(
@@ -852,7 +866,6 @@ class TestCleanBlackBox:
                     detected_purpose=None,
                 )
             ],
-            # bronze_rows
             [
                 _mock_row(
                     row_id=uuid.uuid4(),
@@ -870,11 +883,8 @@ class TestCleanBlackBox:
             json={"run_id": RUN_ID, "rule_ids": ["TRIM_WHITESPACE"]},
             headers={"X-Enterprise-ID": ENTERPRISE_A},
         )
-        assert resp.status_code == 200
-        body = resp.json()
-        assert body["status"] == "silver_complete"
-        assert "silver_rows" in body
-        assert "rules_applied" in body
+        assert resp.status_code == 202
+        assert resp.json()["status"] == "cleaning"
 
 
 # ===========================================================================
@@ -1014,17 +1024,18 @@ class TestPipelineIntegration:
         raw_data_json = json.dumps({col: "val" for col in source_columns})
 
         conn.fetchrow.side_effect = [
-            # run lookup
+            # run lookup (only fetchrow call now)
             _mock_row(detected_language="en", status="bronze_complete"),
-            # sample bronze row for column extraction
-            _mock_row(raw_data=raw_data_json),
         ]
-        conn.fetch.return_value = [
-            _mock_row(
+        conn.fetch.side_effect = [
+            # 1) bronze_files
+            [_mock_row(
                 file_id=uuid.UUID(FILE_ID),
                 sheet_name="Sheet1",
                 detected_purpose=None,
-            )
+            )],
+            # 2) bronze_rows sample (LIMIT 200)
+            [_mock_row(raw_data=raw_data_json)],
         ]
 
         resp = app_client.post(
@@ -1070,14 +1081,14 @@ class TestPipelineIntegration:
         raw_data = json.dumps({"name": "Alice", "amount": "1000", "date": "01/03/2024"})
         conn.fetchrow.side_effect = [
             _mock_row(detected_language="en", status="bronze_complete"),
-            _mock_row(raw_data=raw_data),
         ]
-        conn.fetch.return_value = [
-            _mock_row(
+        conn.fetch.side_effect = [
+            [_mock_row(
                 file_id=uuid.UUID(FILE_ID),
                 sheet_name="Sheet1",
                 detected_purpose="transaction_list",
-            )
+            )],
+            [_mock_row(raw_data=raw_data)],
         ]
         conn.execute.return_value = None
 
@@ -1090,6 +1101,7 @@ class TestPipelineIntegration:
 
         # ---- Step 3: Confirm ----
         conn.fetchrow.side_effect = None
+        conn.fetch.side_effect = None
         conn.fetch.return_value = [_mock_row(file_id=uuid.UUID(FILE_ID))]
         conn.execute.return_value = None
 
@@ -1147,14 +1159,16 @@ class TestPipelineIntegration:
             ],
         ]
         conn.execute.return_value = None
+        conn.fetchval.return_value = 1   # apply: has_schema check passes
 
         apply_resp = app_client.post(
             "/clean/apply",
             json={"run_id": RUN_ID, "rule_ids": ["PARSE_CURRENCY"]},
             headers={"X-Enterprise-ID": ENTERPRISE_A},
         )
-        assert apply_resp.status_code == 200, apply_resp.text
-        assert apply_resp.json()["status"] == "silver_complete"
+        # Async now: 202 + 'cleaning'; Silver write happens in a background task.
+        assert apply_resp.status_code == 202, apply_resp.text
+        assert apply_resp.json()["status"] == "cleaning"
 
 
 # ===========================================================================
@@ -1337,14 +1351,14 @@ class TestUAT:
         raw_data = json.dumps({"name": "Alice", "amount": "1500000", "date": "01/03/2024"})
         conn.fetchrow.side_effect = [
             _mock_row(detected_language="vi", status="bronze_complete"),
-            _mock_row(raw_data=raw_data),
         ]
-        conn.fetch.return_value = [
-            _mock_row(
+        conn.fetch.side_effect = [
+            [_mock_row(
                 file_id=uuid.UUID(FILE_ID),
                 sheet_name="Sheet1",
                 detected_purpose="transaction_list",
-            )
+            )],
+            [_mock_row(raw_data=raw_data)],
         ]
         conn.execute.return_value = None
 
@@ -1357,6 +1371,7 @@ class TestUAT:
 
         # ---- 4. POST /schema/confirm → cleaning_pending ----
         conn.fetchrow.side_effect = None
+        conn.fetch.side_effect = None
         conn.fetch.return_value = [_mock_row(file_id=uuid.UUID(FILE_ID))]
         conn.execute.return_value = None
 
@@ -1433,16 +1448,17 @@ class TestUAT:
             ],
         ]
         conn.execute.return_value = None
+        conn.fetchval.return_value = 1   # apply: has_schema check passes
 
         r = app_client.post(
             "/clean/apply",
             json={"run_id": RUN_ID, "rule_ids": ["PARSE_CURRENCY", "PARSE_DATE"]},
             headers={"X-Enterprise-ID": ENTERPRISE_A},
         )
-        assert r.status_code == 200, f"Clean apply failed: {r.text}"
-        apply_body = r.json()
-        assert apply_body["status"] == "silver_complete"
-        assert apply_body["silver_rows"] == 2
+        # Async now: 202 'cleaning'; Silver write runs in a background task and
+        # the FE polls /upload/{run_id}/status until 'silver_complete'.
+        assert r.status_code == 202, f"Clean apply failed: {r.text}"
+        assert r.json()["status"] == "cleaning"
 
         # ---- 7. POST /analyze → analysis queued ----
         conn.fetchrow.side_effect = [

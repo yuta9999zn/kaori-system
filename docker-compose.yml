@@ -250,6 +250,10 @@ services:
       UPLOAD_MAX_SIZE_MB: ${UPLOAD_MAX_SIZE_MB:-100}
       NOTIFICATION_SERVICE_URL: http://notification-service:8094
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # Stage 2B LLM column-naming fallback. ON for the 14B production model;
+      # the pilot .env sets it to 0 — the 7B box times out the per-sheet call
+      # (5s) on every sheet, adding minutes for zero successful names.
+      SCHEMA_LLM_FALLBACK: ${SCHEMA_LLM_FALLBACK:-1}
     ports:
       - "8092:8092"
     # Pilot: bumped from 512M → 1.5G to cover openpyxl/pandas peak when

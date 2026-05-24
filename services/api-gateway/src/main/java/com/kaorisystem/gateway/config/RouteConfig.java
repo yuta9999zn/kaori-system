@@ -82,9 +82,23 @@ public class RouteConfig {
                 .metadata("response-timeout", 300000)   // 5 min (ms), per-route override
                 .uri(pipelineUrl))
 
+            // ---- Heavy pipeline steps (schema detection + cleaning) ----
+            // Dedicated route BEFORE "pipeline" with a longer timeout. A
+            // multi-sheet workbook samples rows + sniffs types (/schema) then
+            // applies rules + writes Silver for tens of thousands of rows
+            // (/clean) — both exceed the global 30s and 504. Work is bounded
+            // (schema fallback budget; clean uses batched executemany), so
+            // this is a safety ceiling, not a licence to hang.
+            .route("pipeline-heavy", r -> r
+                .path("/api/v1/schema/**", "/api/v1/clean/**")
+                .filters(f -> f
+                    .stripPrefix(0)
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .metadata("response-timeout", 120000)   // 120s (ms), per-route override
+                .uri(pipelineUrl))
+
             .route("pipeline", r -> r
                 .path("/api/v1/pipeline/**", "/api/v1/pipelines/**",
-                      "/api/v1/schema/**",   "/api/v1/clean/**",
                       "/api/v1/analyze/**",  "/api/v1/results/**",
                       // F-NEW3 — Data Explorer hub overview at /data/explorer
                       // (and future /data/** drill-down endpoints).

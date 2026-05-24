@@ -52,7 +52,7 @@ Route base: `/p2/*`. Users: MANAGER (≥1 required), OPERATOR, ANALYST, VIEWER.
 | P2-09 | Silver Layer Detail | Cleaned data, quality rules, transformations |
 | P2-10 | Gold Layer Detail | Churn, LTV, revenue_at_risk, features |
 | P2-11 | Pipeline Step 1 — Upload | Resumable upload, pre-flight check |
-| P2-12 | Pipeline Step 2 — Columns Mapping | Schema detection + user confirmation |
+| P2-12 | Pipeline Step 2 — Columns Mapping | Schema detection + user confirmation. 3-tier grouping (🔴 cần xác nhận / 🟡 kiểm tra nhanh / 🟢 đã chuẩn) + Unnamed "bỏ qua tất cả" + real sample/null% + value-sniffed types + business labels (UX rebuild 2026-05-24) |
 | P2-13 | Pipeline Step 3 — Clean Rules | 3-layer cleaning preview |
 | P2-14 | Pipeline Step 4 — Analyze | Framework + question composition |
 | P2-15 | Pipeline Step 5 — Results | Insight + action |

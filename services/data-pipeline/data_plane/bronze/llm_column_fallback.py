@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from typing import Optional
 
 import httpx
@@ -42,6 +43,12 @@ log = structlog.get_logger()
 LLM_GATEWAY_URL = os.getenv("LLM_GATEWAY_URL", "http://llm-gateway:8095")
 TIMEOUT_S       = 5.0
 MAX_BATCH       = 20
+# Pilot guard: the column-naming fallback asks the local model to name every
+# unrecognised column. On the 7B pilot box one call already exceeds the 5s
+# timeout, so for a multi-sheet workbook (one call per sheet) /schema piles up
+# past the gateway's 30s budget → 504, while delivering nothing (all calls
+# time out). Default ON for the 14B production model; pilot sets it to 0.
+FALLBACK_ENABLED = os.getenv("SCHEMA_LLM_FALLBACK", "1").lower() not in ("0", "false", "no", "")
 
 # Issue #3 — JSON Schema for the LLM response. Mirrors mappings[] row
 # shape so the caller can splice without translation.
@@ -103,6 +110,7 @@ async def enrich_with_llm_fallback(
     detected_lang: str = "unknown",
     enterprise_id: Optional[str] = None,
     run_id: Optional[str] = None,
+    deadline: Optional[float] = None,
 ) -> list[dict]:
     """Replace `no_match` rows in `mappings` with LLM-derived guesses.
 
@@ -112,8 +120,24 @@ async def enrich_with_llm_fallback(
     Safe degradation: if LLM gateway is unreachable or returns invalid
     output, the no_match rows stay as-is (passthrough). Never raises —
     Stage 2B is best-effort enrichment, not a hard dependency.
+
+    Bounded: skips entirely when disabled (pilot) or past ``deadline``
+    (a ``time.monotonic()`` value the caller shares across sheets so the
+    whole /schema request can't blow the gateway timeout). Blank/Unnamed
+    columns are never sent — there's nothing to name, and they dominate
+    the batch on real workbooks.
     """
-    unmapped = [m for m in mappings if m.get("method") == "no_match"]
+    if not FALLBACK_ENABLED:
+        return mappings
+    if deadline is not None and time.monotonic() > deadline:
+        log.info("llm_column_fallback.budget_exhausted")
+        return mappings
+
+    unmapped = [
+        m for m in mappings
+        if m.get("method") == "no_match"
+        and not m.get("is_empty") and not m.get("looks_unnamed")
+    ]
     if not unmapped:
         return mappings
 

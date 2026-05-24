@@ -1456,16 +1456,17 @@ main { padding: 28px 44px; max-width: 1200px; }
     <span class="badge route">/p2/pipeline/mapping</span>
   </header>
   <div class="screen-content">
-    <div class="purpose"><strong>Mục đích:</strong> Schema detection + user confirmation. DocSage Schema Discovery D1-D6 result.</div>
+    <div class="purpose"><strong>Mục đích:</strong> Schema detection + user confirmation. DocSage Schema Discovery D1-D6 result. <strong>UX rebuild 2026-05-24</strong> (anh review): bỏ bảng phẳng 100+ dòng thuật ngữ kỹ thuật → gom nhóm theo độ ưu tiên + ngôn ngữ kinh doanh, để user phổ thông (kế toán/sales) không bị "overwhelm".</div>
     <div class="functions"><h4>Chức năng</h4><ul>
-      <li>Per-file: detected columns + types + semantic role + confidence</li>
-      <li>Mapping suggestion: source column → target field (customer_id / amount / date / category)</li>
-      <li>Confidence indicator per column (red < 0.6 / yellow / green)</li>
-      <li>Manual override mapping (drag source → target)</li>
-      <li>Template match: auto-fill if fingerprint matches mapping_templates</li>
-      <li>Save as new template option</li>
-      <li>Skip columns option</li>
-      <li>Add custom transformation (compute new column from existing)</li>
+      <li><strong>Gom 3 nhóm theo độ ưu tiên</strong> (collapsible): 🔴 Cần bạn xác nhận (no_match / data-as-header) · 🟡 Kiểm tra nhanh (fuzzy / LLM / value-sniffed) · 🟢 Đã chuẩn (exact, collapse mặc định)</li>
+      <li><strong>Nhóm "Cột trống / không tên"</strong> riêng + nút <em>"Bỏ qua tất cả"</em> (1 click thay vì N dòng) — Unnamed/null 100% loại khỏi canonical, không đẩy rác vào phân tích</li>
+      <li><strong>Ngôn ngữ kinh doanh</strong>: "Tên cột trong file" / "Trường chuẩn" (+tooltip) / "Định dạng" / "Độ tin cậy" / "% ô trống" / "Ví dụ dữ liệu" — không còn "canonical"/"string"</li>
+      <li><strong>Ví dụ dữ liệu thật</strong> (2-3 giá trị mẫu) + % ô trống thật — BE <code>/schema</code> trả <code>sample_values</code> + <code>null_pct</code> (trước đây FE hardcode rỗng)</li>
+      <li><strong>Auto-detect kiểu từ giá trị</strong>: BE value-sniff number/date khi từ điển không nhận ra (trước đây mọi cột = "Chữ"). Badge "Đoán từ dữ liệu"</li>
+      <li>No-match: ô "Trường chuẩn" highlight đỏ + placeholder "Đặt tên cho cột này…" — KHÔNG hiển thị "AI gợi ý 0%" gây confuse</li>
+      <li>Cảnh báo "giống dữ liệu?" khi tên cột trông như 1 dòng data (header bị nhầm)</li>
+      <li>Manual override tên + định dạng; cột đã sửa gắn nhãn "Bạn đã sửa"</li>
+      <li>Câu mở đầu friendly: "Đã nhận diện N cột — có X cột cần bạn xác nhận"; footer user-speak (bỏ jargon decision_audit_log/K-6)</li>
       <li>Next: → P2-13 Clean</li>
     </ul></div>
   </div>
@@ -1473,8 +1474,15 @@ main { padding: 28px 44px; max-width: 1200px; }
     <h4>Bố cục</h4>
     <div class="wireframe">
       <div class="wf-row"><div class="wf-block flex accent">✓ Upload — ⬤ Mapping — ○ Clean — ○ Analyze — ○ Results</div></div>
-      <div class="wf-row grow"><div class="wf-block flex col"><span class="wf-label">Mapping table</span><div class="wf-block">Source col → Target field · Type · Confidence · Action</div><div class="wf-block">"phone" → customer_phone (vn_phone) · 🟢 0.95 · [override]</div><div class="wf-block">"amount" → revenue (NUMERIC) · 🟢 0.92</div><div class="wf-block">"date" → trans_date (date) · 🟡 0.71</div></div></div>
-      <div class="wf-row"><div class="wf-block flex">[← Back] [Save as template] · [Next →]</div></div>
+      <div class="wf-row"><div class="wf-block flex">Đã nhận diện <b>124 cột</b> — có <b>15 cột cần bạn xác nhận</b></div></div>
+      <div class="wf-row grow"><div class="wf-block flex col">
+        <div class="wf-block">🔴 Cần bạn xác nhận (15) ▾ — Tên cột · Trường chuẩn(?) · Định dạng · Độ tin cậy · % trống · Ví dụ</div>
+        <div class="wf-block">"unnamed_3" → [Đặt tên cho cột này…] · Chữ · ⚠ Chưa nhận diện · 12% · "ABC, DEF"</div>
+        <div class="wf-block">🟡 Kiểm tra nhanh (40) ▾ — "ngay" → Ngày bán · Ngày · ✨ Đoán từ dữ liệu · "01/03/2024"</div>
+        <div class="wf-block">🟢 Đã chuẩn (46) ▸ collapsed</div>
+        <div class="wf-block">🗑 Cột trống / không tên (23) ▸ [Bỏ qua tất cả]</div>
+      </div></div>
+      <div class="wf-row"><div class="wf-block flex">[← Quay lại] · [Xác nhận 15 cột + sang Bước 3 →]</div></div>
     </div>
   </div>
 </section>

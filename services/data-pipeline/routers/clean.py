@@ -288,7 +288,7 @@ async def apply_cleaning_rules(
     # multiple files in a multi-sheet upload).
     files_in_run = {rec["file_id"] for rec in silver_records}
     if files_in_run:
-        from shared.lineage import record_edge as _record_lineage
+        from ..shared.lineage import record_edge as _record_lineage
         per_file_counts: dict[Any, int] = {}
         for rec in silver_records:
             per_file_counts[rec["file_id"]] = per_file_counts.get(rec["file_id"], 0) + 1

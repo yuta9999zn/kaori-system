@@ -177,13 +177,24 @@ async def _execute_template(
 
     blocks = await engine.run(template_id, df, config)
 
-    # Always append AI narrative block
-    narrative = await _generate_template_narrative(template_id, blocks, enterprise_id)
+    # Append AI narrative — best-effort enrichment (tenet 13: a per-item
+    # LLM failure must not discard the computed analytical blocks). When
+    # the gateway/model is unavailable the numbers still ship; the
+    # narrative block degrades to a notice instead of erroring the run.
+    try:
+        narrative = await _generate_template_narrative(template_id, blocks, enterprise_id)
+        provider, degraded = "qwen", False
+    except Exception as exc:  # noqa: BLE001 — narrative is non-critical
+        log.warning("orchestrator.template.narrative_degraded",
+                    template=template_id, error=str(exc))
+        narrative = "Nhận xét AI tạm thời chưa khả dụng — kết quả phân tích bên dưới vẫn đầy đủ."
+        provider, degraded = "none", True
     blocks.append({
         "id": "ai_narrative",
         "type": "narrative",
         "text": narrative,
-        "provider": "qwen",
+        "provider": provider,
+        "degraded": degraded,
     })
     return {"template_id": template_id, "blocks": blocks}
 
@@ -263,7 +274,39 @@ async def _load_silver(
         if isinstance(rd, str):
             rd = json.loads(rd)
         records.append(rd)
-    return pd.DataFrame(records)
+    return _coerce_numeric(pd.DataFrame(records))
+
+
+def _coerce_numeric(df: pd.DataFrame) -> pd.DataFrame:
+    """Type-infer numeric columns on read.
+
+    Silver ``row_data`` is JSONB; the schema dictionary currently types
+    every column as ``text`` (no per-field ``data_type`` yet), so numeric
+    values land as JSON strings (``"8395"``) and arrive here as object
+    dtype. The statistical engines select numeric columns via
+    ``select_dtypes(include="number")`` and would otherwise see none.
+
+    This is read-side input hygiene (the same inference ``read_csv`` does),
+    NOT a Medallion fallback: we only re-type the Silver we were handed.
+    A column is upgraded only when EVERY non-null value parses as a number
+    AND no value is a leading-zero string (``"0901234567"`` phone,
+    ``"007"`` id) — those stay text so identifiers aren't mangled.
+    """
+    for col in df.columns:
+        if df[col].dtype != object:
+            continue
+        s = df[col]
+        non_null = s[s.notna()].astype(str).str.strip()
+        if non_null.empty:
+            continue
+        # Identifier guard: a multi-char value with a leading zero is an
+        # id/phone/zip, never a quantity — keep the whole column as text.
+        if non_null.str.match(r"^0\d").any():
+            continue
+        if pd.to_numeric(non_null, errors="coerce").isna().any():
+            continue  # at least one value isn't numeric → leave as text
+        df[col] = pd.to_numeric(s, errors="coerce")
+    return df
 
 
 async def _fail_run(analysis_run_id: str, enterprise_id: str, reason: str, pool) -> None:

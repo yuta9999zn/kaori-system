@@ -69,8 +69,20 @@ export default function PipelineStep4Analyze() {
     setLoading(true);
     setProblem(null);
     try {
-      const res = await api<{ templates: AnalysisTemplate[] }>('/api/v1/analytics/templates');
-      setTemplates(res.templates ?? []);
+      // Real BE: GET /analytics/templates → ARRAY of
+      // {template_id, display_name, description, eligible, min_rows, ...}.
+      const res = await api<any[]>('/api/v1/analytics/templates');
+      const mapped: AnalysisTemplate[] = (res ?? []).map((t: any) => ({
+        id:                t.template_id,
+        category:          (['statistical', 'ml', 'forecasting', 'anomaly'].includes(t.category) ? t.category : 'statistical'),
+        name:              t.display_name,
+        description:       t.description,
+        required_columns:  [],
+        estimated_minutes: 1,
+        needs_external_ai: !!t.needs_external_ai,
+        is_recommended:    !!t.eligible,
+      }));
+      setTemplates(mapped);
     } catch (err: any) {
       setProblem(err);
     } finally {
@@ -104,15 +116,17 @@ export default function PipelineStep4Analyze() {
     setSubmitting(true);
     setProblem(null);
     try {
-      const res = await api<{ run_id: string }>('/api/v1/analytics/runs', {
+      // Real BE: POST /analytics/runs {run_id, templates, config} → 202
+      // {analysis_run_id}. Step 5 reads the analysis_run_id from ?run_id=.
+      const res = await api<{ analysis_run_id: string }>('/api/v1/analytics/runs', {
         method: 'POST',
         body: JSON.stringify({
-          pipeline_run_id:   pipelineId,
-          template_ids:      Array.from(selected),
-          consent_external:  consentExt,
+          run_id:    pipelineId,
+          templates: Array.from(selected),
+          config:    { consent_external: consentExt },
         }),
       });
-      window.location.href = `/p2/pipelines/${pipelineId}/step-5-results?run_id=${res.run_id}`;
+      window.location.href = `/p2/pipelines/${pipelineId}/step-5-results?run_id=${res.analysis_run_id}`;
     } catch (err: any) {
       setProblem(err);
     } finally {

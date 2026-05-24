@@ -73,7 +73,7 @@ async def record_edge(
     meta_json = json.dumps(metadata or {}, ensure_ascii=False, default=str)
 
     try:
-        from shared.db import acquire_for_tenant
+        from .db import acquire_for_tenant
         async with acquire_for_tenant(ent_uuid) as conn:
             await conn.execute(
                 """INSERT INTO data_lineage_edges

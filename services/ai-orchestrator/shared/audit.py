@@ -30,7 +30,7 @@ from uuid import UUID
 
 import structlog
 
-from .db import get_pool
+from .db import acquire_for_tenant
 
 log = structlog.get_logger()
 
@@ -79,33 +79,36 @@ async def log_decision(
             log.debug("audit.invalid_run_id", value=run_id)
 
     try:
-        pool = get_pool()
+        # K-1: decision_audit_log has FORCED row-level security with a
+        # ``enterprise_id = current_setting('app.enterprise_id')::uuid``
+        # policy. Writing on a raw pool connection leaves that GUC unset,
+        # so the policy evaluates ``''::uuid`` and the INSERT dies with
+        # "invalid input syntax for type uuid: \"\"" — a silent audit gap.
+        # acquire_for_tenant sets the GUC, so the policy passes.
+        async with acquire_for_tenant(enterprise_id) as conn:
+            await conn.execute(
+                """INSERT INTO decision_audit_log
+                   (enterprise_id, run_id, decision_type, subject, chosen_value,
+                    confidence, method, alternatives, uncertainty_flags,
+                    llm_provider, reasoning)
+                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11)""",
+                ent_uuid,
+                run_uuid,
+                decision_type,
+                _truncate(subject) or "",
+                _truncate(chosen_value),
+                confidence,
+                method,
+                json.dumps(alternatives) if alternatives else None,
+                uncertainty_flags or [],
+                llm_provider,
+                _truncate(reasoning),
+            )
     except RuntimeError:
-        # Pool not initialised (e.g. during early test bootstrap or
-        # a failed lifespan start). Skip silently — better to lose
-        # an audit row than crash the caller.
+        # Pool not initialised (e.g. early test bootstrap / failed
+        # lifespan start). Skip silently — better to lose an audit row
+        # than crash the caller.
         log.debug("audit.skip.pool_uninit", decision_type=decision_type)
-        return
-
-    try:
-        await pool.execute(
-            """INSERT INTO decision_audit_log
-               (enterprise_id, run_id, decision_type, subject, chosen_value,
-                confidence, method, alternatives, uncertainty_flags,
-                llm_provider, reasoning)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11)""",
-            ent_uuid,
-            run_uuid,
-            decision_type,
-            _truncate(subject) or "",
-            _truncate(chosen_value),
-            confidence,
-            method,
-            json.dumps(alternatives) if alternatives else None,
-            uncertainty_flags or [],
-            llm_provider,
-            _truncate(reasoning),
-        )
     except Exception as e:
         # Best-effort: the LLM response / cleaning rule / etc. must
         # still flow back to the user even if the audit log is down.

@@ -8,6 +8,7 @@ migration). Real implementations should populate llm_task_routing.
 """
 from __future__ import annotations
 
+import os
 from typing import Optional
 
 import asyncpg
@@ -16,7 +17,10 @@ import structlog
 log = structlog.get_logger()
 
 
-_DEFAULT_INTERNAL_MODEL = "qwen2.5:14b"
+# Single source of truth for the local model name, shared with
+# providers.py. Env-driven so a pilot box running the 7B model on
+# limited RAM (qwen2.5:7b) doesn't 404 against an unpulled 14B default.
+_DEFAULT_INTERNAL_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:14b")
 
 
 async def resolve_model(

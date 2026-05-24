@@ -85,6 +85,9 @@ class RouteConfigTest {
             // P2-AUTH-001 SSO — OAuth start + callback for /api/v1/p2/auth/sso/**.
             "sso-public",
             "health",
+            // Dedicated long-timeout route for large file uploads (300s);
+            // declared before "pipeline" so /api/v1/upload matches it first.
+            "pipeline-upload",
             "pipeline",
             "analytics",
             // F-060 — customer at-risk list/action endpoints on

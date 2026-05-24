@@ -470,7 +470,10 @@ function UploadRow({
 
         {it.status === 'success' && it.result && (
           <p className="text-[11px] text-[#5C856A]">
-            ✓ {it.result.detected_format.toUpperCase()} · {it.result.rows.toLocaleString('vi-VN')} hàng ·{' '}
+            {/* Defensive: a 200 with a partial/odd body (or a detector that
+                returned null) must NOT crash the React tree via .toUpperCase()
+                on undefined. */}
+            ✓ {(it.result.detected_format ?? '?').toUpperCase()} · {(it.result.rows ?? 0).toLocaleString('vi-VN')} hàng ·{' '}
             <a
               href={it.result.next_step_path || `/p2/pipelines/${it.result.pipeline_run_id}/step-2-columns`}
               className="text-[var(--primary-gold-dark)] hover:underline"
@@ -482,7 +485,7 @@ function UploadRow({
 
         {it.status === 'duplicate' && it.result && (
           <p className="text-[11px] text-[#52647D]">
-            ↺ File đã upload trước đó — tái dùng <span className="font-mono">{it.result.bronze_file_id.slice(0, 8)}…</span>
+            ↺ File đã upload trước đó — tái dùng <span className="font-mono">{(it.result.bronze_file_id ?? '').slice(0, 8)}…</span>
           </p>
         )}
       </div>

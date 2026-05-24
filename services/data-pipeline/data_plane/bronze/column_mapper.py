@@ -198,3 +198,84 @@ def _normalize(text: str) -> str:
     # Remove common separators
     text = text.replace("_", " ").replace("-", " ").replace(".", " ")
     return " ".join(text.split())
+
+
+# ── Value-based type sniffing ────────────────────────────────────────────────
+# The name-based cascade (exact/fuzzy/llm) yields a semantic data_type ONLY
+# when the column NAME is in language_dictionary.json — and today every dict
+# entry omits data_type, so unmatched columns default to "text" even when the
+# cells are obviously numbers/dates. Sniffing the actual values closes that
+# gap so step-2 shows the right "Định dạng" and Silver gets the right cast.
+
+import re as _re
+from datetime import datetime as _dt
+
+# Accept these date layouts before giving up (DD/MM/YYYY is VN-default).
+_DATE_FORMATS = (
+    "%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%d-%m-%Y",
+    "%Y/%m/%d", "%d.%m.%Y", "%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M:%S",
+)
+
+
+def _parses_as_number(s: str) -> tuple[bool, bool]:
+    """(is_number, is_integer). Leading-zero multi-digit strings are treated
+    as identifiers (phone/zip/id), NOT numbers — to_numeric would mangle them."""
+    s = s.strip().replace(",", "")  # tolerate thousands separators
+    if not s:
+        return False, False
+    if len(s) > 1 and s[0] == "0" and s[1].isdigit():
+        return False, False
+    try:
+        float(s)
+    except (ValueError, TypeError):
+        return False, False
+    return True, ("." not in s and "e" not in s.lower())
+
+
+def _parses_as_date(s: str) -> bool:
+    s = s.strip()
+    if not s or s.isdigit():       # bare integers are numbers, not dates
+        return False
+    for fmt in _DATE_FORMATS:
+        try:
+            _dt.strptime(s, fmt)
+            return True
+        except (ValueError, TypeError):
+            continue
+    return False
+
+
+def sniff_value_type(values: list) -> Optional[str]:
+    """Infer a column's type from sample cell values.
+
+    Returns ``"date"`` / ``"integer"`` / ``"numeric"`` when EVERY non-empty
+    sample matches, else ``None`` (caller keeps the name-based type). A single
+    non-conforming value collapses the guess to None — better to under-detect
+    and let the user set it than to mistype and silently corrupt analysis.
+    """
+    cells = [str(v).strip() for v in values if v not in (None, "")]
+    cells = [c for c in cells if c]
+    if not cells:
+        return None
+    if all(_parses_as_date(c) for c in cells):
+        return "date"
+    num_flags = [_parses_as_number(c) for c in cells]
+    if all(is_num for is_num, _ in num_flags):
+        return "integer" if all(is_int for _, is_int in num_flags) else "numeric"
+    return None
+
+
+def is_unnamed(name: str) -> bool:
+    """True for pandas auto-generated names of blank columns ("Unnamed: 3")
+    or columns whose header was itself empty/whitespace."""
+    n = (name or "").strip()
+    return n == "" or bool(_re.match(r"^Unnamed:?\s*\d*$", n, _re.IGNORECASE))
+
+
+def header_looks_like_data(name: str) -> bool:
+    """True when the column NAME is itself a date or number — a strong sign a
+    data row was mistaken for the header (e.g. a header cell '2024-04-17')."""
+    n = (name or "").strip()
+    if not n or is_unnamed(n):
+        return False
+    return _parses_as_date(n) or _parses_as_number(n)[0]

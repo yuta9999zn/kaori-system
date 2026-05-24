@@ -6,7 +6,8 @@ from uuid import UUID
 
 import pandas as pd
 import structlog
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from datetime import datetime, timezone
@@ -62,31 +63,74 @@ async def get_cleaning_suggestions(
     return {"run_id": str(req.run_id), "rules": rules}
 
 
-@router.post("/apply")
+@router.post("/apply", status_code=202)
 async def apply_cleaning_rules(
     req: ApplyRulesRequest,
+    background_tasks: BackgroundTasks,
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
 ):
     """
-    Apply selected cleaning rules to Bronze data → write Silver layer.
-    K-2: Bronze rows never modified. Silver rows written fresh.
+    Apply selected cleaning rules to Bronze → write Silver. ASYNC: validate,
+    then return 202 and run the heavy rule-application + Silver write (tens of
+    thousands of rows across sheets — synchronously it blew the gateway 30s
+    → 504) in a BackgroundTask. Poll GET /upload/{run_id}/status until
+    'silver_complete' or 'failed'. K-2: Bronze rows never modified.
 
     Validation: UUID-typed inputs return 422 on malformed values.
     """
-    enterprise_uuid = x_enterprise_id
-    run_uuid = req.run_id
-
     async with acquire_for_tenant(x_enterprise_id) as conn:
-        # Verify run status
         run = await conn.fetchrow(
-            "SELECT run_id, status FROM pipeline_runs WHERE run_id=$1 AND enterprise_id=$2",
-            run_uuid, enterprise_uuid
+            "SELECT status FROM pipeline_runs WHERE run_id=$1 AND enterprise_id=$2",
+            req.run_id, x_enterprise_id,
         )
         if not run:
             raise HTTPException(404, "Run not found")
         if run["status"] not in ("schema_review", "bronze_complete", "cleaning_pending"):
             raise HTTPException(400, f"Run status '{run['status']}' not eligible for cleaning")
+        has_schema = await conn.fetchval(
+            """SELECT 1 FROM canonical_schemas cs
+               JOIN bronze_files bf ON bf.file_id = cs.file_id
+               WHERE bf.run_id = $1 AND cs.enterprise_id = $2 LIMIT 1""",
+            req.run_id, x_enterprise_id,
+        )
+        if not has_schema:
+            raise HTTPException(400, "No confirmed schema found — confirm schema first")
 
+    background_tasks.add_task(
+        _run_cleaning,
+        run_id=str(req.run_id),
+        rule_ids=req.rule_ids,
+        enterprise_id=str(x_enterprise_id),
+    )
+    return JSONResponse(status_code=202, content={"run_id": str(req.run_id), "status": "cleaning"})
+
+
+async def _run_cleaning(*, run_id: str, rule_ids: list[str], enterprise_id: str) -> None:
+    """BackgroundTask wrapper — runs the heavy clean; on ANY failure marks the
+    run 'failed' + error_message so the FE status poll resolves, not spins."""
+    try:
+        await _do_cleaning(run_id=run_id, rule_ids=rule_ids, enterprise_id=enterprise_id)
+    except Exception as e:  # noqa: BLE001 — background, must not crash silently
+        log.exception("pipeline.clean.bg_failed", run_id=run_id, error=str(e))
+        msg = str(e) if isinstance(e, ValueError) else "Làm sạch dữ liệu thất bại"
+        try:
+            async with acquire_for_tenant(enterprise_id) as conn:
+                await conn.execute(
+                    """UPDATE pipeline_runs SET status='failed', error_message=$1,
+                       updated_at=NOW() WHERE run_id=$2 AND enterprise_id=$3""",
+                    msg[:2000], UUID(run_id), UUID(enterprise_id),
+                )
+        except Exception:  # noqa: BLE001
+            log.exception("pipeline.clean.bg_mark_failed_failed", run_id=run_id)
+
+
+async def _do_cleaning(*, run_id: str, rule_ids: list[str], enterprise_id: str) -> None:
+    """Heavy path (BackgroundTask): rule application + Silver write, sets
+    status='silver_complete'. K-2: Bronze rows never modified."""
+    enterprise_uuid = UUID(enterprise_id)
+    run_uuid = UUID(run_id)
+
+    async with acquire_for_tenant(enterprise_id) as conn:
         # Load canonical schema for this run
         schema_rows = await conn.fetch(
             """SELECT cs.source_column, cs.canonical_name, cs.data_type,
@@ -98,7 +142,7 @@ async def apply_cleaning_rules(
             run_uuid, enterprise_uuid
         )
         if not schema_rows:
-            raise HTTPException(400, "No confirmed schema found — confirm schema first")
+            raise ValueError("No confirmed schema found — confirm schema first")
 
         # Build per-file column map: {file_id → {source_col → canonical_name}}
         file_col_map: dict[uuid.UUID, dict[str, str]] = {}
@@ -120,7 +164,7 @@ async def apply_cleaning_rules(
             run_uuid, enterprise_uuid
         )
         if not bronze_rows:
-            raise HTTPException(400, "No bronze data found for this run")
+            raise ValueError("No bronze data found for this run")
 
     # Group bronze rows by file
     from collections import defaultdict
@@ -159,7 +203,7 @@ async def apply_cleaning_rules(
         orig_len = len(df)
 
         # Apply requested rules
-        applied, rows_changed = apply_rules_to_df(df, req.rule_ids, data_types)
+        applied, rows_changed = apply_rules_to_df(df, rule_ids, data_types)
         df = applied
 
         # Stage 4 — 7-dim quality scorecard on the cleaned sheet. Stored
@@ -179,7 +223,7 @@ async def apply_cleaning_rules(
         # df may be shorter if REMOVE_EMPTY_ROWS or DEDUP rules ran
         # Map surviving rows back to their bronze row_id by original index
         surviving_indices = df.index.tolist() if hasattr(df, 'index') else list(range(len(df)))
-        applied_rule_ids = [r for r in req.rule_ids if RULE_BY_ID.get(r)]
+        applied_rule_ids = [r for r in rule_ids if RULE_BY_ID.get(r)]
 
         for new_idx, orig_idx in enumerate(surviving_indices):
             bronze_row_id = row_ids[orig_idx] if orig_idx < len(row_ids) else None
@@ -204,44 +248,55 @@ async def apply_cleaning_rules(
     # NB: acquire_for_tenant already opens a transaction so we don't nest a
     # second `conn.transaction()` block — the LOCAL setting + writes live in
     # the wrapper's transaction.
-    async with acquire_for_tenant(x_enterprise_id) as conn:
+    async with acquire_for_tenant(enterprise_id) as conn:
         # Delete any existing silver rows for this run (idempotent re-apply)
         await conn.execute(
             "DELETE FROM silver_rows WHERE run_id=$1 AND enterprise_id=$2",
             run_uuid, enterprise_uuid
         )
 
-        # Bulk-insert silver rows
-        for rec in silver_records:
-            await conn.execute(
-                """INSERT INTO silver_rows
-                   (file_id, enterprise_id, bronze_row_id, run_id,
-                    row_index, row_data, applied_rules, quality_score)
-                   VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8)""",
-                rec["file_id"],
-                rec["enterprise_id"],
-                rec["bronze_row_id"],
-                rec["run_id"],
-                rec["row_index"],
-                json.dumps(rec["row_data"]),
-                rec["applied_rules"],
-                rec["quality_score"],
-            )
+        # Bulk-insert silver rows. executemany pipelines the batch server-side
+        # — the previous await-per-row loop made one round-trip per row, so a
+        # multi-sheet workbook (tens of thousands of rows) blew past the
+        # gateway timeout → 504 at Step 3.
+        await conn.executemany(
+            """INSERT INTO silver_rows
+               (file_id, enterprise_id, bronze_row_id, run_id,
+                row_index, row_data, applied_rules, quality_score)
+               VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8)""",
+            [
+                (
+                    rec["file_id"],
+                    rec["enterprise_id"],
+                    rec["bronze_row_id"],
+                    rec["run_id"],
+                    rec["row_index"],
+                    json.dumps(rec["row_data"]),
+                    rec["applied_rules"],
+                    rec["quality_score"],
+                )
+                for rec in silver_records
+            ],
+        )
 
-        # Record cleaning rules applied
-        for audit in rules_audit:
-            await conn.execute(
-                """INSERT INTO cleaning_rules_applied
-                   (file_id, enterprise_id, rule_id, rule_category,
-                    affected_column, rows_affected, user_approved)
-                   VALUES ($1,$2,$3,$4,$5,$6,true)""",
-                audit["file_id"],
-                enterprise_uuid,
-                audit["rule_id"],
-                audit["category"],
-                audit.get("col"),
-                audit["rows_affected"],
-            )
+        # Record cleaning rules applied (batched — same round-trip concern)
+        await conn.executemany(
+            """INSERT INTO cleaning_rules_applied
+               (file_id, enterprise_id, rule_id, rule_category,
+                affected_column, rows_affected, user_approved)
+               VALUES ($1,$2,$3,$4,$5,$6,true)""",
+            [
+                (
+                    audit["file_id"],
+                    enterprise_uuid,
+                    audit["rule_id"],
+                    audit["category"],
+                    audit.get("col"),
+                    audit["rows_affected"],
+                )
+                for audit in rules_audit
+            ],
+        )
 
         # Aggregate per-file scorecards into a single run-level overall +
         # dimensions JSON. Row-weighted across files so a big sheet with
@@ -288,7 +343,7 @@ async def apply_cleaning_rules(
     # multiple files in a multi-sheet upload).
     files_in_run = {rec["file_id"] for rec in silver_records}
     if files_in_run:
-        from shared.lineage import record_edge as _record_lineage
+        from ..shared.lineage import record_edge as _record_lineage
         per_file_counts: dict[Any, int] = {}
         for rec in silver_records:
             per_file_counts[rec["file_id"]] = per_file_counts.get(rec["file_id"], 0) + 1
@@ -337,20 +392,14 @@ async def apply_cleaning_rules(
     # on the UUID type — Batch 1 introduced the wrap; keep it after rebase.
     from ..shared import kafka_topics
     await emit(kafka_topics.PIPELINE_SILVER_COMPLETE, {
-        "run_id": str(req.run_id),
-        "enterprise_id": str(x_enterprise_id),
+        "run_id": run_id,
+        "enterprise_id": enterprise_id,
         "row_count": len(silver_records),
     })
 
     log.info("pipeline.clean.applied",
-             run_id=str(req.run_id), silver_rows=len(silver_records),
-             rules=req.rule_ids)
-    return {
-        "run_id": str(req.run_id),
-        "silver_rows": len(silver_records),
-        "rules_applied": req.rule_ids,
-        "status": "silver_complete",
-    }
+             run_id=run_id, silver_rows=len(silver_records),
+             rules=rule_ids)
 
 
 def _compute_quality(row_data: dict) -> float:

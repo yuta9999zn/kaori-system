@@ -105,6 +105,9 @@ export default function PipelineStep3Clean() {
     setApplying(true);
     setProblem(null);
     try {
+      // ASYNC: /clean/apply returns 202 and writes Silver in a background task
+      // (a multi-sheet workbook is tens of thousands of rows — too slow to do
+      // synchronously). Poll the run status until 'silver_complete'/'failed'.
       await api('/api/v1/clean/apply', {
         method: 'POST',
         body: JSON.stringify({
@@ -112,12 +115,27 @@ export default function PipelineStep3Clean() {
           rule_ids:  Array.from(selected),
         }),
       });
+      await pollUntilSilver();
       window.location.href = `/p2/pipelines/${pipelineId}/step-4-analyze`;
     } catch (err: any) {
       setProblem(err);
-    } finally {
-      setApplying(false);
+      setApplying(false);   // keep the spinner only while genuinely working
     }
+  }
+
+  async function pollUntilSilver() {
+    // ~5 min ceiling at 2s intervals — large workbooks take a while.
+    for (let i = 0; i < 150; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const s = await api<{ status: string; error_message?: string }>(
+        `/api/v1/upload/${pipelineId}/status`,
+      );
+      if (s.status === 'silver_complete') return;
+      if (s.status === 'failed') {
+        throw { title: s.error_message || 'Làm sạch dữ liệu thất bại', status: 500 } as ProblemDetails;
+      }
+    }
+    throw { title: 'Quá thời gian chờ làm sạch dữ liệu. Vui lòng thử lại.', status: 504 } as ProblemDetails;
   }
 
   const byCat: Record<Category, CleaningRule[]> = {

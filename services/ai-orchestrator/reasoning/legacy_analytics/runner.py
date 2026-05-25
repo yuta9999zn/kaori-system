@@ -4,6 +4,7 @@ K-8: Silver read once, shared (read-only) across all templates.
 """
 import asyncio
 import json
+import os
 import time
 
 import pandas as pd
@@ -18,6 +19,14 @@ from ...shared.db import acquire_for_tenant, get_pool
 from ...shared.kafka_producer import emit
 
 log = structlog.get_logger()
+
+# Hard ceiling for the (best-effort) AI narrative calls. The llm_router has its
+# own 30s timeout, but with retries/circuit-breaker a cold or unhealthy Ollama
+# can stack several attempts and wedge the analyze worker for minutes — and
+# since the narrative runs inside the template gather(), a HANG (not a raise)
+# strands the whole run in 'running'. wait_for cancels the call outright so the
+# run always finishes; the numbers ship with a degraded narrative.
+_NARRATIVE_TIMEOUT_S = float(os.getenv("NARRATIVE_TIMEOUT_S", "35"))
 
 _ENGINES = {
     "statistical":     StatisticalEngine(),
@@ -47,60 +56,82 @@ async def run_analysis_for_run(
             analysis_run_id, enterprise_id,
         )
 
-    # Load Silver data once — shared across all templates (K-8)
-    silver_df = await _load_silver(run_id, enterprise_id, pool)
-    if silver_df is None or silver_df.empty:
-        await _fail_run(analysis_run_id, enterprise_id, "Silver data empty or unavailable", pool)
-        return
+    # Everything past the 'running' flag is wrapped: the worker is a
+    # fire-and-forget asyncio task, so an unhandled exception here would
+    # vanish and leave the run stuck 'running' forever (the FE polls it).
+    # Any failure must resolve the run to a terminal state.
+    try:
+        # Load Silver data once — shared across all templates (K-8)
+        silver_df = await _load_silver(run_id, enterprise_id, pool)
+        if silver_df is None or silver_df.empty:
+            await _fail_run(analysis_run_id, enterprise_id, "Silver data empty or unavailable", pool)
+            return
 
-    # Run each template concurrently
-    tasks = [
-        _run_single_template(
-            analysis_run_id=analysis_run_id,
-            run_id=run_id,
-            enterprise_id=enterprise_id,
-            template_id=t,
-            silver_df=silver_df,
-            config=config.get(t, {}),
-            pool=pool,
-        )
-        for t in templates
-    ]
-    results = await asyncio.gather(*tasks, return_exceptions=True)
+        # Run each template concurrently
+        tasks = [
+            _run_single_template(
+                analysis_run_id=analysis_run_id,
+                run_id=run_id,
+                enterprise_id=enterprise_id,
+                template_id=t,
+                silver_df=silver_df,
+                config=config.get(t, {}),
+                pool=pool,
+            )
+            for t in templates
+        ]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
 
-    errors = [str(r) for r in results if isinstance(r, Exception)]
-    final_status = "error" if len(errors) == len(templates) else "done"
+        errors = [str(r) for r in results if isinstance(r, Exception)]
+        final_status = "error" if len(errors) == len(templates) else "done"
 
-    # Generate cross-template overview narrative
-    overview = None
-    if final_status == "done":
-        overview = await _generate_overview(templates, silver_df, enterprise_id)
+        # Cross-template overview narrative is best-effort enrichment — a
+        # gateway/model outage (Ollama 500 → gateway 502) must NOT strand the
+        # run in 'running'. Same guard as the per-template narrative (tenet 13).
+        overview = None
+        if final_status == "done":
+            try:
+                overview = await asyncio.wait_for(
+                    _generate_overview(templates, silver_df, enterprise_id),
+                    timeout=_NARRATIVE_TIMEOUT_S,
+                )
+            except Exception as exc:  # noqa: BLE001 — narrative is non-critical
+                log.warning("orchestrator.overview.degraded",
+                            analysis_run_id=analysis_run_id, error=str(exc))
+                overview = {"degraded": True, "reason": str(exc)[:500]}
+        elif errors:
+            overview = {"error": errors[0][:500]}
 
-    async with acquire_for_tenant(enterprise_id) as conn:
-        await conn.execute("""
-            UPDATE analysis_runs
-            SET status = $1::text, overview = $2::jsonb, completed_at = NOW()
-            WHERE id = $3::uuid AND enterprise_id = $4::uuid
-        """, final_status, json.dumps(overview) if overview else None,
-            analysis_run_id, enterprise_id)
+        async with acquire_for_tenant(enterprise_id) as conn:
+            await conn.execute("""
+                UPDATE analysis_runs
+                SET status = $1::text, overview = $2::jsonb, completed_at = NOW()
+                WHERE id = $3::uuid AND enterprise_id = $4::uuid
+            """, final_status, json.dumps(overview) if overview else None,
+                analysis_run_id, enterprise_id)
 
-    # Kafka schema for kaori.pipeline.analysis.complete restricts /status to
-    # success|partial|failed; the DB enum uses done|error|running. Map here
-    # so the wire contract stays additive-only (Engineering Tenet 8).
-    kafka_status = {
-        "done": "success",
-        "error": "failed",
-    }.get(final_status, "partial")
-    from ...shared import kafka_topics
-    await emit(kafka_topics.PIPELINE_ANALYSIS_COMPLETE, {
-        "run_id": run_id,
-        "analysis_run_id": analysis_run_id,
-        "enterprise_id": enterprise_id,
-        "status": kafka_status,
-        "templates": templates,
-    })
-    log.info("orchestrator.run.finished",
-             analysis_run_id=analysis_run_id, status=final_status)
+        # Kafka schema for kaori.pipeline.analysis.complete restricts /status to
+        # success|partial|failed; the DB enum uses done|error|running. Map here
+        # so the wire contract stays additive-only (Engineering Tenet 8).
+        kafka_status = {
+            "done": "success",
+            "error": "failed",
+        }.get(final_status, "partial")
+        from ...shared import kafka_topics
+        await emit(kafka_topics.PIPELINE_ANALYSIS_COMPLETE, {
+            "run_id": run_id,
+            "analysis_run_id": analysis_run_id,
+            "enterprise_id": enterprise_id,
+            "status": kafka_status,
+            "templates": templates,
+        })
+        log.info("orchestrator.run.finished",
+                 analysis_run_id=analysis_run_id, status=final_status)
+    except Exception as exc:  # noqa: BLE001 — finalizer guard
+        log.exception("orchestrator.run.crashed",
+                      analysis_run_id=analysis_run_id, error=str(exc))
+        await _fail_run(analysis_run_id, enterprise_id,
+                        f"Lỗi hoàn tất phân tích: {exc}"[:500], pool)
 
 
 async def _run_single_template(
@@ -181,10 +212,15 @@ async def _execute_template(
     # LLM failure must not discard the computed analytical blocks). When
     # the gateway/model is unavailable the numbers still ship; the
     # narrative block degrades to a notice instead of erroring the run.
+    degraded_reason = None
     try:
-        narrative = await _generate_template_narrative(template_id, blocks, enterprise_id)
+        narrative = await asyncio.wait_for(
+            _generate_template_narrative(template_id, blocks, enterprise_id),
+            timeout=_NARRATIVE_TIMEOUT_S,
+        )
         provider, degraded = "qwen", False
     except Exception as exc:  # noqa: BLE001 — narrative is non-critical
+        degraded_reason = str(exc)[:300]
         log.warning("orchestrator.template.narrative_degraded",
                     template=template_id, error=str(exc))
         narrative = "Nhận xét AI tạm thời chưa khả dụng — kết quả phân tích bên dưới vẫn đầy đủ."
@@ -195,6 +231,7 @@ async def _execute_template(
         "text": narrative,
         "provider": provider,
         "degraded": degraded,
+        "reason": degraded_reason,   # why the LLM was skipped (None when ok)
     })
     return {"template_id": template_id, "blocks": blocks}
 
@@ -274,7 +311,22 @@ async def _load_silver(
         if isinstance(rd, str):
             rd = json.loads(rd)
         records.append(rd)
-    return _coerce_numeric(pd.DataFrame(records))
+    return _coerce_numeric(_drop_empty_columns(pd.DataFrame(records)))
+
+
+def _drop_empty_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop columns with no usable data (every cell None/blank).
+
+    Blank "Unnamed: N" columns survive Bronze→Silver when the user didn't
+    explicitly remove them at step-2; left in, they coerce to all-NaN numeric
+    and inflate both ``null_rate`` and the ``numeric_columns`` count in the
+    summary. A column with ANY non-blank value is kept (it carries real data,
+    even if poorly named)."""
+    keep = [
+        c for c in df.columns
+        if df[c].map(lambda v: v not in (None, "") and str(v).strip() != "").any()
+    ]
+    return df[keep] if keep else df
 
 
 def _coerce_numeric(df: pd.DataFrame) -> pd.DataFrame:

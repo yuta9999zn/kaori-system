@@ -46,11 +46,22 @@ interface PipelineRun {
   error?:       { title: string; detail?: string };
 }
 
-const STATUS_META: Record<PipelineStatus, any> = {
+// BE pipeline_runs.status carries the full lifecycle (uploading → bronze →
+// schema → silver → analyzing → done/error), not just the 4 FE display states
+// the wizard badge knew about. Listing a run whose status wasn't a key here
+// crashed the WHOLE page: `STATUS_META[r.status].icon` threw on undefined
+// (the GET /pipelines call itself returns 200 — this was a pure render crash).
+// Cover every real status; `done`/`error` synonyms are normalised in mapBeRow.
+const STATUS_META: Record<string, any> = {
+  uploading:         { variant: 'info',    label: 'Đang tải lên',  icon: Clock },
+  bronze_complete:   { variant: 'info',    label: 'Đã nhận file',  icon: Clock },
   schema_review:     { variant: 'info',    label: 'Chờ duyệt cột', icon: Eye },
+  cleaning:          { variant: 'warning', label: 'Đang làm sạch', icon: Activity },
+  silver_complete:   { variant: 'info',    label: 'Đã làm sạch',   icon: CheckCircle2 },
   analyzing:         { variant: 'warning', label: 'Đang phân tích', icon: Activity },
   analysis_complete: { variant: 'success', label: 'Hoàn tất',       icon: CheckCircle2 },
   failed:            { variant: 'error',   label: 'Lỗi',            icon: AlertTriangle },
+  cancelled:         { variant: 'info',    label: 'Đã hủy',         icon: Clock },
 };
 
 const STEP_LABEL = ['', 'Upload', 'Cột', 'Làm sạch', 'Phân tích', 'Kết quả'];
@@ -70,7 +81,11 @@ export default function PipelineManager() {
   // declared id/name/rows/current_step/etc. Without the bridge the
   // table renders undefined for every column.
   function mapBeRow(r: any): PipelineRun {
-    const status = (r.status ?? 'schema_review') as PipelineStatus;
+    // The analysis layer reports done/error; the pipeline layer uses
+    // analysis_complete/failed. Fold the synonyms so STATUS_META resolves and
+    // the wizard's analyzing/complete branches below behave consistently.
+    const raw = String(r.status ?? 'schema_review');
+    const status = ({ done: 'analysis_complete', error: 'failed' }[raw] ?? raw) as PipelineStatus;
     const stepByStatus: Record<string, 1 | 2 | 3 | 4 | 5> = {
       uploading:         1,
       bronze_complete:   1,
@@ -230,7 +245,8 @@ export default function PipelineManager() {
               </thead>
               <tbody className="divide-y divide-[var(--border-color)]/60">
                 {filtered.map((r) => {
-                  const meta = STATUS_META[r.status];
+                  // Defensive: never let an unmapped status crash the list again.
+                  const meta = STATUS_META[r.status] ?? STATUS_META.schema_review;
                   const Icon = meta.icon;
                   return (
                     <tr

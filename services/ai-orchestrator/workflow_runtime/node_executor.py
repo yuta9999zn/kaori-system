@@ -70,6 +70,11 @@ class NodeContext:
     input_data:       dict[str, Any]
     prior_outputs:    dict[str, dict[str, Any]] = field(default_factory=dict)
     prior_items:      dict[str, list] = field(default_factory=dict)
+    # ADR-0035 B5 — typed side connections feeding THIS node, keyed by port_type
+    # ({'ai_tool': [node_id, ...], 'ai_memory': [...], 'ai_model': [...]}).
+    # An agent executor reads this to find its tools/memory/model. Default {} —
+    # 'main' (flow) edges are NOT here, they drive ordering instead.
+    connections:      dict[str, list] = field(default_factory=dict)
     idempotency_key:  Optional[str] = None
 
 

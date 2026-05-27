@@ -37,6 +37,7 @@ A decision belongs in an ADR if it has at least one of:
 | 0032 | [Memory palace: consolidation + associative recall](0032-memory-palace-consolidation-associative-recall.md) | accepted | 2026-05-27 |
 | 0033 | [Foundational knowledge: aging, history, CDFL \|OR\| coupling](0033-foundational-knowledge-aging-history-cdfl-or-coupling.md) | accepted | 2026-05-28 |
 | 0034 | [Workflow item envelope + declarative node schema](0034-workflow-item-envelope-declarative-node-schema.md) | accepted | 2026-05-28 |
+| 0035 | [Workflow typed connection ports + trigger nodes](0035-workflow-typed-ports-and-trigger-nodes.md) | accepted | 2026-05-28 |
 
 ## How to add a new ADR
 

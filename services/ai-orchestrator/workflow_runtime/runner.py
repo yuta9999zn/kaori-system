@@ -106,6 +106,10 @@ class WorkflowRunner:
         indegree: dict[str, int] = {nid: 0 for nid in nodes_by_id}
         adj: dict[str, list[str]] = {nid: [] for nid in nodes_by_id}
         for e in snapshot.edges:
+            # ADR-0035 B5: only 'main' edges are data flow → DAG ordering. ai_*
+            # ports are side connections (agent tools/memory/model), not steps.
+            if (e.get("port_type") or "main") != "main":
+                continue
             src = str(e["source_node_id"])
             tgt = str(e["target_node_id"])
             if src not in indegree or tgt not in indegree:
@@ -132,6 +136,20 @@ class WorkflowRunner:
                 f"Cycle detected in workflow — visited {len(order)}/{len(nodes_by_id)} nodes"
             )
         return order
+
+    @staticmethod
+    def side_connections(edges: list[dict], node_id) -> dict[str, list[str]]:
+        """ADR-0035 B5 — typed side connections feeding ``node_id``, grouped by
+        port_type ({'ai_tool': [src,...], ...}). Only non-'main' edges; the
+        agent executor reads this to find its tools/memory/model."""
+        out: dict[str, list[str]] = {}
+        tgt = str(node_id)
+        for e in edges:
+            port = e.get("port_type") or "main"
+            if port == "main" or str(e["target_node_id"]) != tgt:
+                continue
+            out.setdefault(port, []).append(str(e["source_node_id"]))
+        return out
 
     # ─── DB persistence ──────────────────────────────────────────────
 
@@ -489,6 +507,7 @@ class WorkflowRunner:
                 input_data=initial_input,
                 prior_outputs=prior_outputs,
                 prior_items=prior_items,
+                connections=self.side_connections(snapshot.edges, node["node_id"]),
             )
             config = node.get("config_json") or {}
             if isinstance(config, str):

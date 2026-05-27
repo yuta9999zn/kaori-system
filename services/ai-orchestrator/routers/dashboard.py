@@ -12,6 +12,7 @@ from fastapi import APIRouter, Header
 
 from ..engine.llm_router import llm_router
 from ..reasoning.grounding import collect_facts, disclaimer_for, ground_claims
+from ..shared import ai_config
 from ..shared.db import acquire_for_tenant
 
 log = structlog.get_logger()
@@ -144,12 +145,16 @@ async def insights_feed(
         enterprise_id=x_enterprise_id,
     )
 
+    # CR-0019 — grounding strictness is a platform-admin knob (falls back to
+    # the CR-0018 default when unset / DB unavailable).
+    tol = await ai_config.get_float("grounding_tolerance", 0.02)
+
     insights = []
     for i, line in enumerate(answer.strip().split("\n")):
         parts = [p.strip() for p in line.split("|||")]
         if len(parts) == 3:
             # CR-0018 — grounding self-verify on the body (|OR| number-overlap).
-            g = ground_claims(parts[1], facts)
+            g = ground_claims(parts[1], facts, tol=tol)
             insights.append({
                 "id": f"insight_{i}",
                 "title": parts[0],

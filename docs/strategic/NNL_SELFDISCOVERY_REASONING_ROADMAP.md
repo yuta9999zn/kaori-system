@@ -42,11 +42,10 @@ Silver layer tự khám phá thay 2 chỗ hardcode/thiếu (xem `docs/specs/MEDA
 - **Còn lại**: FE hiện điểm grounding/⚠/disclaimer trên insight card; cột audit `grounding_score`; mở rộng multi-tier/report narrative.
 - Governance: **CR-0018** (MEDIUM, PO+TL).
 
-### B4 · Gap (c) — Admin UI chỉnh prompt / principles / ngưỡng memory
-- **Hiện trạng**: Phase 1 **code-centric**, không UI; `FR-PLT-08 LLM & AI Provider Management` (module 1.8) **chưa build**.
-- **Cần**: màn platform-admin để chỉnh (không phải sửa source + redeploy): prompt chưng cất, framework prompt, ngưỡng memory, top-k RAG, model embedding.
-- **Edit/triển khai**: `frontend/app/platform/` + endpoint config (bảng `tenant_settings`/`platform_config`).
-- Governance: **CR mới** (HIGH — module mới).
+### B4 · Gap (c) — Platform AI config / admin tuning (CR-0019)  🟢 BE DONE, CÒN FE + wire nốt
+- **BE (đã ship)**: `mig 108 platform_ai_config` (global, bounds validate trong DB) + `shared/ai_config.py` (cache + fallback hằng số, fail-open) + `llm_ops` GET/PATCH `/platform/llm/config` (SUPER_ADMIN). **Wire `grounding_tolerance`** vào `insights_feed` → chứng minh đổi-knob-không-redeploy. 7 knob seed (1 applied, 6 reserved). +17 test, suite 2622 pass.
+- **Còn lại**: FE màn `/platform/llm-config` (form sửa knob + hiện applied/bound) + nav; **wire nốt** rag_max_citations/corpus · memory promote/forget/age · embedding_model (bật `applied=true` từng cái); (xa hơn) sửa prompt chưng cất/framework qua UI.
+- Governance: **CR-0019** (MEDIUM — reuse `/platform/llm` route + `tenant_settings`-style precedent; KHÔNG phải module mới to như tưởng).
 
 ---
 

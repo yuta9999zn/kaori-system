@@ -31,6 +31,12 @@ A decision belongs in an ADR if it has at least one of:
 | 0007 | [Curated chat tool registry — no generic SQL executor](0007-curated-chat-tool-registry.md) | accepted | 2026-04-29 |
 | 0008 | [Stateless chat in Phase 1.5](0008-stateless-chat-phase-1-5.md) | accepted | 2026-04-29 |
 | 0009 | [Localhost-runner pilot deployment, not Kubernetes](0009-localhost-runner-pilot.md) | accepted | 2026-04-29 |
+| 0010–0029 | _exist as files; index backfill pending_ | — | — |
+| 0030 | [Memory trust layer (decay + verify + reinforce)](0030-memory-trust-layer.md) | accepted | 2026-05-27 |
+| 0031 | _dropped — foundational-KB design folded into 0033_ | — | — |
+| 0032 | [Memory palace: consolidation + associative recall](0032-memory-palace-consolidation-associative-recall.md) | accepted | 2026-05-27 |
+| 0033 | [Foundational knowledge: aging, history, CDFL \|OR\| coupling](0033-foundational-knowledge-aging-history-cdfl-or-coupling.md) | accepted | 2026-05-28 |
+| 0034 | [Workflow item envelope + declarative node schema](0034-workflow-item-envelope-declarative-node-schema.md) | accepted | 2026-05-28 |
 
 ## How to add a new ADR
 

@@ -224,3 +224,32 @@ export const dashboardApi = {
   getInsights: (limit = 5) => api.get("/api/v1/insights/feed", { params: { limit } }),
   getBillingSummary: () => api.get("/api/v1/billing/summary"),
 };
+
+// Knowledge Base (ai-orchestrator · F-061 / CR-0017). X-Enterprise-ID is
+// injected by the gateway JwtAuthFilter from the JWT — never sent from here.
+export const knowledgeApi = {
+  /** Semantic search over global (tier 1-3) + this tenant's own (tier 4)
+   *  knowledge. Returns {query, results:[{document_id, tier, scope, category,
+   *  title, source, source_url, lang, tags, similarity}]}. */
+  search: (query: string, topK = 5, category?: string) =>
+    api.post("/api/v1/knowledge-base/search", {
+      query,
+      top_k: topK,
+      category: category ?? undefined,
+    }),
+  /** List knowledge visible to the tenant (global + own). */
+  list: (category?: string, limit = 100) =>
+    api.get("/api/v1/knowledge-base/documents", {
+      params: { category: category ?? undefined, limit },
+    }),
+  /** Ingest a tenant-specific (tier 4) knowledge document. Embedded
+   *  server-side at ingest so it is searchable immediately. */
+  ingest: (doc: {
+    title: string;
+    content: string;
+    category?: string;
+    source?: string;
+    source_url?: string;
+    tags?: string[];
+  }) => api.post("/api/v1/knowledge-base/documents", doc),
+};

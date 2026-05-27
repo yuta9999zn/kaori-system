@@ -221,6 +221,13 @@ class RouteConfigTest {
     }
 
     @Test
+    @DisplayName("F-061 knowledge base paths land on ai-orchestrator")
+    void knowledgeBasePathsGoToOrchestrator() {
+        assertResolvesTo("/api/v1/knowledge-base/documents",  ORCH_URL);
+        assertResolvesTo("/api/v1/knowledge-base/search",     ORCH_URL);
+    }
+
+    @Test
     @DisplayName("dashboard + billing summary routes land on ai-orchestrator")
     void dashboardAndBillingGoToOrchestrator() {
         // Without the dashboard-billing route the frontend's main dashboard

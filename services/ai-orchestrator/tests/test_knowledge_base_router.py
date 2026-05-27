@@ -85,6 +85,7 @@ def test_search_returns_results_with_similarity_and_scope(monkeypatch):
     assert top["scope"] == "global"          # tenant_id None
     assert top["tier"] == 2
     assert top["similarity"] == pytest.approx(0.9, abs=1e-6)   # 1 - 0.1
+    assert top["snippet"] and top["snippet"].startswith("Khách >90 ngày")  # content surfaced
 
 
 def test_list_documents_ok(monkeypatch):

@@ -201,10 +201,17 @@ class MemoryService:
 
     async def promote(
         self, tenant_id: UUID, *,
-        importance_threshold: float = PROMOTION_THRESHOLD,
+        importance_threshold: Optional[float] = None,
         now: Optional[datetime] = None,
     ) -> int:
-        """Score L3 records; move score > threshold to L4. Per §7.5."""
+        """Score L3 records; move score > threshold to L4. Per §7.5.
+
+        CR-0019 — when the caller doesn't pin a threshold it falls back to the
+        platform `memory_promotion_threshold` knob (then the const default)."""
+        if importance_threshold is None:
+            from ai_orchestrator.shared import ai_config  # noqa: E402
+            importance_threshold = await ai_config.get_float(
+                "memory_promotion_threshold", PROMOTION_THRESHOLD)
         if now is None:
             now = datetime.now(timezone.utc)
         moved = 0
@@ -221,8 +228,8 @@ class MemoryService:
     async def forget(
         self, tenant_id: UUID, *,
         full_tenant_wipe: bool = False,
-        below_score: float = FORGET_THRESHOLD,
-        age_days: int = FORGET_AGE_DAYS,
+        below_score: Optional[float] = None,
+        age_days: Optional[int] = None,
         now: Optional[datetime] = None,
     ) -> int:
         """Two modes:
@@ -238,6 +245,14 @@ class MemoryService:
             for t in (self.l1, self.l2, self.l3, self.l4):
                 total += await t.forget(tenant_id)
             return total
+
+        # CR-0019 — TTL-sweep knobs default to the platform config (then const).
+        if below_score is None or age_days is None:
+            from ai_orchestrator.shared import ai_config  # noqa: E402
+            if below_score is None:
+                below_score = await ai_config.get_float("memory_forget_threshold", FORGET_THRESHOLD)
+            if age_days is None:
+                age_days = await ai_config.get_int("memory_forget_age_days", FORGET_AGE_DAYS)
 
         if now is None:
             now = datetime.now(timezone.utc)

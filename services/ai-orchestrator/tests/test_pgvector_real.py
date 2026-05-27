@@ -308,3 +308,38 @@ async def test_load_knowledge_empty_without_pool():
     eng = PgVectorRealEngine(db_pool=None)
     out = await eng._load_knowledge(UUID(ENT), [1.0, 0.0], top_k=5)
     assert out == []
+
+
+@pytest.mark.asyncio
+async def test_corpus_cap_read_from_config(monkeypatch):
+    """CR-0019 — answer() reads rag_max_corpus_docs and passes it as the limit."""
+    import ai_orchestrator.shared.ai_config as cfg
+    async def fake_int(key, default):
+        return 7 if key == "rag_max_corpus_docs" else default
+    monkeypatch.setattr(cfg, "get_int", fake_int)
+
+    eng = PgVectorRealEngine(db_pool=None)
+    captured: dict = {}
+    async def fake_load(tenant_uuid, *, limit=50):
+        captured["limit"] = limit
+        return [("doc-A", "text A")]
+    eng._load_corpus = fake_load
+    eng._load_knowledge = AsyncMock(return_value=[])
+
+    async def _fake_post(url, json):
+        if url.endswith("/v1/embed"):
+            return _embed_response([1.0, 0.0])
+        if url.endswith("/v1/infer"):
+            return _infer_response("ok [doc 1].")
+        raise AssertionError(url)
+
+    client = AsyncMock()
+    client.post = _fake_post
+    client.__aenter__ = AsyncMock(return_value=client)
+    client.__aexit__ = AsyncMock(return_value=None)
+
+    with patch("ai_orchestrator.reasoning.rag.engines.pgvector_real.httpx.AsyncClient",
+                return_value=client):
+        await eng.answer(RAGQuery(tenant_id=ENT, query_text="q"))
+
+    assert captured["limit"] == 7

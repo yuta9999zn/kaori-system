@@ -52,6 +52,7 @@ If a docx and an MD disagree, **the docx is canonical**. Open a PR to refresh th
 
 ## Related files in this repo
 
+- `docs/strategic/NNL_SELFDISCOVERY_REASONING_ROADMAP.md` — **working roadmap** (không phải canonical): port self-discovery (CR-0016: hướng ngày + line-total, no-hardcode) + reasoning convergence (CDFL grounding · học-1-hiểu-10 · kho tri thức ngành) từ prototype local vào production. Done/backlog + điểm-sửa code-level.
 - `docs/BACKLOG_V4.md` — sprint-by-sprint feature catalog derived from `Kaori_AI_Feature_Tree_v4_0.xlsx`.
 - `docs/API_CATALOG_V4.md` — 169 REST endpoints + 42 dependency edges from same Excel.
 - `docs/GAPS_V4.md` — gap analysis: current code vs v4 architecture.

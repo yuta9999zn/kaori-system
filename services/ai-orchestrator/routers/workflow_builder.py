@@ -1024,6 +1024,9 @@ class NodeTypeCatalogOut(BaseModel):
     requires_saga:          bool
     default_retry_policy:   dict
     config_schema_json:     dict
+    # ADR-0034 B4 — FE-only render hints (labels_vi / widget / group); never
+    # affects validation (that stays config_schema_json). {} = render from schema.
+    ui_schema_json:         dict = {}
     cost_band:              str
     pricing_tier_required:  Optional[str]
     rate_limit_json:        Optional[dict]
@@ -1046,9 +1049,9 @@ async def list_node_types(
     async with acquire_for_tenant(x_enterprise_id) as conn:
         sql = """SELECT node_type_key, category, side_effect_class,
                         is_irreversible, requires_saga, default_retry_policy,
-                        config_schema_json, cost_band, pricing_tier_required,
-                        rate_limit_json, compensating_action, description_vi,
-                        sort_order
+                        config_schema_json, ui_schema_json, cost_band,
+                        pricing_tier_required, rate_limit_json,
+                        compensating_action, description_vi, sort_order
                  FROM node_type_catalog"""
         params: list[Any] = []
         if category is not None:
@@ -1073,6 +1076,7 @@ async def list_node_types(
             requires_saga=r["requires_saga"],
             default_retry_policy=_maybe_load(r["default_retry_policy"]),
             config_schema_json=_maybe_load(r["config_schema_json"]),
+            ui_schema_json=_maybe_load(r["ui_schema_json"]) or {},
             cost_band=r["cost_band"],
             pricing_tier_required=r["pricing_tier_required"],
             rate_limit_json=_maybe_load(r["rate_limit_json"]),

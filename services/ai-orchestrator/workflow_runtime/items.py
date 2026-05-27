@@ -32,7 +32,11 @@ def _norm_item(x: Any, idx: int) -> Item:
     """Normalise one element into the canonical item shape. A dict carrying a
     ``json`` key is already an item; any other dict is treated as the json body."""
     if isinstance(x, dict) and "json" in x:
-        return {"json": dict(x.get("json") or {}),
+        j = x.get("json")
+        # Defensive: n8n json is always an object, but tolerate a non-dict
+        # ``json`` (e.g. a stray string) instead of throwing on dict(j).
+        json_body = dict(j) if isinstance(j, dict) else ({} if j is None else {"value": j})
+        return {"json": json_body,
                 "binary": x.get("binary"),
                 "pairedItem": x.get("pairedItem")}
     return {"json": dict(x) if isinstance(x, dict) else {"value": x},

@@ -50,6 +50,7 @@ Items  = list[Item]
 - `ui_schema_json` is editorial work per node type (labels_vi, widgets).
 
 ### Neutral / follow-ups
-- Phased delivery: **PR1** items.py + runner auto-wrap + `prior_items` (additive, no executor change) + tests. **PR2** `GET /workflow/node-types` + `ui_schema_json` (mig) for the builder. **PR3** `type_version` (mig + registry keying). Typed AI ports (B5: ai_tool/ai_memory/ai_model connections) and trigger-node modelling of `ingestion/connectors/*` (B6) are later ADRs once the envelope lands.
+- Phased delivery (one PR each): **PR1** `items.py` foundation (pure module + helpers + tests; no engine change). **PR2** runner auto-wrap + `prior_items` view (the ONLY PR that touches the saga-wired runner — ship with the chaos/idempotency/replay suites green). **PR3** `GET /workflow/node-types` + `ui_schema_json` (mig) for the builder. **PR4** node `type_version` (mig + registry keying). Typed AI ports (B5: ai_tool/ai_memory/ai_model connections) and trigger-node modelling of `ingestion/connectors/*` (B6) are later ADRs once the envelope lands.
+- Recommended ship ORDER (decoupled from PR numbers): PR1 → **PR3** (low-risk, unblocks the paused FE builder) → PR2 (runner, highest risk; let PR3 run first for real signal) → PR4. PR3 does not depend on `items.py`, so it can land in parallel.
 - "Pinned data" for node-level dev/test (n8n) maps onto the existing `replay`/`event_store` — a small builder-side affordance, deferred.
 - Item envelope makes the chat/agent tool-calling path (F-061) expressible as item streams too — revisit when B5 typed ports land.

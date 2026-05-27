@@ -105,3 +105,23 @@ def test_aggregate_collapses_to_one_item():
     items = as_items([{"amt": 10}, {"amt": 5}, {"amt": 7}])
     out = aggregate(items, lambda jsons: {"total": sum(j["amt"] for j in jsons)})
     assert out == [{"json": {"total": 22}, "binary": None, "pairedItem": None}]
+
+
+# ── binary field handling + defensive coercion (review follow-ups) ───────────
+
+def test_map_items_preserves_binary():
+    items = as_items([{"json": {"n": 1}, "binary": {"file": "b64"}}])
+    out = map_items(items, lambda j: {"n2": j["n"]})
+    assert out[0]["binary"] == {"file": "b64"}        # binary carried through transform
+
+
+def test_fan_out_new_items_have_no_binary():
+    items = as_items([{"json": {"k": 1}, "binary": {"f": "x"}}])
+    out = fan_out(items, lambda j: [{"v": 1}])
+    assert out[0]["binary"] is None                   # fresh records, source binary not duplicated
+
+
+def test_norm_item_tolerates_non_dict_json():
+    out = as_items([{"json": "oops"}])                # stray string json must not throw
+    assert out[0]["json"] == {"value": "oops"}
+    assert as_items([{"json": None}])[0]["json"] == {}

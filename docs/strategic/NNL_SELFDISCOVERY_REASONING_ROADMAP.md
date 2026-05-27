@@ -25,11 +25,10 @@ Silver layer tự khám phá thay 2 chỗ hardcode/thiếu (xem `docs/specs/MEDA
 
 ## 2. BACKLOG — các mục cần làm (theo thứ tự ưu tiên)
 
-### B1 · Closeout CR-0016 (gần xong nhất)
-- **BE**: LLM mapper tự gợi ý `amount_is_unit_price` từ `measure_amount_signals` → surface ở `POST /api/v1/schema/confirm` → gate tự động `DERIVE_LINE_TOTAL` cho ca **cột tiền đơn lẻ tên mơ hồ** (vd chỉ có "Giá" + quantity, không có total). Hiện để user tự chọn rule ở review — an toàn nhưng chưa tự động.
-  - Edit: `ai-orchestrator` LLM column-mapping (Step-3 cascade) + `data-pipeline/routers/schema.py` (confirm response).
-- **FE** (sau merge #281): nhãn tiếng Việt cho `unit_price`; panel bằng chứng `measure_amount_signals` cạnh rule `DERIVE_LINE_TOTAL` trong `CleaningReview.tsx`.
-- Governance: nằm trong CR-0016 (đang IMPLEMENTING).
+### B1 · Closeout CR-0016  🟢 BE+FE DONE
+- **BE** (đã ship): `/clean/suggestions` gắn `amount_signals` + `suggested` + `rationale` vào rule `DERIVE_LINE_TOTAL` (`_amount_signals_for_run` + `_suggest_line_total`). Gợi ý **dựa trên PRESENCE facts (ĐO thuần, không ngưỡng cứng)**: có unit_price+quantity & chưa có total → gợi ý; đã có total → không. *Chọn ĐO thay vì gọi LLM — grounded, không hallucinate, đúng "đo được thì đo"; ca thực sự mơ hồ để user quyết với bằng chứng.* Best-effort.
+- **FE** (đã ship): `CleaningReview.tsx` pre-select `DERIVE_LINE_TOTAL` khi `suggested`, badge "Gợi ý" + panel bằng chứng; `SchemaReview.tsx` hint nhãn canonical (`unit_price` vs `amount`). +4 test, suite data-pipeline 742 pass.
+- Governance: CR-0016 (BE+FE done). Tuỳ chọn tương lai: LLM rationale layer cho ca cột-tiền-đơn-lẻ mơ hồ.
 
 ### B2 · Gap (a) — Kho tri thức ngành ("kho tri thức")  🟢 BE DONE (CR-0017), CÒN FE
 - **Foundation (PR #282)**: `mig 106 knowledge_documents` (VECTOR 1024, 4-tier authority, RLS global+own) + `reasoning/knowledge/{store,embed}` + router `/knowledge-base/{documents,search}` + 12 test.

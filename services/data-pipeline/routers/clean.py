@@ -12,7 +12,9 @@ from pydantic import BaseModel
 
 from datetime import datetime, timezone
 
-from ..data_plane.silver.rule_catalog import get_applicable_rules, RULE_BY_ID, apply_rules_to_df
+from ..data_plane.silver.rule_catalog import (
+    get_applicable_rules, RULE_BY_ID, apply_rules_to_df, measure_amount_signals,
+)
 from ..data_plane.silver.quality import compute_scorecard
 from ..shared.audit import log_decision
 from ..shared.db import acquire_for_tenant
@@ -33,12 +35,65 @@ class ApplyRulesRequest(BaseModel):
     rule_ids: list[str]
 
 
+async def _amount_signals_for_run(conn, run_id, enterprise_id):
+    """Build a sampled canonical-named DataFrame for the run's transaction file
+    and MEASURE its amount signals (rule_catalog.measure_amount_signals). Returns
+    the signals dict, or None when no file carries quantity + a monetary column."""
+    rows = await conn.fetch(
+        """SELECT cs.file_id, cs.source_column, cs.canonical_name
+           FROM canonical_schemas cs JOIN bronze_files bf ON bf.file_id = cs.file_id
+           WHERE bf.run_id = $1 AND cs.enterprise_id = $2""",
+        run_id, enterprise_id,
+    )
+    by_file: dict = {}
+    for r in rows:
+        by_file.setdefault(r["file_id"], {})[r["source_column"]] = r["canonical_name"]
+    for file_id, col_map in by_file.items():
+        canon = set(col_map.values())
+        if "quantity" not in canon or not ({"unit_price", "amount", "revenue"} & canon):
+            continue
+        sample = await conn.fetch(
+            "SELECT raw_data FROM bronze_rows WHERE file_id = $1 LIMIT 500", file_id,
+        )
+        if not sample:
+            continue
+        recs = []
+        for s in sample:
+            raw = s["raw_data"]
+            if isinstance(raw, str):
+                raw = json.loads(raw)
+            recs.append({col_map.get(k, k): v for k, v in raw.items()})
+        return measure_amount_signals(pd.DataFrame(recs))
+    return None
+
+
+def _suggest_line_total(sig: dict):
+    """Suggestion for DERIVE_LINE_TOTAL derived from PRESENCE facts only
+    (measured — NO hard-coded threshold gating). Returns (suggested: bool|None,
+    rationale: str); the measured share is surfaced as supporting evidence."""
+    if sig.get("has_explicit_total"):
+        share = sig.get("total_matches_unit_times_qty")
+        extra = (f" (đối chiếu: {round(share * 100)}% dòng có thành tiền ≈ đơn giá × số lượng)"
+                 if share is not None else "")
+        return False, ("Đã có cột thành tiền sẵn → KHÔNG cần nhân lại" + extra + ".")
+    if sig.get("has_unit_price") and sig.get("has_quantity"):
+        up, q = sig.get("unit_price_median"), sig.get("quantity_median")
+        imp = sig.get("implied_line_total_median")
+        return True, (f"Có đơn giá (median {up}) + số lượng (median {q}) nhưng CHƯA có cột "
+                      f"thành tiền → nên nhân để ra thành tiền (ước {imp}/đơn). Bạn xác nhận.")
+    return None, "Chưa đủ tín hiệu để gợi ý — xem số đo bên dưới và tự quyết."
+
+
 @router.post("/suggestions")
 async def get_cleaning_suggestions(
     req: CleanSuggestRequest,
     x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
 ):
     """Return applicable cleaning rules based on detected schema.
+
+    CR-0016 closeout: when DERIVE_LINE_TOTAL applies, attach MEASURED amount
+    signals + a suggestion (presence-based, no forced threshold) so the user
+    approves the unit-price × quantity derivation with the evidence in view.
 
     Validation: UUID-typed run_id / file_id / X-Enterprise-ID return 422 on
     malformed values.
@@ -51,15 +106,29 @@ async def get_cleaning_suggestions(
                WHERE bf.run_id = $1 AND cs.enterprise_id = $2""",
             req.run_id, x_enterprise_id,
         )
+        if not schemas:
+            raise HTTPException(400, "No schema found — confirm schema first")
 
-    if not schemas:
-        raise HTTPException(400, "No schema found — confirm schema first")
+        data_types = {row["canonical_name"]: row["data_type"] for row in schemas}
+        purposes = list({row["detected_purpose"] for row in schemas if row["detected_purpose"]})
+        purpose = purposes[0] if purposes else None
 
-    data_types = {row["canonical_name"]: row["data_type"] for row in schemas}
-    purposes = list({row["detected_purpose"] for row in schemas if row["detected_purpose"]})
-    purpose = purposes[0] if purposes else None
+        rules = get_applicable_rules(data_types, purpose)
 
-    rules = get_applicable_rules(data_types, purpose)
+        # CR-0016 — surface measured evidence next to the line-total rule.
+        # Best-effort: enrichment must never break the rules listing.
+        derive = next((r for r in rules if r.get("rule_id") == "DERIVE_LINE_TOTAL"), None)
+        if derive is not None:
+            try:
+                sig = await _amount_signals_for_run(conn, req.run_id, x_enterprise_id)
+                if sig is not None:
+                    suggested, rationale = _suggest_line_total(sig)
+                    derive["amount_signals"] = sig
+                    derive["suggested"] = suggested
+                    derive["rationale"] = rationale
+            except Exception as e:  # noqa: BLE001 — enrichment is best-effort
+                log.warning("clean.amount_signals_failed", error=str(e))
+
     return {"run_id": str(req.run_id), "rules": rules}
 
 

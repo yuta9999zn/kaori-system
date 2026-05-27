@@ -14,6 +14,10 @@ interface CleaningRule {
   category: string;
   safe: boolean;
   target_columns?: string[];
+  // CR-0016 — measured recommendation for DERIVE_LINE_TOTAL (no forced default).
+  suggested?: boolean | null;
+  rationale?: string;
+  amount_signals?: Record<string, any>;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -40,7 +44,12 @@ export default function CleaningReview({
     pipelineApi.getCleaningSuggestions(runId)
       .then(({ data }) => {
         setRules(data.rules);
-        setSelected(new Set(data.rules.filter((r: CleaningRule) => r.safe).map((r: CleaningRule) => r.rule_id)));
+        // Pre-select safe rules + any rule the evidence recommends (CR-0016).
+        setSelected(new Set(
+          data.rules
+            .filter((r: CleaningRule) => r.safe || r.suggested === true)
+            .map((r: CleaningRule) => r.rule_id)
+        ));
         setLoading(false);
       })
       .catch(() => { setError("Không thể lấy gợi ý làm sạch"); setLoading(false); });
@@ -109,8 +118,32 @@ export default function CleaningReview({
                     <Badge tone={rule.safe ? "success" : "warning"}>
                       {rule.safe ? "An toàn" : "Cần xác nhận"}
                     </Badge>
+                    {rule.suggested === true && <Badge tone="info">Gợi ý nên áp dụng</Badge>}
                   </div>
                   <p className="text-small text-[#7A7266] mt-0.5">{rule.description}</p>
+                  {/* CR-0016 — measured evidence behind the line-total suggestion */}
+                  {rule.rationale && (
+                    <div className="mt-2 rounded-lg bg-brand-50/60 border border-brand-100 px-3 py-2">
+                      <p className="text-small text-[#2E2A24]">{rule.rationale}</p>
+                      {rule.amount_signals && (
+                        <div className="text-tiny text-[#7A7266] mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
+                          {rule.amount_signals.unit_price_median != null && (
+                            <span>Đơn giá (median): {rule.amount_signals.unit_price_median}</span>
+                          )}
+                          {rule.amount_signals.quantity_median != null && (
+                            <span>Số lượng (median): {rule.amount_signals.quantity_median}</span>
+                          )}
+                          {rule.amount_signals.implied_line_total_median != null && (
+                            <span>Thành tiền ước: {rule.amount_signals.implied_line_total_median}</span>
+                          )}
+                          <span>Có cột thành tiền: {rule.amount_signals.has_explicit_total ? "có" : "chưa"}</span>
+                          {rule.amount_signals.total_matches_unit_times_qty != null && (
+                            <span>Khớp đơn giá×SL: {Math.round(rule.amount_signals.total_matches_unit_times_qty * 100)}%</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {rule.target_columns && rule.target_columns.length > 0 && (
                     <p className="text-tiny text-[#A89F90] mt-1 font-mono">
                       → {rule.target_columns.join(", ")}

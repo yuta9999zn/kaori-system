@@ -288,3 +288,8 @@ app.include_router(lineage.router, tags=["Lineage"])
 # /admin/dlq overview + per-source listings + retry/replay/requeue actions
 from .routers import dlq_console  # noqa: E402
 app.include_router(dlq_console.router, tags=["DLQ Console"])
+
+# CR-0017 — Domain knowledge base ("kho tri thức ngành"). mig 106.
+# Ingest tier-4 tenant knowledge + semantic search over global (tier 1-3) + own.
+from .routers import knowledge_base  # noqa: E402
+app.include_router(knowledge_base.router, tags=["Knowledge Base"])

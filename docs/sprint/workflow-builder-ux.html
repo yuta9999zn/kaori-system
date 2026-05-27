@@ -444,6 +444,47 @@ body {
 .branch-target.warn { color: var(--warn); }
 .branch-target.crit { color: var(--accent); }
 
+/* ── Visual branch diagram (n8n-style diverging branches) ───────────── */
+/* Decision node on the left → curved labelled wires fan out to each
+   branch target on the right, so a user can trace every path by eye. */
+.branch-diagram { display: flex; align-items: center; gap: 0; margin: 6px 0 2px; flex-wrap: nowrap; }
+.bd-src {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg); border: 1.5px solid var(--text); border-radius: 8px;
+  padding: 8px 12px; white-space: nowrap; box-shadow: var(--shadow);
+}
+.bd-src-ico { font-size: 17px; line-height: 1; }
+.bd-src-txt { font-weight: 700; font-size: 13px; line-height: 1.15; }
+.bd-src-txt small { display: block; font-weight: 400; color: var(--text-mute); font-size: 10.5px; }
+.bd-wire { flex: 0 0 88px; height: 142px; }
+.bd-wire path { fill: none; stroke-width: 2; }
+.bd-wire .w-ok   { stroke: var(--ok); }
+.bd-wire .w-warn { stroke: var(--warn); }
+.bd-wire .w-crit { stroke: var(--accent); }
+.bd-wire marker path { fill: var(--text-mute); stroke: none; }
+.bd-outs { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.bd-out {
+  display: flex; align-items: center; gap: 10px; height: 38px;
+  border: 1px solid var(--border); border-left-width: 3px; border-radius: 6px;
+  padding: 0 12px; background: var(--bg); text-decoration: none;
+}
+.bd-out.ok   { border-left-color: var(--ok); }
+.bd-out.warn { border-left-color: var(--warn); }
+.bd-out.crit { border-left-color: var(--accent); }
+.bd-cond {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; font-weight: 700;
+  padding: 1px 7px; border-radius: 4px; background: rgba(0,0,0,.04); white-space: nowrap;
+}
+.bd-out.ok   .bd-cond { color: var(--ok); }
+.bd-out.warn .bd-cond { color: var(--warn); }
+.bd-out.crit .bd-cond { color: var(--accent); }
+.bd-to { font-size: 12.5px; color: var(--text); white-space: nowrap; }
+.bd-add {
+  align-self: flex-start; border: 1px dashed var(--border); background: none;
+  color: var(--text-mute); border-radius: 6px; padding: 4px 11px; font-size: 12px; cursor: pointer;
+}
+.bd-add:hover { border-color: var(--accent); color: var(--accent); }
+
 /* ─── Step 4: Card editor modal-like ─── */
 .editor-shell {
   background: var(--bg-card);
@@ -931,21 +972,26 @@ body {
           <div class="val"><code>discount_pct</code>, <code>margin_pct</code></div>
           <div class="lbl">Branch</div>
           <div class="val">
-            <div class="branch-list">
-              <div class="branch-row">
-                <span class="branch-cond">discount ≤ 10%</span>
-                <span class="branch-arrow">→</span>
-                <span class="branch-target">Card 5: Auto approve</span>
+            <div class="branch-diagram" role="img" aria-label="Phân nhánh tự động theo % chiết khấu">
+              <div class="bd-src">
+                <span class="bd-src-ico">◈</span>
+                <span class="bd-src-txt">IF<small>discount_pct</small></span>
               </div>
-              <div class="branch-row">
-                <span class="branch-cond">10% &lt; discount ≤ 25%</span>
-                <span class="branch-arrow">→</span>
-                <span class="branch-target warn">Card 3: Manager duyệt</span>
-              </div>
-              <div class="branch-row">
-                <span class="branch-cond">discount &gt; 25%</span>
-                <span class="branch-arrow">→</span>
-                <span class="branch-target crit">Card 4: CFO duyệt</span>
+              <svg class="bd-wire" viewBox="0 0 88 142" aria-hidden="true">
+                <defs>
+                  <marker id="bd-arrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3" orient="auto">
+                    <path d="M0,0 L6,3 L0,6 Z"/>
+                  </marker>
+                </defs>
+                <path class="w-ok"   d="M0,71 C44,71 44,19  88,19"  marker-end="url(#bd-arrow)"/>
+                <path class="w-warn" d="M0,71 C44,71 44,71  88,71"  marker-end="url(#bd-arrow)"/>
+                <path class="w-crit" d="M0,71 C44,71 44,123 88,123" marker-end="url(#bd-arrow)"/>
+              </svg>
+              <div class="bd-outs">
+                <a class="bd-out ok"   href="#card-5"><span class="bd-cond">≤ 10%</span><span class="bd-to">Card 5 · Auto approve</span></a>
+                <a class="bd-out warn" href="#card-3"><span class="bd-cond">10–25%</span><span class="bd-to">Card 3 · Manager duyệt</span></a>
+                <a class="bd-out crit" href="#card-4"><span class="bd-cond">&gt; 25%</span><span class="bd-to">Card 4 · CFO duyệt</span></a>
+                <button class="bd-add" type="button">+ nhánh</button>
               </div>
             </div>
           </div>
@@ -974,21 +1020,26 @@ body {
           <div class="val"><span class="ai-chip">🤖 Check margin risk vs lịch sử deal cùng customer</span></div>
           <div class="lbl">Branch</div>
           <div class="val">
-            <div class="branch-list">
-              <div class="branch-row">
-                <span class="branch-cond">approve = true</span>
-                <span class="branch-arrow">→</span>
-                <span class="branch-target">Card 5: Áp dụng + ghi sổ</span>
+            <div class="branch-diagram" role="img" aria-label="Phân nhánh theo quyết định duyệt">
+              <div class="bd-src">
+                <span class="bd-src-ico">⛉</span>
+                <span class="bd-src-txt">GATE<small>approval</small></span>
               </div>
-              <div class="branch-row">
-                <span class="branch-cond">approve = false</span>
-                <span class="branch-arrow">→</span>
-                <span class="branch-target crit">Reject + thông báo Sales</span>
-              </div>
-              <div class="branch-row">
-                <span class="branch-cond">timeout 4h</span>
-                <span class="branch-arrow">→</span>
-                <span class="branch-target warn">Escalate Card 4: CFO</span>
+              <svg class="bd-wire" viewBox="0 0 88 142" aria-hidden="true">
+                <defs>
+                  <marker id="bd-arrow-b" markerWidth="7" markerHeight="7" refX="5.5" refY="3" orient="auto">
+                    <path d="M0,0 L6,3 L0,6 Z"/>
+                  </marker>
+                </defs>
+                <path class="w-ok"   d="M0,71 C44,71 44,19  88,19"  marker-end="url(#bd-arrow-b)"/>
+                <path class="w-crit" d="M0,71 C44,71 44,71  88,71"  marker-end="url(#bd-arrow-b)"/>
+                <path class="w-warn" d="M0,71 C44,71 44,123 88,123" marker-end="url(#bd-arrow-b)"/>
+              </svg>
+              <div class="bd-outs">
+                <a class="bd-out ok"   href="#card-5"><span class="bd-cond">approve</span><span class="bd-to">Card 5 · Áp dụng + ghi sổ</span></a>
+                <a class="bd-out crit"             ><span class="bd-cond">reject</span><span class="bd-to">Thông báo Sales + đóng</span></a>
+                <a class="bd-out warn" href="#card-4"><span class="bd-cond">timeout 4h</span><span class="bd-to">Escalate Card 4 · CFO</span></a>
+                <button class="bd-add" type="button">+ nhánh</button>
               </div>
             </div>
           </div>

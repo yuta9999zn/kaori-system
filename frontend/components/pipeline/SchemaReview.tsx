@@ -31,6 +31,18 @@ const FLAG_META: Record<string, { label: string; tone: "warning" | "danger" | "i
   NO_CANONICAL_MATCH:{ label: "Không khớp",    tone: "danger"  },
 };
 
+// CR-0016 — short hint for key canonical names so the user sees what each maps
+// to, especially the unit_price vs amount distinction that drives whether the
+// line total gets derived (đơn giá × số lượng).
+const CANON_HINT: Record<string, string> = {
+  unit_price:           "Đơn giá — giá MỖI đơn vị (sẽ × số lượng để ra thành tiền)",
+  amount:               "Thành tiền — tổng giá trị dòng (đã = đơn giá × số lượng)",
+  revenue:              "Doanh thu — tổng giá trị dòng",
+  quantity:             "Số lượng",
+  customer_external_id: "Mã khách hàng",
+  date:                 "Ngày giao dịch",
+};
+
 export default function SchemaReview({
   runId,
   onComplete,
@@ -139,6 +151,9 @@ export default function SchemaReview({
                           onChange={(e) => setOverride(m.source_column, e.target.value, displayDtype)}
                           className="border border-subtle rounded-lg px-2 py-1 text-small w-full focus:outline-none focus:ring-2 focus:ring-brand-300 bg-surface"
                         />
+                        {CANON_HINT[displayCanon] && (
+                          <p className="text-tiny text-[#A89F90] mt-1">{CANON_HINT[displayCanon]}</p>
+                        )}
                       </td>
                       <td className="px-3 py-3">
                         <select

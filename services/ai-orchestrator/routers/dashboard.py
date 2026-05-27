@@ -4,13 +4,17 @@ GET /api/v1/dashboard/state   — 5-state dashboard machine
 GET /api/v1/insights/feed     — AI-generated insight cards
 GET /api/v1/billing/summary   — quota usage summary
 """
+import json
 from typing import Annotated
 
+import structlog
 from fastapi import APIRouter, Header
 
 from ..engine.llm_router import llm_router
+from ..reasoning.grounding import collect_facts, disclaimer_for, ground_claims
 from ..shared.db import acquire_for_tenant
 
+log = structlog.get_logger()
 router = APIRouter()
 
 
@@ -106,9 +110,27 @@ async def insights_feed(
     narrative = overview.get("narrative", "")
     templates = analysis["templates"] or []
 
+    # CR-0018 — the measured facts behind this analysis. Used twice: injected
+    # into the prompt to GROUND generation (the LLM sees the real numbers), and
+    # kept to VERIFY the output (flag any number it still invents).
+    results = [r for r in (analysis["results"] or []) if r is not None]
+    facts: list[float] = []
+    for payload in results:
+        if isinstance(payload, str):
+            try:
+                payload = json.loads(payload)
+            except (ValueError, TypeError):
+                continue
+        facts.extend(collect_facts(payload))
+    facts.extend(collect_facts(overview))
+
+    facts_block = json.dumps(results, ensure_ascii=False, default=str)[:2000] if results else ""
+
     prompt = (
         f"Từ kết quả phân tích ({', '.join(templates)}):\n{narrative}\n\n"
-        f"Hãy tạo {min(limit, 5)} insight ngắn gọn, mỗi insight gồm:\n"
+        + (f"DỮ LIỆU ĐO ĐƯỢC (CHỈ dùng số có trong đây, TUYỆT ĐỐI không bịa số mới):\n"
+           f"{facts_block}\n\n" if facts_block else "")
+        + f"Hãy tạo {min(limit, 5)} insight ngắn gọn, mỗi insight gồm:\n"
         "- title: 5-8 từ\n"
         "- body: 1-2 câu cụ thể\n"
         "- category: trend|anomaly|opportunity|risk\n"
@@ -126,15 +148,26 @@ async def insights_feed(
     for i, line in enumerate(answer.strip().split("\n")):
         parts = [p.strip() for p in line.split("|||")]
         if len(parts) == 3:
+            # CR-0018 — grounding self-verify on the body (|OR| number-overlap).
+            g = ground_claims(parts[1], facts)
             insights.append({
                 "id": f"insight_{i}",
                 "title": parts[0],
                 "body": parts[1],
                 "category": parts[2] if parts[2] in ("trend", "anomaly", "opportunity", "risk") else "trend",
                 "analysis_run_id": str(analysis["id"]),
+                "grounding_score": g.score,
+                "flagged_claims": g.flagged,
+                "disclaimer": disclaimer_for(g),
             })
         if len(insights) >= limit:
             break
+
+    flagged_total = sum(len(it["flagged_claims"]) for it in insights)
+    if flagged_total:
+        log.warning("insights_feed.grounding_flagged",
+                    run_id=str(analysis["id"]), flagged=flagged_total,
+                    insights=len(insights))
 
     return {"insights": insights}
 

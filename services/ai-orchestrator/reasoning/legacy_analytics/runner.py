@@ -17,6 +17,8 @@ from ...engine.llm_router import llm_router
 from ...shared.audit import log_decision
 from ...shared.db import acquire_for_tenant, get_pool
 from ...shared.kafka_producer import emit
+from ..knowledge.store import KnowledgeStore
+from ..knowledge.inject import ground_analysis, reinforce_cited
 
 log = structlog.get_logger()
 
@@ -243,19 +245,31 @@ async def _generate_overview(
 ) -> dict:
     row_count = len(df)
     col_count = len(df.columns)
+    # ADR-0033: ground the narrative in foundational knowledge (best-effort,
+    # bounded by the caller's narrative timeout). Subject = what's actually being
+    # analysed (templates + columns) so the KB is matched semantically — no
+    # hardcoded category routing. coverage_gate tells the model whether it may
+    # generalise ("học 1 hiểu 10") or must stay literal.
+    store = KnowledgeStore(acquire_for_tenant=acquire_for_tenant)
+    subject = " ".join(templates) + " " + " ".join(map(str, df.columns))
+    grounding = await ground_analysis(enterprise_id, subject, store=store)
     prompt = (
-        f"Tóm tắt kết quả phân tích dữ liệu gồm {row_count} hàng, {col_count} cột.\n"
+        grounding["preamble"]
+        + f"Tóm tắt kết quả phân tích dữ liệu gồm {row_count} hàng, {col_count} cột.\n"
         f"Các phân tích đã chạy: {', '.join(templates)}.\n"
         "Viết 2-3 câu tổng quan ngắn gọn bằng tiếng Việt, "
         "nêu điểm nổi bật nhất từ dữ liệu."
     )
     text = await llm_router.complete(prompt, task="overview_narrative",
                                      enterprise_id=enterprise_id)
+    if grounding["cited_ids"]:
+        await reinforce_cited(enterprise_id, grounding["cited_ids"], store=store)
     return {
         "templates_run": templates,
         "narrative": text,
         "row_count": row_count,
         "col_count": col_count,
+        "knowledge_coverage": grounding["coverage"],
     }
 
 
@@ -269,12 +283,20 @@ async def _generate_template_narrative(
         for b in blocks
         if b.get("type") == "stats_card"
     )
+    # ADR-0033: same foundational grounding as the overview, keyed on this
+    # template + its metric labels.
+    store = KnowledgeStore(acquire_for_tenant=acquire_for_tenant)
+    grounding = await ground_analysis(enterprise_id, f"{template_id} {summary}", store=store)
     prompt = (
-        f"Phân tích '{template_id}' đã hoàn thành. Tóm tắt: {summary or 'Không có dữ liệu tóm tắt.'}.\n"
+        grounding["preamble"]
+        + f"Phân tích '{template_id}' đã hoàn thành. Tóm tắt: {summary or 'Không có dữ liệu tóm tắt.'}.\n"
         "Viết 1-2 câu nhận xét ngắn gọn bằng tiếng Việt."
     )
-    return await llm_router.complete(prompt, task="template_narrative",
+    text = await llm_router.complete(prompt, task="template_narrative",
                                      enterprise_id=enterprise_id)
+    if grounding["cited_ids"]:
+        await reinforce_cited(enterprise_id, grounding["cited_ids"], store=store)
+    return text
 
 
 def _block_summary(block: dict) -> str:

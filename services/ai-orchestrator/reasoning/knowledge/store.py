@@ -191,6 +191,7 @@ class KnowledgeStore:
             rows = await conn.fetch(
                 """SELECT document_id, tenant_id, tier, category, title, content,
                           source, source_url, lang, status, tags, created_at,
+                          confidence, use_count, last_reinforced_at,
                           embedding <=> $1 AS distance
                    FROM knowledge_documents
                    WHERE embedding IS NOT NULL

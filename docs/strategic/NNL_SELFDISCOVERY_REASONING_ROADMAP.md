@@ -36,11 +36,11 @@ Silver layer tự khám phá thay 2 chỗ hardcode/thiếu (xem `docs/specs/MEDA
 - **Còn lại**: **FE F-061** — thay placeholder `28-insight-knowledge-base.tsx` bằng search thật + ingest tenant; chạy `reembed_knowledge.py` post-deploy (cần llm-gateway).
 - Governance: **CR-0017** (MEDIUM, IMPLEMENTING — BE done).
 
-### B3 · Gap (b) — CDFL |OR| grounding self-verify vào luồng suy luận chính
-- **Hiện trạng**: `ADR-0020` chốt CDFL production = **descriptive framework**, chỉ dùng primitive đo (`reasoning/cdfl/hilbert_metric.py` — von Neumann entropy, partial trace, **mutual information I(I:M)**) + re-rank lá RAG (`reasoning/rag/cdfl_reranker.py`). **Không** dùng cho self-verify quyết định.
-- **Cần (như local)**: đưa **|OR| / I(I:M) grounding self-verify** (trích số trong phát biểu LLM ↔ đối chiếu fact đo được → cờ bịa) vào luồng **insight/decision** (giống `reason_grounded` ở local), kèm disclaimer (BR-9).
-- **Edit/triển khai**: hook ở `ai-orchestrator` insight/decision path + dùng `hilbert_metric`/grounding; xem `docs/strategic/CDFL_INTEGRATION.md`, `REASONING_LAYER.md`.
-- Governance: **CR mới** (chạm scope ADR-0020 — CRITICAL/HIGH, cần Sponsor).
+### B3 · Gap (b) — Grounding self-verify cho insight (CR-0018)  🟢 BE DONE, CÒN FE
+- **Làm rõ (quan trọng)**: paper `|OR| = I(I:M)` (Hilbert mutual information, `cdfl/hilbert_metric.py`) là độ đo **observability** trên ma trận mật độ — KHÔNG áp được lên "số nêu có thật không". B3 dùng **`|OR|` number-overlap thực dụng** (số insight ∩ số đo được) như `reason_grounded` local — analog cùng tinh thần, KHÔNG phải Hilbert metric. ⟹ **KHÔNG đụng ADR-0020**; là hiện thực **Phần 14 Anti-Hallucination** (spec đã có) → **MEDIUM, không cần Sponsor**.
+- **BE (đã ship, PR mới)**: `reasoning/grounding.py` (`extract_claims`/`collect_facts`/`ground_claims`/`disclaimer_for`) + `insights_feed`: đưa số liệu thật vào prompt (phòng bịa) + verify output gắn `grounding_score`+`flagged_claims`+disclaimer BR-9 (bắt bịa). KHÔNG auto-rewrite (an toàn). +13 test, suite 2604 pass. CDFL RAG re-rank/observability không đụng.
+- **Còn lại**: FE hiện điểm grounding/⚠/disclaimer trên insight card; cột audit `grounding_score`; mở rộng multi-tier/report narrative.
+- Governance: **CR-0018** (MEDIUM, PO+TL).
 
 ### B4 · Gap (c) — Admin UI chỉnh prompt / principles / ngưỡng memory
 - **Hiện trạng**: Phase 1 **code-centric**, không UI; `FR-PLT-08 LLM & AI Provider Management` (module 1.8) **chưa build**.

@@ -573,6 +573,46 @@ def iter_sheets(
 # bytes in a NamedTemporaryFile, parse, and unlink.
 # ---------------------------------------------------------------------------
 
+def _detect_encoding(data: bytes) -> str:
+    """Best-effort character-encoding detection for an uploaded CSV/TSV.
+
+    latin-1 decodes ANY byte stream, so the old utf-8 → latin-1 fallback
+    silently turned cp1252 / cp1250 files (£, €, Windows-Vietnamese) into
+    mojibake. Strategy (more robust than a raw charset_normalizer call, which
+    mis-guesses utf-16 on short ASCII-heavy buffers):
+
+      1. Clean UTF-8 (incl. a BOM) is unambiguous → take it. utf-8-sig first so
+         the BOM is stripped.
+      2. Otherwise it's a legacy single-byte codepage — ask charset_normalizer,
+         but ignore wide (utf-16/32) guesses; our CSVs here are single-byte.
+      3. Deterministic fallback: cp1252 → cp1250 → latin-1.
+
+    Ported from NNL-Harness profiler._detect_encoding, hardened for small files.
+    """
+    for enc in ("utf-8-sig", "utf-8"):
+        try:
+            data.decode(enc)
+            return enc
+        except UnicodeDecodeError:
+            continue
+    try:
+        from charset_normalizer import from_bytes
+        best = from_bytes(data).best()
+        if best and best.encoding and not best.encoding.replace("-", "_").startswith(
+            ("utf_16", "utf_32")
+        ):
+            return best.encoding
+    except Exception:
+        pass
+    for enc in ("cp1252", "cp1250", "latin-1"):
+        try:
+            data.decode(enc)
+            return enc
+        except UnicodeDecodeError:
+            continue
+    return "latin-1"
+
+
 class ExcelParser:
     """Stateless adapter used by bronze/ingestor.py.
 
@@ -606,9 +646,10 @@ class ExcelParser:
     @classmethod
     def _parse_csv(cls, data: bytes, ext: str) -> list[dict]:
         sep = "\t" if ext == ".tsv" else ","
+        enc = _detect_encoding(data)
         try:
-            df = pd.read_csv(io.BytesIO(data), sep=sep, dtype=str, encoding="utf-8")
-        except UnicodeDecodeError:
+            df = pd.read_csv(io.BytesIO(data), sep=sep, dtype=str, encoding=enc)
+        except (UnicodeDecodeError, LookupError):
             df = pd.read_csv(io.BytesIO(data), sep=sep, dtype=str, encoding="latin-1")
         df = df.dropna(how="all").reset_index(drop=True)
         df = df.dropna(axis=1, how="all")

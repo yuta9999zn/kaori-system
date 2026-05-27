@@ -28,7 +28,10 @@ from uuid import UUID
 import structlog
 
 from .stores import InMemoryTierStore, TierStore, cheap_text_match
-from .types import MemoryRecord, MemoryTier, MemoryType, compute_importance
+from .types import (
+    MemoryRecord, MemoryTier, MemoryType, compute_importance,
+    experience_level, reinforce_confidence, trust_factor,
+)
 
 log = structlog.get_logger()
 
@@ -132,6 +135,7 @@ class MemoryService:
         session_id: Optional[str] = None,
         entity_id: Optional[UUID] = None,
         entity_boost: float = 2.0,
+        expand_links: bool = True,
     ) -> list[MemoryRecord]:
         """RAG-style retrieval across tiers per §7.4.
 
@@ -157,26 +161,113 @@ class MemoryService:
                     f"got {tier!r}"
                 ) from e
 
-        # 2. Score every candidate across the walked tiers
+        # 2. Score every candidate across the walked tiers; also index ALL
+        #    records by id so associative expansion can pull linked neighbours
+        #    that share no query words (the point of associative recall).
+        now = datetime.now(timezone.utc)
         scored: list[tuple[float, MemoryRecord]] = []
+        all_by_id: dict[str, MemoryRecord] = {}
         for t in tiers_to_walk:
             for r in await self._tier_store(t).list_all(tenant_id):
                 # Session filter: L2 conversation turns are session-scoped
                 if t == MemoryTier.L2_SHORT and session_id and r.session_id != session_id:
                     continue
+                all_by_id[str(r.record_id)] = r
                 score = cheap_text_match(query, r.content)
                 if score > 0:
                     # Entity-aware boost — records matching the entity get
                     # bumped so they rank above generic matches.
                     if entity_id is not None and r.entity_id == entity_id:
                         score *= entity_boost
+                    # ADR-0030 trust: down-rank stale/low-trust memories (factor
+                    # in [0.4, 1]) so a confident-but-unchecked old fact sinks
+                    # below fresher matches, but a strong hit is never silenced.
+                    score *= trust_factor(r, now=now)
                     # Bump appearance count on retrieve — feeds importance.
                     r.session_appearance_count += 1
                     scored.append((score, r))
 
         # 3. Top-K
         scored.sort(key=lambda x: x[0], reverse=True)
-        return [r for _s, r in scored[:top_k]]
+        results = [r for _s, r in scored[:top_k]]
+
+        # 4. Associative recall (ADR-0032): follow each hit's links one hop to
+        #    pull in connected neighbours, even if they didn't match the query.
+        #    Edges live in metadata["links"] (a list of record-id strings),
+        #    written at consolidation; tagged via= so the caller sees the path.
+        if expand_links:
+            seen = {str(r.record_id) for r in results}
+            for r in list(results):
+                for link_id in (r.metadata or {}).get("links", []):
+                    nb = all_by_id.get(str(link_id))
+                    if nb is not None and str(nb.record_id) not in seen:
+                        nb.metadata = {**(nb.metadata or {}), "_via": str(r.record_id)}
+                        results.append(nb)
+                        seen.add(str(nb.record_id))
+        return results
+
+    # ─── verify (ADR-0030 trust reset) ─────────────────────────
+
+    async def verify(self, tenant_id: UUID, record_id: UUID) -> bool:
+        """Re-confirm a memory is still valid today → stamp last_verified_at,
+        resetting its trust decay (ADR-0030). Searches all tiers; returns True
+        when a record was found and re-stamped. Caller logs K-6 audit.
+
+        Also the target of reinforce-on-use: when a retrieved memory
+        demonstrably helped a good answer, the caller calls verify() so used
+        memories stay fresh and idle ones age out of trust.
+        """
+        now = datetime.now(timezone.utc)
+        for store in (self.l1, self.l2, self.l3, self.l4):
+            r = await store.get(tenant_id, record_id)
+            if r is not None:
+                r.last_verified_at = now
+                await store.put(r)
+                return True
+        return False
+
+    async def reinforce(self, tenant_id: UUID, record_id: UUID) -> bool:
+        """Reinforce-on-use (ADR-0032 maturation): a memory that demonstrably
+        helped a good answer is both re-verified (decay reset) AND nudged up the
+        confidence learning-curve toward its ceiling. Used memories grow more
+        trusted over time; idle ones decay — "càng dùng càng chắc". Returns True
+        if found."""
+        now = datetime.now(timezone.utc)
+        for store in (self.l1, self.l2, self.l3, self.l4):
+            r = await store.get(tenant_id, record_id)
+            if r is not None:
+                r.last_verified_at = now
+                reinforce_confidence(r)
+                await store.put(r)
+                return True
+        return False
+
+    async def link(self, tenant_id: UUID, a_id: UUID, b_id: UUID, *, mutual: bool = True) -> bool:
+        """Create an associative edge a→b (and b→a if mutual) between two
+        memories, stored in metadata["links"] (ADR-0032). retrieve(expand_links)
+        follows these one hop. Returns True if at least one endpoint was found."""
+        found = False
+        pairs = [(a_id, b_id), (b_id, a_id)] if mutual else [(a_id, b_id)]
+        for src, dst in pairs:
+            for store in (self.l1, self.l2, self.l3, self.l4):
+                r = await store.get(tenant_id, src)
+                if r is not None:
+                    links = list((r.metadata or {}).get("links", []))
+                    if str(dst) not in links:
+                        links.append(str(dst))
+                    r.metadata = {**(r.metadata or {}), "links": links}
+                    await store.put(r)
+                    found = True
+                    break
+        return found
+
+    async def experience(self, tenant_id: UUID, *, now: Optional[datetime] = None) -> dict:
+        """Tenant maturation level (ADR-0032) over long-term (L3+L4) memory:
+        how much MAINTAINED, trusted knowledge has accumulated — "càng nhiều
+        tháng càng biết nhiều". Returns experience 0-1 + band + tenure_days."""
+        records = await self.l4.list_all(tenant_id)
+        records += await self.l3.list_all(tenant_id)
+        return experience_level(records, now=now)
 
     # ─── consolidate (L2 → L3) ─────────────────────────────────
 

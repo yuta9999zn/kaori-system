@@ -80,12 +80,27 @@ class PostgresTierStore(TierStore):
                            (record_id, tenant_id, memory_type, content,
                             session_id, entity_id, occurred_at,
                             user_flagged_important, linked_outcome_value,
-                            session_appearance_count, extra_metadata)
-                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb)
+                            session_appearance_count, extra_metadata,
+                            confidence, trust_source, last_verified_at)
+                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb,
+                               $12, $13, $14)
                        ON CONFLICT (record_id) DO UPDATE
                          SET content = EXCLUDED.content,
                              session_appearance_count = memory_l3.session_appearance_count
                                                         + EXCLUDED.session_appearance_count,
+                             -- ADR-0032: confidence is monotonic via put —
+                             -- reinforce() RAISES it (EXCLUDED higher → wins),
+                             -- an ordinary re-write never LOWERS it. Fading is
+                             -- modelled by the age-decay trust score, not by
+                             -- shrinking the stored confidence.
+                             confidence = GREATEST(memory_l3.confidence,
+                                                   EXCLUDED.confidence),
+                             -- ADR-0030: verify() supplies last_verified_at so it
+                             -- persists; a NULL incoming keeps the existing stamp.
+                             last_verified_at = COALESCE(EXCLUDED.last_verified_at,
+                                                         memory_l3.last_verified_at),
+                             trust_source = COALESCE(EXCLUDED.trust_source,
+                                                     memory_l3.trust_source),
                              updated_at = NOW()""",
                     record.record_id, record.tenant_id,
                     record.memory_type.value, record.content,
@@ -94,6 +109,8 @@ class PostgresTierStore(TierStore):
                     record.linked_outcome_value,
                     record.session_appearance_count,
                     json.dumps(record.metadata, ensure_ascii=False),
+                    record.confidence, record.trust_source,
+                    record.last_verified_at,
                 )
 
         from ai_orchestrator.shared.db_retry import retry_db_write
@@ -108,7 +125,8 @@ class PostgresTierStore(TierStore):
                 """SELECT record_id, tenant_id, memory_type, content,
                           session_id, entity_id, occurred_at,
                           user_flagged_important, linked_outcome_value,
-                          session_appearance_count, extra_metadata
+                          session_appearance_count, extra_metadata,
+                          confidence, trust_source, last_verified_at
                    FROM memory_l3
                    WHERE record_id = $1""",
                 record_id,
@@ -121,7 +139,8 @@ class PostgresTierStore(TierStore):
                 """SELECT record_id, tenant_id, memory_type, content,
                           session_id, entity_id, occurred_at,
                           user_flagged_important, linked_outcome_value,
-                          session_appearance_count, extra_metadata
+                          session_appearance_count, extra_metadata,
+                          confidence, trust_source, last_verified_at
                    FROM memory_l3
                    ORDER BY occurred_at DESC"""
             )
@@ -145,6 +164,7 @@ class PostgresTierStore(TierStore):
                           session_id, entity_id, occurred_at,
                           user_flagged_important, linked_outcome_value,
                           session_appearance_count, extra_metadata,
+                          confidence, trust_source, last_verified_at,
                           embedding <=> $1 AS distance
                    FROM memory_l3
                    WHERE embedding IS NOT NULL
@@ -182,7 +202,8 @@ class PostgresTierStore(TierStore):
                 """SELECT record_id, tenant_id, memory_type, content,
                           session_id, entity_id, occurred_at,
                           user_flagged_important, linked_outcome_value,
-                          session_appearance_count, extra_metadata
+                          session_appearance_count, extra_metadata,
+                          confidence, trust_source, last_verified_at
                    FROM memory_l3
                    WHERE embedding IS NULL
                    ORDER BY created_at ASC
@@ -228,6 +249,9 @@ class PostgresTierStore(TierStore):
             user_flagged_important=row["user_flagged_important"],
             linked_outcome_value=float(row["linked_outcome_value"]),
             metadata=meta or {},
+            confidence=float(row["confidence"]),     # NOT NULL (default 0.70)
+            trust_source=row["trust_source"],         # nullable
+            last_verified_at=row["last_verified_at"], # nullable
         )
 
 

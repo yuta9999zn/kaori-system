@@ -245,23 +245,41 @@ def _parses_as_date(s: str) -> bool:
     return False
 
 
-def sniff_value_type(values: list) -> Optional[str]:
-    """Infer a column's type from sample cell values.
+# Tolerate a small fraction of noise (a stray "N/A", a typo) instead of letting
+# a SINGLE bad cell collapse the guess to text. The old all-or-nothing rule left
+# real numeric/date columns typed as text — the root of PR #257 ("Silver stores
+# numerics as strings → analyze: no numeric column"). Thresholds are deliberately
+# high, so a genuinely mixed column (e.g. 1/3 garbage) still returns None.
+# Ported in spirit from NNL-Harness profiler date_score / money_score.
+_SNIFF_DATE_MIN = 0.90
+_SNIFF_NUM_MIN = 0.95
 
-    Returns ``"date"`` / ``"integer"`` / ``"numeric"`` when EVERY non-empty
-    sample matches, else ``None`` (caller keeps the name-based type). A single
-    non-conforming value collapses the guess to None — better to under-detect
-    and let the user set it than to mistype and silently corrupt analysis.
+
+def sniff_value_type(values: list) -> Optional[str]:
+    """Infer a column's type from sample cell values, tolerating light noise.
+
+    Returns ``"date"`` / ``"integer"`` / ``"numeric"`` when the share of
+    conforming non-empty samples clears the threshold, else ``None`` (caller
+    keeps the name-based type). A mostly-numeric column with the odd "N/A" is
+    now typed numeric; a genuinely mixed column still collapses to None — still
+    biased toward under-detection over mistyping.
     """
     cells = [str(v).strip() for v in values if v not in (None, "")]
     cells = [c for c in cells if c]
     if not cells:
         return None
-    if all(_parses_as_date(c) for c in cells):
+    n = len(cells)
+
+    date_frac = sum(_parses_as_date(c) for c in cells) / n
+    if date_frac >= _SNIFF_DATE_MIN:
         return "date"
+
     num_flags = [_parses_as_number(c) for c in cells]
-    if all(is_num for is_num, _ in num_flags):
-        return "integer" if all(is_int for _, is_int in num_flags) else "numeric"
+    num_frac = sum(is_num for is_num, _ in num_flags) / n
+    if num_frac >= _SNIFF_NUM_MIN:
+        # integer only if EVERY parsed number is integral (non-numbers ignored)
+        ints = [is_int for is_num, is_int in num_flags if is_num]
+        return "integer" if all(ints) else "numeric"
     return None
 
 

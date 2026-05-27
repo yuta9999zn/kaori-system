@@ -97,6 +97,9 @@ def _row(record_id=None, **kw):
         "linked_outcome_value":      0,
         "session_appearance_count":  0,
         "extra_metadata":            {},
+        "confidence":                0.70,   # ADR-0030 trust columns
+        "trust_source":              None,
+        "last_verified_at":          None,
     }
     base.update(kw)
     row.__getitem__ = lambda _s, k: base[k]

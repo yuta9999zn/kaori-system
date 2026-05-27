@@ -232,3 +232,79 @@ async def test_calls_use_consent_external_false():
     infer_calls = [b for b in posted_bodies if b["url"].endswith("/v1/infer")]
     assert infer_calls, "no /v1/infer call observed"
     assert all(b["body"]["consent_external"] is False for b in infer_calls)
+
+
+# ─── CR-0017: domain knowledge blended into RAG answer ──────────────
+
+
+@pytest.mark.asyncio
+async def test_knowledge_blends_into_citations():
+    """A curated knowledge row competes with the doc corpus and, when more
+    relevant, tops the citations (source_id prefixed kb:)."""
+    eng = PgVectorRealEngine(db_pool=object())          # non-None → KB reachable
+    eng._load_corpus = AsyncMock(return_value=[("doc-A", "nội dung không liên quan")])
+    eng._load_knowledge = AsyncMock(return_value=[
+        ("kb:k1", "[tri thức ngành · churn_benchmarks.md] Churn: >90 ngày = nguy cơ.", 0.99),
+    ])
+
+    async def _fake_post(url, json):
+        if url.endswith("/v1/embed"):
+            text = json.get("text") or ""
+            # query = [1,0]; doc-A orthogonal [0,1] → cosine 0 < kb 0.99
+            return _embed_response([1.0, 0.0] if "?" in text or "churn" in text.lower()
+                                   else [0.0, 1.0])
+        if url.endswith("/v1/infer"):
+            return _infer_response("Khách >90 ngày là nguy cơ rời bỏ [doc 1].")
+        raise AssertionError(url)
+
+    client = AsyncMock()
+    client.post = _fake_post
+    client.__aenter__ = AsyncMock(return_value=client)
+    client.__aexit__ = AsyncMock(return_value=None)
+
+    with patch("ai_orchestrator.reasoning.rag.engines.pgvector_real.httpx.AsyncClient",
+                return_value=client):
+        ans = await eng.answer(RAGQuery(tenant_id=ENT,
+                                         query_text="dấu hiệu churn?", max_citations=2))
+
+    ids = [c.source_id for c in ans.citations]
+    assert "kb:k1" in ids
+    assert ans.citations[0].source_id == "kb:k1"        # knowledge ranked top
+    assert ans.citations[0].similarity == pytest.approx(0.99, abs=1e-4)
+
+
+@pytest.mark.asyncio
+async def test_knowledge_answers_even_with_empty_doc_corpus():
+    """A tenant who uploaded nothing still gets a knowledge-grounded answer."""
+    eng = PgVectorRealEngine(db_pool=object())
+    eng._load_corpus = AsyncMock(return_value=[])        # no uploaded docs
+    eng._load_knowledge = AsyncMock(return_value=[
+        ("kb:k7", "[tri thức ngành · rfm_segmentation.md] RFM: ...", 0.88),
+    ])
+
+    async def _fake_post(url, json):
+        if url.endswith("/v1/embed"):
+            return _embed_response([1.0, 0.0, 0.0])
+        if url.endswith("/v1/infer"):
+            return _infer_response("Phân khúc RFM gồm Recency, Frequency, Monetary [doc 1].")
+        raise AssertionError(url)
+
+    client = AsyncMock()
+    client.post = _fake_post
+    client.__aenter__ = AsyncMock(return_value=client)
+    client.__aexit__ = AsyncMock(return_value=None)
+
+    with patch("ai_orchestrator.reasoning.rag.engines.pgvector_real.httpx.AsyncClient",
+                return_value=client):
+        ans = await eng.answer(RAGQuery(tenant_id=ENT, query_text="RFM là gì?"))
+
+    assert ans.engine_name == "pgvector"
+    assert len(ans.citations) == 1
+    assert ans.citations[0].source_id == "kb:k7"
+
+
+@pytest.mark.asyncio
+async def test_load_knowledge_empty_without_pool():
+    eng = PgVectorRealEngine(db_pool=None)
+    out = await eng._load_knowledge(UUID(ENT), [1.0, 0.0], top_k=5)
+    assert out == []

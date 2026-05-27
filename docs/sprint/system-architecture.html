@@ -482,6 +482,14 @@ flowchart LR
     </table>
     <p><strong>Gate</strong>: weighted avg ≥ 0.80 → promote Gold; else quarantine + DLQ.</p>
 
+    <h4>Self-discovery ở Silver (CR-0016, 2026-05-27) — không hardcode</h4>
+    <p>Bước 2 (type_cast) + bước 6 (normalize) <strong>đo từ chính dữ liệu</strong> thay vì giả định locale; phần diễn giải (QUYẾT) được <strong>surface cho người dùng/LLM duyệt</strong>, không tự áp:</p>
+    <ul>
+      <li><strong>Hướng ngày</strong> (<code>_infer_dayfirst</code>): suy D/M/Y vs M/D/Y từ cột (phần &gt;12 chứng minh vị trí ngày), mẫu ngẫu nhiên, mọi dòng đọc nhất quán. Bỏ <code>dayfirst=True</code> cứng; cột mơ hồ → default env <code>KAORI_DATE_DAYFIRST_DEFAULT</code>. Data Mỹ M/D/Y đọc đúng.</li>
+      <li><strong>Đơn giá vs thành tiền</strong>: thêm canonical <code>unit_price</code> (tách khỏi <code>amount</code>); rule <code>DERIVE_LINE_TOTAL</code> (<code>safe=false</code> → user duyệt) tính <code>amount = unit_price × quantity</code> khi chưa có total; <code>measure_amount_signals</code> ĐO bằng chứng để quyết. Gold không đổi (normalize ở Silver, Gold strict).</li>
+    </ul>
+    <p style="font-size:13px;color:var(--muted)">Chi tiết + backlog: <code>docs/strategic/NNL_SELFDISCOVERY_REASONING_ROADMAP.md</code> · spec: <code>docs/specs/MEDALLION_CONTRACT.md §6</code> · CR: <code>4.2 CR-0016</code>.</p>
+
     <div class="warn"><strong>K-2 enforcement</strong>: Bronze tables append-only. UPDATE/DELETE refused at trigger level. Any "fix bad row" workflow MUST insert a new corrected row + lineage tag the original — never mutate.</div>
   </section>
 
@@ -824,20 +832,21 @@ sequenceDiagram
       <tr><td>Phase 2.6</td><td>—</td><td>(rolling)</td><td>Event sourcing · state machine · idempotency ledger · saga · queue routing · lifecycle FSM · edge taxonomy</td><td>✅ 9/12 ship · 3 defer (infra-gated)</td><td>❌ chưa UAT replay harness + DLQ console (P2.6 scripts shipped Round 5 N4 — execute pending)</td></tr>
       <tr><td>Phase 2.7</td><td>—</td><td>(rolling)</td><td>Lineage · DLQ console · AI audit · policy engine · quotas + 4-wire producer-side</td><td>✅ 5/5 ship + wiring complete 2026-05-20</td><td>❌ chưa UAT lineage walk + policy engine + quota 429 (P2.7 scripts shipped Round 5 N4 — execute pending)</td></tr>
       <tr><td>Phase 2.8</td><td>—</td><td>(rolling)</td><td>Industry Template 3-tier Bootstrap + UX redesign 9 priority screen + 2 NEW + IA split + BA mirror</td><td>✅ 8/9 D-piece ship 2026-05-20 EOD2 · Round 5 closeout 2026-05-21 EOD</td><td>🟡 13 unit test ship per D5; integration UAT chờ FE resume</td></tr>
+      <tr><td>Phase 2.8 — Silver self-discovery</td><td>—</td><td>(rolling)</td><td>CR-0016: hướng ngày tự-suy + <code>unit_price</code>/line-total (không hardcode)</td><td>✅ BE shipped 2026-05-27 (PR #281) · 738 test pass</td><td>🟡 FE closeout (nhãn + evidence panel) + LLM auto-suggest chờ</td></tr>
       <tr><td>Phase 2.S19/S20 microservices extract</td><td>—</td><td>—</td><td>—</td><td>⏭ DEFERRED Phase 3 (monolith sufficient at 100-customer scale; ADR-0010)</td><td>n/a</td></tr>
       <tr><td>Phase 3 — Platform</td><td>Year 2</td><td>12 (P3-S25..S36)</td><td>Multi-region · marketplace · self-hosted LLM · ecosystem</td><td>⏳ not started</td><td>—</td></tr>
     </table>
     <p style="font-size:11.5px;color:var(--text-mute);"><strong>Legend</strong>: ✅ executed + passing · 🟡 partial (scripts ready but execution pending) · ❌ scripts shipped but not executed · — not applicable / not started.</p>
 
     <h3>12.1 Scope governance — Change Request register</h3>
-    <p>Mọi scope change đi qua CR Register (BA layer 4.2). 12 CR đang track tại commit này:</p>
+    <p>Mọi scope change đi qua CR Register (BA layer 4.2). 13 CR đang track tại commit này:</p>
     <table class="sa-table">
       <tr><th>Status</th><th>Count</th><th>Examples</th></tr>
       <tr><td>IMPLEMENTED</td><td>5</td><td>CR-0001 (Phase 1.5 insert) · CR-0002 (Industry bootstrap) · CR-0006 (P5/P6 rename) · CR-0007 (5 CS vertical) · CR-0008 (PM 10 connector)</td></tr>
-      <tr><td>IMPLEMENTING</td><td>4</td><td>CR-0009 (governance scripts) · CR-0010 (Phase 2.6+2.7 module catalog) · CR-0011 CS Vertical FE (HIGH, approved 2026-05-21) · CR-0012 Permission Claims framework (HIGH, approved 2026-05-21 partial — NFRS §5.bis done)</td></tr>
+      <tr><td>IMPLEMENTING</td><td>5</td><td>CR-0009 (governance scripts) · CR-0010 (Phase 2.6+2.7 module catalog) · CR-0011 CS Vertical FE (HIGH, approved 2026-05-21) · CR-0012 Permission Claims framework (HIGH, approved 2026-05-21 partial — NFRS §5.bis done) · CR-0016 Silver self-discovery (BE shipped PR #281; LLM auto-suggest + FE pending)</td></tr>
       <tr><td>SUBMITTED / ASSESSING</td><td>3</td><td>CR-0004 (Excel v4.1 sprint phase mismatch) · CR-0005 (1.143 feature owner) · CR-0003 (legacy)</td></tr>
     </table>
-    <p>CR Register canonical: <a href="../ba/4.2_Change_Request_Register.md"><code>docs/ba/4.2_Change_Request_Register.md</code></a> (v2.1). Mọi PR mở thêm scope KHÔNG có CR# → reject per CR-0009 governance script <code>scripts/check_cr_compliance.py --ci</code>.</p>
+    <p>CR Register canonical: <a href="../ba/4.2_Change_Request_Register.md"><code>docs/ba/4.2_Change_Request_Register.md</code></a> (v2.4). Mọi PR mở thêm scope KHÔNG có CR# → reject per CR-0009 governance script <code>scripts/check_cr_compliance.py --ci</code>.</p>
 
     <p><strong>Branch state 2026-05-21</strong>: <code>feat/p15-s9-d1</code> HEAD post-tier 3 · ~256 commits ahead <code>main</code> · ai-orchestrator <strong>2128+ tests pass</strong> · 103 migrations · 27 ADRs · 4-layer alignment (code ↔ UX spec ↔ FE Impl Spec v1.1 ↔ BA layer URD/NFRS/CR Register/BRD/Vision/Business Case/PRD/RACI Round 5).</p>
   </section>
@@ -848,6 +857,7 @@ sequenceDiagram
       <li><a href="../../CLAUDE.md"><code>CLAUDE.md</code></a> — Living architecture documentation (canonical)</li>
       <li><a href="../strategic/SAD_SKELETON_V2.md"><code>strategic/SAD_SKELETON_V2.md</code></a> — Architecture deep-dive</li>
       <li><a href="../strategic/PIPELINE_UNIFIED.md"><code>strategic/PIPELINE_UNIFIED.md</code></a> — 12-stage data pipeline canonical</li>
+      <li><a href="../strategic/NNL_SELFDISCOVERY_REASONING_ROADMAP.md"><code>strategic/NNL_SELFDISCOVERY_REASONING_ROADMAP.md</code></a> — Silver self-discovery (CR-0016) + reasoning backlog (CDFL · học-1-hiểu-10 · kho tri thức)</li>
       <li><a href="feature-screens.html"><code>feature-screens.html</code></a> — 77 màn × 6 portal (FE catalog)</li>
       <li><a href="feature-workflows.html"><code>feature-workflows.html</code></a> — 40 workflows internal catalog</li>
       <li><a href="workflow-builder-ux.html"><code>workflow-builder-ux.html</code></a> — Workflow Builder UX mockup</li>

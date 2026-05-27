@@ -1,0 +1,83 @@
+# NNL Self-Discovery & Reasoning Convergence — Roadmap
+
+> Updated: 2026-05-27 · Owner: data-pipeline + ai-orchestrator · Governance: CR-0016 (`docs/ba/4.2_Change_Request_Register.md`)
+> Mục tiêu: port các cải tiến **self-discovery (không hardcode)** + **reasoning (CDFL / học-1-hiểu-10 / kho tri thức)** đã chứng minh ở prototype local (NNL-Harness) vào production Kaori System, **theo đúng spec + governance**.
+> Ràng buộc cốt lõi: **ĐO được thì đo (deterministic); QUYẾT (diễn giải) thì đưa bằng chứng cho người/LLM — không hardcode, không bịa.**
+
+---
+
+## 1. ĐÃ XONG (2026-05-27) — CR-0016, PR #281
+
+Silver layer tự khám phá thay 2 chỗ hardcode/thiếu (xem `docs/specs/MEDALLION_CONTRACT.md §6`):
+
+| # | Thay đổi | File | Test |
+|---|---|---|---|
+| 1 | **Hướng ngày** đo từ data (`_infer_dayfirst`), bỏ `dayfirst=True` cứng; default env `KAORI_DATE_DAYFIRST_DEFAULT` | `data-pipeline/data_plane/silver/rule_catalog.py` | `TestInferDayfirstHelper`, `TestRuleParseDateDirectionInference` |
+| 2 | Canonical **`unit_price`** + bỏ `"price"` rò khỏi `amount` | `config/language_dictionary.json` | (mapping) |
+| 3 | **`rule_derive_line_total`** (`safe=False`, user duyệt) — `amount = unit_price × quantity` khi chưa có total | `rule_catalog.py` | `TestRuleDeriveLineTotal` |
+| 4 | **`measure_amount_signals`** — ĐO bằng chứng để người/LLM QUYẾT | `rule_catalog.py` | `TestMeasureAmountSignals` |
+
+- Gold (`gold/aggregator.py`) **không đổi** — normalize ở Silver, Gold strict (Medallion contract).
+- **738 test data-pipeline pass, 1 skip, 0 regress.**
+- **PR #281** (`silver-self-discovery-cr0016` → `main`). **Merge an toàn, không cần fix FE trước**: BE không có enum/CHECK trên canonical/rule_id; FE (`pipeline/SchemaReview.tsx` input tự do + `pipeline/CleaningReview.tsx` render động, tự bỏ chọn `safe=false`) hiển thị đúng canonical/rule mới.
+
+---
+
+## 2. BACKLOG — các mục cần làm (theo thứ tự ưu tiên)
+
+### B1 · Closeout CR-0016 (gần xong nhất)
+- **BE**: LLM mapper tự gợi ý `amount_is_unit_price` từ `measure_amount_signals` → surface ở `POST /api/v1/schema/confirm` → gate tự động `DERIVE_LINE_TOTAL` cho ca **cột tiền đơn lẻ tên mơ hồ** (vd chỉ có "Giá" + quantity, không có total). Hiện để user tự chọn rule ở review — an toàn nhưng chưa tự động.
+  - Edit: `ai-orchestrator` LLM column-mapping (Step-3 cascade) + `data-pipeline/routers/schema.py` (confirm response).
+- **FE** (sau merge #281): nhãn tiếng Việt cho `unit_price`; panel bằng chứng `measure_amount_signals` cạnh rule `DERIVE_LINE_TOTAL` trong `CleaningReview.tsx`.
+- Governance: nằm trong CR-0016 (đang IMPLEMENTING).
+
+### B2 · Gap (a) — Kho tri thức ngành ("kho tri thức")  🟡 FOUNDATION SHIPPED (CR-0017)
+- **Đã ship (foundation)**: `mig 106 knowledge_documents` (VECTOR 1024, 4-tier authority, RLS global+own) + `reasoning/knowledge/{store,embed}` + router `/knowledge-base/{documents,search}` + 12 test (suite ai-orchestrator 2589 pass). → ĐÃ có **đường nạp + truy hồi ngữ nghĩa**. Map sang local: bộ `.md` ngành đã RAG ở NNL-Harness.
+- **Còn lại (CR-0017 pending)**:
+  - Wire vào **RAG answer**: gộp knowledge corpus vào `reasoning/rag/engines/pgvector_real.py` `_load_corpus` (dùng embedding đã lưu, không re-embed) → tri thức chảy vào insight/decision.
+  - **Seed tri thức ngành** (port `.md` local → global tier-2/3) + **admin re-embed** rows seed (embedding NULL → fill).
+  - **FE F-061**: thay placeholder `28-insight-knowledge-base.tsx` bằng search thật + ingest tenant.
+- Governance: **CR-0017** (MEDIUM, IMPLEMENTING).
+
+### B3 · Gap (b) — CDFL |OR| grounding self-verify vào luồng suy luận chính
+- **Hiện trạng**: `ADR-0020` chốt CDFL production = **descriptive framework**, chỉ dùng primitive đo (`reasoning/cdfl/hilbert_metric.py` — von Neumann entropy, partial trace, **mutual information I(I:M)**) + re-rank lá RAG (`reasoning/rag/cdfl_reranker.py`). **Không** dùng cho self-verify quyết định.
+- **Cần (như local)**: đưa **|OR| / I(I:M) grounding self-verify** (trích số trong phát biểu LLM ↔ đối chiếu fact đo được → cờ bịa) vào luồng **insight/decision** (giống `reason_grounded` ở local), kèm disclaimer (BR-9).
+- **Edit/triển khai**: hook ở `ai-orchestrator` insight/decision path + dùng `hilbert_metric`/grounding; xem `docs/strategic/CDFL_INTEGRATION.md`, `REASONING_LAYER.md`.
+- Governance: **CR mới** (chạm scope ADR-0020 — CRITICAL/HIGH, cần Sponsor).
+
+### B4 · Gap (c) — Admin UI chỉnh prompt / principles / ngưỡng memory
+- **Hiện trạng**: Phase 1 **code-centric**, không UI; `FR-PLT-08 LLM & AI Provider Management` (module 1.8) **chưa build**.
+- **Cần**: màn platform-admin để chỉnh (không phải sửa source + redeploy): prompt chưng cất, framework prompt, ngưỡng memory, top-k RAG, model embedding.
+- **Edit/triển khai**: `frontend/app/platform/` + endpoint config (bảng `tenant_settings`/`platform_config`).
+- Governance: **CR mới** (HIGH — module mới).
+
+---
+
+## 3. ĐIỂM SỬA HÔM NAY (code-level, chưa có UI) — tham chiếu nhanh
+
+| Hệ | Chỉnh gì | File / vị trí |
+|---|---|---|
+| **RAG** | luật chọn engine | `ai-orchestrator/reasoning/rag/router.py:58-91` |
+| | top-K trích dẫn | `ai-orchestrator/routers/rag.py:111` (`max_citations`) |
+| | trần corpus | `engines/pgvector_real.py:64` (50) · `engines/docsage/engine.py:39` (20) |
+| | embedding (BGE-M3 1024d) | `llm-gateway` + pin `memory_l3.embedding_model` (K-20) |
+| | HNSW (m=16, ef=64) | mig `067_memory_l3_pgvector.sql:84-85` |
+| **Memory** (4-tier) | backend tầng | `reasoning/memory/service.py:56-74` |
+| | promote / forget | `service.py:47` (0.7) · `:49-50` (0.3 / 90d) |
+| **CDFL** | IG knobs | `reasoning/cdfl/agent.py:57-61` (horizon=5, rollouts=6, weights=1.0, temp=0.1) |
+| | bật re-rank RAG | query `?ranking=cdfl_ig` |
+| **Học 1 hiểu 10** | prompt chưng cất (struct/semantic/reflect) | `reasoning/trace_distiller/prompts.py:14,35,55,92` |
+| | tiêm ca tương tự vào prompt | `reasoning/augment.py:43-46,55` (top_k=3) |
+| | khung SWOT/6W/2H/Fishbone | `frameworks/templates.py:44-190` (REGISTRY Python) |
+| | seed nguội | mig `069_production_templates_seed.sql` |
+
+---
+
+## 4. Thứ tự thực hiện (đã chốt với owner)
+1. **Merge PR #281** (an toàn). → FE closeout B1 (nhãn + evidence panel).
+2. **B1** BE closeout (LLM auto-suggest + confirm gate).
+3. **B2** kho tri thức ngành (CR mới) — gần nhất với giá trị local.
+4. **B3** CDFL grounding self-verify (CR mới, Sponsor).
+5. **B4** Admin UI (CR mới).
+
+> Cập nhật HTML: `docs/sprint/system-architecture.html` (§Silver + §roadmap) phản ánh CR-0016 + backlog này.

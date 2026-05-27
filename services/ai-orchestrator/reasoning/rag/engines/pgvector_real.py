@@ -89,9 +89,12 @@ class PgVectorRealEngine(RAGEngine):
         t0 = time.monotonic()
         tenant_uuid = UUID(query.tenant_id)
 
-        # 1 — load corpus (same SQL as DocSage but capped at 50)
+        # 1 — load the tenant's own document corpus (bronze docsage_text).
         corpus = await self._load_corpus(tenant_uuid)
-        if not corpus:
+        # The knowledge base is only reachable with a live db_pool. When there
+        # is neither a document corpus NOR a reachable KB, bail early before
+        # spending an embed call.
+        if not corpus and self.db_pool is None:
             return RAGAnswer(
                 engine_name=self.engine_name,
                 answer=(
@@ -102,7 +105,7 @@ class PgVectorRealEngine(RAGEngine):
                 latency_ms=int((time.monotonic() - t0) * 1000),
             )
 
-        # 2 — embed query
+        # 2 — embed query (used for BOTH the doc corpus and the KB <=> search)
         try:
             query_vec = await self._embed(query.query_text, tenant_id=query.tenant_id)
         except Exception as e:
@@ -114,8 +117,8 @@ class PgVectorRealEngine(RAGEngine):
                 latency_ms=int((time.monotonic() - t0) * 1000),
             )
 
-        # 3 — embed corpus (no cache YET; Phase 2 adds persistent vec column)
-        scored: list[tuple[str, str, float]] = []  # (doc_id, snippet, score)
+        # 3 — score the document corpus (re-embedded per query; no stored vec)
+        scored: list[tuple[str, str, float]] = []  # (source_id, snippet, score)
         for doc_id, text in corpus:
             try:
                 doc_vec = await self._embed(text[:2000], tenant_id=query.tenant_id)
@@ -126,15 +129,25 @@ class PgVectorRealEngine(RAGEngine):
             score = _cosine(query_vec, doc_vec)
             scored.append((doc_id, text[:500], score))
 
+        # 3b — CR-0017: blend in curated DOMAIN KNOWLEDGE. Knowledge rows carry
+        # STORED embeddings + an HNSW index, so this is one indexed <=> query
+        # (no re-embed) and works even when the tenant uploaded nothing — the
+        # AI still reasons from industry knowledge ("học 1 hiểu 10").
+        try:
+            scored.extend(await self._load_knowledge(
+                tenant_uuid, query_vec, top_k=max(query.max_citations, 1)))
+        except Exception as e:
+            log.warning("pgvector.knowledge.failed", error=str(e))
+
         if not scored:
             return RAGAnswer(
                 engine_name=self.engine_name,
-                answer="Không embed được tài liệu nào trong corpus.",
+                answer="Không tìm được tài liệu hay tri thức liên quan để trả lời.",
                 citations=(),
                 latency_ms=int((time.monotonic() - t0) * 1000),
             )
 
-        # 4 — top-K
+        # 4 — top-K across both sources by similarity
         scored.sort(key=lambda x: x[2], reverse=True)
         top_k = scored[: max(query.max_citations, 1)]
 
@@ -204,6 +217,37 @@ class PgVectorRealEngine(RAGEngine):
             text = md.get("docsage_text") or ""
             if text:
                 out.append((r["file_id"], text))
+        return out
+
+    async def _load_knowledge(
+        self, tenant_uuid: UUID, query_vec: list[float], *, top_k: int,
+    ) -> list[tuple[str, str, float]]:
+        """CR-0017 — retrieve curated domain knowledge by stored-embedding
+        cosine (``<=>``), RLS-scoped to global (tier 1-3) + this tenant (tier 4).
+        Returns (source_id, snippet, similarity) tuples that merge straight into
+        the document corpus ranking. Empty when there is no db_pool or no
+        embedded knowledge yet (seeded rows awaiting re-embed)."""
+        if self.db_pool is None or not query_vec:
+            return []
+        from ...reasoning.knowledge.store import EMBEDDING_MODEL, _vec_to_pg  # noqa: E402
+        from ...shared.db import acquire_for_tenant  # noqa: E402
+        async with acquire_for_tenant(tenant_uuid) as conn:
+            rows = await conn.fetch(
+                """SELECT document_id::text AS id, tier, source, title, content,
+                          embedding <=> $1 AS distance
+                   FROM knowledge_documents
+                   WHERE embedding IS NOT NULL
+                     AND embedding_model = $2
+                     AND status = 'active'
+                   ORDER BY embedding <=> $1
+                   LIMIT $3""",
+                _vec_to_pg(query_vec), EMBEDDING_MODEL, top_k,
+            )
+        out: list[tuple[str, str, float]] = []
+        for r in rows:
+            label = r["source"] or f"tier {r['tier']}"
+            snippet = f"[tri thức ngành · {label}] {r['title']}: {(r['content'] or '')[:400]}"
+            out.append((f"kb:{r['id']}", snippet, 1.0 - float(r["distance"])))
         return out
 
     async def _embed(self, text: str, *, tenant_id: str) -> list[float]:

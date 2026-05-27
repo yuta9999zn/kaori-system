@@ -191,3 +191,30 @@ async def test_version_history_walks_chain_newest_to_oldest():
     assert [d.document_id for d in chain] == [v2_id, v1_id]      # newest → oldest
     assert chain[0].content == "churn 90d" and chain[1].content == "churn 120d"
     assert chain[1].change_reason == "initial benchmark"
+
+
+# ─── ADR-0033: global-foundational maturation (admin context) ────────────────
+
+@pytest.mark.asyncio
+async def test_reinforce_global_scopes_to_global_rows():
+    from contextlib import asynccontextmanager
+    from unittest.mock import AsyncMock as _AM
+    conn = _AM()
+    conn.fetch = _AM(return_value=[{"document_id": uuid4()}, {"document_id": uuid4()}])
+
+    @asynccontextmanager
+    async def admin_acquire():            # no enterprise_id arg — cross-tenant
+        yield conn
+
+    store = KnowledgeStore(acquire_for_tenant=lambda *a: None, acquire_admin=admin_acquire)
+    n = await store.reinforce_global([uuid4(), uuid4()])
+    assert n == 2
+    sql = conn.fetch.call_args.args[0]
+    assert "tenant_id IS NULL" in sql          # NEVER touches tenant data
+    assert "use_count" in sql and "confidence" in sql
+
+
+@pytest.mark.asyncio
+async def test_reinforce_global_empty_is_noop():
+    store = KnowledgeStore(acquire_for_tenant=lambda *a: None)
+    assert await store.reinforce_global([]) == 0

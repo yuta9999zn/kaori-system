@@ -29,6 +29,7 @@ log = structlog.get_logger()
 
 _ENABLED = os.getenv("KAORI_KB_GROUND_ANALYZE", "true").lower() != "false"
 _TOP_K = int(os.getenv("KAORI_KB_GROUND_TOPK", "5"))
+_REINFORCE_GLOBAL = os.getenv("KAORI_KB_REINFORCE_GLOBAL", "true").lower() != "false"
 
 _EMPTY = {"preamble": "", "coverage": 0.0, "can_generalize": True, "cited_ids": []}
 
@@ -80,15 +81,16 @@ async def ground_analysis(
 
 
 async def reinforce_cited(enterprise_id: str, cited_ids: list, *, store) -> int:
-    """Reinforce-on-cite (ADR-0033 aging): docs that informed a grounded answer
-    grow more trusted. Best-effort; returns count reinforced. Note: under tenant
-    RLS only tenant-tier (4) rows are writable — global foundational rows mature
-    via a platform-context aggregation job (follow-up), not this path."""
-    n = 0
-    for doc_id in cited_ids or []:
-        try:
-            if await store.reinforce(enterprise_id, doc_id):
-                n += 1
-        except Exception:  # noqa: BLE001 — best-effort
-            pass
-    return n
+    """Reinforce-on-cite (ADR-0033 aging) — closes the loop for the FOUNDATIONAL
+    layer: cited foundational docs are global (tier 1/2), so they mature via the
+    store's admin-context global path (tenant RLS can't write global rows; the
+    ``tenant_id IS NULL`` guard there keeps it from ever touching tenant data).
+    Best-effort + flag-guarded (KAORI_KB_REINFORCE_GLOBAL). Returns count."""
+    if not _REINFORCE_GLOBAL or not cited_ids:
+        return 0
+    try:
+        return await store.reinforce_global(cited_ids)
+    except Exception as exc:  # noqa: BLE001 — best-effort enrichment
+        log.warning("kb.reinforce_cited.degraded",
+                    enterprise_id=enterprise_id, error=str(exc)[:200])
+        return 0

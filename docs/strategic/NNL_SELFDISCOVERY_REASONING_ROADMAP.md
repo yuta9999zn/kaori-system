@@ -40,13 +40,14 @@ Silver layer tự khám phá thay 2 chỗ hardcode/thiếu (xem `docs/specs/MEDA
 - **Làm rõ (quan trọng)**: paper `|OR| = I(I:M)` (Hilbert mutual information, `cdfl/hilbert_metric.py`) là độ đo **observability** trên ma trận mật độ — KHÔNG áp được lên "số nêu có thật không". B3 dùng **`|OR|` number-overlap thực dụng** (số insight ∩ số đo được) như `reason_grounded` local — analog cùng tinh thần, KHÔNG phải Hilbert metric. ⟹ **KHÔNG đụng ADR-0020**; là hiện thực **Phần 14 Anti-Hallucination** (spec đã có) → **MEDIUM, không cần Sponsor**.
 - **BE (đã ship, PR mới)**: `reasoning/grounding.py` (`extract_claims`/`collect_facts`/`ground_claims`/`disclaimer_for`) + `insights_feed`: đưa số liệu thật vào prompt (phòng bịa) + verify output gắn `grounding_score`+`flagged_claims`+disclaimer BR-9 (bắt bịa). KHÔNG auto-rewrite (an toàn). +13 test, suite 2604 pass. CDFL RAG re-rank/observability không đụng.
 - **FE (đã ship)**: `insights/page.tsx` đồng bộ contract `{insights}` + badge "Khớp dữ liệu %" + ⚠ số nghi-bịa + disclaimer; mock dashboard.ts cập nhật. (Phát hiện: FE↔BE contract insight-feed vốn lệch — đã reconcile.)
-- **Còn lại**: cột audit `grounding_score`; mở rộng grounding sang multi-tier/report narrative.
+- **Deferred**: cột audit `grounding_score` ở `ai_decision_audit` — cần `llm_router.complete` trả model metadata (hiện chỉ trả `str`); grounding đã có ở response + structlog nên chưa gấp. Mở rộng grounding sang multi-tier/report narrative (xa hơn).
 - Governance: **CR-0018** (MEDIUM, PO+TL).
 
-### B4 · Gap (c) — Platform AI config / admin tuning (CR-0019)  🟢 BE+FE DONE, còn wire nốt knob
+### B4 · Gap (c) — Platform AI config / admin tuning (CR-0019)  🟢 DONE (BE+FE+wire)
 - **BE (đã ship)**: `mig 108 platform_ai_config` (global, bounds validate trong DB) + `shared/ai_config.py` (cache + fallback hằng số, fail-open) + `llm_ops` GET/PATCH `/platform/llm/config` (SUPER_ADMIN). **Wire `grounding_tolerance`** vào `insights_feed` → chứng minh đổi-knob-không-redeploy. 7 knob seed (1 applied, 6 reserved). +17 test, suite 2622 pass.
 - **FE + gateway (đã ship)**: màn `/platform/llm-config` + `lib/api/llm-config.ts` + nav "LLM & AI". **Đính chính:** `/platform/llm` CHƯA có route gateway (đi vào auth-service catch-all) → đã THÊM route `platform-llm` → ai-orchestrator (+test 19/19) — fix luôn cho cả llm_ops P2-S22.
-- **Còn lại**: **wire nốt** rag_max_citations/corpus · memory promote/forget/age · embedding_model (bật `applied=true` từng cái); (xa hơn) sửa prompt chưng cất/framework qua UI.
+- **Wire (đã ship, mig 109 applied=true)**: `rag_max_corpus_docs` (pgvector `_load_corpus`) + `memory_promotion_threshold`/`forget_threshold`/`forget_age_days` (memory service đọc config khi không pin). Để applied=false CÓ CHỦ ĐÍCH: `rag_max_citations` (per-request, không hợp global), `embedding_model` (K-20 — đổi qua env + re-embed). (Tiện tay sửa latent bug import `...shared.db`→`ai_orchestrator.shared.db` ở pgvector `_load_corpus`.)
+- **Còn lại (xa)**: sửa prompt chưng cất/framework qua UI.
 - Governance: **CR-0019** (MEDIUM, PO+TL).
 
 ---

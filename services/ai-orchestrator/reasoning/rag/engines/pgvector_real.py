@@ -90,7 +90,10 @@ class PgVectorRealEngine(RAGEngine):
         tenant_uuid = UUID(query.tenant_id)
 
         # 1 — load the tenant's own document corpus (bronze docsage_text).
-        corpus = await self._load_corpus(tenant_uuid)
+        # CR-0019 — corpus cap is a platform-admin knob (fall back to the const).
+        from ai_orchestrator.shared import ai_config  # noqa: E402
+        max_docs = await ai_config.get_int("rag_max_corpus_docs", MAX_CORPUS_DOCS)
+        corpus = await self._load_corpus(tenant_uuid, limit=max_docs)
         # The knowledge base is only reachable with a live db_pool. When there
         # is neither a document corpus NOR a reachable KB, bail early before
         # spending an embed call.
@@ -192,12 +195,14 @@ class PgVectorRealEngine(RAGEngine):
 
     # ─── Internal ────────────────────────────────────────────────
 
-    async def _load_corpus(self, tenant_uuid: UUID) -> list[tuple[str, str]]:
+    async def _load_corpus(
+        self, tenant_uuid: UUID, *, limit: int = MAX_CORPUS_DOCS,
+    ) -> list[tuple[str, str]]:
         """Pull (file_id, docsage_text) for the tenant from bronze_files
-        where Stage 6 D2 left usable text. Caps at MAX_CORPUS_DOCS."""
+        where Stage 6 D2 left usable text. Caps at `limit` (rag_max_corpus_docs)."""
         if self.db_pool is None:
             return []
-        from ...shared.db import acquire_for_tenant  # noqa: E402
+        from ai_orchestrator.shared.db import acquire_for_tenant  # noqa: E402
         async with acquire_for_tenant(tenant_uuid) as conn:
             rows = await conn.fetch(
                 """SELECT file_id::text AS file_id, metadata
@@ -207,7 +212,7 @@ class PgVectorRealEngine(RAGEngine):
                      AND metadata->>'docsage_status' IN ('ok', 'partial')
                    ORDER BY created_at DESC
                    LIMIT $2""",
-                tenant_uuid, MAX_CORPUS_DOCS,
+                tenant_uuid, limit,
             )
         out: list[tuple[str, str]] = []
         for r in rows:

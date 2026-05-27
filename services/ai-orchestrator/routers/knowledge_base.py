@@ -56,6 +56,7 @@ class DocumentOut(BaseModel):
     source_url: Optional[str]
     lang: str
     tags: list[str]
+    snippet: Optional[str] = None        # truncated content for display
     similarity: Optional[float] = None   # search only (1 - cosine distance)
 
 
@@ -107,6 +108,7 @@ def _to_out(doc: KnowledgeDocument) -> DocumentOut:
         source_url=doc.source_url,
         lang=doc.lang,
         tags=doc.tags,
+        snippet=((doc.content or "")[:300] or None),
         similarity=(round(1.0 - doc.distance, 4) if doc.distance is not None else None),
     )
 

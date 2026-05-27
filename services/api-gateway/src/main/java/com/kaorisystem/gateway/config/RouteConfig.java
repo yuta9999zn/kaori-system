@@ -244,6 +244,17 @@ public class RouteConfig {
             //   /api/v1/platform/admins[/**]                (F-010)
             //   /api/v1/platform/billing/**                 (F-011)
             //   /api/v1/platform/security/**                (Module 3 + 3.1.b)
+            // ---- Platform LLM/AI ops + tuning config (ai-orchestrator) ----
+            // CR-0019 / FR-PLT-08. MUST precede the auth-service /api/v1/platform/**
+            // catch-all below: /platform/llm/* (llm_ops.py providers/api-keys/
+            // tokens/upgrade-tests + ai_config GET/PATCH /config) lives in
+            // ai-orchestrator, which serves WITHOUT the /api/v1 prefix → rewrite.
+            .route("platform-llm", r -> r
+                .path("/api/v1/platform/llm/**")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
             .route("platform", r -> r
                 .path("/api/v1/platform/**")
                 .uri(authUrl))

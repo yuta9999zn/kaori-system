@@ -33,25 +33,29 @@ const DASHBOARD_STATE = {
   ],
 };
 
+// CR-0018 — matches ai-orchestrator /insights/feed: {insights:[{title, body,
+// category, grounding_score, flagged_claims, disclaimer}]}.
 const MOCK_INSIGHTS = [
   {
-    id: "ins_1", type: "risk", severity: "high",
-    title: "Tỷ lệ churn tháng 3 tăng đột biến 18%",
-    cause: "Chương trình khuyến mãi Q1 kết thúc, nhóm khách VIP giảm tần suất.",
-    recommendation: "Triển khai chiến dịch giữ chân khách VIP với ưu đãi cá nhân hoá.",
-    created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    id: "ins_1", category: "risk",
+    title: "Tỷ lệ churn tháng 3 tăng 18%",
+    body: "Churn lên 18% sau khi khuyến mãi Q1 kết thúc; nhóm VIP giảm tần suất mua.",
+    grounding_score: 1.0, flagged_claims: [],
+    disclaimer: "AI tạo từ dữ liệu — nên kiểm chứng trước khi quyết định.",
   },
   {
-    id: "ins_2", type: "opportunity", severity: "medium",
-    title: "Phân khúc 25–34 tuổi tăng trưởng 23% MoM",
-    cause: "Kênh mạng xã hội mang lại lượng khách mới cao hơn dự kiến.",
-    recommendation: "Tăng ngân sách marketing social media cho phân khúc này.",
-    created_at: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+    id: "ins_2", category: "opportunity",
+    title: "Phân khúc 25–34 tăng 23% MoM",
+    body: "Kênh social mang lại khách mới phân khúc 25–34, tăng 23% so tháng trước.",
+    grounding_score: 0.5, flagged_claims: [23],
+    disclaimer: "⚠ 1 số chưa khớp dữ liệu đo được (23) — kiểm chứng trước khi hành động.",
   },
   {
-    id: "ins_3", type: "info",
-    title: "Dữ liệu giao dịch tháng 4 đã được chuẩn hoá thành công",
-    created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+    id: "ins_3", category: "trend",
+    title: "Dữ liệu giao dịch tháng 4 đã chuẩn hoá",
+    body: "Pipeline đã chuẩn hoá xong dữ liệu giao dịch tháng 4.",
+    grounding_score: 1.0, flagged_claims: [],
+    disclaimer: "AI tạo từ dữ liệu — nên kiểm chứng trước khi quyết định.",
   },
 ];
 
@@ -73,10 +77,10 @@ export const dashboardHandlers = [
     return HttpResponse.json(DASHBOARD_STATE);
   }),
 
-  // ── Insights feed — fetch-based api(), needs { data: [...] } ────────────────
+  // ── Insights feed — ai-orchestrator returns { insights: [...] } (CR-0018) ────
   http.get(`${BASE}/api/v1/insights/feed`, async () => {
     await delay(220);
-    return HttpResponse.json({ data: MOCK_INSIGHTS });
+    return HttpResponse.json({ insights: MOCK_INSIGHTS });
   }),
 
   // ── Strategy ask — axios dashboardApi / direct api(), flat response OK ───────

@@ -114,6 +114,9 @@ class RouteConfigTest {
             // RBAC role templates + customer/vendor read APIs on
             // ai-orchestrator. Single big route bucket.
             "corporate-tree",
+            // CR-0019 — platform LLM/AI ops + tuning config on ai-orchestrator,
+            // ahead of the auth-service platform catch-all.
+            "platform-llm",
             // 3.2.b — single catchall replaces platform-keys + platform-workspaces.
             // Covers /api/v1/platform/{keys,workspaces,admins,billing,security,...}/**
             "platform"
@@ -253,6 +256,16 @@ class RouteConfigTest {
         assertResolvesTo("/api/v1/insights/feed",          ORCH_URL);
         assertResolvesTo("/api/v1/strategy/ask",           ORCH_URL);
         assertResolvesTo("/api/v1/ai/query",               ORCH_URL);
+    }
+
+    @Test
+    @DisplayName("CR-0019: /platform/llm/** lands on ai-orchestrator (ahead of platform catchall)")
+    void platformLlmPathsGoToOrchestrator() {
+        assertResolvesTo("/api/v1/platform/llm/config",                 ORCH_URL);
+        assertResolvesTo("/api/v1/platform/llm/config/grounding_tolerance", ORCH_URL);
+        assertResolvesTo("/api/v1/platform/llm/catalog/providers",      ORCH_URL);
+        // sibling platform paths must STILL fall through to auth-service
+        assertResolvesTo("/api/v1/platform/workspaces",                 AUTH_URL);
     }
 
     @Test

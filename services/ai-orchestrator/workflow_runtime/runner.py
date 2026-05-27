@@ -473,7 +473,12 @@ class WorkflowRunner:
                          "error": f"No executor for {node_type_key!r}",
                          "stalled_node": str(node["node_id"])}
 
-            executor: NodeExecutor = self._registry.get(node_type_key)
+            # ADR-0034 B3: pin the node-type version the node was built on
+            # (snapshot in workflow_nodes.type_version), falling back to the
+            # registered executor when only that version exists.
+            node_type_version = int(node.get("type_version") or 1)
+            executor: NodeExecutor = self._registry.get_versioned(
+                node_type_key, node_type_version)
             ctx = NodeContext(
                 enterprise_id=enterprise_id,
                 workspace_id=snapshot.workspace_id,
@@ -493,7 +498,8 @@ class WorkflowRunner:
                 run_id, enterprise_id, EventType.NODE_STARTED,
                 node_id=node["node_id"],
                 payload={"node_type_key": node_type_key,
-                          "side_effect_class": executor.side_effect_class.value},
+                          "side_effect_class": executor.side_effect_class.value,
+                          "type_version": node_type_version},
             )
 
             try:

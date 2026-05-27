@@ -58,6 +58,7 @@ from .node_executor import (
     REGISTRY,
 )
 from .side_effect import SideEffectClass
+from .items import as_items
 from .event_store import EventType, append_event
 from .state_machine import (
     StateTransitionDenied,
@@ -356,6 +357,13 @@ class WorkflowRunner:
         resolved_approvals = await self._load_resolved_approvals(run_id, enterprise_id)
 
         prior_outputs: dict[str, dict[str, Any]] = dict(prior_completed)
+        # ADR-0034: item-envelope view of completed outputs, rebuilt from the
+        # persisted single dicts (each → a one-item envelope). Runs alongside
+        # prior_outputs; nothing persisted changes. Lossless for today's
+        # single-dict executors; multi-item persistence is a later PR.
+        prior_items: dict[str, list] = {
+            nid: as_items(od) for nid, od in prior_completed.items()
+        }
         initial_input = run_row.get("input_data") or {}
         if isinstance(initial_input, str):
             initial_input = json.loads(initial_input) if initial_input else {}
@@ -410,6 +418,7 @@ class WorkflowRunner:
                         payload={"output_data": output},
                     )
                     prior_outputs[node_key] = output
+                    prior_items[node_key] = as_items(output)
                     continue
                 if resolved and resolved["status"] == "rejected":
                     await self._emit(
@@ -474,6 +483,7 @@ class WorkflowRunner:
                 user_id=user_id,
                 input_data=initial_input,
                 prior_outputs=prior_outputs,
+                prior_items=prior_items,
             )
             config = node.get("config_json") or {}
             if isinstance(config, str):
@@ -555,6 +565,7 @@ class WorkflowRunner:
                 error_message=result.error_message,
             )
             prior_outputs[str(node["node_id"])] = result.output_data
+            prior_items[str(node["node_id"])] = as_items(result.output_data)
 
             if result.status == "awaiting_approval":
                 await self._emit(

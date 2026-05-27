@@ -84,8 +84,11 @@ class KnowledgeDocument:
 
 
 class KnowledgeStore:
-    def __init__(self, *, acquire_for_tenant):
+    def __init__(self, *, acquire_for_tenant, acquire_admin=None):
         self._acquire = acquire_for_tenant
+        # Admin/cross-tenant acquire for maturing GLOBAL knowledge (tenant RLS
+        # can't write tier 1-3 rows). Lazily defaults to acquire_cross_tenant.
+        self._acquire_admin = acquire_admin
 
     # ─── Write ────────────────────────────────────────────────────
     async def put(
@@ -241,6 +244,40 @@ class KnowledgeStore:
                 document_id, _KB_LEARN_RATE,
             )
         return row is not None
+
+    async def reinforce_global(self, document_ids: list) -> int:
+        """Admin-context reinforce of GLOBAL foundational/market docs (tenant_id
+        IS NULL) — closes the ADR-0033 aging loop for SHARED knowledge, which the
+        tenant RLS write-policy forbids. The explicit ``tenant_id IS NULL`` guard
+        means that even under the admin bypass this can ONLY bump global rows'
+        maturity (confidence/use_count) — never any tenant's data. Batch UPDATE;
+        returns the number of rows reinforced."""
+        ids = list(document_ids or [])
+        if not ids:
+            return 0
+        acquire = self._acquire_admin
+        if acquire is None:
+            from ...shared.db import acquire_cross_tenant
+            acquire = acquire_cross_tenant
+        async with acquire() as conn:
+            rows = await conn.fetch(
+                """UPDATE knowledge_documents AS k
+                   SET confidence = LEAST(
+                           CASE k.tier WHEN 1 THEN 0.98 WHEN 2 THEN 0.95
+                                       WHEN 3 THEN 0.85 ELSE 0.80 END,
+                           k.confidence + $2 * (
+                               (CASE k.tier WHEN 1 THEN 0.98 WHEN 2 THEN 0.95
+                                            WHEN 3 THEN 0.85 ELSE 0.80 END) - k.confidence)),
+                       use_count = k.use_count + 1,
+                       last_reinforced_at = NOW(),
+                       updated_at = NOW()
+                   WHERE k.document_id = ANY($1::uuid[])
+                     AND k.tenant_id IS NULL
+                     AND k.status = 'active'
+                   RETURNING k.document_id""",
+                ids, _KB_LEARN_RATE,
+            )
+        return len(rows)
 
     async def supersede(
         self, scope_tenant_id: Optional[UUID], old_id: UUID,

@@ -24,9 +24,9 @@ class _Store:
     async def semantic_search(self, scope, vec, *, top_k=5, **_):
         return self._docs
 
-    async def reinforce(self, scope, doc_id):
-        self.reinforced.append(doc_id)
-        return True
+    async def reinforce_global(self, document_ids):
+        self.reinforced.extend(document_ids)
+        return len(document_ids)
 
 
 async def _embed(_text, *, enterprise_id):
@@ -89,7 +89,7 @@ async def test_reinforce_cited_counts_updates():
 @pytest.mark.asyncio
 async def test_reinforce_cited_best_effort_on_error():
     class _Boom:
-        async def reinforce(self, *a, **k):
-            raise RuntimeError("rls denied")
+        async def reinforce_global(self, *a, **k):
+            raise RuntimeError("admin acquire down")
     n = await reinforce_cited("e", [uuid4()], store=_Boom())
     assert n == 0                                # swallowed, no raise

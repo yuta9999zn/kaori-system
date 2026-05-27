@@ -229,13 +229,18 @@ async def load_workflow_definition(
         if wf_row is None:
             return None
         node_rows = await conn.fetch(
-            "SELECT node_id, node_type_catalog_key, config_json, sequence_order "
+            # type_version (ADR-0035): project it so the runner's get_versioned
+            # actually pins the built version (B3 was a no-op without it).
+            "SELECT node_id, node_type_catalog_key, config_json, sequence_order, "
+            "       type_version "
             "FROM workflow_nodes WHERE workflow_id = $1 "
             "ORDER BY sequence_order, node_id",
             workflow_id,
         )
         edge_rows = await conn.fetch(
-            "SELECT source_node_id, target_node_id, condition_expr "
+            # port_type (ADR-0035 B5): runner topo-sorts only 'main'; ai_* are
+            # side connections.
+            "SELECT source_node_id, target_node_id, condition_expr, port_type "
             "FROM workflow_edges WHERE workflow_id = $1",
             workflow_id,
         )

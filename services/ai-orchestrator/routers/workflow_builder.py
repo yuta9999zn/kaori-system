@@ -1035,6 +1035,9 @@ class NodeTypeCatalogOut(BaseModel):
     sort_order:             int
     # ADR-0034 B3 / K-20 — node-type version (bump on behaviour change).
     type_version:           int = 1
+    # ADR-0035 B6 — TRUE for trigger (event/entry) node types; builder shows
+    # them as trigger blocks.
+    is_trigger:             bool = False
 
 
 @router.get("/workflow-node-types", response_model=list[NodeTypeCatalogOut])
@@ -1054,7 +1057,7 @@ async def list_node_types(
                         config_schema_json, ui_schema_json, cost_band,
                         pricing_tier_required, rate_limit_json,
                         compensating_action, description_vi, sort_order,
-                        type_version
+                        type_version, is_trigger
                  FROM node_type_catalog"""
         params: list[Any] = []
         if category is not None:
@@ -1087,6 +1090,7 @@ async def list_node_types(
             description_vi=r["description_vi"],
             sort_order=r["sort_order"],
             type_version=r["type_version"],
+            is_trigger=r["is_trigger"],
         ))
     return out
 

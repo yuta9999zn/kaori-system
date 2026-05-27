@@ -71,6 +71,7 @@ def _catalog_row(node_type_key: str, category: str = "data_input",
                  config_schema_json=None,
                  ui_schema_json=None,
                  type_version: int = 1,
+                 is_trigger: bool = False,
                  rate_limit_json=None,
                  compensating_action=None) -> dict:
     """Mock row resembling asyncpg.Record (supports __getitem__)."""
@@ -90,6 +91,7 @@ def _catalog_row(node_type_key: str, category: str = "data_input",
         "config_schema_json": config_schema_json or {"type": "object"},
         "ui_schema_json": ui_schema_json if ui_schema_json is not None else {},  # ADR-0034 B4
         "type_version": type_version,                                            # ADR-0034 B3
+        "is_trigger": is_trigger,                                                # ADR-0035 B6
         "rate_limit_json": rate_limit_json,
         "compensating_action": compensating_action,
     }
@@ -329,6 +331,23 @@ class TestNodeTypesEndpoint:
         data = r.json()
         assert data[0]["type_version"] == 1
         assert data[1]["type_version"] == 2
+
+    def test_is_trigger_returned(self):
+        # ADR-0035 B6 — builder sees which node types are triggers (entry points).
+        from ai_orchestrator.routers import workflow_builder
+
+        conn = _make_conn()
+        conn.fetch.return_value = [
+            _catalog_row("scheduled_trigger", "decision", "read_only", is_trigger=True),
+            _catalog_row("filter", "processing", "pure"),
+        ]
+        with patch.object(workflow_builder, "acquire_for_tenant", _tenant_ctx(conn)):
+            client = TestClient(_make_app())
+            r = client.get("/workflow-node-types", headers=HEADERS)
+        assert r.status_code == 200, r.text
+        data = r.json()
+        assert data[0]["is_trigger"] is True
+        assert data[1]["is_trigger"] is False
 
     def test_category_filter_passes_through_sql(self):
         from ai_orchestrator.routers import workflow_builder

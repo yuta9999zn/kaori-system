@@ -1033,6 +1033,8 @@ class NodeTypeCatalogOut(BaseModel):
     compensating_action:    Optional[str]
     description_vi:         str
     sort_order:             int
+    # ADR-0034 B3 / K-20 — node-type version (bump on behaviour change).
+    type_version:           int = 1
 
 
 @router.get("/workflow-node-types", response_model=list[NodeTypeCatalogOut])
@@ -1051,7 +1053,8 @@ async def list_node_types(
                         is_irreversible, requires_saga, default_retry_policy,
                         config_schema_json, ui_schema_json, cost_band,
                         pricing_tier_required, rate_limit_json,
-                        compensating_action, description_vi, sort_order
+                        compensating_action, description_vi, sort_order,
+                        type_version
                  FROM node_type_catalog"""
         params: list[Any] = []
         if category is not None:
@@ -1083,6 +1086,7 @@ async def list_node_types(
             compensating_action=r["compensating_action"],
             description_vi=r["description_vi"],
             sort_order=r["sort_order"],
+            type_version=r["type_version"],
         ))
     return out
 

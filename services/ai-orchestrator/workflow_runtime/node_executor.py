@@ -97,10 +97,14 @@ class NodeExecutor(ABC):
     Subclasses declare:
       * ``node_type_key`` (matches mig 068 catalog entry).
       * ``side_effect_class`` (K-17 — matches catalog).
+      * ``type_version`` (ADR-0034 B3 / K-20 — bump when behaviour/contract
+        changes so old workflows pin to the version they were built on).
+        Defaults to 1; existing executors need not set it.
       * ``async execute(ctx, config)`` — runs the node.
     """
     node_type_key:     str
     side_effect_class: SideEffectClass
+    type_version:      int = 1
 
     @abstractmethod
     async def execute(
@@ -119,6 +123,10 @@ class NodeExecutorRegistry:
 
     def __init__(self) -> None:
         self._by_key: dict[str, NodeExecutor] = {}
+        # ADR-0034 B3 — parallel (key, version) index for version-aware lookup.
+        # Kept ALONGSIDE _by_key so has()/get()/list_keys()/coverage_report stay
+        # exactly as before (key-only); only get_versioned consults it.
+        self._by_key_version: dict[tuple[str, int], NodeExecutor] = {}
 
     def register(self, executor: NodeExecutor) -> None:
         key = executor.node_type_key
@@ -128,6 +136,7 @@ class NodeExecutorRegistry:
                         existing=type(self._by_key[key]).__name__,
                         new=type(executor).__name__)
         self._by_key[key] = executor
+        self._by_key_version[(key, getattr(executor, "type_version", 1))] = executor
 
     def get(self, node_type_key: str) -> NodeExecutor:
         try:
@@ -137,6 +146,16 @@ class NodeExecutorRegistry:
                 f"No executor registered for node_type_key={node_type_key!r}. "
                 f"Registered: {sorted(self._by_key.keys())}"
             ) from e
+
+    def get_versioned(self, node_type_key: str, type_version: int = 1) -> NodeExecutor:
+        """Look up by (key, version); fall back to the key's registered executor
+        when that exact version isn't present (the common case until a real v2
+        executor ships). Lets a workflow pin a node-type version (K-20) without
+        breaking when only v1 exists."""
+        exact = self._by_key_version.get((node_type_key, type_version))
+        if exact is not None:
+            return exact
+        return self.get(node_type_key)
 
     def has(self, node_type_key: str) -> bool:
         return node_type_key in self._by_key

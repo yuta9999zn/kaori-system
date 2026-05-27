@@ -14,6 +14,7 @@ import pytest
 
 from ai_orchestrator.reasoning.knowledge.store import (
     KnowledgeDocument, KnowledgeStore, _vec_to_pg,
+    kb_confidence_ceiling, kb_reinforced_confidence,
 )
 
 
@@ -66,7 +67,7 @@ async def test_put_binds_vector_model_tier_and_tags():
     assert "bge-m3" in args                   # embedding_model default pinned
     assert 4 in args                          # tier
     assert tenant in args                     # tenant_id bound
-    assert args[-1] == '["vip", "win-back"]'  # tags json (last positional)
+    assert '["vip", "win-back"]' in args      # tags json bound
 
 
 @pytest.mark.asyncio
@@ -116,3 +117,77 @@ async def test_set_embedding_returns_true_when_row_updated():
     assert ok is True
     args = conn.fetchrow.call_args.args
     assert "[0.1,0.2,0.3]" in args
+
+
+# ─── ADR-0033: aging (maturation curve) ──────────────────────────────────────
+
+def test_kb_confidence_ceiling_tiers():
+    # regulatory > curated > market >= tenant; unknown tier → default
+    assert kb_confidence_ceiling(1) > kb_confidence_ceiling(2) > kb_confidence_ceiling(3)
+    assert kb_confidence_ceiling(3) >= kb_confidence_ceiling(4)
+    assert kb_confidence_ceiling(99) == 0.80
+
+
+def test_kb_reinforced_confidence_curve_diminishes():
+    c1 = kb_reinforced_confidence(2, 0.5)
+    c2 = kb_reinforced_confidence(2, c1)
+    assert 0.5 < c1 < c2 <= kb_confidence_ceiling(2)
+    assert (c1 - 0.5) > (c2 - c1)            # each citation adds less
+
+
+def test_kb_reinforced_never_exceeds_ceiling():
+    c = 0.5
+    for _ in range(200):
+        c = kb_reinforced_confidence(3, c)
+    assert c <= kb_confidence_ceiling(3)
+
+
+@pytest.mark.asyncio
+async def test_reinforce_issues_update_and_returns_true():
+    acquire, conn = _mock_acquire(fetchrow={"document_id": uuid4()})
+    store = KnowledgeStore(acquire_for_tenant=acquire)
+    ok = await store.reinforce(None, uuid4())
+    assert ok is True
+    sql = conn.fetchrow.call_args.args[0]
+    assert "confidence" in sql and "use_count" in sql and "last_reinforced_at" in sql
+
+
+# ─── ADR-0033: version history (supersede + walk) ────────────────────────────
+
+@pytest.mark.asyncio
+async def test_supersede_lands_new_and_archives_old():
+    new_id, old_id = uuid4(), uuid4()
+    acquire, conn = _mock_acquire(fetchrow={"document_id": new_id})
+    store = KnowledgeStore(acquire_for_tenant=acquire)
+    new_doc = KnowledgeDocument(title="churn 90d", content="...", tier=3, category="churn")
+    out = await store.supersede(None, old_id, new_doc, change_reason="2026 benchmark refresh")
+    assert out == new_id
+    assert new_doc.supersedes == old_id and new_doc.status == "active"
+    assert new_doc.change_reason == "2026 benchmark refresh"
+    exec_sql = conn.execute.call_args.args[0]
+    assert "archived" in exec_sql and "superseded_by" in exec_sql
+    assert old_id in conn.execute.call_args.args and new_id in conn.execute.call_args.args
+
+
+@pytest.mark.asyncio
+async def test_version_history_walks_chain_newest_to_oldest():
+    from contextlib import asynccontextmanager
+    from unittest.mock import AsyncMock as _AM
+    v1_id, v2_id = uuid4(), uuid4()
+    v2 = _search_row(document_id=v2_id, content="churn 90d", supersedes=v1_id, superseded_by=None)
+    del v2["distance"]
+    v1 = _search_row(document_id=v1_id, content="churn 120d", supersedes=None,
+                     superseded_by=v2_id, change_reason="initial benchmark")
+    del v1["distance"]
+    conn = _AM()
+    conn.fetchrow = _AM(side_effect=[v2, v1])
+
+    @asynccontextmanager
+    async def acquire(_t):
+        yield conn
+
+    store = KnowledgeStore(acquire_for_tenant=acquire)
+    chain = await store.version_history(None, v2_id)
+    assert [d.document_id for d in chain] == [v2_id, v1_id]      # newest → oldest
+    assert chain[0].content == "churn 90d" and chain[1].content == "churn 120d"
+    assert chain[1].change_reason == "initial benchmark"

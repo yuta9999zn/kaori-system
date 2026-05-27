@@ -28,6 +28,34 @@ log = structlog.get_logger()
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "bge-m3")
 
 
+def _env_float(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        return default
+
+
+# ADR-0033 maturation — confidence climbs toward a per-TIER ceiling on each
+# validated citation (reinforce). Foundational tiers cap higher than market /
+# tenant (a curated formula earns more trust than a market heuristic). Never 1.0
+# (epistemic humility). Mirrors the ADR-0032 memory learning curve.
+_KB_LEARN_RATE = _env_float("KAORI_KB_LEARN_RATE", 0.12)
+_KB_CONF_CEILING = {1: 0.98, 2: 0.95, 3: 0.85, 4: 0.80}   # regulatory>curated>market>tenant
+_KB_DEFAULT_CEILING = 0.80
+
+
+def kb_confidence_ceiling(tier: int) -> float:
+    return _KB_CONF_CEILING.get(tier, _KB_DEFAULT_CEILING)
+
+
+def kb_reinforced_confidence(tier: int, confidence: float,
+                             learn_rate: float = _KB_LEARN_RATE) -> float:
+    """One validated-citation step up the learning curve toward the tier ceiling
+    (fast early, plateauing). A fact cited many times ends up trusted more."""
+    ceiling = kb_confidence_ceiling(tier)
+    return round(min(ceiling, confidence + learn_rate * (ceiling - confidence)), 4)
+
+
 @dataclass
 class KnowledgeDocument:
     """One knowledge entry. ``tenant_id`` NULL = global (tier 1-3); non-NULL =
@@ -45,6 +73,14 @@ class KnowledgeDocument:
     tags: list = field(default_factory=list)
     distance: Optional[float] = None      # set by semantic_search
     created_at: Optional[datetime] = None
+    # ADR-0033 aging + version history
+    confidence: float = 0.70
+    use_count: int = 0
+    last_reinforced_at: Optional[datetime] = None
+    valid_until: Optional[datetime] = None      # tier-3 freshness hint
+    supersedes: Optional[UUID] = None           # this row replaced that one
+    superseded_by: Optional[UUID] = None        # that row replaced this one
+    change_reason: Optional[str] = None
 
 
 class KnowledgeStore:
@@ -70,8 +106,10 @@ class KnowledgeStore:
                 """INSERT INTO knowledge_documents
                        (document_id, tenant_id, tier, category, title, content,
                         source, source_url, lang, status, embedding,
-                        embedding_model, tags)
-                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb)
+                        embedding_model, tags,
+                        confidence, valid_until, supersedes, change_reason)
+                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb,
+                           $14, $15, $16, $17)
                    ON CONFLICT (document_id) DO UPDATE
                      SET title = EXCLUDED.title,
                          content = EXCLUDED.content,
@@ -82,6 +120,15 @@ class KnowledgeStore:
                          embedding = EXCLUDED.embedding,
                          embedding_model = EXCLUDED.embedding_model,
                          tags = EXCLUDED.tags,
+                         -- ADR-0033: confidence monotonic via put (reinforce
+                         -- raises it; an ordinary re-write never lowers it).
+                         confidence = GREATEST(knowledge_documents.confidence,
+                                               EXCLUDED.confidence),
+                         valid_until = EXCLUDED.valid_until,
+                         supersedes = COALESCE(EXCLUDED.supersedes,
+                                               knowledge_documents.supersedes),
+                         change_reason = COALESCE(EXCLUDED.change_reason,
+                                                  knowledge_documents.change_reason),
                          updated_at = NOW()
                    RETURNING document_id""",
                 doc.document_id, doc.tenant_id, doc.tier, doc.category,
@@ -89,6 +136,7 @@ class KnowledgeStore:
                 doc.lang, doc.status,
                 _vec_to_pg(embedding) if embedding else None, model,
                 json.dumps(doc.tags, ensure_ascii=False),
+                doc.confidence, doc.valid_until, doc.supersedes, doc.change_reason,
             )
         return row["document_id"] if row else doc.document_id
 
@@ -171,6 +219,77 @@ class KnowledgeStore:
             )
         return [self._row_to_doc(r) for r in rows]
 
+    # ─── Aging + version history (ADR-0033) ───────────────────────
+    async def reinforce(self, scope_tenant_id: Optional[UUID], document_id: UUID) -> bool:
+        """Validated-citation bump: confidence climbs toward its per-tier ceiling
+        (foundational caps higher), use_count++, clock reset. Server-side so it's
+        atomic under concurrent citations. Returns True if a row was updated."""
+        async with self._acquire(scope_tenant_id) as conn:
+            row = await conn.fetchrow(
+                """UPDATE knowledge_documents AS k
+                   SET confidence = LEAST(c.ceiling,
+                                          k.confidence + $2 * (c.ceiling - k.confidence)),
+                       use_count = k.use_count + 1,
+                       last_reinforced_at = NOW(),
+                       updated_at = NOW()
+                   FROM (SELECT CASE tier WHEN 1 THEN 0.98 WHEN 2 THEN 0.95
+                                          WHEN 3 THEN 0.85 ELSE 0.80 END AS ceiling
+                         FROM knowledge_documents WHERE document_id = $1) c
+                   WHERE k.document_id = $1
+                   RETURNING k.document_id""",
+                document_id, _KB_LEARN_RATE,
+            )
+        return row is not None
+
+    async def supersede(
+        self, scope_tenant_id: Optional[UUID], old_id: UUID,
+        new_doc: KnowledgeDocument, *, change_reason: str,
+        embedding: Optional[list[float]] = None, model_name: Optional[str] = None,
+    ) -> UUID:
+        """Replace ``old_id`` with ``new_doc`` while KEEPING history: the new row
+        lands active with supersedes=old_id + change_reason; the old row becomes
+        status='archived', superseded_by=new. The old version stays queryable so
+        the system can explain *why* the knowledge changed ("vì sao lại vậy")."""
+        new_doc.supersedes = old_id
+        new_doc.status = "active"
+        new_doc.change_reason = change_reason
+        new_id = await self.put(new_doc, embedding=embedding,
+                                model_name=model_name, scope_tenant_id=scope_tenant_id)
+        async with self._acquire(scope_tenant_id) as conn:
+            await conn.execute(
+                """UPDATE knowledge_documents
+                   SET status = 'archived', superseded_by = $2, updated_at = NOW()
+                   WHERE document_id = $1""",
+                old_id, new_id,
+            )
+        return new_id
+
+    async def version_history(
+        self, scope_tenant_id: Optional[UUID], document_id: UUID,
+    ) -> list[KnowledgeDocument]:
+        """Newest→oldest version chain (follows ``supersedes`` backward). Each row
+        carries ``change_reason`` so a caller can render how a fact evolved + why."""
+        out: list[KnowledgeDocument] = []
+        cur: Optional[UUID] = document_id
+        seen: set = set()
+        async with self._acquire(scope_tenant_id) as conn:
+            while cur is not None and cur not in seen:
+                seen.add(cur)
+                row = await conn.fetchrow(
+                    """SELECT document_id, tenant_id, tier, category, title, content,
+                              source, source_url, lang, status, tags, created_at,
+                              confidence, use_count, last_reinforced_at, valid_until,
+                              supersedes, superseded_by, change_reason
+                       FROM knowledge_documents WHERE document_id = $1""",
+                    cur,
+                )
+                if row is None:
+                    break
+                doc = self._row_to_doc(row)
+                out.append(doc)
+                cur = doc.supersedes
+        return out
+
     # ─── Helpers ──────────────────────────────────────────────────
     def _row_to_doc(self, row) -> KnowledgeDocument:
         tags = row["tags"]
@@ -190,6 +309,15 @@ class KnowledgeStore:
             tags=tags or [],
             distance=float(row["distance"]) if "distance" in row.keys() and row["distance"] is not None else None,
             created_at=row["created_at"],
+            # ADR-0033 fields — read defensively so older SELECTs (which don't
+            # project them) still map cleanly to dataclass defaults.
+            confidence=float(row["confidence"]) if "confidence" in row.keys() else 0.70,
+            use_count=row["use_count"] if "use_count" in row.keys() else 0,
+            last_reinforced_at=row["last_reinforced_at"] if "last_reinforced_at" in row.keys() else None,
+            valid_until=row["valid_until"] if "valid_until" in row.keys() else None,
+            supersedes=row["supersedes"] if "supersedes" in row.keys() else None,
+            superseded_by=row["superseded_by"] if "superseded_by" in row.keys() else None,
+            change_reason=row["change_reason"] if "change_reason" in row.keys() else None,
         )
 
 

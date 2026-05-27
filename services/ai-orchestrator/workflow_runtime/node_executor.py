@@ -52,6 +52,14 @@ class NodeContext:
     ``prior_outputs`` is the accumulated map of completed nodes'
     output_data, keyed by node_id (str). Executors that need branching
     based on upstream values read it here.
+
+    ``prior_items`` (ADR-0034) is the same map in the item-envelope shape
+    ``{node_id → Items}`` (see workflow_runtime/items.py). It runs ALONGSIDE
+    ``prior_outputs`` (additive, never replaces it): a legacy executor keeps
+    reading ``prior_outputs`` dicts; an item-aware executor reads ``prior_items``
+    to see all of an upstream node's items + walk ``pairedItem`` lineage. Default
+    empty so executors that don't pass it (e.g. utility per-row sub-contexts)
+    are unaffected.
     """
     enterprise_id:    UUID
     workspace_id:     Optional[UUID]
@@ -61,6 +69,7 @@ class NodeContext:
     user_id:          Optional[UUID]
     input_data:       dict[str, Any]
     prior_outputs:    dict[str, dict[str, Any]] = field(default_factory=dict)
+    prior_items:      dict[str, list] = field(default_factory=dict)
     idempotency_key:  Optional[str] = None
 
 

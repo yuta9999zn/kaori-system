@@ -125,3 +125,23 @@ def test_norm_item_tolerates_non_dict_json():
     out = as_items([{"json": "oops"}])                # stray string json must not throw
     assert out[0]["json"] == {"value": "oops"}
     assert as_items([{"json": None}])[0]["json"] == {}
+
+
+# ── ADR-0034 PR2: NodeContext.prior_items contract + runner rebuild semantics ─
+
+def test_node_context_prior_items_default_empty():
+    from uuid import uuid4
+    from ai_orchestrator.workflow_runtime.node_executor import NodeContext
+    ctx = NodeContext(enterprise_id=uuid4(), workspace_id=None, workflow_id=uuid4(),
+                      run_id=uuid4(), node_id=uuid4(), user_id=None, input_data={})
+    assert ctx.prior_items == {}              # additive default — legacy executors unaffected
+
+
+def test_runner_rebuild_from_persisted_dicts_is_lossless():
+    # Mirrors the runner init: persisted single-dict outputs → one-item envelopes,
+    # and project back losslessly for today's single-dict executors.
+    prior_completed = {"n1": {"rows": 3}, "n2": {"ok": True}}
+    rebuilt = {nid: as_items(od) for nid, od in prior_completed.items()}
+    assert rebuilt["n1"] == [{"json": {"rows": 3}, "binary": None, "pairedItem": None}]
+    assert to_output_data(rebuilt["n1"]) == {"rows": 3}
+    assert to_output_data(rebuilt["n2"]) == {"ok": True}

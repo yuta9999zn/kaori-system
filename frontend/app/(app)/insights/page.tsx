@@ -14,7 +14,7 @@ import { fmtDateTime } from "@/lib/format";
 // ── Types ──────────────────────────────────────────────────────────────────────
 
 type FrameworkType = "five_why" | "fishbone" | "swot" | "five_w1h" | "mom_compare";
-type InsightType   = "risk" | "opportunity" | "info";
+type InsightCategory = "trend" | "anomaly" | "opportunity" | "risk";
 
 interface StrategyResult {
   framework: FrameworkType;
@@ -29,15 +29,16 @@ interface StrategyResult {
   recommendations: string[];
 }
 
+// CR-0018 — matches ai-orchestrator /insights/feed: {insights:[{...}]}.
 interface InsightFeedItem {
   id: string;
-  type: InsightType;
-  severity?: "high" | "medium" | "low";
   title: string;
-  cause?: string;
-  impact?: string;
-  recommendation?: string;
-  created_at: string;
+  body: string;
+  category: InsightCategory;
+  grounding_score?: number;     // |OR| share of claims grounded (0..1)
+  flagged_claims?: number[];    // numbers not found in measured facts
+  disclaimer?: string;          // BR-9
+  analysis_run_id?: string;
 }
 
 const FRAMEWORK_LABELS: Record<FrameworkType, string> = {
@@ -48,20 +49,11 @@ const FRAMEWORK_LABELS: Record<FrameworkType, string> = {
   mom_compare: "So sánh tháng",
 };
 
-const INSIGHT_ICON: Record<InsightType, any> = {
-  risk:        TrendingDown,
-  opportunity: TrendingUp,
-  info:        Info,
-};
-const INSIGHT_TONE: Record<InsightType, BadgeTone> = {
-  risk:        "danger",
-  opportunity: "success",
-  info:        "info",
-};
-const INSIGHT_LABEL: Record<InsightType, string> = {
-  risk:        "Rủi ro",
-  opportunity: "Cơ hội",
-  info:        "Thông tin",
+const CATEGORY_META: Record<InsightCategory, { icon: any; tone: BadgeTone; label: string }> = {
+  trend:       { icon: TrendingUp,   tone: "info",    label: "Xu hướng" },
+  anomaly:     { icon: AlertCircle,  tone: "warning", label: "Bất thường" },
+  opportunity: { icon: TrendingUp,   tone: "success", label: "Cơ hội" },
+  risk:        { icon: TrendingDown, tone: "danger",  label: "Rủi ro" },
 };
 
 // ── Page ───────────────────────────────────────────────────────────────────────
@@ -72,7 +64,7 @@ export default function InsightsPage() {
   const [result,   setResult]   = useState<StrategyResult | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { data: feedData, isLoading: feedLoading } = useQuery<{ data: InsightFeedItem[] }>({
+  const { data: feedData, isLoading: feedLoading } = useQuery<{ insights: InsightFeedItem[] }>({
     queryKey: ["insights-feed"],
     queryFn:  () => api("/api/v1/insights/feed?limit=10"),
     staleTime: 60_000,
@@ -146,16 +138,16 @@ export default function InsightsPage() {
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)}
           </div>
-        ) : (feedData?.data ?? []).length === 0 ? (
+        ) : (feedData?.insights ?? []).length === 0 ? (
           <Card>
             <CardContent className="py-8 text-center text-small text-[#8C8173]">
               <Lightbulb className="w-7 h-7 text-brand-300 mx-auto mb-2" strokeWidth={1.5} />
-              Chưa có insights. Hỏi một câu hỏi ở trên để bắt đầu.
+              Chưa có insights. Chạy phân tích để tạo insight.
             </CardContent>
           </Card>
         ) : (
           <div className="space-y-3">
-            {(feedData?.data ?? []).map((item) => (
+            {(feedData?.insights ?? []).map((item) => (
               <InsightCard key={item.id} item={item} />
             ))}
           </div>
@@ -304,36 +296,38 @@ function FrameworkResult({ result }: { result: StrategyResult }) {
 // ── Insight card ───────────────────────────────────────────────────────────────
 
 function InsightCard({ item }: { item: InsightFeedItem }) {
-  const Icon  = INSIGHT_ICON[item.type];
-  const tone  = INSIGHT_TONE[item.type];
-  const label = INSIGHT_LABEL[item.type];
-  const sev   = item.severity;
+  const meta = CATEGORY_META[item.category] ?? CATEGORY_META.trend;
+  const Icon = meta.icon;
+  const pct = item.grounding_score != null ? Math.round(item.grounding_score * 100) : null;
+  const flagged = item.flagged_claims ?? [];
 
   return (
     <Card>
       <CardContent className="pt-5 flex gap-4">
         <div className={`rounded-xl p-2.5 shrink-0 ${
-          item.type === "risk"        ? "bg-danger-50  text-danger-600"  :
-          item.type === "opportunity" ? "bg-success-50 text-success-600" :
-                                        "bg-info-50    text-info-600"
+          item.category === "risk"        ? "bg-danger-50  text-danger-600"  :
+          item.category === "opportunity" ? "bg-success-50 text-success-600" :
+          item.category === "anomaly"     ? "bg-warning-50 text-warning-600" :
+                                            "bg-info-50    text-info-600"
         }`}>
           <Icon className="w-5 h-5" strokeWidth={1.75} />
         </div>
         <div className="flex-1 min-w-0 space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-body-strong text-[#2F2F2F]">{item.title}</p>
-            <Badge tone={tone}>{label}</Badge>
-            {sev && (
-              <Badge tone={sev === "high" ? "danger" : sev === "medium" ? "warning" : "neutral"}>
-                {sev === "high" ? "Cao" : sev === "medium" ? "Vừa" : "Thấp"}
-              </Badge>
+            <Badge tone={meta.tone}>{meta.label}</Badge>
+            {/* CR-0018 — grounding self-verify: how well the claimed numbers match the data */}
+            {pct != null && (
+              <Badge tone={flagged.length ? "warning" : "success"}>Khớp dữ liệu {pct}%</Badge>
             )}
           </div>
-          {item.cause && <p className="text-small text-[#8C8173]">Nguyên nhân: {item.cause}</p>}
-          {item.recommendation && (
-            <p className="text-small text-[#8C8173]">Đề xuất: {item.recommendation}</p>
+          {item.body && <p className="text-small text-[#8C8173]">{item.body}</p>}
+          {flagged.length > 0 && (
+            <p className="text-small text-warning-700">
+              ⚠ Số chưa khớp dữ liệu đo được: {flagged.join(", ")}
+            </p>
           )}
-          <p className="text-tiny text-[#C0B8A8]">{fmtDateTime(item.created_at)}</p>
+          {item.disclaimer && <p className="text-tiny text-[#C0B8A8]">{item.disclaimer}</p>}
         </div>
       </CardContent>
     </Card>

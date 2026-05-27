@@ -20,6 +20,7 @@ import {
   CreditCard,
   Key,
   Settings,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 export interface NavChild {
@@ -75,6 +76,14 @@ export const NAV_TREE: NavGroup[] = [
     children: [
       { title: 'MFA',           path: '/platform/security/mfa',      phase: 1 },
       { title: 'Phiên đăng nhập', path: '/platform/security/sessions', phase: 1 },
+    ],
+  },
+  {
+    title: 'LLM & AI',
+    icon:  SlidersHorizontal,
+    children: [
+      // CR-0019 / FR-PLT-08 — runtime AI tuning knobs.
+      { title: 'Tinh chỉnh AI', path: '/platform/llm-config', phase: 2, role: 'SUPER_ADMIN' },
     ],
   },
 ];

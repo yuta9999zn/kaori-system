@@ -45,7 +45,8 @@ from ..shared.crypto import (
     encrypt_field,
     resolve_tenant_key,
 )
-from ..shared.db import acquire_for_tenant
+from ..shared import ai_config
+from ..shared.db import acquire_for_tenant, get_pool
 from ..shared.idempotency_helper import (
     idempotency_short_circuit,
     record_idempotency_outcome,
@@ -496,3 +497,96 @@ def _upgrade_test_to_out(row, provider_key: str) -> UpgradeTestOut:
         ),
         notes=row["notes"],
     )
+
+
+# ─── Platform AI tuning knobs (CR-0019 / FR-PLT-08) ──────────────────
+
+_SUPER_ADMIN_ROLES = ("SUPER_ADMIN", "ADMIN")
+
+
+def _require_super_admin(role: Optional[str]) -> None:
+    if (role or "").upper() not in _SUPER_ADMIN_ROLES:
+        raise HTTPException(status_code=403, detail="SUPER_ADMIN role required")
+
+
+def _validate_config_value(value: str, value_type: str, min_value, max_value) -> None:
+    """Type + range check using the bounds declared ON THE ROW (no hard-coded
+    ranges in code — adding a knob = a seed row)."""
+    if value_type in ("int", "float"):
+        try:
+            num = float(value)
+        except ValueError:
+            raise HTTPException(400, f"value phải là {value_type}")
+        if value_type == "int" and num != int(num):
+            raise HTTPException(400, "value phải là số nguyên")
+        if min_value is not None and num < min_value:
+            raise HTTPException(400, f"value phải ≥ {min_value}")
+        if max_value is not None and num > max_value:
+            raise HTTPException(400, f"value phải ≤ {max_value}")
+    # string: chấp nhận (độ dài đã giới hạn bởi Pydantic field)
+
+
+class AIConfigOut(BaseModel):
+    config_key:   str
+    config_value: str
+    value_type:   str
+    min_value:    Optional[float]
+    max_value:    Optional[float]
+    description:  Optional[str]
+    applied:      bool
+    updated_at:   datetime
+
+
+class AIConfigUpdate(BaseModel):
+    config_value: str = Field(..., min_length=1, max_length=256)
+
+
+@router.get("/config", response_model=list[AIConfigOut])
+async def list_ai_config(
+    x_user_role: Optional[str] = Header(default=None, alias="X-User-Role"),
+):
+    """List platform AI tuning knobs (RAG / memory / grounding / embedding).
+    SUPER_ADMIN only. `applied=false` knobs are surfaced but not yet wired."""
+    _require_super_admin(x_user_role)
+    pool = get_pool()
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT config_key, config_value, value_type, min_value, max_value,
+                      description, applied, updated_at
+               FROM platform_ai_config
+               ORDER BY applied DESC, config_key"""
+        )
+    return [AIConfigOut(**dict(r)) for r in rows]
+
+
+@router.patch("/config/{config_key}", response_model=AIConfigOut)
+async def update_ai_config(
+    body: AIConfigUpdate,
+    config_key: str = Path(..., max_length=64),
+    x_user_role: Optional[str] = Header(default=None, alias="X-User-Role"),
+    x_user_id: Optional[UUID] = Header(default=None, alias="X-User-ID"),
+):
+    """Update one knob. SUPER_ADMIN only. Validates against the row's declared
+    type + min/max. Invalidates the ai_config cache so the change takes effect
+    within seconds (TTL)."""
+    _require_super_admin(x_user_role)
+    pool = get_pool()
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            "SELECT value_type, min_value, max_value FROM platform_ai_config WHERE config_key = $1",
+            config_key,
+        )
+        if row is None:
+            raise HTTPException(404, f"unknown config_key: {config_key}")
+        _validate_config_value(body.config_value, row["value_type"],
+                               row["min_value"], row["max_value"])
+        updated = await conn.fetchrow(
+            """UPDATE platform_ai_config
+               SET config_value = $1, updated_by = $2, updated_at = NOW()
+               WHERE config_key = $3
+               RETURNING config_key, config_value, value_type, min_value, max_value,
+                         description, applied, updated_at""",
+            body.config_value, x_user_id, config_key,
+        )
+    ai_config.invalidate()
+    return AIConfigOut(**dict(updated))

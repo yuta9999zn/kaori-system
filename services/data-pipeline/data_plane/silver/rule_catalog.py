@@ -197,11 +197,30 @@ def rule_parse_currency(df: pd.DataFrame, col: str, **_) -> tuple[pd.DataFrame, 
         nonlocal parsed
         if pd.isna(v):
             return v
-        s = str(v).strip()
-        # Remove currency symbols and thousand separators
-        s = re.sub(r"[₫đVND$€¥£,\s]", "", s, flags=re.IGNORECASE)
-        # Vietnamese uses . as thousand sep and , as decimal sep
-        s = s.replace(".", "").replace(",", ".")
+        # Keep only the numeric skeleton — digits, separators, sign. One pass
+        # strips ₫ đ $ € ¥ £, currency words (VND/USD), and whitespace.
+        s = re.sub(r"[^0-9.,\-]", "", str(v))
+        if s in ("", "-", ".", ","):
+            return v
+        # Disambiguate thousand- vs decimal-separator by RELATIVE POSITION
+        # (locale-aware), so we no longer mangle US-format money:
+        #   1.234,56 (EU)  ·  1,234.56 (US)  ·  1.500.000 (VN thousands)
+        # Ported from the NNL-Harness profiler.parse_money.
+        if "," in s and "." in s:
+            if s.rfind(",") > s.rfind("."):       # comma is the decimal mark (EU)
+                s = s.replace(".", "").replace(",", ".")
+            else:                                  # dot is the decimal mark (US)
+                s = s.replace(",", "")
+        elif "," in s:
+            # comma only: a single trailing 1–2 digit group is a decimal
+            # (500,00); anything else (1,234 / 1,234,567) is thousand grouping.
+            s = (s.replace(",", ".") if re.fullmatch(r"\d+,\d{1,2}", s)
+                 else s.replace(",", ""))
+        elif "." in s:
+            # dot only: multiple dots = thousands (1.500.000); a single 3-digit
+            # trailing group = thousands (1.500); a 1–2 digit trail = decimal.
+            if s.count(".") > 1 or re.fullmatch(r"\d{1,3}\.\d{3}", s):
+                s = s.replace(".", "")
         try:
             result = float(s)
             parsed += 1

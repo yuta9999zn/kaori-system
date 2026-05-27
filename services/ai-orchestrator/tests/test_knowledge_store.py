@@ -218,3 +218,13 @@ async def test_reinforce_global_scopes_to_global_rows():
 async def test_reinforce_global_empty_is_noop():
     store = KnowledgeStore(acquire_for_tenant=lambda *a: None)
     assert await store.reinforce_global([]) == 0
+
+
+def test_ceiling_case_sql_single_source_from_dict():
+    # Hardcode audit: SQL ceilings are GENERATED from _KB_CONF_CEILING, not a
+    # duplicated literal — change the dict and the SQL follows.
+    from ai_orchestrator.reasoning.knowledge.store import _ceiling_case_sql, _KB_CONF_CEILING
+    sql = _ceiling_case_sql("tier")
+    assert sql.startswith("CASE tier ") and "ELSE" in sql
+    for t, c in _KB_CONF_CEILING.items():
+        assert f"WHEN {t} THEN {c}" in sql

@@ -567,6 +567,14 @@ flowchart TD
       <li><strong>Depth/width loop guardrail</strong> (ADR-0023 Alt 5, DPEPO-borrow 2026-05-21) — track tool-call history per session, abort khi <code>combined_penalty &lt; 0.3</code>. Penalty = <code>α^depth × ω^width</code> với α=0.7, ω=0.8. Refuses dispatch + feeds structured error back to LLM.</li>
       <li><strong>Tool necessity gate by JWT</strong> (K-15, K-16) — mỗi tool call kiểm authz per tenant_id + audit log; tools never accept tenant_id/user_id/workspace_id from arguments (JWT-only via <code>ToolContext</code>).</li>
     </ul>
+
+    <h3>5.5 Reasoning substrate — memory trust + foundational knowledge (2026-05, NNL-Harness)</h3>
+    <p>Mang 3 năng lực từ harness cục bộ NNL vào Kaori, multi-tenant + additive (engine không đổi); tri thức từ DB, ngưỡng env-configurable (<strong>không hardcode</strong>).</p>
+    <ul>
+      <li><strong>Memory trust + palace</strong> (ADR-0030 / 0032, mig 110): mỗi ký ức Stage 7 có độ-tin suy giảm theo tuổi <code>trust = confidence × 0.5^(age/half-life)</code> + cờ "confident-but-unchecked"; <code>verify()</code>/<code>reinforce()</code> tươi lại + leo confidence (học theo lần dùng); <code>experience_level</code> = "càng nhiều tháng càng biết nhiều"; recall đi 1-hop theo links (associative). Tách bạch với <em>importance</em> (giữ/quên). Knobs <code>KAORI_MEM_*</code>.</li>
+      <li><strong>Foundational knowledge base</strong> (ADR-0033, mig 106/107/111): authority tier 1–4 (regulatory &gt; curated &gt; market &gt; tenant); lớp nền (tier 1/2) bền + <em>chín theo tuổi</em> (reinforce-on-cite, ceiling per tier); version-history (<code>supersedes</code> + <code>change_reason</code>) trả lời "vì sao lại vậy"; lớp biến-động (tier 3) refresh theo chu kỳ.</li>
+      <li><strong>CDFL |OR| coverage gate — "học 1 hiểu 10"</strong>: <code>knowledge_coverage</code> trên tri thức nền → đủ phủ thì khái quát hoá tự tin (kèm "độ phủ tri thức nền X%"), thiếu thì "kiến thức nền chưa đủ" — KHÔNG bịa (K-3). Inject doc nền vào narrative phân tích thay cho principles hardcode. Knobs <code>KAORI_KB_*</code>.</li>
+    </ul>
   </section>
 
   <!-- ============================ §6 ============================ -->
@@ -621,6 +629,14 @@ flowchart LR
       <tr><td>Adoption Intelligence</td><td><code>EPIC-13</code></td><td>P1-S7 → P2-S18</td><td>9 signal (abandonment · override · side-channel · idle · re-export · etc.) + auto intervention triggers + Temporal hourly cron</td></tr>
       <tr><td>Economics / NOV</td><td><code>EPIC-14</code></td><td>P1-S7 → P15-S12</td><td>Revenue / Cost / ROI per workflow · CFO quarterly digest · NOV-RPT-023/024 (recommendations + simulation)</td></tr>
     </table>
+
+    <h3>6.4 Workflow data-model — item envelope + declarative builder (2026-05, n8n-inspired)</h3>
+    <p>Mượn <em>data-model + builder UX</em> của n8n, KHÔNG mượn engine (saga / idempotency K-13 / K-17 / Temporal / RLS giữ nguyên). Per ADR-0034 — additive / opt-in, không phá vỡ executor nào:</p>
+    <ul>
+      <li><strong>Item envelope</strong> (<code>workflow_runtime/items.py</code>): node I/O = mảng <code>[{json, binary?, pairedItem?}]</code> với lineage record-level. Runner mang <code>prior_items</code> song song <code>prior_outputs</code> — executor cũ trả <code>dict</code> vẫn chạy (auto-wrap thành 1 item, lossless). <code>map_items</code> / <code>fan_out</code> (1→N) / <code>aggregate</code> (N→1) giữ <code>pairedItem</code>; per-item failure ≠ abort (Tenet 13).</li>
+      <li><strong>Declarative builder</strong> (mig 112): <code>config_schema_json</code> (validate BE) + <code>ui_schema_json</code> (render hints FE) → builder sinh form generic, hết per-node FE code. <code>GET /workflow-node-types</code> trả cả hai → mở khoá FE workflow builder đang tạm dừng.</li>
+      <li><strong>Node <code>type_version</code></strong> (mig 113 — K-20 áp cho node): catalog + <code>workflow_nodes</code> mang version; registry <code>get_versioned</code> pin version node được build → workflow cũ không đổi ngầm khi node-type nâng cấp.</li>
+    </ul>
   </section>
 
   <!-- ============================ §7 ============================ -->

@@ -56,6 +56,14 @@ def kb_reinforced_confidence(tier: int, confidence: float,
     return round(min(ceiling, confidence + learn_rate * (ceiling - confidence)), 4)
 
 
+def _ceiling_case_sql(tier_col: str) -> str:
+    """Render the per-tier ceiling as a SQL ``CASE`` built FROM ``_KB_CONF_CEILING``
+    — the single source of truth, so ceilings aren't hardcoded twice (Python +
+    inline SQL). Values are our own floats (no user input → no injection)."""
+    whens = " ".join(f"WHEN {t} THEN {c}" for t, c in sorted(_KB_CONF_CEILING.items()))
+    return f"CASE {tier_col} {whens} ELSE {_KB_DEFAULT_CEILING} END"
+
+
 @dataclass
 class KnowledgeDocument:
     """One knowledge entry. ``tenant_id`` NULL = global (tier 1-3); non-NULL =
@@ -230,14 +238,13 @@ class KnowledgeStore:
         atomic under concurrent citations. Returns True if a row was updated."""
         async with self._acquire(scope_tenant_id) as conn:
             row = await conn.fetchrow(
-                """UPDATE knowledge_documents AS k
+                f"""UPDATE knowledge_documents AS k
                    SET confidence = LEAST(c.ceiling,
                                           k.confidence + $2 * (c.ceiling - k.confidence)),
                        use_count = k.use_count + 1,
                        last_reinforced_at = NOW(),
                        updated_at = NOW()
-                   FROM (SELECT CASE tier WHEN 1 THEN 0.98 WHEN 2 THEN 0.95
-                                          WHEN 3 THEN 0.85 ELSE 0.80 END AS ceiling
+                   FROM (SELECT {_ceiling_case_sql('tier')} AS ceiling
                          FROM knowledge_documents WHERE document_id = $1) c
                    WHERE k.document_id = $1
                    RETURNING k.document_id""",
@@ -261,13 +268,11 @@ class KnowledgeStore:
             acquire = acquire_cross_tenant
         async with acquire() as conn:
             rows = await conn.fetch(
-                """UPDATE knowledge_documents AS k
+                f"""UPDATE knowledge_documents AS k
                    SET confidence = LEAST(
-                           CASE k.tier WHEN 1 THEN 0.98 WHEN 2 THEN 0.95
-                                       WHEN 3 THEN 0.85 ELSE 0.80 END,
+                           {_ceiling_case_sql('k.tier')},
                            k.confidence + $2 * (
-                               (CASE k.tier WHEN 1 THEN 0.98 WHEN 2 THEN 0.95
-                                            WHEN 3 THEN 0.85 ELSE 0.80 END) - k.confidence)),
+                               ({_ceiling_case_sql('k.tier')}) - k.confidence)),
                        use_count = k.use_count + 1,
                        last_reinforced_at = NOW(),
                        updated_at = NOW()

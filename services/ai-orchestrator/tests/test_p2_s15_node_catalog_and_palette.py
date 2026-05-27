@@ -69,6 +69,7 @@ def _catalog_row(node_type_key: str, category: str = "data_input",
                  description_vi: str = "test desc",
                  default_retry_policy=None,
                  config_schema_json=None,
+                 ui_schema_json=None,
                  rate_limit_json=None,
                  compensating_action=None) -> dict:
     """Mock row resembling asyncpg.Record (supports __getitem__)."""
@@ -86,6 +87,7 @@ def _catalog_row(node_type_key: str, category: str = "data_input",
             "max_attempts": 3, "backoff_seconds": 1
         },
         "config_schema_json": config_schema_json or {"type": "object"},
+        "ui_schema_json": ui_schema_json if ui_schema_json is not None else {},  # ADR-0034 B4
         "rate_limit_json": rate_limit_json,
         "compensating_action": compensating_action,
     }
@@ -288,6 +290,26 @@ class TestNodeTypesEndpoint:
         assert data[0]["category"] == "data_input"
         # K-17 field is plain string
         assert data[0]["side_effect_class"] == "read_only"
+
+    def test_ui_schema_json_returned_for_builder(self):
+        # ADR-0034 B4 — builder gets ui_schema_json (render hints) alongside the
+        # validation schema; rows without hints default to {}.
+        from ai_orchestrator.routers import workflow_builder
+
+        conn = _make_conn()
+        conn.fetch.return_value = [
+            _catalog_row("send_email", "action", "external", sort_order=51,
+                         ui_schema_json={"to": {"label_vi": "Người nhận", "widget": "email"}}),
+            _catalog_row("filter", "processing", "pure", sort_order=21),  # no hints
+        ]
+        with patch.object(workflow_builder, "acquire_for_tenant", _tenant_ctx(conn)):
+            client = TestClient(_make_app())
+            r = client.get("/workflow-node-types", headers=HEADERS)
+        assert r.status_code == 200, r.text
+        data = r.json()
+        assert data[0]["ui_schema_json"]["to"]["label_vi"] == "Người nhận"
+        assert data[1]["ui_schema_json"] == {}              # default when no hints
+        assert "config_schema_json" in data[0]              # validation source still there
 
     def test_category_filter_passes_through_sql(self):
         from ai_orchestrator.routers import workflow_builder

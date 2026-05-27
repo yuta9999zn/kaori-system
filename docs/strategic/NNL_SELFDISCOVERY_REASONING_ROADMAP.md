@@ -31,11 +31,13 @@ Silver layer tự khám phá thay 2 chỗ hardcode/thiếu (xem `docs/specs/MEDA
 - **FE** (sau merge #281): nhãn tiếng Việt cho `unit_price`; panel bằng chứng `measure_amount_signals` cạnh rule `DERIVE_LINE_TOTAL` trong `CleaningReview.tsx`.
 - Governance: nằm trong CR-0016 (đang IMPLEMENTING).
 
-### B2 · Gap (a) — Kho tri thức ngành ("kho tri thức")  ⚠ chưa có đường nạp
-- **Hiện trạng**: production **chưa có** bảng knowledge-base chuyên dụng; FE `28-insight-knowledge-base.tsx` chỉ là placeholder Phase 2 (input disabled). Gần nhất = L4 PROCEDURAL memory.
-- **Cần (như local)**: đường nạp tài liệu tri thức ngành (churn benchmark, RFM, retention playbook…) → embed → RAG. Map sang local: bộ `.md` ngành đã RAG ở NNL-Harness.
-- **Edit/triển khai**: bảng `knowledge_documents` + endpoint `POST /api/v1/knowledge-base/documents` + embed (BGE-M3) vào pgvector + wire vào RAG engines (`reasoning/rag/engines/pgvector_real.py`). Seed ngành ở `infrastructure/postgres/migrations/`.
-- Governance: **CR mới** (thêm bảng + endpoint = MEDIUM/HIGH).
+### B2 · Gap (a) — Kho tri thức ngành ("kho tri thức")  🟡 FOUNDATION SHIPPED (CR-0017)
+- **Đã ship (foundation)**: `mig 106 knowledge_documents` (VECTOR 1024, 4-tier authority, RLS global+own) + `reasoning/knowledge/{store,embed}` + router `/knowledge-base/{documents,search}` + 12 test (suite ai-orchestrator 2589 pass). → ĐÃ có **đường nạp + truy hồi ngữ nghĩa**. Map sang local: bộ `.md` ngành đã RAG ở NNL-Harness.
+- **Còn lại (CR-0017 pending)**:
+  - Wire vào **RAG answer**: gộp knowledge corpus vào `reasoning/rag/engines/pgvector_real.py` `_load_corpus` (dùng embedding đã lưu, không re-embed) → tri thức chảy vào insight/decision.
+  - **Seed tri thức ngành** (port `.md` local → global tier-2/3) + **admin re-embed** rows seed (embedding NULL → fill).
+  - **FE F-061**: thay placeholder `28-insight-knowledge-base.tsx` bằng search thật + ingest tenant.
+- Governance: **CR-0017** (MEDIUM, IMPLEMENTING).
 
 ### B3 · Gap (b) — CDFL |OR| grounding self-verify vào luồng suy luận chính
 - **Hiện trạng**: `ADR-0020` chốt CDFL production = **descriptive framework**, chỉ dùng primitive đo (`reasoning/cdfl/hilbert_metric.py` — von Neumann entropy, partial trace, **mutual information I(I:M)**) + re-rank lá RAG (`reasoning/rag/cdfl_reranker.py`). **Không** dùng cho self-verify quyết định.

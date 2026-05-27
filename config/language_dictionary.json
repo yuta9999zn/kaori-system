@@ -18,16 +18,31 @@
       }
     },
     "amount": {
-      "description": "Total monetary amount or value of a transaction",
+      "description": "LINE TOTAL monetary amount of a transaction (already unit_price × quantity, NOT a per-unit price)",
       "aliases": {
         "en": ["amount", "total", "total amount", "value", "sum", "payment",
-               "charge", "price", "fee", "gross", "net amount", "money"],
+               "charge", "fee", "gross", "net amount", "money",
+               "line total", "extended price", "amount due", "grand total", "subtotal"],
         "vi": ["tiền", "tien", "số tiền", "so tien", "tổng tiền", "tong tien",
                "tổng cộng", "tong cong", "thanh toán", "thanh toan",
-               "giá trị", "gia tri", "tổng thanh toán", "gia tien"],
+               "giá trị", "gia tri", "tổng thanh toán", "gia tien", "thành tiền", "thanh tien"],
         "ja": ["金額", "合計", "合計金額", "総額", "支払金額", "請求金額", "代金", "料金", "額"],
         "ko": ["금액", "합계", "총액", "결제금액", "지불금액", "요금", "총금액"],
         "zh": ["金额", "总额", "合计", "总计", "付款金额", "金钱", "价值", "总价"]
+      }
+    },
+    "unit_price": {
+      "description": "Price per single unit — NOT the line total. The transaction amount is unit_price × quantity; keep these distinct so Gold never mistakes a per-unit price for the total (Medallion contract).",
+      "aliases": {
+        "en": ["unit price", "unitprice", "price per unit", "price/unit", "price each",
+               "price per item", "item price", "unit cost", "cost per unit",
+               "list price", "selling price per unit"],
+        "vi": ["đơn giá", "don gia", "giá đơn vị", "gia don vi", "giá/đơn vị",
+               "đơn giá bán", "don gia ban", "giá 1 sản phẩm", "gia mot san pham",
+               "đơn giá vốn", "don gia von"],
+        "ja": ["単価", "単位価格", "販売単価", "一個あたり", "個単価"],
+        "ko": ["단가", "단위가격", "판매단가", "개당가격", "개당단가"],
+        "zh": ["单价", "单位价格", "销售单价", "每单位价格", "单位单价"]
       }
     },
     "revenue": {

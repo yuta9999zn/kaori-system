@@ -9,6 +9,7 @@ Categories:
 
 K-2: Rules applied non-destructively to Silver layer. Bronze unchanged.
 """
+import os
 import re
 import unicodedata
 from typing import Any, Optional
@@ -89,14 +90,81 @@ def rule_remove_header_duplicates(df: pd.DataFrame, **_) -> tuple[pd.DataFrame, 
 # BY_TYPE RULES
 # ============================================================
 
+# Ambiguous day/month-first date: D/M/Y or M/D/Y with 1-2 digit leading parts.
+# Year-first ISO (2024-03-01) is excluded — its leading part is > 31.
+_AMBIG_DATE_RE = re.compile(r"^\s*(\d{1,2})[/.\-](\d{1,2})[/.\-]\d{2,4}\s*$")
+
+# Year-first formats are unambiguous and tried first; the day/month-first
+# families are then ordered by the direction inferred from the column itself.
+_ISO_DATE_FORMATS = ["%Y-%m-%d", "%Y/%m/%d"]
+_DMY_FORMATS = ["%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%d/%m/%y"]
+_MDY_FORMATS = ["%m/%d/%Y", "%m-%d-%Y", "%m.%d.%Y", "%m/%d/%y"]
+
+# Tie-break direction for a column that gives NO disambiguating signal (every
+# day/month part ≤ 12 → genuinely ambiguous). VN/ISO-region convention is
+# day-first; env-overridable so the default is never silently baked in. The
+# direction MEASURED from real data always overrides this — it only decides
+# columns that carry no evidence either way.
+_DEFAULT_DAYFIRST = os.environ.get("KAORI_DATE_DAYFIRST_DEFAULT", "true").lower() != "false"
+
+
+def _infer_dayfirst(series: pd.Series) -> Optional[bool]:
+    """Infer whether a date column is day-first (D/M/Y) or month-first (M/D/Y)
+    by MEASURING it — not by assuming a locale. A value like ``27/12`` proves
+    the first part is the day (>12 cannot be a month); ``12/27`` proves the
+    second part is. Returns True (day-first), False (month-first), or None when
+    the column carries no disambiguating value.
+
+    Samples randomly (not the head) so a column whose first rows happen to
+    cluster early in a month does not mislead the inference — the bug that
+    made an all-early-December head read as day-first.
+    """
+    s = series.dropna()
+    if len(s) == 0:
+        return None
+    if len(s) > 4000:
+        s = s.sample(4000, random_state=0)
+    dayfirst_votes = 0    # first part proven to be the day  (>12, ≤31)
+    monthfirst_votes = 0  # second part proven to be the day (>12, ≤31)
+    for v in s:
+        m = _AMBIG_DATE_RE.match(str(v))
+        if not m:
+            continue
+        a, b = int(m.group(1)), int(m.group(2))
+        if 12 < a <= 31 and b <= 12:
+            dayfirst_votes += 1
+        elif 12 < b <= 31 and a <= 12:
+            monthfirst_votes += 1
+    if dayfirst_votes and not monthfirst_votes:
+        return True
+    if monthfirst_votes and not dayfirst_votes:
+        return False
+    # No evidence, or contradictory (malformed mixed column) → caller's default.
+    return None
+
+
 def rule_parse_date(df: pd.DataFrame, col: str, **_) -> tuple[pd.DataFrame, int]:
-    """Parse date strings to ISO format. Handles VI/JP/EN date formats."""
+    """Parse date strings to ISO format. Handles VI/JP/EN date formats.
+
+    Day-first vs month-first is INFERRED from the column's own values
+    (``_infer_dayfirst``) rather than assumed — so a US-style ``MM/DD/YYYY``
+    export parses correctly and every row in a column is read the same way.
+    A genuinely ambiguous column falls back to the documented, env-overridable
+    default and the decision is logged for lineage.
+    """
     df = df.copy()
     parsed = 0
-    formats = [
-        "%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%m/%d/%Y",
-        "%d.%m.%Y", "%Y/%m/%d", "%d/%m/%y",
-    ]
+    inferred = _infer_dayfirst(df[col])
+    dayfirst = _DEFAULT_DAYFIRST if inferred is None else inferred
+    log.debug(
+        "rule_parse_date.direction",
+        col=col,
+        direction=("day_first" if dayfirst else "month_first"),
+        source=("measured" if inferred is not None else "default"),
+    )
+    ambiguous = (_DMY_FORMATS + _MDY_FORMATS) if dayfirst else (_MDY_FORMATS + _DMY_FORMATS)
+    formats = _ISO_DATE_FORMATS + ambiguous
+
     def try_parse(v):
         nonlocal parsed
         if pd.isna(v):
@@ -109,9 +177,9 @@ def rule_parse_date(df: pd.DataFrame, col: str, **_) -> tuple[pd.DataFrame, int]
                 return result
             except (ValueError, TypeError):
                 continue
-        # Try pandas auto-detect as fallback
+        # Pandas auto-detect as last resort, with the inferred direction.
         try:
-            result = pd.to_datetime(s, dayfirst=True).strftime("%Y-%m-%d")
+            result = pd.to_datetime(s, dayfirst=dayfirst).strftime("%Y-%m-%d")
             parsed += 1
             return result
         except Exception:
@@ -212,6 +280,84 @@ def rule_dedup_transactions(df: pd.DataFrame, **_) -> tuple[pd.DataFrame, int]:
     before = len(df)
     df = df.drop_duplicates(subset=key_cols).reset_index(drop=True)
     return df, before - len(df)
+
+
+def _safe_median(s: pd.Series) -> Optional[float]:
+    s = s.dropna()
+    return round(float(s.median()), 4) if len(s) else None
+
+
+def measure_amount_signals(df: pd.DataFrame) -> dict:
+    """MEASURE (never decide) whether a transaction's monetary column is a
+    per-unit price or an already-computed line total. Returns plain numbers so
+    the LLM column-mapper / the user at schema-confirm can make the call with
+    the evidence in front of them — this function picks nothing.
+
+    Every signal is derived from the data, none hard-coded:
+      - ``has_quantity`` / ``has_unit_price`` / ``has_explicit_total`` — which
+        canonicals the source actually provides.
+      - ``unit_price_median`` / ``quantity_median`` / ``implied_line_total_median``
+        (= unit_price × quantity) so a reviewer can sanity-check magnitude.
+      - ``total_matches_unit_times_qty`` — when an explicit ``amount``/``revenue``
+        total ALSO exists, the share of rows where total ≈ unit_price × quantity
+        (±1%). A high share is strong evidence the per-unit column really is
+        per-unit (and the explicit total is the true line total).
+    """
+    cols = set(df.columns)
+    qty = pd.to_numeric(df["quantity"], errors="coerce") if "quantity" in cols else None
+    up = pd.to_numeric(df["unit_price"], errors="coerce") if "unit_price" in cols else None
+    total_col = "revenue" if "revenue" in cols else ("amount" if "amount" in cols else None)
+    total = pd.to_numeric(df[total_col], errors="coerce") if total_col else None
+
+    sig: dict[str, Any] = {
+        "has_quantity": qty is not None,
+        "has_unit_price": up is not None,
+        "has_explicit_total": total is not None,
+        "explicit_total_col": total_col,
+    }
+    if qty is not None:
+        sig["quantity_median"] = _safe_median(qty)
+    if up is not None:
+        sig["unit_price_median"] = _safe_median(up)
+    if up is not None and qty is not None:
+        implied = up * qty
+        sig["implied_line_total_median"] = _safe_median(implied)
+        if total is not None:
+            both = implied.notna() & total.notna() & (total != 0)
+            n = int(both.sum())
+            if n:
+                close = (implied[both] - total[both]).abs() <= (total[both].abs() * 0.01)
+                sig["total_matches_unit_times_qty"] = round(float(close.sum()) / n, 4)
+                sig["compared_rows"] = n
+    return sig
+
+
+def rule_derive_line_total(df: pd.DataFrame, **_) -> tuple[pd.DataFrame, int]:
+    """Derive the canonical line-total ``amount`` = unit_price × quantity.
+
+    Gold reads ``amount``/``revenue`` as the LINE TOTAL and never multiplies
+    (Medallion contract: normalize at Silver, keep Gold strict). When a source
+    gives a per-unit ``unit_price`` plus ``quantity``, the total must be
+    computed here. ``safe=False``: this is a judgement, so it is SURFACED at
+    the cleaning-review step (with ``measure_amount_signals`` as the evidence)
+    and only runs when the user selects it — never silently, never hard-coded.
+
+    No-op when there is no unit_price+quantity pair, or when a genuine total
+    column already exists (the explicit total is trusted, not overwritten).
+    """
+    if "unit_price" not in df.columns or "quantity" not in df.columns:
+        return df, 0
+    if "revenue" in df.columns or "amount" in df.columns:
+        return df, 0  # explicit total present → trust it, derive nothing
+    df = df.copy()
+    up = pd.to_numeric(df["unit_price"], errors="coerce")
+    qty = pd.to_numeric(df["quantity"], errors="coerce")
+    line_total = up * qty
+    mask = line_total.notna()
+    df["amount"] = line_total.where(mask)
+    derived = int(mask.sum())
+    log.info("rule_derive_line_total.applied", rows=derived)
+    return df, derived
 
 
 # ============================================================
@@ -324,6 +470,14 @@ RULE_CATALOG = {
             },
         ],
         "transaction_list": [
+            {
+                "rule_id": "DERIVE_LINE_TOTAL",
+                "name": "Derive line total (unit price × quantity)",
+                "description": "Compute amount = unit_price × quantity when the source gives a per-unit price + quantity but no total column",
+                "category": "BY_PURPOSE",
+                "fn": rule_derive_line_total,
+                "safe": False,  # Judgement — surfaced for user approval with measured signals
+            },
             {
                 "rule_id": "DEDUP_TRANSACTIONS",
                 "name": "Remove duplicate transactions",

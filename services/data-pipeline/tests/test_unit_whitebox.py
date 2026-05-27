@@ -65,6 +65,9 @@ from data_plane.silver.rule_catalog import (
     RULE_CATALOG,
     apply_rules_to_df,
     get_applicable_rules,
+    _infer_dayfirst,
+    measure_amount_signals,
+    rule_derive_line_total,
     rule_dedup_by_phone,
     rule_dedup_transactions,
     rule_fill_forward_date,
@@ -796,6 +799,187 @@ class TestRuleParseDateFormats:
         df = pd.DataFrame({"date": ["01/03/2024"]})
         _ = rule_parse_date(df, "date")
         assert df["date"].iloc[0] == "01/03/2024"
+
+
+# ---------------------------------------------------------------------------
+# TestRuleParseDateDirectionInference
+# ---------------------------------------------------------------------------
+
+class TestInferDayfirstHelper:
+    """White-box: _infer_dayfirst() measures direction, never assumes locale."""
+
+    def test_day_gt_12_in_first_part_proves_day_first(self):
+        # 27 cannot be a month → first part is the day → D/M/Y.
+        assert _infer_dayfirst(pd.Series(["27/12/2014", "06/12/2014"])) is True
+
+    def test_day_gt_12_in_second_part_proves_month_first(self):
+        # 27 cannot be a month → second part is the day → M/D/Y.
+        assert _infer_dayfirst(pd.Series(["12/27/2014", "06/12/2014"])) is False
+
+    def test_no_signal_returns_none(self):
+        # Every part ≤ 12 → genuinely ambiguous → caller picks the default.
+        assert _infer_dayfirst(pd.Series(["01/03/2024", "05/06/2024"])) is None
+
+    def test_iso_year_first_is_ignored(self):
+        # Year-first values carry no D-vs-M signal and must not vote.
+        assert _infer_dayfirst(pd.Series(["2024-03-01", "2024-12-27"])) is None
+
+    def test_contradictory_column_returns_none(self):
+        # Both directions "proven" → malformed mixed column → fall back, don't guess.
+        assert _infer_dayfirst(pd.Series(["27/12/2014", "12/27/2014"])) is None
+
+    def test_empty_and_all_nan_returns_none(self):
+        assert _infer_dayfirst(pd.Series([], dtype=object)) is None
+        assert _infer_dayfirst(pd.Series([None, None])) is None
+
+    def test_not_misled_by_clustered_head(self):
+        # Head clusters early-in-month (no signal); a later row reveals M/D/Y.
+        # Random sampling over the whole column catches it — the head-only bug.
+        col = ["0{}/0{}/2014".format(d, d) for d in range(1, 10)] + ["12/27/2014"]
+        assert _infer_dayfirst(pd.Series(col)) is False
+
+
+class TestRuleParseDateDirectionInference:
+    """rule_parse_date() infers column direction so every row reads the same way."""
+
+    def test_month_first_column_parsed_consistently(self):
+        # US-style export: 12/27 forces M/D/Y, so the ambiguous 06/12 is Jun 12 too.
+        df = pd.DataFrame({"date": ["12/27/2014", "11/09/2014", "06/12/2014"]})
+        df2, parsed = rule_parse_date(df, "date")
+        assert list(df2["date"]) == ["2014-12-27", "2014-11-09", "2014-06-12"]
+        assert parsed == 3
+
+    def test_day_first_column_parsed_consistently(self):
+        # VN-style export: 27/12 forces D/M/Y, so the ambiguous 12/06 is 12 Jun.
+        df = pd.DataFrame({"date": ["27/12/2014", "09/11/2014", "12/06/2014"]})
+        df2, parsed = rule_parse_date(df, "date")
+        assert list(df2["date"]) == ["2014-12-27", "2014-11-09", "2014-06-12"]
+        assert parsed == 3
+
+    def test_ambiguous_column_uses_default_dayfirst(self):
+        # No part > 12 anywhere → default (day-first) → 03/01 is 3 Jan, not 1 Mar.
+        df = pd.DataFrame({"date": ["03/01/2024", "05/06/2024"]})
+        df2, parsed = rule_parse_date(df, "date")
+        assert list(df2["date"]) == ["2024-01-03", "2024-06-05"]
+        assert parsed == 2
+
+    def test_default_overridable_via_env(self, monkeypatch):
+        # An ambiguous column honours the env default when set to month-first.
+        import importlib
+
+        import data_plane.silver.rule_catalog as rc
+        monkeypatch.setenv("KAORI_DATE_DAYFIRST_DEFAULT", "false")
+        importlib.reload(rc)
+        try:
+            df = pd.DataFrame({"date": ["03/01/2024", "05/06/2024"]})
+            df2, _ = rc.rule_parse_date(df, "date")
+            # month-first default → 03/01 is March 1, 05/06 is May 6
+            assert list(df2["date"]) == ["2024-03-01", "2024-05-06"]
+        finally:
+            monkeypatch.delenv("KAORI_DATE_DAYFIRST_DEFAULT", raising=False)
+            importlib.reload(rc)
+
+
+# ---------------------------------------------------------------------------
+# TestDeriveLineTotal — amount = unit_price × quantity (Silver, user-approved)
+# ---------------------------------------------------------------------------
+
+class TestRuleDeriveLineTotal:
+    """rule_derive_line_total() computes the line total only when it should."""
+
+    def test_derives_when_unit_price_and_quantity_no_total(self):
+        df = pd.DataFrame({"unit_price": [10.0, 20.0], "quantity": [2, 3]})
+        df2, derived = rule_derive_line_total(df)
+        assert list(df2["amount"]) == [20.0, 60.0]
+        assert derived == 2
+
+    def test_noop_when_explicit_amount_already_present(self):
+        # An explicit total is trusted, never overwritten by a derived one.
+        df = pd.DataFrame({"unit_price": [10.0], "quantity": [2], "amount": [999.0]})
+        df2, derived = rule_derive_line_total(df)
+        assert list(df2["amount"]) == [999.0]
+        assert derived == 0
+
+    def test_noop_when_explicit_revenue_present(self):
+        df = pd.DataFrame({"unit_price": [10.0], "quantity": [2], "revenue": [50.0]})
+        df2, derived = rule_derive_line_total(df)
+        assert "amount" not in df2.columns
+        assert derived == 0
+
+    def test_noop_without_unit_price(self):
+        df = pd.DataFrame({"quantity": [2, 3]})
+        df2, derived = rule_derive_line_total(df)
+        assert "amount" not in df2.columns
+        assert derived == 0
+
+    def test_noop_without_quantity(self):
+        df = pd.DataFrame({"unit_price": [10.0, 20.0]})
+        df2, derived = rule_derive_line_total(df)
+        assert "amount" not in df2.columns
+        assert derived == 0
+
+    def test_bad_values_coerced_and_not_counted(self):
+        df = pd.DataFrame({"unit_price": [10.0, "n/a"], "quantity": [2, 3]})
+        df2, derived = rule_derive_line_total(df)
+        assert df2["amount"].iloc[0] == 20.0
+        assert pd.isna(df2["amount"].iloc[1])
+        assert derived == 1
+
+    def test_original_df_not_mutated(self):
+        df = pd.DataFrame({"unit_price": [10.0], "quantity": [2]})
+        _ = rule_derive_line_total(df)
+        assert "amount" not in df.columns
+
+
+class TestMeasureAmountSignals:
+    """measure_amount_signals() reports evidence, decides nothing."""
+
+    def test_flags_which_canonicals_present(self):
+        df = pd.DataFrame({"unit_price": [10.0], "quantity": [2]})
+        sig = measure_amount_signals(df)
+        assert sig["has_unit_price"] is True
+        assert sig["has_quantity"] is True
+        assert sig["has_explicit_total"] is False
+        assert sig["explicit_total_col"] is None
+
+    def test_medians_and_implied_total(self):
+        df = pd.DataFrame({"unit_price": [10.0, 20.0], "quantity": [2, 4]})
+        sig = measure_amount_signals(df)
+        assert sig["unit_price_median"] == 15.0
+        assert sig["quantity_median"] == 3.0
+        # implied line totals: 20, 80 → median 50
+        assert sig["implied_line_total_median"] == 50.0
+
+    def test_total_matches_share_high_when_total_is_unit_times_qty(self):
+        # Explicit total == unit_price × quantity → strong per-unit evidence.
+        df = pd.DataFrame({
+            "unit_price": [10.0, 20.0, 30.0],
+            "quantity":   [2, 3, 4],
+            "amount":     [20.0, 60.0, 120.0],
+        })
+        sig = measure_amount_signals(df)
+        assert sig["has_explicit_total"] is True
+        assert sig["explicit_total_col"] == "amount"
+        assert sig["total_matches_unit_times_qty"] == 1.0
+        assert sig["compared_rows"] == 3
+
+    def test_total_matches_share_low_when_total_already_line_total(self):
+        # "unit_price" actually holds line totals already → total != up×qty.
+        df = pd.DataFrame({
+            "unit_price": [100.0, 200.0],
+            "quantity":   [2, 3],
+            "revenue":    [100.0, 200.0],
+        })
+        sig = measure_amount_signals(df)
+        assert sig["explicit_total_col"] == "revenue"
+        assert sig["total_matches_unit_times_qty"] == 0.0
+
+    def test_empty_signals_when_nothing_present(self):
+        df = pd.DataFrame({"description": ["x"]})
+        sig = measure_amount_signals(df)
+        assert sig["has_unit_price"] is False
+        assert sig["has_quantity"] is False
+        assert "unit_price_median" not in sig
 
 
 # ---------------------------------------------------------------------------

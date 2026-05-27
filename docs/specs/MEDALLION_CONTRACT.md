@@ -33,6 +33,8 @@ This document pins the **responsibility boundary** between Bronze, Silver, and G
 | 7 | **Outlier flag** | Z-score per-column (>3σ) + IQR (>1.5×) tag rows as `outlier_flag=true`. KHÔNG drop, chỉ flag — analyst quyết. | `silver/outlier_detector.py` | — | — |
 | 8 | **Lineage tag** | Every silver row carries `bronze_file_id` (FK) + `pipeline_run_id` + `silver_pipeline_version` + `transformations_applied[]` (json array of step IDs 1-7) | `silver/lineage_tagger.py` + `data_lineage_edges` mig 097 | K-19 OTel `tenant_id` span | NFR-DQ-05 lineage tag mọi record |
 
+**Date direction (step 6, no hard-coded locale):** `rule_parse_date` (`silver/rule_catalog.py`) does NOT assume a region's D/M/Y vs M/D/Y order. It **measures** the column with `_infer_dayfirst`: a value whose first part is >12 (e.g. `27/12`) proves day-first; a second part >12 (e.g. `12/27`) proves month-first. The column is sampled **randomly** (not the head) so rows that happen to cluster early in a month don't mislead it, and **every row in a column is parsed the same way**. Only a column with no disambiguating value (all parts ≤12) falls back to the documented default `KAORI_DATE_DAYFIRST_DEFAULT` (day-first, VN/ISO-region convention; env-overridable) — measured evidence always wins over the default. Year-first ISO values are unambiguous and never vote. Tests: `tests/test_unit_whitebox.py::TestInferDayfirstHelper` + `::TestRuleParseDateDirectionInference`.
+
 **Gate ≥80%:** Weighted average of 7 quality dimensions (mig 065 + `silver/quality.py`) must ≥ tenant target threshold (default 0.80) before promote to Gold. If fail → batch DỪNG ở Silver, hiện scorecard, user duyệt cleaning rule tweaks. KHÔNG auto-skip to Gold.
 
 ### 7-Dimension Quality Scorecard (mig 065 + `silver/quality.py`)

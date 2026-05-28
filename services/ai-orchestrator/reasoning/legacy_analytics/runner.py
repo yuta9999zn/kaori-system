@@ -98,9 +98,12 @@ async def run_analysis_for_run(
                     timeout=_NARRATIVE_TIMEOUT_S,
                 )
             except Exception as exc:  # noqa: BLE001 — narrative is non-critical
+                # str(TimeoutError()) == "" → fallback class name để overview
+                # log có ý nghĩa (TimeoutError vs str rỗng).
+                reason = (str(exc) or type(exc).__name__)[:500]
                 log.warning("orchestrator.overview.degraded",
-                            analysis_run_id=analysis_run_id, error=str(exc))
-                overview = {"degraded": True, "reason": str(exc)[:500]}
+                            analysis_run_id=analysis_run_id, error=reason)
+                overview = {"degraded": True, "reason": reason}
         elif errors:
             overview = {"error": errors[0][:500]}
 
@@ -132,18 +135,23 @@ async def run_analysis_for_run(
             })
         except Exception as exc:  # noqa: BLE001 — Kafka outage không được flip status
             log.warning("orchestrator.kafka.emit_failed",
-                        analysis_run_id=analysis_run_id, error=str(exc))
+                        analysis_run_id=analysis_run_id,
+                        error=str(exc) or type(exc).__name__)
         log.info("orchestrator.run.finished",
                  analysis_run_id=analysis_run_id, status=final_status)
     except Exception as exc:  # noqa: BLE001 — finalizer guard
+        # str(TimeoutError()) == "" → reason ghi vào DB sẽ trống; dùng
+        # class name làm fallback để overview.error có ý nghĩa.
+        reason = str(exc) or type(exc).__name__
         log.exception("orchestrator.run.crashed",
-                      analysis_run_id=analysis_run_id, error=str(exc))
+                      analysis_run_id=analysis_run_id, error=reason)
         try:
             await _fail_run(analysis_run_id, enterprise_id,
-                            f"Lỗi hoàn tất phân tích: {exc}"[:500], pool)
+                            f"Lỗi hoàn tất phân tích: {reason}"[:500], pool)
         except Exception as exc2:  # noqa: BLE001 — _fail_run cũng có thể fail
             log.exception("orchestrator.run.fail_run_failed",
-                          analysis_run_id=analysis_run_id, error=str(exc2))
+                          analysis_run_id=analysis_run_id,
+                          error=str(exc2) or type(exc2).__name__)
 
 
 async def _run_single_template(
@@ -232,9 +240,10 @@ async def _execute_template(
         )
         provider, degraded = "qwen", False
     except Exception as exc:  # noqa: BLE001 — narrative is non-critical
-        degraded_reason = str(exc)[:300]
+        # str(TimeoutError()) == "" → fallback class name (xem overview path).
+        degraded_reason = (str(exc) or type(exc).__name__)[:300]
         log.warning("orchestrator.template.narrative_degraded",
-                    template=template_id, error=str(exc))
+                    template=template_id, error=degraded_reason)
         narrative = "Nhận xét AI tạm thời chưa khả dụng — kết quả phân tích bên dưới vẫn đầy đủ."
         provider, degraded = "none", True
     blocks.append({

@@ -136,10 +136,10 @@ async def _load_silver(enterprise_id: UUID) -> list[dict]:
     """
     async with acquire_for_tenant(enterprise_id) as conn:
         rows = await conn.fetch(
-            "SELECT clean_data FROM silver_rows WHERE enterprise_id = $1",
+            "SELECT row_data FROM silver_rows WHERE enterprise_id = $1",
             enterprise_id,
         )
-    return [r["clean_data"] for r in rows]
+    return [r["row_data"] for r in rows]
 
 
 # =========================================================================

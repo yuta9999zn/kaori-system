@@ -21,8 +21,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import {
   ChevronLeft, Sparkles, Download, Share2, Lightbulb, AlertCircle,
-  CheckCircle2, BarChart2, LineChart, PieChart, ScatterChart,
-  TrendingUp, Activity, ShieldCheck, Globe, Lock, Loader2,
+  CheckCircle2, ShieldCheck, Globe, Lock, Loader2,
 } from 'lucide-react';
 
 import {
@@ -32,6 +31,7 @@ import {
 } from '@/components/p2/foundation';
 import { PageHeader } from '@/components/p2/shell';
 import { WizardStepper, PIPELINE_STATUS_BADGE, type PipelineStatus } from '@/components/p2/foundation-wizard';
+import FlexibleChart from '@/components/charts/FlexibleChart';
 
 interface ChartBlock {
   type: 'chart' | 'stats' | 'narrative' | 'table' | 'recommendation';
@@ -117,7 +117,15 @@ export default function PipelineStep5Results() {
       setLoading(false);
     }
   }
-  useEffect(() => { if (runId) load(); }, [runId]);
+  // Reset 60s đồng hồ + tắt warning cũ khi đổi runId (SPA navigation giữa
+  // các run); nếu không reset, run mới bị thừa hưởng đồng hồ của run cũ →
+  // staleFinalizer bật sớm dù run mới chỉ vừa poll vài giây.
+  useEffect(() => {
+    if (!runId) return;
+    startRef.current = Date.now();
+    setStaleFinalizer(false);
+    load();
+  }, [runId]);
 
   // Poll while still analyzing
   useEffect(() => {
@@ -271,20 +279,50 @@ export default function PipelineStep5Results() {
 // ----------------------------------------------------------------------------
 
 function BlockRenderer({ block: b }: { block: ChartBlock }) {
-  if (b.type === 'stats')          return <StatsBlock          block={b} />;
-  if (b.type === 'chart')          return <ChartPlaceholder    block={b} />;
+  // BE emits 'stats_card' (a {key: value} summary object); the older FE vocab
+  // only knew 'stats' (a kpis[] array). Handle both so the summary metrics
+  // (total_rows / numeric_columns / null_rate, trend, etc.) actually render.
+  if (b.type === 'stats' || b.type === 'stats_card') return <StatsBlock block={b} />;
+  if (b.type === 'chart')          return <ChartBlockCard      block={b} />;
   if (b.type === 'narrative')      return <NarrativeBlock      block={b} />;
   if (b.type === 'table')          return <TableBlock          block={b} />;
   if (b.type === 'recommendation') return <RecommendationBlock block={b} />;
   return null;
 }
 
+// Friendly VN labels for the common BE stats_card keys; unknown keys show raw.
+const STAT_LABEL: Record<string, string> = {
+  total_rows: 'Số dòng', numeric_columns: 'Cột số', null_rate: 'Tỷ lệ trống',
+  trend: 'Xu hướng', slope_per_period: 'Độ dốc/kỳ', periods_analysed: 'Số kỳ',
+  forecast_horizon_days: 'Dự báo (ngày)', q1: 'Q1', median: 'Trung vị', q3: 'Q3',
+  outlier_count: 'Số ngoại lệ', k: 'Số nhóm (k)', silhouette_score: 'Điểm silhouette',
+  rows_clustered: 'Số dòng phân nhóm',
+};
+
 function StatsBlock({ block: b }: { block: ChartBlock }) {
+  // Two shapes feed this: FE kpis[] (name/value/trend) or the BE 'stats_card'
+  // data object ({total_rows: 10000, null_rate: 0.03, ...}). Normalise both
+  // to a flat card list so summary metrics always render.
+  // Chỉ giữ primitive (number/string/boolean/null) ở top-level data;
+  // nested object / array là metadata (data_shape, meta, breakdown...) —
+  // render thẳng sẽ ra "[object Object]" → bỏ qua thay vì hiện ô KPI rác.
+  const kpis: any[] = (b.kpis && b.kpis.length)
+    ? b.kpis
+    : Object.entries(((b as any).data ?? {}) as Record<string, unknown>)
+        .filter(([k, v]) =>
+          !['id', 'type', 'title'].includes(k) &&
+          (v === null || v === undefined ||
+           typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean'))
+        .map(([k, v]) => ({
+          name: STAT_LABEL[k] ?? k,
+          value: v === null || v === undefined ? '—'
+               : typeof v === 'number' ? v.toLocaleString('vi-VN') : String(v),
+        }));
   return (
     <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] p-5 shadow-soft-sm">
       {b.title && <h3 className="font-serif text-base text-[var(--text-primary)] mb-4">{b.title}</h3>}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {(b.kpis ?? []).map((k, i) => (
+        {(kpis ?? []).map((k, i) => (
           <div key={i} className="rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)]/40 p-3">
             <p className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">{k.name}</p>
             <p className="font-serif text-xl text-[var(--text-primary)] mt-1">{k.value}</p>
@@ -303,24 +341,15 @@ function StatsBlock({ block: b }: { block: ChartBlock }) {
   );
 }
 
-function ChartPlaceholder({ block: b }: { block: ChartBlock }) {
-  const ICON: Record<string, any> = {
-    bar:         BarChart2,
-    line:        LineChart,
-    pie:         PieChart,
-    scatter:     ScatterChart,
-    time_series: TrendingUp,
-    area:        Activity,
-  };
-  const Icon = ICON[b.chart_kind ?? 'bar'] ?? BarChart2;
+function ChartBlockCard({ block: b }: { block: ChartBlock }) {
+  // Real render via the F-027 chart-registry (recharts) — FlexibleChart picks
+  // the kind from b.default_chart / b.data_shape and lets the user switch
+  // compatible kinds. The BE block carries data_shape/default_chart/data/meta
+  // at runtime even though this template's ChartBlock type predates them.
   return (
     <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] p-5 shadow-soft-sm">
       {b.title && <h3 className="font-serif text-base text-[var(--text-primary)] mb-4">{b.title}</h3>}
-      <div className="h-64 rounded-md-custom bg-[var(--bg-app)]/40 border border-dashed border-[var(--border-color)] flex flex-col items-center justify-center text-[var(--text-secondary)]">
-        <Icon className="w-12 h-12 mb-2 text-[var(--primary-gold-dark)]" />
-        <p className="text-sm font-medium text-[var(--text-primary)]">Biểu đồ {b.chart_kind}</p>
-        <p className="text-xs mt-1">Render qua chart-registry (F-027) — placeholder template</p>
-      </div>
+      <FlexibleChart block={b as any} />
     </div>
   );
 }

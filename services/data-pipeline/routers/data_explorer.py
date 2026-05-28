@@ -545,7 +545,7 @@ async def sample_silver_dataset(
 ):
     """Sample N cleaned rows from a silver dataset (default 50, max 200).
 
-    K-5 — silver_rows.clean_data already has PII redacted by the
+    K-5 — silver_rows.row_data already has PII redacted by the
     cleaning pipeline. We never re-mask here; the source of truth is
     what the cleaning step wrote.
     """
@@ -743,7 +743,7 @@ def _serialise_gold_customer(row) -> dict:
 # F-NEW3 v1 — Lineage (final follow-up — closes the v1 surface)
 # =========================================================================
 
-# Customer-id key the gold aggregator looks up in silver_rows.clean_data.
+# Customer-id key the gold aggregator looks up in silver_rows.row_data.
 # Matches docs/specs/MEDALLION_CONTRACT.md + the fall-through default
 # in the F-032 aggregator. The lineage endpoint uses the same key when
 # counting "how many distinct customer_external_id values does this
@@ -763,9 +763,9 @@ async def get_lineage(
     Silver: aggregate of silver_rows for this file + applied_rules
              top-3 (null when the file has never been cleaned).
     Gold:   best-effort COUNT DISTINCT customer_external_id seen in
-             this file's silver clean_data → how many gold_features
+             this file's silver row_data → how many gold_features
              rows this file contributes to. Null when the silver
-             clean_data doesn't carry the canonical customer key
+             row_data doesn't carry the canonical customer key
              (per MEDALLION_CONTRACT.md the tenant must onboard with
              that mapping; older pipelines may not have it).
     """
@@ -833,16 +833,17 @@ async def get_lineage(
             # ---- Gold (best-effort customer link via JSONB key) -------
             #
             # Two-step lookup so we can distinguish "key not present in
-            # this file's clean_data" (gold = null) from "key present
+            # this file's row_data" (gold = null) from "key present
             # but no matching gold row" (gold.linked_customer_count = 0).
+            # NB: silver_rows.clean_data was renamed → row_data ở mig 006.
             link_row = await conn.fetchrow(
                 """
                 SELECT
                     COUNT(*) FILTER (
-                        WHERE clean_data ? $3
+                        WHERE row_data ? $3
                     ) AS rows_with_key,
-                    COUNT(DISTINCT clean_data ->> $3) FILTER (
-                        WHERE clean_data ? $3
+                    COUNT(DISTINCT row_data ->> $3) FILTER (
+                        WHERE row_data ? $3
                     ) AS distinct_customers
                   FROM silver_rows
                  WHERE file_id = $1
@@ -861,11 +862,11 @@ async def get_lineage(
                       FROM gold_features gf
                      WHERE gf.enterprise_id = $1
                        AND gf.customer_external_id IN (
-                          SELECT DISTINCT clean_data ->> $3
+                          SELECT DISTINCT row_data ->> $3
                             FROM silver_rows
                            WHERE file_id = $2
                              AND enterprise_id = $1
-                             AND clean_data ? $3
+                             AND row_data ? $3
                        )
                     """,
                     x_enterprise_id, file_id, GOLD_CUSTOMER_ID_KEY,
@@ -876,7 +877,7 @@ async def get_lineage(
                     "distinct_ids_in_silver": int(link_row["distinct_customers"] or 0),
                     "customer_id_key":       GOLD_CUSTOMER_ID_KEY,
                 }
-            # else: clean_data doesn't carry the canonical key → gold_block stays None
+            # else: row_data doesn't carry the canonical key → gold_block stays None
 
     # ---- Assemble response ----
     silver_quality = silver_row["quality_avg"]

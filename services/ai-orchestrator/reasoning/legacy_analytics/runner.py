@@ -112,28 +112,38 @@ async def run_analysis_for_run(
             """, final_status, json.dumps(overview) if overview else None,
                 analysis_run_id, enterprise_id)
 
+        # DB đã commit terminal status; từ đây trở đi mọi failure CHỈ được
+        # log, KHÔNG được rơi ra outer except (sẽ ghi đè 'done' thành 'error').
         # Kafka schema for kaori.pipeline.analysis.complete restricts /status to
         # success|partial|failed; the DB enum uses done|error|running. Map here
         # so the wire contract stays additive-only (Engineering Tenet 8).
-        kafka_status = {
-            "done": "success",
-            "error": "failed",
-        }.get(final_status, "partial")
-        from ...shared import kafka_topics
-        await emit(kafka_topics.PIPELINE_ANALYSIS_COMPLETE, {
-            "run_id": run_id,
-            "analysis_run_id": analysis_run_id,
-            "enterprise_id": enterprise_id,
-            "status": kafka_status,
-            "templates": templates,
-        })
+        try:
+            kafka_status = {
+                "done": "success",
+                "error": "failed",
+            }.get(final_status, "partial")
+            from ...shared import kafka_topics
+            await emit(kafka_topics.PIPELINE_ANALYSIS_COMPLETE, {
+                "run_id": run_id,
+                "analysis_run_id": analysis_run_id,
+                "enterprise_id": enterprise_id,
+                "status": kafka_status,
+                "templates": templates,
+            })
+        except Exception as exc:  # noqa: BLE001 — Kafka outage không được flip status
+            log.warning("orchestrator.kafka.emit_failed",
+                        analysis_run_id=analysis_run_id, error=str(exc))
         log.info("orchestrator.run.finished",
                  analysis_run_id=analysis_run_id, status=final_status)
     except Exception as exc:  # noqa: BLE001 — finalizer guard
         log.exception("orchestrator.run.crashed",
                       analysis_run_id=analysis_run_id, error=str(exc))
-        await _fail_run(analysis_run_id, enterprise_id,
-                        f"Lỗi hoàn tất phân tích: {exc}"[:500], pool)
+        try:
+            await _fail_run(analysis_run_id, enterprise_id,
+                            f"Lỗi hoàn tất phân tích: {exc}"[:500], pool)
+        except Exception as exc2:  # noqa: BLE001 — _fail_run cũng có thể fail
+            log.exception("orchestrator.run.fail_run_failed",
+                          analysis_run_id=analysis_run_id, error=str(exc2))
 
 
 async def _run_single_template(
@@ -348,7 +358,10 @@ def _drop_empty_columns(df: pd.DataFrame) -> pd.DataFrame:
         c for c in df.columns
         if df[c].map(lambda v: v not in (None, "") and str(v).strip() != "").any()
     ]
-    return df[keep] if keep else df
+    # .copy() bắt buộc: pandas 2.x copy-on-write biến df[keep] thành view,
+    # khiến _coerce_numeric sau đó gán `df[col] = ...` thành no-op âm thầm —
+    # đúng triệu chứng "no numeric column" đã gặp ở pilot (PR #257).
+    return df[keep].copy() if keep else df
 
 
 def _coerce_numeric(df: pd.DataFrame) -> pd.DataFrame:

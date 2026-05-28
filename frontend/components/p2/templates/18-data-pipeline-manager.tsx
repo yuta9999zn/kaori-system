@@ -46,11 +46,23 @@ interface PipelineRun {
   error?:       { title: string; detail?: string };
 }
 
-const STATUS_META: Record<PipelineStatus, any> = {
-  schema_review:     { variant: 'info',    label: 'Chờ duyệt cột', icon: Eye },
-  analyzing:         { variant: 'warning', label: 'Đang phân tích', icon: Activity },
-  analysis_complete: { variant: 'success', label: 'Hoàn tất',       icon: CheckCircle2 },
-  failed:            { variant: 'error',   label: 'Lỗi',            icon: AlertTriangle },
+// BE pipeline_runs.status carries the full lifecycle (uploading → bronze →
+// schema → silver → analyzing → done/error), not just the 4 FE display states
+// the wizard badge knew about. Listing a run whose status wasn't a key here
+// crashed the WHOLE page: `STATUS_META[r.status].icon` threw on undefined
+// (the GET /pipelines call itself returns 200 — this was a pure render crash).
+// Cover every real status; `done`/`error` synonyms are normalised in mapBeRow.
+const STATUS_META: Record<string, any> = {
+  uploading:            { variant: 'info',    label: 'Đang tải lên',   icon: Clock },
+  bronze_complete:      { variant: 'info',    label: 'Đã nhận file',   icon: Clock },
+  unstructured_pending: { variant: 'info',    label: 'Chờ trích xuất', icon: Clock },
+  schema_review:        { variant: 'info',    label: 'Chờ duyệt cột',  icon: Eye },
+  cleaning:             { variant: 'warning', label: 'Đang làm sạch',  icon: Activity },
+  silver_complete:      { variant: 'info',    label: 'Đã làm sạch',    icon: CheckCircle2 },
+  analyzing:            { variant: 'warning', label: 'Đang phân tích', icon: Activity },
+  analysis_complete:    { variant: 'success', label: 'Hoàn tất',       icon: CheckCircle2 },
+  failed:               { variant: 'error',   label: 'Lỗi',            icon: AlertTriangle },
+  cancelled:            { variant: 'info',    label: 'Đã hủy',         icon: Clock },
 };
 
 const STEP_LABEL = ['', 'Upload', 'Cột', 'Làm sạch', 'Phân tích', 'Kết quả'];
@@ -70,22 +82,29 @@ export default function PipelineManager() {
   // declared id/name/rows/current_step/etc. Without the bridge the
   // table renders undefined for every column.
   function mapBeRow(r: any): PipelineRun {
-    const status = (r.status ?? 'schema_review') as PipelineStatus;
+    // The analysis layer reports done/error; the pipeline layer uses
+    // analysis_complete/failed. Fold the synonyms so STATUS_META resolves and
+    // the wizard's analyzing/complete branches below behave consistently.
+    const raw = String(r.status ?? 'schema_review');
+    const status = ({ done: 'analysis_complete', error: 'failed' }[raw] ?? raw) as PipelineStatus;
     const stepByStatus: Record<string, 1 | 2 | 3 | 4 | 5> = {
-      uploading:         1,
-      bronze_complete:   1,
-      schema_review:     2,
-      silver_complete:   3,
-      analyzing:         4,
-      analysis_complete: 5,
-      failed:            1,
-      cancelled:         1,
+      uploading:            1,
+      bronze_complete:      1,
+      unstructured_pending: 1,
+      schema_review:        2,
+      silver_complete:      3,
+      analyzing:            4,
+      analysis_complete:    5,
+      failed:               1,
+      cancelled:            1,
     };
     return {
       id:           String(r.run_id ?? r.id ?? ''),
       name:         String(r.filename ?? r.name ?? '(unnamed)'),
       template_id:  String(r.template_id ?? '—'),
-      current_step: stepByStatus[r.status] ?? 1,
+      // Dùng `status` đã normalise (done→analysis_complete, error→failed)
+      // để synonym branch không chết, và để unstructured_pending resolve đúng.
+      current_step: stepByStatus[status] ?? 1,
       status,
       progress_pct: status === 'analyzing' ? 50 : status === 'analysis_complete' ? 100 : 0,
       rows:         Number(r.row_count_silver ?? r.row_count_bronze ?? r.rows ?? 0),
@@ -230,7 +249,8 @@ export default function PipelineManager() {
               </thead>
               <tbody className="divide-y divide-[var(--border-color)]/60">
                 {filtered.map((r) => {
-                  const meta = STATUS_META[r.status];
+                  // Defensive: never let an unmapped status crash the list again.
+                  const meta = STATUS_META[r.status] ?? STATUS_META.schema_review;
                   const Icon = meta.icon;
                   return (
                     <tr

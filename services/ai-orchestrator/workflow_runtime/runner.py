@@ -88,6 +88,60 @@ class WorkflowRunError(Exception):
     """Runner-level failure that should fail the run + propagate."""
 
 
+# ─── Branch gating (if_else / switch) ────────────────────────────────────────
+# A decision node emits which arm it took (if_else → output.branch 'true'/'false';
+# switch → output.matched_case). The runner uses that to mark the NOT-taken
+# branch's edges dead, so downstream nodes on the dead arm are skipped instead of
+# all running unconditionally. Convention: an outgoing edge identifies its arm via
+# condition_expr / label token, or is_default. Unrecognised token → edge stays
+# live (never silently prune what we can't interpret — back-compat for edges that
+# carry a raw expression rather than a branch token).
+
+_TRUE_TOKENS = {"true", "yes", "có", "co", "t", "1", "pass", "passed"}
+_FALSE_TOKENS = {"false", "no", "không", "khong", "else", "f", "0", "default", "fail"}
+
+
+def _edge_branch_token(edge: dict[str, Any]) -> Optional[str]:
+    for k in ("condition_expr", "label"):
+        v = edge.get(k)
+        if v:
+            t = str(v).strip().lower()
+            if t:
+                return t
+    if edge.get("is_default"):
+        return "default"
+    return None
+
+
+def _edge_is_live(edge: dict[str, Any], src_output: Optional[dict[str, Any]]) -> bool:
+    """Is this outgoing edge taken, given its source node's output?
+
+    src_output is None when the source was itself skipped (dead upstream) → the
+    edge is dead, propagating the skip down the branch.
+    """
+    if src_output is None:
+        return False
+    branch = src_output.get("branch") if isinstance(src_output, dict) else None
+    matched = src_output.get("matched_case") if isinstance(src_output, dict) else None
+    token = _edge_branch_token(edge)
+
+    if branch in ("true", "false"):
+        if token is None:
+            return True
+        if token in _TRUE_TOKENS:
+            return branch == "true"
+        if token in _FALSE_TOKENS:
+            return branch == "false"
+        return True  # raw expression / unknown token → don't prune
+    if matched is not None:
+        if token is None:
+            return True
+        if token == "default" or edge.get("is_default"):
+            return str(matched).lower() == "default"
+        return token == str(matched).lower()
+    return True  # non-decision source → always live
+
+
 class WorkflowRunner:
     """In-process runner. Caller instantiates once per run and awaits
     ``run()``."""
@@ -386,6 +440,17 @@ class WorkflowRunner:
         if isinstance(initial_input, str):
             initial_input = json.loads(initial_input) if initial_input else {}
 
+        # Branch gating: incoming 'main' edges per node + the set of nodes
+        # skipped because their branch wasn't taken. topo order guarantees a
+        # node's predecessors are processed before it, so prior_outputs/skipped
+        # are authoritative by the time we reach each node.
+        incoming_main: dict[str, list[dict]] = {}
+        for e in snapshot.edges:
+            if (e.get("port_type") or "main") != "main":
+                continue
+            incoming_main.setdefault(str(e["target_node_id"]), []).append(e)
+        skipped: set[str] = set()
+
         for node in ordered:
             node_key = str(node["node_id"])
 
@@ -395,6 +460,28 @@ class WorkflowRunner:
                     run_id, enterprise_id, EventType.NODE_SKIPPED,
                     node_id=node["node_id"],
                     payload={"output_data": prior_completed[node_key]},
+                )
+                continue
+
+            # Branch gating — a node with incoming 'main' edges runs only if at
+            # least one of them is live (taken arm of an upstream decision, or a
+            # plain edge from a completed node). All arms dead → skip the node
+            # (and, transitively, everything only reachable through it).
+            preds = incoming_main.get(node_key, [])
+            if preds and not any(
+                _edge_is_live(e, prior_outputs.get(str(e["source_node_id"])))
+                for e in preds
+            ):
+                skipped.add(node_key)
+                await self._record_node(
+                    run_id=run_id, node=node, enterprise_id=enterprise_id,
+                    side_effect_class="skipped", status="skipped",
+                    input_data={"reason": "branch_not_taken"},
+                )
+                await self._emit(
+                    run_id, enterprise_id, EventType.NODE_SKIPPED,
+                    node_id=node["node_id"],
+                    payload={"reason": "branch_not_taken"},
                 )
                 continue
 
@@ -643,12 +730,15 @@ class WorkflowRunner:
             output_data=prior_outputs,
             ended=True,
         )
+        executed = len(ordered) - len(skipped)
         await self._emit(
             run_id, enterprise_id, EventType.WORKFLOW_COMPLETED,
-            payload={"nodes_executed": len(ordered),
+            payload={"nodes_executed": executed,
+                      "nodes_skipped":  len(skipped),
                       "output_data":   prior_outputs},
         )
-        return {"status": "completed", "nodes_executed": len(ordered)}
+        return {"status": "completed", "nodes_executed": executed,
+                 "nodes_skipped": len(skipped)}
 
     # ─── Compensation hook (P1.4) ───────────────────────────────────
 

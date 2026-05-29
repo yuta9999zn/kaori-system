@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import BpmnModeler from 'bpmn-js/lib/Modeler';
+import { layoutProcess } from 'bpmn-auto-layout';
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-js.css';
 import 'bpmn-js/dist/assets/bpmn-font/css/bpmn.css';
@@ -63,8 +64,54 @@ export default function BpmnEditor({ initialXml, onChange }: BpmnEditorProps) {
   const modelerRef = useRef<any>(null);
   const readyRef = useRef(false);
   const [selected, setSelected] = useState<any | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [, force] = useState(0);
+
+  const safeZoom = useCallback(() => {
+    try {
+      (modelerRef.current?.get('canvas') as any)?.zoom('fit-viewport');
+    } catch {
+      /* empty/rootless canvas — ignore */
+    }
+  }, []);
+
+  // Import that NEVER crashes the editor. If the stored diagram fails to
+  // render (the classic bpmn-js "reading 'root-0'" — missing/broken layout
+  // info, common with pools), regenerate the layout from the semantics via
+  // auto-layout; if even that fails, fall back to a blank canvas so the user
+  // can keep working instead of staring at a dead error.
+  const robustImport = useCallback(async (xml: string | null) => {
+    const modeler = modelerRef.current;
+    if (!modeler) return;
+    const source = xml && xml.trim() ? xml : EMPTY_DIAGRAM;
+    try {
+      await modeler.importXML(source);
+      safeZoom();
+      return;
+    } catch {
+      /* fall through to auto-layout recovery */
+    }
+    try {
+      const laidOut = await layoutProcess(source);
+      await modeler.importXML(laidOut);
+      safeZoom();
+      setNotice('Sơ đồ đã lưu thiếu thông tin bố cục — Kaori đã tự sắp xếp lại. '
+        + 'Kiểm tra lại vị trí rồi bấm "Lưu sơ đồ".');
+      onChange?.(laidOut);
+      return;
+    } catch {
+      /* fall through to blank */
+    }
+    try {
+      await modeler.importXML(EMPTY_DIAGRAM);
+      safeZoom();
+      setNotice('Không mở được sơ đồ đã lưu (lỗi định dạng/bố cục). '
+        + 'Đã mở canvas trống — vẽ lại, hoặc bấm "Tải .bpmn" để lấy bản XML cũ.');
+    } catch {
+      setNotice('Không khởi tạo được trình thiết kế BPMN.');
+    }
+  }, [onChange, safeZoom]);
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -90,15 +137,8 @@ export default function BpmnEditor({ initialXml, onChange }: BpmnEditorProps) {
     modeler.on('commandStack.changed', onChanged);
 
     (async () => {
-      try {
-        await modeler.importXML(
-          initialXml && initialXml.trim() ? initialXml : EMPTY_DIAGRAM,
-        );
-        (modeler.get('canvas') as any).zoom('fit-viewport');
-        readyRef.current = true;
-      } catch (e: any) {
-        setErr(e?.message || 'Không mở được sơ đồ BPMN');
-      }
+      await robustImport(initialXml);
+      readyRef.current = true;
     })();
 
     return () => {
@@ -106,8 +146,7 @@ export default function BpmnEditor({ initialXml, onChange }: BpmnEditorProps) {
       modeler.destroy();
     };
     // Mount once. Re-loading a different diagram is done by remounting with a
-    // new React key (BpmnPanel bumps it on Load), which is simpler + safer than
-    // re-importing into a live modeler.
+    // new React key (BpmnPanel bumps it on Load).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -121,10 +160,48 @@ export default function BpmnEditor({ initialXml, onChange }: BpmnEditorProps) {
   const setAction = useCallback((key: string) => {
     const m = modelerRef.current;
     if (!m || !selected) return;
-    // empty string clears the attribute (undefined removes it on serialize)
     m.get('modeling').updateProperties(selected, { [KAORI_ATTR]: key || undefined });
     force((n) => n + 1);
   }, [selected]);
+
+  // "Sắp xếp lại bố cục" — regenerate clean positions/waypoints/labels from the
+  // diagram semantics. Fixes overlapping labels, mis-placed gateway names and
+  // crooked flows (anh's #2/#3/#6). Note: keeps Kaori actions on tasks.
+  const relayout = useCallback(async () => {
+    const m = modelerRef.current;
+    if (!m || busy) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const { xml } = await m.saveXML({ format: true });
+      const laidOut = await layoutProcess(xml);
+      await m.importXML(laidOut);
+      safeZoom();
+      onChange?.(laidOut);
+      setNotice('Đã sắp xếp lại bố cục. Bấm "Lưu sơ đồ" để giữ.');
+    } catch {
+      setNotice('Không sắp xếp lại được (sơ đồ có thể chứa pool/lane phức tạp).');
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, onChange, safeZoom]);
+
+  const exportBpmn = useCallback(async () => {
+    const m = modelerRef.current;
+    if (!m) return;
+    try {
+      const { xml } = await m.saveXML({ format: true });
+      const blob = new Blob([xml ?? ''], { type: 'application/bpmn+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'workflow.bpmn';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setNotice('Không xuất được .bpmn.');
+    }
+  }, []);
 
   const bo = selected?.businessObject;
   const bpmnType: string | undefined = bo?.$type;
@@ -139,89 +216,113 @@ export default function BpmnEditor({ initialXml, onChange }: BpmnEditorProps) {
     !!bpmnType && (bpmnType.endsWith('Task') || bpmnType === 'bpmn:CallActivity');
 
   return (
-    <div className="flex h-[640px] gap-0 rounded-md-custom border border-[var(--border-color)] overflow-hidden bg-white">
-      {/* Canvas */}
-      <div className="relative flex-1 min-w-0">
-        <div ref={canvasRef} className="absolute inset-0" />
-        {err && (
-          <div className="absolute top-2 left-2 right-2 rounded bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
-            {err}
-          </div>
-        )}
+    <div className="flex h-[640px] flex-col rounded-md-custom border border-[var(--border-color)] overflow-hidden bg-white">
+      {/* Editor toolbar */}
+      <div className="flex items-center gap-2 border-b border-[var(--border-color)] px-2 py-1.5 text-xs">
+        <button
+          onClick={() => void relayout()}
+          disabled={busy}
+          className="rounded border border-[var(--border-color)] px-2 py-1 hover:bg-black/5 disabled:opacity-50"
+          title="Tự dựng lại vị trí/đường nối/nhãn từ cấu trúc sơ đồ"
+        >
+          {busy ? 'Đang sắp xếp…' : '↹ Sắp xếp lại bố cục'}
+        </button>
+        <button
+          onClick={() => void exportBpmn()}
+          className="rounded border border-[var(--border-color)] px-2 py-1 hover:bg-black/5"
+        >
+          ↓ Tải .bpmn
+        </button>
+        {notice && <span className="ml-2 text-[11px] text-amber-700">{notice}</span>}
       </div>
 
-      {/* Kaori properties panel (VN) */}
-      <aside className="w-72 shrink-0 border-l border-[var(--border-color)] bg-[var(--bg-subtle,#fafafa)] overflow-y-auto p-3 text-sm">
-        <h3 className="font-semibold text-[var(--text-primary)] mb-2">Thuộc tính</h3>
-        {!selected ? (
-          <p className="text-xs text-[var(--text-secondary)]">
-            Chọn một phần tử trên sơ đồ để cấu hình. Kéo-thả từ bảng công cụ
-            bên trái để thêm bước / cổng / sự kiện.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            <div>
-              <label className="block text-[11px] uppercase tracking-wide text-[var(--text-secondary)] mb-1">
-                Loại BPMN
-              </label>
-              <div className="text-xs font-mono text-[var(--text-primary)]">{bpmnType}</div>
-            </div>
+      <div className="flex flex-1 min-h-0">
+        {/* Canvas */}
+        <div className="relative flex-1 min-w-0">
+          <div ref={canvasRef} className="absolute inset-0" />
+        </div>
 
-            <div>
-              <label className="block text-[11px] uppercase tracking-wide text-[var(--text-secondary)] mb-1">
-                Tên hiển thị
-              </label>
-              <input
-                value={bo?.name ?? ''}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Đặt tên bước…"
-                className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm"
-              />
-            </div>
-
-            {/* Kaori action — only for task carriers (events/gateways map
-                structurally; assigning an action is meaningless for them). */}
-            {isTaskCarrier && (
+        {/* Kaori properties panel (VN) */}
+        <aside className="w-72 shrink-0 border-l border-[var(--border-color)] bg-[var(--bg-subtle,#fafafa)] overflow-y-auto p-3 text-sm">
+          <h3 className="font-semibold text-[var(--text-primary)] mb-2">Thuộc tính</h3>
+          {!selected ? (
+            <p className="text-xs text-[var(--text-secondary)]">
+              Chọn một phần tử trên sơ đồ để cấu hình. Kéo-thả từ bảng công cụ
+              bên trái để thêm bước / cổng / sự kiện; rê từ ô tròn xanh của một
+              phần tử để nối sang phần tử khác.
+            </p>
+          ) : (
+            <div className="space-y-3">
               <div>
                 <label className="block text-[11px] uppercase tracking-wide text-[var(--text-secondary)] mb-1">
-                  Hành động Kaori
+                  Loại BPMN
                 </label>
-                <select
-                  value={currentKey ?? ''}
-                  onChange={(e) => setAction(e.target.value)}
-                  className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-white"
-                >
-                  <option value="">— Chưa gán (chỉ thiết kế) —</option>
-                  {Object.entries(grouped).map(([group, items]) => (
-                    <optgroup key={group} label={ACTION_GROUP_LABEL[group as keyof typeof ACTION_GROUP_LABEL] ?? group}>
-                      {items.map((a) => (
-                        <option key={a.key} value={a.key}>{a.vi}</option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-                {currentKey && KAORI_ACTION_BY_KEY[currentKey]?.desc && (
-                  <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
-                    {KAORI_ACTION_BY_KEY[currentKey].desc}
-                  </p>
-                )}
+                <div className="text-xs font-mono text-[var(--text-primary)]">{bpmnType}</div>
               </div>
-            )}
 
-            {/* Executable badge */}
-            <div
-              className={
-                'inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium ' +
-                (execOk
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-amber-50 text-amber-700')
-              }
-            >
-              {execOk ? '✓ Thực thi được' : '⚙ Thiết kế — chưa thực thi'}
+              <div>
+                <label className="block text-[11px] uppercase tracking-wide text-[var(--text-secondary)] mb-1">
+                  Tên hiển thị
+                </label>
+                <input
+                  value={bo?.name ?? ''}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Đặt tên bước…"
+                  className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm"
+                />
+              </div>
+
+              {/* Kaori action — only for task carriers (events/gateways map
+                  structurally; assigning an action is meaningless for them). */}
+              {isTaskCarrier && (
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wide text-[var(--text-secondary)] mb-1">
+                    Hành động Kaori
+                  </label>
+                  <select
+                    value={currentKey ?? ''}
+                    onChange={(e) => setAction(e.target.value)}
+                    className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-white"
+                  >
+                    <option value="">— Chưa gán (chỉ thiết kế) —</option>
+                    {Object.entries(grouped).map(([group, items]) => (
+                      <optgroup key={group} label={ACTION_GROUP_LABEL[group as keyof typeof ACTION_GROUP_LABEL] ?? group}>
+                        {items.map((a) => (
+                          <option key={a.key} value={a.key}>{a.vi}</option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  {currentKey && KAORI_ACTION_BY_KEY[currentKey]?.desc && (
+                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                      {KAORI_ACTION_BY_KEY[currentKey].desc}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Gateway condition hint */}
+              {bpmnType?.endsWith('Gateway') && (
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  Điều kiện nhánh đặt trên <b>đường nối ra</b> của cổng: chọn
+                  mũi tên → ô "Tên" gõ điều kiện (vd <code>{'${score >= 80}'}</code>).
+                  Nhánh mặc định (else) để trống tên + đặt làm Default.
+                </p>
+              )}
+
+              {/* Executable badge */}
+              <div
+                className={
+                  'inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium ' +
+                  (execOk ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700')
+                }
+              >
+                {execOk ? '✓ Thực thi được' : '⚙ Thiết kế — chưa thực thi'}
+              </div>
             </div>
-          </div>
-        )}
-      </aside>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

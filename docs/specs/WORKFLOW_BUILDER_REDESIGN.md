@@ -201,13 +201,14 @@ bpmn-js đã có palette riêng; catalog này dùng cho: palette tuỳ biến VN
 role; bên ngoài tổ chức = pool riêng + message flow) → liệt kê nghiệp vụ thành Task đúng loại → điểm rẽ = Gateway
 → sự kiện đầu/cuối = Event → nối. (Chi tiết §C trong `bpmn-elements-palette.html`.)
 
-**Việc tiếp theo (đề xuất thứ tự):**
-- [ ] anh mở POC `bpmn-builder-poc.html` xác nhận đúng hướng.
-- [ ] Quyết license bpmn-js (blocker ship thương mại).
-- [ ] Spike bpmn-js trong Next.js bản modified (`ssr:false`).
-- [ ] `bpmn_xml` column + endpoint save/load XML.
-- [ ] Mapper BPMN XML ↔ nodes/edges + định nghĩa subset thực thi.
-- [ ] Properties panel VN + palette lọc subset.
+**Việc tiếp theo — ⏸ PAUSED 2026-05-29 (anh: "lưu tiến độ, về khi tôi bảo mới tiếp tục thực thi"):**
+- [x] anh xác nhận hướng bpmn-js (a=OK) · [x] research license bpmn.io (§11.1) · [x] chốt model A · [x] catalog backbone `bpmn-elements.ts`.
+- [ ] **#8** cột `bpmn_xml` TEXT + endpoint GET/PUT XML  ← NEXT (làm ngay được)
+- [ ] **#9** mapper BPMN XML ↔ workflow_nodes/edges (BE, +test)  ← NEXT
+- [ ] **#11** (anh) liên hệ Camunda OEM gỡ watermark trước GA.
+- [ ] **#7** spike bpmn-js Next.js `ssr:false` → **#10** properties panel VN gán KAORI_ACTIONS.
+
+Commit chốt: `7fab6a3` (P0) · `09a619c` (pivot+catalog) — local main, chưa push.
 
 ### 11.1 License bpmn-js (kết quả nghiên cứu 2026-05-29)
 - **Miễn phí + cho phép thương mại** (dùng/sửa/bán). NHƯNG **bắt buộc giữ watermark "bpmn.io"** —

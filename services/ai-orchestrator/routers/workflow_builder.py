@@ -955,6 +955,102 @@ async def get_workflow_tree(
     )
 
 
+# ─── BPMN diagram (builder pivot 2026-05-29, mig 115) ────────────────
+
+
+class BpmnDocOut(BaseModel):
+    """The BPMN 2.0 XML authored in the bpmn-js builder for a workflow."""
+    workflow_id:      UUID
+    bpmn_xml:         Optional[str] = None
+    last_modified_at: datetime
+    # Design summary from the mapper — node/edge counts + non-executable
+    # warnings (badge "⚙ Thiết kế — chưa thực thi"). None for GET when no
+    # diagram is stored yet, or when the stored XML fails to parse.
+    design_summary:   Optional[dict] = None
+
+
+class BpmnDocUpdate(BaseModel):
+    bpmn_xml:         str = Field(..., min_length=1, max_length=2_000_000)
+
+
+@router.get("/workflows/{workflow_id}/bpmn", response_model=BpmnDocOut)
+async def get_workflow_bpmn(
+    workflow_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Return the stored BPMN 2.0 XML for a workflow (NULL = not authored;
+    FE opens an empty canvas). Workspace-scoped RLS via acquire_for_tenant."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(
+            "SELECT * FROM workflows WHERE workflow_id = $1", workflow_id,
+        )
+    if row is None:
+        raise HTTPException(status_code=404, detail="workflow not found")
+    # Tolerate DBs from before mig 115 (column absent) → bpmn_xml None.
+    xml = row.get("bpmn_xml") if hasattr(row, "get") else None
+    summary = None
+    if xml:
+        try:
+            from ..workflow_runtime.bpmn_mapper import parse_bpmn_xml, summarize
+            summary = summarize(parse_bpmn_xml(xml))
+        except Exception:  # noqa: BLE001 — best-effort summary, never block GET
+            summary = None
+    return BpmnDocOut(
+        workflow_id=row["workflow_id"],
+        bpmn_xml=xml,
+        last_modified_at=row["last_modified_at"],
+        design_summary=summary,
+    )
+
+
+@router.put("/workflows/{workflow_id}/bpmn", response_model=BpmnDocOut)
+async def put_workflow_bpmn(
+    body: BpmnDocUpdate,
+    workflow_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id: UUID = Header(..., alias="X-User-ID"),
+):
+    """Store the BPMN XML authored in the builder. Validates it parses as
+    BPMN 2.0 first (400 on malformed) and returns the design summary so the
+    FE can show executable-coverage + ⚙ design-only badges immediately."""
+    from ..workflow_runtime.bpmn_mapper import (
+        BpmnParseError, parse_bpmn_xml, summarize,
+    )
+
+    try:
+        diagram = parse_bpmn_xml(body.bpmn_xml)
+    except BpmnParseError as exc:
+        return JSONResponse(
+            status_code=400,
+            media_type="application/problem+json",
+            content={
+                "type":     "/problems/workflow-invalid-bpmn",
+                "title":    "Invalid BPMN 2.0 XML",
+                "status":   400,
+                "code":     "WORKFLOW.INVALID_BPMN",
+                "instance": f"/workflows/{workflow_id}/bpmn",
+                "detail":   str(exc),
+            },
+        )
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(
+            """UPDATE workflows
+                  SET bpmn_xml = $1, last_modified_at = NOW(), last_modified_by = $2
+               WHERE workflow_id = $3
+               RETURNING *""",
+            body.bpmn_xml, x_user_id, workflow_id,
+        )
+    if row is None:
+        raise HTTPException(status_code=404, detail="workflow not found")
+    return BpmnDocOut(
+        workflow_id=row["workflow_id"],
+        bpmn_xml=row.get("bpmn_xml") if hasattr(row, "get") else body.bpmn_xml,
+        last_modified_at=row["last_modified_at"],
+        design_summary=summarize(diagram),
+    )
+
+
 # ─── Templates ───────────────────────────────────────────────────────
 
 

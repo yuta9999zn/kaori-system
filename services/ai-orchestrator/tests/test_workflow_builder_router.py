@@ -944,3 +944,78 @@ class TestWorkflowStats:
         assert body["node_count"]   == 5
         assert body["edge_count"]   == 4
         assert body["recent_kpis"] == []
+
+
+# ─── BPMN diagram (mig 115, builder pivot 2026-05-29) ───────────────
+
+
+_VALID_BPMN = (
+    '<?xml version="1.0" encoding="UTF-8"?>'
+    '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"'
+    ' xmlns:kaori="http://kaori.ai/bpmn" id="Defs_1"'
+    ' targetNamespace="http://kaori.ai/bpmn">'
+    '<bpmn:process id="Process_1" isExecutable="true">'
+    '<bpmn:startEvent id="S"><bpmn:outgoing>f</bpmn:outgoing></bpmn:startEvent>'
+    '<bpmn:serviceTask id="T" name="Phân loại" kaori:nodeType="classify_text">'
+    '<bpmn:incoming>f</bpmn:incoming></bpmn:serviceTask>'
+    '<bpmn:sequenceFlow id="f" sourceRef="S" targetRef="T"/>'
+    '</bpmn:process></bpmn:definitions>'
+)
+
+
+class TestWorkflowBpmn:
+
+    def test_get_returns_null_when_unset(self, app_client, conn):
+        # _wf_row has no bpmn_xml key → row.get('bpmn_xml') is None.
+        conn.fetchrow.return_value = _wf_row()
+        resp = app_client.get(f"/workflows/{WORKFLOW_ID}/bpmn", headers=HEADERS)
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["bpmn_xml"] is None
+        assert body["design_summary"] is None
+
+    def test_get_returns_summary_when_set(self, app_client, conn):
+        conn.fetchrow.return_value = _wf_row(bpmn_xml=_VALID_BPMN)
+        resp = app_client.get(f"/workflows/{WORKFLOW_ID}/bpmn", headers=HEADERS)
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["bpmn_xml"] == _VALID_BPMN
+        assert body["design_summary"]["node_count"] == 2
+        assert body["design_summary"]["executable_count"] == 2
+
+    def test_get_404_when_missing(self, app_client, conn):
+        conn.fetchrow.return_value = None
+        resp = app_client.get(f"/workflows/{WORKFLOW_ID}/bpmn", headers=HEADERS)
+        assert resp.status_code == 404
+
+    def test_put_stores_and_summarises(self, app_client, conn):
+        conn.fetchrow.return_value = _wf_row(bpmn_xml=_VALID_BPMN)
+        resp = app_client.put(
+            f"/workflows/{WORKFLOW_ID}/bpmn",
+            headers=HEADERS,
+            json={"bpmn_xml": _VALID_BPMN},
+        )
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["design_summary"]["node_count"] == 2
+        assert body["design_summary"]["trigger_count"] == 1
+
+    def test_put_malformed_returns_400(self, app_client, conn):
+        resp = app_client.put(
+            f"/workflows/{WORKFLOW_ID}/bpmn",
+            headers=HEADERS,
+            json={"bpmn_xml": "<bpmn:definitions><oops>"},
+        )
+        assert resp.status_code == 400, resp.text
+        assert resp.json()["code"] == "WORKFLOW.INVALID_BPMN"
+        # Must reject BEFORE touching the DB.
+        conn.fetchrow.assert_not_awaited()
+
+    def test_put_404_when_missing(self, app_client, conn):
+        conn.fetchrow.return_value = None
+        resp = app_client.put(
+            f"/workflows/{WORKFLOW_ID}/bpmn",
+            headers=HEADERS,
+            json={"bpmn_xml": _VALID_BPMN},
+        )
+        assert resp.status_code == 404

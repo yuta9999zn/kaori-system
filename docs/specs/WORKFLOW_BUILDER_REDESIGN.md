@@ -201,14 +201,15 @@ bpmn-js đã có palette riêng; catalog này dùng cho: palette tuỳ biến VN
 role; bên ngoài tổ chức = pool riêng + message flow) → liệt kê nghiệp vụ thành Task đúng loại → điểm rẽ = Gateway
 → sự kiện đầu/cuối = Event → nối. (Chi tiết §C trong `bpmn-elements-palette.html`.)
 
-**Việc tiếp theo — ⏸ PAUSED 2026-05-29 (anh: "lưu tiến độ, về khi tôi bảo mới tiếp tục thực thi"):**
+**Việc tiếp theo — 2026-05-29:**
 - [x] anh xác nhận hướng bpmn-js (a=OK) · [x] research license bpmn.io (§11.1) · [x] chốt model A · [x] catalog backbone `bpmn-elements.ts`.
-- [ ] **#8** cột `bpmn_xml` TEXT + endpoint GET/PUT XML  ← NEXT (làm ngay được)
-- [ ] **#9** mapper BPMN XML ↔ workflow_nodes/edges (BE, +test)  ← NEXT
+- [x] **#8** cột `bpmn_xml` TEXT (mig 115) + endpoint `GET`/`PUT /workflows/{id}/bpmn` (`workflow_builder.py`). GET tolerant pre-mig (`row.get`); PUT validate parse → 400 `WORKFLOW.INVALID_BPMN`, trả `design_summary`. 6 router test.
+- [x] **#9** mapper BPMN XML ↔ nodes/edges — `workflow_runtime/bpmn_mapper.py` (pure, no DB): `parse_bpmn_xml`/`build_bpmn_xml`/`resolve_node_type`/`is_executable`/`summarize`. Mirror `bpmn-elements.ts` (BPMN_TO_NODETYPE + EXECUTABLE_BPMN_TYPES); 45 action key KHÔNG hardcode — caller truyền `known_node_types` từ DB. sequenceFlow→edge `main`, gateway split/join theo in/out degree, DI bounds round-trip, DOCTYPE/ENTITY reject. 17 unit test (gồm parse→build→parse round-trip). **70/70 xanh.**
 - [ ] **#11** (anh) liên hệ Camunda OEM gỡ watermark trước GA.
 - [ ] **#7** spike bpmn-js Next.js `ssr:false` → **#10** properties panel VN gán KAORI_ACTIONS.
+- [ ] (sau) wiring `parse_bpmn_xml` → persist `workflow_nodes`/`workflow_edges` (reconcile cột `node_type` enum cũ vs `node_type_catalog_key`) + reuse `_check_dangling_branches`.
 
-Commit chốt: `7fab6a3` (P0) · `09a619c` (pivot+catalog) — local main, chưa push.
+Commit chốt: `7fab6a3` (P0) · `09a619c` (pivot+catalog) · **#8+#9** (mig 115 + bpmn_mapper + endpoints + tests) — local main.
 
 ### 11.1 License bpmn-js (kết quả nghiên cứu 2026-05-29)
 - **Miễn phí + cho phép thương mại** (dùng/sửa/bán). NHƯNG **bắt buộc giữ watermark "bpmn.io"** —

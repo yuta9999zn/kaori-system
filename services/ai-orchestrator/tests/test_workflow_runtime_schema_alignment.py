@@ -40,3 +40,27 @@ def test_load_definition_selects_real_columns():
     assert "config AS config_json" in sqls
     assert "condition AS condition_expr" in sqls
     assert "config_json," not in sqls.replace("config AS config_json", "")
+
+
+def test_control_flow_executors_registered():
+    """Gateways the BPMN mapper resolves (if_else/switch/split/join) must each
+    have a registered executor, otherwise a gateway-synced node would land as
+    design-only. Importing the package triggers register_builtin_executors()."""
+    from ai_orchestrator.workflow_runtime import executors  # noqa: F401 — registers
+    from ai_orchestrator.workflow_runtime.node_executor import REGISTRY
+
+    for key in ("if_else", "switch", "split", "join"):
+        assert REGISTRY.has(key), f"control-flow executor {key!r} not registered"
+
+
+def test_every_mapper_emitted_key_has_executor():
+    """Every node_type the mapper's structural fallback can emit
+    (BPMN_TO_NODETYPE values + the parallel 'join' refinement) must route to a
+    real executor — so structural BPMN elements never silently fail at run."""
+    from ai_orchestrator.workflow_runtime import executors  # noqa: F401
+    from ai_orchestrator.workflow_runtime.node_executor import REGISTRY
+    from ai_orchestrator.workflow_runtime.bpmn_mapper import BPMN_TO_NODETYPE
+
+    emitted = set(BPMN_TO_NODETYPE.values()) | {"join"}
+    missing = [k for k in emitted if not REGISTRY.has(k)]
+    assert not missing, f"mapper emits keys with no executor: {missing}"

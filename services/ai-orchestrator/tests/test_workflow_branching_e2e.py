@@ -239,6 +239,39 @@ async def test_switch_falls_through_to_default(monkeypatch):
     assert st["C"] == "completed"          # default arm taken
 
 
+# ── if/else condition resolved from run input ($.input.x) ────────────────────
+# Mirrors what a BPMN exclusive gateway produces after bpmn/sync: the gateway
+# flow condition is lifted to if_else config {left:'$.input.score', op, right}
+# and the arms carry 'true'/'false' tokens.
+
+@pytest.mark.asyncio
+async def test_if_else_condition_from_run_input(monkeypatch):
+    eid, wf, run = uuid4(), uuid4(), uuid4()
+    D, T, F = uuid4(), uuid4(), uuid4()
+    cond = {"condition": {"left": "$.input.score", "op": ">=", "right": 80}}
+    nodes = [
+        _node(D, "if_else", config=cond, seq=0),
+        _node(T, "_branch_pass", seq=1),
+        _node(F, "_branch_pass", seq=1),
+    ]
+    edges = [
+        _edge(D, T, condition_expr="true"),
+        _edge(D, F, condition_expr="false"),
+    ]
+    recorded = _stub(monkeypatch, nodes=nodes, edges=edges, wf_id=wf, eid=eid,
+                     input_data={"score": 90})
+    await WorkflowRunner().run(run_id=run, enterprise_id=eid)
+    st = _status_by_node(recorded, {"T": T, "F": F})
+    assert st["T"] == "completed" and st["F"] == "skipped"   # 90 >= 80 → true arm
+
+    # Same workflow, score below threshold → false arm.
+    recorded2 = _stub(monkeypatch, nodes=nodes, edges=edges, wf_id=wf, eid=eid,
+                      input_data={"score": 50})
+    await WorkflowRunner().run(run_id=uuid4(), enterprise_id=eid)
+    st2 = _status_by_node(recorded2, {"T": T, "F": F})
+    assert st2["F"] == "completed" and st2["T"] == "skipped"
+
+
 # ── back-compat: no decision → nothing pruned ─────────────────────────────────
 
 @pytest.mark.asyncio

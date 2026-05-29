@@ -142,6 +142,9 @@ class MappedNode:
     parent_id: Optional[str] = None              # containing sub-process id
     position_x: float = 0.0
     position_y: float = 0.0
+    # Executor config derived from the diagram (e.g. if_else gateway → the
+    # condition parsed from its outgoing flow). Persisted to workflow_nodes.config.
+    config: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -150,11 +153,15 @@ class MappedEdge:
     client_id: str
     source_client_id: str
     target_client_id: str
-    condition: Optional[str] = None
+    condition: Optional[str] = None              # raw BPMN conditionExpression text
     label: Optional[str] = None
     port_type: str = "main"                      # ADR-0035 — always 'main'
     flow_kind: str = "sequence"                  # sequence | message (cross-pool)
     is_default: bool = False                     # gateway/activity default branch
+    # Runner branch token ('true'/'false'/case) — set when a gateway condition is
+    # lifted into the decision node's config. The runner's branch-gating matches
+    # this; the raw expression moves to the node config. None = use `condition`.
+    branch: Optional[str] = None
 
 
 @dataclass
@@ -421,7 +428,133 @@ def parse_bpmn_xml(
     if not any(n.is_trigger for n in diagram.nodes):
         diagram.warnings.append("Quy trình chưa có điểm bắt đầu (Start Event / trigger).")
 
+    # Lift exclusive-gateway flow conditions into the if_else node config + tag
+    # the arms with runner branch tokens.
+    _derive_gateway_conditions(diagram)
+
     return diagram
+
+
+# Comparison operators recognised in a BPMN conditionExpression, longest first
+# so '>=' wins over '>' and '==' over '='.
+_COND_OPS = ("==", "!=", ">=", "<=", ">", "<", "=")
+_COND_OP_NORM = {"=": "=="}
+
+
+def _coerce_operand(tok: str):
+    """Coerce a literal operand: quoted string | number | bool | bare string."""
+    t = tok.strip()
+    if len(t) >= 2 and t[0] == t[-1] and t[0] in ("'", '"'):
+        return t[1:-1]
+    low = t.lower()
+    if low in ("true", "false"):
+        return low == "true"
+    try:
+        return int(t)
+    except ValueError:
+        pass
+    try:
+        return float(t)
+    except ValueError:
+        pass
+    return t
+
+
+_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*$")
+
+
+def _coerce_left(tok: str):
+    """Left operand: a bare identifier becomes an input ref ($.input.<name>) so
+    the if_else executor resolves it from run input; literals stay literals."""
+    t = tok.strip()
+    if t.startswith("$."):
+        return t
+    if len(t) >= 2 and t[0] == t[-1] and t[0] in ("'", '"'):
+        return t[1:-1]
+    if _IDENT_RE.match(t) and t.lower() not in ("true", "false"):
+        try:
+            float(t)
+        except ValueError:
+            ref = t if t.startswith("input.") else f"input.{t}"
+            return f"$.{ref}"
+    return _coerce_operand(t)
+
+
+def parse_condition_expression(text: Optional[str]) -> Optional[dict]:
+    """Best-effort parse a simple BPMN conditionExpression → Kaori condition
+    ``{left, op, right}`` (the shape IfElseExecutor evaluates).
+
+    Handles ``${ … }`` / ``#{ … }`` wrappers and a single comparison. A bare
+    identifier on the left becomes ``$.input.<name>``. Returns None for anything
+    it can't confidently parse (compound and/or, function calls, no operator) —
+    the caller keeps the raw text + warns so a human can refine it.
+    """
+    if not text or not str(text).strip():
+        return None
+    s = str(text).strip()
+    m = re.match(r"^[#$]\{(.*)\}$", s, re.DOTALL)
+    if m:
+        s = m.group(1).strip()
+    # Refuse compound / logical expressions — out of scope for the 2-way lift.
+    if re.search(r"\b(and|or|not)\b|&&|\|\|", s, re.IGNORECASE):
+        return None
+    for op in _COND_OPS:
+        idx = s.find(op)
+        if idx <= 0:
+            continue
+        left, right = s[:idx], s[idx + len(op):]
+        if not left.strip() or not right.strip():
+            return None
+        return {
+            "left": _coerce_left(left),
+            "op": _COND_OP_NORM.get(op, op),
+            "right": _coerce_operand(right),
+        }
+    return None
+
+
+def _derive_gateway_conditions(diagram: MappedDiagram) -> None:
+    """Lift an exclusive gateway's flow condition into its if_else node config
+    and tag the two arms with runner branch tokens ('true' / 'false').
+
+    Only the clean 2-way case (one conditional flow + one default/other) is
+    handled — that is the if/else shape. Inclusive/complex/event gateways and
+    >2-way exclusives are left for the switch-mapping follow-up; a warning is
+    emitted so they surface in the builder.
+    """
+    by_src: dict[str, list[MappedEdge]] = {}
+    for e in diagram.edges:
+        if e.flow_kind == "sequence":
+            by_src.setdefault(e.source_client_id, []).append(e)
+
+    for n in diagram.nodes:
+        if n.bpmn_type != "bpmn:ExclusiveGateway":
+            continue
+        outs = by_src.get(n.client_id, [])
+        if len(outs) != 2:
+            if len(outs) > 2:
+                diagram.warnings.append(
+                    f"Cổng '{n.title}' có {len(outs)} nhánh — chưa map tự động "
+                    "(mới hỗ trợ if/else 2 nhánh); cấu hình ở properties panel.")
+            continue
+        cond_e = next((e for e in outs if not e.is_default and e.condition), None)
+        if cond_e is None:
+            cond_e = next((e for e in outs if e.condition), None)
+        if cond_e is None:
+            diagram.warnings.append(
+                f"Cổng '{n.title}' chưa có điều kiện trên nhánh — đặt ở properties panel.")
+            continue
+        default_e = next((e for e in outs if e is not cond_e), None)
+        parsed = parse_condition_expression(cond_e.condition)
+        if parsed is None:
+            diagram.warnings.append(
+                f"Cổng '{n.title}': điều kiện \"{cond_e.condition}\" chưa parse được "
+                "— giữ nguyên, chỉnh tay ở properties panel.")
+            continue
+        n.config = {"condition": parsed}
+        cond_e.branch = "true"
+        if default_e is not None:
+            default_e.branch = "false"
 
 
 def _event_marker(el: ET.Element) -> Optional[str]:

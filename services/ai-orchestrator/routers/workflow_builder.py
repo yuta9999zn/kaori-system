@@ -1172,7 +1172,7 @@ async def sync_workflow_bpmn(
                            bpmn_element_id, bpmn_type, node_type_catalog_key,
                            pool_name, lane_name, event_definition, attached_to_ref)
                        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
-                               '[]'::jsonb, '{}'::jsonb, '{}'::jsonb,
+                               '[]'::jsonb, $20::jsonb, '{}'::jsonb,
                                $13,$14,$15,$16,$17,$18,$19)""",
                     new_id, workflow_id, ent_id, ws_id, dept_id,
                     stype, category, side_effect,
@@ -1182,6 +1182,8 @@ async def sync_workflow_bpmn(
                     # the runner routes on (mig 117).
                     n.client_id, n.bpmn_type, n.node_type,
                     n.pool, n.lane, n.event_definition, n.attached_to,
+                    # config — e.g. if_else condition lifted from the gateway flow.
+                    _json(n.config or {}),
                 )
 
             edges_created = 0
@@ -1202,7 +1204,10 @@ async def sync_workflow_bpmn(
                                         flow_kind = EXCLUDED.flow_kind,
                                         is_default = EXCLUDED.is_default""",
                     workflow_id, ent_id, ws_id, src, tgt,
-                    e.condition, e.label, e.port_type, e.flow_kind, e.is_default,
+                    # condition column feeds the runner's branch-gating: prefer
+                    # the lifted branch token ('true'/'false') over the raw expr,
+                    # which now lives in the decision node's config.
+                    (e.branch or e.condition), e.label, e.port_type, e.flow_kind, e.is_default,
                 )
                 edges_created += 1
 

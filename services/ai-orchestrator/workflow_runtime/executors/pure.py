@@ -23,15 +23,18 @@ log = structlog.get_logger()
 
 
 def _resolve(value: Any, ctx: NodeContext) -> Any:
-    """Resolve a value reference. If string starts with '$.nodeId.field',
-    pull from prior_outputs. Else return value as-is. Empty/None → None."""
+    """Resolve a value reference. ``$.nodeId.field`` pulls from a prior node's
+    output; ``$.input.field`` pulls from the run input (so a gateway condition
+    lifted from BPMN, e.g. left='$.input.score', resolves against the trigger
+    payload). Non-'$.' values are returned as-is. Empty/None → None."""
     if not isinstance(value, str) or not value.startswith("$."):
         return value
     path = value[2:].split(".")
     if not path:
         return None
     node_id = path[0]
-    cur: Any = ctx.prior_outputs.get(node_id)
+    # 'input' is a reserved root → run input_data; otherwise a prior node id.
+    cur: Any = ctx.input_data if node_id == "input" else ctx.prior_outputs.get(node_id)
     for part in path[1:]:
         if cur is None:
             return None

@@ -379,3 +379,78 @@ class TestEventDefinitions:
         assert structural_type_for("bpmn:CallActivity") == "subworkflow"
         assert structural_type_for("bpmn:UserTask", "approval_gate") == "approval_gate"
         assert structural_type_for("bpmn:ServiceTask", "classify_text") == "step"
+
+
+# ── Gateway condition → if_else config ───────────────────────────────────────
+
+class TestConditionExpressionParse:
+
+    def test_strips_juel_wrapper_and_parses_comparison(self):
+        from ai_orchestrator.workflow_runtime.bpmn_mapper import parse_condition_expression
+        assert parse_condition_expression("${score >= 80}") == {
+            "left": "$.input.score", "op": ">=", "right": 80}
+
+    def test_string_and_eq_normalisation(self):
+        from ai_orchestrator.workflow_runtime.bpmn_mapper import parse_condition_expression
+        assert parse_condition_expression("tier = 'gold'") == {
+            "left": "$.input.tier", "op": "==", "right": "gold"}
+
+    def test_bool_and_float_operands(self):
+        from ai_orchestrator.workflow_runtime.bpmn_mapper import parse_condition_expression
+        assert parse_condition_expression("active != false")["right"] is False
+        assert parse_condition_expression("ratio < 0.5")["right"] == 0.5
+
+    def test_existing_ref_left_kept(self):
+        from ai_orchestrator.workflow_runtime.bpmn_mapper import parse_condition_expression
+        assert parse_condition_expression("$.n1.amount > 100")["left"] == "$.n1.amount"
+
+    def test_compound_and_unparseable_return_none(self):
+        from ai_orchestrator.workflow_runtime.bpmn_mapper import parse_condition_expression
+        assert parse_condition_expression("a > 1 and b < 2") is None
+        assert parse_condition_expression("doSomething()") is None
+        assert parse_condition_expression("") is None
+
+
+class TestGatewayConditionLift:
+
+    def test_exclusive_gateway_condition_lifted_to_if_else_config(self):
+        xml = _wrap("""
+          <bpmn:startEvent id="S"><bpmn:outgoing>f0</bpmn:outgoing></bpmn:startEvent>
+          <bpmn:exclusiveGateway id="G" name="Đủ điểm?" default="F_def">
+            <bpmn:incoming>f0</bpmn:incoming>
+          </bpmn:exclusiveGateway>
+          <bpmn:task id="A" name="Duyệt" kaori:nodeType="send_email"/>
+          <bpmn:task id="B" name="Từ chối" kaori:nodeType="send_email"/>
+          <bpmn:sequenceFlow id="f0" sourceRef="S" targetRef="G"/>
+          <bpmn:sequenceFlow id="F_cond" sourceRef="G" targetRef="A">
+            <bpmn:conditionExpression>${score &gt;= 80}</bpmn:conditionExpression>
+          </bpmn:sequenceFlow>
+          <bpmn:sequenceFlow id="F_def" sourceRef="G" targetRef="B"/>
+        """)
+        d = parse_bpmn_xml(xml, known_node_types={"send_email"})
+        g = next(n for n in d.nodes if n.client_id == "G")
+        assert g.node_type == "if_else"
+        assert g.config == {"condition": {"left": "$.input.score", "op": ">=", "right": 80}}
+        cond = next(e for e in d.edges if e.client_id == "F_cond")
+        deflt = next(e for e in d.edges if e.client_id == "F_def")
+        assert cond.branch == "true"
+        assert deflt.branch == "false"
+
+    def test_unparseable_condition_warns_keeps_raw(self):
+        xml = _wrap("""
+          <bpmn:startEvent id="S"><bpmn:outgoing>f0</bpmn:outgoing></bpmn:startEvent>
+          <bpmn:exclusiveGateway id="G" default="F_def"><bpmn:incoming>f0</bpmn:incoming></bpmn:exclusiveGateway>
+          <bpmn:task id="A" kaori:nodeType="send_email"/>
+          <bpmn:task id="B" kaori:nodeType="send_email"/>
+          <bpmn:sequenceFlow id="f0" sourceRef="S" targetRef="G"/>
+          <bpmn:sequenceFlow id="F_cond" sourceRef="G" targetRef="A">
+            <bpmn:conditionExpression>${complexFn(x) and y}</bpmn:conditionExpression>
+          </bpmn:sequenceFlow>
+          <bpmn:sequenceFlow id="F_def" sourceRef="G" targetRef="B"/>
+        """)
+        d = parse_bpmn_xml(xml, known_node_types={"send_email"})
+        g = next(n for n in d.nodes if n.client_id == "G")
+        assert g.config == {}                       # not lifted
+        assert any("chưa parse" in w for w in d.warnings)
+        cond = next(e for e in d.edges if e.client_id == "F_cond")
+        assert cond.branch is None                  # raw condition kept on edge

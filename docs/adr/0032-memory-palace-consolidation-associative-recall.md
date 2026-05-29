@@ -61,6 +61,6 @@ Net: decay + maturation together model a practitioner — skills maintained grow
 - `extra_metadata.links` holds addresses, not FKs — a forgotten/renamed target is a dangling link (tolerated: recall just skips unresolved addresses, as NNL does).
 
 ### Neutral / follow-ups
-- Seeding the `PROCEDURAL` room with the Phase 2 principles/recipes (NNL `seed_principles`) is the natural bridge to ADR-0031's foundational KB — a learned, validated insight can later be promoted from a tenant memory into the `curated` KB tier (this is the "kho tự nâng cấp basic→nâng cao" loop anh described).
+- Seeding the `PROCEDURAL` room with the Phase 2 principles/recipes (NNL `seed_principles`) is the natural bridge to ADR-0033's foundational KB (superseded the dropped 0031 sketch) — a learned, validated insight can later be promoted from a tenant memory into the `curated` KB tier (this is the "kho tự nâng cấp basic→nâng cao" loop anh described).
 - A `MEMORY.md`-style per-tenant palace map (human-readable index) can be generated on demand for the UI — not required for the mechanism.
 - Depends on ADR-0030's columns landing first (confidence/source/last_verified); these two ADRs ship as one Phase-3 migration.

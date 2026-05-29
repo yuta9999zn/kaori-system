@@ -69,4 +69,4 @@ Levels: `fresh ≥ 0.66 · aging ≥ 0.33 · stale` otherwise.
 - Backfill: existing rows get `confidence=0.7`, `last_verified_at=NULL`; their trust starts decaying from `created_at` — acceptable.
 - L4_LONG records share `memory_l3` today; trust columns apply uniformly.
 - Associative recall (follow ontology links on retrieve) is a sibling enhancement tracked separately (Phase 3 task) — not gated on this ADR.
-- Builds toward [[feedback_teach_concept_generalize]]: principles (ADR-pending Phase 2 work, in code) + trusted memories + foundational KB (ADR-0031) form the reasoning substrate.
+- Builds toward [[feedback_teach_concept_generalize]]: principles (ADR-pending Phase 2 work, in code) + trusted memories + foundational KB (ADR-0033, superseded the dropped 0031 sketch) form the reasoning substrate.

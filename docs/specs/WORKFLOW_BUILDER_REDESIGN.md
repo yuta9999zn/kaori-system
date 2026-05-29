@@ -1,0 +1,240 @@
+# Workflow Builder FE — Redesign Spec (Hybrid Lane + Canvas)
+
+> **⚠ PIVOT 2026-05-29:** anh chốt **builder FE = BPMN THẬT** (không phải card-chain). Dùng **`bpmn-js`** (engine bpmn.io / Camunda Modeler): palette kéo-thả đầy đủ ký hiệu BPMN + đọc/ghi **BPMN 2.0 XML** native. → Hướng card-chain P0/P1/P2 (lane/canvas tự vẽ) **bị thay** bởi bpmn-js. P0 đã ship (branch→edge) vẫn còn giá trị ở tầng BE (port_type/validator) nhưng UI sẽ là bpmn-js. POC chạy thật: `docs/sprint/bpmn-builder-poc.html` · palette ký hiệu: `docs/sprint/bpmn-elements-palette.html` · catalog: `frontend/lib/bpmn/bpmn-elements.ts`. Chi tiết → §11 cuối file.
+>
+> **Status:** P0 SHIPPED 2026-05-29 (template `60-workflow-detail.tsx` + BE `workflow_builder.py`) · PIVOT sang bpmn-js (§11).
+> **Author:** Kaori (em) per anh's request "review FE workflow, người dùng vẫn khó dùng".
+> **Decision locked:** Hướng **C — Hybrid** (lane view mặc định cho SME + canvas nâng cao cho analyst). P0 làm trên template hiện tại theo chỉ đạo anh 2026-05-29.
+> **Screen:** P2-26 `/p2/workflows/[id]` · file `frontend/components/p2/templates/60-workflow-detail.tsx`.
+> **Demo trao đổi:** `docs/sprint/workflow-builder-p0-cases.html` — tái hiện tĩnh cách FE P0 render từng case (fork + selector + gallery 10 node-type), mở browser để bàn.
+> **Liên quan:** `docs/sprint/workflow-builder-ux.html` (mockup n8n-style) · ADR-0035 typed ports · mig 053/114.
+
+---
+
+## 1. Vấn đề gốc (vì sao "khó dùng")
+
+FE builder hiện tại render workflow như **một list dọc 1 cột** sort theo `sequence_order`
+(`BuilderView` :757-819). Giữa các card là `Connector` (:1098-1294) — với node quyết định
+nó vẽ **chip nhãn** IF/ELSE/CASE rồi **luôn chụm về 1 mũi tên xuống đúng 1 card kế tiếp**.
+
+Hệ quả — đối chiếu thực tế:
+
+| # | Triệu chứng | Nguyên nhân code |
+|---|---|---|
+| ① | Doc có mũi tên chia nhánh, FE không | `Connector` không bao giờ vẽ edge tỏa sang nhiều node đích; nhánh chỉ là metadata trang trí |
+| ② | Tạo node "Quyết định" → bị chặn activate "cần 2 nhánh" nhưng **không có nút tạo nhánh** | Edge chỉ tạo tự động tuyến tính `prev→new` (:191-203); `IfElseBranchesEditor`/`SwitchCasesEditor` chỉ lưu `decision_config`, **không bind branch → target node** qua edge |
+| ③ | Reorder up/down vô nghĩa khi có nhánh | `moveCard` đảo `sequence_order` 1-D (:383-403); schema đã có `position_x/y` nhưng FE bỏ không dùng |
+
+**Kết luận:** mô hình "list thẳng" không thể biểu diễn DAG có nhánh mà BE (mig 053 + ADR-0035)
+và HTML mockup đã hỗ trợ. Phải đổi mô hình FE, không vá vặt.
+
+---
+
+## 2. Quyết định kiến trúc — Hybrid (C)
+
+Hai view trên cùng một workflow, cùng một nguồn dữ liệu (`edges` là source-of-truth, KHÔNG phải `sequence_order`):
+
+- **Lane view (mặc định, SME manager).** Đọc dọc top-down. Node quyết định **fork thật** ra
+  các lane thụt lề có nhãn (IF / ELSE IF / ELSE / CASE / nhánh song song); mỗi lane là mini-chain
+  riêng dẫn tới node đích thật. Mobile-friendly, "rõ vật thể", hợp ngôn ngữ nghiệp vụ.
+- **Canvas view (nâng cao, analyst).** Node-graph tự do (React Flow): node đặt trên canvas x/y,
+  edge là bezier, node quyết định có **nhiều output handle có nhãn**, kéo-thả tới node đích.
+  Khớp 100% mockup `workflow-builder-ux.html` + ADR-0035 typed ports.
+
+Gating khớp SIMPLE/ADVANCED mode mockup đã định (`workflow-builder-ux.html:1113,1181`):
+canvas + sửa topology = quyền analyst; SME chỉ sửa nội dung trong lane view.
+
+---
+
+## 3. BE gaps phải vá TRƯỚC (block FE)
+
+| # | Gap | File | Việc |
+|---|---|---|---|
+| BE-1 | `EdgeOut` + `EdgeCreate` chưa có `port_type` (mig 114/ADR-0035 đã thêm cột, runner đã đọc — chỉ API chưa expose) | `routers/workflow_builder.py:180-185`, `EdgeCreate`, `_row_to_edge:325` | Thêm `port_type: str = "main"` vào cả 2 schema + `_row_to_edge` + INSERT (:843-853). Default `'main'` để back-compat. |
+| BE-2 | Không có PUT edge | router | **Không cần** — `create_edge` đã `ON CONFLICT (workflow_id,source,target) DO UPDATE` (:847) nên sửa condition/label = POST lại; reroute = DELETE + POST. ⚠️ unique key là (source,target) → 2 nhánh cùng cặp source→target không cùng tồn tại (OK cho if/else vì khác target). |
+| BE-3 | Dangling-branch validator đã có nhưng FE re-derive cục bộ | router :346-395 (`expected_edges`/`actual_edges`) | FE nên **đọc validator BE làm source-of-truth** thay vì tự tính `activationBlockers` (:357-380) — tránh lệch luật. |
+
+⚠️ **Drift checklist (K rule):** sửa `EdgeOut` → phải regen OpenAPI + FE types + cập nhật
+`docs/specs/UI_SCREENS_INVENTORY.md` P2-26 + `docs/sprint/workflow-builder-ux.html` cùng PR
+(per anh's 2026-05-23 rule "update related docs").
+
+---
+
+## 4. Data model FE (đổi mental model)
+
+```
+Nguồn sự thật topology   = edges[]  (source_node_id, target_node_id, condition, label, port_type)
+sequence_order           = CHỈ dùng để xếp thứ tự render trong 1 lane tuyến tính, KHÔNG định nghĩa luồng
+position_x / position_y   = toạ độ canvas (đang bị FE bỏ; canvas view dùng, lane view ignore)
+decision_config.branches  = nhãn + điều kiện hiển thị; MỖI branch phải map tới 1 edge thật (bằng label/condition)
+```
+
+**Quy tắc bind branch ↔ edge:** mỗi row trong `IfElseBranchesEditor`/`SwitchCasesEditor` mang
+`condition` + `label`. Khi user chọn "→ đi tới bước X", FE POST một edge
+`{source: node, target: X, condition: branch.condition, label: branch.label, port_type: 'main'}`.
+Branch chưa gán target = "dangling" → hiện cảnh báo (khớp BE validator BE-3).
+
+---
+
+## 5. Lane view — spec (P1)
+
+- Thay `BuilderView` list-phẳng bằng **layout đệ quy theo edges**: từ node "Bắt đầu", duyệt edge
+  `main` ra; node có >1 out-edge `main` → render N lane song song thụt lề, mỗi lane đệ quy tiếp.
+- Mỗi lane header = nhãn branch (IF/ELSE/CASE/«song song i»), màu theo `NODE_TYPE_STYLES` (đã có).
+- Lane hội tụ (parallel_join / nhiều nhánh về cùng node) → vẽ đường gộp về 1 node, không nhân bản card.
+- Cycle/độ sâu: dùng `topological_order` mirror của runner (`workflow_runtime/runner.py:100`) để phát hiện
+  cycle + giới hạn độ sâu render; gặp lại node đã vẽ → vẽ "đi tới «Tên bước»" link thay vì lặp.
+- CardEditor (drawer phải) **giữ nguyên** — đã tốt; chỉ thêm mục §6.
+
+## 6. Branch → target selector (P0, dùng cho cả 2 view)
+
+Trong `IfElseBranchesEditor` (:1675) và `SwitchCasesEditor` (:1813), mỗi branch/case row thêm:
+
+```
+[ nhãn ] [ điều kiện ] [ → đi tới: «dropdown các node trong workflow» ]
+```
+
+- Chọn target → POST edge (condition+label của branch). Đổi target → DELETE edge cũ + POST mới.
+- Hiển thị trạng thái: ✅ đã nối / ⚠️ chưa nối (dangling).
+- `approval_gate`/`parallel_split`/`wait_event`... cũng cần selector "bước kế tiếp" tương tự
+  (hiện chỉ auto-edge tuyến tính).
+
+→ Riêng P0 này đã **gỡ được dead-end ② + cho thấy nhánh thật**, kể cả khi chưa có canvas.
+
+## 7. Canvas view — spec (P2)
+
+- Lib: `@xyflow/react` (React Flow v12). **CHƯA cài** trong `frontend/package.json`.
+  ⚠️ `frontend/AGENTS.md`: Next.js bản này có breaking changes — đọc `node_modules/next/dist/docs/`
+  + kiểm SSR/`'use client'` compat trước khi thêm dep.
+- Node custom render theo `node_type` (tái dùng `NODE_TYPE_STYLES`); output handle có nhãn theo branch.
+- Edge kéo-thả tạo/xoá → gọi POST/DELETE edge (mục §3). `onNodeDragStop` → PUT `position_x/y`.
+- Auto-layout gợi ý: `dagre` hoặc `elkjs` cho "sắp xếp gọn" (optional).
+- Typed ports ADR-0035: handle riêng cho `ai_tool`/`ai_memory`/`ai_model` (màu khác `main`),
+  cho agent node — chỉ hiện ở canvas + quyền analyst.
+
+---
+
+## 8. Task breakdown (theo thứ tự ship)
+
+**P0 — Unblock (nhỏ, gỡ đúng phàn nàn, không đổi layout) — ✅ SHIPPED 2026-05-29:**
+- [x] BE-1 thêm `port_type` vào EdgeOut/EdgeCreate/_row_to_edge/INSERT (`workflow_builder.py`).
+      Default 'main', `row.get()` back-compat cho DB chưa apply mig 114. 51 test edge xanh.
+      (Repo không có openapi snapshot; FE types sửa tay trong template @ts-nocheck.)
+- [x] FE: mỗi if/else branch + switch case/default có `BranchTargetSelect` "→ đi tới bước" →
+      tạo/xoá **edge thật** qua `setBranchEdge` (POST upsert / DELETE). Hiện "✓ đã nối / ⚠ chưa nối".
+      `target_node_id` lưu trên branch config làm UI-mirror; **edge là source-of-truth** topology.
+- [x] FE: `Connector` vẽ **fork thật** khi node có ≥2 out-edge `main` — tỏa N nhánh kèm **tên node đích**.
+- [x] FE: `activationBlockers` chỉ đếm port `main` + bám luật BE (if_else ≥2, switch ≥cases+default,
+      split ≥branch_count); BE validator vẫn là cổng chốt cuối qua PUT state `.issues[]`.
+
+**P1 — Lane view (đổi mental model, SME-facing) — DECISIONS LOCKED 2026-05-29:**
+- [ ] **Lane DỌC THỤT LỀ (top-down)**, KHÔNG cột cạnh nhau. Lý do: SME đọc quy trình theo chiều
+      dọc tự nhiên (như flowchart giấy); cột song song kiểu n8n để toggle ở P2. → `LaneView` đệ quy
+      theo edges, mỗi nhánh = block thụt lề có header nhãn (§5).
+- [ ] **KHOÁ nhãn nhánh sau khi nối.** Nhãn là khế ước node Quyết định ↔ node đích ↔ BE validator;
+      đổi tên tự do = bug âm thầm + lệch edge-match. Muốn đổi → **ngắt nối → đổi → nối lại** (UX đúng).
+      Bỏ luôn rủi ro label-match ở P0.
+- [ ] **BỎ HẲN up/down.** Trong mô hình lane, "lên/xuống" vô nghĩa. Thay bằng: thêm bước = append
+      vào cuối nhánh (auto-position theo nhánh đang chọn).
+- [ ] **Disclaimer runtime NGAY TRÊN UI** — badge nhỏ `⚙ Thiết kế — chưa thực thi` (hoặc banner đầu
+      trang) để khách/stakeholder không hiểu nhầm flow đẹp = chạy thật. Runtime thật chờ Phase 2/Temporal.
+- [ ] **MERGE/hội tụ nhánh → ĐẨY SANG P2** (không làm ở P1). Join cần xử lý race / chờ-tất-cả-hay-1 /
+      timeout + BE support → P1 chỉ làm fork (1→nhiều), merge đợi canvas trưởng thành.
+- [ ] Cập nhật `workflow-builder-ux.html` + `workflow-builder-p0-cases.html` + UI_SCREENS_INVENTORY P2-26.
+
+**P2 — Canvas nâng cao (analyst-facing):**
+- [ ] Cài `@xyflow/react` (sau khi kiểm AGENTS.md compat).
+- [ ] `CanvasView` + custom node/edge + drag-to-connect + lưu `position_x/y`.
+- [ ] Typed ports handle (ADR-0035) cho agent node.
+- [ ] SIMPLE/ADVANCED gating theo quyền (analyst).
+
+---
+
+## 9. Rủi ro & câu hỏi mở
+
+1. ✅ RESOLVED 2026-05-29 — **làm trên template hiện tại** (anh chốt); port sang nền mới khi restructure.
+2. **Next.js bản modified** — React Flow (P2) có thể vướng SSR; cần spike nhỏ trước khi cam kết P2.
+3. ✅ RESOLVED 2026-05-29 — **CÓ, ghi ngay trên UI** badge `⚙ Thiết kế — chưa thực thi` (P1, không chỉ trong doc).
+4. **2-edge-cùng-cặp:** nếu sau này cần nhiều edge cùng (source→target) khác điều kiện, unique key
+   (workflow,source,target) sẽ chặn — cần nới constraint (thêm port_type/condition vào key). Chưa cấp bách.
+
+## 10. Test plan (khi code)
+
+- BE: edge port_type round-trip; dangling validator cho if/else/switch/parallel.
+- FE: branch selector tạo đúng edge; reroute xoá+tạo; fork render N đường; lane đệ quy không cycle-loop.
+- E2E (Playwright, mirror `step5-charts` spec): dựng if/else 2 nhánh tới 2 node → activate pass.
+
+---
+
+## 11. PIVOT — Builder = BPMN thật (bpmn-js) · 2026-05-29
+
+anh chốt: workflow builder phải là **BPMN chuẩn** (như ảnh "duyệt 2 cấp" Camunda), dùng đúng ký hiệu +
+nối đúng (sequence trong pool, message giữa pool), chia rõ **pool/lane/nghiệp vụ** từ yêu cầu khách.
+→ Không tự vẽ lane/canvas; **nhúng `bpmn-js`** (bpmn.io modeler, cùng engine Camunda Modeler).
+
+**Vì sao bpmn-js:** palette kéo-thả đầy đủ BPMN 2.0 · context-pad nối/đổi loại element · đọc/ghi
+**BPMN 2.0 XML** native (đúng nhu cầu export ưu tiên sớm) · chuẩn ngành, không phải reinvent.
+POC chạy thật (CDN): `docs/sprint/bpmn-builder-poc.html` — mở `127.0.0.1:5500/...` kéo-thả + xuất `.bpmn`.
+
+**Tích hợp vào FE thật (Next.js bản modified — AGENTS.md):**
+1. `npm i bpmn-js` (+ `bpmn-js-properties-panel` + `@bpmn-io/properties-panel` cho panel thuộc tính;
+   + `camunda-bpmn-moddle` nếu cần thuộc tính thực thi). bpmn-js là **client-only** → import động
+   `ssr:false` (Next): `const Modeler = dynamic(()=>import('./BpmnEditor'), {ssr:false})`. Cần spike compat trước.
+2. Component `BpmnEditor` bọc `BpmnJS({container})`; load/save XML; nút Xuất `.bpmn`.
+3. ⚠ **License:** bpmn-js theo **bpmn.io license** — cho dùng nhưng **yêu cầu giữ credit/logo bpmn.io**;
+   SaaS thương mại cần review (giữ attribution hoặc license riêng với Camunda). **Phải xác nhận trước khi ship.**
+
+**Mô hình dữ liệu — BPMN XML ↔ engine Kaori:**
+- **Nguồn sự thật diagram = BPMN 2.0 XML** (lưu trên workflow, cột mới `bpmn_xml TEXT`).
+- Engine chạy (runner hiện tại) ăn `workflow_nodes/edges`. → cần **mapper 2 chiều**: parse BPMN XML →
+  nodes/edges (map `bpmnType` → `node_type_catalog_key`; `sequenceFlow`→edge `main`; pool/lane → cột mới).
+- **Subset thực thi:** không phải mọi ký hiệu BPMN đều chạy được ngay. Định nghĩa **BPMN subset Kaori hỗ trợ**
+  (start/end none+message+timer, task types map sang executor, exclusive/parallel gateway, sub-process) →
+  validator cảnh báo ký hiệu "vẽ được nhưng chưa thực thi" (gắn badge `⚙ Thiết kế — chưa thực thi`).
+- `port_type` (ADR-0035, P0) + dangling validator vẫn dùng ở tầng BE sau khi map.
+
+**Catalog ký hiệu (nơi lưu trữ, phục vụ palette):** `frontend/lib/bpmn/bpmn-elements.ts` — toàn bộ element
+BPMN 2.0 (metadata + base/marker để render icon), mirror ở `docs/sprint/bpmn-elements-palette.html`.
+bpmn-js đã có palette riêng; catalog này dùng cho: palette tuỳ biến VN, lọc subset hỗ trợ, mapping bpmnType↔node_type.
+
+**Quy trình dựng từ yêu cầu khách (anh nhấn mạnh):** yêu cầu nghiệp vụ → xác định participant (Pool/Lane theo
+role; bên ngoài tổ chức = pool riêng + message flow) → liệt kê nghiệp vụ thành Task đúng loại → điểm rẽ = Gateway
+→ sự kiện đầu/cuối = Event → nối. (Chi tiết §C trong `bpmn-elements-palette.html`.)
+
+**Việc tiếp theo (đề xuất thứ tự):**
+- [ ] anh mở POC `bpmn-builder-poc.html` xác nhận đúng hướng.
+- [ ] Quyết license bpmn-js (blocker ship thương mại).
+- [ ] Spike bpmn-js trong Next.js bản modified (`ssr:false`).
+- [ ] `bpmn_xml` column + endpoint save/load XML.
+- [ ] Mapper BPMN XML ↔ nodes/edges + định nghĩa subset thực thi.
+- [ ] Properties panel VN + palette lọc subset.
+
+### 11.1 License bpmn-js (kết quả nghiên cứu 2026-05-29)
+- **Miễn phí + cho phép thương mại** (dùng/sửa/bán). NHƯNG **bắt buộc giữ watermark "bpmn.io"** —
+  license cấm gỡ/che; watermark phải hiển thị đầy đủ, không bị element khác đè.
+- Trang license **không** nêu bản OEM/white-label → muốn gỡ watermark cho SaaS phải **liên hệ Camunda** (trả phí).
+- Không có lib editable-BPMN FOSS nào ngang bpmn-js. **Khuyến nghị:** dùng bpmn-js (chấp nhận watermark) cho
+  POC/nội bộ ngay; **đàm phán OEM với Camunda trước khi GA thương mại** nếu watermark không chấp nhận được.
+
+### 11.2 Mô hình 2 tầng (anh chốt 2026-05-29) — BPMN (thiết kế) → engine Kaori (vận hành)
+anh: workflow xây theo doanh nghiệp; cần "một chỗ nữa như n8n" — từ BPMN chuẩn **cover sang** workflow
+doanh nghiệp dùng được (đính kèm file / gửi mail / đánh giá). **Đánh giá: rất hợp lý — và tầng vận hành Kaori ĐÃ CÓ.**
+
+- **Tầng 1 — BPMN (blueprint/thiết kế):** bpmn-js. Analyst/stakeholder thiết kế quy trình chuẩn, chia pool/lane/role.
+- **Tầng 2 — Vận hành (n8n-like, ĐÃ TỒN TẠI):** `node_type_catalog` + ~30 executor + runner (Phase 6, ADR-0034/0035):
+  - `send_email` ✅ (gửi mail, side_effect=external) · `create_task` · `publish_alert` · `publish_insight`
+  - `classify_text`/`call_risk_detection`/`call_insight_engine`/`call_forecasting` ✅ (= "đánh giá"/scoring)
+  - file: `workflow_nodes.attached_documents` + Phase 2.5 extract/classify/OCR trên file đính kèm
+  - `approval_gate` · `read_form_submission` · `save_to_database` · if_else/gateway…
+- **"Cover sang" = mapper** BPMN task → executor (`bpmnType`/task-type → `node_type_catalog_key`). Subset thực thi
+  = các BPMN task có executor; ngoài subset → badge `⚙ Thiết kế — chưa thực thi`.
+- **Theo doanh nghiệp:** Kaori đã có **template → clone per-enterprise** (industry templates Phase 2.8, `customer_workflow_versions` mig 102). BPMN template chuẩn ngành → doanh nghiệp clone + cấu hình connector thật.
+
+**Quyết định kiến trúc: ✅ anh chốt (A) 2026-05-29 — 1 model + config panel.**
+- BPMN XML là model duy nhất; mỗi task gắn config Kaori (mail nào, file nào, tiêu chí đánh giá) qua extension
+  `kaori:nodeType` + properties panel. Runner map task→executor. KHÔNG drift, không maintain 2 nơi.
+- (B 2-artifact "cover" — loại; rủi ro 2 model lệch nhau.)
+
+**Catalog backbone đã tạo:** `frontend/lib/bpmn/bpmn-elements.ts` — 45 `KAORI_ACTIONS` (khớp executor BE) +
+`BPMN_TO_NODETYPE` + `EXECUTABLE_BPMN_TYPES` + `resolveNodeType()`/`isExecutable()`/`actionsForBpmnType()`.
+Đây là nguồn cho properties panel (gán action vào task) + mapper BE (BPMN element → node_type) + badge subset.

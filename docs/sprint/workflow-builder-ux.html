@@ -679,6 +679,7 @@ body {
       <dt>Audience</dt><dd>FE engineers (SME-facing UI implementation post-bootstrap)</dd>
       <dt>Depends on</dt><dd><code>feature-screens.html § P2-02 / P2-26 / P2-31 / P2-32</code> · <code>feature-workflows.html</code> (internal catalog) · <code>ADR-0026</code> · mig 101-103</dd>
       <dt>Last review</dt><dd>2026-05-20 EOD3 — anh's review round 2 (9.5+/10 target)</dd>
+      <dt>Impl status</dt><dd><b>P0 shipped 2026-05-29</b> — builder thật (<code>60-workflow-detail.tsx</code>) giờ nối nhánh tới node đích bằng <b>edge thật</b> (selector "→ đi tới bước" trên mỗi if/else branch + switch case) và vẽ <b>fork thật kèm tên node đích</b>. Hết kẹt kích hoạt node Quyết định. Lane view (P1) + canvas (P2) theo <a href="../specs/WORKFLOW_BUILDER_REDESIGN.md"><code>WORKFLOW_BUILDER_REDESIGN.md</code></a>.</dd>
     </dl>
   </header>
 

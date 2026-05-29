@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kaori — BPMN Builder POC (bpmn-js thật)</title>
+<!-- bpmn-js (bpmn.io modeler) từ CDN — cần internet. Bản FE thật sẽ npm install. -->
+<link rel="stylesheet" href="https://unpkg.com/bpmn-js@17/dist/assets/diagram-js.css">
+<link rel="stylesheet" href="https://unpkg.com/bpmn-js@17/dist/assets/bpmn-js.css">
+<link rel="stylesheet" href="https://unpkg.com/bpmn-js@17/dist/assets/bpmn-font/css/bpmn.css">
+<style>
+  :root{--gold:#C2A36B;--gold-dark:#9A7B4F;--ink:#23211c;--soft:#6b6557;--border:#e6e1d6;--app:#faf7f0;}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",sans-serif;color:var(--ink);background:var(--app);}
+  .top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);background:#fff;flex-wrap:wrap;}
+  .top h1{font-size:15px;margin:0;font-weight:650;}
+  .top .sp{flex:1}
+  button{font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:7px;border:1px solid var(--border);background:#fff;cursor:pointer;}
+  button.primary{background:var(--gold);border-color:var(--gold-dark);color:#3a2e16;}
+  button:hover{border-color:var(--gold);}
+  #canvas{position:absolute;top:54px;bottom:0;left:0;right:380px;background:#fff;background-image:radial-gradient(#e9e3d6 1px,transparent 1px);background-size:18px 18px;}
+  .side{position:absolute;top:54px;bottom:0;right:0;width:380px;border-left:1px solid var(--border);background:#fdfcf8;display:flex;flex-direction:column;}
+  .side h2{font-size:12px;margin:0;padding:9px 12px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.05em;color:var(--soft);}
+  #xml{flex:1;width:100%;border:0;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;resize:none;outline:none;background:#fdfcf8;color:#334155;white-space:pre;overflow:auto;}
+  .note{padding:8px 12px;font-size:11px;color:var(--soft);border-top:1px solid var(--border);}
+  .err{position:absolute;top:64px;left:16px;z-index:50;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;padding:8px 12px;border-radius:8px;font-size:12px;display:none;max-width:60%;}
+  .badge{display:inline-flex;gap:5px;align-items:center;font-size:11px;font-weight:600;background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;padding:3px 9px;border-radius:999px;}
+</style>
+</head>
+<body>
+  <div class="top">
+    <h1>Kaori · BPMN Builder <span style="font-weight:500;color:var(--soft)">(POC — bpmn-js thật)</span></h1>
+    <span class="badge">⚙ Thiết kế — chưa thực thi</span>
+    <span class="sp"></span>
+    <button id="btn-new">Mới</button>
+    <button id="btn-example">Tải ví dụ Duyệt chiết khấu</button>
+    <button id="btn-fit">Vừa màn hình</button>
+    <button class="primary" id="btn-save">⬇ Xuất BPMN 2.0 XML (.bpmn)</button>
+  </div>
+
+  <div id="canvas"></div>
+  <div class="err" id="err"></div>
+
+  <div class="side">
+    <h2>BPMN 2.0 XML (cập nhật khi bấm Xuất)</h2>
+    <textarea id="xml" readonly spellcheck="false" placeholder="Bấm 'Xuất BPMN 2.0 XML' để xem XML — đây là thứ sẽ lưu DB + chạy engine."></textarea>
+    <div class="note">Kéo icon từ <b>palette</b> (trái) ra canvas · rê element thấy <b>context-pad</b> để nối/đổi loại · click+kéo từ mép để vẽ sequence flow. Đây là <b>BPMN thật</b> (engine bpmn.io, cùng loại Camunda Modeler).</div>
+  </div>
+
+<script src="https://unpkg.com/bpmn-js@17/dist/bpmn-modeler.development.js"></script>
+<script>
+const EMPTY = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="Definitions_1" targetNamespace="http://kaori.ai/bpmn">
+  <bpmn:process id="Process_1" isExecutable="false">
+    <bpmn:startEvent id="Start_1" name="Bắt đầu"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1">
+        <dc:Bounds x="180" y="180" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+const EXAMPLE = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_disc" targetNamespace="http://kaori.ai/bpmn">
+  <bpmn:process id="Process_disc" isExecutable="false">
+    <bpmn:startEvent id="Start_1" name="Yêu cầu giảm giá">
+      <bpmn:outgoing>f1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_check" name="Kiểm tra mức chiết khấu">
+      <bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_1" name="Mức &gt; 20%?" default="f5">
+      <bpmn:incoming>f2</bpmn:incoming><bpmn:outgoing>f3</bpmn:outgoing><bpmn:outgoing>f5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Task_appr" name="Giám đốc duyệt">
+      <bpmn:incoming>f3</bpmn:incoming><bpmn:outgoing>f4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:task id="Task_apply" name="Áp dụng &amp; ghi sổ">
+      <bpmn:incoming>f4</bpmn:incoming><bpmn:incoming>f5</bpmn:incoming><bpmn:outgoing>f6</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End_1" name="Hoàn tất">
+      <bpmn:incoming>f6</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="Start_1" targetRef="Task_check"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="Task_check" targetRef="GW_1"/>
+    <bpmn:sequenceFlow id="f3" name="đơn &gt; 20%" sourceRef="GW_1" targetRef="Task_appr"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="Task_appr" targetRef="Task_apply"/>
+    <bpmn:sequenceFlow id="f5" name="≤ 20% (mặc định)" sourceRef="GW_1" targetRef="Task_apply"/>
+    <bpmn:sequenceFlow id="f6" sourceRef="Task_apply" targetRef="End_1"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_disc">
+    <bpmndi:BPMNPlane id="Plane_disc" bpmnElement="Process_disc">
+      <bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1"><dc:Bounds x="160" y="182" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_check_di" bpmnElement="Task_check"><dc:Bounds x="250" y="160" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_1_di" bpmnElement="GW_1" isMarkerVisible="true"><dc:Bounds x="430" y="175" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_appr_di" bpmnElement="Task_appr"><dc:Bounds x="540" y="70" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_apply_di" bpmnElement="Task_apply"><dc:Bounds x="720" y="160" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_1_di" bpmnElement="End_1"><dc:Bounds x="900" y="182" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="196" y="200"/><di:waypoint x="250" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="370" y="200"/><di:waypoint x="430" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="455" y="175"/><di:waypoint x="455" y="110"/><di:waypoint x="540" y="110"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="660" y="110"/><di:waypoint x="780" y="110"/><di:waypoint x="780" y="160"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="480" y="200"/><di:waypoint x="720" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="840" y="200"/><di:waypoint x="900" y="200"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+const errBox = document.getElementById('err');
+function showErr(m){ errBox.style.display='block'; errBox.textContent = m; }
+function clearErr(){ errBox.style.display='none'; }
+
+let modeler;
+try {
+  modeler = new BpmnJS({ container: '#canvas', keyboard: { bindTo: document } });
+} catch (e) {
+  showErr('Không tải được bpmn-js (cần internet cho CDN). Bản FE thật sẽ npm install bpmn-js. Lỗi: ' + e.message);
+}
+
+async function load(xml){
+  if(!modeler) return;
+  try{
+    clearErr();
+    await modeler.importXML(xml);
+    modeler.get('canvas').zoom('fit-viewport');
+  }catch(err){
+    showErr('Import lỗi: ' + (err.message||err));
+  }
+}
+async function save(){
+  if(!modeler) return;
+  try{
+    const { xml } = await modeler.saveXML({ format: true });
+    document.getElementById('xml').value = xml;
+    const blob = new Blob([xml], {type:'application/bpmn+xml'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'kaori-workflow.bpmn';
+    a.click(); URL.revokeObjectURL(a.href);
+  }catch(err){ showErr('Xuất XML lỗi: ' + (err.message||err)); }
+}
+
+document.getElementById('btn-new').onclick = ()=>load(EMPTY);
+document.getElementById('btn-example').onclick = ()=>load(EXAMPLE);
+document.getElementById('btn-fit').onclick = ()=> modeler && modeler.get('canvas').zoom('fit-viewport');
+document.getElementById('btn-save').onclick = save;
+
+load(EXAMPLE);
+</script>
+</body>
+</html>

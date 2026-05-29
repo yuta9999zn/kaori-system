@@ -66,7 +66,7 @@ Route base: `/p2/*`. Users: MANAGER (≥1 required), OPERATOR, ANALYST, VIEWER.
 | P2-23 | Reports Dashboard | List + schedule |
 | P2-24 | Report Builder | Compose + preview |
 | P2-25 | Report Distribution | Channels: email, slack, webhook |
-| P2-26 | Workflow Builder | Drag-drop nodes (45 types per WORKFLOW_SYSTEM.md) |
+| P2-26 | Workflow Builder | Card-chain builder; P0 (2026-05-29) nối nhánh tới node đích bằng edge thật + fork hiển thị tên đích. Lane+canvas redesign → `WORKFLOW_BUILDER_REDESIGN.md` |
 | P2-27 | Workflow Testing / 90-day Parallel Run | Test + parallel-run mode |
 | P2-28 | Process Mining | Scope, findings, translate to workflow |
 | P2-29 | Risk / Strategy / OKR Workspace | Combined planning canvas |

@@ -15,6 +15,7 @@
 > **Source of truth:**
 > - `docs/sprint/feature-screens.html` — full screen catalog (**77 màn · 6 portal: P1-P6**; baseline 2026-05-21 Round 3)
 > - `docs/sprint/workflow-builder-ux.html` — Workflow Builder mockup (4-step builder-only post-bootstrap)
+> - `docs/specs/WORKFLOW_BUILDER_REDESIGN.md` — Builder hybrid lane+canvas redesign (P0 nhánh→edge thật shipped 2026-05-29; P1/P2 proposed)
 > - `docs/sprint/feature-workflows.html` — Internal workflow catalog (KHÔNG dành cho khách, tham khảo cho dev)
 > - `docs/sprint/kaori-shared-glossary.html` — Shared glossary (K-rules, L-layers, Medallion, 7-Primitives, T-Cube, NOV, Card 7-field SSOT, 3-Mode UI, Plan Gate)
 > - `docs/specs/UI_SCREENS_INVENTORY.md` — design templates location pointers

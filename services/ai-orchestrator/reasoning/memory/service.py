@@ -21,6 +21,7 @@ Stops when top_k results reached.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 from uuid import UUID
@@ -136,6 +137,7 @@ class MemoryService:
         entity_id: Optional[UUID] = None,
         entity_boost: float = 2.0,
         expand_links: bool = True,
+        expand_limit: Optional[int] = None,
     ) -> list[MemoryRecord]:
         """RAG-style retrieval across tiers per §7.4.
 
@@ -183,27 +185,54 @@ class MemoryService:
                     # in [0.4, 1]) so a confident-but-unchecked old fact sinks
                     # below fresher matches, but a strong hit is never silenced.
                     score *= trust_factor(r, now=now)
-                    # Bump appearance count on retrieve — feeds importance.
-                    r.session_appearance_count += 1
                     scored.append((score, r))
 
         # 3. Top-K
         scored.sort(key=lambda x: x[0], reverse=True)
         results = [r for _s, r in scored[:top_k]]
 
+        # 3b. Reinforce the retrieval signal: bump appearance count on the
+        #     records that actually surfaced AND persist it. The bump feeds the
+        #     §7.5 importance "repeat" term; without the put() it would be lost on
+        #     DB-backed stores (list_all returns fresh objects each call, so an
+        #     in-memory-only bump never reaches the row). Bounded to ≤ top_k
+        #     writes; best-effort so a failed write never breaks the read path.
+        for r in results:
+            r.session_appearance_count += 1
+            try:
+                await self._tier_store(r.tier).put(r)
+            except Exception as exc:  # noqa: BLE001
+                log.warning(
+                    "memory.retrieve.bump_persist_fail",
+                    tenant_id=str(tenant_id), record_id=str(r.record_id),
+                    error_type=type(exc).__name__,
+                )
+
         # 4. Associative recall (ADR-0032): follow each hit's links one hop to
         #    pull in connected neighbours, even if they didn't match the query.
         #    Edges live in metadata["links"] (a list of record-id strings),
         #    written at consolidation; tagged via= so the caller sees the path.
+        #    Bounded to `expand_limit` neighbours (default top_k) so a densely
+        #    linked hit can't balloon the result set unboundedly.
         if expand_links:
+            remaining = top_k if expand_limit is None else expand_limit
             seen = {str(r.record_id) for r in results}
             for r in list(results):
+                if remaining <= 0:
+                    break
                 for link_id in (r.metadata or {}).get("links", []):
+                    if remaining <= 0:
+                        break
                     nb = all_by_id.get(str(link_id))
                     if nb is not None and str(nb.record_id) not in seen:
-                        nb.metadata = {**(nb.metadata or {}), "_via": str(r.record_id)}
-                        results.append(nb)
+                        # Tag the path on a COPY — the `_via` marker is transient
+                        # routing info; mutating nb would persist it onto the
+                        # stored record (in-memory backend shares the object).
+                        tagged = replace(
+                            nb, metadata={**(nb.metadata or {}), "_via": str(r.record_id)})
+                        results.append(tagged)
                         seen.add(str(nb.record_id))
+                        remaining -= 1
         return results
 
     # ─── verify (ADR-0030 trust reset) ─────────────────────────

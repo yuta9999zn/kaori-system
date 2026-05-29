@@ -42,6 +42,7 @@ import {
 import { PageHeader } from '@/components/p2/shell';
 import { SkeletonWorkflowDetail, SkeletonTreeTab, SkeletonReportsTab } from '@/components/p2/skeleton';
 import { formatProblem, SUCCESS } from '@/lib/i18n/messages';
+import BpmnPanel from '@/components/bpmn/BpmnPanel';
 
 // ─── Shapes mirror BE response ───────────────────────────────────
 
@@ -129,7 +130,7 @@ interface TreeResponse {
 // ─── Page ────────────────────────────────────────────────────────
 
 export default function WorkflowDetailPage({ workflowId }: { workflowId: string }) {
-  const [tab, setTab] = useState<'builder' | 'tree' | 'reports'>('builder');
+  const [tab, setTab] = useState<'builder' | 'bpmn' | 'tree' | 'reports'>('builder');
   const [tree, setTree] = useState<TreeResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
@@ -665,6 +666,10 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
           />
         )}
 
+        {tab === 'bpmn' && (
+          <BpmnPanel workflowId={wf.workflow_id} />
+        )}
+
         {tab === 'tree' && (
           <TreeView
             workflowId={wf.workflow_id}
@@ -780,11 +785,12 @@ function FloatingToast({
 
 // ─── Tabs ────────────────────────────────────────────────────────
 
-function Tabs({ tab, onChange }: { tab: 'builder' | 'tree' | 'reports'; onChange: (t: any) => void }) {
+function Tabs({ tab, onChange }: { tab: 'builder' | 'bpmn' | 'tree' | 'reports'; onChange: (t: any) => void }) {
   return (
     <div className="flex items-center gap-1 border-b border-[var(--border-color)]">
       {[
         { key: 'builder', label: 'Builder', icon: Edit3 },
+        { key: 'bpmn',    label: 'BPMN',    icon: Network },
         { key: 'tree',    label: 'Cây tài liệu', icon: Layers },
         { key: 'reports', label: 'Báo cáo',     icon: GitBranch },
       ].map((t) => {

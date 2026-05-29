@@ -66,7 +66,7 @@ Route base: `/p2/*`. Users: MANAGER (≥1 required), OPERATOR, ANALYST, VIEWER.
 | P2-23 | Reports Dashboard | List + schedule |
 | P2-24 | Report Builder | Compose + preview |
 | P2-25 | Report Distribution | Channels: email, slack, webhook |
-| P2-26 | Workflow Builder | **PIVOT → BPMN thật (bpmn-js)** 2026-05-29. BE ship: `GET/PUT /workflows/{id}/bpmn` (lưu BPMN 2.0 XML, mig 115) + `POST /workflows/{id}/bpmn/sync` (chiếu BPMN → nodes/edges có pool/lane, mig 116) + nối runner (`node_type_catalog_key`, mig 117). Mapper full-fidelity `workflow_runtime/bpmn_mapper.py`. FE nhúng bpmn-js + properties panel = chờ FE resume. Spec → `WORKFLOW_BUILDER_REDESIGN.md` §11 |
+| P2-26 | Workflow Builder | **PIVOT → BPMN thật (bpmn-js)** 2026-05-29. BE ship: `GET/PUT /workflows/{id}/bpmn` (lưu BPMN 2.0 XML, mig 115) + `POST /workflows/{id}/bpmn/sync` (chiếu BPMN → nodes/edges có pool/lane, mig 116) + nối runner (`node_type_catalog_key`, mig 117). Mapper full-fidelity `workflow_runtime/bpmn_mapper.py`. **FE ship 2026-05-30:** tab "BPMN" trong `60-workflow-detail.tsx` → `components/bpmn/BpmnPanel.tsx` (dynamic `ssr:false`) + `BpmnEditor.tsx` (bpmn-js 18 modeler + panel VN gán KAORI_ACTIONS qua `kaori:nodeType`, moddle ext `lib/bpmn/kaori-moddle.ts`); nút Tải lại / Lưu sơ đồ / Lưu & Đồng bộ; hiện design_summary + dangling. Watermark bpmn.io giữ. Spec → `WORKFLOW_BUILDER_REDESIGN.md` §11/§13 |
 | P2-27 | Workflow Testing / 90-day Parallel Run | Test + parallel-run mode |
 | P2-28 | Process Mining | Scope, findings, translate to workflow |
 | P2-29 | Risk / Strategy / OKR Workspace | Combined planning canvas |

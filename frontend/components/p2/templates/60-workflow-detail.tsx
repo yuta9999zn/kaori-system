@@ -117,6 +117,7 @@ interface EdgeOut {
   target_node_id: string;
   condition:      string | null;
   label:          string | null;
+  port_type?:     string;            // ADR-0035 B5 — 'main' (default) | ai_tool/ai_memory/ai_model
 }
 
 interface TreeResponse {
@@ -188,8 +189,12 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
         }),
       });
       // If we have a previous card, auto-edge previous → new for sequencing.
+      // EXCEPT when prev is a branching node (decision/switch/parallel_split):
+      // its out-flow is defined per-branch via the target selectors, so a plain
+      // 'next' edge would be a phantom extra branch. The user wires those.
       const prev = sortedCards.at(-1);
-      if (prev) {
+      const FORK_TYPES = ['decision_if_else', 'decision_switch', 'parallel_split'];
+      if (prev && !FORK_TYPES.includes(prev.node_type)) {
         try {
           await api(`/api/v1/workflows/${workflowId}/edges`, {
             method: 'POST',
@@ -197,6 +202,7 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
               source_node_id: prev.node_id,
               target_node_id: created.node_id,
               label: 'next',
+              port_type: 'main',
             }),
           });
         } catch { /* edge add is best-effort */ }
@@ -270,6 +276,44 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
       await loadTree();
       if (selectedCardId === nodeId) setSelectedCardId(null);
       setSuccess(SUCCESS.node_deleted);
+    } catch (e: any) {
+      setProblem(e);
+    }
+  }
+
+  // P0 (WORKFLOW_BUILDER_REDESIGN §6) — bind a decision branch to a real target
+  // node by creating/deleting a workflow_edge. The branch's target_node_id in
+  // decision_config is the UI mirror; the EDGE is the source-of-truth topology
+  // the runner + dangling-branch validator read. Reconcile = drop the old edge
+  // (matched by source + previous target) then upsert the new one.
+  async function setBranchEdge(args: {
+    sourceId: string; oldTarget?: string | null; newTarget: string | null;
+    condition?: string | null; label?: string | null;
+  }) {
+    const { sourceId, oldTarget, newTarget, condition, label } = args;
+    try {
+      if (oldTarget && oldTarget !== newTarget) {
+        const stale = (tree?.edges ?? []).find(
+          (e) => String(e.source_node_id) === String(sourceId) &&
+                 String(e.target_node_id) === String(oldTarget),
+        );
+        if (stale) {
+          await api(`/api/v1/workflows/${workflowId}/edges/${stale.edge_id}`, { method: 'DELETE' });
+        }
+      }
+      if (newTarget) {
+        await api(`/api/v1/workflows/${workflowId}/edges`, {
+          method: 'POST',
+          body: JSON.stringify({
+            source_node_id: sourceId,
+            target_node_id: newTarget,
+            condition: condition || null,
+            label: label || null,
+            port_type: 'main',
+          }),
+        });
+      }
+      await loadTree();
     } catch (e: any) {
       setProblem(e);
     }
@@ -361,17 +405,28 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
       issues.push('Workflow chưa có bước nào — thêm ít nhất 1 bước trước khi kích hoạt.');
       return issues;
     }
+    // Count only 'main' (data-flow) edges — ai_* side ports (ADR-0035) aren't
+    // flow steps. Thresholds mirror the BE dangling-branch validator
+    // (workflow_builder.py): if_else ≥2, switch ≥(cases+default), split ≥2.
+    // BE stays the authoritative gate (PUT state surfaces .issues[]); this is
+    // the inline pre-flight so the manager sees gaps without clicking activate.
     const outDegree: Record<string, number> = {};
     for (const e of tree.edges) {
+      if ((e.port_type ?? 'main') !== 'main') continue;
       outDegree[e.source_node_id] = (outDegree[e.source_node_id] ?? 0) + 1;
     }
     for (const n of sortedCards) {
       const out = outDegree[n.node_id] ?? 0;
       const lbl = n.title_vi || n.title || 'Bước chưa đặt tên';
+      const cfg = n.decision_config ?? {};
       if (n.node_type === 'decision_if_else' && out < 2) {
-        issues.push(`"${lbl}" (Quyết định) cần 2 nhánh (Có / Không) — hiện ${out}.`);
-      } else if (n.node_type === 'decision_switch' && out < 2) {
-        issues.push(`"${lbl}" (Phân loại) cần ≥ 2 nhánh — hiện ${out}.`);
+        issues.push(`"${lbl}" (Quyết định) cần ≥2 nhánh nối tới bước — hiện ${out}.`);
+      } else if (n.node_type === 'decision_switch') {
+        const need = Math.max(2, (Array.isArray(cfg.cases) ? cfg.cases.length : 0) + (cfg.default ? 1 : 0));
+        if (out < need) issues.push(`"${lbl}" (Phân loại) cần ${need} nhánh (case + default) — hiện ${out}.`);
+      } else if (n.node_type === 'parallel_split') {
+        const need = Math.max(2, Number(cfg.branch_count ?? 2));
+        if (out < need) issues.push(`"${lbl}" (Chạy song song) cần ${need} nhánh — hiện ${out}.`);
       } else if (n.node_type === 'approval_gate' && out < 1) {
         issues.push(`"${lbl}" (Phê duyệt) cần ít nhất 1 bước kế tiếp.`);
       }
@@ -599,12 +654,14 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
         {tab === 'builder' && (
           <BuilderView
             cards={sortedCards}
+            edges={tree.edges}
             selected={selected}
             onSelect={(id) => setSelectedCardId(id)}
             onAddCard={addCard}
             onUpdate={updateCard}
             onDelete={deleteCard}
             onMove={moveCard}
+            onSetEdge={setBranchEdge}
           />
         )}
 
@@ -754,16 +811,24 @@ function Tabs({ tab, onChange }: { tab: 'builder' | 'tree' | 'reports'; onChange
 
 // ─── BuilderView ─────────────────────────────────────────────────
 
+// P0 — callback that binds a decision branch to a target node via a real edge.
+type SetEdgeFn = (args: {
+  sourceId: string; oldTarget?: string | null; newTarget: string | null;
+  condition?: string | null; label?: string | null;
+}) => void;
+
 function BuilderView({
-  cards, selected, onSelect, onAddCard, onUpdate, onDelete, onMove,
+  cards, edges, selected, onSelect, onAddCard, onUpdate, onDelete, onMove, onSetEdge,
 }: {
   cards: CardNode[];
+  edges: EdgeOut[];
   selected: CardNode | null;
   onSelect: (id: string) => void;
   onAddCard: () => void;
   onUpdate: (id: string, patch: Partial<CardNode>) => void;
   onDelete: (id: string) => void;
   onMove: (id: string, dir: -1 | 1) => void;
+  onSetEdge: SetEdgeFn;
 }) {
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4">
@@ -791,7 +856,7 @@ function BuilderView({
           ) : (
             cards.map((c, i) => (
               <React.Fragment key={c.node_id}>
-                <Connector from={i === 0 ? undefined : cards[i - 1]} />
+                <Connector from={i === 0 ? undefined : cards[i - 1]} edges={edges} nodes={cards} />
                 <CardBox
                   card={c}
                   index={i}
@@ -806,14 +871,14 @@ function BuilderView({
             ))
           )}
 
-          {cards.length > 0 && <Connector from={cards[cards.length - 1]} />}
+          {cards.length > 0 && <Connector from={cards[cards.length - 1]} edges={edges} nodes={cards} />}
           <div className="w-32 h-12 rounded-full bg-gray-100 border-2 border-gray-300 flex items-center justify-center text-sm font-medium text-gray-700">
             ■ Kết thúc
           </div>
         </div>
       </div>
 
-      <CardEditor card={selected} onUpdate={onUpdate} />
+      <CardEditor card={selected} nodes={cards} edges={edges} onUpdate={onUpdate} onSetEdge={onSetEdge} />
     </div>
   );
 }
@@ -1095,8 +1160,46 @@ function decisionSummary(card: CardNode): string | null {
   return null;
 }
 
+function nodeTitle(nodes: CardNode[], id: string): string {
+  const n = nodes.find((x) => String(x.node_id) === String(id));
+  return n ? (n.title_vi || n.title) : '(bước đã xoá)';
+}
+
 // Smart connector — vẽ nhánh out cho decision/approval node
-function Connector({ from }: { from?: CardNode }) {
+function Connector({ from, edges = [], nodes = [] }: { from?: CardNode; edges?: EdgeOut[]; nodes?: CardNode[] }) {
+  // P0 — REAL fork: when a node is wired to ≥2 target nodes via main edges,
+  // draw the diverging branches to their ACTUAL targets (by name), not just
+  // decorative chips on a single spine. This is the fix for "nhánh đã chia
+  // trong doc nhưng FE không thấy". Lane view (P1) will lay these out fully.
+  const outs = from
+    ? edges.filter((e) => (e.port_type ?? 'main') === 'main' &&
+                          String(e.source_node_id) === String(from.node_id))
+    : [];
+  if (from && outs.length >= 2) {
+    const cols = Math.min(outs.length, 3);
+    return (
+      <div className="flex flex-col items-center my-1.5 gap-1 w-full max-w-[460px]">
+        <div className="w-px h-3 bg-amber-300" />
+        <Split className="w-3.5 h-3.5 text-amber-500" />
+        <div className="grid gap-1.5 w-full" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` }}>
+          {outs.map((e, i) => (
+            <div key={e.edge_id} className="flex flex-col items-center gap-0.5 px-1 min-w-0">
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200 max-w-full">
+                <GitBranch className="w-2.5 h-2.5 shrink-0" />
+                <span className="truncate">{e.label || e.condition || `nhánh ${i + 1}`}</span>
+              </span>
+              <ArrowDown className="w-3 h-3 text-amber-500" />
+              <span className="text-[10px] text-[var(--text-secondary)] truncate max-w-full"
+                    title={nodeTitle(nodes, e.target_node_id)}>
+                {nodeTitle(nodes, e.target_node_id)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   // Default plain connector (step → next)
   if (!from || from.node_type === 'step' || !from.node_type) {
     return (
@@ -1377,8 +1480,14 @@ function CardBox({
 // ─── CardEditor ──────────────────────────────────────────────────
 
 function CardEditor({
-  card, onUpdate,
-}: { card: CardNode | null; onUpdate: (id: string, patch: Partial<CardNode>) => void }) {
+  card, nodes, edges, onUpdate, onSetEdge,
+}: {
+  card: CardNode | null;
+  nodes: CardNode[];
+  edges: EdgeOut[];
+  onUpdate: (id: string, patch: Partial<CardNode>) => void;
+  onSetEdge: SetEdgeFn;
+}) {
   if (!card) {
     return (
       <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm">
@@ -1444,6 +1553,10 @@ function CardEditor({
         <IfElseBranchesEditor
           config={card.decision_config ?? {}}
           onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+          nodeId={card.node_id}
+          nodes={nodes}
+          edges={edges}
+          onSetEdge={onSetEdge}
         />
       )}
 
@@ -1451,6 +1564,10 @@ function CardEditor({
         <SwitchCasesEditor
           config={card.decision_config ?? {}}
           onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+          nodeId={card.node_id}
+          nodes={nodes}
+          edges={edges}
+          onSetEdge={onSetEdge}
         />
       )}
 
@@ -1649,7 +1766,7 @@ function DocsEditor({
 //   }
 // First branch MUST be kind="if"; "else" — if present — MUST be last.
 
-interface IfBranch { id: string; kind: 'if' | 'else_if' | 'else'; condition?: string; label?: string }
+interface IfBranch { id: string; kind: 'if' | 'else_if' | 'else'; condition?: string; label?: string; target_node_id?: string | null }
 
 function genId() { return 'b' + Math.random().toString(36).slice(2, 9); }
 
@@ -1657,10 +1774,11 @@ function normalizeBranches(config: Record<string, any>): IfBranch[] {
   // Migrate legacy { condition: "..." } → single if branch.
   if (Array.isArray(config?.branches) && config.branches.length > 0) {
     return config.branches.map((b: any, idx: number) => ({
-      id:        b.id ?? genId(),
-      kind:      idx === 0 ? 'if' : (b.kind === 'else' ? 'else' : 'else_if'),
-      condition: b.condition ?? '',
-      label:     b.label ?? '',
+      id:             b.id ?? genId(),
+      kind:           idx === 0 ? 'if' : (b.kind === 'else' ? 'else' : 'else_if'),
+      condition:      b.condition ?? '',
+      label:          b.label ?? '',
+      target_node_id: b.target_node_id ?? null,
     }));
   }
   // Legacy single-condition or empty
@@ -1669,13 +1787,67 @@ function normalizeBranches(config: Record<string, any>): IfBranch[] {
     kind: 'if',
     condition: config?.condition ?? '',
     label: config?.label ?? '',
+    target_node_id: null,
   }];
 }
 
+// P0 — dropdown that binds a branch/case to a target node (creates a real edge
+// via onSetEdge upstream). Shows "đã nối / chưa nối" so dangling branches are
+// obvious before the user tries to activate (matches the BE dangling guard).
+function BranchTargetSelect({
+  sourceId, nodes, value, onChange,
+}: {
+  sourceId: string;
+  nodes: CardNode[];
+  value: string | null | undefined;
+  onChange: (targetId: string | null) => void;
+}) {
+  const candidates = nodes.filter((n) => n.node_id !== sourceId);
+  return (
+    <div className="flex items-center gap-1.5">
+      <ArrowRight className="w-3 h-3 text-[var(--text-secondary)] shrink-0" />
+      <select
+        value={value ?? ''}
+        onChange={(e) => onChange(e.target.value || null)}
+        className="flex-1 h-7 px-2 bg-white border border-[var(--border-color)] rounded text-[11px] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+      >
+        <option value="">— Chưa nối tới bước nào —</option>
+        {candidates.map((n) => (
+          <option key={n.node_id} value={n.node_id}>{n.title_vi || n.title}</option>
+        ))}
+      </select>
+      {value
+        ? <span className="text-[10px] font-medium text-emerald-600 shrink-0">✓ đã nối</span>
+        : <span className="text-[10px] font-medium text-amber-600 shrink-0">⚠ chưa nối</span>}
+    </div>
+  );
+}
+
+function ifBranchLabel(b: IfBranch, idx: number): string {
+  return b.label || (b.kind === 'if' ? 'IF' : b.kind === 'else' ? 'ELSE' : `ELSE IF ${idx}`);
+}
+
 function IfElseBranchesEditor({
-  config, onChange,
-}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  config, onChange, nodeId, nodes, edges, onSetEdge,
+}: {
+  config: Record<string, any>;
+  onChange: (cfg: Record<string, any>) => void;
+  nodeId: string;
+  nodes: CardNode[];
+  edges: EdgeOut[];
+  onSetEdge: SetEdgeFn;
+}) {
   const branches = useMemo(() => normalizeBranches(config), [config]);
+
+  // The EDGE is the source of truth for a branch's target — derive it by
+  // matching the branch's stable label. Reading from edges (not decision_config)
+  // avoids the debounced-node-PUT race that would otherwise revert the selector
+  // after loadTree(). Returns null when the branch isn't wired yet.
+  function targetOf(b: IfBranch, idx: number): string | null {
+    const lbl = ifBranchLabel(b, idx);
+    const e = edges.find((x) => String(x.source_node_id) === String(nodeId) && (x.label || '') === lbl);
+    return e ? String(e.target_node_id) : null;
+  }
 
   function commit(next: IfBranch[]) {
     onChange({ ...config, branches: next });
@@ -1683,6 +1855,18 @@ function IfElseBranchesEditor({
 
   function update(idx: number, patch: Partial<IfBranch>) {
     commit(branches.map((b, i) => i === idx ? { ...b, ...patch } : b));
+  }
+
+  // P0 — pick the node this branch flows to → create/replace the real edge.
+  function setTarget(idx: number, targetId: string | null) {
+    const b = branches[idx];
+    onSetEdge({
+      sourceId: nodeId,
+      oldTarget: targetOf(b, idx),
+      newTarget: targetId,
+      condition: b.condition ?? null,
+      label: ifBranchLabel(b, idx),
+    });
   }
 
   function addElseIf() {
@@ -1700,6 +1884,13 @@ function IfElseBranchesEditor({
 
   function remove(idx: number) {
     if (branches[idx].kind === 'if') return;   // protect first branch
+    // Drop this branch's edge too so we don't leave an orphan in the DAG.
+    const b = branches[idx];
+    const cur = targetOf(b, idx);
+    if (cur) {
+      onSetEdge({ sourceId: nodeId, oldTarget: cur, newTarget: null,
+                  condition: b.condition ?? null, label: ifBranchLabel(b, idx) });
+    }
     commit(branches.filter((_, i) => i !== idx));
   }
 
@@ -1757,6 +1948,12 @@ function IfElseBranchesEditor({
             }
             className="w-full h-8 px-2 bg-white border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
           />
+          <BranchTargetSelect
+            sourceId={nodeId}
+            nodes={nodes}
+            value={targetOf(b, i)}
+            onChange={(t) => setTarget(i, t)}
+          />
         </div>
       ))}
 
@@ -1790,30 +1987,53 @@ function IfElseBranchesEditor({
 //     default: { id, label } | null
 //   }
 
-interface SwitchCase { id: string; value?: string; label?: string }
+interface SwitchCase { id: string; value?: string; label?: string; target_node_id?: string | null }
 
 function normalizeSwitch(config: Record<string, any>): { expression: string; cases: SwitchCase[]; default: SwitchCase | null } {
   const expression = String(config?.expression ?? config?.switch_field ?? '');
   let cases: SwitchCase[] = [];
   if (Array.isArray(config?.cases)) {
     cases = config.cases.map((c: any) => ({
-      id:    c.id ?? genId(),
-      value: c.value ?? '',
-      label: c.label ?? '',
+      id:             c.id ?? genId(),
+      value:          c.value ?? '',
+      label:          c.label ?? '',
+      target_node_id: c.target_node_id ?? null,
     }));
   }
   const def = config?.default ?? null;
   return {
     expression,
     cases,
-    default: def ? { id: def.id ?? genId(), label: def.label ?? 'Mặc định' } : null,
+    default: def
+      ? { id: def.id ?? genId(), label: def.label ?? 'Mặc định', target_node_id: def.target_node_id ?? null }
+      : null,
   };
 }
 
+function switchCaseLabel(c: SwitchCase, idx: number): string {
+  return c.label || c.value || `case ${idx + 1}`;
+}
+
 function SwitchCasesEditor({
-  config, onChange,
-}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  config, onChange, nodeId, nodes, edges, onSetEdge,
+}: {
+  config: Record<string, any>;
+  onChange: (cfg: Record<string, any>) => void;
+  nodeId: string;
+  nodes: CardNode[];
+  edges: EdgeOut[];
+  onSetEdge: SetEdgeFn;
+}) {
   const state = useMemo(() => normalizeSwitch(config), [config]);
+
+  // Edge is source of truth — derive a case/default target by its stable label
+  // (see IfElseBranchesEditor.targetOf for why we read edges, not config).
+  function targetByLabel(lbl: string): string | null {
+    const e = edges.find((x) => String(x.source_node_id) === String(nodeId) && (x.label || '') === lbl);
+    return e ? String(e.target_node_id) : null;
+  }
+  const targetOfCase = (c: SwitchCase, idx: number) => targetByLabel(switchCaseLabel(c, idx));
+  const targetOfDefault = () => targetByLabel('DEFAULT');
 
   function commit(next: { expression: string; cases: SwitchCase[]; default: SwitchCase | null }) {
     onChange({ ...config, expression: next.expression, cases: next.cases, default: next.default });
@@ -1828,19 +2048,43 @@ function SwitchCasesEditor({
   }
 
   function addCase() {
-    commit({ ...state, cases: [...state.cases, { id: genId(), value: '', label: '' }] });
+    commit({ ...state, cases: [...state.cases, { id: genId(), value: '', label: '', target_node_id: null }] });
   }
 
   function removeCase(idx: number) {
+    const c = state.cases[idx];
+    const cur = targetOfCase(c, idx);
+    if (cur) {
+      onSetEdge({ sourceId: nodeId, oldTarget: cur, newTarget: null,
+                  condition: c.value ?? null, label: switchCaseLabel(c, idx) });
+    }
     commit({ ...state, cases: state.cases.filter((_, i) => i !== idx) });
+  }
+
+  // P0 — bind a case (or default) to its target node via a real edge.
+  function setCaseTarget(idx: number, targetId: string | null) {
+    const c = state.cases[idx];
+    onSetEdge({ sourceId: nodeId, oldTarget: targetOfCase(c, idx), newTarget: targetId,
+                condition: c.value ?? null, label: switchCaseLabel(c, idx) });
+  }
+
+  function setDefaultTarget(targetId: string | null) {
+    if (!state.default) return;
+    onSetEdge({ sourceId: nodeId, oldTarget: targetOfDefault(), newTarget: targetId,
+                condition: null, label: 'DEFAULT' });
   }
 
   function addDefault() {
     if (state.default) return;
-    commit({ ...state, default: { id: genId(), label: 'Mặc định' } });
+    commit({ ...state, default: { id: genId(), label: 'Mặc định', target_node_id: null } });
   }
 
   function removeDefault() {
+    const cur = targetOfDefault();
+    if (cur) {
+      onSetEdge({ sourceId: nodeId, oldTarget: cur, newTarget: null,
+                  condition: null, label: 'DEFAULT' });
+    }
     commit({ ...state, default: null });
   }
 
@@ -1896,6 +2140,12 @@ function SwitchCasesEditor({
               placeholder="Nhãn (VD: Khách VIP)"
               className="w-full h-8 px-2 bg-white border border-violet-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-violet-300"
             />
+            <BranchTargetSelect
+              sourceId={nodeId}
+              nodes={nodes}
+              value={targetOfCase(c, i)}
+              onChange={(t) => setCaseTarget(i, t)}
+            />
           </div>
         ))}
         {state.default && (
@@ -1916,6 +2166,12 @@ function SwitchCasesEditor({
               onChange={(e) => updateDefault(e.target.value)}
               placeholder="Nhãn nhánh mặc định"
               className="w-full h-8 px-2 bg-white border border-slate-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
+            <BranchTargetSelect
+              sourceId={nodeId}
+              nodes={nodes}
+              value={targetOfDefault()}
+              onChange={(t) => setDefaultTarget(t)}
             />
           </div>
         )}

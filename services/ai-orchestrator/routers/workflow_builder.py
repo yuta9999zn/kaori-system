@@ -33,7 +33,7 @@ ABAC: when X-Department-ID supplied, RLS narrows visibility to that dept.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 from uuid import UUID, uuid4
 
 import structlog
@@ -174,6 +174,10 @@ class EdgeCreate(BaseModel):
     target_node_id:     UUID
     condition:          Optional[str] = Field(default=None, max_length=1000)
     label:              Optional[str] = Field(default=None, max_length=100)
+    # ADR-0035 B5 — typed port. 'main' = data flow (runner topo-sorts these);
+    # ai_tool/ai_memory/ai_model = side connections wiring an agent. Default
+    # 'main' keeps every existing caller behaving identically.
+    port_type:          Literal["main", "ai_tool", "ai_memory", "ai_model"] = "main"
 
 
 class EdgeOut(BaseModel):
@@ -183,6 +187,7 @@ class EdgeOut(BaseModel):
     target_node_id:     UUID
     condition:          Optional[str]
     label:              Optional[str]
+    port_type:          str = "main"   # ADR-0035 B5 — see EdgeCreate.port_type
 
 
 class CloneFromTemplateRequest(BaseModel):
@@ -330,6 +335,8 @@ def _row_to_edge(row) -> EdgeOut:
         target_node_id=row["target_node_id"],
         condition=row["condition"],
         label=row["label"],
+        # Tolerate rows from before mig 114 (column absent) → default 'main'.
+        port_type=(row.get("port_type") or "main"),
     )
 
 
@@ -840,16 +847,19 @@ async def create_edge(
                 status_code=400,
                 detail="both source_node_id and target_node_id must belong to this workflow",
             )
+        # NOTE: port_type column requires mig 114 (ADR-0035). Canonical/main DB
+        # has it; pilot must apply migs 106–114 first (see pilot-db-state.md).
         row = await conn.fetchrow(
             """INSERT INTO workflow_edges
-                  (workflow_id, enterprise_id, workspace_id, source_node_id, target_node_id, condition, label)
-               VALUES ($1, $2, $3, $4, $5, $6, $7)
+                  (workflow_id, enterprise_id, workspace_id, source_node_id, target_node_id, condition, label, port_type)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                ON CONFLICT (workflow_id, source_node_id, target_node_id) DO UPDATE
-                  SET condition = EXCLUDED.condition, label = EXCLUDED.label
+                  SET condition = EXCLUDED.condition, label = EXCLUDED.label,
+                      port_type = EXCLUDED.port_type
                RETURNING *""",
             workflow_id, wf["enterprise_id"], wf["workspace_id"],
             body.source_node_id, body.target_node_id,
-            body.condition, body.label,
+            body.condition, body.label, body.port_type,
         )
     return _row_to_edge(row)
 

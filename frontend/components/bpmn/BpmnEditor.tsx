@@ -76,6 +76,32 @@ export default function BpmnEditor({ initialXml, onChange }: BpmnEditorProps) {
     }
   }, []);
 
+  // bpmn-auto-layout can place a disconnected ("treo") node at a tiny/negative
+  // coordinate → it ends up hidden behind the palette. Shift the whole diagram
+  // so its top-left clears the palette before zooming.
+  const nudgeIntoView = useCallback(() => {
+    const m = modelerRef.current;
+    if (!m) return;
+    try {
+      const er = m.get('elementRegistry') as any;
+      const root = (m.get('canvas') as any).getRootElement();
+      // top-level shapes only (pools move their children with them)
+      const top = er.filter(
+        (el: any) => el.parent === root && typeof el.x === 'number' && !el.waypoints,
+      );
+      if (!top.length) return;
+      const MARGIN_X = 180, MARGIN_Y = 80;
+      const minX = Math.min(...top.map((s: any) => s.x));
+      const minY = Math.min(...top.map((s: any) => s.y));
+      const dx = minX < MARGIN_X ? MARGIN_X - minX : 0;
+      const dy = minY < MARGIN_Y ? MARGIN_Y - minY : 0;
+      if (dx || dy) (m.get('modeling') as any).moveElements(top, { x: dx, y: dy });
+    } catch {
+      /* best-effort layout nudge */
+    }
+    safeZoom();
+  }, [safeZoom]);
+
   // Import that NEVER crashes the editor. If the stored diagram fails to
   // render (the classic bpmn-js "reading 'root-0'" — missing/broken layout
   // info, common with pools), regenerate the layout from the semantics via
@@ -95,7 +121,7 @@ export default function BpmnEditor({ initialXml, onChange }: BpmnEditorProps) {
     try {
       const laidOut = await layoutProcess(source);
       await modeler.importXML(laidOut);
-      safeZoom();
+      nudgeIntoView();
       setNotice('Sơ đồ đã lưu thiếu thông tin bố cục — Kaori đã tự sắp xếp lại. '
         + 'Kiểm tra lại vị trí rồi bấm "Lưu sơ đồ".');
       onChange?.(laidOut);
@@ -111,7 +137,7 @@ export default function BpmnEditor({ initialXml, onChange }: BpmnEditorProps) {
     } catch {
       setNotice('Không khởi tạo được trình thiết kế BPMN.');
     }
-  }, [onChange, safeZoom]);
+  }, [onChange, safeZoom, nudgeIntoView]);
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -176,15 +202,17 @@ export default function BpmnEditor({ initialXml, onChange }: BpmnEditorProps) {
       const { xml } = await m.saveXML({ format: true });
       const laidOut = await layoutProcess(xml);
       await m.importXML(laidOut);
-      safeZoom();
-      onChange?.(laidOut);
+      nudgeIntoView();
+      // saveXML again after the nudge so the persisted XML matches what's shown.
+      const after = await m.saveXML({ format: true });
+      onChange?.(after.xml ?? laidOut);
       setNotice('Đã sắp xếp lại bố cục. Bấm "Lưu sơ đồ" để giữ.');
     } catch {
       setNotice('Không sắp xếp lại được (sơ đồ có thể chứa pool/lane phức tạp).');
     } finally {
       setBusy(false);
     }
-  }, [busy, onChange, safeZoom]);
+  }, [busy, onChange, nudgeIntoView]);
 
   const exportBpmn = useCallback(async () => {
     const m = modelerRef.current;
@@ -246,11 +274,14 @@ export default function BpmnEditor({ initialXml, onChange }: BpmnEditorProps) {
         <aside className="w-72 shrink-0 border-l border-[var(--border-color)] bg-[var(--bg-subtle,#fafafa)] overflow-y-auto p-3 text-sm">
           <h3 className="font-semibold text-[var(--text-primary)] mb-2">Thuộc tính</h3>
           {!selected ? (
-            <p className="text-xs text-[var(--text-secondary)]">
-              Chọn một phần tử trên sơ đồ để cấu hình. Kéo-thả từ bảng công cụ
-              bên trái để thêm bước / cổng / sự kiện; rê từ ô tròn xanh của một
-              phần tử để nối sang phần tử khác.
-            </p>
+            <div className="text-xs text-[var(--text-secondary)] space-y-2">
+              <p>Chọn một phần tử để cấu hình. Kéo-thả từ bảng công cụ bên trái
+                để thêm bước / cổng / sự kiện.</p>
+              <p><b>Nối 2 phần tử:</b> rê chuột vào phần tử nguồn → bảng nút nhỏ
+                hiện bên phải nó → <b>kéo nút mũi tên</b> (Kết nối) thả vào phần
+                tử đích. Hoặc bấm công cụ <b>mũi tên</b> ở palette trái rồi bấm
+                nguồn → bấm đích.</p>
+            </div>
           ) : (
             <div className="space-y-3">
               <div>

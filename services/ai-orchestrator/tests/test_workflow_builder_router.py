@@ -1019,3 +1019,32 @@ class TestWorkflowBpmn:
             json={"bpmn_xml": _VALID_BPMN},
         )
         assert resp.status_code == 404
+
+
+class TestWorkflowBpmnSync:
+
+    def test_sync_projects_nodes_and_edges(self, app_client, conn):
+        conn.fetchrow.return_value = _wf_row(
+            bpmn_xml=_VALID_BPMN, workspace_id=_DEFAULT_WS)
+        conn.fetch.return_value = []   # node_type_catalog keys (none → known=None)
+        resp = app_client.post(
+            f"/workflows/{WORKFLOW_ID}/bpmn/sync", headers=HEADERS)
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["nodes_created"] == 2     # startEvent + serviceTask
+        assert body["edges_created"] == 1
+        assert body["design_summary"]["executable_count"] == 2
+        # DELETE nodes + edges + INSERTs all went through conn.execute.
+        assert conn.execute.await_count >= 4
+
+    def test_sync_404_when_missing(self, app_client, conn):
+        conn.fetchrow.return_value = None
+        resp = app_client.post(
+            f"/workflows/{WORKFLOW_ID}/bpmn/sync", headers=HEADERS)
+        assert resp.status_code == 404
+
+    def test_sync_422_when_no_bpmn(self, app_client, conn):
+        conn.fetchrow.return_value = _wf_row(workspace_id=_DEFAULT_WS)  # no bpmn_xml
+        resp = app_client.post(
+            f"/workflows/{WORKFLOW_ID}/bpmn/sync", headers=HEADERS)
+        assert resp.status_code == 422

@@ -4,23 +4,37 @@ Builder pivot 2026-05-29 (WORKFLOW_BUILDER_REDESIGN.md §11):
   Tầng 1  BPMN (bpmn-js)        = diagram source-of-truth (BPMN 2.0 XML)
   Tầng 2  engine Kaori (runner) = executes workflow_nodes/edges
 
-The bpmn-js editor stores BPMN XML on `workflows.bpmn_xml` (mig 115). The
+The bpmn-js editor stores BPMN XML on ``workflows.bpmn_xml`` (mig 115). The
 runner only understands nodes + edges, so this module is the two-way bridge:
 
-  parse_bpmn_xml(xml)  → MappedDiagram(nodes, edges, warnings)
+  parse_bpmn_xml(xml)  → MappedDiagram(nodes, edges, pools, warnings)
   build_bpmn_xml(...)  → BPMN 2.0 XML (inverse, for round-trip / export)
 
 It is a **pure** transform — no DB, no I/O — so it stays trivially testable
-and safe to call inside a request. The structural maps below MIRROR the FE
-catalog `frontend/lib/bpmn/bpmn-elements.ts` (Approach A, anh chốt 2026-05-29):
-keep the two in sync. The 45 executable action keys are NOT hardcoded here —
-node_type_catalog (DB) stays the source of truth; callers pass the live key
-set via ``known_node_types`` so this module never drifts from the registry.
+and safe to call inside a request.
+
+Coverage (full-fidelity per OMG BPMN 2.0.2 spec, formal/2013-12-09):
+  • Collaboration → Pool (participant) + Lane (role)  §9.3 / §10.8
+  • Message Flow between pools                          §9.4
+  • All Tasks / Sub-Process (recursed) / Call Activity  §10.3
+  • Start / Intermediate (catch+throw) / End / Boundary §10.5
+  • All event definitions (message/timer/conditional/   §10.5.5
+    signal/error/escalation/compensation/cancel/
+    terminate/link/multiple/parallelMultiple)
+  • Exclusive / Inclusive / Parallel / Complex /        §10.6
+    Event-Based gateways (+ ``default`` flow)
+Out of scope (drawable in bpmn-js, NOT executed): Conversation §9.5,
+Choreography §11, data objects/stores, artifacts (group/text annotation).
+
+The structural maps below MIRROR the FE catalog
+``frontend/lib/bpmn/bpmn-elements.ts`` (Approach A) — keep the two in sync.
+The 45 executable action keys are NOT hardcoded here; node_type_catalog (DB)
+stays source of truth — callers pass the live key set via ``known_node_types``.
 
 bpmn-js / Camunda-moddle name element types as ``bpmn:PascalCase`` (e.g.
 ``bpmn:ServiceTask``) while the XML element local-name is camelCase
-(``serviceTask``). We normalise XML local-names back to the ``bpmn:`` form so
-the maps match the FE catalog exactly.
+(``serviceTask``). We normalise XML local-names to the ``bpmn:`` form so the
+maps match the FE catalog exactly.
 """
 from __future__ import annotations
 
@@ -37,15 +51,14 @@ DC_NS = "http://www.omg.org/spec/DD/20100524/DC"
 # Kaori extension namespace — carries kaori:nodeType on task carriers.
 KAORI_NS = "http://kaori.ai/bpmn"
 
-_NS = {"bpmn": BPMN_NS, "bpmndi": BPMNDI_NS, "di": DI_NS, "dc": DC_NS, "kaori": KAORI_NS}
-
 # ── Structural maps — MIRROR frontend/lib/bpmn/bpmn-elements.ts ──────────────
 # Structural BPMN elements (gateways) → node_type when no kaori:nodeType is set.
-# Task carriers always read kaori:nodeType; gateways/events map directly.
 BPMN_TO_NODETYPE: dict[str, str] = {
     "bpmn:ExclusiveGateway": "if_else",
     "bpmn:InclusiveGateway": "switch",
-    "bpmn:ParallelGateway": "split",  # refined to 'join' by in/out degree below
+    "bpmn:ParallelGateway": "split",   # refined to 'join' by in/out degree
+    "bpmn:ComplexGateway": "switch",
+    "bpmn:EventBasedGateway": "switch",
 }
 
 # BPMN element types Kaori can execute (outside this set = design-only).
@@ -53,21 +66,51 @@ EXECUTABLE_BPMN_TYPES: frozenset[str] = frozenset({
     "bpmn:Task", "bpmn:ServiceTask", "bpmn:SendTask", "bpmn:ReceiveTask",
     "bpmn:UserTask", "bpmn:BusinessRuleTask", "bpmn:ScriptTask", "bpmn:ManualTask",
     "bpmn:ExclusiveGateway", "bpmn:InclusiveGateway", "bpmn:ParallelGateway",
+    "bpmn:ComplexGateway", "bpmn:EventBasedGateway",
     "bpmn:StartEvent", "bpmn:EndEvent", "bpmn:IntermediateCatchEvent",
+    "bpmn:IntermediateThrowEvent", "bpmn:BoundaryEvent",
     "bpmn:CallActivity", "bpmn:SubProcess",
 })
 
-# Element local-names we treat as nodes (everything else under a process that
-# is not a sequenceFlow is ignored). Maps XML local-name → bpmn:PascalCase.
+# Structural node_type enum (workflow_nodes CHECK, mig 060) we map onto when
+# persisting. Coarse buckets — the real BPMN type is preserved on bpmn_type.
+_STRUCTURAL_TYPES = frozenset({
+    "step", "decision_if_else", "decision_switch", "approval_gate",
+    "wait_event", "sla_timer", "parallel_split", "parallel_join",
+    "subworkflow", "notification",
+})
+
+# XML local-names we treat as flow nodes.
 _TASK_LOCALS = {
     "task", "serviceTask", "sendTask", "receiveTask", "userTask",
-    "businessRuleTask", "scriptTask", "manualTask", "callActivity", "subProcess",
+    "businessRuleTask", "scriptTask", "manualTask", "callActivity",
+    "subProcess", "transaction", "adHocSubProcess",
 }
-_EVENT_LOCALS = {"startEvent", "endEvent", "intermediateCatchEvent", "intermediateThrowEvent",
-                 "boundaryEvent"}
-_GATEWAY_LOCALS = {"exclusiveGateway", "inclusiveGateway", "parallelGateway",
-                   "complexGateway", "eventBasedGateway"}
+_EVENT_LOCALS = {
+    "startEvent", "endEvent", "intermediateCatchEvent",
+    "intermediateThrowEvent", "boundaryEvent",
+}
+_GATEWAY_LOCALS = {
+    "exclusiveGateway", "inclusiveGateway", "parallelGateway",
+    "complexGateway", "eventBasedGateway",
+}
 _NODE_LOCALS = _TASK_LOCALS | _EVENT_LOCALS | _GATEWAY_LOCALS
+# Containers we recurse into (their own element is also a node).
+_CONTAINER_LOCALS = {"subProcess", "transaction", "adHocSubProcess"}
+
+# Event-definition child local-name → marker token.
+_EVENT_DEF_MARKERS = {
+    "timerEventDefinition": "timer",
+    "messageEventDefinition": "message",
+    "signalEventDefinition": "signal",
+    "conditionalEventDefinition": "conditional",
+    "errorEventDefinition": "error",
+    "escalationEventDefinition": "escalation",
+    "compensateEventDefinition": "compensation",
+    "cancelEventDefinition": "cancel",
+    "terminateEventDefinition": "terminate",
+    "linkEventDefinition": "link",
+}
 
 
 class BpmnParseError(ValueError):
@@ -78,40 +121,55 @@ class BpmnParseError(ValueError):
 class MappedNode:
     """A BPMN flow element mapped onto the Kaori node shape.
 
-    ``node_type`` is the node_type_catalog_key (executor key) when known,
-    else the structural fallback from BPMN_TO_NODETYPE, else None (design-only).
-    ``client_id`` mirrors the workflow_template definition convention so the
-    output can feed clone_from_template-style persistence later.
+    ``node_type`` = node_type_catalog_key (executor key) when known, else the
+    structural fallback, else None (design-only). ``structural_type`` is the
+    coarse workflow_nodes.node_type enum bucket used when persisting.
+    ``client_id`` mirrors the workflow_template definition convention.
     """
     client_id: str
     bpmn_type: str
     title: str
     node_type: Optional[str]
+    structural_type: str
     executable: bool
     kaori_node_type: Optional[str] = None
-    marker: Optional[str] = None          # message | timer | signal | conditional
+    event_definition: Optional[str] = None      # timer | message | error | …
     is_trigger: bool = False
+    is_throw: bool = False
+    pool: Optional[str] = None                   # participant (organisation/system)
+    lane: Optional[str] = None                   # role within the pool
+    attached_to: Optional[str] = None            # host id for boundaryEvent
+    parent_id: Optional[str] = None              # containing sub-process id
     position_x: float = 0.0
     position_y: float = 0.0
 
 
 @dataclass
 class MappedEdge:
-    """A BPMN sequenceFlow mapped onto the Kaori edge shape."""
+    """A BPMN sequenceFlow / messageFlow mapped onto the Kaori edge shape."""
     client_id: str
     source_client_id: str
     target_client_id: str
     condition: Optional[str] = None
     label: Optional[str] = None
-    port_type: str = "main"               # ADR-0035 — sequenceFlow is always 'main'
+    port_type: str = "main"                      # ADR-0035 — always 'main'
+    flow_kind: str = "sequence"                  # sequence | message (cross-pool)
+    is_default: bool = False                     # gateway/activity default branch
+
+
+@dataclass
+class MappedPool:
+    pool_id: str
+    name: str
+    lanes: list[dict] = field(default_factory=list)   # [{"id","name"}]
 
 
 @dataclass
 class MappedDiagram:
     nodes: list[MappedNode] = field(default_factory=list)
     edges: list[MappedEdge] = field(default_factory=list)
-    # Human-readable VN warnings for elements Kaori can't execute yet
-    # (badge "⚙ Thiết kế — chưa thực thi") + structural problems.
+    pools: list[MappedPool] = field(default_factory=list)
+    # Human-readable VN warnings for design-only elements + structural problems.
     warnings: list[str] = field(default_factory=list)
 
 
@@ -136,7 +194,7 @@ def resolve_node_type(
 ) -> Optional[str]:
     """node_type_catalog_key for a BPMN element (kaori:nodeType wins).
 
-    When ``known_node_types`` is given (the live node_type_catalog keys), a
+    When ``known_node_types`` is given (live node_type_catalog keys), a
     kaori:nodeType outside it is ignored and we fall back to the structural
     map — so a stale/typo'd extension never produces a phantom executor key.
     """
@@ -162,7 +220,32 @@ def is_executable(
             kaori_node_type
             and (known_node_types is None or kaori_node_type in known_node_types)
         )
-    return True  # gateway / start / end map directly
+    return True  # gateway / event map directly
+
+
+def structural_type_for(bpmn_type: str, kaori_node_type: Optional[str] = None) -> str:
+    """Map a BPMN element onto the coarse workflow_nodes.node_type enum bucket.
+
+    The exact BPMN type is preserved separately (bpmn_type column); this only
+    feeds the legacy structural CHECK constraint (mig 060).
+    """
+    if bpmn_type == "bpmn:ParallelGateway":
+        return "parallel_split"   # refined to parallel_join by degree later
+    if bpmn_type == "bpmn:ExclusiveGateway":
+        return "decision_if_else"
+    if bpmn_type in ("bpmn:InclusiveGateway", "bpmn:ComplexGateway", "bpmn:EventBasedGateway"):
+        return "decision_switch"
+    if bpmn_type in ("bpmn:ReceiveTask", "bpmn:IntermediateCatchEvent"):
+        return "wait_event"
+    if bpmn_type == "bpmn:SendTask":
+        return "notification"
+    if bpmn_type in ("bpmn:CallActivity", "bpmn:SubProcess"):
+        return "subworkflow"
+    if bpmn_type == "bpmn:UserTask" and kaori_node_type in ("approval_gate", "create_task"):
+        return "approval_gate"
+    if kaori_node_type == "approval_gate":
+        return "approval_gate"
+    return "step"
 
 
 # ── Parse ─────────────────────────────────────────────────────────────────────
@@ -171,14 +254,13 @@ def parse_bpmn_xml(
     xml: str,
     known_node_types: Optional[set[str]] = None,
 ) -> MappedDiagram:
-    """Parse BPMN 2.0 XML → MappedDiagram(nodes, edges, warnings).
+    """Parse BPMN 2.0 XML → MappedDiagram(nodes, edges, pools, warnings).
 
-    Pulls flow elements from every ``bpmn:process`` (pools/collaboration are
-    flattened — pool/lane assignment is a later concern). Each non-flow element
-    becomes a node; each ``sequenceFlow`` becomes a 'main' edge. Elements Kaori
-    can't execute add a warning instead of being dropped.
-
-    Raises BpmnParseError on malformed XML.
+    Reads collaboration (pools/participants + message flows) and every process
+    (incl. nested sub-processes). Each non-flow element becomes a node tagged
+    with its pool/lane; sequenceFlow → 'main' sequence edge; messageFlow →
+    cross-pool 'message' edge. Elements Kaori can't execute add a warning
+    instead of being dropped. Raises BpmnParseError on malformed XML.
     """
     if not xml or not xml.strip():
         raise BpmnParseError("empty BPMN XML")
@@ -188,17 +270,12 @@ def parse_bpmn_xml(
         raise BpmnParseError("DOCTYPE/ENTITY declarations not allowed in BPMN XML")
     try:
         root = ET.fromstring(xml)
-    except ET.ParseError as exc:  # noqa: PERF203
+    except ET.ParseError as exc:
         raise BpmnParseError(f"invalid BPMN XML: {exc}") from exc
 
     diagram = MappedDiagram()
-    raw_edges: list[MappedEdge] = []
-    # in/out degree for gateway split-vs-join refinement.
-    out_degree: dict[str, int] = {}
-    in_degree: dict[str, int] = {}
-    node_locals_by_id: dict[str, str] = {}
 
-    # Collect DI bounds (bpmnElement → (x, y)) so positions round-trip.
+    # 1. DI bounds (bpmnElement → (x, y)).
     bounds: dict[str, tuple[float, float]] = {}
     for shape in root.iter(f"{{{BPMNDI_NS}}}BPMNShape"):
         ref = shape.get("bpmnElement")
@@ -209,76 +286,137 @@ def parse_bpmn_xml(
             except (TypeError, ValueError):
                 pass
 
-    # Walk every process. iter() reaches nested subprocess children too, but we
-    # only descend one structural level here (flatten); good enough for v0.
-    for proc in root.iter(f"{{{BPMN_NS}}}process"):
-        for el in list(proc):
+    # 2. Collaboration → pools + participant.processRef + message flows.
+    process_pool: dict[str, str] = {}   # processRef id → pool display name
+    raw_message_flows: list[ET.Element] = []
+    for collab in root.iter(f"{{{BPMN_NS}}}collaboration"):
+        for part in collab.findall(f"{{{BPMN_NS}}}participant"):
+            pname = (part.get("name") or part.get("id") or "").strip()
+            proc_ref = part.get("processRef")
+            pool = MappedPool(pool_id=part.get("id") or pname, name=pname)
+            diagram.pools.append(pool)
+            if proc_ref:
+                process_pool[proc_ref] = pname
+        raw_message_flows.extend(collab.findall(f"{{{BPMN_NS}}}messageFlow"))
+
+    # 3. Walk every top-level process (recurse sub-processes ourselves).
+    out_degree: dict[str, int] = {}
+    in_degree: dict[str, int] = {}
+    valid_ids: set[str] = set()
+    default_flow_ids: set[str] = set()
+    raw_edges: list[MappedEdge] = []
+
+    def _walk(container: ET.Element, pool_name: Optional[str],
+              lane_of: dict[str, str], parent_id: Optional[str]) -> None:
+        for el in list(container):
             local = _local(el.tag)
             el_id = el.get("id")
-            if not el_id:
-                continue
             if local == "sequenceFlow":
-                src = el.get("sourceRef")
-                tgt = el.get("targetRef")
+                src, tgt = el.get("sourceRef"), el.get("targetRef")
                 if not src or not tgt:
                     diagram.warnings.append(
-                        f"Bỏ qua luồng '{el_id}' thiếu source/target."
-                    )
+                        f"Bỏ qua luồng '{el_id}' thiếu source/target.")
                     continue
                 cond_el = el.find(f"{{{BPMN_NS}}}conditionExpression")
                 condition = (cond_el.text or "").strip() if cond_el is not None else None
                 raw_edges.append(MappedEdge(
-                    client_id=el_id,
-                    source_client_id=src,
-                    target_client_id=tgt,
+                    client_id=el_id or f"{src}->{tgt}",
+                    source_client_id=src, target_client_id=tgt,
                     condition=condition or None,
                     label=(el.get("name") or "").strip() or None,
                 ))
                 out_degree[src] = out_degree.get(src, 0) + 1
                 in_degree[tgt] = in_degree.get(tgt, 0) + 1
-            elif local in _NODE_LOCALS:
-                node_locals_by_id[el_id] = local
-                bpmn_type = _to_bpmn_type(local)
-                kaori_nt = el.get(f"{{{KAORI_NS}}}nodeType")
-                marker = _event_marker(el)
-                node_type = resolve_node_type(bpmn_type, kaori_nt, known_node_types)
-                px, py = bounds.get(el_id, (0.0, 0.0))
-                diagram.nodes.append(MappedNode(
-                    client_id=el_id,
-                    bpmn_type=bpmn_type,
-                    title=(el.get("name") or "").strip() or el_id,
-                    node_type=node_type,
-                    executable=is_executable(bpmn_type, kaori_nt, known_node_types),
-                    kaori_node_type=kaori_nt,
-                    marker=marker,
-                    is_trigger=(local == "startEvent"),
-                    position_x=px,
-                    position_y=py,
-                ))
-            # else: dataObject / textAnnotation / association etc. — ignore.
+                continue
+            if local in ("laneSet", "extensionElements", "ioSpecification",
+                         "documentation"):
+                continue
+            if local not in _NODE_LOCALS:
+                # dataObject / dataStoreReference / textAnnotation / group /
+                # association / etc. — drawable, not a flow node. Skip quietly.
+                continue
+            if not el_id:
+                continue
 
-    # Refine parallel gateways: more-in-than-out ⇒ a join, not a split.
+            valid_ids.add(el_id)
+            bpmn_type = _to_bpmn_type(local)
+            kaori_nt = el.get(f"{{{KAORI_NS}}}nodeType")
+            node_type = resolve_node_type(bpmn_type, kaori_nt, known_node_types)
+            stype = structural_type_for(bpmn_type, kaori_nt)
+            px, py = bounds.get(el_id, (0.0, 0.0))
+            default_ref = el.get("default")
+            if default_ref:
+                default_flow_ids.add(default_ref)
+            diagram.nodes.append(MappedNode(
+                client_id=el_id,
+                bpmn_type=bpmn_type,
+                title=(el.get("name") or "").strip() or el_id,
+                node_type=node_type,
+                structural_type=stype,
+                executable=is_executable(bpmn_type, kaori_nt, known_node_types),
+                kaori_node_type=kaori_nt,
+                event_definition=_event_marker(el),
+                is_trigger=(local == "startEvent"),
+                is_throw=(local in ("endEvent", "intermediateThrowEvent")),
+                pool=pool_name,
+                lane=lane_of.get(el_id),
+                attached_to=el.get("attachedToRef") if local == "boundaryEvent" else None,
+                parent_id=parent_id,
+                position_x=px, position_y=py,
+            ))
+            # Recurse into sub-process containers.
+            if local in _CONTAINER_LOCALS:
+                _walk(el, pool_name, lane_of, el_id)
+
+    for proc in root.findall(f"{{{BPMN_NS}}}process"):
+        proc_id = proc.get("id") or ""
+        pool_name = process_pool.get(proc_id)
+        # lane membership: flowNodeRef under each lane.
+        lane_of: dict[str, str] = {}
+        for lane_set in proc.iter(f"{{{BPMN_NS}}}lane"):
+            lname = (lane_set.get("name") or lane_set.get("id") or "").strip()
+            for ref in lane_set.findall(f"{{{BPMN_NS}}}flowNodeRef"):
+                if ref.text:
+                    lane_of[ref.text.strip()] = lname
+            # attach lanes to their pool summary
+            for p in diagram.pools:
+                if p.name == pool_name:
+                    p.lanes.append({"id": lane_set.get("id") or lname, "name": lname})
+        _walk(proc, pool_name, lane_of, None)
+
+    # 4. Message flows (cross-pool).
+    for mf in raw_message_flows:
+        src, tgt = mf.get("sourceRef"), mf.get("targetRef")
+        if not src or not tgt:
+            continue
+        raw_edges.append(MappedEdge(
+            client_id=mf.get("id") or f"{src}~>{tgt}",
+            source_client_id=src, target_client_id=tgt,
+            label=(mf.get("name") or "").strip() or None,
+            flow_kind="message",
+        ))
+
+    # 5. Refine parallel gateways (split vs join) + default flags + warnings.
     for n in diagram.nodes:
         if n.bpmn_type == "bpmn:ParallelGateway":
-            outs = out_degree.get(n.client_id, 0)
-            ins = in_degree.get(n.client_id, 0)
+            ins, outs = in_degree.get(n.client_id, 0), out_degree.get(n.client_id, 0)
             if ins > 1 and outs <= 1:
                 n.node_type = "join"
+                n.structural_type = "parallel_join"
         if not n.executable:
             diagram.warnings.append(
                 f"'{n.title}' ({n.bpmn_type}) chưa gán hành động Kaori — "
-                "⚙ Thiết kế, chưa thực thi."
-            )
+                "⚙ Thiết kế, chưa thực thi.")
 
-    # Drop edges whose endpoints aren't real nodes (e.g. point at a textAnnotation).
-    valid_ids = set(node_locals_by_id)
+    # 6. Keep edges with real endpoints (message flows may target a node).
     for e in raw_edges:
+        if e.client_id in default_flow_ids:
+            e.is_default = True
         if e.source_client_id in valid_ids and e.target_client_id in valid_ids:
             diagram.edges.append(e)
         else:
             diagram.warnings.append(
-                f"Bỏ qua luồng '{e.client_id}' nối tới phần tử không phải node."
-            )
+                f"Bỏ qua luồng '{e.client_id}' nối tới phần tử không phải node.")
 
     if not any(n.is_trigger for n in diagram.nodes):
         diagram.warnings.append("Quy trình chưa có điểm bắt đầu (Start Event / trigger).")
@@ -287,18 +425,14 @@ def parse_bpmn_xml(
 
 
 def _event_marker(el: ET.Element) -> Optional[str]:
-    """Detect timer/message/signal/conditional event-definition child."""
-    for child in el:
-        local = _local(child.tag)
-        if local == "timerEventDefinition":
-            return "timer"
-        if local == "messageEventDefinition":
-            return "message"
-        if local == "signalEventDefinition":
-            return "signal"
-        if local == "conditionalEventDefinition":
-            return "conditional"
-    return None
+    """Detect the event-definition child (timer/message/error/…)."""
+    markers = [
+        _EVENT_DEF_MARKERS[_local(c.tag)]
+        for c in el if _local(c.tag) in _EVENT_DEF_MARKERS
+    ]
+    if not markers:
+        return None
+    return markers[0] if len(markers) == 1 else "multiple"
 
 
 # ── Build (inverse) ────────────────────────────────────────────────────────────
@@ -312,9 +446,10 @@ def build_bpmn_xml(
 ) -> str:
     """Generate BPMN 2.0 XML from mapped nodes + edges (inverse of parse).
 
-    Emits a self-contained ``definitions`` with one ``process`` plus a minimal
-    ``BPMNDiagram`` (shapes with bounds, edges with two waypoints) so bpmn-js
-    can import it. Round-trips the semantic content parse_bpmn_xml produced.
+    Emits a single-process diagram with a minimal BPMNDiagram so bpmn-js can
+    import it. Round-trips the semantic content parse_bpmn_xml produced for a
+    single-pool process (pools/message-flows are export-only metadata — a full
+    collaboration writer is a later step; see WORKFLOW_BUILDER_REDESIGN.md).
     """
     ET.register_namespace("bpmn", BPMN_NS)
     ET.register_namespace("bpmndi", BPMNDI_NS)
@@ -323,20 +458,22 @@ def build_bpmn_xml(
     ET.register_namespace("kaori", KAORI_NS)
 
     defs = ET.Element(f"{{{BPMN_NS}}}definitions", {
-        "id": "Definitions_kaori",
-        "targetNamespace": KAORI_NS,
+        "id": "Definitions_kaori", "targetNamespace": KAORI_NS,
     })
     proc = ET.SubElement(defs, f"{{{BPMN_NS}}}process",
                          {"id": process_id, "isExecutable": "true"})
     if process_name:
         proc.set("name", process_name)
 
-    # incoming/outgoing refs per node (BPMN well-formedness).
+    seq_edges = [e for e in edges if e.flow_kind != "message"]
     incoming: dict[str, list[str]] = {}
     outgoing: dict[str, list[str]] = {}
-    for e in edges:
+    for e in seq_edges:
         outgoing.setdefault(e.source_client_id, []).append(e.client_id)
         incoming.setdefault(e.target_client_id, []).append(e.client_id)
+    default_of: dict[str, str] = {
+        e.source_client_id: e.client_id for e in seq_edges if e.is_default
+    }
 
     for n in nodes:
         local = n.bpmn_type.split(":", 1)[-1]
@@ -346,26 +483,29 @@ def build_bpmn_xml(
             attrs["name"] = n.title
         if n.kaori_node_type:
             attrs[f"{{{KAORI_NS}}}nodeType"] = n.kaori_node_type
+        if n.attached_to:
+            attrs["attachedToRef"] = n.attached_to
+        if n.client_id in default_of:
+            attrs["default"] = default_of[n.client_id]
         el = ET.SubElement(proc, f"{{{BPMN_NS}}}{local}", attrs)
-        if n.marker:
-            ET.SubElement(el, f"{{{BPMN_NS}}}{n.marker}EventDefinition")
+        if n.event_definition and n.event_definition != "multiple":
+            tag = next((k for k, v in _EVENT_DEF_MARKERS.items()
+                        if v == n.event_definition), None)
+            if tag:
+                ET.SubElement(el, f"{{{BPMN_NS}}}{tag}")
         for fid in incoming.get(n.client_id, []):
             ET.SubElement(el, f"{{{BPMN_NS}}}incoming").text = fid
         for fid in outgoing.get(n.client_id, []):
             ET.SubElement(el, f"{{{BPMN_NS}}}outgoing").text = fid
 
-    for e in edges:
-        attrs = {
-            "id": e.client_id,
-            "sourceRef": e.source_client_id,
-            "targetRef": e.target_client_id,
-        }
+    for e in seq_edges:
+        attrs = {"id": e.client_id, "sourceRef": e.source_client_id,
+                 "targetRef": e.target_client_id}
         if e.label:
             attrs["name"] = e.label
         flow = ET.SubElement(proc, f"{{{BPMN_NS}}}sequenceFlow", attrs)
         if e.condition:
-            cond = ET.SubElement(flow, f"{{{BPMN_NS}}}conditionExpression")
-            cond.text = e.condition
+            ET.SubElement(flow, f"{{{BPMN_NS}}}conditionExpression").text = e.condition
 
     # Minimal DI so bpmn-js renders without auto-layout surprises.
     diag = ET.SubElement(defs, f"{{{BPMNDI_NS}}}BPMNDiagram", {"id": "Diagram_kaori"})
@@ -377,28 +517,34 @@ def build_bpmn_xml(
         shape = ET.SubElement(plane, f"{{{BPMNDI_NS}}}BPMNShape",
                               {"id": f"{n.client_id}_di", "bpmnElement": n.client_id})
         ET.SubElement(shape, f"{{{DC_NS}}}Bounds",
-                      {"x": str(int(x)), "y": str(int(y)),
-                       "width": "100", "height": "80"})
-    for e in edges:
+                      {"x": str(int(x)), "y": str(int(y)), "width": "100", "height": "80"})
+    for e in seq_edges:
         sx, sy = pos.get(e.source_client_id, (0.0, 0.0))
         tx, ty = pos.get(e.target_client_id, (0.0, 0.0))
         edge_el = ET.SubElement(plane, f"{{{BPMNDI_NS}}}BPMNEdge",
                                 {"id": f"{e.client_id}_di", "bpmnElement": e.client_id})
-        ET.SubElement(edge_el, f"{{{DI_NS}}}waypoint",
-                      {"x": str(int(sx)), "y": str(int(sy))})
-        ET.SubElement(edge_el, f"{{{DI_NS}}}waypoint",
-                      {"x": str(int(tx)), "y": str(int(ty))})
+        ET.SubElement(edge_el, f"{{{DI_NS}}}waypoint", {"x": str(int(sx)), "y": str(int(sy))})
+        ET.SubElement(edge_el, f"{{{DI_NS}}}waypoint", {"x": str(int(tx)), "y": str(int(ty))})
 
     return ET.tostring(defs, encoding="unicode", xml_declaration=True)
 
 
 def summarize(diagram: MappedDiagram) -> dict:
     """Compact design summary for the PUT /bpmn response + builder badge."""
-    executable = [n for n in diagram.nodes if n.executable]
     return {
         "node_count": len(diagram.nodes),
         "edge_count": len(diagram.edges),
-        "executable_count": len(executable),
+        "executable_count": sum(1 for n in diagram.nodes if n.executable),
         "trigger_count": sum(1 for n in diagram.nodes if n.is_trigger),
+        "message_flow_count": sum(1 for e in diagram.edges if e.flow_kind == "message"),
+        "boundary_count": sum(1 for n in diagram.nodes if n.bpmn_type == "bpmn:BoundaryEvent"),
+        "pools": [
+            {"name": p.name, "lanes": [lane["name"] for lane in p.lanes]}
+            for p in diagram.pools
+        ],
+        "design_only": [
+            {"id": n.client_id, "title": n.title, "bpmn_type": n.bpmn_type}
+            for n in diagram.nodes if not n.executable
+        ],
         "warnings": diagram.warnings,
     }

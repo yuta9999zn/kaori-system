@@ -92,7 +92,7 @@ class TestParse:
         assert len(d.edges) == 2
         by_id = {n.client_id: n for n in d.nodes}
         assert by_id["Start_1"].is_trigger is True
-        assert by_id["Start_1"].marker == "message"
+        assert by_id["Start_1"].event_definition == "message"
         assert by_id["Task_1"].node_type == "classify_text"
         assert by_id["Task_1"].executable is True
         assert all(e.port_type == "main" for e in d.edges)
@@ -245,3 +245,137 @@ class TestRoundTrip:
         assert s["executable_count"] == 2   # start + T1 (T2 design-only)
         assert s["trigger_count"] == 1
         assert any("design only" in w for w in s["warnings"])
+
+
+# ── Full-fidelity: pools/lanes, message flows, boundary, subprocess, etc ──────
+
+def _collab(body: str) -> str:
+    """Wrap a full collaboration (2 pools) + processes."""
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:kaori="http://kaori.ai/bpmn" id="Defs"
+                  targetNamespace="http://kaori.ai/bpmn">
+{body}
+</bpmn:definitions>"""
+
+
+class TestPoolsAndLanes:
+
+    def test_pools_lanes_message_flow(self):
+        xml = _collab("""
+          <bpmn:collaboration id="C">
+            <bpmn:participant id="P_sales" name="Phòng Sales" processRef="Proc_sales"/>
+            <bpmn:participant id="P_cust" name="Khách hàng" processRef="Proc_cust"/>
+            <bpmn:messageFlow id="MF1" name="Báo giá" sourceRef="T_quote" targetRef="T_recv"/>
+          </bpmn:collaboration>
+          <bpmn:process id="Proc_sales">
+            <bpmn:laneSet>
+              <bpmn:lane id="L_rep" name="Nhân viên">
+                <bpmn:flowNodeRef>T_quote</bpmn:flowNodeRef>
+              </bpmn:lane>
+              <bpmn:lane id="L_mgr" name="Quản lý">
+                <bpmn:flowNodeRef>G1</bpmn:flowNodeRef>
+              </bpmn:lane>
+            </bpmn:laneSet>
+            <bpmn:sendTask id="T_quote" name="Gửi báo giá" kaori:nodeType="send_email"/>
+            <bpmn:exclusiveGateway id="G1" name="Duyệt?"/>
+          </bpmn:process>
+          <bpmn:process id="Proc_cust">
+            <bpmn:receiveTask id="T_recv" name="Nhận báo giá"/>
+          </bpmn:process>
+        """)
+        d = parse_bpmn_xml(xml, known_node_types={"send_email"})
+        by_id = {n.client_id: n for n in d.nodes}
+        assert by_id["T_quote"].pool == "Phòng Sales"
+        assert by_id["T_quote"].lane == "Nhân viên"
+        assert by_id["G1"].lane == "Quản lý"
+        assert by_id["T_recv"].pool == "Khách hàng"
+        # message flow captured as a cross-pool edge
+        mf = next(e for e in d.edges if e.flow_kind == "message")
+        assert mf.label == "Báo giá"
+        # pools surfaced in summary
+        s = summarize(d)
+        names = {p["name"] for p in s["pools"]}
+        assert names == {"Phòng Sales", "Khách hàng"}
+        assert s["message_flow_count"] == 1
+
+
+class TestBoundaryAndSubprocess:
+
+    def test_boundary_event_attached(self):
+        xml = _wrap("""
+          <bpmn:userTask id="T" name="Duyệt" kaori:nodeType="approval_gate"/>
+          <bpmn:boundaryEvent id="B" name="Quá hạn" attachedToRef="T">
+            <bpmn:timerEventDefinition/>
+          </bpmn:boundaryEvent>
+          <bpmn:startEvent id="S"><bpmn:outgoing>f</bpmn:outgoing></bpmn:startEvent>
+          <bpmn:sequenceFlow id="f" sourceRef="S" targetRef="T"/>
+        """)
+        d = parse_bpmn_xml(xml, known_node_types={"approval_gate"})
+        b = next(n for n in d.nodes if n.client_id == "B")
+        assert b.bpmn_type == "bpmn:BoundaryEvent"
+        assert b.attached_to == "T"
+        assert b.event_definition == "timer"
+
+    def test_subprocess_children_recursed(self):
+        xml = _wrap("""
+          <bpmn:startEvent id="S"><bpmn:outgoing>f</bpmn:outgoing></bpmn:startEvent>
+          <bpmn:subProcess id="Sub" name="Xử lý con">
+            <bpmn:task id="Inner" name="Bước trong" kaori:nodeType="send_email"/>
+          </bpmn:subProcess>
+          <bpmn:sequenceFlow id="f" sourceRef="S" targetRef="Sub"/>
+        """)
+        d = parse_bpmn_xml(xml, known_node_types={"send_email"})
+        ids = {n.client_id for n in d.nodes}
+        assert {"S", "Sub", "Inner"} <= ids
+        inner = next(n for n in d.nodes if n.client_id == "Inner")
+        assert inner.parent_id == "Sub"
+
+    def test_default_flow_flagged(self):
+        xml = _wrap("""
+          <bpmn:startEvent id="S"><bpmn:outgoing>f0</bpmn:outgoing></bpmn:startEvent>
+          <bpmn:exclusiveGateway id="G" default="F_def"><bpmn:incoming>f0</bpmn:incoming></bpmn:exclusiveGateway>
+          <bpmn:task id="A" kaori:nodeType="send_email"/>
+          <bpmn:task id="B" kaori:nodeType="send_email"/>
+          <bpmn:sequenceFlow id="f0" sourceRef="S" targetRef="G"/>
+          <bpmn:sequenceFlow id="F_cond" sourceRef="G" targetRef="A">
+            <bpmn:conditionExpression>${x}</bpmn:conditionExpression>
+          </bpmn:sequenceFlow>
+          <bpmn:sequenceFlow id="F_def" sourceRef="G" targetRef="B"/>
+        """)
+        d = parse_bpmn_xml(xml, known_node_types={"send_email"})
+        defaults = [e.client_id for e in d.edges if e.is_default]
+        assert defaults == ["F_def"]
+
+
+class TestEventDefinitions:
+
+    @pytest.mark.parametrize("tag,marker", [
+        ("errorEventDefinition", "error"),
+        ("escalationEventDefinition", "escalation"),
+        ("compensateEventDefinition", "compensation"),
+        ("cancelEventDefinition", "cancel"),
+        ("terminateEventDefinition", "terminate"),
+        ("signalEventDefinition", "signal"),
+        ("linkEventDefinition", "link"),
+    ])
+    def test_end_event_definitions(self, tag, marker):
+        xml = _wrap(f"""
+          <bpmn:startEvent id="S"><bpmn:outgoing>f</bpmn:outgoing></bpmn:startEvent>
+          <bpmn:endEvent id="E"><bpmn:{tag}/></bpmn:endEvent>
+          <bpmn:sequenceFlow id="f" sourceRef="S" targetRef="E"/>
+        """)
+        d = parse_bpmn_xml(xml)
+        e = next(n for n in d.nodes if n.client_id == "E")
+        assert e.event_definition == marker
+        assert e.is_throw is True
+
+    def test_structural_type_buckets(self):
+        from ai_orchestrator.workflow_runtime.bpmn_mapper import structural_type_for
+        assert structural_type_for("bpmn:ExclusiveGateway") == "decision_if_else"
+        assert structural_type_for("bpmn:InclusiveGateway") == "decision_switch"
+        assert structural_type_for("bpmn:ParallelGateway") == "parallel_split"
+        assert structural_type_for("bpmn:SendTask") == "notification"
+        assert structural_type_for("bpmn:CallActivity") == "subworkflow"
+        assert structural_type_for("bpmn:UserTask", "approval_gate") == "approval_gate"
+        assert structural_type_for("bpmn:ServiceTask", "classify_text") == "step"

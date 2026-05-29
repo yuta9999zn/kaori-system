@@ -167,6 +167,14 @@ class NodeOut(BaseModel):
     position_y:         float
     sequence_order:     int
     decision_config:    dict = Field(default_factory=dict)
+    # mig 116 — BPMN-origin metadata (NULL for legacy/hand-built nodes).
+    bpmn_element_id:    Optional[str] = None
+    bpmn_type:          Optional[str] = None
+    kaori_node_type:    Optional[str] = None
+    pool_name:          Optional[str] = None
+    lane_name:          Optional[str] = None
+    event_definition:   Optional[str] = None
+    attached_to_ref:    Optional[str] = None
 
 
 class EdgeCreate(BaseModel):
@@ -308,6 +316,11 @@ def _row_to_node(row) -> NodeOut:
     raw_req = row["required_document_types"]
     required_docs = _to_obj(raw_req, [])
 
+    # mig 116 columns — tolerant read so rows from before the migration
+    # (column absent) just yield None instead of raising.
+    def _opt(key):
+        return row.get(key) if hasattr(row, "get") else None
+
     return NodeOut(
         node_id=row["node_id"],
         workflow_id=row["workflow_id"],
@@ -324,6 +337,13 @@ def _row_to_node(row) -> NodeOut:
         position_y=float(row["position_y"]),
         sequence_order=row["sequence_order"],
         decision_config=decision_cfg if isinstance(decision_cfg, dict) else {},
+        bpmn_element_id=_opt("bpmn_element_id"),
+        bpmn_type=_opt("bpmn_type"),
+        kaori_node_type=_opt("kaori_node_type"),
+        pool_name=_opt("pool_name"),
+        lane_name=_opt("lane_name"),
+        event_definition=_opt("event_definition"),
+        attached_to_ref=_opt("attached_to_ref"),
     )
 
 
@@ -1047,6 +1067,143 @@ async def put_workflow_bpmn(
         workflow_id=row["workflow_id"],
         bpmn_xml=row.get("bpmn_xml") if hasattr(row, "get") else body.bpmn_xml,
         last_modified_at=row["last_modified_at"],
+        design_summary=summarize(diagram),
+    )
+
+
+class BpmnSyncOut(BaseModel):
+    """Result of projecting the BPMN diagram onto workflow_nodes/edges."""
+    workflow_id:    UUID
+    nodes_created:  int
+    edges_created:  int
+    design_summary: dict
+
+
+@router.post("/workflows/{workflow_id}/bpmn/sync", response_model=BpmnSyncOut)
+async def sync_workflow_bpmn(
+    workflow_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Project the stored BPMN diagram → workflow_nodes + workflow_edges.
+
+    Model A (anh chốt 2026-05-29): BPMN XML is the single source of truth, so
+    this is a full **replace** of the workflow's nodes/edges from the diagram.
+    The tree view + builder then render the BPMN-authored steps (with pool /
+    lane / event-definition metadata, mig 116). Idempotent — re-running with the
+    same XML yields the same graph.
+
+    Returns counts + the design summary (design-only elements get the
+    ⚙ "chưa thực thi" badge; running them on the runner is a later step that
+    needs node_type_catalog_key reconcile — see WORKFLOW_BUILDER_REDESIGN.md).
+    """
+    from ..workflow_runtime.bpmn_mapper import (
+        _STRUCTURAL_TYPES, BpmnParseError, parse_bpmn_xml, summarize,
+    )
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        wf = await conn.fetchrow(
+            "SELECT * FROM workflows WHERE workflow_id = $1", workflow_id,
+        )
+        if wf is None:
+            raise HTTPException(status_code=404, detail="workflow not found")
+        xml = wf.get("bpmn_xml") if hasattr(wf, "get") else None
+        if not xml:
+            raise HTTPException(
+                status_code=422,
+                detail="workflow has no BPMN diagram (PUT /bpmn first)",
+            )
+
+        # node_type_catalog keys are the source of truth for executor intent;
+        # tolerate the table being absent on lean deployments.
+        known: Optional[set] = None
+        try:
+            rows = await conn.fetch("SELECT node_type_key FROM node_type_catalog")
+            known = {r["node_type_key"] for r in rows} or None
+        except Exception:  # noqa: BLE001
+            known = None
+
+        try:
+            diagram = parse_bpmn_xml(xml, known_node_types=known)
+        except BpmnParseError as exc:
+            return JSONResponse(
+                status_code=400,
+                media_type="application/problem+json",
+                content={
+                    "type":     "/problems/workflow-invalid-bpmn",
+                    "title":    "Stored BPMN XML is invalid",
+                    "status":   400,
+                    "code":     "WORKFLOW.INVALID_BPMN",
+                    "instance": f"/workflows/{workflow_id}/bpmn/sync",
+                    "detail":   str(exc),
+                },
+            )
+
+        ent_id, ws_id, dept_id = wf["enterprise_id"], wf["workspace_id"], wf["department_id"]
+        client_to_real: dict[str, UUID] = {}
+
+        async with conn.transaction():
+            # Full replace — BPMN is the source of truth.
+            await conn.execute(
+                "DELETE FROM workflow_edges WHERE workflow_id = $1", workflow_id)
+            await conn.execute(
+                "DELETE FROM workflow_nodes WHERE workflow_id = $1", workflow_id)
+
+            for idx, n in enumerate(diagram.nodes):
+                new_id = uuid4()
+                client_to_real[n.client_id] = new_id
+                stype = n.structural_type if n.structural_type in _STRUCTURAL_TYPES else "step"
+                category, side_effect = _NODE_TYPE_DEFAULTS.get(
+                    stype, ("processing", "read_only"))
+                await conn.execute(
+                    """INSERT INTO workflow_nodes
+                          (node_id, workflow_id, enterprise_id, workspace_id, department_id,
+                           node_type, category, side_effect_class,
+                           position_x, position_y, title, sequence_order,
+                           required_document_types, config, decision_config,
+                           bpmn_element_id, bpmn_type, kaori_node_type,
+                           pool_name, lane_name, event_definition, attached_to_ref)
+                       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
+                               '[]'::jsonb, '{}'::jsonb, '{}'::jsonb,
+                               $13,$14,$15,$16,$17,$18,$19)""",
+                    new_id, workflow_id, ent_id, ws_id, dept_id,
+                    stype, category, side_effect,
+                    n.position_x, n.position_y, n.title, idx,
+                    n.client_id, n.bpmn_type, n.kaori_node_type,
+                    n.pool, n.lane, n.event_definition, n.attached_to,
+                )
+
+            edges_created = 0
+            for e in diagram.edges:
+                src = client_to_real.get(e.source_client_id)
+                tgt = client_to_real.get(e.target_client_id)
+                if not src or not tgt or src == tgt:
+                    continue
+                await conn.execute(
+                    """INSERT INTO workflow_edges
+                          (workflow_id, enterprise_id, workspace_id,
+                           source_node_id, target_node_id, condition, label,
+                           port_type, flow_kind, is_default)
+                       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+                       ON CONFLICT (workflow_id, source_node_id, target_node_id)
+                          DO UPDATE SET condition = EXCLUDED.condition,
+                                        label = EXCLUDED.label,
+                                        flow_kind = EXCLUDED.flow_kind,
+                                        is_default = EXCLUDED.is_default""",
+                    workflow_id, ent_id, ws_id, src, tgt,
+                    e.condition, e.label, e.port_type, e.flow_kind, e.is_default,
+                )
+                edges_created += 1
+
+    log.info(
+        "workflow.bpmn.sync",
+        workflow_id=str(workflow_id),
+        nodes=len(client_to_real),
+        edges=edges_created,
+    )
+    return BpmnSyncOut(
+        workflow_id=workflow_id,
+        nodes_created=len(client_to_real),
+        edges_created=edges_created,
         design_summary=summarize(diagram),
     )
 

@@ -102,14 +102,16 @@ _FALSE_TOKENS = {"false", "no", "không", "khong", "else", "f", "0", "default", 
 
 
 def _edge_branch_token(edge: dict[str, Any]) -> Optional[str]:
+    # is_default wins: a default arm is identified by the flag, not by any
+    # leftover raw condition text it may also carry.
+    if edge.get("is_default"):
+        return "default"
     for k in ("condition_expr", "label"):
         v = edge.get(k)
         if v:
             t = str(v).strip().lower()
             if t:
                 return t
-    if edge.get("is_default"):
-        return "default"
     return None
 
 
@@ -118,6 +120,12 @@ def _edge_is_live(edge: dict[str, Any], src_output: Optional[dict[str, Any]]) ->
 
     src_output is None when the source was itself skipped (dead upstream) → the
     edge is dead, propagating the skip down the branch.
+
+    When the source IS a decision (emits 'branch' / 'matched_case'), an arm
+    fires ONLY if its token matches the chosen branch. An edge with no token or
+    an unrecognised token is treated as DEAD — a decision picked a specific arm,
+    so a mistagged/untagged edge must not become a silent catch-all that fires
+    on every branch. (Non-decision sources keep every outgoing edge live.)
     """
     if src_output is None:
         return False
@@ -126,18 +134,16 @@ def _edge_is_live(edge: dict[str, Any], src_output: Optional[dict[str, Any]]) ->
     token = _edge_branch_token(edge)
 
     if branch in ("true", "false"):
-        if token is None:
-            return True
         if token in _TRUE_TOKENS:
             return branch == "true"
         if token in _FALSE_TOKENS:
             return branch == "false"
-        return True  # raw expression / unknown token → don't prune
+        return False  # decision took a specific arm; this edge isn't tagged for it
     if matched is not None:
-        if token is None:
-            return True
-        if token == "default" or edge.get("is_default"):
+        if token == "default":
             return str(matched).lower() == "default"
+        if token is None:
+            return False
         return token == str(matched).lower()
     return True  # non-decision source → always live
 
@@ -163,6 +169,10 @@ class WorkflowRunner:
             # ADR-0035 B5: only 'main' edges are data flow → DAG ordering. ai_*
             # ports are side connections (agent tools/memory/model), not steps.
             if (e.get("port_type") or "main") != "main":
+                continue
+            # BPMN message flows are cross-pool async signals, NOT sequence
+            # steps — they must not create a topological dependency.
+            if e.get("flow_kind") == "message":
                 continue
             src = str(e["source_node_id"])
             tgt = str(e["target_node_id"])
@@ -448,6 +458,8 @@ class WorkflowRunner:
         for e in snapshot.edges:
             if (e.get("port_type") or "main") != "main":
                 continue
+            if e.get("flow_kind") == "message":   # async signal, not a gating arm
+                continue
             incoming_main.setdefault(str(e["target_node_id"]), []).append(e)
         skipped: set[str] = set()
 
@@ -467,8 +479,12 @@ class WorkflowRunner:
             # least one of them is live (taken arm of an upstream decision, or a
             # plain edge from a completed node). All arms dead → skip the node
             # (and, transitively, everything only reachable through it).
+            # A 'join' (parallel_join) must wait for ALL its incoming arms to be
+            # live (its whole point is to converge the parallel branches); every
+            # other node activates if ANY incoming arm is live (a decision merge).
             preds = incoming_main.get(node_key, [])
-            if preds and not any(
+            _gate = all if node["node_type_catalog_key"] == "join" else any
+            if preds and not _gate(
                 _edge_is_live(e, prior_outputs.get(str(e["source_node_id"])))
                 for e in preds
             ):
@@ -667,6 +683,34 @@ class WorkflowRunner:
                 return {"status": "failed",
                          "error": f"{type(e).__name__}: {e}",
                          "stalled_node": str(node["node_id"])}
+
+            # Decision contract guard: if_else/switch MUST emit the branch signal
+            # the gating relies on. If a (mis)modified executor omits it, fail
+            # loud instead of letting _edge_is_live treat the node as non-decision
+            # and fire EVERY arm.
+            if result.status == "completed" and node_type_key in ("if_else", "switch"):
+                _need = "branch" if node_type_key == "if_else" else "matched_case"
+                if not (isinstance(result.output_data, dict)
+                        and _need in result.output_data):
+                    msg = (f"decision node {node_type_key!r} did not emit "
+                           f"{_need!r} — cannot route branches")
+                    await self._record_node(
+                        run_id=run_id, node=node, enterprise_id=enterprise_id,
+                        side_effect_class=executor.side_effect_class.value,
+                        status="failed", input_data=config, error_message=msg,
+                    )
+                    await self._emit(
+                        run_id, enterprise_id, EventType.NODE_FAILED,
+                        node_id=node["node_id"],
+                        payload={"error": msg, "error_type": "DecisionContractError"})
+                    await self._update_run_status(
+                        run_id, enterprise_id, status="failed",
+                        error_summary=msg, ended=True)
+                    await self._emit(
+                        run_id, enterprise_id, EventType.WORKFLOW_FAILED,
+                        payload={"error": msg, "stalled_node": str(node["node_id"])})
+                    return {"status": "failed", "error": msg,
+                            "stalled_node": str(node["node_id"])}
 
             await self._record_node(
                 run_id=run_id, node=node, enterprise_id=enterprise_id,

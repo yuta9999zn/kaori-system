@@ -59,6 +59,15 @@ BPMN_TO_NODETYPE: dict[str, str] = {
     "bpmn:ParallelGateway": "split",   # refined to 'join' by in/out degree
     "bpmn:ComplexGateway": "switch",
     "bpmn:EventBasedGateway": "switch",
+    # Flow markers with no Kaori action → no-op pass-through, so a plain
+    # start/end/intermediate/boundary event doesn't fail the run with
+    # "No executor for node_type_key=None". A start event annotated with a
+    # kaori:nodeType (e.g. scheduled_trigger) still wins via resolve_node_type.
+    "bpmn:StartEvent": "noop",
+    "bpmn:EndEvent": "noop",
+    "bpmn:IntermediateThrowEvent": "noop",
+    "bpmn:IntermediateCatchEvent": "noop",
+    "bpmn:BoundaryEvent": "noop",
 }
 
 # BPMN element types Kaori can execute (outside this set = design-only).
@@ -480,26 +489,44 @@ def _coerce_left(tok: str):
     return _coerce_operand(t)
 
 
-def parse_condition_expression(text: Optional[str]) -> Optional[dict]:
-    """Best-effort parse a simple BPMN conditionExpression → Kaori condition
-    ``{left, op, right}`` (the shape IfElseExecutor evaluates).
+def _split_logical(s: str, connectors: tuple[str, ...]) -> list[str]:
+    """Split a string on top-level logical connectors (word-boundary for
+    alphabetic 'and'/'or', literal for '&&'/'||'). No paren nesting (v0)."""
+    pats = []
+    for c in connectors:
+        pats.append(rf"\b{re.escape(c)}\b" if c.isalpha() else re.escape(c))
+    parts = re.split("|".join(pats), s, flags=re.IGNORECASE)
+    return [p.strip() for p in parts if p.strip()]
 
-    Handles ``${ … }`` / ``#{ … }`` wrappers and a single comparison. A bare
-    identifier on the left becomes ``$.input.<name>``. Returns None for anything
-    it can't confidently parse (compound and/or, function calls, no operator) —
-    the caller keeps the raw text + warns so a human can refine it.
-    """
-    if not text or not str(text).strip():
-        return None
-    s = str(text).strip()
-    m = re.match(r"^[#$]\{(.*)\}$", s, re.DOTALL)
-    if m:
-        s = m.group(1).strip()
-    # Refuse compound / logical expressions — out of scope for the 2-way lift.
-    if re.search(r"\b(and|or|not)\b|&&|\|\|", s, re.IGNORECASE):
-        return None
+
+def _mask_quotes(s: str) -> str:
+    """Replace characters INSIDE single/double quotes with NUL (same length),
+    so operator scanning never splits on an operator that lives in a string
+    literal, e.g. name == "a > b"."""
+    out, q = [], None
+    for ch in s:
+        if q is not None:
+            out.append(ch if ch == q else "\0")
+            if ch == q:
+                q = None
+        elif ch in ("'", '"'):
+            q = ch
+            out.append(ch)
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _parse_comparison(s: str) -> Optional[dict]:
+    """Parse a single comparison ``<left> <op> <right>`` → {left, op, right}.
+
+    Operator search runs over a quote-masked copy so an operator inside a
+    quoted string isn't mistaken for the split point; the split itself uses the
+    real string so the operands keep their original text."""
+    s = s.strip()
+    masked = _mask_quotes(s)
     for op in _COND_OPS:
-        idx = s.find(op)
+        idx = masked.find(op)
         if idx <= 0:
             continue
         left, right = s[:idx], s[idx + len(op):]
@@ -513,14 +540,60 @@ def parse_condition_expression(text: Optional[str]) -> Optional[dict]:
     return None
 
 
-def _derive_gateway_conditions(diagram: MappedDiagram) -> None:
-    """Lift an exclusive gateway's flow condition into its if_else node config
-    and tag the two arms with runner branch tokens ('true' / 'false').
+def _parse_expr(s: str) -> Optional[dict]:
+    """Recursive: OR (lowest precedence) → AND → single comparison.
 
-    Only the clean 2-way case (one conditional flow + one default/other) is
-    handled — that is the if/else shape. Inclusive/complex/event gateways and
-    >2-way exclusives are left for the switch-mapping follow-up; a warning is
-    emitted so they surface in the builder.
+    Returns {or:[...]} / {and:[...]} / {left,op,right}, matching the shape
+    IfElseExecutor._eval_condition evaluates. None if any leaf is unparseable.
+    """
+    s = s.strip()
+    for connectors, key in ((("or", "||"), "or"), (("and", "&&"), "and")):
+        parts = _split_logical(s, connectors)
+        if len(parts) > 1:
+            subs = [_parse_expr(p) for p in parts]
+            if any(x is None for x in subs):
+                return None
+            return {key: subs}
+    return _parse_comparison(s)
+
+
+def parse_condition_expression(text: Optional[str]) -> Optional[dict]:
+    """Best-effort parse a BPMN conditionExpression → Kaori condition.
+
+    Handles ``${ … }`` / ``#{ … }`` wrappers, a single comparison, AND compound
+    ``and`` / ``or`` (``&&`` / ``||``) chains → ``{and:[…]}`` / ``{or:[…]}`` (OR
+    binds looser than AND). A bare identifier on the left becomes
+    ``$.input.<name>``. Returns None for anything it can't confidently parse
+    (function calls, no operator, ``not``) — the caller keeps the raw text +
+    warns so a human can refine it in the properties panel.
+    """
+    if not text or not str(text).strip():
+        return None
+    s = str(text).strip()
+    m = re.match(r"^[#$]\{(.*)\}$", s, re.DOTALL)
+    if m:
+        s = m.group(1).strip()
+    return _parse_expr(s)
+
+
+_GATEWAY_BPMN_TYPES = frozenset({
+    "bpmn:ExclusiveGateway", "bpmn:InclusiveGateway",
+    "bpmn:ComplexGateway", "bpmn:EventBasedGateway",
+})
+
+
+def _derive_gateway_conditions(diagram: MappedDiagram) -> None:
+    """Lift gateway flow conditions into the decision node's executor config +
+    tag each outgoing arm with a runner branch token.
+
+      • Exclusive, exactly 2 outgoing (1 condition + other/default) → **if_else**:
+        node.config = {condition: <parsed>}; arms tagged 'true' / 'false'.
+      • Any gateway with ≥2 conditional flows whose conditions are all equality
+        on the SAME variable (``x == v``) → **switch**: node.config =
+        {input, cases:[{when,then}], default}; case arms tagged str(v), default
+        arm tagged 'default'. (Covers >2-way exclusive, inclusive, complex.)
+      • Otherwise (non-uniform conditions, ranges, unparseable, event-based with
+        no conditions) → keep raw + warn → configure in the properties panel.
     """
     by_src: dict[str, list[MappedEdge]] = {}
     for e in diagram.edges:
@@ -528,33 +601,66 @@ def _derive_gateway_conditions(diagram: MappedDiagram) -> None:
             by_src.setdefault(e.source_client_id, []).append(e)
 
     for n in diagram.nodes:
-        if n.bpmn_type != "bpmn:ExclusiveGateway":
+        if n.bpmn_type not in _GATEWAY_BPMN_TYPES:
             continue
         outs = by_src.get(n.client_id, [])
-        if len(outs) != 2:
-            if len(outs) > 2:
-                diagram.warnings.append(
-                    f"Cổng '{n.title}' có {len(outs)} nhánh — chưa map tự động "
-                    "(mới hỗ trợ if/else 2 nhánh); cấu hình ở properties panel.")
+        if len(outs) < 2:
             continue
-        cond_e = next((e for e in outs if not e.is_default and e.condition), None)
-        if cond_e is None:
-            cond_e = next((e for e in outs if e.condition), None)
-        if cond_e is None:
+        default_e = next((e for e in outs if e.is_default), None)
+        cond_es = [e for e in outs if e is not default_e and e.condition]
+        if not cond_es:
             diagram.warnings.append(
                 f"Cổng '{n.title}' chưa có điều kiện trên nhánh — đặt ở properties panel.")
             continue
-        default_e = next((e for e in outs if e is not cond_e), None)
-        parsed = parse_condition_expression(cond_e.condition)
-        if parsed is None:
-            diagram.warnings.append(
-                f"Cổng '{n.title}': điều kiện \"{cond_e.condition}\" chưa parse được "
-                "— giữ nguyên, chỉnh tay ở properties panel.")
+
+        # ── 2-way exclusive → if_else ──
+        # Works whether the else arm is a default flow, a plain flow, OR also
+        # carries a condition (the complement): the conditional flow is the
+        # 'true' arm, the OTHER flow is the 'false'/else arm. Without this, a
+        # gateway whose both arms have conditions left every edge with a raw
+        # token → runner couldn't prune → BOTH arms fired.
+        if n.bpmn_type == "bpmn:ExclusiveGateway" and len(outs) == 2:
+            true_e = next((e for e in outs if not e.is_default and e.condition), None) \
+                or cond_es[0]
+            parsed = parse_condition_expression(true_e.condition)
+            if parsed is None:
+                diagram.warnings.append(
+                    f"Cổng '{n.title}': điều kiện \"{true_e.condition}\" chưa parse "
+                    "được — giữ nguyên, chỉnh tay ở properties panel.")
+                continue
+            n.node_type = "if_else"
+            n.structural_type = "decision_if_else"
+            n.config = {"condition": parsed}
+            true_e.branch = "true"
+            other = next((e for e in outs if e is not true_e), None)
+            if other is not None:
+                other.branch = "false"
             continue
-        n.config = {"condition": parsed}
-        cond_e.branch = "true"
-        if default_e is not None:
-            default_e.branch = "false"
+
+        # ── N-way → switch (uniform equality on one variable) ──
+        parsed_pairs = [(e, parse_condition_expression(e.condition)) for e in cond_es]
+        if any(p is None for _, p in parsed_pairs):
+            diagram.warnings.append(
+                f"Cổng '{n.title}' có nhánh chưa parse được — chỉnh ở properties panel.")
+            continue
+        lefts = {p["left"] for _, p in parsed_pairs}
+        if len(lefts) == 1 and all(p.get("op") == "==" for _, p in parsed_pairs):
+            cases = []
+            for e, p in parsed_pairs:
+                val = p["right"]
+                cases.append({"when": val, "then": val})
+                e.branch = str(val)
+            n.node_type = "switch"
+            n.structural_type = "decision_switch"
+            n.config = {"input": lefts.pop(), "cases": cases, "default": None}
+            if default_e is not None:
+                default_e.branch = "default"
+            continue
+
+        diagram.warnings.append(
+            f"Cổng '{n.title}': điều kiện các nhánh không đồng nhất (không phải "
+            "'==' trên cùng một biến) — chưa map switch tự động; cấu hình ở "
+            "properties panel.")
 
 
 def _event_marker(el: ET.Element) -> Optional[str]:

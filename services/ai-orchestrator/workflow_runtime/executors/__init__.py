@@ -11,7 +11,7 @@ To add a new executor:
 from __future__ import annotations
 
 from ..node_executor import REGISTRY
-from .pure import AggregateExecutor, IfElseExecutor, SwitchExecutor
+from .pure import AggregateExecutor, IfElseExecutor, NoopExecutor, SwitchExecutor
 from .data import ReadEmailExecutor, ReadTableExecutor, UpdateRecordExecutor
 from .external import SendEmailExecutor
 from .approval import ApprovalGateExecutor, ReadFormSubmissionExecutor
@@ -71,6 +71,7 @@ def register_builtin_executors() -> None:
         IfElseExecutor(),
         SwitchExecutor(),
         AggregateExecutor(),
+        NoopExecutor(),
         ReadTableExecutor(),
         UpdateRecordExecutor(),
         SendEmailExecutor(),
@@ -130,6 +131,7 @@ __all__ = [
     "IfElseExecutor",
     "SwitchExecutor",
     "AggregateExecutor",
+    "NoopExecutor",
     "ReadTableExecutor",
     "UpdateRecordExecutor",
     "SendEmailExecutor",

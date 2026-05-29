@@ -63,9 +63,11 @@ class ApprovalGateExecutor(NodeExecutor):
         if not approver_role_raw:
             raise NodeExecutorError("approval_gate.config.approver_role required")
         if isinstance(approver_role_raw, str):
-            approver_roles = [approver_role_raw]
+            approver_roles = [approver_role_raw.strip()] if approver_role_raw.strip() else []
         elif isinstance(approver_role_raw, list):
-            approver_roles = [str(r) for r in approver_role_raw if r]
+            # strip + drop whitespace-only entries — a role of "  " can never
+            # match a real user role on resume, so it must not pass validation.
+            approver_roles = [str(r).strip() for r in approver_role_raw if str(r).strip()]
         else:
             raise NodeExecutorError("approval_gate.approver_role must be str or list[str]")
 

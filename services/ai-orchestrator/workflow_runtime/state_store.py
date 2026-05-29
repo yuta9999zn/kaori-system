@@ -245,7 +245,7 @@ async def load_workflow_definition(
             # side connections. label + is_default (mig 076/116) let the runner
             # match an outgoing edge to the branch a decision node took.
             "SELECT source_node_id, target_node_id, condition AS condition_expr, "
-            "       label, is_default, port_type "
+            "       label, is_default, port_type, flow_kind "
             "FROM workflow_edges WHERE workflow_id = $1",
             workflow_id,
         )

@@ -66,6 +66,14 @@ class TestResolveAndExecutable:
     def test_unknown_bpmn_type_not_executable(self):
         assert is_executable("bpmn:TextAnnotation", None) is False
 
+    def test_plain_events_resolve_to_noop(self):
+        # Bug #15/#16: a plain start/end event must resolve to a real executor
+        # ('noop'), not None — else the runner fails "No executor for None".
+        assert resolve_node_type("bpmn:StartEvent", None) == "noop"
+        assert resolve_node_type("bpmn:EndEvent", None) == "noop"
+        # an annotated start event still keeps its kaori action
+        assert resolve_node_type("bpmn:StartEvent", "scheduled_trigger") == "scheduled_trigger"
+
 
 # ── Parse ────────────────────────────────────────────────────────────────────
 
@@ -404,11 +412,102 @@ class TestConditionExpressionParse:
         from ai_orchestrator.workflow_runtime.bpmn_mapper import parse_condition_expression
         assert parse_condition_expression("$.n1.amount > 100")["left"] == "$.n1.amount"
 
-    def test_compound_and_unparseable_return_none(self):
+    def test_quoted_string_with_operator_inside(self):
+        # Bug #9: '>' inside the quoted literal must not be the split point.
         from ai_orchestrator.workflow_runtime.bpmn_mapper import parse_condition_expression
-        assert parse_condition_expression("a > 1 and b < 2") is None
+        assert parse_condition_expression('name == "John > Mary"') == {
+            "left": "$.input.name", "op": "==", "right": "John > Mary"}
+
+    def test_compound_and(self):
+        from ai_orchestrator.workflow_runtime.bpmn_mapper import parse_condition_expression
+        assert parse_condition_expression("${score >= 80 and tier == 'gold'}") == {
+            "and": [
+                {"left": "$.input.score", "op": ">=", "right": 80},
+                {"left": "$.input.tier", "op": "==", "right": "gold"},
+            ]
+        }
+
+    def test_compound_or(self):
+        from ai_orchestrator.workflow_runtime.bpmn_mapper import parse_condition_expression
+        assert parse_condition_expression("a == 1 or a == 2") == {
+            "or": [
+                {"left": "$.input.a", "op": "==", "right": 1},
+                {"left": "$.input.a", "op": "==", "right": 2},
+            ]
+        }
+
+    def test_or_binds_looser_than_and(self):
+        from ai_orchestrator.workflow_runtime.bpmn_mapper import parse_condition_expression
+        # a and b or c  →  {or: [{and:[a,b]}, c]}
+        out = parse_condition_expression("x > 1 and y < 2 or z == 3")
+        assert "or" in out and len(out["or"]) == 2
+        assert "and" in out["or"][0]
+        assert out["or"][1] == {"left": "$.input.z", "op": "==", "right": 3}
+
+    def test_unparseable_return_none(self):
+        from ai_orchestrator.workflow_runtime.bpmn_mapper import parse_condition_expression
         assert parse_condition_expression("doSomething()") is None
         assert parse_condition_expression("") is None
+        # compound where one leaf is unparseable → whole thing None
+        assert parse_condition_expression("score > 5 and doStuff()") is None
+
+
+class TestGatewaySwitchLift:
+
+    def _wrap3(self, conds):
+        """Exclusive gateway with 3 conditional flows + default."""
+        flows = "".join(
+            f'<bpmn:sequenceFlow id="F{i}" sourceRef="G" targetRef="T{i}">'
+            f'<bpmn:conditionExpression>{c}</bpmn:conditionExpression></bpmn:sequenceFlow>'
+            f'<bpmn:task id="T{i}" kaori:nodeType="send_email"/>'
+            for i, c in enumerate(conds)
+        )
+        return _wrap(f"""
+          <bpmn:startEvent id="S"><bpmn:outgoing>f0</bpmn:outgoing></bpmn:startEvent>
+          <bpmn:exclusiveGateway id="G" name="Hạng?" default="F_def">
+            <bpmn:incoming>f0</bpmn:incoming></bpmn:exclusiveGateway>
+          <bpmn:task id="Tdef" kaori:nodeType="send_email"/>
+          <bpmn:sequenceFlow id="f0" sourceRef="S" targetRef="G"/>
+          {flows}
+          <bpmn:sequenceFlow id="F_def" sourceRef="G" targetRef="Tdef"/>
+        """)
+
+    def test_uniform_equality_becomes_switch(self):
+        xml = self._wrap3(["${tier == 'gold'}", "${tier == 'silver'}", "${tier == 'bronze'}"])
+        d = parse_bpmn_xml(xml, known_node_types={"send_email"})
+        g = next(n for n in d.nodes if n.client_id == "G")
+        assert g.node_type == "switch"
+        assert g.structural_type == "decision_switch"
+        assert g.config["input"] == "$.input.tier"
+        assert {c["when"] for c in g.config["cases"]} == {"gold", "silver", "bronze"}
+        # each case arm tagged with its value; default arm tagged 'default'
+        tokens = {e.client_id: e.branch for e in d.edges if e.branch}
+        assert tokens["F0"] == "gold" and tokens["F_def"] == "default"
+
+    def test_non_uniform_conditions_warn_not_switch(self):
+        # ranges on a var → not '==' uniform → stays a gateway, warns
+        xml = self._wrap3(["${score > 80}", "${score > 50}", "${score > 0}"])
+        d = parse_bpmn_xml(xml, known_node_types={"send_email"})
+        g = next(n for n in d.nodes if n.client_id == "G")
+        assert g.config == {}
+        assert any("không đồng nhất" in w for w in d.warnings)
+
+    def test_inclusive_gateway_uniform_equality_switch(self):
+        xml = _wrap("""
+          <bpmn:startEvent id="S"><bpmn:outgoing>f0</bpmn:outgoing></bpmn:startEvent>
+          <bpmn:inclusiveGateway id="G" default="F_def"><bpmn:incoming>f0</bpmn:incoming></bpmn:inclusiveGateway>
+          <bpmn:task id="A" kaori:nodeType="send_email"/>
+          <bpmn:task id="B" kaori:nodeType="send_email"/>
+          <bpmn:task id="C" kaori:nodeType="send_email"/>
+          <bpmn:sequenceFlow id="f0" sourceRef="S" targetRef="G"/>
+          <bpmn:sequenceFlow id="Fa" sourceRef="G" targetRef="A"><bpmn:conditionExpression>${region == 'north'}</bpmn:conditionExpression></bpmn:sequenceFlow>
+          <bpmn:sequenceFlow id="Fb" sourceRef="G" targetRef="B"><bpmn:conditionExpression>${region == 'south'}</bpmn:conditionExpression></bpmn:sequenceFlow>
+          <bpmn:sequenceFlow id="F_def" sourceRef="G" targetRef="C"/>
+        """)
+        d = parse_bpmn_xml(xml, known_node_types={"send_email"})
+        g = next(n for n in d.nodes if n.client_id == "G")
+        assert g.node_type == "switch"
+        assert g.config["input"] == "$.input.region"
 
 
 class TestGatewayConditionLift:
@@ -435,6 +534,26 @@ class TestGatewayConditionLift:
         deflt = next(e for e in d.edges if e.client_id == "F_def")
         assert cond.branch == "true"
         assert deflt.branch == "false"
+
+    def test_two_way_both_conditions_no_default(self):
+        # Bug #10: a 2-way exclusive gateway where BOTH arms carry a condition
+        # (no default) must still become an if_else with true/false tokens —
+        # otherwise both arms fired at runtime.
+        xml = _wrap("""
+          <bpmn:startEvent id="S"><bpmn:outgoing>f0</bpmn:outgoing></bpmn:startEvent>
+          <bpmn:exclusiveGateway id="G"><bpmn:incoming>f0</bpmn:incoming></bpmn:exclusiveGateway>
+          <bpmn:task id="A" kaori:nodeType="send_email"/>
+          <bpmn:task id="B" kaori:nodeType="send_email"/>
+          <bpmn:sequenceFlow id="f0" sourceRef="S" targetRef="G"/>
+          <bpmn:sequenceFlow id="Fhi" sourceRef="G" targetRef="A"><bpmn:conditionExpression>${score &gt;= 80}</bpmn:conditionExpression></bpmn:sequenceFlow>
+          <bpmn:sequenceFlow id="Flo" sourceRef="G" targetRef="B"><bpmn:conditionExpression>${score &lt; 80}</bpmn:conditionExpression></bpmn:sequenceFlow>
+        """)
+        d = parse_bpmn_xml(xml, known_node_types={"send_email"})
+        g = next(n for n in d.nodes if n.client_id == "G")
+        assert g.node_type == "if_else"
+        assert g.config == {"condition": {"left": "$.input.score", "op": ">=", "right": 80}}
+        tokens = {e.client_id: e.branch for e in d.edges}
+        assert tokens["Fhi"] == "true" and tokens["Flo"] == "false"
 
     def test_unparseable_condition_warns_keeps_raw(self):
         xml = _wrap("""

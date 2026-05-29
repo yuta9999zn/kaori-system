@@ -272,6 +272,56 @@ async def test_if_else_condition_from_run_input(monkeypatch):
     assert st2["F"] == "completed" and st2["T"] == "skipped"
 
 
+# ── compound condition (and/or) end-to-end ───────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_if_else_compound_and_condition(monkeypatch):
+    eid, wf = uuid4(), uuid4()
+    D, T, F = uuid4(), uuid4(), uuid4()
+    cond = {"condition": {"and": [
+        {"left": "$.input.score", "op": ">=", "right": 80},
+        {"left": "$.input.tier", "op": "==", "right": "gold"},
+    ]}}
+    nodes = [_node(D, "if_else", config=cond, seq=0),
+             _node(T, "_branch_pass", seq=1), _node(F, "_branch_pass", seq=1)]
+    edges = [_edge(D, T, condition_expr="true"), _edge(D, F, condition_expr="false")]
+
+    # both clauses true → true arm
+    rec = _stub(monkeypatch, nodes=nodes, edges=edges, wf_id=wf, eid=eid,
+                input_data={"score": 90, "tier": "gold"})
+    await WorkflowRunner().run(run_id=uuid4(), enterprise_id=eid)
+    st = _status_by_node(rec, {"T": T, "F": F})
+    assert st["T"] == "completed" and st["F"] == "skipped"
+
+    # one clause false → false arm
+    rec2 = _stub(monkeypatch, nodes=nodes, edges=edges, wf_id=wf, eid=eid,
+                 input_data={"score": 90, "tier": "silver"})
+    await WorkflowRunner().run(run_id=uuid4(), enterprise_id=eid)
+    st2 = _status_by_node(rec2, {"T": T, "F": F})
+    assert st2["F"] == "completed" and st2["T"] == "skipped"
+
+
+@pytest.mark.asyncio
+async def test_switch_three_way_from_input(monkeypatch):
+    """N-way switch (as a >2 gateway lifts to) routes by input value."""
+    eid, wf = uuid4(), uuid4()
+    S, A, B, C, D = uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
+    cfg = {"input": "$.input.tier",
+           "cases": [{"when": "gold", "then": "gold"}, {"when": "silver", "then": "silver"}],
+           "default": None}
+    nodes = [_node(S, "switch", config=cfg, seq=0),
+             _node(A, "_branch_pass", seq=1), _node(B, "_branch_pass", seq=1),
+             _node(C, "_branch_pass", seq=1)]
+    edges = [_edge(S, A, condition_expr="gold"), _edge(S, B, condition_expr="silver"),
+             _edge(S, C, is_default=True)]
+    rec = _stub(monkeypatch, nodes=nodes, edges=edges, wf_id=wf, eid=eid,
+                input_data={"tier": "silver"})
+    await WorkflowRunner().run(run_id=uuid4(), enterprise_id=eid)
+    st = _status_by_node(rec, {"A": A, "B": B, "C": C})
+    assert st["B"] == "completed"            # matched silver
+    assert st["A"] == "skipped" and st["C"] == "skipped"
+
+
 # ── back-compat: no decision → nothing pruned ─────────────────────────────────
 
 @pytest.mark.asyncio

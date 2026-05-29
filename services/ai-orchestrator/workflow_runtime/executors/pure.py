@@ -232,3 +232,20 @@ class AggregateExecutor(NodeExecutor):
                 if isinstance(v, (int, float)):
                     out.append(v)
         return out
+
+
+class NoopExecutor(NodeExecutor):
+    """noop — pure pass-through for BPMN flow markers (start/end/intermediate/
+    boundary events) that carry no Kaori action. Lets a BPMN-authored workflow
+    run end-to-end instead of failing 'No executor for None' on its start event.
+
+    Output: {noop: True} (+ echoes config 'value' if provided).
+    """
+    node_type_key = "noop"
+    side_effect_class = SideEffectClass.PURE
+
+    async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
+        return NodeResult(
+            status="completed",
+            output_data={"noop": True, "value": _resolve(config.get("value"), ctx)},
+        )

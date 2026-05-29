@@ -214,7 +214,11 @@ role; bên ngoài tổ chức = pool riêng + message flow) → liệt kê nghi�
 - [x] **control-flow executor — ĐÃ KIỂM 2026-05-29: đủ cả 4.** `if_else`/`switch` (`executors/pure.py`), `split`/`join` (`executors/utility.py`) — đều có trong `register_builtin_executors()` → `REGISTRY.has()` = True. Gateway-synced node route bằng `node_type_catalog_key` khớp executor, KHÔNG rơi design-only. Guard test `test_control_flow_executors_registered` + `test_every_mapper_emitted_key_has_executor`. 45/45 catalog coverage giữ nguyên.
 - [x] **RẼ NHÁNH end-to-end — FIX + test sâu 2026-05-29 (anh yêu cầu):** phát hiện runner **chạy MỌI node theo topo order, KHÔNG prune nhánh** — `condition_expr` load vào snapshot nhưng vô dụng; if_else chỉ emit `branch` signal mà không ai dùng. **Fix:** thêm **branch-gating** trong run loop (`runner.py`): node có incoming `main` edge chỉ chạy nếu ≥1 edge "live" = nhánh được chọn của decision phía trên (if_else→`output.branch`, switch→`output.matched_case`), khớp qua token `condition_expr`/`label`/`is_default`. Nhánh không đi → node `skipped` + lan truyền xuống (node chỉ reachable qua nhánh chết cũng skip); merge-point sống nếu ≥1 nhánh vào còn live. **Back-compat:** token không nhận diện / source không phải decision → edge giữ live (không prune bừa) → workflow tuyến tính + 2751 test cũ không đổi. state_store edge SELECT thêm `label`/`is_default`. **e2e `test_workflow_branching_e2e.py` (6 case):** if_else true/false đi đúng nhánh + skip nhánh kia + transitive, merge-point, switch matched + default fallthrough, linear không prune. **Full suite 2751 pass.**
 - [x] **BPMN gateway → if_else config — DONE 2026-05-29 (anh yêu cầu):** mapper `_derive_gateway_conditions` nâng điều kiện trên *conditional flow* của exclusive gateway (2 nhánh) vào **`if_else` node config** (`{condition:{left,op,right}}`) + gắn **token nhánh** lên edge (conditional→`true`, default→`false`). `parse_condition_expression` best-effort: bóc `${…}`/`#{…}`, 1 phép so sánh (`==`/`!=`/`>=`/`<=`/`>`/`<`/`=`→`==`), coerce literal (số/bool/chuỗi), **bare identifier `score` → `$.input.score`**. Compound and/or / hàm / không op → trả None + warn (giữ raw, chỉnh tay ở properties panel). `_resolve` (pure.py) **thêm `$.input.<field>`** → đọc từ run input → if_else đánh giá được. Sync ghi `config` thật + `condition` = token nhánh (raw expr nằm ở bpmn_xml — nguồn thiết kế). Tests: `TestConditionExpressionParse`(5) + `TestGatewayConditionLift`(2) + e2e `test_if_else_condition_from_run_input` (score 90→true / 50→false). **Full suite 2759 pass.**
-- [ ] (follow-up) **>2 nhánh / inclusive / complex / event-based gateway → switch config:** mới map exclusive 2-nhánh; gateway nhiều nhánh emit warning "cấu hình ở properties panel". Map sang `switch` (cases từ các conditional flow) là bước sau. Compound condition (and/or) cũng chờ — hiện giữ raw + chỉnh tay.
+- [x] **>2 nhánh → switch + compound condition — DONE 2026-05-30 (anh yêu cầu):**
+  - **Compound (and/or):** `parse_condition_expression` giờ parse `and`/`or` (`&&`/`||`) → `{and:[…]}`/`{or:[…]}` (OR bind lỏng hơn AND), đệ quy; `IfElseExecutor._eval_condition` đã hỗ trợ sẵn. Leaf không parse được → cả cụm None + warn.
+  - **Switch từ gateway nhiều nhánh:** `_derive_gateway_conditions` — gateway (exclusive >2 / inclusive / complex) có ≥2 conditional flow mà điều kiện đều `x == v` trên **cùng 1 biến** → map `switch` config `{input, cases:[{when,then}], default}`, node_type→`switch`, mỗi case edge token = `str(v)`, default edge token `default`. Điều kiện không đồng nhất (range, khác biến) / event-based không điều kiện → warn "cấu hình ở properties panel" (honest — switch value-match không biểu diễn được N điều kiện boolean tùy ý).
+  - Tests: `TestGatewaySwitchLift` (uniform→switch, non-uniform→warn, inclusive→switch) + compound parse units + e2e `test_if_else_compound_and_condition` + `test_switch_three_way_from_input`. **Full suite 2767 pass.**
+- [ ] (còn lại) gateway điều kiện boolean N-way KHÁC biến / range (vd `score>80` / `score>50`) → cần node "chained elif" hoặc decision-table; hiện warn + chỉnh tay. event-based gateway (chờ sự kiện) ngoài phạm vi value-switch.
 
 Commit chốt: `7fab6a3` (P0) · `09a619c` (pivot+catalog) · **#8+#9** (mig 115 + bpmn_mapper + endpoints + tests) — local main.
 
@@ -247,3 +251,30 @@ doanh nghiệp dùng được (đính kèm file / gửi mail / đánh giá). **�
 **Catalog backbone đã tạo:** `frontend/lib/bpmn/bpmn-elements.ts` — 45 `KAORI_ACTIONS` (khớp executor BE) +
 `BPMN_TO_NODETYPE` + `EXECUTABLE_BPMN_TYPES` + `resolveNodeType()`/`isExecutable()`/`actionsForBpmnType()`.
 Đây là nguồn cho properties panel (gán action vào task) + mapper BE (BPMN element → node_type) + badge subset.
+
+---
+
+## 12. Engine logic audit + fixes — 2026-05-30
+
+anh: "tổ hợp các loại workflow, test thực thi hết item, soi lỗi logic." Chạy audit đa-agent (38 agent, adversarial verify) → **21 bug logic confirmed**. Đã **sửa + test** nhóm ảnh hưởng workflow thật; ghi follow-up nhóm robustness.
+
+**ĐÃ SỬA (có regression test):**
+| # | Bug | Fix |
+|---|---|---|
+| 15/16 | **Start/End event → `node_type_catalog_key=None` → run fail ngay** ("No executor for None"), chặn MỌI workflow BPMN | `NoopExecutor` mới + `BPMN_TO_NODETYPE` map start/end/intermediate/boundary event → `noop` (pass-through). Start có kaori:nodeType vẫn ưu tiên. |
+| 7 | **Message flow** (cross-pool) có `port_type='main'` → bị tính vào topo + gating → sai thứ tự / **false cycle → run fail** | state_store SELECT thêm `flow_kind`; runner loại `flow_kind='message'` khỏi topo + gating |
+| 10 | Exclusive gateway **2 nhánh cùng có điều kiện** (không default) → mapper không set token → runner thấy token lạ → **cả 2 nhánh fire** | `_derive_gateway_conditions`: mọi 2-way exclusive → conditional=true arm, nhánh kia=false arm |
+| 1/2 | Token lạ ('truee' typo) / edge không token trên nhánh decision → **catch-all fire cả 2** | `_edge_is_live`: source là decision + token None/không nhận diện → **DEAD** (không còn fallthrough True) |
+| 12 | `is_default` bị bỏ qua khi edge cũng có `condition_expr` | `_edge_branch_token`: check `is_default` TRƯỚC |
+| 3 | Decision executor lỗi không emit `branch`/`matched_case` → runner coi như non-decision → fire hết | Guard: if_else/switch thiếu signal → **fail loud** (DecisionContractError) |
+| 5 | **Parallel join** dùng `any()` → chạy với input thiếu khi 1 nhánh bị prune | join (`node_type='join'`) dùng `all()` incoming live; node khác giữ `any()` (merge) |
+| 9 | Toán tử trong **chuỗi nháy** (`name == "a > b"`) bị split sai | `_parse_comparison` mask quoted regions trước khi tìm op |
+| (I) | approval_gate nhận role toàn khoảng trắng → resume không match | strip + drop role rỗng |
+
+Test: `test_workflow_combinations_e2e.py` (BPMN→mapper→runner end-to-end + data pipeline filter→sort→aggregate + 6 regression) · units trong `test_bpmn_mapper.py`. **Full suite 2779 pass.**
+
+**FOLLOW-UP (robustness/edge — chưa sửa, ghi nhận):** silent wrong-result trên dữ liệu xấu, không phải lỗi control-flow lõi:
+- skipped-vs-missing: `_resolve` trả None cho cả node bị skip lẫn không tồn tại → downstream (aggregate/filter/sort) im lặng dùng `[]`. Cần sentinel phân biệt.
+- filter drop row do predicate lỗi không log row nào/ vì sao; transform coerce None im lặng; aggregate `sum=[]→0` khi value toàn string.
+- JSONB-as-string: số lưu jsonb trả `str` → so sánh điều kiện sai kiểu (đã có chỗ json.loads, chưa phủ hết output node).
+- bare dotted identifier `a.b` trong điều kiện → luôn `$.input.a.b` (không suy được prior-node ref); switch `matched_case` non-string; switch executor case-sensitive còn gating lowercase (token mapper set nhất quán nên ít chạm).

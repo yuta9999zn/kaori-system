@@ -32,7 +32,7 @@ import structlog
 
 from ..node_executor import NodeContext, NodeExecutor, NodeExecutorError, NodeResult
 from ..side_effect import SideEffectClass
-from .pure import _eval_condition, _resolve
+from .pure import SKIPPED, _eval_condition, _resolve, require_rows
 from .data import _validate_identifier, TABLE_WHITELIST
 
 log = structlog.get_logger()
@@ -71,11 +71,7 @@ class SortExecutor(NodeExecutor):
     side_effect_class = SideEffectClass.PURE
 
     async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
-        rows = _resolve(config.get("rows"), ctx)
-        if rows is None:
-            rows = []
-        if not isinstance(rows, list):
-            raise NodeExecutorError("sort.rows must resolve to list")
+        rows = require_rows(config.get("rows"), ctx, "sort.rows")
 
         by_raw = config.get("by")
         if isinstance(by_raw, str):
@@ -152,6 +148,9 @@ class MergeExecutor(NodeExecutor):
         sources: list[list[Any]] = []
         for inp in inputs_raw:
             resolved = _resolve(inp, ctx)
+            if resolved is SKIPPED:
+                raise NodeExecutorError(
+                    "merge.inputs entry reads from a skipped upstream node (dead branch)")
             if resolved is None:
                 resolved = []
             if not isinstance(resolved, list):
@@ -220,11 +219,7 @@ class DeduplicateExecutor(NodeExecutor):
     side_effect_class = SideEffectClass.PURE
 
     async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
-        rows = _resolve(config.get("rows"), ctx)
-        if rows is None:
-            rows = []
-        if not isinstance(rows, list):
-            raise NodeExecutorError("deduplicate.rows must resolve to list")
+        rows = require_rows(config.get("rows"), ctx, "deduplicate.rows")
 
         keys = config.get("keys")
         if not isinstance(keys, list) or not keys:

@@ -127,7 +127,11 @@ def _edge_is_live(edge: dict[str, Any], src_output: Optional[dict[str, Any]]) ->
     so a mistagged/untagged edge must not become a silent catch-all that fires
     on every branch. (Non-decision sources keep every outgoing edge live.)
     """
+    # None = source not in prior_outputs; {__skipped__} = source was skipped.
+    # Both mean a dead upstream → edge dead (propagate the skip).
     if src_output is None:
+        return False
+    if isinstance(src_output, dict) and src_output.get("__skipped__") is True:
         return False
     branch = src_output.get("branch") if isinstance(src_output, dict) else None
     matched = src_output.get("matched_case") if isinstance(src_output, dict) else None
@@ -489,6 +493,10 @@ class WorkflowRunner:
                 for e in preds
             ):
                 skipped.add(node_key)
+                # Mark the skip in prior_outputs so a downstream node that reads
+                # $.thisNode.* gets the SKIPPED sentinel (fail loud) instead of a
+                # silent None/[] — and so _edge_is_live keeps propagating the skip.
+                prior_outputs[node_key] = {"__skipped__": True}
                 await self._record_node(
                     run_id=run_id, node=node, enterprise_id=enterprise_id,
                     side_effect_class="skipped", status="skipped",

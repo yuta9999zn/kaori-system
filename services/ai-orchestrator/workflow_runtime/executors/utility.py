@@ -28,7 +28,7 @@ import structlog
 
 from ..node_executor import NodeContext, NodeExecutor, NodeExecutorError, NodeResult
 from ..side_effect import SideEffectClass
-from .pure import _eval_condition, _resolve
+from .pure import SKIPPED, _eval_condition, _resolve, require_rows
 
 log = structlog.get_logger()
 
@@ -109,11 +109,7 @@ class FilterExecutor(NodeExecutor):
     side_effect_class = SideEffectClass.PURE
 
     async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
-        rows = _resolve(config.get("rows"), ctx)
-        if rows is None:
-            rows = []
-        if not isinstance(rows, list):
-            raise NodeExecutorError("filter.rows must resolve to list")
+        rows = require_rows(config.get("rows"), ctx, "filter.rows")
 
         condition = config.get("condition")
         if not isinstance(condition, dict):
@@ -126,7 +122,7 @@ class FilterExecutor(NodeExecutor):
 
         kept: list[Any] = []
         dropped = 0
-        for row in rows:
+        for row_idx, row in enumerate(rows):
             # Build a per-row context shadowing prior_outputs with '_row'.
             row_dict = row if isinstance(row, dict) else {"value": row}
             row_ctx = NodeContext(
@@ -142,9 +138,13 @@ class FilterExecutor(NodeExecutor):
             )
             try:
                 passed = _eval_condition(condition, row_ctx)
-            except NodeExecutorError:
-                # Bad predicate at row level — drop + count
+            except NodeExecutorError as e:
+                # Bad predicate at row level — drop + count, but LOG which row +
+                # why (a typo'd op would otherwise silently discard every row).
                 dropped += 1
+                log.warning("filter.row_predicate_failed",
+                            row_index=row_idx, error=str(e),
+                            run_id=str(ctx.run_id))
                 continue
             keep = (not passed) if negate else passed
             if keep:
@@ -220,11 +220,7 @@ class TransformExecutor(NodeExecutor):
         return value
 
     async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
-        rows = _resolve(config.get("rows"), ctx)
-        if rows is None:
-            rows = []
-        if not isinstance(rows, list):
-            raise NodeExecutorError("transform.rows must resolve to list")
+        rows = require_rows(config.get("rows"), ctx, "transform.rows")
 
         cols = config.get("output_columns")
         if not isinstance(cols, list) or not cols:
@@ -277,11 +273,7 @@ class SplitExecutor(NodeExecutor):
     side_effect_class = SideEffectClass.PURE
 
     async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
-        rows = _resolve(config.get("rows"), ctx)
-        if rows is None:
-            rows = []
-        if not isinstance(rows, list):
-            raise NodeExecutorError("split.rows must resolve to list")
+        rows = require_rows(config.get("rows"), ctx, "split.rows")
 
         mode = (config.get("mode") or "half").lower()
         if mode not in ("half", "predicate", "fraction"):
@@ -367,14 +359,8 @@ class JoinExecutor(NodeExecutor):
     side_effect_class = SideEffectClass.PURE
 
     async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
-        left = _resolve(config.get("left_rows"), ctx)
-        right = _resolve(config.get("right_rows"), ctx)
-        if left is None:
-            left = []
-        if right is None:
-            right = []
-        if not isinstance(left, list) or not isinstance(right, list):
-            raise NodeExecutorError("join.left_rows + join.right_rows must be lists")
+        left = require_rows(config.get("left_rows"), ctx, "join.left_rows")
+        right = require_rows(config.get("right_rows"), ctx, "join.right_rows")
 
         left_key = config.get("left_key")
         if not left_key or not isinstance(left_key, str):

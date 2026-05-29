@@ -273,8 +273,11 @@ anh: "tổ hợp các loại workflow, test thực thi hết item, soi lỗi log
 
 Test: `test_workflow_combinations_e2e.py` (BPMN→mapper→runner end-to-end + data pipeline filter→sort→aggregate + 6 regression) · units trong `test_bpmn_mapper.py`. **Full suite 2779 pass.**
 
-**FOLLOW-UP (robustness/edge — chưa sửa, ghi nhận):** silent wrong-result trên dữ liệu xấu, không phải lỗi control-flow lõi:
-- skipped-vs-missing: `_resolve` trả None cho cả node bị skip lẫn không tồn tại → downstream (aggregate/filter/sort) im lặng dùng `[]`. Cần sentinel phân biệt.
-- filter drop row do predicate lỗi không log row nào/ vì sao; transform coerce None im lặng; aggregate `sum=[]→0` khi value toàn string.
-- JSONB-as-string: số lưu jsonb trả `str` → so sánh điều kiện sai kiểu (đã có chỗ json.loads, chưa phủ hết output node).
-- bare dotted identifier `a.b` trong điều kiện → luôn `$.input.a.b` (không suy được prior-node ref); switch `matched_case` non-string; switch executor case-sensitive còn gating lowercase (token mapper set nhất quán nên ít chạm).
+**FOLLOW-UP robustness — ĐÃ SỬA 2026-05-30 (anh: "xử tiếp"):**
+- **skipped-vs-missing:** runner lưu `{"__skipped__":True}` vào prior_outputs cho node bị skip; `_resolve` trả sentinel `SKIPPED`; helper `require_rows()` → executor data (aggregate/filter/sort/split/join/transform/merge/deduplicate) **fail loud** khi đọc từ nhánh chết, thay vì âm thầm `[]`. None (absent) vẫn → `[]`. `_edge_is_live` coi sentinel là dead (giữ skip propagation). e2e `test_node_reading_skipped_branch_fails_loud`.
+- **filter** log + đếm row bị drop do predicate lỗi (`filter.row_predicate_failed` kèm row_index/error) — typo op không còn âm thầm xoá sạch.
+- **aggregate** coerce numeric-string (`'100'+'200'=300`, không còn `sum=0`); log khi bỏ value non-numeric. `_extract_values` dùng `_to_number`.
+- **JSONB-as-string:** `_eval_condition` coerce numeric-string cho ordering ops (`>` `>=` `<` `<=`) → `'90' >= 80` đúng số. `_coerce_numeric_pair`.
+- **switch** match case-insensitive (str) + numeric-aware (`'Gold'~'gold'`, `5~'5'`) khớp gating; `matched_case` ép primitive-safe. `_case_matches`.
+- **CÒN LẠI (ghi nhận, không sửa):** bare dotted identifier `a.b` trong điều kiện → luôn `$.input.a.b` (parser thuần, không có node-id để suy prior-node ref) — quy ước BPMN var = run input; nếu cần ref node thì dùng `$.nodeId.field` tường minh.
+Tests: `test_workflow_robustness.py` (14 case) + e2e. **Full suite 2793 pass.**

@@ -12,7 +12,7 @@ Executors:
 from __future__ import annotations
 
 import operator
-from typing import Any
+from typing import Any, Optional
 
 import structlog
 
@@ -21,20 +21,57 @@ from ..side_effect import SideEffectClass
 
 log = structlog.get_logger()
 
+# Marker the runner stores in prior_outputs for a node it SKIPPED (dead branch).
+SKIPPED_MARKER = "__skipped__"
+
+
+class _SkippedRef:
+    """Sentinel _resolve returns when a $.ref points at a SKIPPED upstream node.
+    Distinct from None (genuinely-null value / absent field) so a data executor
+    can fail loud instead of silently treating a dead-branch input as empty."""
+    __slots__ = ()
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return "<skipped-upstream>"
+
+
+SKIPPED = _SkippedRef()
+
+
+def require_rows(value: Any, ctx: "NodeContext", field: str = "rows") -> list:
+    """Resolve a $.ref expected to be a list of rows. Reading from a SKIPPED
+    upstream node raises (fail loud); None/absent → [] (genuinely empty)."""
+    v = _resolve(value, ctx)
+    if v is SKIPPED:
+        raise NodeExecutorError(
+            f"{field} reads from an upstream node that was skipped (dead branch)")
+    if v is None:
+        return []
+    if not isinstance(v, list):
+        raise NodeExecutorError(f"{field} must resolve to a list")
+    return v
+
 
 def _resolve(value: Any, ctx: NodeContext) -> Any:
     """Resolve a value reference. ``$.nodeId.field`` pulls from a prior node's
     output; ``$.input.field`` pulls from the run input (so a gateway condition
     lifted from BPMN, e.g. left='$.input.score', resolves against the trigger
-    payload). Non-'$.' values are returned as-is. Empty/None → None."""
+    payload). Non-'$.' values are returned as-is. Empty/None → None. If the
+    referenced node was SKIPPED, returns the SKIPPED sentinel."""
     if not isinstance(value, str) or not value.startswith("$."):
         return value
     path = value[2:].split(".")
     if not path:
         return None
     node_id = path[0]
-    # 'input' is a reserved root → run input_data; otherwise a prior node id.
-    cur: Any = ctx.input_data if node_id == "input" else ctx.prior_outputs.get(node_id)
+    if node_id == "input":
+        cur: Any = ctx.input_data
+    else:
+        cur = ctx.prior_outputs.get(node_id)
+        # A skipped node's output is the runner's skip marker — surface it as
+        # the SKIPPED sentinel rather than letting callers read off a {}.
+        if isinstance(cur, dict) and cur.get(SKIPPED_MARKER) is True:
+            return SKIPPED
     for part in path[1:]:
         if cur is None:
             return None
@@ -43,6 +80,47 @@ def _resolve(value: Any, ctx: NodeContext) -> Any:
         else:
             return None
     return cur
+
+
+def _to_number(x: Any) -> Optional[float]:
+    """int/float (not bool) → as-is; numeric string → number; else None."""
+    if isinstance(x, bool):
+        return None
+    if isinstance(x, (int, float)):
+        return x
+    if isinstance(x, str):
+        s = x.strip()
+        try:
+            return int(s)
+        except ValueError:
+            try:
+                return float(s)
+            except ValueError:
+                return None
+    return None
+
+
+def _coerce_numeric_pair(a: Any, b: Any) -> tuple[Any, Any]:
+    """For ordering comparisons: if BOTH operands are numerically comparable and
+    at least one is a string (e.g. JSONB returned '42'), compare as numbers.
+    Leaves non-numeric operands untouched."""
+    na, nb = _to_number(a), _to_number(b)
+    if na is not None and nb is not None and (isinstance(a, str) or isinstance(b, str)):
+        return na, nb
+    return a, b
+
+
+def _case_matches(when: Any, switch_on: Any) -> bool:
+    """switch case match — case-insensitive for strings, numeric-aware for
+    string↔number, so a 'Gold' case matches input 'gold' and a 5 case matches
+    input '5'. Aligns the executor with the runner's branch-gating, which
+    lowercases the edge token."""
+    if isinstance(when, str) and isinstance(switch_on, str):
+        return when.strip().lower() == switch_on.strip().lower()
+    nw, ns = _to_number(when), _to_number(switch_on)
+    if nw is not None and ns is not None and (isinstance(when, str) or isinstance(switch_on, str)):
+        return nw == ns
+    return when == switch_on
 
 
 _OPS = {
@@ -72,6 +150,16 @@ def _eval_condition(condition: dict[str, Any], ctx: NodeContext) -> bool:
         raise NodeExecutorError(f"Unknown op in condition: {op!r}")
     left = _resolve(condition.get("left"), ctx)
     right = _resolve(condition.get("right"), ctx)
+    # A reference into a skipped branch is treated as None here (the condition
+    # simply doesn't hold) rather than raising mid-evaluation.
+    if left is SKIPPED:
+        left = None
+    if right is SKIPPED:
+        right = None
+    # Ordering comparisons: coerce numeric strings (e.g. JSONB-returned '42')
+    # so `'42' >= 80` compares as numbers, not lexically / not a type error.
+    if op in (">", ">=", "<", "<="):
+        left, right = _coerce_numeric_pair(left, right)
     try:
         return bool(_OPS[op](left, right))
     except TypeError as e:
@@ -124,6 +212,8 @@ class SwitchExecutor(NodeExecutor):
 
     async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
         switch_on = _resolve(config.get("input"), ctx)
+        if switch_on is SKIPPED:
+            switch_on = None
         cases = config.get("cases") or []
         if not isinstance(cases, list):
             raise NodeExecutorError("switch.config.cases must be a list")
@@ -131,11 +221,14 @@ class SwitchExecutor(NodeExecutor):
             if not isinstance(case, dict):
                 continue
             when = _resolve(case.get("when"), ctx)
-            if when == switch_on:
+            if _case_matches(when, switch_on):
                 return NodeResult(
                     status="completed",
                     output_data={
-                        "matched_case": when,
+                        # primitive-safe matched_case so branch-gating's
+                        # str(matched).lower() stays meaningful.
+                        "matched_case": when if isinstance(when, (str, int, float, bool))
+                                        else str(when),
                         "value": _resolve(case.get("then"), ctx),
                         "matched": True,
                     },
@@ -175,11 +268,7 @@ class AggregateExecutor(NodeExecutor):
     side_effect_class = SideEffectClass.PURE
 
     async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
-        rows = _resolve(config.get("rows"), ctx)
-        if rows is None:
-            rows = []
-        if not isinstance(rows, list):
-            raise NodeExecutorError("aggregate.config.rows must resolve to a list")
+        rows = require_rows(config.get("rows"), ctx, "aggregate.rows")
         fn_name = config.get("fn", "count")
         if fn_name not in _AGG_FNS:
             raise NodeExecutorError(
@@ -225,12 +314,23 @@ class AggregateExecutor(NodeExecutor):
             return list(rows)
         if not metric:
             raise NodeExecutorError(f"aggregate.config.metric required for fn={fn_name}")
-        out = []
+        out, dropped = [], 0
         for row in rows:
-            if isinstance(row, dict):
-                v = row.get(metric)
-                if isinstance(v, (int, float)):
-                    out.append(v)
+            if isinstance(row, dict) and metric in row:
+                # Coerce numeric strings (e.g. JSONB-returned '100') so a sum
+                # over '100','200' is 300, not silently 0.
+                n = _to_number(row.get(metric))
+                if n is not None:
+                    out.append(n)
+                else:
+                    dropped += 1
+        if dropped and not out:
+            # All values were non-numeric — surface it; sum([])→0 would mask it.
+            log.warning("aggregate.all_values_non_numeric",
+                        metric=metric, fn=fn_name, dropped=dropped)
+        elif dropped:
+            log.warning("aggregate.some_values_dropped",
+                        metric=metric, fn=fn_name, dropped=dropped, kept=len(out))
         return out
 
 

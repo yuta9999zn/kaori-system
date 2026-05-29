@@ -297,6 +297,27 @@ async def test_join_requires_all_arms(monkeypatch):
     assert st["J"]["status"] == "skipped"     # all() gate: B arm dead → join skipped
 
 
+@pytest.mark.asyncio
+async def test_node_reading_skipped_branch_fails_loud(monkeypatch):
+    """Bug #17: a node that RUNS (live path) but references a node on a DEAD
+    branch used to silently aggregate over []. Now require_rows fails loud."""
+    eid, wf = uuid4(), uuid4()
+    D, Live, Dead, Agg = uuid4(), uuid4(), uuid4(), uuid4()
+    nodes = [
+        _node(D, "if_else", config={"condition": {"left": 1, "op": "<", "right": 2}}, seq=0),
+        _node(Live, "noop", seq=1),    # true arm runs
+        _node(Dead, "noop", seq=1),    # false arm → skipped
+        _node(Agg, "aggregate", config={"rows": f"$.{Dead}.rows",
+              "metric": "x", "fn": "sum"}, seq=2),
+    ]
+    edges = [_edge(D, Live, condition_expr="true"), _edge(D, Dead, condition_expr="false"),
+             _edge(Live, Agg)]   # Agg reachable via live arm → it RUNS
+    _stub(monkeypatch, nodes=nodes, edges=edges, wf_id=wf, eid=eid)
+    out = await WorkflowRunner().run(run_id=uuid4(), enterprise_id=eid)
+    assert out["status"] == "failed"
+    assert "skipped" in out["error"].lower()
+
+
 # ─── approval whitespace-role guard (bug I) ───────────────────────────────────
 
 @pytest.mark.asyncio

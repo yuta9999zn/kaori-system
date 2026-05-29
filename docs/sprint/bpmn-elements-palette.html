@@ -162,9 +162,18 @@
     <li><b>Sự kiện đầu/cuối → Event</b>: Start (None/Message/Timer…), End (None/Message/Terminate…), boundary cho lỗi/timeout.</li>
     <li><b>Nối</b>: sequence flow trong pool; message flow giữa pool; gắn điều kiện lên nhánh gateway.</li>
   </ol>
-  <div class="qa"><b>Lưu trữ &amp; kéo-thả:</b> mỗi ký hiệu ở §A là 1 entry trong catalog (<code>bpmn-elements.ts</code>) với <code>id · category · bpmnType · marker · icon</code>. Palette kéo-thả tương lai render trực tiếp từ catalog này — không hardcode. Builder lưu node + edge có <code>port_type</code> (ADR-0035, đã có) + sẽ thêm <code>pool/lane</code> + map sang <code>bpmnType</code> để <b>xuất BPMN 2.0 XML</b>.</div>
+  <div class="qa"><b>Lưu trữ &amp; kéo-thả:</b> mỗi ký hiệu ở §A là 1 entry trong catalog (<code>bpmn-elements.ts</code>) với <code>id · category · bpmnType · marker · icon</code>. Palette kéo-thả tương lai render trực tiếp từ catalog này — không hardcode.</div>
 
-  <p style="margin-top:20px;font-size:12px;color:var(--mute)">Kaori · BPMN palette &amp; chuẩn dựng workflow · 2026-05-29 · catalog: <code>frontend/lib/bpmn/bpmn-elements.ts</code> · spec: <code>WORKFLOW_BUILDER_REDESIGN.md</code></p>
+  <h2>D. Trạng thái BE (đã ship 2026-05-29)</h2>
+  <ul class="steps">
+    <li><b>Lưu diagram:</b> <code>workflows.bpmn_xml</code> (mig 115) + <code>GET/PUT /workflows/{id}/bpmn</code>. PUT parse-validate → 400 nếu sai, trả <code>design_summary</code> (pools/lanes/message-flow/boundary/design-only).</li>
+    <li><b>Mapper full-fidelity</b> <code>workflow_runtime/bpmn_mapper.py</code> (đối chiếu OMG BPMN 2.0.2): Pool/Participant + <b>Lane (role)</b>, Message Flow cross-pool, Sub-Process lồng, Boundary (<code>attachedToRef</code>), gateway <code>default</code>, đủ event-definition, 5 gateway. Ngoài subset chạy được: Conversation/Choreography/data/artifact (vẫn vẽ trong bpmn-js).</li>
+    <li><b>Sync → workflow_nodes/edges:</b> <code>POST /workflows/{id}/bpmn/sync</code> chiếu BPMN thành node/edge (mig 116: <code>pool_name/lane_name/bpmn_type/event_definition</code>; edges <code>flow_kind/is_default</code>) → tree view + builder thấy step kèm pool/lane. Trả <code>dangling_branches</code> (reuse validator).</li>
+    <li><b>Nối runner (mig 117):</b> 1 cột chuẩn <code>node_type_catalog_key</code> (executor key) — sync/clone/builder đều populate; vá 3 cột phantom runner đọc trước đây (alias <code>config/condition</code>). Node executable → runner chạy; ngoài subset → badge ⚙ "Thiết kế, chưa thực thi".</li>
+    <li><b>Watermark bpmn.io:</b> anh chốt GIỮ — không cần license OEM Camunda.</li>
+  </ul>
+
+  <p style="margin-top:20px;font-size:12px;color:var(--mute)">Kaori · BPMN palette &amp; chuẩn dựng workflow · 2026-05-29 · catalog: <code>frontend/lib/bpmn/bpmn-elements.ts</code> · mapper: <code>workflow_runtime/bpmn_mapper.py</code> · spec: <code>WORKFLOW_BUILDER_REDESIGN.md</code> §11</p>
 </div>
 
 <script>

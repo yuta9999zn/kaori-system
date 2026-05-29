@@ -123,6 +123,9 @@ class NodeCreate(BaseModel):
     # Phase 2 — decision_config: shape varies per node_type. See mig 058
     # column comment. step nodes ignore this field.
     decision_config:    dict = Field(default_factory=dict)
+    # mig 117 — executor key the runner routes on. None = design-only node
+    # (no executor); the structural node_type alone never reaches the runner.
+    node_type_catalog_key: Optional[str] = Field(default=None, max_length=60)
 
 
 class NodeUpdate(BaseModel):
@@ -167,14 +170,15 @@ class NodeOut(BaseModel):
     position_y:         float
     sequence_order:     int
     decision_config:    dict = Field(default_factory=dict)
-    # mig 116 — BPMN-origin metadata (NULL for legacy/hand-built nodes).
-    bpmn_element_id:    Optional[str] = None
-    bpmn_type:          Optional[str] = None
-    kaori_node_type:    Optional[str] = None
-    pool_name:          Optional[str] = None
-    lane_name:          Optional[str] = None
-    event_definition:   Optional[str] = None
-    attached_to_ref:    Optional[str] = None
+    # mig 116/117 — BPMN-origin metadata (NULL for legacy/hand-built nodes).
+    # node_type_catalog_key = executor key the runner routes on (mig 117).
+    bpmn_element_id:        Optional[str] = None
+    bpmn_type:              Optional[str] = None
+    node_type_catalog_key:  Optional[str] = None
+    pool_name:              Optional[str] = None
+    lane_name:              Optional[str] = None
+    event_definition:       Optional[str] = None
+    attached_to_ref:        Optional[str] = None
 
 
 class EdgeCreate(BaseModel):
@@ -339,7 +343,7 @@ def _row_to_node(row) -> NodeOut:
         decision_config=decision_cfg if isinstance(decision_cfg, dict) else {},
         bpmn_element_id=_opt("bpmn_element_id"),
         bpmn_type=_opt("bpmn_type"),
-        kaori_node_type=_opt("kaori_node_type"),
+        node_type_catalog_key=_opt("node_type_catalog_key"),
         pool_name=_opt("pool_name"),
         lane_name=_opt("lane_name"),
         event_definition=_opt("event_definition"),
@@ -751,9 +755,9 @@ async def create_node(
                    position_x, position_y,
                    title, title_vi, note, hashtags,
                    required_document_types, expected_mapping_template_id,
-                   config, sequence_order, decision_config)
+                   config, sequence_order, decision_config, node_type_catalog_key)
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-                       $14::jsonb, $15, $16::jsonb, $17, $18::jsonb)
+                       $14::jsonb, $15, $16::jsonb, $17, $18::jsonb, $19)
                RETURNING *""",
             workflow_id, wf["enterprise_id"], wf["workspace_id"], wf["department_id"],
             body.node_type, resolved_category, resolved_side_effect,
@@ -761,6 +765,7 @@ async def create_node(
             body.title, body.title_vi, body.note, body.hashtags,
             _json(body.required_document_types), body.expected_mapping_template_id,
             _json(body.config), body.sequence_order, _json(body.decision_config),
+            body.node_type_catalog_key,
         )
     return _row_to_node(row)
 
@@ -1073,10 +1078,14 @@ async def put_workflow_bpmn(
 
 class BpmnSyncOut(BaseModel):
     """Result of projecting the BPMN diagram onto workflow_nodes/edges."""
-    workflow_id:    UUID
-    nodes_created:  int
-    edges_created:  int
-    design_summary: dict
+    workflow_id:        UUID
+    nodes_created:      int
+    edges_created:      int
+    design_summary:     dict
+    # Run-readiness: decision/fan-out nodes whose branches aren't fully wired
+    # (reuses the same validator the state-transition gate uses). Empty = the
+    # control-flow topology won't trip the dangling-branch guard.
+    dangling_branches:  list[dict] = Field(default_factory=list)
 
 
 @router.post("/workflows/{workflow_id}/bpmn/sync", response_model=BpmnSyncOut)
@@ -1160,7 +1169,7 @@ async def sync_workflow_bpmn(
                            node_type, category, side_effect_class,
                            position_x, position_y, title, sequence_order,
                            required_document_types, config, decision_config,
-                           bpmn_element_id, bpmn_type, kaori_node_type,
+                           bpmn_element_id, bpmn_type, node_type_catalog_key,
                            pool_name, lane_name, event_definition, attached_to_ref)
                        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
                                '[]'::jsonb, '{}'::jsonb, '{}'::jsonb,
@@ -1168,7 +1177,10 @@ async def sync_workflow_bpmn(
                     new_id, workflow_id, ent_id, ws_id, dept_id,
                     stype, category, side_effect,
                     n.position_x, n.position_y, n.title, idx,
-                    n.client_id, n.bpmn_type, n.kaori_node_type,
+                    # node_type_catalog_key = the RESOLVED executor key (n.node_type),
+                    # not the raw kaori attr (None on gateways/events). This is what
+                    # the runner routes on (mig 117).
+                    n.client_id, n.bpmn_type, n.node_type,
                     n.pool, n.lane, n.event_definition, n.attached_to,
                 )
 
@@ -1194,17 +1206,24 @@ async def sync_workflow_bpmn(
                 )
                 edges_created += 1
 
+        # Run-readiness: reuse the dangling-branch validator (same gate as the
+        # TESTING/ACTIVE_BASELINE transition) so the builder can flag unwired
+        # decision arms right after a sync.
+        dangling = await _check_dangling_branches(conn, workflow_id)
+
     log.info(
         "workflow.bpmn.sync",
         workflow_id=str(workflow_id),
         nodes=len(client_to_real),
         edges=edges_created,
+        dangling=len(dangling),
     )
     return BpmnSyncOut(
         workflow_id=workflow_id,
         nodes_created=len(client_to_real),
         edges_created=edges_created,
         design_summary=summarize(diagram),
+        dangling_branches=dangling,
     )
 
 
@@ -1416,9 +1435,9 @@ async def clone_from_template(
                            node_type, category, side_effect_class,
                            position_x, position_y,
                            title, title_vi, note, hashtags,
-                           required_document_types, sequence_order)
+                           required_document_types, sequence_order, node_type_catalog_key)
                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-                               $15::jsonb, $16)""",
+                               $15::jsonb, $16, $17)""",
                     new_id, wf_row["workflow_id"], target_enterprise_id, workspace_id, body.department_id,
                     raw_node.get("node_type", "step"),
                     raw_node.get("category", "data_input"),
@@ -1431,6 +1450,9 @@ async def clone_from_template(
                     raw_node.get("hashtags", []),
                     _json(raw_node.get("required_document_types", [])),
                     raw_node.get("sequence_order", 0),
+                    # Carry the executor key from the template def so the cloned
+                    # workflow is runnable (mig 117). NULL if the template omits it.
+                    raw_node.get("node_type_catalog_key"),
                 )
 
             for raw_edge in wf_def.get("edges", []):

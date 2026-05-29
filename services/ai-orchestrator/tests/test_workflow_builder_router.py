@@ -1034,8 +1034,13 @@ class TestWorkflowBpmnSync:
         assert body["nodes_created"] == 2     # startEvent + serviceTask
         assert body["edges_created"] == 1
         assert body["design_summary"]["executable_count"] == 2
+        assert body["dangling_branches"] == []
         # DELETE nodes + edges + INSERTs all went through conn.execute.
         assert conn.execute.await_count >= 4
+        # The resolved executor key (classify_text) must be written so the
+        # runner can route the node (mig 117).
+        all_args = [a for c in conn.execute.await_args_list for a in c.args]
+        assert "classify_text" in all_args
 
     def test_sync_404_when_missing(self, app_client, conn):
         conn.fetchrow.return_value = None

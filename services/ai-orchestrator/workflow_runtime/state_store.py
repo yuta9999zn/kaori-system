@@ -231,8 +231,11 @@ async def load_workflow_definition(
         node_rows = await conn.fetch(
             # type_version (ADR-0035): project it so the runner's get_versioned
             # actually pins the built version (B3 was a no-op without it).
-            "SELECT node_id, node_type_catalog_key, config_json, sequence_order, "
-            "       type_version "
+            # config_json/condition_expr are the runner's internal names —
+            # alias the REAL columns (config, mig 053; condition, mig 053) so
+            # there is one source of truth, no duplicate columns (mig 117).
+            "SELECT node_id, node_type_catalog_key, config AS config_json, "
+            "       sequence_order, type_version "
             "FROM workflow_nodes WHERE workflow_id = $1 "
             "ORDER BY sequence_order, node_id",
             workflow_id,
@@ -240,7 +243,8 @@ async def load_workflow_definition(
         edge_rows = await conn.fetch(
             # port_type (ADR-0035 B5): runner topo-sorts only 'main'; ai_* are
             # side connections.
-            "SELECT source_node_id, target_node_id, condition_expr, port_type "
+            "SELECT source_node_id, target_node_id, condition AS condition_expr, "
+            "       port_type "
             "FROM workflow_edges WHERE workflow_id = $1",
             workflow_id,
         )

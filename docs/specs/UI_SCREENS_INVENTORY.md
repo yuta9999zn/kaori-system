@@ -66,7 +66,7 @@ Route base: `/p2/*`. Users: MANAGER (≥1 required), OPERATOR, ANALYST, VIEWER.
 | P2-23 | Reports Dashboard | List + schedule |
 | P2-24 | Report Builder | Compose + preview |
 | P2-25 | Report Distribution | Channels: email, slack, webhook |
-| P2-26 | Workflow Builder | Card-chain builder; P0 (2026-05-29) nối nhánh tới node đích bằng edge thật + fork hiển thị tên đích. Lane+canvas redesign → `WORKFLOW_BUILDER_REDESIGN.md` |
+| P2-26 | Workflow Builder | **PIVOT → BPMN thật (bpmn-js)** 2026-05-29. BE ship: `GET/PUT /workflows/{id}/bpmn` (lưu BPMN 2.0 XML, mig 115) + `POST /workflows/{id}/bpmn/sync` (chiếu BPMN → nodes/edges có pool/lane, mig 116) + nối runner (`node_type_catalog_key`, mig 117). Mapper full-fidelity `workflow_runtime/bpmn_mapper.py`. FE nhúng bpmn-js + properties panel = chờ FE resume. Spec → `WORKFLOW_BUILDER_REDESIGN.md` §11 |
 | P2-27 | Workflow Testing / 90-day Parallel Run | Test + parallel-run mode |
 | P2-28 | Process Mining | Scope, findings, translate to workflow |
 | P2-29 | Risk / Strategy / OKR Workspace | Combined planning canvas |

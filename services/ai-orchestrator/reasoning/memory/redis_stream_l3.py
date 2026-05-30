@@ -87,7 +87,7 @@ class RedisStreamL3Producer(TierStore):
     Construct with an already-opened redis.asyncio.Redis client.
     """
 
-    tier = MemoryTier.L3_EPISODIC
+    tier = MemoryTier.L3_CONSOLIDATED
 
     def __init__(self, *, redis: "Redis"):
         self._redis = redis
@@ -282,7 +282,7 @@ def _record_from_stream_fields(fields: dict) -> MemoryRecord:
         memory_type=MemoryType(decoded["memory_type"]),
         content=decoded["content"],
         record_id=UUID(decoded["record_id"]),
-        tier=MemoryTier.L3_EPISODIC,
+        tier=MemoryTier.L3_CONSOLIDATED,
         occurred_at=occurred_at,
         session_id=decoded.get("session_id") or None,
         entity_id=UUID(decoded["entity_id"]) if decoded.get("entity_id") else None,

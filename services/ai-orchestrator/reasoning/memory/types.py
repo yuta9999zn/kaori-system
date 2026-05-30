@@ -21,21 +21,54 @@ from typing import Any, Optional
 from uuid import UUID, uuid4
 
 
+# Two ORTHOGONAL axes (ADR-0036 cleanup) — keep them distinct:
+#   • MemoryTier = LIFECYCLE / storage stage (how long-lived, where stored):
+#       L1_WORKING → L2_SHORT → L3_CONSOLIDATED → L4_LONG, driven by importance.
+#       (L3 was historically "L3_EPISODIC", which overloaded the EPISODIC *type*;
+#        renamed to L3_CONSOLIDATED so the tier axis is purely lifecycle.)
+#   • MemoryType = COGNITIVE CATEGORY (what kind of content the memory holds).
+#
+# The classic cognitive taxonomy (working / semantic / procedural / episodic)
+# is a VIEW over these axes, not a separate store (see classic_memory_class):
+#       working    ≈ MemoryTier.L1_WORKING (a lifecycle stage, not a type)
+#       episodic   ← MemoryType.EPISODIC, DECISION       (events / what happened)
+#       semantic   ← MemoryType.SEMANTIC                 (learned domain facts)
+#       procedural ← MemoryType.PROCEDURAL, OPERATIONAL  (how-to / recipes)
+# Trust half-lives already encode the cognitive durability difference
+# (semantic/procedural age slowly, episodic fast — see _HALFLIFE_DAYS).
 class MemoryTier(str, Enum):
-    """4-tier hierarchy per §7.1."""
-    L1_WORKING  = "L1_WORKING"
-    L2_SHORT    = "L2_SHORT"
-    L3_EPISODIC = "L3_EPISODIC"
-    L4_LONG     = "L4_LONG"
+    """LIFECYCLE / storage stage (§7.1) — NOT a cognitive type. Importance
+    promotes a memory up the chain; decay/forget removes it."""
+    L1_WORKING      = "L1_WORKING"       # active turn (≈ working memory)
+    L2_SHORT        = "L2_SHORT"         # recent session
+    L3_CONSOLIDATED = "L3_CONSOLIDATED"  # distilled into the long-term store
+    L4_LONG         = "L4_LONG"          # durable, validated
 
 
 class MemoryType(str, Enum):
-    """5 memory types per §7.2."""
+    """COGNITIVE CATEGORY (§7.2) of a memory's content."""
     EPISODIC    = "EPISODIC"
     SEMANTIC    = "SEMANTIC"
     PROCEDURAL  = "PROCEDURAL"
     OPERATIONAL = "OPERATIONAL"
     DECISION    = "DECISION"
+
+
+# The classic 4-type taxonomy as a VIEW over MemoryType (working = the L1 tier).
+CLASSIC_MEMORY_CLASS: dict[MemoryType, str] = {
+    MemoryType.EPISODIC:    "episodic",
+    MemoryType.DECISION:    "episodic",    # a recorded decision is an event
+    MemoryType.SEMANTIC:    "semantic",
+    MemoryType.PROCEDURAL:  "procedural",
+    MemoryType.OPERATIONAL: "procedural",  # operational how-to
+}
+
+
+def classic_memory_class(memory_type: MemoryType) -> str:
+    """Map a Kaori MemoryType onto the classic cognitive taxonomy
+    (episodic / semantic / procedural). 'working' is the L1 tier, not a type —
+    use the MemoryTier axis for that."""
+    return CLASSIC_MEMORY_CLASS.get(memory_type, "semantic")
 
 
 @dataclass

@@ -77,7 +77,7 @@ async def test_put_executes_insert(store, mock_conn):
     assert "INSERT INTO memory_l3" in sql
     assert "ON CONFLICT" in sql
     # Tier overwritten on put
-    assert rec.tier == MemoryTier.L3_EPISODIC
+    assert rec.tier == MemoryTier.L3_CONSOLIDATED
 
 
 # ─── get ────────────────────────────────────────────────────────────

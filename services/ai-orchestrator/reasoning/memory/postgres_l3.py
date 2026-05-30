@@ -1,7 +1,7 @@
 """
 PostgresTierStore — production-grade L3 backend (Phase 2 wire).
 
-Drop-in replacement for InMemoryTierStore at the L3_EPISODIC tier.
+Drop-in replacement for InMemoryTierStore at the L3_CONSOLIDATED tier.
 Same TierStore ABC — MemoryService swaps without code changes.
 
 Behaviour:
@@ -56,7 +56,7 @@ class PostgresTierStore(TierStore):
     shared.db module.
     """
 
-    def __init__(self, *, acquire_for_tenant, tier: MemoryTier = MemoryTier.L3_EPISODIC):
+    def __init__(self, *, acquire_for_tenant, tier: MemoryTier = MemoryTier.L3_CONSOLIDATED):
         self.tier = tier
         self._acquire = acquire_for_tenant
 

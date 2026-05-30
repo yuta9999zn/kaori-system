@@ -98,7 +98,7 @@ async def test_write_semantic_lands_at_l4():
 async def test_write_decision_lands_at_l3():
     svc = MemoryService()
     r = await svc.write(T1, MemoryType.DECISION, "approved invoice INV-001")
-    assert r.tier == MemoryTier.L3_EPISODIC
+    assert r.tier == MemoryTier.L3_CONSOLIDATED
 
 
 # ─── Retrieve ───────────────────────────────────────────────────────
@@ -266,13 +266,13 @@ async def test_introspect_groups_by_entity_across_tiers():
 
 @pytest.mark.asyncio
 async def test_in_memory_tier_store_round_trip():
-    store = InMemoryTierStore(MemoryTier.L3_EPISODIC)
+    store = InMemoryTierStore(MemoryTier.L3_CONSOLIDATED)
     r = MemoryRecord(tenant_id=T1, memory_type=MemoryType.OPERATIONAL, content="x")
     await store.put(r)
     got = await store.get(T1, r.record_id)
     assert got is not None
     # Tier is overwritten to the store's tier on put
-    assert got.tier == MemoryTier.L3_EPISODIC
+    assert got.tier == MemoryTier.L3_CONSOLIDATED
 
 
 @pytest.mark.asyncio

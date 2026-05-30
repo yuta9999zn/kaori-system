@@ -69,7 +69,7 @@ def _sample_record(tenant_id) -> MemoryRecord:
     return MemoryRecord(
         tenant_id=tenant_id, memory_type=MemoryType.DECISION,
         content="Alice prefers email over phone",
-        tier=MemoryTier.L3_EPISODIC,
+        tier=MemoryTier.L3_CONSOLIDATED,
         session_id="s1", entity_id=None,
         metadata={},
     )

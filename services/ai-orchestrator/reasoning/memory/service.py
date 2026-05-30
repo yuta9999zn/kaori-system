@@ -30,8 +30,9 @@ import structlog
 
 from .stores import InMemoryTierStore, TierStore, cheap_text_match
 from .types import (
-    MemoryRecord, MemoryTier, MemoryType, compute_importance,
-    experience_level, reinforce_confidence, trust_factor,
+    MemoryRecord, MemoryTier, MemoryType, classic_memory_class,
+    compute_importance, compute_trust, experience_level,
+    reinforce_confidence, trust_factor,
 )
 
 log = structlog.get_logger()
@@ -42,8 +43,8 @@ _DEFAULT_TIER: dict[MemoryType, MemoryTier] = {
     MemoryType.EPISODIC:    MemoryTier.L2_SHORT,
     MemoryType.SEMANTIC:    MemoryTier.L4_LONG,
     MemoryType.PROCEDURAL:  MemoryTier.L4_LONG,
-    MemoryType.OPERATIONAL: MemoryTier.L3_EPISODIC,
-    MemoryType.DECISION:    MemoryTier.L3_EPISODIC,
+    MemoryType.OPERATIONAL: MemoryTier.L3_CONSOLIDATED,
+    MemoryType.DECISION:    MemoryTier.L3_CONSOLIDATED,
 }
 
 
@@ -66,14 +67,14 @@ class MemoryService:
     ):
         self.l1 = l1 or InMemoryTierStore(MemoryTier.L1_WORKING)
         self.l2 = l2 or InMemoryTierStore(MemoryTier.L2_SHORT)
-        self.l3 = l3 or InMemoryTierStore(MemoryTier.L3_EPISODIC)
+        self.l3 = l3 or InMemoryTierStore(MemoryTier.L3_CONSOLIDATED)
         self.l4 = l4 or InMemoryTierStore(MemoryTier.L4_LONG)
 
     def _tier_store(self, tier: MemoryTier) -> TierStore:
         return {
             MemoryTier.L1_WORKING:  self.l1,
             MemoryTier.L2_SHORT:    self.l2,
-            MemoryTier.L3_EPISODIC: self.l3,
+            MemoryTier.L3_CONSOLIDATED: self.l3,
             MemoryTier.L4_LONG:     self.l4,
         }[tier]
 
@@ -142,7 +143,7 @@ class MemoryService:
         """RAG-style retrieval across tiers per §7.4.
 
         tier='auto' walks L2 → L3 → L4 in spec order; an explicit tier
-        name (e.g. 'L3_EPISODIC') restricts the scan.
+        name (e.g. 'L3_CONSOLIDATED') restricts the scan.
 
         Mem0-inspired (ship 2026-05-17):
         - `entity_id`: when set, records whose ``entity_id`` matches get
@@ -153,7 +154,7 @@ class MemoryService:
         """
         # 1. Resolve tier list
         if tier == "auto":
-            tiers_to_walk = [MemoryTier.L2_SHORT, MemoryTier.L3_EPISODIC, MemoryTier.L4_LONG]
+            tiers_to_walk = [MemoryTier.L2_SHORT, MemoryTier.L3_CONSOLIDATED, MemoryTier.L4_LONG]
         else:
             try:
                 tiers_to_walk = [MemoryTier(tier)]
@@ -312,7 +313,7 @@ class MemoryService:
         records = await self.l2.list_all(tenant_id)
         for r in records:
             await self.l2.delete(tenant_id, r.record_id)
-            r.tier = MemoryTier.L3_EPISODIC
+            r.tier = MemoryTier.L3_CONSOLIDATED
             await self.l3.put(r)
             moved += 1
         return moved
@@ -342,6 +343,83 @@ class MemoryService:
                 await self.l4.put(r)
                 moved += 1
         return moved
+
+    # ─── promote memory → tenant KB (ADR-0032/0033 loop) ──────
+    async def promote_to_knowledge(
+        self, tenant_id: UUID, *, knowledge_store,
+        min_trust: float = 0.8, min_appearances: int = 2,
+        now: Optional[datetime] = None,
+    ) -> int:
+        """Close the "kho tự nâng cấp" loop: a MATURE, validated procedural/
+        semantic memory becomes part of the tenant's OWN foundational KB
+        (tier 4) so it feeds the coverage gate ("học 1 hiểu 10").
+
+        Tenant-scoped only (K-1) — promotion goes to the tenant's tier-4
+        knowledge, NOT global curated (that elevation is a human-gated curation
+        step). Idempotent: a deterministic doc id (uuid5 of the memory) makes
+        re-promotion upsert the same KB row, and the memory is flagged so it is
+        promoted once. LLM-free + cheap — safe to run in the consolidate cron.
+        """
+        from uuid import NAMESPACE_URL, uuid5
+        from ..knowledge.store import KnowledgeDocument  # local: avoid coupling
+
+        if now is None:
+            now = datetime.now(timezone.utc)
+        promotable = {MemoryType.PROCEDURAL, MemoryType.SEMANTIC, MemoryType.OPERATIONAL}
+        promoted = 0
+        for store in (self.l4, self.l3):
+            for r in await store.list_all(tenant_id):
+                if r.memory_type not in promotable:
+                    continue
+                if r.metadata.get("promoted_to_kb"):
+                    continue
+                if r.session_appearance_count < min_appearances:
+                    continue
+                if compute_trust(r, now=now)["score"] < min_trust:
+                    continue
+                title = (r.metadata.get("name") or r.content)[:120]
+                doc = KnowledgeDocument(
+                    title=title, content=r.content, tier=4, tenant_id=tenant_id,
+                    category=classic_memory_class(r.memory_type),
+                    source="memory_promotion", confidence=r.confidence,
+                    document_id=uuid5(NAMESPACE_URL, f"kaori-mem:{r.record_id}"),
+                )
+                try:
+                    await knowledge_store.put(doc, scope_tenant_id=tenant_id)
+                except Exception as exc:  # noqa: BLE001 — best-effort, never abort cron
+                    log.warning("memory.promote_to_kb.fail", tenant_id=str(tenant_id),
+                                record_id=str(r.record_id), error=str(exc)[:160])
+                    continue
+                r.metadata["promoted_to_kb"] = True
+                await store.put(r)   # persist the flag
+                promoted += 1
+        return promoted
+
+    async def seed_procedural_from_kb(
+        self, tenant_id: UUID, *, knowledge_store, limit: int = 10,
+    ) -> int:
+        """Bootstrap the PROCEDURAL room ("phương-pháp") from the curated
+        foundational KB (ADR-0032 bridge). For each top foundational principle
+        (tier 1-2) we write a thin recipe memory that POINTS at the KB doc — it
+        does NOT copy the principle body (no duplication, per ADR-0033). The
+        recipe is a navigable handle that consolidation/recall can link from.
+        Idempotent via a deterministic record id."""
+        from uuid import NAMESPACE_URL, uuid5
+
+        docs = await knowledge_store.list_documents(tenant_id, limit=100)
+        foundational = [d for d in docs if (d.tier or 9) <= 2][:limit]
+        seeded = 0
+        for d in foundational:
+            rec = MemoryRecord(
+                tenant_id=tenant_id, memory_type=MemoryType.PROCEDURAL,
+                content=f"Áp dụng nguyên tắc nền: «{d.title}» (KB#{str(d.document_id)[:8]}).",
+                tier=MemoryTier.L4_LONG, trust_source="seed", confidence=0.75,
+                metadata={"name": f"recipe:{d.title}", "from_kb": str(d.document_id)},
+            )
+            rec.record_id = uuid5(NAMESPACE_URL, f"kaori-recipe:{tenant_id}:{d.document_id}")
+            await self.l4.put(rec)
+            seeded += 1
+        return seeded
 
     # ─── forget (TTL + GDPR) ───────────────────────────────────
 

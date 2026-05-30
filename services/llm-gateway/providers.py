@@ -44,6 +44,19 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 # Single-prompt completion (Phase 1 callers, unchanged)
 # ===========================================================================
 
+def _resolve_local_model(model_id: str) -> str:
+    """Concrete Ollama model to call for a LOCAL (internal) request.
+
+    The deployment's ``OLLAMA_MODEL`` env is the single source of truth for which
+    model is actually pulled — the pilot runs ``qwen2.5:7b`` while the routing
+    table logically names ``qwen2.5:14b``. Honouring the env here keeps the
+    routing model-tag-agnostic and avoids a 404 (→ 502) when the routed tag isn't
+    the one deployed. Falls back to the requested model_id when the env is unset
+    (production parity / tests). No model name is hardcoded.
+    """
+    return os.getenv("OLLAMA_MODEL") or model_id
+
+
 async def invoke(
     *,
     model_id: str,
@@ -73,11 +86,10 @@ async def invoke(
         ollama_model = os.getenv("OLLAMA_MODEL", "qwen2.5:14b")
         return await _call_ollama(ollama_model, prompt, max_tokens), ollama_model
 
-    # Default path: internal Ollama. model_id passes straight through
-    # as the Ollama model name (qwen2.5:14b, etc.). If the requested
-    # model isn't actually pulled in Ollama the API will 404; that
-    # bubbles up as 500 from the gateway, which is what we want.
-    return await _call_ollama(model_id, prompt, max_tokens), model_id
+    # Default path: internal Ollama. The deployment's OLLAMA_MODEL governs the
+    # concrete model (pilot 7b vs routing's logical 14b) — see _resolve_local_model.
+    concrete = _resolve_local_model(model_id)
+    return await _call_ollama(concrete, prompt, max_tokens), concrete
 
 
 async def _call_ollama(model: str, prompt: str, max_tokens: int) -> str:
@@ -165,7 +177,7 @@ async def invoke_chat(
         ollama_model = os.getenv("OLLAMA_MODEL", "qwen2.5:14b")
         return await _chat_ollama(ollama_model, messages, tools, max_tokens)
 
-    return await _chat_ollama(model_id, messages, tools, max_tokens)
+    return await _chat_ollama(_resolve_local_model(model_id), messages, tools, max_tokens)
 
 
 async def _chat_ollama(

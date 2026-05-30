@@ -24,7 +24,7 @@ from .shared.outbox import OutboxPublisher
 from .shared.log_context import LogContextMiddleware
 from .shared.tracing import configure_structlog_with_trace, setup_tracing
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, corporate_tree, role_templates, enterprise_users, customers_vendors, temporal_health, admin_reconcile, industry_bootstrap
+from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, workflow_documents, corporate_tree, role_templates, enterprise_users, customers_vendors, temporal_health, admin_reconcile, industry_bootstrap
 from .chat import router as chat_router
 from .agents import router as agents_router
 from .workflow_runtime.worker import run_worker as run_temporal_worker
@@ -205,6 +205,7 @@ app.include_router(workflow_from_cdfl.router, tags=["Workflow"])
 # Card model per anh's directive 2026-05-15: each node has title +
 # note + hashtags + required_document_types + expected_mapping_template.
 app.include_router(workflow_builder.router, tags=["Workflow Builder"])
+app.include_router(workflow_documents.router, tags=["Workflow Documents (Tier-3)"])
 # P15-S11 Tuần 8 — Corporate hierarchy CRUD (mig 055/056). Endpoints for
 # tập đoàn → mảng → công ty con → phòng ban tree. Anh's Vingroup-class
 # question 2026-05-15 — workspace can model a full corporate group with

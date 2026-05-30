@@ -253,6 +253,35 @@ def rule_normalize_phone_vn(df: pd.DataFrame, col: str, **_) -> tuple[pd.DataFra
     return df, normalized
 
 
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def rule_standardize_email(df: pd.DataFrame, col: str, **_) -> tuple[pd.DataFrame, int]:
+    """Standardize email cells: trim + lowercase; clear malformed values so an
+    invalid email is treated consistently as MISSING (flagged via null-rate),
+    not counted as a real contact. Row-safe — never drops a row. Returns the
+    count of cells changed (normalized or cleared)."""
+    if df[col].dtype != object:
+        return df, 0
+    df = df.copy()
+    changed = 0
+    def fix(v):
+        nonlocal changed
+        if pd.isna(v):
+            return v
+        s = str(v).strip().lower()
+        if s == "":
+            return v
+        if _EMAIL_RE.match(s):
+            if s != str(v):
+                changed += 1
+            return s
+        changed += 1          # malformed → clear (flag as missing)
+        return pd.NA
+    df[col] = df[col].apply(fix)
+    return df, changed
+
+
 def rule_normalize_fullwidth(df: pd.DataFrame, col: str, **_) -> tuple[pd.DataFrame, int]:
     """Convert Japanese/Korean fullwidth characters to ASCII where appropriate."""
     if df[col].dtype != object:
@@ -473,6 +502,17 @@ RULE_CATALOG = {
                 "category": "BY_TYPE",
                 "applies_to_col": True,
                 "fn": rule_normalize_fullwidth,
+                "safe": True,
+            },
+        ],
+        "email": [
+            {
+                "rule_id": "STANDARDIZE_EMAIL",
+                "name": "Chuẩn hoá email",
+                "description": "Bỏ khoảng trắng + viết thường; email sai định dạng được đánh dấu là trống để không bị tính là liên hệ hợp lệ",
+                "category": "BY_TYPE",
+                "applies_to_col": True,
+                "fn": rule_standardize_email,
                 "safe": True,
             },
         ],

@@ -216,7 +216,7 @@
     },
     "email": {
       "description": "Email address / electronic contact",
-      "data_type": "text",
+      "data_type": "email",
       "aliases": {
         "en": ["email", "e-mail", "e mail", "email address", "mail", "contact email", "customer email"],
         "vi": ["email", "thư điện tử", "thu dien tu", "địa chỉ email", "dia chi email",

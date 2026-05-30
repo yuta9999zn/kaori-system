@@ -72,6 +72,7 @@ from data_plane.silver.rule_catalog import (
     rule_dedup_transactions,
     rule_fill_forward_date,
     rule_normalize_phone_vn,
+    rule_standardize_email,
     rule_normalize_unicode,
     rule_parse_currency,
     rule_parse_date,
@@ -657,6 +658,45 @@ class TestRuleNormalizeUnicode:
         df = pd.DataFrame({"col": pd.Series(["Alice", "Bob"], dtype="object")})
         _, changed = rule_normalize_unicode(df, "col")
         assert changed == 0
+
+
+class TestRuleStandardizeEmail:
+    """White-box tests for rule_standardize_email() — trim/lowercase + clear
+    malformed (P3 null-email handling)."""
+
+    def test_trims_and_lowercases(self):
+        df = pd.DataFrame({"email": pd.Series(["  Alice@Example.COM "], dtype="object")})
+        df2, changed = rule_standardize_email(df, "email")
+        assert df2["email"].iloc[0] == "alice@example.com"
+        assert changed == 1
+
+    def test_malformed_cleared_to_na(self):
+        """An invalid email is cleared so it counts as MISSING, not a contact."""
+        df = pd.DataFrame({"email": pd.Series(["not-an-email"], dtype="object")})
+        df2, changed = rule_standardize_email(df, "email")
+        assert pd.isna(df2["email"].iloc[0])
+        assert changed == 1
+
+    def test_blank_and_null_passthrough(self):
+        df = pd.DataFrame({"email": pd.Series([None, "", "ok@x.io"], dtype="object")})
+        df2, _ = rule_standardize_email(df, "email")
+        assert pd.isna(df2["email"].iloc[0])
+        assert df2["email"].iloc[1] == ""
+        assert df2["email"].iloc[2] == "ok@x.io"
+
+    def test_already_clean_no_change(self):
+        df = pd.DataFrame({"email": pd.Series(["a@b.com", "c@d.org"], dtype="object")})
+        _, changed = rule_standardize_email(df, "email")
+        assert changed == 0
+
+    def test_suggested_for_email_typed_columns(self):
+        """get_applicable_rules surfaces STANDARDIZE_EMAIL when a column is typed
+        'email' (so the dict's email→'email' data_type actually wires it in)."""
+        rules = get_applicable_rules({"email": "email"}, purpose=None)
+        ids = {r["rule_id"] for r in rules}
+        assert "STANDARDIZE_EMAIL" in ids
+
+
 class TestRuleRemoveEmptyRows:
     """White-box tests for rule_remove_empty_rows()."""
 

@@ -139,7 +139,7 @@ export default function PipelineStep5Results() {
     try {
       // Sprint 7 PR A: fetch + Blob — never put JWT in URL
       const res = await fetch(`/api/v1/analytics/runs/${runId}/export.csv`, {
-        headers: { Authorization: `Bearer ${window.localStorage.getItem('kaori.access_token') ?? window.localStorage.getItem('kaori_jwt') ?? ''}` },
+        headers: { Authorization: `Bearer ${window.localStorage.getItem('kaori.access_token') ?? ''}` },
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();

@@ -48,8 +48,12 @@ def _silver_row(customer_id: str | None, days_ago: int, amount: float,
 
 
 def _stub_fetch(conn: AsyncMock, rows: list[dict]) -> None:
-    """Wrap clean_data dicts as records so conn.fetch returns them."""
-    conn.fetch.return_value = [{"clean_data": r} for r in rows]
+    """Wrap row_data dicts as records so conn.fetch returns them.
+
+    Column is ``row_data`` since mig 006 renamed silver_rows.clean_data →
+    row_data (the aggregator + analytics runner both SELECT row_data); the old
+    'clean_data' key here made _load_silver KeyError on every test."""
+    conn.fetch.return_value = [{"row_data": r} for r in rows]
 
 
 @pytest.fixture

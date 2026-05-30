@@ -271,3 +271,25 @@ async def confirm_schema(
     _publish_status(req.run_id, "schema_review")
 
     return {"run_id": str(req.run_id), "status": "confirmed"}
+
+
+# ── GET /schema/fields — canonical vocabulary for the Step-2 "Đây là gì?" picker ──
+# Data-driven from language_dictionary.json (single source of truth) so the FE
+# dropdown never hardcodes a field list that can drift from the dict. The VN
+# label is the first `vi` alias (the cleanest canonical Vietnamese term);
+# description feeds the option tooltip.
+@router.get("/fields")
+async def list_canonical_fields():
+    fields = []
+    for canonical, entry in _LANGUAGE_DICT.items():
+        vi = entry.get("vi") or []
+        raw = (vi[0] if vi else canonical).strip()
+        label = (raw[:1].upper() + raw[1:]) if raw else canonical
+        fields.append({
+            "canonical":   canonical,
+            "label":       label,
+            "data_type":   entry.get("data_type", "text"),
+            "description": entry.get("description", ""),
+        })
+    fields.sort(key=lambda f: f["label"])
+    return {"fields": fields}

@@ -661,6 +661,49 @@ class TestUploadBlackBox:
 # TestSchemaBlackBox
 # ===========================================================================
 
+@pytest.fixture
+def real_dict(monkeypatch):
+    """Bind the column-mapper + schema router to the REAL repo dictionary
+    (the test default path /app/config doesn't exist → empty dict)."""
+    import importlib
+    from pathlib import Path
+    real = Path(__file__).resolve().parents[3] / "config" / "language_dictionary.json"
+    if not real.exists():
+        pytest.skip(f"real dict not found at {real}")
+    monkeypatch.setenv("LANGUAGE_DICT_PATH", str(real))
+    # The app builds on the data_pipeline.-qualified package (where the `..`
+    # relative imports resolve); reload THAT column_mapper + patch the schema
+    # router's bound _LANGUAGE_DICT to the freshly-loaded dict.
+    import data_pipeline.data_plane.bronze.column_mapper as cm
+    importlib.reload(cm)
+    import data_pipeline.routers.schema as sch
+    monkeypatch.setattr(sch, "_LANGUAGE_DICT", cm._LANGUAGE_DICT)
+    yield
+    importlib.reload(cm)   # restore empty default for other tests
+
+
+class TestSchemaFieldsCatalog:
+    """GET /schema/fields — canonical vocabulary for the Step-2 picker, derived
+    from language_dictionary.json (single source of truth)."""
+
+    def test_fields_returns_canonical_catalog_with_vn_labels(self, real_dict, app_client):
+        resp = app_client.get("/schema/fields")
+        assert resp.status_code == 200
+        fields = resp.json()["fields"]
+        assert len(fields) > 20
+        by_canon = {f["canonical"]: f for f in fields}
+        # Every entry carries a non-empty VN label + a data_type.
+        assert all(f["label"] and f["data_type"] for f in fields)
+        # The v1.3 customer fields are present with sensible labels/types.
+        assert by_canon["payment_method"]["data_type"] == "category"
+        assert by_canon["age"]["data_type"] == "integer"
+        assert "khách hàng" in by_canon["customer_external_id"]["label"].lower()
+
+    def test_fields_sorted_by_label(self, real_dict, app_client):
+        labels = [f["label"] for f in app_client.get("/schema/fields").json()["fields"]]
+        assert labels == sorted(labels)
+
+
 class TestSchemaBlackBox:
     """Black-box contract tests for POST /schema and POST /schema/confirm."""
 

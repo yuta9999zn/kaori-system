@@ -11,13 +11,15 @@
 //     with title + Vietnamese title + note + hashtags + required documents.
 //     Reorder via up/down chevrons (drag-drop is Phase 2 polish).
 //
-//   TAB "Cây tài liệu" — same chain but each card shows attached_documents[]
-//     pulled from GET /workflows/{id}/tree. This is anh's "sơ đồ tree" —
-//     where uploaded files live attached to the workflow step they came from.
+//   TAB "Cây tài liệu" — 3-tier document tree (ADR-0037 Tier-3): each step →
+//     📥 đầu vào / 📤 đầu ra / 📎 tham chiếu, each requirement carrying its
+//     current document's status badge + version count. From
+//     GET /workflows/{id}/document-tree (routers/workflow_documents.py).
 //
-// Backend (ai-orchestrator/routers/workflow_builder.py):
+// Backend (ai-orchestrator/routers/workflow_builder.py + workflow_documents.py):
 //   GET  /api/v1/workflows/{id}                    — workflow header
-//   GET  /api/v1/workflows/{id}/tree               — nested workflow → cards → docs
+//   GET  /api/v1/workflows/{id}/tree               — flat workflow → cards → docs (legacy)
+//   GET  /api/v1/workflows/{id}/document-tree      — 3-tier classified + status + version
 //   POST /api/v1/workflows/{id}/nodes              — add card
 //   PUT  /api/v1/workflows/{id}/nodes/{nid}        — edit card
 //   DELETE /api/v1/workflows/{id}/nodes/{nid}      — remove card
@@ -2606,25 +2608,69 @@ interface CrossLink {
   crosses_corporate_group: boolean;
 }
 
+// ADR-0037 Tier-3 — document status + class metadata (business Vietnamese).
+const DOC_STATUS_META: Record<string, { label: string; variant: any }> = {
+  cho_nop:         { label: 'Chờ nộp',         variant: 'default' },
+  da_nop:          { label: 'Đã nộp',          variant: 'info' },
+  dang_xem_xet:    { label: 'Đang xem xét',    variant: 'warning' },
+  da_duyet:        { label: 'Đã duyệt',        variant: 'success' },
+  tu_choi:         { label: 'Từ chối',         variant: 'error' },
+  yeu_cau_bo_sung: { label: 'Yêu cầu bổ sung', variant: 'warning' },
+  het_han:         { label: 'Hết hạn',         variant: 'error' },
+};
+const DOC_CLASS_META: Record<string, { label: string; ring: string; tint: string }> = {
+  input:     { label: '📥 Tài liệu đầu vào',   ring: 'border-[#6B8CAE]/40', tint: 'text-[#5470A0]' },
+  output:    { label: '📤 Tài liệu đầu ra',    ring: 'border-[#5C856A]/40', tint: 'text-[#5C856A]' },
+  reference: { label: '📎 Tài liệu tham chiếu', ring: 'border-[var(--border-color)]', tint: 'text-[var(--text-secondary)]' },
+};
+
+interface DocSlot {
+  requirement_id: string | null;
+  name_vi: string;
+  description: string | null;
+  is_required: boolean;
+  status: string;
+  version_count: number;
+  document: any | null;
+}
+interface DocStep {
+  node_id: string; title: string; lane_name: string | null;
+  input: DocSlot[]; output: DocSlot[]; reference: DocSlot[]; doc_count: number;
+}
+
 function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[] }) {
   const [crossLinks, setCrossLinks] = React.useState<CrossLink[]>([]);
   const [linksLoading, setLinksLoading] = React.useState(true);
+  const [steps, setSteps] = React.useState<DocStep[] | null>(null);
+  const [treeLoading, setTreeLoading] = React.useState(true);
 
   React.useEffect(() => {
     let cancelled = false;
+    setTreeLoading(true);
     setLinksLoading(true);
     (async () => {
+      try {
+        // ADR-0037 — the 3-tier document tree (class + status + version).
+        const t = await api<{ steps: DocStep[] }>(`/api/v1/workflows/${workflowId}/document-tree`);
+        if (!cancelled) setSteps(t.steps ?? []);
+      } catch {
+        if (!cancelled) setSteps([]);
+      } finally {
+        if (!cancelled) setTreeLoading(false);
+      }
       try {
         const links = await api<CrossLink[]>(`/api/v1/workflow-cross-links?workflow_id=${workflowId}`);
         if (!cancelled) setCrossLinks(links ?? []);
       } catch {
-        // Best-effort — cross-links section just renders empty on failure.
+        // Best-effort.
       } finally {
         if (!cancelled) setLinksLoading(false);
       }
     })();
     return () => { cancelled = true; };
   }, [workflowId]);
+
+  const totalDocs = (steps ?? []).reduce((s, st) => s + st.doc_count, 0);
 
   return (
     <div className="space-y-4">
@@ -2633,19 +2679,24 @@ function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[]
           <div>
             <h3 className="font-serif text-base text-[var(--text-primary)]">Cây tài liệu</h3>
             <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-              Workflow → Bước → Tài liệu đã upload. Click "Tải lên" để gắn file qua API.
+              Mỗi bước → tài liệu <span className="text-[#5470A0]">đầu vào</span> cần nộp ·{' '}
+              <span className="text-[#5C856A]">đầu ra</span> được tạo · <span>tham chiếu</span> để làm theo.
             </p>
           </div>
-          <Badge variant="default">{cards.reduce((s, c) => s + (c.attached_documents?.length ?? 0), 0)} file</Badge>
+          <Badge variant="default">{totalDocs} mục tài liệu</Badge>
         </div>
 
-        {cards.length === 0 ? (
-          <p className="text-sm text-[var(--text-secondary)] py-8 text-center">Workflow chưa có bước nào.</p>
+        {treeLoading ? (
+          <div className="flex items-center justify-center py-8 text-[var(--text-secondary)] text-sm">
+            <Loader2 className="w-4 h-4 animate-spin mr-2" /> Đang tải cây tài liệu…
+          </div>
+        ) : !steps || steps.length === 0 ? (
+          <p className="text-sm text-[var(--text-secondary)] py-8 text-center">
+            Workflow chưa có bước nào, hoặc chưa cấu hình tài liệu cho bước.
+          </p>
         ) : (
           <div className="space-y-3">
-            {cards.map((c, i) => (
-              <TreeStep key={c.node_id} index={i} card={c} workflowId={workflowId} />
-            ))}
+            {steps.map((st, i) => <DocStepCard key={st.node_id} index={i} step={st} workflowId={workflowId} />)}
           </div>
         )}
       </div>
@@ -2655,6 +2706,63 @@ function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[]
         links={crossLinks}
         loading={linksLoading}
       />
+    </div>
+  );
+}
+
+function DocStepCard({ index, step, workflowId }: { index: number; step: DocStep; workflowId: string }) {
+  const [open, setOpen] = React.useState(true);
+  const classes: Array<'input' | 'output' | 'reference'> = ['input', 'output', 'reference'];
+  return (
+    <div className="rounded-lg-custom border border-[var(--border-color)] bg-[var(--bg-app)]/20 overflow-hidden">
+      <button onClick={() => setOpen((p) => !p)}
+        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[var(--bg-app)]/40 transition-colors">
+        <span className="w-6 h-6 rounded-full bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)] text-xs font-semibold flex items-center justify-center shrink-0">
+          {index + 1}
+        </span>
+        <span className="font-medium text-sm text-[var(--text-primary)] flex-1 min-w-0 truncate">{step.title || 'Bước'}</span>
+        {step.lane_name && <Badge variant="default" className="text-[10px]">{step.lane_name}</Badge>}
+        <span className="text-[11px] text-[var(--text-secondary)] shrink-0">{step.doc_count} tài liệu</span>
+        <ChevronDown className={cn('w-4 h-4 text-[var(--text-secondary)] shrink-0 transition-transform', open ? '' : '-rotate-90')} />
+      </button>
+      {open && (
+        <div className="px-4 pb-4 pt-1 space-y-3">
+          {classes.map((cls) => {
+            const slots = step[cls];
+            if (!slots || slots.length === 0) return null;
+            const meta = DOC_CLASS_META[cls];
+            return (
+              <div key={cls} className={cn('rounded-md-custom border bg-[var(--bg-card)] p-3', meta.ring)}>
+                <p className={cn('text-[11px] font-medium mb-2', meta.tint)}>{meta.label}</p>
+                <div className="space-y-1.5">
+                  {slots.map((slot, j) => <DocSlotRow key={slot.requirement_id ?? j} slot={slot} />)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DocSlotRow({ slot }: { slot: DocSlot }) {
+  const sm = DOC_STATUS_META[slot.status] ?? DOC_STATUS_META.cho_nop;
+  return (
+    <div className="flex items-center gap-2 py-1">
+      <span className="text-sm text-[var(--text-primary)] flex-1 min-w-0 truncate">
+        {slot.name_vi}
+        {slot.is_required && slot.status === 'cho_nop' && <span className="text-[var(--state-error)] ml-1">*</span>}
+      </span>
+      {slot.version_count > 1 && (
+        <span className="text-[10px] text-[var(--text-secondary)] font-mono">v{slot.version_count}</span>
+      )}
+      {slot.document?.filename && (
+        <span className="text-[11px] text-[var(--text-secondary)] truncate max-w-[160px]" title={slot.document.filename}>
+          {slot.document.filename}
+        </span>
+      )}
+      <Badge variant={sm.variant} className="text-[10px] shrink-0">{sm.label}</Badge>
     </div>
   );
 }

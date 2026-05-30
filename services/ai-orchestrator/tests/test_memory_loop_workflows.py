@@ -24,6 +24,7 @@ from ai_orchestrator.workflow_runtime.activities.memory_loop import (
     memory_embed_pending_for_tenant,
     memory_forget_sweep_for_tenant,
     memory_promote_for_tenant,
+    memory_promote_kb_for_tenant,
 )
 
 
@@ -38,10 +39,11 @@ class TestSideEffectClassDeclarations:
     retry-policy picker. Test locks the table so a future activity
     addition that forgets the entry breaks CI."""
 
-    def test_all_five_activities_declared(self):
+    def test_all_activities_declared(self):
         assert set(SIDE_EFFECT_CLASS.keys()) == {
             "memory_consolidate_for_tenant",
             "memory_promote_for_tenant",
+            "memory_promote_kb_for_tenant",
             "memory_forget_sweep_for_tenant",
             "memory_embed_pending_for_tenant",
             "loop_evaluate_for_tenant",
@@ -91,6 +93,24 @@ async def test_promote_activity_calls_memory_service():
         result = await env.run(memory_promote_for_tenant, TenantTask(tenant_id=T1))
     assert result.count == 3
     svc.promote.assert_awaited_once_with(UUID(T1))
+
+
+@pytest.mark.asyncio
+async def test_promote_kb_activity_calls_service_with_knowledge_store():
+    """ADR-0036 — the cron activity composes _build_memory_service +
+    _build_knowledge_store and invokes promote_to_knowledge with that store."""
+    env = ActivityEnvironment()
+    svc = MagicMock()
+    svc.promote_to_knowledge = AsyncMock(return_value=2)
+    kb = MagicMock()
+    with patch("ai_orchestrator.workflow_runtime.activities.memory_loop._build_memory_service",
+                return_value=svc), \
+         patch("ai_orchestrator.workflow_runtime.activities.memory_loop._build_knowledge_store",
+                return_value=kb):
+        result = await env.run(memory_promote_kb_for_tenant, TenantTask(tenant_id=T1))
+    assert result.activity == "memory_promote_kb_for_tenant"
+    assert result.count == 2
+    svc.promote_to_knowledge.assert_awaited_once_with(UUID(T1), knowledge_store=kb)
 
 
 @pytest.mark.asyncio
@@ -191,7 +211,7 @@ class TestWorkflowRegistration:
         )
         assert MemoryForgetSweepWorkflow in ALL_WORKFLOWS
 
-    def test_all_5_activities_in_all_activities(self):
+    def test_all_activities_in_all_activities(self):
         from ai_orchestrator.workflow_runtime.activities import (
             ALL_ACTIVITIES,
             loop_evaluate_for_tenant,
@@ -199,9 +219,11 @@ class TestWorkflowRegistration:
             memory_embed_pending_for_tenant,
             memory_forget_sweep_for_tenant,
             memory_promote_for_tenant,
+            memory_promote_kb_for_tenant,
         )
         assert memory_consolidate_for_tenant in ALL_ACTIVITIES
         assert memory_promote_for_tenant in ALL_ACTIVITIES
+        assert memory_promote_kb_for_tenant in ALL_ACTIVITIES
         assert memory_forget_sweep_for_tenant in ALL_ACTIVITIES
         assert memory_embed_pending_for_tenant in ALL_ACTIVITIES
         assert loop_evaluate_for_tenant in ALL_ACTIVITIES

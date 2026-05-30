@@ -44,6 +44,7 @@ from .memory_loop import (
     memory_embed_pending_for_tenant,
     memory_forget_sweep_for_tenant,
     memory_promote_for_tenant,
+    memory_promote_kb_for_tenant,
 )
 from .adoption import (
     compute_tenant_health_snapshot,
@@ -64,6 +65,7 @@ ALL_ACTIVITIES = (
     maybe_dispatch_negative_alert,
     memory_consolidate_for_tenant,
     memory_promote_for_tenant,
+    memory_promote_kb_for_tenant,
     memory_forget_sweep_for_tenant,
     memory_embed_pending_for_tenant,
     loop_evaluate_for_tenant,
@@ -86,6 +88,7 @@ __all__ = [
     "maybe_dispatch_negative_alert",
     "memory_consolidate_for_tenant",
     "memory_promote_for_tenant",
+    "memory_promote_kb_for_tenant",
     "memory_forget_sweep_for_tenant",
     "memory_embed_pending_for_tenant",
     "loop_evaluate_for_tenant",

@@ -85,6 +85,29 @@ async def test_promote_skips_immature_and_is_idempotent():
 
 
 @pytest.mark.asyncio
+async def test_promote_gate_falls_back_to_ai_config_knobs(monkeypatch):
+    """ADR-0036 follow-up — when the caller pins no thresholds, the maturity gate
+    reads the platform knobs. A knob raising min_appearances above the memory's
+    count must suppress promotion (proves the knob is consulted, not the const)."""
+    import ai_orchestrator.shared.ai_config as ai_config
+
+    async def fake_float(key, default):
+        return default          # leave trust gate at the const default
+
+    async def fake_int(key, default):
+        return 5 if key == "memory_kb_promote_min_appearances" else default
+
+    monkeypatch.setattr(ai_config, "get_float", fake_float)
+    monkeypatch.setattr(ai_config, "get_int", fake_int)
+
+    t = uuid4()
+    svc = MemoryService()
+    await svc.l4.put(_mature(t))   # 3 appearances < knob's 5 → skipped
+    kb = _FakeKB()
+    assert await svc.promote_to_knowledge(t, knowledge_store=kb) == 0
+
+
+@pytest.mark.asyncio
 async def test_seed_procedural_from_kb():
     t = uuid4()
     svc = MemoryService()

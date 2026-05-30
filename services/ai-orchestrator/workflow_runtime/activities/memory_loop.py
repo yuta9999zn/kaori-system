@@ -41,6 +41,7 @@ log = structlog.get_logger()
 SIDE_EFFECT_CLASS = {
     "memory_consolidate_for_tenant":   "write_idempotent",
     "memory_promote_for_tenant":       "write_idempotent",
+    "memory_promote_kb_for_tenant":    "write_idempotent",  # idempotent uuid5 upsert
     "memory_forget_sweep_for_tenant":  "write_idempotent",
     "memory_embed_pending_for_tenant": "external",        # llm-gateway call
     "loop_evaluate_for_tenant":        "read_only",       # SELECTs only; writes the decision row separately
@@ -96,6 +97,26 @@ async def memory_promote_for_tenant(task: TenantTask) -> TenantBatchResult:
     return TenantBatchResult(
         tenant_id=task.tenant_id,
         activity="memory_promote_for_tenant",
+        count=promoted,
+    )
+
+
+@activity.defn(name="memory_promote_kb_for_tenant")
+async def memory_promote_kb_for_tenant(task: TenantTask) -> TenantBatchResult:
+    """ADR-0036 — close the "kho tự nâng cấp" loop: lift MATURE, validated
+    procedural/semantic memory into the tenant's OWN tier-4 KB so it feeds the
+    coverage gate ("học 1 hiểu 10"). Idempotent (uuid5 upsert + flag), LLM-free.
+    Runs AFTER promote so only L3→L4-promoted, durable memory is considered."""
+    from uuid import UUID
+
+    svc = _build_memory_service()
+    kb = _build_knowledge_store()
+    promoted = await svc.promote_to_knowledge(UUID(task.tenant_id), knowledge_store=kb)
+    log.info("memory.promote_kb.activity_done",
+             tenant_id=task.tenant_id, promoted=promoted)
+    return TenantBatchResult(
+        tenant_id=task.tenant_id,
+        activity="memory_promote_kb_for_tenant",
         count=promoted,
     )
 
@@ -205,6 +226,14 @@ def _build_memory_service():
     """
     from ...reasoning.memory import MemoryService
     return MemoryService()
+
+
+def _build_knowledge_store():
+    """Default production KnowledgeStore (Postgres + pgvector) — caller may
+    monkeypatch in tests. RLS-scoped writes via acquire_for_tenant (K-1)."""
+    from ...reasoning.knowledge.store import KnowledgeStore
+    from ...shared.db import acquire_for_tenant
+    return KnowledgeStore(acquire_for_tenant=acquire_for_tenant)
 
 
 def _build_baseline_tracker():

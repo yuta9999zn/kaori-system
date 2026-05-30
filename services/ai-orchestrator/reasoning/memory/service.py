@@ -53,6 +53,10 @@ PROMOTION_THRESHOLD = 0.7
 # Forget threshold (90d-old records below this score get wiped).
 FORGET_THRESHOLD = 0.3
 FORGET_AGE_DAYS = 90
+# ADR-0036 — memory → tenant-KB promotion maturity gate (const fallback for the
+# ai_config knobs `memory_kb_promote_min_trust` / `_min_appearances`).
+KB_PROMOTE_MIN_TRUST = 0.8
+KB_PROMOTE_MIN_APPEARANCES = 2
 
 
 class MemoryService:
@@ -347,7 +351,7 @@ class MemoryService:
     # ─── promote memory → tenant KB (ADR-0032/0033 loop) ──────
     async def promote_to_knowledge(
         self, tenant_id: UUID, *, knowledge_store,
-        min_trust: float = 0.8, min_appearances: int = 2,
+        min_trust: Optional[float] = None, min_appearances: Optional[int] = None,
         now: Optional[datetime] = None,
     ) -> int:
         """Close the "kho tự nâng cấp" loop: a MATURE, validated procedural/
@@ -359,10 +363,23 @@ class MemoryService:
         step). Idempotent: a deterministic doc id (uuid5 of the memory) makes
         re-promotion upsert the same KB row, and the memory is flagged so it is
         promoted once. LLM-free + cheap — safe to run in the consolidate cron.
+
+        ADR-0036 follow-up — when the caller doesn't pin the gates they fall
+        back to the platform `memory_kb_promote_min_trust` /
+        `memory_kb_promote_min_appearances` knobs (then the const defaults), so
+        the maturity bar is tunable per deployment without a redeploy.
         """
         from uuid import NAMESPACE_URL, uuid5
         from ..knowledge.store import KnowledgeDocument  # local: avoid coupling
 
+        if min_trust is None or min_appearances is None:
+            from ai_orchestrator.shared import ai_config  # noqa: E402
+            if min_trust is None:
+                min_trust = await ai_config.get_float(
+                    "memory_kb_promote_min_trust", KB_PROMOTE_MIN_TRUST)
+            if min_appearances is None:
+                min_appearances = await ai_config.get_int(
+                    "memory_kb_promote_min_appearances", KB_PROMOTE_MIN_APPEARANCES)
         if now is None:
             now = datetime.now(timezone.utc)
         promotable = {MemoryType.PROCEDURAL, MemoryType.SEMANTIC, MemoryType.OPERATIONAL}

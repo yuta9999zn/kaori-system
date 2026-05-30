@@ -39,6 +39,7 @@ with workflow.unsafe.imports_passed_through():
         memory_embed_pending_for_tenant,
         memory_forget_sweep_for_tenant,
         memory_promote_for_tenant,
+        memory_promote_kb_for_tenant,
     )
 
 
@@ -83,6 +84,13 @@ class MemoryMaintenanceWorkflow:
             start_to_close_timeout=timedelta(minutes=5),
             retry_policy=_retry("write_idempotent"),
         )
+        # ADR-0036 — feed mature, validated memory into the tenant KB so the
+        # coverage gate ("học 1 hiểu 10") grows as the tenant accrues experience.
+        promoted_kb: TenantBatchResult = await workflow.execute_activity(
+            memory_promote_kb_for_tenant, task,
+            start_to_close_timeout=timedelta(minutes=5),
+            retry_policy=_retry("write_idempotent"),
+        )
         embedded: TenantBatchResult = await workflow.execute_activity(
             memory_embed_pending_for_tenant, task,
             start_to_close_timeout=timedelta(minutes=30),
@@ -92,6 +100,7 @@ class MemoryMaintenanceWorkflow:
             "tenant_id":   tenant_id,
             "consolidated": consolidated.count,
             "promoted":     promoted.count,
+            "promoted_kb":  promoted_kb.count,
             "embedded":     embedded.count,
         }
 

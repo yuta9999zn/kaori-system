@@ -1,6 +1,6 @@
 {
-  "version": "1.2",
-  "description": "Multilingual semantic dictionary for SME business data columns. Covers EN / VI / JA / KO / ZH. v1.2 adds 12 logistics / supply-chain / workflow fields (order_id, region, country, channel, model, delivery_status, cycle_time, sla_target, sla_met, dealer_id, inventory_decision, approval_level) and prunes generic regional aliases from body_area so geographic 'region' resolves correctly.",
+  "version": "1.3",
+  "description": "Multilingual semantic dictionary for SME business data columns. Covers EN / VI / JA / KO / ZH. v1.3 adds 4 common customer/transaction fields (email, gender, age, payment_method) — payment_method is a CATEGORY (how paid), distinct from the cash/card/bank_transfer monetary-amount fields, so a 'payment_method' column no longer fuzzy-steals canonical 'amount', and adds data_type hints to numeric/category fields. v1.2 added 12 logistics / supply-chain / workflow fields (order_id, region, country, channel, model, delivery_status, cycle_time, sla_target, sla_met, dealer_id, inventory_decision, approval_level) and prunes generic regional aliases from body_area so geographic 'region' resolves correctly.",
   "fields": {
     "date": {
       "description": "Date or timestamp of a transaction, visit, or record",
@@ -212,6 +212,57 @@
         "ja": ["電話番号", "携帯", "電話", "TEL", "連絡先", "携帯番号"],
         "ko": ["전화번호", "휴대폰", "연락처", "TEL", "핸드폰"],
         "zh": ["电话", "手机", "电话号码", "联系方式", "联系电话"]
+      }
+    },
+    "email": {
+      "description": "Email address / electronic contact",
+      "data_type": "text",
+      "aliases": {
+        "en": ["email", "e-mail", "e mail", "email address", "mail", "contact email", "customer email"],
+        "vi": ["email", "thư điện tử", "thu dien tu", "địa chỉ email", "dia chi email",
+               "hòm thư", "hom thu", "email khách hàng", "email khach hang"],
+        "ja": ["メール", "Eメール", "メールアドレス", "電子メール", "イーメール", "メアド"],
+        "ko": ["이메일", "이메일주소", "전자우편", "메일", "이메일 주소"],
+        "zh": ["电子邮件", "邮箱", "电邮", "邮件地址", "电子邮箱", "电子信箱"]
+      }
+    },
+    "gender": {
+      "description": "Gender / sex of the customer (category: male / female / other)",
+      "data_type": "category",
+      "aliases": {
+        "en": ["gender", "sex", "male/female", "m/f", "gender identity"],
+        "vi": ["giới tính", "gioi tinh", "phái", "phai", "nam/nữ", "nam nu", "giới"],
+        "ja": ["性別", "男女", "性"],
+        "ko": ["성별", "남녀", "성"],
+        "zh": ["性别", "男女", "性"]
+      }
+    },
+    "age": {
+      "description": "Age of the customer in years (integer)",
+      "data_type": "integer",
+      "aliases": {
+        "en": ["age", "customer age", "years old", "age years", "age group"],
+        "vi": ["tuổi", "tuoi", "độ tuổi", "do tuoi", "số tuổi", "so tuoi",
+               "tuổi khách", "tuoi khach", "tuổi khách hàng", "tuoi khach hang"],
+        "ja": ["年齢", "歳", "年令", "お年", "年代"],
+        "ko": ["나이", "연령", "연세", "연령대"],
+        "zh": ["年龄", "岁数", "年纪", "年龄段"]
+      }
+    },
+    "payment_method": {
+      "description": "Payment METHOD / tender category — HOW the customer paid (cash, card, transfer, e-wallet). A category label, NOT a monetary amount: keep distinct from canonical 'amount' / 'cash' / 'card' so a method column is never mistaken for money.",
+      "data_type": "category",
+      "aliases": {
+        "en": ["payment method", "payment_method", "payment type", "pay method",
+               "method of payment", "tender type", "payment mode", "pay type",
+               "paytype", "tender"],
+        "vi": ["phương thức thanh toán", "phuong thuc thanh toan",
+               "hình thức thanh toán", "hinh thuc thanh toan",
+               "cách thanh toán", "cach thanh toan", "loại thanh toán",
+               "loai thanh toan", "PTTT", "pttt", "kiểu thanh toán"],
+        "ja": ["支払方法", "支払い方法", "決済方法", "決済手段", "支払区分", "支払種別"],
+        "ko": ["결제방법", "결제수단", "지불방법", "결제유형", "지불수단"],
+        "zh": ["支付方式", "付款方式", "支付方法", "结算方式", "支付类型", "付款类型"]
       }
     },
     "quantity": {

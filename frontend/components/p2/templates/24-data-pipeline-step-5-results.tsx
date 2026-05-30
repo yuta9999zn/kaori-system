@@ -41,6 +41,9 @@ interface ChartBlock {
   kpis?:         Array<{ name: string; value: string; trend_pct?: number; trend_is_good?: boolean }>;
   text?:         string;
   confidence?:   number;
+  degraded?:     boolean;   // narrative: LLM unavailable → text is a graceful notice, not an insight
+  reason?:       string;    // why it degraded (timeout / provider down) — diagnostic only
+  provider?:     string;
   columns?:      string[];
   rows?:         any[][];
   actions?:      Array<{ title: string; description: string; impact_vnd?: number }>;
@@ -346,6 +349,24 @@ function ChartBlockCard({ block: b }: { block: ChartBlock }) {
   // the kind from b.default_chart / b.data_shape and lets the user switch
   // compatible kinds. The BE block carries data_shape/default_chart/data/meta
   // at runtime even though this template's ChartBlock type predates them.
+  //
+  // Empty-chart collapse: a chart with no data points (e.g. the IQR-outlier
+  // block when there are no outliers) used to render a full-height empty frame
+  // saying "Không có dữ liệu" — visual noise that reads as a bug. Collapse it
+  // to a one-line positive badge instead (an empty outlier chart = good news).
+  const rows = Array.isArray((b as any).data) ? (b as any).data : null;
+  if (rows !== null && rows.length === 0) {
+    const isOutlier = /ngoại lệ|outlier|iqr/i.test(b.title ?? '');
+    return (
+      <div className="flex items-center gap-2.5 px-4 py-3 rounded-md-custom bg-[var(--state-success)]/8 border border-[var(--state-success)]/25 text-sm">
+        <CheckCircle2 className="w-4 h-4 text-[var(--state-success)] shrink-0" />
+        <span className="text-[var(--text-secondary)]">
+          {b.title && <span className="font-medium text-[var(--text-primary)]">{b.title}: </span>}
+          {isOutlier ? 'Không phát hiện giá trị bất thường trong dữ liệu.' : 'Không có dữ liệu để hiển thị.'}
+        </span>
+      </div>
+    );
+  }
   return (
     <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] p-5 shadow-soft-sm">
       {b.title && <h3 className="font-serif text-base text-[var(--text-primary)] mb-4">{b.title}</h3>}
@@ -355,6 +376,29 @@ function ChartBlockCard({ block: b }: { block: ChartBlock }) {
 }
 
 function NarrativeBlock({ block: b }: { block: ChartBlock }) {
+  // Degraded path: the AI summary couldn't be generated (LLM timeout/offline —
+  // common on the local pilot model). The numbers above are still complete; the
+  // narrative is best-effort enrichment. Render it as a calm, muted "pending"
+  // notice — NOT a red/broken-looking placeholder that makes a finished run read
+  // as failed. The diagnostic reason is dev-only (title attr), not shouted at SME.
+  if (b.degraded) {
+    return (
+      <div
+        className="flex items-start gap-3 p-4 rounded-lg-custom bg-[var(--bg-app)]/40 border border-dashed border-[var(--border-color)] shadow-soft-sm"
+        title={b.reason ? `AI narrative skipped: ${b.reason}` : undefined}
+      >
+        <div className="w-8 h-8 rounded-full bg-[var(--bg-card)] border border-[var(--border-color)] flex items-center justify-center shrink-0">
+          <Loader2 className="w-4 h-4 text-[var(--text-secondary)]" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-[var(--text-secondary)]">Nhận xét AI đang được tổng hợp</p>
+          <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+            Các số liệu và biểu đồ bên dưới đã đầy đủ. Phần nhận xét bằng lời sẽ xuất hiện khi trợ lý AI sẵn sàng — bạn có thể tải lại trang sau ít phút.
+          </p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] p-5 shadow-soft-sm">
       <div className="flex items-start gap-3 mb-3">

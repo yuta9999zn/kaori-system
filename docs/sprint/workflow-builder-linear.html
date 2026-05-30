@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kaori Workflow Builder — Linear Flow (mockup)</title>
+<style>
+  :root{
+    --gold:#c79a3a; --gold-dark:#9a7320; --border:#e4e0d7; --bg:#faf8f3;
+    --text:#2b2b2b; --muted:#7a756b; --ok:#2e9e6b; --warn:#c8861a; --err:#c0392b;
+    --main:#2f7dd1; --excep:#c8861a; --reject:#c0392b;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
+  header{padding:14px 20px;border-bottom:1px solid var(--border);background:#fff;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:20}
+  header h1{font-size:16px;margin:0;font-weight:700}
+  header .tag{font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:2px 8px}
+  .spacer{flex:1}
+  .zoombar{display:flex;gap:4px;align-items:center}
+  .zoombar button{border:1px solid var(--border);background:#fff;border-radius:6px;width:30px;height:28px;cursor:pointer;font-size:14px}
+  .zoombar span{font-size:12px;color:var(--muted);width:42px;text-align:center}
+
+  /* ── Top status bar (cụm click jump) ── */
+  .statusbar{display:flex;align-items:center;gap:0;flex-wrap:wrap;padding:10px 20px;background:#fffdf7;border-bottom:1px solid var(--border);font-size:12px}
+  .statusbar .cluster{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--border);border-radius:20px;background:#fff;cursor:pointer;transition:.15s}
+  .statusbar .cluster:hover{border-color:var(--gold);box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .statusbar .cluster.branch{background:#fff7e6;border-color:#f0d8a0}
+  .statusbar .sep{color:#bbb;margin:0 4px}
+
+  /* ── Canvas ── */
+  .scroll{overflow:auto;height:calc(100vh - 116px)}
+  .canvas{transform-origin:top center;padding:32px 20px 80px;min-width:980px}
+  .col{display:flex;flex-direction:column;align-items:center}
+
+  .terminal{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13px;padding:8px 16px;border-radius:22px}
+  .terminal.start{background:#eaf4ff;color:#1d63b0;border:1.5px solid #bcd9f7}
+  .terminal.end{background:#eef7f1;color:#1f7a51;border:1.5px solid #b7e0c8}
+  .terminal.end.reject{background:#fdecea;color:#a5331f;border-color:#f1c4bc}
+  .terminal.end.return{background:#fff6e6;color:#9a6a12;border-color:#f0d8a0}
+
+  /* arrow (vertical) */
+  .arrow{position:relative;width:2px;background:var(--main);height:34px;margin:0 auto}
+  .arrow::after{content:"";position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--main)}
+  .arrow.excep{background:var(--excep)} .arrow.excep::after{border-top-color:var(--excep)}
+  .arrow.reject{background:var(--reject)} .arrow.reject::after{border-top-color:var(--reject)}
+  /* hover add-buttons on arrow */
+  .arrow .addbtns{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;gap:6px;white-space:nowrap;z-index:5}
+  .arrow:hover .addbtns{display:flex}
+  .addbtns button{font-size:11px;border:1px solid var(--gold);color:var(--gold-dark);background:#fff;border-radius:14px;padding:3px 9px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .addbtns button:hover{background:#fff7e6}
+
+  /* labeled branch arrow (diagonal-ish via fl/lbl) */
+  .branchlabels{display:flex;justify-content:center;gap:120px;margin:2px 0 0}
+  .blabel{font-size:12px;font-weight:600;padding:3px 12px;border-radius:14px;display:inline-flex;align-items:center;gap:5px}
+  .blabel.yes{background:#eef7f1;color:var(--ok);border:1px solid #b7e0c8}
+  .blabel.no{background:#fdecea;color:var(--err);border:1px solid #f1c4bc}
+  .blabel.add{background:#fff;color:var(--gold-dark);border:1px dashed var(--gold);cursor:pointer}
+
+  .branches{display:flex;justify-content:center;gap:64px;align-items:flex-start}
+  .branchcol{display:flex;flex-direction:column;align-items:center}
+  .branchhead{font-size:11px;color:var(--muted);margin-bottom:6px}
+
+  /* ── Step card ── */
+  .card{width:248px;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.05);overflow:hidden;cursor:pointer;transition:.15s}
+  .card:hover{border-color:var(--gold);box-shadow:0 3px 10px rgba(0,0,0,.08)}
+  .card .hd{display:flex;align-items:center;gap:9px;padding:11px 12px 8px}
+  .card .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:16px;flex:none}
+  .card .nm{font-weight:700;font-size:13.5px;line-height:1.25;flex:1}
+  .card .ed{color:#bbb;font-size:13px;flex:none}
+  .card .meta{padding:0 12px 6px;font-size:11.5px;color:var(--muted);line-height:1.5}
+  .card .meta b{color:var(--text);font-weight:600}
+  .card .foot{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-top:1px solid #f1eee7;background:#fcfbf8}
+  .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px}
+  .badge.ok{background:#eef7f1;color:var(--ok)}
+  .badge.warn{background:#fff6e6;color:var(--warn)}
+  .badge.err{background:#fdecea;color:var(--err)}
+
+  /* card type accents */
+  .ic.task{background:#eef3fb;color:#2f6fc0}
+  .ic.decision{background:#fff3df;color:#b9821b}
+  .ic.approve{background:#efeafc;color:#6b46c8}
+  .ic.notify{background:#fdeef0;color:#c0405a}
+
+  /* in-place expand form */
+  .form{border-top:1px dashed var(--border);background:#fbfaf6;padding:12px;display:none}
+  .card.open .form{display:block}
+  .card.open{border-color:var(--gold)}
+  .form label{display:block;font-size:11px;color:var(--muted);margin:8px 0 3px;text-transform:uppercase;letter-spacing:.03em}
+  .form input,.form select{width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 8px;font-size:13px;background:#fff}
+  .form .row{display:flex;gap:8px}
+  .merge{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);background:#fff;border:1px dashed var(--border);border-radius:18px;padding:5px 12px;margin-top:6px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);padding:10px 20px}
+  .legend i{width:22px;height:0;border-top:3px solid;display:inline-block;vertical-align:middle;margin-right:5px;border-radius:2px}
+  .note{max-width:980px;margin:10px auto 0;font-size:11.5px;color:var(--muted);padding:0 20px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Kaori · Workflow Builder</h1>
+  <span class="tag">Linear Flow · mockup (HTML, không phải bản chạy)</span>
+  <span class="tag" style="border-color:#f0d8a0;background:#fff7e6;color:#9a6a12">⚙ Thiết kế — chưa thực thi</span>
+  <span class="spacer"></span>
+  <div class="zoombar">
+    <button onclick="zoom(-10)">−</button><span id="zl">100%</span><button onclick="zoom(10)">+</button>
+  </div>
+</header>
+
+<!-- Top status bar -->
+<div class="statusbar">
+  <span class="cluster">▶ Bắt đầu</span><span class="sep">→</span>
+  <span class="cluster">1 bước</span><span class="sep">→</span>
+  <span class="cluster branch">🔀 Hồ sơ hợp lệ? · 2 nhánh</span><span class="sep">→</span>
+  <span class="cluster">1 bước + 🔀 Kết quả thẩm định? · 2 nhánh</span><span class="sep">→</span>
+  <span class="cluster">3 kết thúc</span>
+</div>
+
+<div class="legend">
+  <span><i style="border-color:var(--main)"></i>Luồng chính</span>
+  <span><i style="border-color:var(--excep)"></i>Luồng ngoại lệ</span>
+  <span><i style="border-color:var(--reject)"></i>Từ chối</span>
+  <span>· Click card để cấu hình tại chỗ · Rê lên mũi tên để +thêm bước/nhánh</span>
+</div>
+
+<div class="scroll">
+<div class="canvas" id="canvas">
+
+  <div class="col">
+    <div class="terminal start">▶ BẮT ĐẦU</div>
+    <div class="arrow"><div class="addbtns"><button>+ Thêm bước</button></div></div>
+
+    <!-- Tiếp nhận yêu cầu -->
+    <div class="card" onclick="tog(this)">
+      <div class="hd"><div class="ic task">📋</div><div class="nm">Tiếp nhận yêu cầu</div><div class="ed">✎</div></div>
+      <div class="meta">Loại: <b>Giao việc</b> · Người: <b>Phòng KD</b><br>Hành động Kaori: <b>create_task</b></div>
+      <div class="foot"><span class="badge ok">✓ Sẵn sàng</span><span style="font-size:11px;color:#bbb">click để sửa</span></div>
+      <div class="form" onclick="event.stopPropagation()">
+        <label>Tên bước</label><input value="Tiếp nhận yêu cầu"/>
+        <div class="row"><div style="flex:1"><label>Hành động Kaori</label>
+          <select><option>Giao việc (create_task)</option><option>Nhận Form (read_form_submission)</option></select></div>
+          <div style="flex:1"><label>Phụ trách</label><select><option>Phòng KD</option><option>Phòng Vận hành</option></select></div></div>
+      </div>
+    </div>
+
+    <div class="arrow"><div class="addbtns"><button>+ Thêm bước</button></div></div>
+
+    <!-- Decision 1 -->
+    <div class="card" style="width:268px" onclick="tog(this)">
+      <div class="hd"><div class="ic decision">🔀</div><div class="nm">Hồ sơ hợp lệ?</div><div class="ed">✎</div></div>
+      <div class="meta">Loại: <b>Rẽ nhánh (Nếu / Khác)</b><br>Điều kiện: <b>${'{ho_so.hop_le == true}'}</b></div>
+      <div class="foot"><span class="badge ok">✓ 2 nhánh đã nối</span></div>
+      <div class="form" onclick="event.stopPropagation()">
+        <label>Câu hỏi điều kiện</label><input value="Hồ sơ hợp lệ?"/>
+        <label>Biểu thức (nhánh “Có”)</label><input value="${'{ho_so.hop_le == true}'}"/>
+        <div class="merge">＋ Thêm điều kiện / nhánh</div>
+      </div>
+    </div>
+
+    <!-- branch labels -->
+    <div class="branchlabels">
+      <span class="blabel yes">✅ Có / Hợp lệ</span>
+      <span class="blabel no">❌ Không / Không hợp lệ</span>
+    </div>
+
+    <!-- two branch columns -->
+    <div class="branches">
+      <!-- LEFT branch (main) -->
+      <div class="branchcol">
+        <div class="arrow"></div>
+        <div class="card" onclick="tog(this)">
+          <div class="hd"><div class="ic task">🔍</div><div class="nm">Thẩm định hồ sơ</div><div class="ed">✎</div></div>
+          <div class="meta">Loại: <b>Đánh giá AI</b> · Người: <b>Thẩm định viên</b><br>Hành động Kaori: <b>call_risk_detection</b></div>
+          <div class="foot"><span class="badge ok">✓ Sẵn sàng</span></div>
+          <div class="form" onclick="event.stopPropagation()"><label>Hành động Kaori</label>
+            <select><option>Đánh giá rủi ro (call_risk_detection)</option><option>Phân tích Insight (call_insight_engine)</option></select></div>
+        </div>
+        <div class="arrow"><div class="addbtns"><button>+ Thêm bước</button></div></div>
+
+        <!-- Decision 2 -->
+        <div class="card" style="width:262px" onclick="tog(this)">
+          <div class="hd"><div class="ic decision">🔀</div><div class="nm">Kết quả thẩm định?</div><div class="ed">✎</div></div>
+          <div class="meta">Loại: <b>Rẽ nhánh</b><br>Điều kiện: <b style="color:var(--warn)">⚠ chưa đặt</b></div>
+          <div class="foot"><span class="badge warn">⚠ Chưa cấu hình điều kiện</span></div>
+          <div class="form" onclick="event.stopPropagation()">
+            <label>Biểu thức (nhánh “Phê duyệt”)</label><input placeholder="vd: ${'{ket_qua == \'dat\'}'}"/>
+          </div>
+        </div>
+        <div class="branchlabels" style="gap:70px">
+          <span class="blabel yes">✅ Phê duyệt</span>
+          <span class="blabel no">❌ Từ chối</span>
+        </div>
+        <div class="branches" style="gap:40px">
+          <div class="branchcol">
+            <div class="arrow"></div>
+            <div class="card" onclick="tog(this)">
+              <div class="hd"><div class="ic approve">👆</div><div class="nm">Phê duyệt hồ sơ</div><div class="ed">✎</div></div>
+              <div class="meta">Loại: <b>Phê duyệt</b> · Người: <b>Trưởng phòng</b><br>Hành động Kaori: <b>approval_gate</b></div>
+              <div class="foot"><span class="badge ok">✓ Sẵn sàng</span></div>
+            </div>
+            <div class="arrow"></div>
+            <div class="terminal end">■ Kết thúc · Đã phê duyệt</div>
+          </div>
+          <div class="branchcol">
+            <div class="arrow reject"></div>
+            <div class="card" onclick="tog(this)">
+              <div class="hd"><div class="ic notify">📧</div><div class="nm">Từ chối hồ sơ</div><div class="ed">✎</div></div>
+              <div class="meta">Loại: <b>Thông báo</b> · Người: <b>Hệ thống</b><br>Hành động Kaori: <b>send_email</b></div>
+              <div class="foot"><span class="badge ok">✓ Sẵn sàng</span></div>
+            </div>
+            <div class="arrow reject"></div>
+            <div class="terminal end reject">■ Kết thúc · Từ chối</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT branch (exception) -->
+      <div class="branchcol">
+        <div class="arrow excep"></div>
+        <div class="card" onclick="tog(this)">
+          <div class="hd"><div class="ic task">📋</div><div class="nm">Yêu cầu bổ sung hồ sơ</div><div class="ed">✎</div></div>
+          <div class="meta">Loại: <b>Giao việc</b> · Người: <b>Phòng KD</b><br>Hành động Kaori: <b style="color:var(--warn)">⚠ chưa gán</b></div>
+          <div class="foot"><span class="badge warn">⚠ Chưa gán hành động</span></div>
+          <div class="form" onclick="event.stopPropagation()"><label>Hành động Kaori</label>
+            <select><option>— Chọn —</option><option>Giao việc (create_task)</option><option>Gửi Email (send_email)</option></select></div>
+        </div>
+        <div class="arrow excep"></div>
+        <div class="terminal end return">■ Kết thúc · Trả về hồ sơ</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    ⊕ <b>Hội tụ nhánh:</b> khi 2 nhánh quay về cùng 1 bước, builder vẽ
+    biểu tượng hợp nhất <span class="merge" style="padding:2px 10px">⊕ Gộp về “Bước X”</span>
+    thay vì nhân đôi card (ví dụ này 2 nhánh kết thúc riêng nên không có hội tụ).
+  </div>
+
+</div>
+</div>
+
+<script>
+  let z=100;
+  function zoom(d){z=Math.max(60,Math.min(140,z+d));document.getElementById('canvas').style.transform='scale('+z/100+')';document.getElementById('zl').textContent=z+'%';}
+  function tog(el){ el.classList.toggle('open'); }
+</script>
+</body>
+</html>

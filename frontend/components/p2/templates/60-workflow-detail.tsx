@@ -43,6 +43,7 @@ import { PageHeader } from '@/components/p2/shell';
 import { SkeletonWorkflowDetail, SkeletonTreeTab, SkeletonReportsTab } from '@/components/p2/skeleton';
 import { formatProblem, SUCCESS } from '@/lib/i18n/messages';
 import BpmnPanel from '@/components/bpmn/BpmnPanel';
+import LinearBuilderView from '@/components/p2/workflow/LinearBuilderView';
 
 // ─── Shapes mirror BE response ───────────────────────────────────
 
@@ -653,16 +654,14 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
         <Tabs tab={tab} onChange={setTab} />
 
         {tab === 'builder' && (
-          <BuilderView
+          <LinearBuilderView
             cards={sortedCards}
             edges={tree.edges}
-            selected={selected}
-            onSelect={(id) => setSelectedCardId(id)}
             onAddCard={addCard}
             onUpdate={updateCard}
             onDelete={deleteCard}
-            onMove={moveCard}
             onSetEdge={setBranchEdge}
+            deptName={wf.department_name}
           />
         )}
 

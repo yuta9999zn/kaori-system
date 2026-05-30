@@ -152,6 +152,8 @@ class NodeUpdate(BaseModel):
             r"|subworkflow|notification)$"
         ),
     )
+    # mig 117 — let the builder assign a Kaori action (executor key) in-place.
+    node_type_catalog_key: Optional[str] = Field(default=None, max_length=60)
 
 
 class NodeOut(BaseModel):
@@ -803,6 +805,10 @@ async def update_node(
     if body.node_type is not None:
         params.append(body.node_type)
         sets.append(f"node_type = ${len(params)}")
+    if body.node_type_catalog_key is not None:
+        # empty string clears it (back to design-only); else set the executor key.
+        params.append(body.node_type_catalog_key or None)
+        sets.append(f"node_type_catalog_key = ${len(params)}")
     if not sets:
         # No-op update — fetch + return.
         async with acquire_for_tenant(x_enterprise_id) as conn:

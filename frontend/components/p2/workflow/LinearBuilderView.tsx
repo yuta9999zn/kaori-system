@@ -65,6 +65,21 @@ const arrowColor = (label?: string | null) => {
 const COLORS: Record<string, string> = { main: '#2f7dd1', excep: '#c8861a', reject: '#c0392b' };
 const nodeDomId = (id: string) => 'wfnode-' + id;
 
+// Tree-style fork connector (org-chart CSS): stem from the parent card down to a
+// horizontal bus that spans the children's centres (auto-adapts to differing
+// child widths), then a coloured vertical drop into each branch.
+const CONNECTOR_CSS = `
+.lbw-fork{display:flex;flex-direction:column;align-items:center}
+.lbw-stem{width:2px;height:14px}
+.lbw-children{display:flex;justify-content:center;align-items:flex-start}
+.lbw-child{position:relative;display:flex;flex-direction:column;align-items:center;padding:0 14px}
+.lbw-child::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:#cbd5e1}
+.lbw-child:first-child::before{left:50%}
+.lbw-child:last-child::before{right:50%}
+.lbw-child:only-child::before{display:none}
+.lbw-drop{width:2px;height:16px}
+`;
+
 export default function LinearBuilderView({
   cards, edges, onAddCard, onUpdate, onDelete, onSetEdge, deptName,
 }: {
@@ -83,6 +98,13 @@ export default function LinearBuilderView({
 
   const upd = (id: string, patch: Record<string, any>) => { onUpdate(id, patch); flash(); };
   const setEdge: SetEdgeFn = (a) => { onSetEdge(a); flash(); };
+  const toggleOpen = (id: string) => {
+    const willOpen = openId !== id;
+    setOpenId(willOpen ? id : null);
+    if (willOpen && typeof document !== 'undefined')
+      setTimeout(() => document.getElementById(nodeDomId(id))
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+  };
 
   const byId = useMemo(() => new Map(cards.map((c) => [c.node_id, c])), [cards]);
   const mainOut = useMemo(() => {
@@ -103,6 +125,22 @@ export default function LinearBuilderView({
     return [...list].sort((a, b) => (a.sequence_order ?? 0) - (b.sequence_order ?? 0));
   }, [cards, incoming]);
 
+  // Sequential step numbers in the SAME DFS order the flow renders (top→down,
+  // branch by branch) so the numbers read naturally on the diagram.
+  const stepNo = useMemo(() => {
+    const m = new Map<string, number>();
+    const seen = new Set<string>();
+    let n = 0;
+    const walk = (id: string) => {
+      if (seen.has(id) || !byId.has(id)) return;
+      seen.add(id); m.set(id, ++n);
+      for (const e of (mainOut.get(id) ?? [])) walk(e.target_node_id);
+    };
+    roots.forEach((r) => walk(r.node_id));
+    cards.forEach((c) => { if (!m.has(c.node_id)) m.set(c.node_id, ++n); });
+    return m;
+  }, [mainOut, roots, cards, byId]);
+
   const status = (c: Card) => {
     const outs = mainOut.get(c.node_id) ?? [];
     if (c.node_type === 'decision_if_else' && outs.length < 2) return warn('Cần 2 nhánh');
@@ -119,68 +157,77 @@ export default function LinearBuilderView({
     const rendered = new Set<string>();
 
     function flow(id: string, color: string, key: string): React.ReactNode {
+      // The INCOMING connector to this node is drawn by the caller (straight
+      // arrow or fork drop). flow() only draws the card + its OUTGOING links.
       const c = byId.get(id);
       if (!c) return null;
       if (rendered.has(id)) {
         return (
-          <div key={key} className="flex flex-col items-center">
-            <Arrow color={color} />
-            <div className="text-[11px] text-[var(--text-secondary)] rounded-full border border-dashed border-[var(--border-color)] px-3 py-1 bg-white">
-              ⊕ Gộp về “{c.title_vi || c.title}”
-            </div>
+          <div key={key} className="text-[11px] text-[var(--text-secondary)] rounded-full border border-dashed border-[var(--border-color)] px-3 py-1 bg-white">
+            ⊕ Gộp về “{c.title_vi || c.title}”
           </div>
         );
       }
       rendered.add(id);
       const outs = mainOut.get(id) ?? [];
 
-      let downstream: React.ReactNode;
+      let outgoing: React.ReactNode;
       if (outs.length === 0) {
-        downstream = (
+        outgoing = (
           <>
             <Arrow color={color} />
             <Terminal kind={color === 'reject' ? 'reject' : 'end'} text="■ Kết thúc" />
           </>
         );
       } else if (outs.length === 1) {
-        downstream = flow(outs[0].target_node_id, color, key + '>' + outs[0].edge_id);
-      } else {
-        // INLINE branch columns — synchronous, deterministic visited-set.
-        downstream = (
+        outgoing = (
           <>
-            <div className="flex justify-center gap-16 mt-1 flex-wrap">
+            <Arrow color={color} onAdd={onAddCard} />
+            {flow(outs[0].target_node_id, color, key + '>' + outs[0].edge_id)}
+          </>
+        );
+      } else {
+        // FORK — a real tree connector: stem → horizontal bus → per-branch
+        // coloured drop + label + arrow into each child card.
+        outgoing = (
+          <div className="lbw-fork">
+            <div className="lbw-stem" style={{ background: COLORS[color] }} />
+            <div className="lbw-children">
               {outs.map((e) => {
-                const col = arrowColor(e.label || e.condition);
+                const bc = arrowColor(e.label || e.condition);
+                const col = COLORS[bc];
                 return (
-                  <span key={e.edge_id}
-                    className="text-xs font-semibold px-3 py-1 rounded-full border"
-                    style={{ color: COLORS[col], borderColor: COLORS[col] + '55', background: COLORS[col] + '12' }}>
-                    {col === 'reject' ? '❌' : col === 'excep' ? '⚠' : '✅'} {e.label || e.condition || 'Nhánh'}
-                  </span>
+                  <div key={e.edge_id} className="lbw-child">
+                    <div className="lbw-drop" style={{ background: col, ['--bc' as any]: col }} />
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border my-1"
+                      style={{ color: col, borderColor: col + '55', background: col + '12' }}>
+                      {bc === 'reject' ? '❌' : bc === 'excep' ? '⚠' : '✅'} {e.label || e.condition || 'Nhánh'}
+                    </span>
+                    <Arrow color={bc} />
+                    {flow(e.target_node_id, bc, key + '|' + e.edge_id)}
+                  </div>
                 );
               })}
             </div>
-            <div className="flex justify-center gap-12 items-start">
-              {outs.map((e) => (
-                <div key={e.edge_id} className="flex flex-col items-center">
-                  {flow(e.target_node_id, arrowColor(e.label || e.condition), key + '|' + e.edge_id)}
-                </div>
-              ))}
-            </div>
-          </>
+          </div>
         );
       }
 
       return (
         <div key={key} className="flex flex-col items-center">
-          <Arrow color={color} onAdd={onAddCard} />
           {renderCard(c)}
-          {downstream}
+          {outgoing}
         </div>
       );
     }
 
-    return roots.map((r, i) => flow(r.node_id, 'main', 'root' + i));
+    // Leading arrow connects ▶ BẮT ĐẦU → first card of each root chain.
+    return roots.map((r, i) => (
+      <div key={'r' + i} className="flex flex-col items-center">
+        <Arrow color="main" />
+        {flow(r.node_id, 'main', 'root' + i)}
+      </div>
+    ));
   }
 
   function renderCard(c: Card) {
@@ -196,9 +243,12 @@ export default function LinearBuilderView({
           + (open ? 'border-[var(--primary-gold)] ring-1 ring-[var(--primary-gold)]/30'
                   : 'border-[var(--border-color)] hover:border-[var(--primary-gold)]')}>
         {/* header — the click target to expand */}
-        <button type="button" onClick={() => setOpenId(open ? null : c.node_id)}
-          className="w-full flex items-center gap-2.5 px-3 pt-2.5 pb-2 text-left hover:bg-black/[0.025] transition">
-          <span className="w-8 h-8 rounded-lg grid place-items-center text-base bg-[var(--bg-app)] shrink-0">
+        <button type="button" onClick={() => toggleOpen(c.node_id)}
+          className="w-full flex items-center gap-2 px-3 pt-2.5 pb-2 text-left hover:bg-black/[0.025] transition">
+          <span className="w-5 h-5 rounded-full bg-[var(--primary-gold)] text-white text-[11px] font-bold grid place-items-center shrink-0">
+            {stepNo.get(c.node_id) ?? '•'}
+          </span>
+          <span className="w-7 h-7 rounded-lg grid place-items-center text-base bg-[var(--bg-app)] shrink-0">
             {ICON[c.node_type] ?? '📋'}
           </span>
           <span className="flex-1 font-bold text-[13.5px] leading-tight">{c.title_vi || c.title}</span>
@@ -220,7 +270,7 @@ export default function LinearBuilderView({
             {st.text}
           </span>
           <div className="flex items-center gap-2">
-            <button onClick={() => setOpenId(open ? null : c.node_id)}
+            <button onClick={() => toggleOpen(c.node_id)}
               className="text-[11px] text-[var(--primary-gold-dark)] hover:underline">
               {open ? 'Thu gọn' : 'Sửa ▾'}
             </button>
@@ -294,6 +344,7 @@ export default function LinearBuilderView({
 
   return (
     <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom shadow-soft-sm overflow-hidden relative">
+      <style>{CONNECTOR_CSS}</style>
       {/* top status bar */}
       <div className="flex items-center gap-2 flex-wrap border-b border-[var(--border-color)] px-4 py-2 bg-[#fffdf7] text-xs">
         <span className="font-medium uppercase tracking-wider text-[var(--text-secondary)] mr-1">Luồng</span>
@@ -302,7 +353,7 @@ export default function LinearBuilderView({
         <Chip>{cards.filter((c) => !DECISIONS.has(c.node_type)).length} bước</Chip>
         {cards.filter((c) => DECISIONS.has(c.node_type)).map((d) => (
           <span key={d.node_id} className="contents">
-            <Sep /><Chip branch onClick={() => jump(d.node_id)}>🔀 {d.title_vi || d.title}</Chip>
+            <Sep /><Chip branch onClick={() => jump(d.node_id)}>🔀 #{stepNo.get(d.node_id)} {d.title_vi || d.title}</Chip>
           </span>
         ))}
         <span className="flex-1" />

@@ -129,18 +129,37 @@ function firstNumericKey(row: Record<string, unknown>, exclude: string[] = []): 
 
 const H = 300; // standard chart height
 
+// Mixed-magnitude guard: when a bar chart compares metrics whose values span
+// >100× (e.g. unit_price 25M next to age 30 / quantity 5), a linear axis makes
+// the small bars invisible. Switch that axis to a log scale so every metric is
+// readable. Only valid when ALL plotted values are strictly positive (log of
+// 0/negative is undefined) — otherwise keep linear.
+export function spansLargeMagnitude(values: number[]): boolean {
+  const v = values.filter((x) => Number.isFinite(x));
+  if (v.length < 2 || v.some((x) => x <= 0)) return false;
+  return Math.max(...v) / Math.min(...v) > 100;
+}
+
+function barValues(data: Record<string, unknown>[], valueKey: string): number[] {
+  return data.map((d) => Number(d[valueKey]));
+}
+
 // ── Renderers ─────────────────────────────────────────────────────────────────
 
 function RBar({ data, stacked }: { data: Record<string, unknown>[]; stacked?: boolean }) {
   if (!data.length) return <Empty />;
   const labelKey = firstStringKey(data[0]);
   const valueKey = firstNumericKey(data[0], [labelKey]);
+  const useLog = !stacked && spansLargeMagnitude(barValues(data, valueKey));
   return (
     <ResponsiveContainer width="100%" height={H}>
       <BarChart data={data}>
         <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
         <XAxis dataKey={labelKey} tick={{ fontSize: 11 }} />
-        <YAxis tick={{ fontSize: 11 }} />
+        <YAxis tick={{ fontSize: 11 }}
+          scale={useLog ? "log" : "auto"}
+          domain={useLog ? ["auto", "auto"] : undefined}
+          allowDataOverflow={useLog} />
         <Tooltip />
         <Bar dataKey={valueKey} stackId={stacked ? "a" : undefined}
           fill={CHART_COLORS[0]} radius={[3, 3, 0, 0]} />
@@ -154,11 +173,15 @@ function RHorizontalBar({ data }: { data: Record<string, unknown>[] }) {
   const labelKey = firstStringKey(data[0]);
   const valueKey = firstNumericKey(data[0], [labelKey]);
   const dynH = Math.max(H, data.length * 28);
+  const useLog = spansLargeMagnitude(barValues(data, valueKey));
   return (
     <ResponsiveContainer width="100%" height={dynH}>
       <BarChart data={data} layout="vertical">
         <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-        <XAxis type="number" tick={{ fontSize: 11 }} />
+        <XAxis type="number" tick={{ fontSize: 11 }}
+          scale={useLog ? "log" : "auto"}
+          domain={useLog ? ["auto", "auto"] : undefined}
+          allowDataOverflow={useLog} />
         <YAxis type="category" dataKey={labelKey} tick={{ fontSize: 11 }} width={120} />
         <Tooltip />
         <Bar dataKey={valueKey} fill={CHART_COLORS[0]} radius={[0, 3, 3, 0]} />

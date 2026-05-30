@@ -40,7 +40,8 @@ interface AnalysisTemplate {
   category:    'statistical' | 'ml' | 'forecasting' | 'anomaly';
   name:        string;
   description: string;
-  required_columns: string[];
+  min_rows:          number;     // BE-declared minimum rows for this analysis
+  eligible:          boolean;     // BE eligibility for the detected data profile
   estimated_minutes: number;
   needs_external_ai: boolean;
   is_recommended:    boolean;
@@ -77,7 +78,8 @@ export default function PipelineStep4Analyze() {
         category:          (['statistical', 'ml', 'forecasting', 'anomaly'].includes(t.category) ? t.category : 'statistical'),
         name:              t.display_name,
         description:       t.description,
-        required_columns:  [],
+        min_rows:          t.min_rows ?? 0,
+        eligible:          !!t.eligible,
         estimated_minutes: 1,
         needs_external_ai: !!t.needs_external_ai,
         is_recommended:    !!t.eligible,
@@ -301,8 +303,14 @@ function TemplateCard({ template: t, selected, blocked, onToggle }: any) {
       <p className="text-sm text-[var(--text-secondary)] leading-relaxed mb-3">{t.description}</p>
       <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
         <span>≈ {t.estimated_minutes} phút</span>
-        <span>{t.required_columns.length} cột bắt buộc</span>
+        {t.min_rows > 0 && <span>Cần ≥ {t.min_rows.toLocaleString('vi-VN')} dòng</span>}
       </div>
+      {!t.eligible && !blocked && (
+        <p className="text-[11px] text-[#9E814D] mt-2 flex items-center gap-1">
+          <AlertTriangle className="w-3 h-3" />
+          Dữ liệu hiện tại có thể chưa đủ điều kiện cho phân tích này
+        </p>
+      )}
       {blocked && (
         <p className="text-[11px] text-[#9B5050] mt-2 flex items-center gap-1">
           <AlertTriangle className="w-3 h-3" />

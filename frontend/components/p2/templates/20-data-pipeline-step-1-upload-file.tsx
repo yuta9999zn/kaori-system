@@ -84,6 +84,7 @@ export default function PipelineStep1Upload() {
   const [running, setRunning]   = useState(false);   // a sequential upload pass is in flight
   const [problem, setProblem]   = useState<ProblemDetails | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [navigating, setNavigating] = useState(false);   // "Sang Bước 2" clicked — Step 2 fetches schema (~3-4s); show feedback
   const inputRef = useRef<HTMLInputElement>(null);
 
   // P15-S11 Tuần 8 — workflow card attachment. When the workflow tree
@@ -456,12 +457,15 @@ export default function PipelineStep1Upload() {
               {allDone ? 'Mọi file đã sẵn sàng cho bước 2.' : 'Có file đã ingest xong — bạn có thể sang bước 2 ngay (các file còn lại vẫn tiếp tục).'}
             </p>
             <Button
-              onClick={() => (window.location.href =
-                advance.result?.next_step_path ||
-                `/p2/pipelines/${advance.result?.pipeline_run_id}/step-2-columns`)}
+              isLoading={navigating}
+              onClick={() => {
+                setNavigating(true);   // Step 2 fetches the schema on load (~3-4s) — give feedback now
+                window.location.href =
+                  advance.result?.next_step_path ||
+                  `/p2/pipelines/${advance.result?.pipeline_run_id}/step-2-columns`;
+              }}
             >
-              Sang Bước 2 — Cột
-              <ChevronRight className="w-4 h-4 ml-2" />
+              {navigating ? 'Đang mở Bước 2…' : <>Sang Bước 2 — Cột<ChevronRight className="w-4 h-4 ml-2" /></>}
             </Button>
           </div>
         )}

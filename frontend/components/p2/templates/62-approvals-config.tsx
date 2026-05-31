@@ -16,6 +16,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   GitBranch, Plus, Trash2, Users, ChevronRight, Loader2, Shield, X,
+  Inbox, Check, Clock, AlertCircle,
 } from 'lucide-react';
 import {
   Button, Badge, ErrorBanner, cn, api, type ProblemDetails,
@@ -36,14 +37,14 @@ const MODES = [
 ];
 
 export default function ApprovalsConfig() {
-  const [tab, setTab] = useState<'chains' | 'roles'>('chains');
+  const [tab, setTab] = useState<'inbox' | 'chains' | 'roles'>('inbox');
   return (
     <>
       <PageHeader title="Luồng duyệt & Phân quyền"
-        description="Cấu hình chuỗi phê duyệt nhiều cấp và vai trò chức năng theo phòng ban." />
+        description="Hộp duyệt của bạn, chuỗi phê duyệt nhiều cấp và vai trò chức năng theo phòng ban." />
       <div className="px-6 lg:px-8 py-6 max-w-[1100px] mx-auto space-y-5">
         <div className="flex items-center gap-2">
-          {[['chains', 'Chuỗi duyệt', GitBranch], ['roles', 'Phân vai trò', Users]].map(([k, label, Icon]: any) => (
+          {[['inbox', 'Hộp duyệt', Inbox], ['chains', 'Chuỗi duyệt', GitBranch], ['roles', 'Phân vai trò', Users]].map(([k, label, Icon]: any) => (
             <button key={k} onClick={() => setTab(k)}
               className={cn('inline-flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-md-custom border transition-colors',
                 tab === k ? 'border-[var(--primary-gold)] bg-[var(--primary-gold)]/10 text-[var(--primary-gold-dark)]'
@@ -52,9 +53,79 @@ export default function ApprovalsConfig() {
             </button>
           ))}
         </div>
-        {tab === 'chains' ? <ChainsTab /> : <RolesTab />}
+        {tab === 'inbox' ? <InboxTab /> : tab === 'chains' ? <ChainsTab /> : <RolesTab />}
       </div>
     </>
+  );
+}
+
+// ─────────────────────── inbox (approver) ───────────────────────
+function InboxTab() {
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [problem, setProblem] = useState<ProblemDetails | null>(null);
+  const [acting, setActing] = useState<string | null>(null);
+
+  async function load() {
+    setLoading(true);
+    try { setItems((await api<{ pending: any[] }>('/api/v1/approval-inbox')).pending ?? []); }
+    catch (e: any) { setProblem(e); } finally { setLoading(false); }
+  }
+  useEffect(() => { load(); }, []);
+
+  async function decide(it: any, decision: 'approve' | 'reject') {
+    let note: string | undefined;
+    if (decision === 'reject') {
+      note = window.prompt('Lý do từ chối:') || '';
+      if (!note.trim()) return;
+    }
+    setActing(it.approval_id); setProblem(null);
+    try {
+      await api(`/api/v1/workflow-runs/${it.run_id}/approve`, {
+        method: 'POST', body: JSON.stringify({ decision, decision_note: note }),
+      });
+      load();
+    } catch (e: any) { setProblem(e); } finally { setActing(null); }
+  }
+
+  return (
+    <div className="space-y-4">
+      <ErrorBanner problem={problem} />
+      <p className="text-sm text-[var(--text-secondary)]">Hồ sơ đang chờ bạn phê duyệt (theo vai trò). Duyệt hoặc từ chối — workflow tiếp tục/dừng tương ứng.</p>
+      {loading ? <Spinner /> : items.length === 0 ? (
+        <Empty text="🎉 Không có hồ sơ nào chờ bạn duyệt." />
+      ) : (
+        <div className="space-y-2.5">
+          {items.map((it) => (
+            <div key={it.approval_id} className={cn('rounded-lg-custom bg-[var(--bg-card)] border p-4',
+              it.overdue ? 'border-[var(--state-error)]/40' : 'border-[var(--border-color)]')}>
+              <div className="flex items-start gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-medium text-[var(--text-primary)]">{it.workflow_name}</span>
+                    {it.step_title && <span className="text-xs text-[var(--text-secondary)]">· {it.step_title}</span>}
+                    {it.is_chained && <Badge variant="info" className="text-[10px]">Cấp {it.level_no}</Badge>}
+                  </div>
+                  {it.reason_prompt && <p className="text-xs text-[var(--text-secondary)] mt-1">{it.reason_prompt}</p>}
+                  <p className={cn('text-[11px] mt-1.5 inline-flex items-center gap-1',
+                    it.overdue ? 'text-[var(--state-error)]' : 'text-[var(--text-secondary)]')}>
+                    {it.overdue ? <AlertCircle className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                    {it.overdue ? `Quá hạn ${Math.abs(it.sla_remaining_min)} phút` : `Còn ${it.sla_remaining_min} phút`}
+                    · vai trò: {it.approver_roles.join(', ')}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button variant="secondary" className="!py-1 !px-2.5 !text-xs" isLoading={acting === it.approval_id}
+                    onClick={() => decide(it, 'reject')}><X className="w-3.5 h-3.5 mr-1" /> Từ chối</Button>
+                  <Button className="!py-1 !px-2.5 !text-xs" isLoading={acting === it.approval_id}
+                    onClick={() => decide(it, 'approve')}><Check className="w-3.5 h-3.5 mr-1" /> Phê duyệt</Button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

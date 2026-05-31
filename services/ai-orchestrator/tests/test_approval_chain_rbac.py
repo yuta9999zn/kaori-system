@@ -128,6 +128,7 @@ def test_approval_rbac_router_endpoints():
     assert "/approval-chains/{chain_id}/levels" in paths
     assert "/user-department-roles" in paths
     assert "/approval-delegations" in paths
+    assert "/approval-inbox" in paths   # cross-run approver inbox
 
 
 def test_escalation_activity_registered():

@@ -231,10 +231,15 @@ async def load_workflow_definition(
         node_rows = await conn.fetch(
             # type_version (ADR-0035): project it so the runner's get_versioned
             # actually pins the built version (B3 was a no-op without it).
-            # config_json/condition_expr are the runner's internal names —
-            # alias the REAL columns (config, mig 053; condition, mig 053) so
-            # there is one source of truth, no duplicate columns (mig 117).
-            "SELECT node_id, node_type_catalog_key, config AS config_json, "
+            # config_json/condition_expr are the runner's internal names.
+            # The builder writes node config to `decision_config` (approval
+            # chain/role, if_else condition, …) while the YAML/import path writes
+            # `config`. MERGE both so whatever the builder authored reaches the
+            # executor — decision_config wins on key clash. (mig 053 cols; the
+            # runner is the single consumer, so the merge is the source of truth.)
+            "SELECT node_id, node_type_catalog_key, "
+            "       (COALESCE(config, '{}'::jsonb) "
+            "        || COALESCE(decision_config, '{}'::jsonb)) AS config_json, "
             "       sequence_order, type_version "
             "FROM workflow_nodes WHERE workflow_id = $1 "
             "ORDER BY sequence_order, node_id",

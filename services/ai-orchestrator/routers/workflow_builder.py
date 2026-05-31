@@ -107,7 +107,7 @@ class NodeCreate(BaseModel):
             r"^(step|decision_if_else|decision_switch|approval_gate"
             # Path B 2026-05-15
             r"|wait_event|sla_timer|parallel_split|parallel_join"
-            r"|subworkflow|notification)$"
+            r"|subworkflow|notification|loop_foreach|loop_end)$"
         ),
         max_length=50,
     )
@@ -149,7 +149,7 @@ class NodeUpdate(BaseModel):
             r"^(step|decision_if_else|decision_switch|approval_gate"
             # Path B 2026-05-15
             r"|wait_event|sla_timer|parallel_split|parallel_join"
-            r"|subworkflow|notification)$"
+            r"|subworkflow|notification|loop_foreach|loop_end)$"
         ),
     )
     # mig 117 — let the builder assign a Kaori action (executor key) in-place.
@@ -430,6 +430,81 @@ async def _check_dangling_branches(conn, workflow_id: UUID) -> list[dict]:
     return issues
 
 
+async def _check_approval_gates(conn, workflow_id: UUID) -> list[dict]:
+    """Return empty-permission issues for approval_gate nodes.
+
+    A gate may bind approvers two ways (ADR-0037 + mig 127):
+      • approval_chain_id → a chain that MUST exist and carry ≥1 level
+        (the runtime opens the gate at level 1 — a level-less chain would
+        pause forever with nobody to approve).
+      • approver_role     → a non-empty single-role / role-list fallback.
+
+    A gate with neither is "rỗng quyền" — it would pause a live run with no
+    approver and no SLA owner. Block the runtime transition (gap 5). The chain
+    lookup runs under the same tenant connection so RLS scopes it (K-1).
+    """
+    import json as _j
+
+    # A gate is identified by the executor key (node_type_catalog_key) — the
+    # linear builder stores the "Phê duyệt" action there while node_type stays
+    # 'step'. Match both so older nodes that set the structural type are covered.
+    rows = await conn.fetch(
+        """SELECT node_id, title, title_vi, decision_config
+           FROM workflow_nodes
+           WHERE workflow_id = $1
+             AND (node_type_catalog_key = 'approval_gate'
+                  OR node_type = 'approval_gate')""",
+        workflow_id,
+    )
+
+    issues: list[dict] = []
+    for r in rows:
+        raw = r["decision_config"]
+        if isinstance(raw, str):
+            try:
+                cfg = _j.loads(raw)
+            except Exception:
+                cfg = {}
+        else:
+            cfg = raw or {}
+
+        chain_id = cfg.get("approval_chain_id")
+        role_raw = cfg.get("approver_role")
+        has_role = bool(
+            (isinstance(role_raw, str) and role_raw.strip())
+            or (isinstance(role_raw, list) and any(str(x).strip() for x in role_raw))
+        )
+
+        reason = None
+        if chain_id:
+            # chain must resolve in this tenant AND have at least one level
+            try:
+                cid = UUID(str(chain_id))
+            except (ValueError, TypeError):
+                cid = None
+            lvls = 0
+            if cid is not None:
+                lvls = await conn.fetchval(
+                    """SELECT COUNT(*) FROM approval_levels l
+                       JOIN approval_chains c ON c.chain_id = l.chain_id
+                       WHERE l.chain_id = $1""",
+                    cid,
+                )
+            if not lvls:
+                reason = "approval_chain_empty"   # chain missing/invalid or no levels
+        elif not has_role:
+            reason = "no_approver"                # neither chain nor role
+
+        if reason:
+            issues.append({
+                "node_id":    str(r["node_id"]),
+                "node_type":  "approval_gate",
+                "title":      r["title_vi"] or r["title"],
+                "reason":     reason,
+            })
+    return issues
+
+
 # ─── Workflow CRUD ───────────────────────────────────────────────────
 
 
@@ -675,6 +750,23 @@ async def update_workflow(
                         "code":     "WORKFLOW.DANGLING_BRANCH",
                         "instance": f"/workflows/{workflow_id}",
                         "issues":   issues,
+                    },
+                )
+            # Gap 5 — an approval_gate with no chain (or a level-less chain) and
+            # no approver_role is "rỗng quyền": a live run would pause forever
+            # with nobody able to approve. Block the runtime transition.
+            gate_issues = await _check_approval_gates(conn, workflow_id)
+            if gate_issues:
+                return JSONResponse(
+                    status_code=400,
+                    media_type="application/problem+json",
+                    content={
+                        "type":     "/problems/workflow-empty-approval-gate",
+                        "title":    "Cổng phê duyệt chưa gắn người duyệt",
+                        "status":   400,
+                        "code":     "WORKFLOW.EMPTY_APPROVAL_GATE",
+                        "instance": f"/workflows/{workflow_id}",
+                        "issues":   gate_issues,
                     },
                 )
         row = await conn.fetchrow(sql, *params)
@@ -1080,6 +1172,358 @@ async def put_workflow_bpmn(
         last_modified_at=row["last_modified_at"],
         design_summary=summarize(diagram),
     )
+
+
+# structural workflow_nodes.node_type → BPMN element local-name (inverse of
+# bpmn_mapper.structural_type_for, for the nodes→BPMN projection below).
+_STRUCT_TO_BPMN_LOCAL = {
+    "step":             "task",
+    "decision_if_else": "exclusiveGateway",
+    "decision_switch":  "inclusiveGateway",
+    "approval_gate":    "userTask",
+    "parallel_split":   "parallelGateway",
+    "parallel_join":    "parallelGateway",
+    "wait_event":       "intermediateCatchEvent",
+    "sla_timer":        "intermediateCatchEvent",
+    "notification":     "sendTask",
+    "subworkflow":      "callActivity",
+    "loop_foreach":     "subProcess",
+    "loop_end":         "task",
+}
+
+
+@router.post("/workflows/{workflow_id}/bpmn/from-steps", response_model=BpmnDocOut)
+async def project_steps_to_bpmn(
+    workflow_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id: UUID = Header(..., alias="X-User-ID"),
+):
+    """Reverse of /bpmn/sync — project the Builder's workflow_nodes + edges INTO a
+    BPMN diagram so the BPMN tab renders the linear-Builder steps.
+
+    READ-ONLY on the steps (writes only workflows.bpmn_xml), so unlike sync
+    (BPMN→nodes *replace*) it never destroys builder work. Synthesises a start +
+    end event around the step graph so bpmn-js imports a valid single-pool
+    process. Idempotent — same steps → same diagram.
+    """
+    from ..workflow_runtime.bpmn_mapper import (
+        MappedEdge, MappedNode, _to_bpmn_type, build_bpmn_xml,
+        parse_bpmn_xml, summarize,
+    )
+
+    def _cid(prefix: str, raw) -> str:
+        return prefix + str(raw).replace("-", "")
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        wf = await conn.fetchrow(
+            "SELECT * FROM workflows WHERE workflow_id = $1", workflow_id)
+        if wf is None:
+            raise HTTPException(status_code=404, detail="workflow not found")
+        node_rows = await conn.fetch(
+            "SELECT * FROM workflow_nodes WHERE workflow_id = $1 "
+            "ORDER BY sequence_order, created_at", workflow_id)
+        edge_rows = await conn.fetch(
+            "SELECT * FROM workflow_edges WHERE workflow_id = $1", workflow_id)
+        if not node_rows:
+            raise HTTPException(
+                status_code=422, detail="workflow has no steps to project")
+
+        import json as _j
+
+        def _fmt_condition(dc) -> Optional[str]:
+            """Format an if_else node's condition {left,op,right} → readable text
+            so the BPMN gateway's outgoing flow can show it (e.g. so_tien >= 10000000)."""
+            if isinstance(dc, str):
+                try:
+                    dc = _j.loads(dc)
+                except Exception:
+                    return None
+            cond = (dc or {}).get("condition") if isinstance(dc, dict) else None
+            if not isinstance(cond, dict):
+                return None
+            left = str(cond.get("left", "")).replace("$.input.", "").replace("$.upstream.", "")
+            op, right = cond.get("op", ""), cond.get("right", "")
+            return f"{left} {op} {right}".strip() or None
+
+        id_map: dict = {}
+        ifelse_cond: dict = {}   # source node_id → formatted condition text
+        mnodes: list[MappedNode] = []
+        for i, n in enumerate(node_rows):
+            nt = n["node_type"]
+            local = _STRUCT_TO_BPMN_LOCAL.get(nt, "task")
+            cid = n["bpmn_element_id"] or _cid("node_", n["node_id"])
+            id_map[n["node_id"]] = cid
+            if nt == "decision_if_else":
+                ifelse_cond[n["node_id"]] = _fmt_condition(n["decision_config"])
+            px = float(n["position_x"]) if n["position_x"] is not None else 180.0 + i * 160.0
+            py = float(n["position_y"]) if n["position_y"] is not None else 140.0
+            mnodes.append(MappedNode(
+                client_id=cid, bpmn_type=_to_bpmn_type(local),
+                title=n["title_vi"] or n["title"] or "Bước",
+                node_type=n["node_type_catalog_key"] or nt,
+                structural_type=nt, executable=True,
+                kaori_node_type=n["node_type_catalog_key"] or nt,
+                event_definition=n["event_definition"],
+                position_x=px, position_y=py,
+            ))
+
+        _TRUE = {"true", "yes", "có", "co", "t", "1", "pass", "passed"}
+        medges: list[MappedEdge] = []
+        for e in edge_rows:
+            s = id_map.get(e["source_node_id"])
+            t = id_map.get(e["target_node_id"])
+            if not s or not t:
+                continue
+            cond_text = e["condition"]
+            is_default = bool(e["is_default"])
+            disp_label = e["label"]
+            # For an if_else gateway: surface the node's condition on the TRUE
+            # arm — both as the visible flow NAME ("so_tien >= 10000000" instead
+            # of "có") and as a conditionExpression — and mark the SAI arm as the
+            # gateway default flow. Pure display — the runner still routes by the
+            # DB edge label token ('có'/'không') + the node config condition.
+            src_cond = ifelse_cond.get(e["source_node_id"])
+            if src_cond is not None:
+                if str(e["label"] or "").strip().lower() in _TRUE:
+                    cond_text = cond_text or src_cond
+                    disp_label = src_cond or disp_label
+                else:
+                    is_default = True
+                    disp_label = disp_label or "ngược lại"
+            medges.append(MappedEdge(
+                client_id=_cid("edge_", e["edge_id"]),
+                source_client_id=s, target_client_id=t,
+                condition=cond_text, label=disp_label,
+                flow_kind=e["flow_kind"] or "sequence",
+                is_default=is_default,
+            ))
+
+        # Synthesise start/end events so bpmn-js renders a valid process.
+        has_in = {m.target_client_id for m in medges}
+        has_out = {m.source_client_id for m in medges}
+        roots = [m for m in mnodes if m.client_id not in has_in]
+        leaves = [m for m in mnodes if m.client_id not in has_out]
+        min_x = min((m.position_x for m in mnodes), default=180.0)
+        max_x = max((m.position_x for m in mnodes), default=180.0)
+        row_y = mnodes[0].position_y
+        start = MappedNode(
+            client_id="StartEvent_kaori", bpmn_type="bpmn:StartEvent",
+            title="Bắt đầu", node_type=None, structural_type="step",
+            executable=True, position_x=min_x - 140, position_y=row_y)
+        end = MappedNode(
+            client_id="EndEvent_kaori", bpmn_type="bpmn:EndEvent",
+            title="Kết thúc", node_type=None, structural_type="step",
+            executable=True, position_x=max_x + 160, position_y=row_y)
+        for j, r in enumerate(roots or mnodes[:1]):
+            medges.append(MappedEdge(
+                client_id=f"edge_start_{j}",
+                source_client_id="StartEvent_kaori", target_client_id=r.client_id))
+        for j, lf in enumerate(leaves or mnodes[-1:]):
+            medges.append(MappedEdge(
+                client_id=f"edge_end_{j}",
+                source_client_id=lf.client_id, target_client_id="EndEvent_kaori"))
+        mnodes = [start] + mnodes + [end]
+
+        wf_name = (wf.get("name_vi") or wf.get("name") or "") if hasattr(wf, "get") else ""
+        # No DI → the FE's bpmn-auto-layout lays the graph out as a branched tree
+        # (gateways fork visually) instead of the straight line a fixed-position
+        # projection produced.
+        xml = build_bpmn_xml(mnodes, medges, process_name=wf_name, include_di=False)
+        saved = await conn.fetchrow(
+            "UPDATE workflows SET bpmn_xml = $1, last_modified_at = NOW(), "
+            "last_modified_by = $2 WHERE workflow_id = $3 RETURNING last_modified_at",
+            xml, x_user_id, workflow_id)
+
+    summary = None
+    try:
+        summary = summarize(parse_bpmn_xml(xml))
+    except Exception:  # noqa: BLE001 — best-effort summary, never block
+        summary = None
+    return BpmnDocOut(
+        workflow_id=workflow_id, bpmn_xml=xml,
+        last_modified_at=saved["last_modified_at"], design_summary=summary,
+    )
+
+
+# ─── Dry-run (sample-record simulation) ──────────────────────────────
+# Walk the graph statically with a sample input, evaluating decision nodes the
+# same way the runtime does (if_else condition, switch ranges) — NO executor,
+# NO side effects — so the builder can highlight the path a record would take.
+
+class DryRunRequest(BaseModel):
+    input: dict = Field(default_factory=dict)
+
+
+class DryRunOut(BaseModel):
+    visited_node_ids: list[str]
+    taken_edge_ids:   list[str]
+    trace:            list[dict]
+    unreached:        list[str]
+
+
+_DR_OPS = {
+    "==": lambda a, b: a == b, "!=": lambda a, b: a != b,
+    ">":  lambda a, b: a > b,  ">=": lambda a, b: a >= b,
+    "<":  lambda a, b: a < b,  "<=": lambda a, b: a <= b,
+}
+_DR_TRUE = {"true", "yes", "có", "co", "t", "1", "pass", "passed"}
+_DR_FALSE = {"false", "no", "không", "khong", "else", "f", "0", "default", "fail"}
+
+
+def _dr_num(v):
+    try:
+        if v is None or v == "":
+            return None
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _dr_resolve(ref, inp):
+    if isinstance(ref, str) and ref.startswith("$.input."):
+        return inp.get(ref[len("$.input."):])
+    if isinstance(ref, str) and ref.startswith("$."):
+        return None   # upstream refs aren't known in a static dry-run
+    return ref
+
+
+def _dr_eval_cond(cond, inp) -> bool:
+    if not isinstance(cond, dict):
+        return False
+    if "and" in cond:
+        return all(_dr_eval_cond(c, inp) for c in cond["and"])
+    if "or" in cond:
+        return any(_dr_eval_cond(c, inp) for c in cond["or"])
+    fn = _DR_OPS.get(cond.get("op"))
+    if fn is None:
+        return False
+    left = _dr_resolve(cond.get("left"), inp)
+    right = _dr_resolve(cond.get("right"), inp)
+    if cond.get("op") in (">", ">=", "<", "<="):
+        ln, rn = _dr_num(left), _dr_num(right)
+        if ln is None or rn is None:
+            return False
+        left, right = ln, rn
+    try:
+        return bool(fn(left, right))
+    except TypeError:
+        return False
+
+
+def _dr_switch_case(cfg, inp) -> str:
+    val = _dr_resolve(cfg.get("input"), inp)
+    for case in (cfg.get("cases") or []):
+        if not isinstance(case, dict):
+            continue
+        if "min" in case or "max" in case:
+            v, lo, hi = _dr_num(val), _dr_num(case.get("min")), _dr_num(case.get("max"))
+            if v is None:
+                continue
+            if (lo is None or v >= lo) and (hi is None or v < hi):
+                lbl = case.get("label")
+                return str(lbl if lbl is not None else f"{case.get('min')}-{case.get('max')}").lower()
+        else:
+            if str(case.get("when")).strip().lower() == str(val).strip().lower():
+                lbl = case.get("label")
+                return str(lbl if lbl is not None else case.get("when")).lower()
+    return "default"
+
+
+@router.post("/workflows/{workflow_id}/dry-run", response_model=DryRunOut)
+async def dry_run_workflow(
+    body: DryRunRequest,
+    workflow_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Simulate a sample record flowing through the workflow. Returns the nodes
+    visited + edges taken so the builder can highlight the path — decision nodes
+    are evaluated exactly as the runtime would, but nothing is executed."""
+    import json as _j
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        nrows = await conn.fetch(
+            "SELECT node_id, node_type, node_type_catalog_key, title, title_vi, "
+            "       (COALESCE(config,'{}'::jsonb) "
+            "        || COALESCE(decision_config,'{}'::jsonb)) AS cfg "
+            "FROM workflow_nodes WHERE workflow_id = $1", workflow_id)
+        erows = await conn.fetch(
+            "SELECT edge_id, source_node_id, target_node_id, label, is_default, "
+            "       port_type FROM workflow_edges WHERE workflow_id = $1", workflow_id)
+    if not nrows:
+        raise HTTPException(status_code=404, detail="workflow has no steps")
+
+    nodes = {str(n["node_id"]): n for n in nrows}
+    out_edges: dict = {}
+    incoming: set = set()
+    for e in erows:
+        if (e["port_type"] or "main") != "main":
+            continue
+        s, t = str(e["source_node_id"]), str(e["target_node_id"])
+        out_edges.setdefault(s, []).append(e)
+        incoming.add(t)
+    roots = [str(n["node_id"]) for n in nrows if str(n["node_id"]) not in incoming] \
+        or [str(nrows[0]["node_id"])]
+
+    inp = body.input or {}
+    visited, taken, trace, seen = [], [], [], set()
+    queue = list(roots)
+    while queue:
+        nid = queue.pop(0)
+        if nid in seen:
+            continue
+        seen.add(nid)
+        visited.append(nid)
+        n = nodes.get(nid)
+        if n is None:
+            continue
+        cfg = n["cfg"]
+        if isinstance(cfg, str):
+            try:
+                cfg = _j.loads(cfg)
+            except Exception:
+                cfg = {}
+        cfg = cfg or {}
+        nt, key = n["node_type"], n["node_type_catalog_key"]
+        outs = out_edges.get(nid, [])
+        title = n["title_vi"] or n["title"]
+
+        if nt == "decision_if_else" or key == "if_else":
+            passed = _dr_eval_cond(cfg.get("condition"), inp)
+            want = _DR_TRUE if passed else _DR_FALSE
+            chosen = [e for e in outs
+                      if str(e["label"] or "").strip().lower() in want
+                      or (e["is_default"] and not passed)]
+            trace.append({"node_id": nid, "title": title, "kind": "if_else",
+                          "detail": "điều kiện ĐÚNG" if passed else "điều kiện SAI"})
+        elif nt == "decision_switch" or key == "switch":
+            mc = _dr_switch_case(cfg, inp)
+            chosen = [e for e in outs
+                      if str(e["label"] or "").strip().lower() == mc
+                      or (e["is_default"] and mc == "default")]
+            if not chosen:
+                chosen = [e for e in outs
+                          if str(e["label"] or "").strip().lower() == "default" or e["is_default"]]
+            trace.append({"node_id": nid, "title": title, "kind": "switch",
+                          "detail": f"khớp mức “{mc}”"})
+        elif nt == "loop_foreach" or key == "loop_foreach":
+            items_ref = cfg.get("items")
+            items_val = _dr_resolve(items_ref, inp)
+            n_items = len(items_val) if isinstance(items_val, list) else (
+                0 if items_val is None else 1)
+            fld = items_ref.replace("$.input.", "").replace("$.upstream.", "") if isinstance(items_ref, str) else "?"
+            trace.append({"node_id": nid, "title": title, "kind": "loop",
+                          "detail": f"lặp {n_items} lần qua “{fld}”"})
+            chosen = outs   # follow into the body (highlighted; runs ×n_items at runtime)
+        else:
+            chosen = outs   # non-decision → every main edge is live
+
+        for e in chosen:
+            taken.append(str(e["edge_id"]))
+            queue.append(str(e["target_node_id"]))
+
+    unreached = [str(n["node_id"]) for n in nrows if str(n["node_id"]) not in seen]
+    return DryRunOut(visited_node_ids=visited, taken_edge_ids=taken,
+                     trace=trace, unreached=unreached)
 
 
 class BpmnSyncOut(BaseModel):

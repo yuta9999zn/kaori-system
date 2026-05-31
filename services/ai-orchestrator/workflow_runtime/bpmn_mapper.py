@@ -682,13 +682,18 @@ def build_bpmn_xml(
     *,
     process_id: str = "Process_kaori",
     process_name: str = "",
+    include_di: bool = True,
 ) -> str:
     """Generate BPMN 2.0 XML from mapped nodes + edges (inverse of parse).
 
-    Emits a single-process diagram with a minimal BPMNDiagram so bpmn-js can
-    import it. Round-trips the semantic content parse_bpmn_xml produced for a
-    single-pool process (pools/message-flows are export-only metadata — a full
-    collaboration writer is a later step; see WORKFLOW_BUILDER_REDESIGN.md).
+    Emits a single-process diagram. With ``include_di=True`` a minimal
+    BPMNDiagram (linear positions) is written so bpmn-js renders immediately.
+    With ``include_di=False`` only the semantics are emitted — the FE's
+    bpmn-auto-layout then computes a proper branched tree layout (the nodes→BPMN
+    projection uses this so gateways visually fork instead of a straight line).
+    Round-trips the semantic content parse_bpmn_xml produced for a single-pool
+    process (pools/message-flows are export-only metadata — a full collaboration
+    writer is a later step; see WORKFLOW_BUILDER_REDESIGN.md).
     """
     ET.register_namespace("bpmn", BPMN_NS)
     ET.register_namespace("bpmndi", BPMNDI_NS)
@@ -745,6 +750,10 @@ def build_bpmn_xml(
         flow = ET.SubElement(proc, f"{{{BPMN_NS}}}sequenceFlow", attrs)
         if e.condition:
             ET.SubElement(flow, f"{{{BPMN_NS}}}conditionExpression").text = e.condition
+
+    if not include_di:
+        # Semantics only → the FE auto-layouts into a branched tree.
+        return ET.tostring(defs, encoding="unicode", xml_declaration=True)
 
     # Minimal DI so bpmn-js renders without auto-layout surprises.
     diag = ET.SubElement(defs, f"{{{BPMNDI_NS}}}BPMNDiagram", {"id": "Diagram_kaori"})

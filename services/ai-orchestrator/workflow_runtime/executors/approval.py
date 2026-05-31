@@ -60,19 +60,24 @@ class ApprovalGateExecutor(NodeExecutor):
 
     async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
         approver_role_raw = config.get("approver_role")
-        if not approver_role_raw:
-            raise NodeExecutorError("approval_gate.config.approver_role required")
+        chain_id = config.get("approval_chain_id")
         if isinstance(approver_role_raw, str):
             approver_roles = [approver_role_raw.strip()] if approver_role_raw.strip() else []
         elif isinstance(approver_role_raw, list):
             # strip + drop whitespace-only entries — a role of "  " can never
             # match a real user role on resume, so it must not pass validation.
             approver_roles = [str(r).strip() for r in approver_role_raw if str(r).strip()]
+        elif approver_role_raw is None:
+            approver_roles = []
         else:
             raise NodeExecutorError("approval_gate.approver_role must be str or list[str]")
 
-        if not approver_roles:
-            raise NodeExecutorError("approval_gate.approver_role must be non-empty")
+        # ADR-0037 — a gate binds approvers via approval_chain_id (preferred; the
+        # roles come from the chain's level 1 below) OR an explicit approver_role.
+        # Require at least one; chain-only is valid (roles filled from the chain).
+        if not approver_roles and not chain_id:
+            raise NodeExecutorError(
+                "approval_gate requires approval_chain_id or a non-empty approver_role")
 
         approver_user_id = _resolve(config.get("approver_user_id"), ctx)
         sla_minutes = int(config.get("sla_minutes") or 240)
@@ -164,7 +169,6 @@ class ApprovalGateExecutor(NodeExecutor):
         # set, the gate opens at LEVEL 1: load that level's roles + SLA and stamp
         # chain_id/level_no so the approve endpoint can walk levels in order. The
         # chain advances IN-PLACE on the same row (UNIQUE run_id,node_id stays).
-        chain_id = config.get("approval_chain_id")
         level_no = None
 
         # UPSERT into workflow_approvals — retry-safe by (run_id, node_id).
@@ -178,6 +182,13 @@ class ApprovalGateExecutor(NodeExecutor):
                     approver_roles = list(lvl["approver_roles"]) or approver_roles
                     sla_minutes = lvl["sla_minutes"] or sla_minutes
                     level_no = lvl["level_no"]
+                # Fail loud (K-3) — a chain-only gate whose chain yields no
+                # approver roles would pause a live run with nobody to approve.
+                # The builder's run-readiness check blocks this, but guard the
+                # runtime too in case a chain was emptied after activation.
+                if not approver_roles:
+                    raise NodeExecutorError(
+                        f"approval_gate chain {chain_id} resolved no approver roles")
             row = await conn.fetchrow(
                 """INSERT INTO workflow_approvals
                        (run_id, node_id, enterprise_id, approver_roles,

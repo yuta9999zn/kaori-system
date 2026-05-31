@@ -125,6 +125,10 @@ export default function LinearBuilderView({
   const [zoom, setZoom] = useState(100);
   const [savedAt, setSavedAt] = useState(0);
   const [chains, setChains] = useState<any[]>([]);
+  // #8 — canonical fields (the dictionary's own columns) feed a <datalist> so
+  // condition/loop field inputs suggest real fields, while free-typing still
+  // works (the actual record may carry fields outside the dictionary).
+  const [fields, setFields] = useState<{ canonical: string; label: string; data_type?: string }[]>([]);
   // Dry-run: a sample record's path through the graph (visited nodes + taken
   // edges + a per-decision trace) so the user sees routing without a real record.
   const [dryOpen, setDryOpen] = useState(false);
@@ -186,6 +190,18 @@ export default function LinearBuilderView({
         const r = await api<{ chains: any[] }>('/api/v1/approval-chains');
         if (alive) setChains(r.chains ?? []);
       } catch { /* leave empty — role fallback still works */ }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  // #8 — canonical fields for the condition/loop field <datalist>.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const r = await api<{ fields: { canonical: string; label: string; data_type?: string }[] }>('/api/v1/schema/fields');
+        if (alive) setFields(r.fields ?? []);
+      } catch { /* no dictionary → free-typing still works */ }
     })();
     return () => { alive = false; };
   }, []);
@@ -489,6 +505,11 @@ export default function LinearBuilderView({
   return (
     <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom shadow-soft-sm overflow-hidden relative">
       <style>{CONNECTOR_CSS}</style>
+      {/* #8 — shared suggestions for every field input (if/else, switch, loop).
+          Editors reference it via list="kaori-fields"; free-typing still works. */}
+      <datalist id="kaori-fields">
+        {fields.map((f) => <option key={f.canonical} value={f.canonical}>{f.label}</option>)}
+      </datalist>
       {/* top status bar */}
       <div className="flex items-center gap-2 flex-wrap border-b border-[var(--border-color)] px-4 py-2 bg-[#fffdf7] text-xs">
         <span className="font-medium uppercase tracking-wider text-[var(--text-secondary)] mr-1">Luồng</span>
@@ -716,6 +737,7 @@ function IfElseEditor({ card, cards, edges, onChange, onSetEdge }:
       <Field label="Điều kiện rẽ nhánh">
         <div className="grid grid-cols-[1fr_72px_1fr] gap-1.5 items-center">
           <input key={card.node_id + '-f'} defaultValue={fieldRaw} placeholder="trường (vd: so_tien)"
+            list="kaori-fields"
             onBlur={(e) => { const v = e.target.value.trim(); setCond({ left: v ? `$.input.${v}` : undefined }); }}
             className="rounded border border-sky-200 px-2 py-1 text-sm" />
           <select value={cond.op ?? '>='} onChange={(e) => setCond({ op: e.target.value })}
@@ -786,6 +808,7 @@ function SwitchEditor({ card, cards, edges, onChange, onSetEdge }:
     <div className="space-y-2 border-l-4 border-violet-400 pl-3 bg-violet-50/50 py-2 rounded-r">
       <Field label="Phân loại theo trường">
         <input key={card.node_id + '-sw'} defaultValue={inputRaw} placeholder="trường (vd: so_tien)"
+          list="kaori-fields"
           onBlur={(e) => onChange({ ...cfg, input: e.target.value.trim() ? `$.input.${e.target.value.trim()}` : undefined })}
           className="w-full rounded border border-violet-200 px-2 py-1 text-sm" />
       </Field>
@@ -851,6 +874,7 @@ function LoopEditor({ card, onChange }:
     <div className="space-y-2 border-l-4 border-teal-400 pl-3 bg-teal-50/50 py-2 rounded-r">
       <Field label="Lặp qua danh sách (trường)">
         <input key={card.node_id + '-loop'} defaultValue={itemsRaw} placeholder="vd: hoa_don_qua_han"
+          list="kaori-fields"
           onBlur={(e) => onChange({ items: e.target.value.trim() ? `$.input.${e.target.value.trim()}` : undefined })}
           className="w-full rounded border border-teal-200 px-2 py-1 text-sm" />
       </Field>

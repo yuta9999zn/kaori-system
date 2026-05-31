@@ -158,9 +158,11 @@ export const NAV_TREE: NavGroup[] = [
     title: 'Workflow',
     icon:  Workflow,
     children: [
-      { title: 'Phòng ban',       path: '/p2/departments', phase: 1 },
-      { title: 'Cơ cấu tổ chức',  path: '/p2/org-tree',    phase: 2 },
-      { title: 'Tất cả workflow', path: '/p2/workflows',   phase: 2 },
+      { title: 'Phòng ban',          path: '/p2/departments', phase: 1 },
+      { title: 'Cơ cấu tổ chức',     path: '/p2/org-tree',    phase: 2 },
+      { title: 'Tất cả workflow',    path: '/p2/workflows',   phase: 2 },
+      { title: 'Hợp đồng',           path: '/p2/contracts',   phase: 2 },
+      { title: 'Duyệt & Phân quyền', path: '/p2/approvals',   phase: 2 },
     ],
   },
   {

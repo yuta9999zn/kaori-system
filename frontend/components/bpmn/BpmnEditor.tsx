@@ -110,10 +110,18 @@ export default function BpmnEditor({ initialXml, onChange }: BpmnEditorProps) {
   const robustImport = useCallback(async (xml: string | null) => {
     const modeler = modelerRef.current;
     if (!modeler) return;
-    const source = xml && xml.trim() ? xml : EMPTY_DIAGRAM;
+    let source = xml && xml.trim() ? xml : EMPTY_DIAGRAM;
+    // A generated/projected diagram (nodes→BPMN) ships WITHOUT layout info
+    // (no BPMNDiagram) so gateways fork into a proper tree here rather than
+    // stacking at the origin. Lay it out first, then persist the computed XML.
+    let autoLaidOut = false;
+    if (!/BPMNDiagram/.test(source)) {
+      try { source = await layoutProcess(source); autoLaidOut = true; } catch { /* import as-is */ }
+    }
     try {
       await modeler.importXML(source);
       safeZoom();
+      if (autoLaidOut) onChange?.(source);   // keep the freshly computed layout
       return;
     } catch {
       /* fall through to auto-layout recovery */

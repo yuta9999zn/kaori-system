@@ -14,6 +14,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KAORI_ACTIONS, KAORI_ACTION_BY_KEY, ACTION_GROUP_LABEL,
 } from '@/lib/bpmn/bpmn-elements';
+import { api } from '@/components/p2/foundation';
+
+// A gate is "đã gán người duyệt" iff it binds a chain OR a non-empty role.
+// In this builder the action is stored on node_type_catalog_key (the "Hành động
+// Kaori" dropdown), so approval gates carry node_type_catalog_key === 'approval_gate'
+// while node_type stays 'step'.
+function approvalBound(cfg?: Record<string, any> | null): boolean {
+  if (!cfg) return false;
+  if (cfg.approval_chain_id) return true;
+  const r = cfg.approver_role;
+  return Array.isArray(r) ? r.some((x) => String(x).trim()) : !!String(r ?? '').trim();
+}
 
 interface Card {
   node_id: string;
@@ -42,15 +54,32 @@ const ICON: Record<string, string> = {
   step: '📋', decision_if_else: '🔀', decision_switch: '🔀', approval_gate: '👆',
   notification: '📧', wait_event: '⏳', sla_timer: '⏰',
   parallel_split: '🔱', parallel_join: '⊕', subworkflow: '📦',
+  loop_foreach: '🔁', loop_end: '🔚',
 };
 const TYPE_LABEL: Record<string, string> = {
   step: 'Bước nghiệp vụ', decision_if_else: 'Điểm kiểm tra điều kiện',
   decision_switch: 'Điểm rẽ nhiều trường hợp', approval_gate: 'Phê duyệt',
   notification: 'Thông báo', wait_event: 'Chờ sự kiện', sla_timer: 'Hạn xử lý',
   parallel_split: 'Chạy song song', parallel_join: 'Hợp nhánh', subworkflow: 'Quy trình con',
+  loop_foreach: 'Vòng lặp (với mỗi)', loop_end: 'Kết thúc vòng lặp',
 };
 const DECISIONS = new Set(['decision_if_else', 'decision_switch', 'parallel_split']);
-const ACTION_OPTS = KAORI_ACTIONS.filter((a) => !a.trigger && a.group !== 'control');
+// Control actions (if/else, switch, split, join) ARE offered now — picking one
+// promotes the card to a real decision node so the flow forks + the runner
+// routes by branch. Map the executor key → structural node_type the fork
+// renderer + runtime use. Keys not here stay a plain 'step' (e.g. approval_gate
+// keeps node_type 'step' + catalog_key 'approval_gate').
+const ACTION_OPTS = KAORI_ACTIONS.filter((a) => !a.trigger);
+const CATALOG_TO_NODETYPE: Record<string, string> = {
+  if_else: 'decision_if_else', switch: 'decision_switch',
+  split: 'parallel_split', join: 'parallel_join',
+  loop_foreach: 'loop_foreach', loop_end: 'loop_end',
+};
+const COMPARE_OPS: { op: string; vi: string }[] = [
+  { op: '>=', vi: '≥ (lớn hơn hoặc bằng)' }, { op: '>', vi: '> (lớn hơn)' },
+  { op: '<=', vi: '≤ (nhỏ hơn hoặc bằng)' }, { op: '<', vi: '< (nhỏ hơn)' },
+  { op: '==', vi: '= (bằng)' }, { op: '!=', vi: '≠ (khác)' },
+];
 const ACTION_GROUPS = ACTION_OPTS.reduce<Record<string, typeof ACTION_OPTS>>((acc, a) => {
   (acc[a.group] = acc[a.group] || []).push(a); return acc;
 }, {});
@@ -81,8 +110,9 @@ const CONNECTOR_CSS = `
 `;
 
 export default function LinearBuilderView({
-  cards, edges, onAddCard, onUpdate, onDelete, onSetEdge, deptName,
+  workflowId, cards, edges, onAddCard, onUpdate, onDelete, onSetEdge, deptName,
 }: {
+  workflowId?: string;
   cards: Card[];
   edges: Edge[];
   onAddCard: () => void;
@@ -94,7 +124,71 @@ export default function LinearBuilderView({
   const [openId, setOpenId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(100);
   const [savedAt, setSavedAt] = useState(0);
+  const [chains, setChains] = useState<any[]>([]);
+  // Dry-run: a sample record's path through the graph (visited nodes + taken
+  // edges + a per-decision trace) so the user sees routing without a real record.
+  const [dryOpen, setDryOpen] = useState(false);
+  const [dryInput, setDryInput] = useState<Record<string, string>>({});
+  const [dryResult, setDryResult] = useState<{ visited: Set<string>; taken: Set<string>; trace: any[] } | null>(null);
+  const [dryBusy, setDryBusy] = useState(false);
   const flash = () => setSavedAt(Date.now());
+
+  // Fields the workflow branches on — if_else conditions + switch inputs (scalar)
+  // + loop list-refs (a LIST) — so the dry-run panel asks for exactly the inputs
+  // that matter, and knows which ones need a list (→ "số phần tử").
+  const dryFields = useMemo(() => {
+    const m = new Map<string, boolean>();   // field name → isList
+    const put = (name: string, isList: boolean) => {
+      if (!name) return;
+      m.set(name, (m.get(name) ?? false) || isList);
+    };
+    for (const c of cards) {
+      const cfg = c.decision_config ?? {};
+      const left = cfg.condition?.left;
+      if (typeof left === 'string') put(left.replace(/^\$\.input\./, ''), false);
+      if (typeof cfg.input === 'string') put(cfg.input.replace(/^\$\.input\./, ''), false);
+      if (c.node_type === 'loop_foreach' && typeof cfg.items === 'string')
+        put(cfg.items.replace(/^\$\.input\./, ''), true);
+    }
+    return [...m.entries()].map(([name, isList]) => ({ name, isList }));
+  }, [cards]);
+
+  async function runDry() {
+    if (!workflowId) return;
+    setDryBusy(true);
+    try {
+      const listFields = new Set(dryFields.filter((f) => f.isList).map((f) => f.name));
+      const input: Record<string, any> = {};
+      for (const [k, v] of Object.entries(dryInput)) {
+        if (v === '') continue;
+        if (listFields.has(k)) {
+          // a list field → build N dummy items so the loop "lặp N lần".
+          const n = Math.max(0, parseInt(v, 10) || 0);
+          input[k] = Array.from({ length: n }, (_, i) => ({ i }));
+        } else {
+          const num = Number(v);
+          input[k] = v.trim() !== '' && !isNaN(num) ? num : v;
+        }
+      }
+      const r = await api<{ visited_node_ids: string[]; taken_edge_ids: string[]; trace: any[] }>(
+        `/api/v1/workflows/${workflowId}/dry-run`, { method: 'POST', body: JSON.stringify({ input }) });
+      setDryResult({ visited: new Set(r.visited_node_ids), taken: new Set(r.taken_edge_ids), trace: r.trace ?? [] });
+    } catch { setDryResult(null); }
+    finally { setDryBusy(false); }
+  }
+
+  // Approval chains for the tenant — feed the gate's chain-picker. Fetched once;
+  // empty list (RLS / none) just falls back to the single-role selector.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const r = await api<{ chains: any[] }>('/api/v1/approval-chains');
+        if (alive) setChains(r.chains ?? []);
+      } catch { /* leave empty — role fallback still works */ }
+    })();
+    return () => { alive = false; };
+  }, []);
 
   const upd = (id: string, patch: Record<string, any>) => { onUpdate(id, patch); flash(); };
   const setEdge: SetEdgeFn = (a) => { onSetEdge(a); flash(); };
@@ -148,6 +242,10 @@ export default function LinearBuilderView({
     if (c.node_type === 'parallel_split' && outs.length < 2) return warn('Cần ≥2 nhánh');
     if (!DECISIONS.has(c.node_type) && c.node_type !== 'parallel_join' && !c.node_type_catalog_key)
       return warn('Chưa gán hành động');
+    if (c.node_type_catalog_key === 'approval_gate' && !approvalBound(c.decision_config))
+      return warn('Chưa gắn người duyệt');
+    if (c.node_type === 'loop_foreach' && !c.decision_config?.items)
+      return warn('Chưa chọn danh sách để lặp');
     return { kind: 'ok', text: '✓ Sẵn sàng' };
   };
   function warn(t: string) { return { kind: 'warn', text: '⚠ ' + t }; }
@@ -237,11 +335,15 @@ export default function LinearBuilderView({
     const actionVi = c.node_type_catalog_key
       ? (KAORI_ACTION_BY_KEY[c.node_type_catalog_key]?.vi ?? c.node_type_catalog_key) : null;
     const outs = mainOut.get(c.node_id) ?? [];
+    // Dry-run highlight: visited = on the sample record's path; others dim.
+    const onPath = dryResult ? dryResult.visited.has(c.node_id) : null;
     return (
       <div id={nodeDomId(c.node_id)}
-        className={'w-[280px] bg-white border rounded-xl shadow-sm overflow-hidden transition scroll-mt-24 '
-          + (open ? 'border-[var(--primary-gold)] ring-1 ring-[var(--primary-gold)]/30'
-                  : 'border-[var(--border-color)] hover:border-[var(--primary-gold)]')}>
+        className={'w-[300px] bg-white border rounded-xl shadow-sm overflow-hidden transition scroll-mt-24 '
+          + (onPath === true ? 'ring-2 ring-emerald-500 border-emerald-400 '
+             : onPath === false ? 'opacity-40 border-[var(--border-color)] '
+             : open ? 'border-[var(--primary-gold)] ring-1 ring-[var(--primary-gold)]/30 '
+                  : 'border-[var(--border-color)] hover:border-[var(--primary-gold)] ')}>
         {/* header — the click target to expand */}
         <button type="button" onClick={() => toggleOpen(c.node_id)}
           className="w-full flex items-center gap-2 px-3 pt-2.5 pb-2 text-left hover:bg-black/[0.025] transition">
@@ -287,22 +389,70 @@ export default function LinearBuilderView({
                 className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm" />
             </Field>
 
-            {!isDecision && (
-              <Field label="Hành động Kaori">
-                <select value={c.node_type_catalog_key ?? ''}
-                  onChange={(e) => upd(c.node_id, { node_type_catalog_key: e.target.value })}
+            <Field label="Hành động Kaori">
+              <select value={c.node_type_catalog_key ?? ''}
+                onChange={(e) => {
+                  const key = e.target.value;
+                  // Control actions promote the card to a decision node so the
+                  // flow forks + the runner routes; others map to a plain step.
+                  upd(c.node_id, { node_type_catalog_key: key, node_type: CATALOG_TO_NODETYPE[key] ?? 'step' });
+                }}
+                className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-white">
+                <option value="">— Chưa gán (chỉ thiết kế) —</option>
+                {Object.entries(ACTION_GROUPS).map(([g, items]) => (
+                  <optgroup key={g} label={ACTION_GROUP_LABEL[g as keyof typeof ACTION_GROUP_LABEL] ?? g}>
+                    {items.map((a) => <option key={a.key} value={a.key}>{a.vi}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </Field>
+
+            {/* Flow control for a NON-branching step: pick the next step (or end).
+                Lets the user reroute any step — e.g. send a rejected request
+                straight to "Gửi thông báo", skipping "Ghi sổ". Decisions route via
+                their own branch editors instead. */}
+            {!DECISIONS.has(c.node_type) && (
+              <Field label="Đi tới bước tiếp theo">
+                <select value={outs[0]?.target_node_id ?? ''}
+                  onChange={(ev) => setEdge({
+                    sourceId: c.node_id,
+                    oldTarget: outs[0]?.target_node_id ?? null,
+                    newTarget: ev.target.value || null,
+                    label: outs[0]?.label ?? 'next',
+                  })}
                   className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-white">
-                  <option value="">— Chưa gán (chỉ thiết kế) —</option>
-                  {Object.entries(ACTION_GROUPS).map(([g, items]) => (
-                    <optgroup key={g} label={ACTION_GROUP_LABEL[g as keyof typeof ACTION_GROUP_LABEL] ?? g}>
-                      {items.map((a) => <option key={a.key} value={a.key}>{a.vi}</option>)}
-                    </optgroup>
-                  ))}
+                  <option value="">— Kết thúc (không đi tiếp) —</option>
+                  {cards.filter((x) => x.node_id !== c.node_id).map((x) =>
+                    <option key={x.node_id} value={x.node_id}>{x.title_vi || x.title}</option>)}
                 </select>
+                {outs.length > 1 && (
+                  <p className="text-[10px] text-amber-700/80 mt-0.5">Bước này có {outs.length} nhánh ra — ô này chỉnh nhánh đầu.</p>
+                )}
               </Field>
             )}
 
-            {isDecision && (
+            {/* If/else decision → condition editor (writes config.condition) +
+                explicit Đúng/Sai branch routing the runner understands. */}
+            {c.node_type === 'decision_if_else' && (
+              <IfElseEditor card={c} cards={cards} edges={edges}
+                onChange={(cfg) => upd(c.node_id, { decision_config: cfg })} onSetEdge={setEdge} />
+            )}
+
+            {/* Approval gate → bind a chain (preferred) or a single role */}
+            {c.node_type_catalog_key === 'approval_gate' && (
+              <ApprovalBind card={c} chains={chains} onChange={(cfg) => upd(c.node_id, { decision_config: cfg })} />
+            )}
+
+            {c.node_type === 'decision_switch' && (
+              <SwitchEditor card={c} cards={cards} edges={edges}
+                onChange={(cfg) => upd(c.node_id, { decision_config: cfg })} onSetEdge={setEdge} />
+            )}
+
+            {c.node_type === 'loop_foreach' && (
+              <LoopEditor card={c} onChange={(patch) => upd(c.node_id, { decision_config: patch })} />
+            )}
+
+            {isDecision && c.node_type !== 'decision_if_else' && c.node_type !== 'decision_switch' && (
               <Field label="Các nhánh (đi tới bước nào)">
                 <div className="space-y-1.5">
                   {outs.map((e) => (
@@ -324,12 +474,6 @@ export default function LinearBuilderView({
                   <AddBranch sourceId={c.node_id} cards={cards} onSetEdge={setEdge} />
                 </div>
               </Field>
-            )}
-            {c.node_type === 'decision_if_else' && (
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                Đặt điều kiện vào ô nhãn của nhánh, ví dụ: <b>điểm ≥ 80</b> hoặc <b>hồ sơ hợp lệ</b>.
-                Nhánh còn lại để trống = trường hợp mặc định.
-              </p>
             )}
           </div>
         )}
@@ -357,11 +501,54 @@ export default function LinearBuilderView({
           </span>
         ))}
         <span className="flex-1" />
+        {workflowId && (
+          <button onClick={() => setDryOpen((v) => !v)}
+            className={'rounded-md-custom border px-3 py-1.5 font-medium transition '
+              + (dryOpen ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                         : 'border-[var(--border-color)] hover:bg-black/5')}>
+            ▶ Chạy thử
+          </button>
+        )}
         <button onClick={onAddCard}
           className="rounded-md-custom bg-[var(--primary-gold)] text-white px-3 py-1.5 font-medium hover:opacity-90">
           + Thêm bước
         </button>
       </div>
+
+      {/* dry-run panel — sample record → highlighted path */}
+      {dryOpen && (
+        <div className="border-b border-emerald-200 bg-emerald-50/60 px-4 py-3 text-xs space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-semibold text-emerald-800">Chạy thử với hồ sơ mẫu:</span>
+            {dryFields.length === 0 && <span className="text-emerald-700/80">Workflow chưa có điều kiện rẽ nhánh nào để thử.</span>}
+            {dryFields.map((f) => (
+              <label key={f.name} className="inline-flex items-center gap-1">
+                <span className="text-emerald-800">{f.name}{f.isList ? ' (số phần tử)' : ''}</span>
+                <input type={f.isList ? 'number' : 'text'} value={dryInput[f.name] ?? ''}
+                  onChange={(e) => setDryInput((p) => ({ ...p, [f.name]: e.target.value }))}
+                  placeholder={f.isList ? 'vd: 3' : 'giá trị'}
+                  className="w-28 rounded border border-emerald-300 px-2 py-1" />
+              </label>
+            ))}
+            <button onClick={() => void runDry()} disabled={dryBusy}
+              className="rounded-md-custom bg-emerald-600 text-white px-3 py-1.5 font-medium hover:opacity-90 disabled:opacity-50">
+              {dryBusy ? 'Đang chạy…' : 'Chạy'}
+            </button>
+            {dryResult && <button onClick={() => setDryResult(null)} className="text-emerald-700 hover:underline">Xoá tô sáng</button>}
+          </div>
+          {dryResult && (
+            <div className="rounded bg-white border border-emerald-200 p-2 space-y-0.5">
+              <div className="font-medium text-emerald-800">Đường đi của hồ sơ:</div>
+              {dryResult.trace.length === 0
+                ? <div className="text-[var(--text-secondary)]">Không có điểm rẽ nào — luồng đi thẳng.</div>
+                : dryResult.trace.map((t, i) => (
+                  <div key={i} className="text-[var(--text-primary)]">🔀 <b>{t.title}</b> → {t.detail}</div>
+                ))}
+              <div className="text-[10px] text-[var(--text-secondary)] pt-1">Bước xanh = hồ sơ đi qua · bước mờ = không chạm tới.</div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* canvas (vertical grow → internal scroll; zoom) */}
       <div className="overflow-auto" style={{ maxHeight: 'calc(100vh - 250px)', minHeight: 460 }}>
@@ -443,6 +630,239 @@ function AddBranch({ sourceId, cards, onSetEdge }:
       <button disabled={!t}
         onClick={() => { if (t) { onSetEdge({ sourceId, newTarget: t, label: 'Nhánh' }); setT(''); } }}
         className="text-xs text-[var(--primary-gold-dark)] disabled:opacity-40 px-1">Thêm</button>
+    </div>
+  );
+}
+
+// Bind approvers for an approval_gate card: a multi-level chain (preferred) OR a
+// single fallback role. Writes decision_config.{approval_chain_id, approver_role,
+// timeout_action}. Mirrors what the runtime executor (approval.py) consumes; an
+// unbound gate is blocked on Chạy thử/Kích hoạt by _check_approval_gates.
+function ApprovalBind({ card, chains, onChange }:
+  { card: Card; chains: any[]; onChange: (cfg: Record<string, any>) => void }) {
+  const cfg = card.decision_config ?? {};
+  const chainId = cfg.approval_chain_id ?? '';
+  const role = Array.isArray(cfg.approver_role) ? cfg.approver_role[0] : cfg.approver_role;
+  const selected = chains.find((c) => c.chain_id === chainId);
+  const bound = approvalBound(cfg);
+  return (
+    <div className="space-y-2 border-l-4 border-amber-400 pl-3 bg-amber-50/50 py-2 rounded-r">
+      <Field label="Chuỗi duyệt (đa cấp)">
+        <select value={chainId}
+          onChange={(e) => onChange({ ...cfg, approval_chain_id: e.target.value || undefined })}
+          className="w-full rounded border border-amber-200 px-2 py-1 text-sm bg-white">
+          <option value="">— Không dùng chuỗi (chọn vai trò bên dưới) —</option>
+          {chains.map((c) => <option key={c.chain_id} value={c.chain_id}>{c.name_vi || c.name}</option>)}
+        </select>
+      </Field>
+      {chains.length === 0 && (
+        <p className="text-[11px] text-amber-700/80">
+          Chưa có chuỗi duyệt nào. Tạo ở “Duyệt &amp; Phân quyền → Chuỗi duyệt”, hoặc chọn vai trò.
+        </p>
+      )}
+      {selected && (
+        <p className="text-[11px] text-amber-700/80">✓ Gắn chuỗi: <b>{selected.name_vi || selected.name}</b> — mở ở cấp 1.</p>
+      )}
+      {!chainId && (
+        <Field label="Vai trò duyệt (fallback)">
+          <select value={role ?? ''}
+            onChange={(e) => onChange({ ...cfg, approver_role: e.target.value || undefined })}
+            className="w-full rounded border border-amber-200 px-2 py-1 text-sm bg-white">
+            <option value="">— Chọn vai trò —</option>
+            <option value="MANAGER">MANAGER (Quản lý)</option>
+            <option value="ANALYST">ANALYST (Phân tích)</option>
+            <option value="OPERATOR">OPERATOR (Vận hành)</option>
+            <option value="ADMIN">ADMIN (Quản trị)</option>
+          </select>
+        </Field>
+      )}
+      <Field label="Khi quá hạn duyệt">
+        <select value={cfg.timeout_action ?? 'escalate'}
+          onChange={(e) => onChange({ ...cfg, timeout_action: e.target.value })}
+          className="w-full rounded border border-amber-200 px-2 py-1 text-sm bg-white">
+          <option value="escalate">Báo cấp trên (escalate)</option>
+          <option value="approve">Tự duyệt</option>
+          <option value="reject">Tự từ chối</option>
+        </select>
+      </Field>
+      {!bound && (
+        <p className="text-[11px] text-rose-600">⚠ Cổng rỗng quyền — chưa gắn chuỗi/vai trò. Sẽ bị chặn khi Chạy thử/Kích hoạt.</p>
+      )}
+    </div>
+  );
+}
+
+// if/else condition editor. Writes decision_config.condition = {left, op, right}
+// (consumed by IfElseExecutor) and routes two explicit branches with tokens the
+// runner recognises ('có' → true arm, 'không' → false arm). For else-if tiers,
+// chain several if_else cards (Sai → bước kiểm tra tiếp theo).
+function IfElseEditor({ card, cards, edges, onChange, onSetEdge }:
+  { card: Card; cards: Card[]; edges: Edge[];
+    onChange: (cfg: Record<string, any>) => void; onSetEdge: SetEdgeFn }) {
+  const cfg = card.decision_config ?? {};
+  const cond = cfg.condition ?? {};
+  const setCond = (patch: Record<string, any>) => onChange({ ...cfg, condition: { ...cond, ...patch } });
+  const fieldRaw = typeof cond.left === 'string' ? cond.left.replace(/^\$\.input\./, '') : '';
+  const others = cards.filter((x) => x.node_id !== card.node_id);
+  const outs = edges.filter((e) => e.source_node_id === card.node_id && (e.port_type ?? 'main') === 'main');
+  const TRUE = new Set(['true', 'yes', 'có', 'co', 't', '1', 'pass', 'passed']);
+  const trueEdge = outs.find((e) => TRUE.has(String(e.label ?? '').trim().toLowerCase()));
+  const falseEdge = outs.find((e) => e !== trueEdge);
+  const setBranch = (token: string, oldEdge: Edge | undefined, newTarget: string) =>
+    onSetEdge({ sourceId: card.node_id, oldTarget: oldEdge?.target_node_id ?? null,
+      newTarget: newTarget || null, label: token });
+  return (
+    <div className="space-y-2 border-l-4 border-sky-400 pl-3 bg-sky-50/50 py-2 rounded-r">
+      <Field label="Điều kiện rẽ nhánh">
+        <div className="grid grid-cols-[1fr_72px_1fr] gap-1.5 items-center">
+          <input key={card.node_id + '-f'} defaultValue={fieldRaw} placeholder="trường (vd: so_tien)"
+            onBlur={(e) => { const v = e.target.value.trim(); setCond({ left: v ? `$.input.${v}` : undefined }); }}
+            className="rounded border border-sky-200 px-2 py-1 text-sm" />
+          <select value={cond.op ?? '>='} onChange={(e) => setCond({ op: e.target.value })}
+            className="rounded border border-sky-200 px-1 py-1 text-sm bg-white">
+            {COMPARE_OPS.map((o) => <option key={o.op} value={o.op}>{o.op}</option>)}
+          </select>
+          <input key={card.node_id + '-v'} defaultValue={cond.right ?? ''} placeholder="giá trị (vd: 10000000)"
+            onBlur={(e) => { const v = e.target.value.trim(); const n = Number(v);
+              setCond({ right: v === '' ? undefined : (v !== '' && !isNaN(n) ? n : v) }); }}
+            className="rounded border border-sky-200 px-2 py-1 text-sm" />
+        </div>
+        <p className="text-[10px] text-sky-700/80 mt-1">
+          Trường đọc từ dữ liệu hồ sơ đi vào. Vd: <b>so_tien ≥ 10000000</b>. Nhiều mức → nối nhiều bước “Quyết định” (nhánh Sai → bước kiểm tra tiếp).
+        </p>
+      </Field>
+      <Field label="Khi ĐÚNG → đi tới bước">
+        <select value={trueEdge?.target_node_id ?? ''} onChange={(e) => setBranch('có', trueEdge, e.target.value)}
+          className="w-full rounded border border-sky-200 px-2 py-1 text-sm bg-white">
+          <option value="">— chọn bước —</option>
+          {others.map((x) => <option key={x.node_id} value={x.node_id}>{x.title_vi || x.title}</option>)}
+        </select>
+      </Field>
+      <Field label="Khi SAI → đi tới bước">
+        <select value={falseEdge?.target_node_id ?? ''} onChange={(e) => setBranch('không', falseEdge, e.target.value)}
+          className="w-full rounded border border-sky-200 px-2 py-1 text-sm bg-white">
+          <option value="">— chọn bước —</option>
+          {others.map((x) => <option key={x.node_id} value={x.node_id}>{x.title_vi || x.title}</option>)}
+        </select>
+      </Field>
+    </div>
+  );
+}
+
+// switch editor — N-way branch by numeric RANGE (vd duyệt chi theo mức tiền).
+// Writes decision_config.{input, cases:[{label,min,max}]}; each case routes an
+// edge labelled with its token, plus a "Mặc định" catch-all. Executor
+// (SwitchExecutor) matches min ≤ value < max → emits matched_case=label; runner
+// routes the edge whose label == matched_case.
+function SwitchEditor({ card, cards, edges, onChange, onSetEdge }:
+  { card: Card; cards: Card[]; edges: Edge[];
+    onChange: (cfg: Record<string, any>) => void; onSetEdge: SetEdgeFn }) {
+  const cfg = card.decision_config ?? {};
+  const inputRaw = typeof cfg.input === 'string' ? cfg.input.replace(/^\$\.input\./, '') : '';
+  const cases: any[] = Array.isArray(cfg.cases) ? cfg.cases : [];
+  const others = cards.filter((x) => x.node_id !== card.node_id);
+  const outs = edges.filter((e) => e.source_node_id === card.node_id && (e.port_type ?? 'main') === 'main');
+  const edgeFor = (label: string) =>
+    outs.find((e) => String(e.label ?? '').trim().toLowerCase() === String(label ?? '').trim().toLowerCase());
+  const setCases = (next: any[]) => onChange({ ...cfg, cases: next });
+  const updCase = (i: number, patch: Record<string, any>) =>
+    setCases(cases.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+  const route = (label: string, target: string) => {
+    const e = edgeFor(label);
+    onSetEdge({ sourceId: card.node_id, oldTarget: e?.target_node_id ?? null, newTarget: target || null, label });
+  };
+  const renameLabel = (i: number, oldLabel: string, newLabel: string) => {
+    const e = edgeFor(oldLabel);
+    if (e && newLabel) onSetEdge({ sourceId: card.node_id, oldTarget: e.target_node_id, newTarget: e.target_node_id, label: newLabel });
+    updCase(i, { label: newLabel });
+  };
+  const removeCase = (i: number) => {
+    const e = edgeFor(cases[i]?.label);
+    if (e) onSetEdge({ sourceId: card.node_id, oldTarget: e.target_node_id, newTarget: null });
+    setCases(cases.filter((_, j) => j !== i));
+  };
+  const defEdge = edgeFor('default');
+  return (
+    <div className="space-y-2 border-l-4 border-violet-400 pl-3 bg-violet-50/50 py-2 rounded-r">
+      <Field label="Phân loại theo trường">
+        <input key={card.node_id + '-sw'} defaultValue={inputRaw} placeholder="trường (vd: so_tien)"
+          onBlur={(e) => onChange({ ...cfg, input: e.target.value.trim() ? `$.input.${e.target.value.trim()}` : undefined })}
+          className="w-full rounded border border-violet-200 px-2 py-1 text-sm" />
+      </Field>
+      <label className="block text-[11px] uppercase tracking-wide text-[var(--text-secondary)]">Các mức (từ ≤ giá trị &lt; đến) → bước</label>
+      <div className="space-y-1.5">
+        {cases.map((cs, i) => {
+          const e = edgeFor(cs.label);
+          return (
+            <div key={i} className="rounded border border-violet-200 bg-white p-1.5 space-y-1">
+              <div className="flex items-center gap-1">
+                <input defaultValue={cs.label ?? ''} placeholder="tên mức (vd: 100-500tr)"
+                  onBlur={(ev) => renameLabel(i, cs.label, ev.target.value.trim())}
+                  className="flex-1 min-w-0 rounded border border-violet-200 px-2 py-1 text-xs" />
+                <button className="text-rose-500 text-xs px-1 shrink-0" onClick={() => removeCase(i)}>✕</button>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="text-[10px] text-violet-700 shrink-0">từ ≥</span>
+                <input defaultValue={cs.min ?? ''} placeholder="trống = −∞" type="number" inputMode="numeric"
+                  onBlur={(ev) => updCase(i, { min: ev.target.value === '' ? undefined : Number(ev.target.value) })}
+                  className="flex-1 min-w-0 rounded border border-violet-200 px-2 py-1 text-xs" />
+                <span className="text-[10px] text-violet-700 shrink-0">đến &lt;</span>
+                <input defaultValue={cs.max ?? ''} placeholder="trống = +∞" type="number" inputMode="numeric"
+                  onBlur={(ev) => updCase(i, { max: ev.target.value === '' ? undefined : Number(ev.target.value) })}
+                  className="flex-1 min-w-0 rounded border border-violet-200 px-2 py-1 text-xs" />
+              </div>
+              {(cs.min != null || cs.max != null) && (
+                <div className="text-[10px] text-violet-600">
+                  {cs.min != null ? Number(cs.min).toLocaleString('vi-VN') : '−∞'} – {cs.max != null ? Number(cs.max).toLocaleString('vi-VN') : '+∞'} ₫
+                </div>
+              )}
+              <select value={e?.target_node_id ?? ''} onChange={(ev) => route(cs.label, ev.target.value)}
+                className="w-full rounded border border-violet-200 px-2 py-1 text-xs bg-white">
+                <option value="">— đi tới bước —</option>
+                {others.map((x) => <option key={x.node_id} value={x.node_id}>{x.title_vi || x.title}</option>)}
+              </select>
+            </div>
+          );
+        })}
+        <button onClick={() => setCases([...cases, { label: `muc${cases.length + 1}` }])}
+          className="text-xs text-violet-700 hover:underline">+ Thêm mức</button>
+      </div>
+      <Field label="Mặc định (không khớp mức nào) → bước">
+        <select value={defEdge?.target_node_id ?? ''} onChange={(e) => route('default', e.target.value)}
+          className="w-full rounded border border-violet-200 px-2 py-1 text-sm bg-white">
+          <option value="">— chọn bước —</option>
+          {others.map((x) => <option key={x.node_id} value={x.node_id}>{x.title_vi || x.title}</option>)}
+        </select>
+      </Field>
+      <p className="text-[10px] text-violet-700/80">Để trống “từ/đến” = không giới hạn đầu đó. Mức khớp đầu tiên thắng — xếp hẹp→rộng.</p>
+    </div>
+  );
+}
+
+// Loop editor — config.items (list ref) + item_var. The BODY is the chain of
+// steps between this node and the matching loop_end; the runner (Phase B) runs
+// it once per item. Sends PARTIAL patches — updateCard deep-merges decision_config.
+function LoopEditor({ card, onChange }:
+  { card: Card; onChange: (patch: Record<string, any>) => void }) {
+  const cfg = card.decision_config ?? {};
+  const itemsRaw = typeof cfg.items === 'string' ? cfg.items.replace(/^\$\.input\./, '') : '';
+  const itemVar = cfg.item_var || 'item';
+  return (
+    <div className="space-y-2 border-l-4 border-teal-400 pl-3 bg-teal-50/50 py-2 rounded-r">
+      <Field label="Lặp qua danh sách (trường)">
+        <input key={card.node_id + '-loop'} defaultValue={itemsRaw} placeholder="vd: hoa_don_qua_han"
+          onBlur={(e) => onChange({ items: e.target.value.trim() ? `$.input.${e.target.value.trim()}` : undefined })}
+          className="w-full rounded border border-teal-200 px-2 py-1 text-sm" />
+      </Field>
+      <Field label="Tên biến mỗi phần tử">
+        <input key={card.node_id + '-iv'} defaultValue={cfg.item_var ?? 'item'} placeholder="item"
+          onBlur={(e) => onChange({ item_var: e.target.value.trim() || undefined })}
+          className="w-full rounded border border-teal-200 px-2 py-1 text-sm" />
+      </Field>
+      <p className="text-[10px] text-teal-700/80">
+        Các bước SAU node này (đến “Kết thúc vòng lặp”) chạy 1 lần cho mỗi phần tử.
+        Trong thân, đọc phần tử qua <code className="bg-white px-1 rounded">$.{itemVar}.&lt;trường&gt;</code>.
+      </p>
     </div>
   );
 }

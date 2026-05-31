@@ -48,7 +48,7 @@ export default function BpmnPanel({ workflowId }: { workflowId: string }) {
   const [initialXml, setInitialXml] = useState<string | null>(null);
   const [summary, setSummary] = useState<BpmnSummary | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [busy, setBusy] = useState<null | 'save' | 'sync'>(null);
+  const [busy, setBusy] = useState<null | 'save' | 'sync' | 'fromsteps'>(null);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
   const [syncResult, setSyncResult] = useState<BpmnSyncResult | null>(null);
   const currentXml = useRef<string | null>(null);
@@ -61,7 +61,14 @@ export default function BpmnPanel({ workflowId }: { workflowId: string }) {
   const load = useCallback(async () => {
     setLoaded(false);
     try {
-      const doc = await api<BpmnDoc>(`/api/v1/workflows/${workflowId}/bpmn`);
+      let doc = await api<BpmnDoc>(`/api/v1/workflows/${workflowId}/bpmn`);
+      // Always re-project from the Builder steps on open so the diagram reflects
+      // the LATEST structure — anh: adding switch branches didn't refresh the
+      // BPMN (the old auto-sync only fired when blank). The Linear builder is the
+      // source of truth today; free-form BPMN authoring + pools is a #9 concern.
+      try {
+        doc = await api<BpmnDoc>(`/api/v1/workflows/${workflowId}/bpmn/from-steps`, { method: 'POST' });
+      } catch { /* 422 = workflow has no steps yet → keep the stored/blank diagram */ }
       setInitialXml(doc.bpmn_xml);
       currentXml.current = doc.bpmn_xml;
       setSummary(doc.design_summary);
@@ -97,7 +104,35 @@ export default function BpmnPanel({ workflowId }: { workflowId: string }) {
     }
   };
 
+  // Reverse projection — render the linear-Builder steps as a BPMN diagram.
+  // Read-only on the steps, so it's the safe way to populate an empty canvas.
+  const fromSteps = async () => {
+    setBusy('fromsteps');
+    try {
+      const doc = await api<BpmnDoc>(
+        `/api/v1/workflows/${workflowId}/bpmn/from-steps`,
+        { method: 'POST' },
+      );
+      setInitialXml(doc.bpmn_xml);
+      currentXml.current = doc.bpmn_xml;
+      setSummary(doc.design_summary);
+      setReloadKey((k) => k + 1);
+      flash('ok', 'Đã dựng sơ đồ BPMN từ các bước trong Builder');
+    } catch (e) {
+      flash('err', (e as ApiError)?.message ?? 'Không dựng được sơ đồ từ bước');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const sync = async () => {
+    // BPMN→nodes is a REPLACE (Model A). Warn before overwriting builder steps.
+    if (!window.confirm(
+      'Đồng bộ sẽ GHI ĐÈ toàn bộ các bước trong Builder bằng sơ đồ BPMN hiện tại. '
+      + 'Nếu bạn vừa dựng bước trong Builder mà sơ đồ này chưa phản ánh, hãy bấm '
+      + '“Tạo sơ đồ từ bước” trước. Tiếp tục đồng bộ?')) {
+      return;
+    }
     setBusy('sync');
     try {
       // Save first so the sync reads the latest diagram.
@@ -135,6 +170,14 @@ export default function BpmnPanel({ workflowId }: { workflowId: string }) {
           className="rounded-md-custom border border-[var(--border-color)] px-3 py-1.5 text-sm hover:bg-black/5 disabled:opacity-50"
         >
           Tải lại
+        </button>
+        <button
+          onClick={() => void fromSteps()}
+          disabled={busy !== null}
+          title="Dựng sơ đồ BPMN từ các bước đã tạo trong Builder (không ghi đè bước)"
+          className="rounded-md-custom border border-[var(--border-color)] px-3 py-1.5 text-sm hover:bg-black/5 disabled:opacity-50"
+        >
+          {busy === 'fromsteps' ? 'Đang dựng…' : 'Tạo sơ đồ từ bước'}
         </button>
         <button
           onClick={() => void save()}

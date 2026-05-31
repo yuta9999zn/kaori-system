@@ -75,6 +75,27 @@ def next_level_no(level_nos: list[int], current_no: int) -> Optional[int]:
     return higher[0] if higher else None
 
 
+def advance_decision(
+    decision: str, current_level_no: Optional[int], level_nos: list[int],
+) -> tuple[str, Optional[int]]:
+    """Decide what an approval decision does to a chained gate.
+
+    Returns (action, next_level_no):
+      'fail'    → a reject fails the whole gate (any level).
+      'advance' → approve at a non-final level → open the next level (next_no).
+      'resume'  → approve at the final level (or no chain) → gate passes, run resumes.
+
+    A non-chained gate (current_level_no None / empty levels) resolves directly:
+    approve → resume, reject → fail.
+    """
+    if decision != "approve":
+        return ("fail", None)
+    if current_level_no is None or not level_nos:
+        return ("resume", None)
+    nxt = next_level_no(level_nos, current_level_no)
+    return ("advance", nxt) if nxt is not None else ("resume", None)
+
+
 def escalation_due(
     created_at: datetime, sla_minutes: int, *, now: Optional[datetime] = None,
 ) -> bool:

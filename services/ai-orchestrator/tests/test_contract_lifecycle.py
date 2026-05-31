@@ -89,3 +89,12 @@ def test_contracts_router_endpoints():
     assert "/contracts/{contract_id}/sign" in paths
     assert "/contracts/{contract_id}/send" in paths
     assert "/contracts/{contract_id}/reject" in paths
+
+
+def test_contract_node_executor_registered():
+    """The 'contract' node type resolves to an executor (workflow integration)."""
+    from ai_orchestrator.workflow_runtime.executors import register_builtin_executors
+    from ai_orchestrator.workflow_runtime.node_executor import REGISTRY
+    register_builtin_executors()
+    ex = REGISTRY.get("contract")
+    assert ex is not None and ex.node_type_key == "contract"

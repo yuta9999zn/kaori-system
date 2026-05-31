@@ -19,7 +19,7 @@ from typing import Optional
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, Header, HTTPException, Path, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Path, Query, Request
 from pydantic import BaseModel, Field
 
 from ..shared.db import acquire_for_tenant
@@ -168,14 +168,17 @@ async def send_for_signing(contract_id: UUID = Path(...),
 
 
 @router.post("/contracts/{contract_id}/sign")
-async def sign_contract(body: SignIn, request: Request, contract_id: UUID = Path(...),
+async def sign_contract(body: SignIn, request: Request, background_tasks: BackgroundTasks,
+                        contract_id: UUID = Path(...),
                         x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
                         x_user_id: Optional[UUID] = Header(None, alias="X-User-ID")):
     """Internal click-to-sign. Appends an immutable signature; when the required
-    signatures land, the contract becomes 'hiệu lực'."""
+    signatures land, the contract becomes 'hiệu lực' and (if it was produced by a
+    contract node) resumes the paused workflow run."""
     async with acquire_for_tenant(x_enterprise_id) as conn:
         c = await conn.fetchrow(
-            "SELECT status, sign_mode, required_signatures FROM contracts WHERE contract_id=$1", contract_id)
+            "SELECT status, sign_mode, required_signatures, workflow_run_id "
+            "FROM contracts WHERE contract_id=$1", contract_id)
         if c is None:
             raise HTTPException(404, "contract not found")
         if c["status"] != cl.CHO_KY:
@@ -206,6 +209,14 @@ async def sign_contract(body: SignIn, request: Request, contract_id: UUID = Path
                 "UPDATE contracts SET status='hieu_luc', effective_at=NOW(), updated_at=NOW() WHERE contract_id=$1",
                 contract_id)
             log.info("contract.effective", contract_id=str(contract_id))
+            # Contract produced by a contract node → resume the paused run (the
+            # node's gate completes now the contract is in effect).
+            run_id = c["workflow_run_id"]
+            if run_id is not None:
+                from ..workflow_runtime.runner import resume_after_approval
+                background_tasks.add_task(
+                    resume_after_approval, run_id=run_id,
+                    enterprise_id=x_enterprise_id, user_id=x_user_id)
             return {"contract_id": str(contract_id), "status": cl.HIEU_LUC, "signed": True}
     return {"contract_id": str(contract_id), "status": cl.CHO_KY, "signed": True}
 

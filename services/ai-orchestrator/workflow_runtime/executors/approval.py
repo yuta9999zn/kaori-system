@@ -160,22 +160,41 @@ class ApprovalGateExecutor(NodeExecutor):
 
         from ai_orchestrator.shared.db import acquire_for_tenant
 
+        # ADR-0037 Phase 2 — chained approval. When config.approval_chain_id is
+        # set, the gate opens at LEVEL 1: load that level's roles + SLA and stamp
+        # chain_id/level_no so the approve endpoint can walk levels in order. The
+        # chain advances IN-PLACE on the same row (UNIQUE run_id,node_id stays).
+        chain_id = config.get("approval_chain_id")
+        level_no = None
+
         # UPSERT into workflow_approvals — retry-safe by (run_id, node_id).
         async with acquire_for_tenant(ctx.enterprise_id) as conn:
+            if chain_id:
+                lvl = await conn.fetchrow(
+                    """SELECT level_no, approver_roles, sla_minutes
+                       FROM approval_levels WHERE chain_id = $1
+                       ORDER BY level_no LIMIT 1""", chain_id)
+                if lvl is not None:
+                    approver_roles = list(lvl["approver_roles"]) or approver_roles
+                    sla_minutes = lvl["sla_minutes"] or sla_minutes
+                    level_no = lvl["level_no"]
             row = await conn.fetchrow(
                 """INSERT INTO workflow_approvals
                        (run_id, node_id, enterprise_id, approver_roles,
                         approver_user_id, sla_minutes, reason_prompt,
-                        status)
-                   VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')
+                        status, chain_id, level_no)
+                   VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8, $9)
                    ON CONFLICT (run_id, node_id) DO UPDATE
                    SET approver_roles = EXCLUDED.approver_roles,
                        approver_user_id = EXCLUDED.approver_user_id,
                        sla_minutes = EXCLUDED.sla_minutes,
-                       reason_prompt = EXCLUDED.reason_prompt
+                       reason_prompt = EXCLUDED.reason_prompt,
+                       chain_id = EXCLUDED.chain_id,
+                       level_no = EXCLUDED.level_no
                    RETURNING approval_id, created_at""",
                 ctx.run_id, ctx.node_id, ctx.enterprise_id,
                 approver_roles, approver_user_id, sla_minutes, reason_prompt,
+                chain_id, level_no,
             )
 
         return NodeResult(
@@ -188,6 +207,8 @@ class ApprovalGateExecutor(NodeExecutor):
                 "requested_at":   row["created_at"].isoformat(),
                 "sla_minutes":    sla_minutes,
                 "reason_prompt":  reason_prompt,
+                "chain_id":       str(chain_id) if chain_id else None,
+                "level_no":       level_no,
             },
         )
 

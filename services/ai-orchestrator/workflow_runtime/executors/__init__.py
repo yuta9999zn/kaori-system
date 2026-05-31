@@ -15,6 +15,7 @@ from .pure import AggregateExecutor, IfElseExecutor, NoopExecutor, SwitchExecuto
 from .data import ReadEmailExecutor, ReadTableExecutor, UpdateRecordExecutor
 from .external import SendEmailExecutor
 from .approval import ApprovalGateExecutor, ReadFormSubmissionExecutor
+from .contract import ContractNodeExecutor
 from .ai import (
     CallForecastingExecutor,
     CallInsightEngineExecutor,
@@ -77,6 +78,7 @@ def register_builtin_executors() -> None:
         SendEmailExecutor(),
         # Wave 2a (commit 2): approval pause/resume + form ingest
         ApprovalGateExecutor(),
+        ContractNodeExecutor(),
         ReadFormSubmissionExecutor(),
         # Wave 2b (commit 5): 8 AI node wrappers
         ClassifyTextExecutor(),
@@ -137,6 +139,7 @@ __all__ = [
     "SendEmailExecutor",
     # Wave 2a
     "ApprovalGateExecutor",
+    "ContractNodeExecutor",
     "ReadFormSubmissionExecutor",
     # Wave 2b
     "ClassifyTextExecutor",

@@ -40,6 +40,21 @@ class TestEvaluateLevel:
         assert ac.evaluate_level("one", ["reject", "reject"], 3, required_count=2) == ac.REJECTED
 
 
+class TestAdvanceDecision:
+    def test_approve_non_final_advances(self):
+        assert ac.advance_decision("approve", 1, [1, 2, 3]) == ("advance", 2)
+
+    def test_approve_final_resumes(self):
+        assert ac.advance_decision("approve", 3, [1, 2, 3]) == ("resume", None)
+
+    def test_reject_fails_any_level(self):
+        assert ac.advance_decision("reject", 1, [1, 2, 3]) == ("fail", None)
+        assert ac.advance_decision("reject", 3, [1, 2, 3]) == ("fail", None)
+
+    def test_non_chained_approve_resumes(self):
+        assert ac.advance_decision("approve", None, []) == ("resume", None)
+
+
 class TestChainNavigation:
     def test_next_level(self):
         assert ac.next_level_no([1, 2, 3], 1) == 2

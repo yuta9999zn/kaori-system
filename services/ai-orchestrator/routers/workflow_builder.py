@@ -2131,7 +2131,8 @@ async def approve_workflow_run(
 
     async with acquire_for_tenant(x_enterprise_id) as conn:
         pending = await conn.fetchrow(
-            "SELECT approval_id, node_id, approver_roles, approver_user_id "
+            "SELECT approval_id, node_id, approver_roles, approver_user_id, "
+            "       chain_id, level_no "
             "FROM workflow_approvals WHERE run_id = $1 AND status = 'pending' "
             "LIMIT 1",
             run_id,
@@ -2155,15 +2156,44 @@ async def approve_workflow_run(
                 detail="approval pinned to a different user",
             )
 
-        new_status = "approved" if body.decision == "approve" else "rejected"
-        await conn.execute(
-            "UPDATE workflow_approvals SET status = $1, "
-            "    resolved_by_user_id = $2, resolved_at = NOW(), "
-            "    decision_note = $3 "
-            "WHERE approval_id = $4",
-            new_status, x_user_id, body.decision_note,
-            pending["approval_id"],
-        )
+        # ADR-0037 Phase 2 — chained gate. Approve at a non-final level ADVANCES
+        # the same row to the next level (stays paused); only the final level (or
+        # a non-chained gate) resumes. A reject fails at any level.
+        from ..workflow_runtime import approval_chain as _ac
+        action = "resume"
+        if pending["chain_id"] and pending["level_no"] is not None:
+            level_nos = [r["level_no"] for r in await conn.fetch(
+                "SELECT level_no FROM approval_levels WHERE chain_id = $1", pending["chain_id"])]
+            action, next_no = _ac.advance_decision(body.decision, pending["level_no"], level_nos)
+            if action == "advance":
+                nxt = await conn.fetchrow(
+                    "SELECT approver_roles, sla_minutes FROM approval_levels "
+                    "WHERE chain_id = $1 AND level_no = $2", pending["chain_id"], next_no)
+                # record this level's approval in the audit, then re-open next level
+                # IN-PLACE (resolved_* cleared, created_at reset for the new SLA clock).
+                await conn.execute(
+                    "UPDATE workflow_approvals SET level_no = $2, "
+                    "    approver_roles = $3, sla_minutes = $4, created_at = NOW(), "
+                    "    resolved_by_user_id = NULL, resolved_at = NULL, decision_note = NULL "
+                    "WHERE approval_id = $1",
+                    pending["approval_id"], next_no,
+                    list(nxt["approver_roles"]) if nxt else pending["approver_roles"],
+                    (nxt["sla_minutes"] if nxt else None) or 1440)
+
+        if action != "advance":
+            new_status = "approved" if body.decision == "approve" else "rejected"
+            await conn.execute(
+                "UPDATE workflow_approvals SET status = $1, "
+                "    resolved_by_user_id = $2, resolved_at = NOW(), "
+                "    decision_note = $3 "
+                "WHERE approval_id = $4",
+                new_status, x_user_id, body.decision_note,
+                pending["approval_id"],
+            )
+
+    # A level advance keeps the run paused — return current state, no resume/fail.
+    if action == "advance":
+        return await _fetch_run(x_enterprise_id, run_id)
 
     if body.decision == "approve":
         background_tasks.add_task(

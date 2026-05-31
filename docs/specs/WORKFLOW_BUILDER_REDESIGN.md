@@ -301,3 +301,24 @@ anh: "FE resume: nhúng bpmn-js ssr:false + properties panel." Đã ship.
 **License:** giữ watermark "bpmn.io" (anh chốt — không cần Camunda OEM). typecheck 0 lỗi.
 
 **Còn lại (tùy chọn):** nút Export `.bpmn` (download XML); auto-layout (dagre) cho diagram synced-từ-nodes; full `bpmn-js-properties-panel` nếu cần sửa thuộc tính BPMN nâng cao (hiện panel VN đủ cho gán action + tên).
+
+---
+
+## Builder constructs — SHIPPED 2026-05-31 → 06-01 (PRs #306–#311)
+
+Tất cả trong `frontend/components/p2/workflow/LinearBuilderView.tsx` (builder ĐANG CHẠY — KHÔNG phải `CardEditor` trong 60-workflow-detail.tsx, đã chết) + `routers/workflow_builder.py` + `workflow_runtime/`. Mỗi mục verified qua UI thật trên tenant Natural Beauty (anh test trực tiếp từng cái).
+
+- **Rẽ nhánh thật (if/else).** Action điều khiển (`group:'control'`) hết bị lọc khỏi dropdown "Hành động Kaori"; chọn → `node_type` ← `CATALOG_TO_NODETYPE` (decision_if_else…). `IfElseEditor`: *trường · op · giá trị* → `decision_config.condition {left,op,right}`, 2 nhánh **Đúng/Sai** (token 'có'/'không' runner nhận). `IfElseExecutor` + fork render đã có sẵn.
+- **Switch theo khoảng.** `SwitchEditor`: cases `{label,min,max}` + mặc định; `SwitchExecutor` match khoảng số (`min ≤ v < max` → matched_case=label). Input rộng + hint VNĐ.
+- **Dry-run.** `POST /workflows/{id}/dry-run` đi đồ thị tĩnh (if_else/switch/loop) → visited nodes + taken edges + trace, KHÔNG side-effect. FE panel "▶ Chạy thử" tự dò trường input (scalar + loop-list "số phần tử"), tô sáng đường đi (xanh visited / mờ unreached).
+- **Reroute bước thường.** "Đi tới bước tiếp theo" cho node không-decision (vd Từ chối skip Ghi sổ).
+- **Loop/for-each.** Node `loop_foreach`/`loop_end` (mig 128 catalog + 129 chk_node_type + pydantic regex). `LoopEditor` (items + item_var). Dry-run mô phỏng "lặp N lần". **Runner thật (B2):** `_find_loop_regions` (BFS thân loop_foreach↔loop_end), main-loop skip thân, `_execute_loop` chạy thân N lần/item inject `prior_outputs[item_var]=item`, emit event/vòng, upsert run_node 1 lần/node. Verified run thật: `{iterations:3}`, body executor chạy 3×.
+- **Field picker.** `<datalist id="kaori-fields">` từ `GET /api/v1/schema/fields` (40 cột canonical + nhãn VN) cho 3 ô trường (if/else, switch, loop) — gợi ý nhưng vẫn gõ tự do.
+- **BPMN swimlane phân quyền.** Ô "Vai trò phụ trách (lane)" mỗi bước → `workflow_nodes.lane_name` (NodeUpdate + PUT). `build_bpmn_xml(lanes=)` viết `collaboration + participant(pool) + laneSet(1 lane/vai trò) + flowNodeRef` + **DI swimlane tự tính** (bpmn-auto-layout không xếp pool); cột = độ sâu luồng (nhánh gộp chia cột, bớt chéo). `from-steps` nhóm theo `lane_name` (chưa gán → "Chung"); không lane → vẫn cây phân nhánh.
+- **Approval gate ↔ chain.** `ApprovalBind` picker (`GET /approval-chains`) + role fallback; `_check_approval_gates` chặn TESTING/ACTIVE cổng rỗng. Chi tiết → `docs/adr/0037-…`.
+
+**BPMN từ bước (nodes→BPMN):** `POST /workflows/{id}/bpmn/from-steps` — `build_bpmn_xml(include_di=False)` → FE `bpmn-auto-layout` xếp cây phân nhánh; tự dựng khi mở tab BPMN; điều kiện if_else hiện trên cạnh ĐÚNG.
+
+**Sửa nền tảng phát hiện dọc đường:** (a) runtime đọc cột `config` còn builder ghi `decision_config` → `state_store` MERGE cả hai; (b) FE state clobber/refetch race → `updateCard` tích full merged config vào `pendingPatchesRef`, `flushPatch` không re-read tree; (c) JWT auto-refresh (gateway PUBLIC_PATHS thiếu `/auth/refresh` + P2 fetch helper không refresh) → fix gateway + foundation/lib api + upload XHR (PR #308); (d) pilot run-path (migs 094/099/100 stubbed) → áp lên pilot DB, run thật ghi event + quota (PR #311).
+
+**Lưu ý / polish sau:** loop body chạy tuần tự (chưa branch-gating trong thân); NodeCreate chưa nhận lane_name (chỉ PUT — đường tạo-rồi-sửa chạy OK); HTML mockup `docs/sprint/*.html` chưa sync (mockup tĩnh, giá trị thấp).

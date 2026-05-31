@@ -2712,7 +2712,9 @@ function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[]
 
 function DocStepCard({ index, step, workflowId }: { index: number; step: DocStep; workflowId: string }) {
   const [open, setOpen] = React.useState(true);
+  const [configuring, setConfiguring] = React.useState(false);
   const classes: Array<'input' | 'output' | 'reference'> = ['input', 'output', 'reference'];
+  const hasAny = classes.some((c) => (step[c] ?? []).length > 0);
   return (
     <div className="rounded-lg-custom border border-[var(--border-color)] bg-[var(--bg-app)]/20 overflow-hidden">
       <button onClick={() => setOpen((p) => !p)}
@@ -2722,6 +2724,12 @@ function DocStepCard({ index, step, workflowId }: { index: number; step: DocStep
         </span>
         <span className="font-medium text-sm text-[var(--text-primary)] flex-1 min-w-0 truncate">{step.title || 'Bước'}</span>
         {step.lane_name && <Badge variant="default" className="text-[10px]">{step.lane_name}</Badge>}
+        <span
+          role="button" tabIndex={0}
+          onClick={(e) => { e.stopPropagation(); setConfiguring(true); }}
+          className="text-[11px] text-[var(--primary-gold-dark)] hover:underline shrink-0 inline-flex items-center gap-1">
+          <FilePlus className="w-3.5 h-3.5" /> Cấu hình
+        </span>
         <span className="text-[11px] text-[var(--text-secondary)] shrink-0">{step.doc_count} tài liệu</span>
         <ChevronDown className={cn('w-4 h-4 text-[var(--text-secondary)] shrink-0 transition-transform', open ? '' : '-rotate-90')} />
       </button>
@@ -2740,8 +2748,73 @@ function DocStepCard({ index, step, workflowId }: { index: number; step: DocStep
               </div>
             );
           })}
+          {!hasAny && <p className="text-xs text-[var(--text-secondary)] py-2">Chưa cấu hình tài liệu cho bước này — bấm "Cấu hình".</p>}
         </div>
       )}
+      {configuring && <RequirementConfigModal workflowId={workflowId} nodeId={step.node_id} title={step.title}
+        onClose={() => setConfiguring(false)} />}
+    </div>
+  );
+}
+
+// ADR-0037 Phase 1 — configure the input/output/reference documents a step needs.
+function RequirementConfigModal({ workflowId, nodeId, title, onClose }: any) {
+  const [reqs, setReqs] = React.useState<any[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [cls, setCls] = React.useState('input');
+  const [name, setName] = React.useState('');
+  const [required, setRequired] = React.useState(true);
+  const CLASS_OPT = [['input', '📥 Đầu vào'], ['output', '📤 Đầu ra'], ['reference', '📎 Tham chiếu']];
+
+  async function load() {
+    setLoading(true);
+    try { setReqs((await api<any>(`/api/v1/workflows/${workflowId}/nodes/${nodeId}/doc-requirements`)).requirements ?? []); }
+    catch { /* empty */ } finally { setLoading(false); }
+  }
+  React.useEffect(() => { load(); }, [nodeId]);
+
+  async function add() {
+    if (!name) return;
+    await api(`/api/v1/workflows/${workflowId}/nodes/${nodeId}/doc-requirements`, {
+      method: 'POST', body: JSON.stringify({ doc_class: cls, name_vi: name, is_required: required }),
+    });
+    setName(''); load();
+  }
+  async function del(id: string) { await api(`/api/v1/doc-requirements/${id}`, { method: 'DELETE' }); load(); }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/40" onClick={onClose}>
+      <div className="w-full max-w-lg bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] shadow-2xl p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h2 className="font-serif text-base text-[var(--text-primary)]">Tài liệu cần thiết — {title}</h2>
+          <button onClick={onClose}><X className="w-5 h-5 text-[var(--text-secondary)]" /></button>
+        </div>
+        {loading ? <div className="py-6 text-center text-[var(--text-secondary)]"><Loader2 className="w-5 h-5 animate-spin inline" /></div> : (
+          <div className="space-y-1.5 max-h-64 overflow-y-auto">
+            {reqs.length === 0 && <p className="text-sm text-[var(--text-secondary)] py-2">Chưa có tài liệu nào.</p>}
+            {reqs.map((r) => (
+              <div key={r.requirement_id} className="flex items-center gap-2 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)] px-3 py-2">
+                <span className="text-xs">{CLASS_OPT.find((o) => o[0] === r.doc_class)?.[1]?.split(' ')[0]}</span>
+                <span className="text-sm text-[var(--text-primary)] flex-1 truncate">{r.name_vi}{r.is_required && <span className="text-[var(--state-error)]"> *</span>}</span>
+                <button onClick={() => del(r.requirement_id)} className="text-[var(--text-secondary)] hover:text-[var(--state-error)]"><Trash2 className="w-3.5 h-3.5" /></button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="flex items-end gap-2 pt-2 border-t border-[var(--border-color)]">
+          <div className="w-28"><label className="text-[11px] text-[var(--text-secondary)] block mb-1">Loại</label>
+            <select value={cls} onChange={(e) => setCls(e.target.value)} className="w-full h-9 rounded-md-custom border border-[var(--border-color)] bg-white px-2 text-sm">
+              {CLASS_OPT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </div>
+          <div className="flex-1"><label className="text-[11px] text-[var(--text-secondary)] block mb-1">Tên tài liệu</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Đơn yêu cầu, CMND…"
+              className="w-full h-9 rounded-md-custom border border-[var(--border-color)] bg-white px-3 text-sm" />
+          </div>
+          <label className="flex items-center gap-1 text-xs text-[var(--text-secondary)] h-9"><input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} /> Bắt buộc</label>
+          <Button onClick={add} disabled={!name}><Plus className="w-4 h-4" /></Button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -398,6 +398,194 @@ class WorkflowRunner:
                 attempted_status=status,
             )
 
+    # ─── #7 B2 — loop/for-each ───────────────────────────────────────
+
+    @staticmethod
+    def _find_loop_regions(snapshot: "WorkflowSnapshot") -> tuple[dict, set]:
+        """Map each loop_foreach node_id → {loop_end, body:[node_ids]} and the
+        set of body+loop_end nodes the loops own (skipped in the main pass).
+        Body = nodes on the main-edge path from loop_foreach to loop_end."""
+        nodes_by_id = {str(n["node_id"]): n for n in snapshot.nodes}
+        main_adj: dict[str, list[str]] = {}
+        for e in snapshot.edges:
+            if (e.get("port_type") or "main") != "main":
+                continue
+            if e.get("flow_kind") == "message":
+                continue
+            main_adj.setdefault(str(e["source_node_id"]), []).append(
+                str(e["target_node_id"]))
+        regions: dict[str, dict] = {}
+        owned: set[str] = set()
+        for nid, n in nodes_by_id.items():
+            if n.get("node_type_catalog_key") != "loop_foreach":
+                continue
+            body: list[str] = []
+            seen: set[str] = set()
+            loop_end: Optional[str] = None
+            queue = list(main_adj.get(nid, []))
+            while queue:
+                cur = queue.pop(0)
+                if cur in seen:
+                    continue
+                seen.add(cur)
+                cn = nodes_by_id.get(cur)
+                if cn is None:
+                    continue
+                if cn.get("node_type_catalog_key") == "loop_end" \
+                        or cn.get("node_type") == "loop_end":
+                    loop_end = cur
+                    continue   # marker — don't traverse past it
+                body.append(cur)
+                owned.add(cur)
+                queue.extend(main_adj.get(cur, []))
+            if loop_end:
+                owned.add(loop_end)
+            body.sort(key=lambda b: (nodes_by_id[b].get("sequence_order", 0), b))
+            regions[nid] = {"loop_end": loop_end, "body": body}
+        return regions, owned
+
+    @staticmethod
+    def _resolve_loop_items(items_ref, initial_input, prior_outputs) -> list:
+        """Resolve config.items ($.input.x / $.nodeId.field / literal list) → list."""
+        if isinstance(items_ref, list):
+            return items_ref
+        if not isinstance(items_ref, str) or not items_ref.startswith("$."):
+            return []
+        path = items_ref[2:].split(".")
+        cur: Any = initial_input if path[0] == "input" else prior_outputs.get(path[0])
+        for part in path[1:]:
+            cur = cur.get(part) if isinstance(cur, dict) else None
+        return cur if isinstance(cur, list) else []
+
+    async def _execute_loop(self, *, loop_node, region, nodes_by_id, snapshot,
+                            prior_outputs, prior_items, run_id, enterprise_id,
+                            user_id, initial_input) -> dict:
+        """Run a loop_foreach's body once per item.
+
+        Per iteration: each body node's executor runs with the item injected at
+        ``prior_outputs[item_var]`` (so the body reads ``$.<item_var>.<field>``),
+        emitting NODE_STARTED/COMPLETED with the iteration index. After all items,
+        each body node's run_node row is UPSERTed ONCE (final state) — the
+        UNIQUE(run_id, node_id) means we can't keep N rows — and exposed in
+        prior_outputs so after-loop nodes can read ``$.bodyNode.*``.
+        v1 runs the body SEQUENTIALLY (no in-body branch-gating). Returns
+        {count} on success or {failed, error, stalled_node}."""
+        config = loop_node.get("config_json") or {}
+        if isinstance(config, str):
+            config = json.loads(config) if config else {}
+        item_var = config.get("item_var") or "item"
+        items = self._resolve_loop_items(
+            config.get("items"), initial_input, prior_outputs)
+        max_iter = config.get("max_iterations")
+        if isinstance(max_iter, int) and max_iter >= 0:
+            items = items[:max_iter]
+        body_nodes = [nodes_by_id[b] for b in region.get("body", []) if b in nodes_by_id]
+
+        await self._emit(
+            run_id, enterprise_id, EventType.NODE_STARTED,
+            node_id=loop_node["node_id"],
+            payload={"node_type_key": "loop_foreach", "iterations": len(items)})
+
+        last_output: dict[str, Any] = {}
+        for idx, item in enumerate(items):
+            iter_outputs = dict(prior_outputs)
+            iter_outputs[item_var] = item
+            iter_items = dict(prior_items)
+            for bnode in body_nodes:
+                bkey = bnode.get("node_type_catalog_key")
+                version = int(bnode.get("type_version") or 1)
+                executor = self._registry.get_versioned(bkey, version)
+                bconfig = bnode.get("config_json") or {}
+                if isinstance(bconfig, str):
+                    bconfig = json.loads(bconfig) if bconfig else {}
+                ctx = NodeContext(
+                    enterprise_id=enterprise_id,
+                    workspace_id=snapshot.workspace_id,
+                    workflow_id=snapshot.workflow_id,
+                    run_id=run_id, node_id=bnode["node_id"], user_id=user_id,
+                    input_data=initial_input, prior_outputs=iter_outputs,
+                    prior_items=iter_items,
+                    connections=self.side_connections(snapshot.edges, bnode["node_id"]),
+                )
+                await self._emit(
+                    run_id, enterprise_id, EventType.NODE_STARTED,
+                    node_id=bnode["node_id"],
+                    payload={"iteration": idx, "loop_item_var": item_var})
+                try:
+                    result = await executor.execute(ctx, bconfig)
+                except Exception as e:  # noqa: BLE001
+                    msg = (f"loop body failed (iteration {idx}): "
+                           f"{type(e).__name__}: {e}")
+                    log.exception("workflow_run.loop_body_exception",
+                                  run_id=str(run_id),
+                                  node_id=str(bnode["node_id"]), iteration=idx)
+                    await self._record_node(
+                        run_id=run_id, node=bnode, enterprise_id=enterprise_id,
+                        side_effect_class=executor.side_effect_class.value,
+                        status="failed", input_data=bconfig, error_message=msg)
+                    await self._emit(
+                        run_id, enterprise_id, EventType.NODE_FAILED,
+                        node_id=bnode["node_id"],
+                        payload={"error": msg, "iteration": idx})
+                    await self._update_run_status(
+                        run_id, enterprise_id, status="failed",
+                        error_summary=msg, ended=True)
+                    await self._emit(
+                        run_id, enterprise_id, EventType.WORKFLOW_FAILED,
+                        payload={"error": msg, "stalled_node": str(bnode["node_id"])})
+                    return {"failed": True, "error": msg,
+                            "stalled_node": str(bnode["node_id"])}
+                iter_outputs[str(bnode["node_id"])] = result.output_data
+                iter_items[str(bnode["node_id"])] = as_items(result.output_data)
+                last_output[str(bnode["node_id"])] = result.output_data
+                await self._emit(
+                    run_id, enterprise_id, EventType.NODE_COMPLETED,
+                    node_id=bnode["node_id"],
+                    payload={"iteration": idx, "output_data": result.output_data})
+                if result.status == "failed":
+                    msg = result.error_message or "loop body node failed"
+                    await self._record_node(
+                        run_id=run_id, node=bnode, enterprise_id=enterprise_id,
+                        side_effect_class=executor.side_effect_class.value,
+                        status="failed", input_data=bconfig, error_message=msg)
+                    await self._update_run_status(
+                        run_id, enterprise_id, status="failed",
+                        error_summary=msg, ended=True)
+                    await self._emit(
+                        run_id, enterprise_id, EventType.WORKFLOW_FAILED,
+                        payload={"error": msg, "stalled_node": str(bnode["node_id"])})
+                    return {"failed": True, "error": msg,
+                            "stalled_node": str(bnode["node_id"])}
+
+        # Persist body rows once (final state) + expose for after-loop reads.
+        for bnode in body_nodes:
+            bid = str(bnode["node_id"])
+            out = last_output.get(bid, {"loop_iterations": len(items)})
+            try:
+                sec = self._registry.get_versioned(
+                    bnode.get("node_type_catalog_key"),
+                    int(bnode.get("type_version") or 1)).side_effect_class.value
+            except Exception:  # noqa: BLE001
+                sec = "pure"
+            await self._record_node(
+                run_id=run_id, node=bnode, enterprise_id=enterprise_id,
+                side_effect_class=sec, status="completed",
+                input_data={"loop_iterations": len(items)}, output_data=out)
+            prior_outputs[bid] = out
+            prior_items[bid] = as_items(out)
+
+        loop_out = {"iterations": len(items), "completed": True}
+        await self._record_node(
+            run_id=run_id, node=loop_node, enterprise_id=enterprise_id,
+            side_effect_class="pure", status="completed",
+            input_data=config, output_data=loop_out)
+        prior_outputs[str(loop_node["node_id"])] = loop_out
+        prior_items[str(loop_node["node_id"])] = as_items(loop_out)
+        await self._emit(
+            run_id, enterprise_id, EventType.NODE_COMPLETED,
+            node_id=loop_node["node_id"], payload=loop_out)
+        return {"count": len(items)}
+
     # ─── Run loop ────────────────────────────────────────────────────
 
     async def run(
@@ -467,8 +655,19 @@ class WorkflowRunner:
             incoming_main.setdefault(str(e["target_node_id"]), []).append(e)
         skipped: set[str] = set()
 
+        # #7 B2 — loop regions. Each loop_foreach owns the body chain up to its
+        # loop_end; the runner runs that body once per item and SKIPS the owned
+        # nodes in the main pass (they're not standalone steps).
+        loop_regions, loop_owned = self._find_loop_regions(snapshot)
+        nodes_by_id = {str(n["node_id"]): n for n in snapshot.nodes}
+
         for node in ordered:
             node_key = str(node["node_id"])
+
+            # Body / loop_end nodes are executed by their loop_foreach (or are a
+            # marker) — never as a standalone step in the main pass.
+            if node_key in loop_owned:
+                continue
 
             # Skip nodes already completed in a prior run() invocation.
             if node_key in prior_completed:
@@ -507,6 +706,27 @@ class WorkflowRunner:
                     node_id=node["node_id"],
                     payload={"reason": "branch_not_taken"},
                 )
+                continue
+
+            # #7 B2 — loop_foreach: run the body region once per item instead of
+            # the normal single executor pass. Returns the iteration count on
+            # success, or a failure dict that ends the run.
+            if node["node_type_catalog_key"] == "loop_foreach":
+                loop_res = await self._execute_loop(
+                    loop_node=node,
+                    region=loop_regions.get(node_key, {"loop_end": None, "body": []}),
+                    nodes_by_id=nodes_by_id,
+                    snapshot=snapshot,
+                    prior_outputs=prior_outputs,
+                    prior_items=prior_items,
+                    run_id=run_id,
+                    enterprise_id=enterprise_id,
+                    user_id=user_id,
+                    initial_input=initial_input,
+                )
+                if loop_res.get("failed"):
+                    return {"status": "failed", "error": loop_res.get("error"),
+                            "stalled_node": loop_res.get("stalled_node")}
                 continue
 
             # approval_gate: if workflow_approvals.status='approved',

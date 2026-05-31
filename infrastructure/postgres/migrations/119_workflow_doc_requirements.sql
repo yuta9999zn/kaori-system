@@ -14,7 +14,7 @@
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS workflow_step_document_requirements (
-    requirement_id   UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    requirement_id   UUID         PRIMARY KEY DEFAULT gen_uuid_v7(),  -- K-21
     workflow_id      UUID         NOT NULL REFERENCES workflows(workflow_id)  ON DELETE CASCADE,
     node_id          UUID         NOT NULL REFERENCES workflow_nodes(node_id) ON DELETE CASCADE,
     enterprise_id    UUID         NOT NULL,

@@ -13,7 +13,7 @@
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS approval_chains (
-    chain_id      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    chain_id      UUID         PRIMARY KEY DEFAULT gen_uuid_v7(),
     enterprise_id UUID         NOT NULL,
     department_id UUID         NOT NULL,
     name          VARCHAR(160) NOT NULL,
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS approval_chains (
 );
 
 CREATE TABLE IF NOT EXISTS approval_levels (
-    level_id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    level_id         UUID        PRIMARY KEY DEFAULT gen_uuid_v7(),
     chain_id         UUID        NOT NULL REFERENCES approval_chains(chain_id) ON DELETE CASCADE,
     enterprise_id    UUID        NOT NULL,
     level_no         INTEGER     NOT NULL,                 -- 1, 2, 3 …

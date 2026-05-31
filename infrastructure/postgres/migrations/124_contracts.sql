@@ -12,7 +12,7 @@
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS contracts (
-    contract_id      UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
+    contract_id      UUID          PRIMARY KEY DEFAULT gen_uuid_v7(),
     enterprise_id    UUID          NOT NULL,
     department_id    UUID          NOT NULL,
     workflow_run_id  UUID,                               -- source run (nullable: ad-hoc)
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS contracts (
 );
 
 CREATE TABLE IF NOT EXISTS contract_parties (
-    party_id        UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    party_id        UUID         PRIMARY KEY DEFAULT gen_uuid_v7(),
     contract_id     UUID         NOT NULL REFERENCES contracts(contract_id) ON DELETE CASCADE,
     enterprise_id   UUID         NOT NULL,
     party_role      VARCHAR(80)  NOT NULL,               -- "Bên A", "Bên B", role label
@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS contract_parties (
 
 -- Append-only (K-2 spirit): the proof of who signed. No UPDATE/DELETE granted.
 CREATE TABLE IF NOT EXISTS contract_signatures (
-    signature_id    UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    signature_id    UUID         PRIMARY KEY DEFAULT gen_uuid_v7(),
     contract_id     UUID         NOT NULL REFERENCES contracts(contract_id) ON DELETE CASCADE,
     party_id        UUID         NOT NULL REFERENCES contract_parties(party_id) ON DELETE CASCADE,
     enterprise_id   UUID         NOT NULL,

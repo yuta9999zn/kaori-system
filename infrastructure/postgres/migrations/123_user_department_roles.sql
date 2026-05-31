@@ -12,7 +12,7 @@
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS user_department_roles (
-    id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    id              UUID        PRIMARY KEY DEFAULT gen_uuid_v7(),
     enterprise_id   UUID        NOT NULL,
     user_id         UUID        NOT NULL,
     department_id   UUID        NOT NULL,

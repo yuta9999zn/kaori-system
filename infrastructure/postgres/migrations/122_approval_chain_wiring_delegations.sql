@@ -31,7 +31,7 @@ CREATE INDEX IF NOT EXISTS idx_workflow_approvals_sla
 
 -- ─── delegations ─────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS approval_delegations (
-    delegation_id UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    delegation_id UUID        PRIMARY KEY DEFAULT gen_uuid_v7(),
     enterprise_id UUID        NOT NULL,
     from_user_id  UUID        NOT NULL,                  -- delegator (OOO)
     to_user_id    UUID        NOT NULL,                  -- delegate (covers)

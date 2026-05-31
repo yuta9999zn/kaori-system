@@ -213,6 +213,19 @@ class RouteConfigTest {
                          "66666666-6666-6666-6666-666666666666",                ORCH_URL);
         assertResolvesTo("/api/v1/customer-contracts?status=active",            ORCH_URL);
         assertResolvesTo("/api/v1/vendor-contracts?status=active",              ORCH_URL);
+
+        // ADR-0037 Tier-3 — documents / contracts / approvals / RBAC land on
+        // ai-orchestrator. Regression guard so the new FE pages don't 404.
+        assertResolvesTo("/api/v1/contracts?status=cho_ky",                     ORCH_URL);
+        assertResolvesTo("/api/v1/contracts/" +
+                         "77777777-7777-7777-7777-777777777777/sign",           ORCH_URL);
+        assertResolvesTo("/api/v1/approval-inbox",                              ORCH_URL);
+        assertResolvesTo("/api/v1/approval-chains",                             ORCH_URL);
+        assertResolvesTo("/api/v1/user-department-roles?department_id=x",       ORCH_URL);
+        assertResolvesTo("/api/v1/workflow-runs/" +
+                         "88888888-8888-8888-8888-888888888888/approve",        ORCH_URL);
+        assertResolvesTo("/api/v1/workflow-documents/" +
+                         "99999999-9999-9999-9999-999999999999/download",       ORCH_URL);
     }
 
     @Test

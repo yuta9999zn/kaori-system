@@ -213,6 +213,20 @@ public class RouteConfig {
                       "/api/v1/customer-contracts/**",
                       "/api/v1/vendor-contracts",
                       "/api/v1/vendor-contracts/**",
+                      // ADR-0037 Tier-3 — documents / contracts / approvals / RBAC
+                      // (migs 119-126). All resolve under ai-orchestrator.
+                      "/api/v1/workflow-runs/**",
+                      "/api/v1/workflow-documents/**",
+                      "/api/v1/doc-requirements/**",
+                      "/api/v1/contracts",
+                      "/api/v1/contracts/**",
+                      "/api/v1/approval-chains",
+                      "/api/v1/approval-chains/**",
+                      "/api/v1/approval-inbox",
+                      "/api/v1/approval-delegations",
+                      "/api/v1/approval-delegations/**",
+                      "/api/v1/user-department-roles",
+                      "/api/v1/user-department-roles/**",
                       // org-detail + parent live under enterprises/ but
                       // are served by ai-orchestrator, not auth-service.
                       "/api/v1/enterprises/*/org-detail",

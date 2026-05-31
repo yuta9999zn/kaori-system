@@ -126,6 +126,8 @@ class NodeCreate(BaseModel):
     # mig 117 — executor key the runner routes on. None = design-only node
     # (no executor); the structural node_type alone never reaches the runner.
     node_type_catalog_key: Optional[str] = Field(default=None, max_length=60)
+    # #9 — role/lane responsible (BPMN swimlane); also settable later via PUT.
+    lane_name:          Optional[str] = Field(default=None, max_length=120)
 
 
 class NodeUpdate(BaseModel):
@@ -851,9 +853,10 @@ async def create_node(
                    position_x, position_y,
                    title, title_vi, note, hashtags,
                    required_document_types, expected_mapping_template_id,
-                   config, sequence_order, decision_config, node_type_catalog_key)
+                   config, sequence_order, decision_config, node_type_catalog_key,
+                   lane_name)
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-                       $14::jsonb, $15, $16::jsonb, $17, $18::jsonb, $19)
+                       $14::jsonb, $15, $16::jsonb, $17, $18::jsonb, $19, $20)
                RETURNING *""",
             workflow_id, wf["enterprise_id"], wf["workspace_id"], wf["department_id"],
             body.node_type, resolved_category, resolved_side_effect,
@@ -861,7 +864,7 @@ async def create_node(
             body.title, body.title_vi, body.note, body.hashtags,
             _json(body.required_document_types), body.expected_mapping_template_id,
             _json(body.config), body.sequence_order, _json(body.decision_config),
-            body.node_type_catalog_key,
+            body.node_type_catalog_key, body.lane_name or None,
         )
     return _row_to_node(row)
 

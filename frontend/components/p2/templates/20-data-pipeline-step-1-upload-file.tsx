@@ -31,7 +31,7 @@ import {
 
 import {
   Button, Badge, ErrorBanner,
-  api, cn,
+  api, cn, ensureFreshToken,
   type ProblemDetails,
 } from '@/components/p2/foundation';
 import { PageHeader } from '@/components/p2/shell';
@@ -232,6 +232,10 @@ export default function PipelineStep1Upload() {
   // -------------------------------------------------------------------------
 
   async function uploadOne(item: UploadItem): Promise<void> {
+    // Proactively swap an expired/near-expiry access token BEFORE the upload —
+    // the raw XHR can't ride api()'s 401-retry, and the 15-min access TTL used
+    // to 401 long sessions mid-upload even though the refresh token was valid.
+    const freshTok = await ensureFreshToken();
     return new Promise((resolve) => {
       const fd = new FormData();
       fd.append('file', item.file);
@@ -285,7 +289,7 @@ export default function PipelineStep1Upload() {
       };
 
       xhr.open('POST', `${API_BASE}/api/v1/upload`);
-      const tok = window.localStorage.getItem('kaori.access_token') ?? window.localStorage.getItem('kaori_jwt');
+      const tok = freshTok ?? window.localStorage.getItem('kaori.access_token') ?? window.localStorage.getItem('kaori_jwt');
       if (tok) xhr.setRequestHeader('Authorization', `Bearer ${tok}`);
       // Per-file Idempotency-Key — sha256 if computed (retry of same file is
       // dedup-safe), else item.id. No pipelineId yet — upload allocates one.

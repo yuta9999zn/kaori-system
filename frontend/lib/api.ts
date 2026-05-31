@@ -27,9 +27,45 @@ export interface ApiError {
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
+// Single-flight access-token refresh on 401 — without it the 15-min access TTL
+// 401s long sessions even though the refresh token is valid. Mirrors
+// components/p2/foundation.tsx + lib/api/client.ts.
+let _refreshInFlight: Promise<string | null> | null = null;
+
+async function _refreshAccessToken(): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+  const refresh = localStorage.getItem('kaori.refresh_token');
+  if (!refresh) return null;
+  const isAdmin = localStorage.getItem('kaori.token_kind') === 'platform';
+  try {
+    const res = await fetch(`${BASE}${isAdmin ? '/auth/platform/refresh' : '/auth/refresh'}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(isAdmin ? { refresh_token: refresh } : { refreshToken: refresh }),
+    });
+    if (!res.ok) return null;
+    const body = await res.json();
+    const a = body.data ?? body;
+    const access = a.access_token ?? a.accessToken;
+    if (!access) return null;
+    localStorage.setItem('kaori.access_token', access);
+    const nr = a.refresh_token ?? a.refreshToken;
+    if (nr) localStorage.setItem('kaori.refresh_token', nr);
+    return access;
+  } catch { return null; }
+}
+
 export async function api<T>(
   path: string,
   init: RequestInit = {},
+): Promise<T> {
+  return _apiOnce<T>(path, init, true);
+}
+
+async function _apiOnce<T>(
+  path: string,
+  init: RequestInit,
+  allowRetry: boolean,
 ): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
@@ -55,6 +91,26 @@ export async function api<T>(
   }
 
   const res = await fetch(`${BASE}${path}`, { ...init, headers });
+
+  // Expired access token → refresh once (single-flight) + retry, reusing the
+  // same Idempotency-Key (K-13). Auth endpoints excluded to avoid a loop.
+  if (res.status === 401 && allowRetry && typeof window !== 'undefined'
+      && !path.includes('/auth/refresh') && !path.includes('/auth/login')) {
+    if (!_refreshInFlight) {
+      _refreshInFlight = _refreshAccessToken().finally(() => { _refreshInFlight = null; });
+    }
+    const fresh = await _refreshInFlight;
+    if (fresh) {
+      const h2 = new Headers(init.headers);
+      h2.set('Authorization', `Bearer ${fresh}`);
+      const idem = headers.get('Idempotency-Key');
+      if (idem) h2.set('Idempotency-Key', idem);
+      return _apiOnce<T>(path, { ...init, headers: h2 }, false);
+    }
+    const isAdmin = localStorage.getItem('kaori.token_kind') === 'platform';
+    window.location.href = isAdmin ? '/platform/login' : '/login';
+  }
+
   const text = await res.text();
   const json = text ? JSON.parse(text) : null;
 

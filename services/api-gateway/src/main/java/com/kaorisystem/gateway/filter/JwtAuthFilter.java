@@ -36,6 +36,12 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private static final List<String> PUBLIC_PATHS = List.of(
             "/auth/login", "/auth/forgot-password", "/auth/reset-password",
             "/auth/platform/login",
+            // Token refresh authenticates via the refresh token in the BODY, not
+            // an access-token Bearer — it's called precisely when the access
+            // token has expired. Gating it behind the JWT filter made refresh
+            // impossible (401 missing-bearer), so sessions died at the 15-min
+            // access TTL with no recovery. auth-service validates the refresh token.
+            "/auth/refresh", "/auth/platform/refresh",
             // B3 PR #8 — second leg of the platform 2-step login. The caller
             // presents an mfa_challenge_token, NOT a full session bearer; the
             // auth-service handles its own validation. Public from the

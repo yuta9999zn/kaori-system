@@ -114,9 +114,86 @@ const API_BASE =
   (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_URL) ||
   'http://localhost:8080';
 
+// ── Auto token refresh (single-flight) ──────────────────────────────────────
+// On a 401 the P2 `api` helper transparently refreshes the access token using
+// the stored refresh token, then retries the request ONCE. Without this an
+// expired access token breaks long flows (uploads, the workflow builder) even
+// though the refresh token is still valid — the user just got 401'd mid-action.
+// Mirrors lib/api/client.ts's axios interceptor (which only covers the axios
+// callers, not the fetch-based `api` the P2 portal uses).
+let _refreshInFlight: Promise<string | null> | null = null;
+
+async function _refreshAccessToken(): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+  const refresh = window.localStorage.getItem('kaori.refresh_token');
+  if (!refresh) return null;
+  const isAdmin = window.localStorage.getItem('kaori.token_kind') === 'platform';
+  try {
+    const res = await fetch(
+      `${API_BASE}${isAdmin ? '/auth/platform/refresh' : '/auth/refresh'}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(isAdmin ? { refresh_token: refresh } : { refreshToken: refresh }),
+      },
+    );
+    if (!res.ok) return null;
+    const body = await res.json();
+    const a = body.data ?? body;
+    const access = a.access_token ?? a.accessToken;
+    const newRefresh = a.refresh_token ?? a.refreshToken;
+    if (!access) return null;
+    window.localStorage.setItem('kaori.access_token', access);
+    if (newRefresh) window.localStorage.setItem('kaori.refresh_token', newRefresh);
+    // Keep the legacy key in sync so api()'s `kaori_jwt ?? kaori.access_token`
+    // read doesn't keep serving the stale token after a refresh.
+    if (window.localStorage.getItem('kaori_jwt')) window.localStorage.setItem('kaori_jwt', access);
+    return access;
+  } catch {
+    return null;
+  }
+}
+
+function _isAuthPath(path: string): boolean {
+  return path.includes('/auth/refresh') || path.includes('/auth/login');
+}
+
+function _tokenExp(token: string | null): number {
+  if (!token) return 0;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1] ?? ''));
+    return typeof payload.exp === 'number' ? payload.exp : 0;
+  } catch { return 0; }
+}
+
+// Returns a non-expired access token, refreshing FIRST if the current one is
+// expired or within 60s of expiry. Use before a long raw request (the XHR file
+// upload) that can't ride api()'s 401-retry — proactively swaps a token that
+// would 401 mid-upload. Returns null only if there's no usable session.
+export async function ensureFreshToken(): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+  const cur = window.localStorage.getItem('kaori.access_token')
+    ?? window.localStorage.getItem('kaori_jwt');
+  const now = Math.floor(Date.now() / 1000);
+  if (cur && _tokenExp(cur) > now + 60) return cur;   // still valid >60s
+  if (!_refreshInFlight) {
+    _refreshInFlight = _refreshAccessToken().finally(() => { _refreshInFlight = null; });
+  }
+  const fresh = await _refreshInFlight;
+  return fresh ?? cur;
+}
+
 export async function api<T = any>(
   path: string,
   init: RequestInit = {},
+): Promise<T> {
+  return _apiOnce<T>(path, init, true);
+}
+
+async function _apiOnce<T = any>(
+  path: string,
+  init: RequestInit,
+  allowRetry: boolean,
 ): Promise<T> {
   const method = (init.method ?? 'GET').toUpperCase();
   const headers: Record<string, string> = {
@@ -144,6 +221,26 @@ export async function api<T = any>(
   // URLs pass through unchanged.
   const url = path.startsWith('/') ? `${API_BASE}${path}` : path;
   const res = await fetch(url, { ...init, headers });
+
+  // Expired access token → refresh once (single-flight) + retry. The retry
+  // reuses the SAME Idempotency-Key (K-13) so a retried POST isn't a new
+  // mutation. Auth endpoints are excluded to avoid a refresh loop.
+  if (res.status === 401 && allowRetry && typeof window !== 'undefined' && !_isAuthPath(path)) {
+    if (!_refreshInFlight) {
+      _refreshInFlight = _refreshAccessToken().finally(() => { _refreshInFlight = null; });
+    }
+    const fresh = await _refreshInFlight;
+    if (fresh) {
+      return _apiOnce<T>(path, {
+        ...init,
+        headers: { ...headers, Authorization: `Bearer ${fresh}` },
+      }, false);
+    }
+    // Refresh failed → the session is truly gone; bounce to the right login.
+    const isAdmin = window.localStorage.getItem('kaori.token_kind') === 'platform';
+    window.location.href = isAdmin ? '/platform/login' : '/login';
+  }
+
   if (!res.ok) {
     const problem = await parseProblemDetails(res);
     throw problem;

@@ -467,9 +467,9 @@ class WorkflowRunner:
         emitting NODE_STARTED/COMPLETED with the iteration index. After all items,
         each body node's run_node row is UPSERTed ONCE (final state) — the
         UNIQUE(run_id, node_id) means we can't keep N rows — and exposed in
-        prior_outputs so after-loop nodes can read ``$.bodyNode.*``.
-        v1 runs the body SEQUENTIALLY (no in-body branch-gating). Returns
-        {count} on success or {failed, error, stalled_node}."""
+        prior_outputs so after-loop nodes can read ``$.bodyNode.*``. Decisions
+        INSIDE the body are branch-gated per iteration (only the taken arm runs).
+        Returns {count} on success or {failed, error, stalled_node}."""
         config = loop_node.get("config_json") or {}
         if isinstance(config, str):
             config = json.loads(config) if config else {}
@@ -480,6 +480,20 @@ class WorkflowRunner:
         if isinstance(max_iter, int) and max_iter >= 0:
             items = items[:max_iter]
         body_nodes = [nodes_by_id[b] for b in region.get("body", []) if b in nodes_by_id]
+
+        # Branch-gating WITHIN the body: edges between body nodes gate execution
+        # the same way the main pass does, so a decision INSIDE the loop ("với
+        # mỗi X, nếu … thì …") routes one arm instead of running both. body_nodes
+        # are in sequence_order = a valid topo order for the forward-DAG body, so
+        # predecessors run (and stamp iter_outputs) before their successors.
+        body_ids = {str(b["node_id"]) for b in body_nodes}
+        body_in: dict[str, list] = {}
+        for e in snapshot.edges:
+            if (e.get("port_type") or "main") != "main" or e.get("flow_kind") == "message":
+                continue
+            s, t = str(e["source_node_id"]), str(e["target_node_id"])
+            if s in body_ids and t in body_ids:
+                body_in.setdefault(t, []).append(e)
 
         await self._emit(
             run_id, enterprise_id, EventType.NODE_STARTED,
@@ -493,6 +507,23 @@ class WorkflowRunner:
             iter_items = dict(prior_items)
             for bnode in body_nodes:
                 bkey = bnode.get("node_type_catalog_key")
+                bid = str(bnode["node_id"])
+                # Gate on in-body incoming arms: a body node with incoming edges
+                # from other body nodes runs only if a live arm reaches it (join
+                # waits for ALL arms, others fire on ANY). Dead → mark skipped so
+                # downstream gating + $.node reads see the skip sentinel.
+                preds = body_in.get(bid, [])
+                gate = all if bkey == "join" else any
+                if preds and not gate(
+                    _edge_is_live(e, iter_outputs.get(str(e["source_node_id"])))
+                    for e in preds
+                ):
+                    iter_outputs[bid] = {"__skipped__": True}
+                    await self._emit(
+                        run_id, enterprise_id, EventType.NODE_SKIPPED,
+                        node_id=bnode["node_id"],
+                        payload={"iteration": idx, "reason": "branch_not_taken"})
+                    continue
                 version = int(bnode.get("type_version") or 1)
                 executor = self._registry.get_versioned(bkey, version)
                 bconfig = bnode.get("config_json") or {}

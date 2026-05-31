@@ -92,3 +92,36 @@ user_department_roles (NEW: user × dept × functional_role)                    
 - Phase 2 escalation cron reuses the Temporal `memory_*` daily-activity pattern (ADR-0036 wiring).
 - Migration ledger: 119 (doc requirements), 120 (doc instance extend) this phase; 121-124 (approval/RBAC), 125-127 (contracts) reserved.
 - Tests: requirement CRUD + the 7-state document machine + version supersede + enriched tree shape (Phase 1). Each later phase carries its own.
+
+### Wired 2026-05-31 — approval_gate ↔ chain binding (mig 127)
+
+Pilot test of "Giải quyết khiếu nại" surfaced that the runtime executor consumed
+`config.approval_chain_id` (Phase 2) but nothing let a workflow step *bind* a
+chain — the gate config only exposed a single `approver_role`, so the
+multi-level chains configured in "Duyệt & Phân quyền" were unreachable and a
+gate could go live "rỗng quyền". Closed end-to-end:
+
+- **mig 127** — `node_type_catalog.approval_gate` config_schema adds
+  `approval_chain_id` (preferred) + keeps `approver_role` (fallback); `required`
+  drops to `{timeout_action}` (the one-of is enforced at run-readiness, not by
+  JSON Schema). Adds a `ui_schema_json` (chain-picker + role-select widgets).
+- **FE** `ApprovalGateEditor` (60-workflow-detail.tsx) — chain dropdown from
+  `GET /approval-chains` + role fallback + timeout-action; empty-permission
+  warning. `decisionSummary` + client-side `activationBlockers` updated.
+- **Run-readiness** `workflow_builder._check_approval_gates` — blocks the
+  TESTING/ACTIVE_BASELINE transition (`WORKFLOW.EMPTY_APPROVAL_GATE`) when a gate
+  has neither a chain-with-≥1-level nor a non-empty role. Runs alongside the
+  dangling-branch gate.
+- **Executor** `approval.py` — now accepts chain-only gates (defers the
+  approver_role requirement; roles come from the chain's level 1) and fails loud
+  if a bound chain resolves no roles.
+- **Onboarding** `bootstrap_enterprise_from_industry` auto-provisions a default
+  single-level chain ("Duyệt 1 cấp — Quản lý", MANAGER) per department.
+
+### Wired 2026-05-31 — BPMN nodes→diagram projection (`POST /workflows/{id}/bpmn/from-steps`)
+
+The BPMN tab only showed a start node because the linear Builder authors
+`workflow_nodes` while sync runs BPMN→nodes (Model A *replace*). Added the
+reverse projection (reuses `bpmn_mapper.build_bpmn_xml`, synthesises start/end,
+read-only on steps) + an FE "Tạo sơ đồ từ bước" button, and a destructive-sync
+confirm so the Builder steps aren't silently overwritten.

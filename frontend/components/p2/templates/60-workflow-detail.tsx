@@ -229,41 +229,59 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
   // avoids race conditions where mid-edit empty strings reach BE.
   const pendingPatchesRef = useRef<Record<string, Partial<CardNode>>>({});
   const debounceTimerRef  = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const treeRef = useRef(tree);
+  useEffect(() => { treeRef.current = tree; }, [tree]);
   const DEBOUNCE_MS = 600;
 
   const flushPatch = useCallback(async (nodeId: string) => {
     const patch = pendingPatchesRef.current[nodeId];
     if (!patch || Object.keys(patch).length === 0) return;
     delete pendingPatchesRef.current[nodeId];
+    // pendingPatchesRef already holds the FULL merged decision_config (built in
+    // updateCard from tree ∪ prior-pending ∪ this-edit), so send it directly. We
+    // do NOT re-read the tree here — a tree reload from an unrelated op
+    // (addCard / edge wiring while building a loop) could have stripped a field
+    // that hasn't flushed yet. The pending ref is independent of those reloads,
+    // so the user's edits survive (the loop `item_var` loss).
     try {
       await api(`/api/v1/workflows/${workflowId}/nodes/${nodeId}`, {
         method: 'PUT',
         body: JSON.stringify(patch),
       });
-      // Light reload — fetches latest server state including sequence_order.
-      await loadTree();
     } catch (e: any) {
       setProblem(e);
     }
-  }, [workflowId, loadTree]);
+  }, [workflowId]);
 
   function updateCard(nodeId: string, patch: Partial<CardNode>) {
-    // 1. Optimistic local apply so the form field stays responsive.
+    // Optimistic local apply + accumulate the FULL merged decision_config into
+    // pendingPatchesRef. decision_config is a UNION of: the latest tree value
+    // (BE + optimistic) ∪ prior unsent pending edits ∪ this edit (this wins).
+    // Computed inside the updater so `prev` is the latest committed tree, and
+    // the union with prior-pending means a tree reload between edits can't strip
+    // an unsent field (if_else `left` / switch `input` / loop `item_var` loss).
     setTree((prev) => {
       if (!prev) return prev;
-      return {
-        ...prev,
-        nodes: prev.nodes.map((n) =>
-          n.node_id === nodeId ? { ...n, ...patch } : n,
-        ),
-      };
+      const nodes = prev.nodes.map((n) => {
+        if (n.node_id !== nodeId) return n;
+        const prevPending: any = pendingPatchesRef.current[nodeId] ?? {};
+        let nextDC: any;
+        if ((patch as any).decision_config) {
+          const treeDC = (n as any).decision_config || {};
+          const pendDC = prevPending.decision_config || {};
+          const inc = (patch as any).decision_config || {};
+          nextDC = { ...treeDC, ...pendDC, ...inc };
+          const cond = { ...(treeDC.condition || {}), ...(pendDC.condition || {}), ...(inc.condition || {}) };
+          if (Object.keys(cond).length) nextDC.condition = cond;
+        }
+        pendingPatchesRef.current[nodeId] = {
+          ...prevPending, ...patch,
+          ...(nextDC ? { decision_config: nextDC } : {}),
+        };
+        return { ...n, ...patch, ...(nextDC ? { decision_config: nextDC } : {}) };
+      });
+      return { ...prev, nodes };
     });
-
-    // 2. Accumulate patch fields per node.
-    pendingPatchesRef.current[nodeId] = {
-      ...(pendingPatchesRef.current[nodeId] ?? {}),
-      ...patch,
-    };
 
     // 3. Restart debounce timer.
     const existing = debounceTimerRef.current[nodeId];
@@ -431,8 +449,17 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
       } else if (n.node_type === 'parallel_split') {
         const need = Math.max(2, Number(cfg.branch_count ?? 2));
         if (out < need) issues.push(`"${lbl}" (Chạy song song) cần ${need} nhánh — hiện ${out}.`);
-      } else if (n.node_type === 'approval_gate' && out < 1) {
-        issues.push(`"${lbl}" (Phê duyệt) cần ít nhất 1 bước kế tiếp.`);
+      } else if (n.node_type === 'approval_gate' || n.node_type_catalog_key === 'approval_gate') {
+        // The linear builder stores "Phê duyệt" on node_type_catalog_key while
+        // node_type stays 'step' — detect the gate by either field.
+        if (out < 1) issues.push(`"${lbl}" (Phê duyệt) cần ít nhất 1 bước kế tiếp.`);
+        const hasChain = !!cfg.approval_chain_id;
+        const hasRole = Array.isArray(cfg.approver_role)
+          ? cfg.approver_role.some((r: any) => String(r).trim())
+          : !!String(cfg.approver_role ?? '').trim();
+        if (!hasChain && !hasRole) {
+          issues.push(`"${lbl}" (Phê duyệt) chưa gắn chuỗi duyệt hoặc vai trò — cổng rỗng quyền.`);
+        }
       }
     }
     return issues;
@@ -657,6 +684,7 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
 
         {tab === 'builder' && (
           <LinearBuilderView
+            workflowId={workflowId}
             cards={sortedCards}
             edges={tree.edges}
             onAddCard={addCard}
@@ -1130,8 +1158,10 @@ function decisionSummary(card: CardNode): string | null {
     return 'Chưa cấu hình case';
   }
   if (card.node_type === 'approval_gate') {
-    const role = card.decision_config?.approver_role;
-    return role ? `Phê duyệt bởi: ${String(role)}` : 'Chưa chỉ định người duyệt';
+    const cfg = card.decision_config ?? {};
+    if (cfg.approval_chain_id) return 'Phê duyệt theo chuỗi duyệt (đa cấp)';
+    const role = Array.isArray(cfg.approver_role) ? cfg.approver_role.join(', ') : cfg.approver_role;
+    return role ? `Phê duyệt bởi: ${String(role)}` : 'Chưa gắn chuỗi/vai trò duyệt';
   }
   if (card.node_type === 'wait_event') {
     const ev = card.decision_config?.event_type;
@@ -1579,20 +1609,10 @@ function CardEditor({
       )}
 
       {card.node_type === 'approval_gate' && (
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-[var(--text-primary)]">Role duyệt</label>
-          <select
-            value={card.decision_config?.approver_role ?? 'MANAGER'}
-            onChange={(e) => onUpdate(card.node_id, {
-              decision_config: { ...(card.decision_config ?? {}), approver_role: e.target.value },
-            })}
-            className="w-full h-9 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
-          >
-            <option value="MANAGER">MANAGER</option>
-            <option value="ANALYST">ANALYST</option>
-            <option value="OPERATOR">OPERATOR</option>
-          </select>
-        </div>
+        <ApprovalGateEditor
+          config={card.decision_config ?? {}}
+          onChange={(cfg) => onUpdate(card.node_id, { decision_config: cfg })}
+        />
       )}
 
       {card.node_type === 'wait_event' && (
@@ -2208,6 +2228,103 @@ function SwitchCasesEditor({
 //
 // config: { event_type: 'customer_signed'|'payment_received'|'external_signal',
 //           event_name?: string, timeout_minutes?: number }
+
+// ─── ApprovalGateEditor ──────────────────────────────────────────
+// Cổng phê duyệt. Ưu tiên gắn CHUỖI DUYỆT (đa cấp + SLA + escalation, cấu hình
+// ở "Duyệt & Phân quyền"); nếu chưa có chuỗi thì chọn 1 VAI TRÒ duyệt đơn làm
+// fallback. Runtime (approval.py) đọc approval_chain_id → nạp cấp 1; nếu trống
+// thì dùng approver_role. Một cổng không chuỗi + không vai trò = rỗng quyền,
+// bị chặn khi Chạy thử/Kích hoạt (workflow_builder._check_approval_gates).
+function ApprovalGateEditor({
+  config, onChange,
+}: { config: Record<string, any>; onChange: (cfg: Record<string, any>) => void }) {
+  const [chains, setChains] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const chainId = config.approval_chain_id ?? '';
+  const role = Array.isArray(config.approver_role) ? config.approver_role[0] : config.approver_role;
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const r = await api<{ chains: any[] }>('/api/v1/approval-chains');
+        if (alive) setChains(r.chains ?? []);
+      } catch { /* RLS/empty → leave list empty, fallback role still works */ }
+      finally { if (alive) setLoading(false); }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  const selected = chains.find((c) => c.chain_id === chainId);
+
+  return (
+    <div className="space-y-2.5 border-l-4 border-amber-400 pl-3 bg-amber-50/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-amber-900 flex items-center">
+        <GitBranch className="w-3.5 h-3.5 inline mr-1" /> Ai được duyệt bước này?
+      </label>
+
+      {/* Chuỗi duyệt — ưu tiên */}
+      <div className="space-y-1">
+        <label className="text-[11px] text-amber-800">Chuỗi duyệt (đa cấp)</label>
+        <select
+          value={chainId}
+          onChange={(e) => onChange({ ...config, approval_chain_id: e.target.value || undefined })}
+          className="w-full h-9 px-2 bg-white border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
+        >
+          <option value="">— Không dùng chuỗi (chọn vai trò bên dưới) —</option>
+          {chains.map((c) => (
+            <option key={c.chain_id} value={c.chain_id}>{c.name_vi || c.name}</option>
+          ))}
+        </select>
+        {loading && <p className="text-[10px] text-amber-700/70 flex items-center"><Loader2 className="w-3 h-3 mr-1 animate-spin" />Đang tải chuỗi duyệt…</p>}
+        {!loading && chains.length === 0 && (
+          <p className="text-[10px] text-amber-700/80">
+            Chưa có chuỗi duyệt nào. Tạo ở <span className="font-medium">Duyệt &amp; Phân quyền → Chuỗi duyệt</span>, hoặc chọn vai trò fallback.
+          </p>
+        )}
+        {selected && (
+          <p className="text-[10px] text-amber-700/80">✓ Gắn chuỗi: <span className="font-medium">{selected.name_vi || selected.name}</span> — gate mở ở cấp 1, đi theo các cấp đã cấu hình.</p>
+        )}
+      </div>
+
+      {/* Vai trò fallback — chỉ khi không gắn chuỗi */}
+      {!chainId && (
+        <div className="space-y-1">
+          <label className="text-[11px] text-amber-800">Vai trò duyệt (fallback)</label>
+          <select
+            value={role ?? ''}
+            onChange={(e) => onChange({ ...config, approver_role: e.target.value || undefined })}
+            className="w-full h-9 px-2 bg-white border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
+          >
+            <option value="">— Chọn vai trò —</option>
+            <option value="MANAGER">MANAGER (Quản lý)</option>
+            <option value="ANALYST">ANALYST (Phân tích)</option>
+            <option value="OPERATOR">OPERATOR (Vận hành)</option>
+            <option value="ADMIN">ADMIN (Quản trị)</option>
+          </select>
+        </div>
+      )}
+
+      {/* Khi quá hạn SLA */}
+      <div className="space-y-1">
+        <label className="text-[11px] text-amber-800">Khi quá hạn duyệt</label>
+        <select
+          value={config.timeout_action ?? 'escalate'}
+          onChange={(e) => onChange({ ...config, timeout_action: e.target.value })}
+          className="w-full h-8 px-2 bg-white border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
+        >
+          <option value="escalate">Báo cấp trên (escalate)</option>
+          <option value="approve">Tự duyệt</option>
+          <option value="reject">Tự từ chối</option>
+        </select>
+      </div>
+
+      {!chainId && !String(role ?? '').trim() && (
+        <p className="text-[10px] text-red-600">⚠ Cổng rỗng quyền — chưa gắn chuỗi hoặc vai trò. Workflow sẽ bị chặn khi Chạy thử/Kích hoạt.</p>
+      )}
+    </div>
+  );
+}
 
 function WaitEventEditor({
   config, onChange,

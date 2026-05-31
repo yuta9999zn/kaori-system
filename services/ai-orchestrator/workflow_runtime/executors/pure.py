@@ -202,10 +202,15 @@ class SwitchExecutor(NodeExecutor):
 
     Config:
       input:  $.refOrLiteral  (value to switch on)
-      cases:  [{when: <literal>, then: <value>}, ...]
+      cases:  [{when: <literal>, then: <value>}, ...]           exact match, OR
+              [{label: <token>, min: <num>, max: <num>}, ...]   numeric range
+              (range matches min <= value < max; either bound optional →
+               open-ended. matched_case = label so the outgoing edge token
+               'label' routes the run. First matching case wins — order cases
+               narrow→wide.)
       default: <value>        (optional — used when no case matches)
     Output:
-      {matched_case: <when or 'default'>, value: <then>, matched: bool}
+      {matched_case: <when|label or 'default'>, value: <then>, matched: bool}
     """
     node_type_key = "switch"
     side_effect_class = SideEffectClass.PURE
@@ -217,18 +222,40 @@ class SwitchExecutor(NodeExecutor):
         cases = config.get("cases") or []
         if not isinstance(cases, list):
             raise NodeExecutorError("switch.config.cases must be a list")
+
+        def _primitive(v: Any) -> Any:
+            return v if isinstance(v, (str, int, float, bool)) else str(v)
+
         for case in cases:
             if not isinstance(case, dict):
                 continue
+            # Numeric range case: {label, min?, max?}.
+            if "min" in case or "max" in case:
+                val = _to_number(switch_on)
+                lo = _to_number(case.get("min"))
+                hi = _to_number(case.get("max"))
+                if val is None:
+                    continue
+                if (lo is None or val >= lo) and (hi is None or val < hi):
+                    label = case.get("label")
+                    mc = label if label is not None else f"{case.get('min')}-{case.get('max')}"
+                    return NodeResult(
+                        status="completed",
+                        output_data={"matched_case": _primitive(mc),
+                                     "value": _resolve(case.get("then"), ctx),
+                                     "matched": True},
+                    )
+                continue
+            # Exact match case (label overrides `when` as the emitted token).
             when = _resolve(case.get("when"), ctx)
             if _case_matches(when, switch_on):
+                token = case.get("label") if case.get("label") is not None else when
                 return NodeResult(
                     status="completed",
                     output_data={
                         # primitive-safe matched_case so branch-gating's
                         # str(matched).lower() stays meaningful.
-                        "matched_case": when if isinstance(when, (str, int, float, bool))
-                                        else str(when),
+                        "matched_case": _primitive(token),
                         "value": _resolve(case.get("then"), ctx),
                         "matched": True,
                     },

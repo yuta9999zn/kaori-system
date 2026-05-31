@@ -383,6 +383,34 @@ async def bootstrap_enterprise_from_industry(
             created_dept_ids.append(dept_id)
             dept_key_to_id[d["dept_key"]] = dept_id
 
+            # Auto-provision a default single-level approval chain so any
+            # approval_gate in this dept's workflows has something to bind to
+            # out of the box (ADR-0037 follow-up). Idempotent — skip if the
+            # dept already carries a chain. Level 1 = MANAGER, escalate on SLA.
+            existing_chain = await conn.fetchrow(
+                "SELECT chain_id FROM approval_chains "
+                "WHERE enterprise_id = $1 AND department_id = $2",
+                x_enterprise_id, dept_id,
+            )
+            if existing_chain is None:
+                ch = await conn.fetchrow(
+                    """INSERT INTO approval_chains
+                           (enterprise_id, department_id, name, name_vi, description)
+                       VALUES ($1, $2, 'Default approval — Manager',
+                               'Duyệt 1 cấp — Quản lý',
+                               'Chuỗi duyệt mặc định tạo khi onboard phòng ban.')
+                       RETURNING chain_id""",
+                    x_enterprise_id, dept_id,
+                )
+                await conn.execute(
+                    """INSERT INTO approval_levels
+                           (chain_id, enterprise_id, level_no, approver_roles,
+                            mode, sla_minutes, on_timeout, escalate_to_role)
+                       VALUES ($1, $2, 1, ARRAY['MANAGER'], 'one', 1440,
+                               'escalate', 'MANAGER')""",
+                    ch["chain_id"], x_enterprise_id,
+                )
+
         # Clone workflows (one workflow per link). The workflow_definition
         # is JSONB with {nodes:[], edges:[]} client-side ids. Phase 2.8 v0:
         # store as workflow_templates pointer; FE clones the actual node

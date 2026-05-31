@@ -103,6 +103,8 @@ export const KAORI_ACTIONS: KaoriAction[] = [
   { key: 'split',              vi: 'Tách song song',      en: 'Parallel Split',    group: 'control', bpmnType: 'bpmn:ParallelGateway',  sideEffect: 'pure', desc: 'Chạy nhiều nhánh đồng thời' },
   { key: 'join',              vi: 'Hợp nhánh',           en: 'Parallel Join',     group: 'control', bpmnType: 'bpmn:ParallelGateway',  sideEffect: 'pure', desc: 'Đợi các nhánh song song' },
   { key: 'wait_for_condition', vi: 'Chờ điều kiện',       en: 'Wait',              group: 'control', bpmnType: 'bpmn:IntermediateCatchEvent', marker: 'conditional', sideEffect: 'read_only', desc: 'Tạm dừng đến khi điều kiện đúng' },
+  { key: 'loop_foreach',       vi: 'Vòng lặp (với mỗi)',  en: 'For Each',          group: 'control', bpmnType: 'bpmn:SubProcess', sideEffect: 'pure', desc: 'Với mỗi phần tử trong danh sách, chạy thân vòng lặp' },
+  { key: 'loop_end',           vi: 'Kết thúc vòng lặp',   en: 'Loop End',          group: 'control', bpmnType: 'bpmn:SubProcess', sideEffect: 'pure', desc: 'Đóng vùng thân vòng lặp' },
 
   // ── Communication (gửi đi) ──
   { key: 'send_email',         vi: 'Gửi Email',           en: 'Send Email',        group: 'communication', bpmnType: 'bpmn:SendTask', sideEffect: 'external',             desc: 'Gửi email (đính kèm được)' },

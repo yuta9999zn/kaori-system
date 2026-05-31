@@ -683,6 +683,7 @@ def build_bpmn_xml(
     process_id: str = "Process_kaori",
     process_name: str = "",
     include_di: bool = True,
+    lanes: Optional[list] = None,
 ) -> str:
     """Generate BPMN 2.0 XML from mapped nodes + edges (inverse of parse).
 
@@ -750,6 +751,80 @@ def build_bpmn_xml(
         flow = ET.SubElement(proc, f"{{{BPMN_NS}}}sequenceFlow", attrs)
         if e.condition:
             ET.SubElement(flow, f"{{{BPMN_NS}}}conditionExpression").text = e.condition
+
+    # #9 — swimlane pool: emit a collaboration (1 pool) + a laneSet (one lane per
+    # role) and a computed DI (bpmn-auto-layout can't lay out pools). Each lane is
+    # a horizontal band; nodes sit in their lane at a column by flow order.
+    if lanes:
+        node_lane: dict[str, int] = {}
+        for i, (_, ids) in enumerate(lanes):
+            for cid in ids:
+                node_lane[cid] = i
+        # nodes keep their incoming order (from-steps sorts by sequence_order) →
+        # left-to-right columns. A node with no lane lands in the last lane.
+        col_of = {n.client_id: idx for idx, n in enumerate(nodes)}
+
+        lane_set = ET.SubElement(proc, f"{{{BPMN_NS}}}laneSet", {"id": "LaneSet_kaori"})
+        for i, (label, ids) in enumerate(lanes):
+            lane_el = ET.SubElement(lane_set, f"{{{BPMN_NS}}}lane",
+                                    {"id": f"Lane_{i}", "name": label or "Chung"})
+            for cid in ids:
+                ET.SubElement(lane_el, f"{{{BPMN_NS}}}flowNodeRef").text = cid
+
+        collab = ET.Element(f"{{{BPMN_NS}}}collaboration", {"id": "Collaboration_kaori"})
+        ET.SubElement(collab, f"{{{BPMN_NS}}}participant",
+                      {"id": "Participant_kaori",
+                       "name": process_name or "Quy trình",
+                       "processRef": process_id})
+        defs.insert(0, collab)   # collaboration precedes the process
+
+        POOL_X, POOL_Y = 160, 80
+        LABELS_W = 60          # pool (30) + lane (30) vertical title bands
+        COL_W, NODE_W, NODE_H, LANE_H = 160, 100, 70, 110
+        n_cols = max(len(nodes), 1)
+        pool_w = LABELS_W + 20 + n_cols * COL_W + 20
+        pool_h = max(len(lanes), 1) * LANE_H
+        node_x = lambda c: POOL_X + LABELS_W + 20 + c * COL_W
+        lane_y = lambda i: POOL_Y + i * LANE_H
+        node_y = lambda i: lane_y(i) + (LANE_H - NODE_H) // 2
+        centre: dict[str, tuple] = {}
+
+        diag = ET.SubElement(defs, f"{{{BPMNDI_NS}}}BPMNDiagram", {"id": "Diagram_kaori"})
+        plane = ET.SubElement(diag, f"{{{BPMNDI_NS}}}BPMNPlane",
+                              {"id": "Plane_kaori", "bpmnElement": "Collaboration_kaori"})
+        # pool shape
+        psh = ET.SubElement(plane, f"{{{BPMNDI_NS}}}BPMNShape",
+                            {"id": "Participant_kaori_di", "bpmnElement": "Participant_kaori",
+                             "isHorizontal": "true"})
+        ET.SubElement(psh, f"{{{DC_NS}}}Bounds",
+                      {"x": str(POOL_X), "y": str(POOL_Y), "width": str(pool_w), "height": str(pool_h)})
+        # lane shapes (after the pool's 30px label band)
+        for i, _ in enumerate(lanes):
+            lsh = ET.SubElement(plane, f"{{{BPMNDI_NS}}}BPMNShape",
+                                {"id": f"Lane_{i}_di", "bpmnElement": f"Lane_{i}",
+                                 "isHorizontal": "true"})
+            ET.SubElement(lsh, f"{{{DC_NS}}}Bounds",
+                          {"x": str(POOL_X + 30), "y": str(lane_y(i)),
+                           "width": str(pool_w - 30), "height": str(LANE_H)})
+        # node shapes within their lane band
+        for n in nodes:
+            c = col_of[n.client_id]
+            li = node_lane.get(n.client_id, len(lanes) - 1)
+            x, y = node_x(c), node_y(li)
+            centre[n.client_id] = (x + NODE_W // 2, y + NODE_H // 2)
+            nsh = ET.SubElement(plane, f"{{{BPMNDI_NS}}}BPMNShape",
+                                {"id": f"{n.client_id}_di", "bpmnElement": n.client_id})
+            ET.SubElement(nsh, f"{{{DC_NS}}}Bounds",
+                          {"x": str(x), "y": str(y), "width": str(NODE_W), "height": str(NODE_H)})
+        # edges centre→centre
+        for e in seq_edges:
+            sx, sy = centre.get(e.source_client_id, (POOL_X, POOL_Y))
+            tx, ty = centre.get(e.target_client_id, (POOL_X, POOL_Y))
+            edge_el = ET.SubElement(plane, f"{{{BPMNDI_NS}}}BPMNEdge",
+                                    {"id": f"{e.client_id}_di", "bpmnElement": e.client_id})
+            ET.SubElement(edge_el, f"{{{DI_NS}}}waypoint", {"x": str(int(sx)), "y": str(int(sy))})
+            ET.SubElement(edge_el, f"{{{DI_NS}}}waypoint", {"x": str(int(tx)), "y": str(int(ty))})
+        return ET.tostring(defs, encoding="unicode", xml_declaration=True)
 
     if not include_di:
         # Semantics only → the FE auto-layouts into a branched tree.

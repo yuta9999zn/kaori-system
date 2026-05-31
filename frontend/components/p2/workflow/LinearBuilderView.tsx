@@ -36,6 +36,7 @@ interface Card {
   category?: string;
   decision_config?: Record<string, any>;
   sequence_order?: number;
+  lane_name?: string | null;
 }
 interface Edge {
   edge_id: string;
@@ -423,6 +424,14 @@ export default function LinearBuilderView({
               </select>
             </Field>
 
+            {/* #9 — role/lane responsible for this step → BPMN swimlane. */}
+            <Field label="Vai trò phụ trách (lane)">
+              <input defaultValue={c.lane_name ?? ''} placeholder="vd: Kế toán, Trưởng phòng…"
+                list="kaori-lanes"
+                onBlur={(e) => { const v = e.target.value.trim(); if (v !== (c.lane_name ?? '')) upd(c.node_id, { lane_name: v }); }}
+                className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm" />
+            </Field>
+
             {/* Flow control for a NON-branching step: pick the next step (or end).
                 Lets the user reroute any step — e.g. send a rejected request
                 straight to "Gửi thông báo", skipping "Ghi sổ". Decisions route via
@@ -509,6 +518,13 @@ export default function LinearBuilderView({
           Editors reference it via list="kaori-fields"; free-typing still works. */}
       <datalist id="kaori-fields">
         {fields.map((f) => <option key={f.canonical} value={f.canonical}>{f.label}</option>)}
+      </datalist>
+      {/* #9 — suggest lanes already used in this workflow + common roles. */}
+      <datalist id="kaori-lanes">
+        {[...new Set([
+          ...cards.map((c) => (c.lane_name ?? '').trim()).filter(Boolean),
+          'Kế toán', 'Trưởng phòng', 'Giám đốc', 'Kinh doanh', 'Chăm sóc khách hàng',
+        ])].map((l) => <option key={l} value={l} />)}
       </datalist>
       {/* top status bar */}
       <div className="flex items-center gap-2 flex-wrap border-b border-[var(--border-color)] px-4 py-2 bg-[#fffdf7] text-xs">

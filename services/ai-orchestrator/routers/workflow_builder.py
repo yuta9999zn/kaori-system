@@ -154,6 +154,8 @@ class NodeUpdate(BaseModel):
     )
     # mig 117 — let the builder assign a Kaori action (executor key) in-place.
     node_type_catalog_key: Optional[str] = Field(default=None, max_length=60)
+    # #9 — the role/lane responsible for this step (BPMN swimlane). '' clears it.
+    lane_name:          Optional[str] = Field(default=None, max_length=120)
 
 
 class NodeOut(BaseModel):
@@ -901,6 +903,10 @@ async def update_node(
         # empty string clears it (back to design-only); else set the executor key.
         params.append(body.node_type_catalog_key or None)
         sets.append(f"node_type_catalog_key = ${len(params)}")
+    if body.lane_name is not None:
+        # '' clears the lane (→ default "Chung" lane in the BPMN swimlane).
+        params.append(body.lane_name or None)
+        sets.append(f"lane_name = ${len(params)}")
     if not sets:
         # No-op update — fetch + return.
         async with acquire_for_tenant(x_enterprise_id) as conn:
@@ -1247,6 +1253,8 @@ async def project_steps_to_bpmn(
 
         id_map: dict = {}
         ifelse_cond: dict = {}   # source node_id → formatted condition text
+        lane_of: dict = {}       # #9 — client_id → lane label (role responsible)
+        any_lane = False
         mnodes: list[MappedNode] = []
         for i, n in enumerate(node_rows):
             nt = n["node_type"]
@@ -1255,6 +1263,10 @@ async def project_steps_to_bpmn(
             id_map[n["node_id"]] = cid
             if nt == "decision_if_else":
                 ifelse_cond[n["node_id"]] = _fmt_condition(n["decision_config"])
+            ln = (n["lane_name"] or "").strip() if "lane_name" in n else ""
+            lane_of[cid] = ln or "Chung"
+            if ln:
+                any_lane = True
             px = float(n["position_x"]) if n["position_x"] is not None else 180.0 + i * 160.0
             py = float(n["position_y"]) if n["position_y"] is not None else 140.0
             mnodes.append(MappedNode(
@@ -1323,12 +1335,31 @@ async def project_steps_to_bpmn(
                 client_id=f"edge_end_{j}",
                 source_client_id=lf.client_id, target_client_id="EndEvent_kaori"))
         mnodes = [start] + mnodes + [end]
+        # Start/End belong in the lane of the chain they bookend.
+        lane_of["StartEvent_kaori"] = lane_of.get(
+            (roots[0].client_id if roots else mnodes[1].client_id), "Chung")
+        lane_of["EndEvent_kaori"] = lane_of.get(
+            (leaves[0].client_id if leaves else mnodes[-2].client_id), "Chung")
 
         wf_name = (wf.get("name_vi") or wf.get("name") or "") if hasattr(wf, "get") else ""
-        # No DI → the FE's bpmn-auto-layout lays the graph out as a branched tree
-        # (gateways fork visually) instead of the straight line a fixed-position
-        # projection produced.
-        xml = build_bpmn_xml(mnodes, medges, process_name=wf_name, include_di=False)
+        if any_lane:
+            # #9 — at least one step has a role/lane → render a swimlane pool.
+            # Group nodes by lane, preserving first-seen order; a node with no
+            # explicit lane lands in "Chung".
+            lane_order: list = []
+            lane_members: dict = {}
+            for m in mnodes:
+                ln = lane_of.get(m.client_id, "Chung")
+                if ln not in lane_members:
+                    lane_members[ln] = []
+                    lane_order.append(ln)
+                lane_members[ln].append(m.client_id)
+            lanes_grouping = [(ln, lane_members[ln]) for ln in lane_order]
+            xml = build_bpmn_xml(mnodes, medges, process_name=wf_name, lanes=lanes_grouping)
+        else:
+            # No DI → the FE's bpmn-auto-layout lays the graph out as a branched
+            # tree (gateways fork) instead of a straight line.
+            xml = build_bpmn_xml(mnodes, medges, process_name=wf_name, include_di=False)
         saved = await conn.fetchrow(
             "UPDATE workflows SET bpmn_xml = $1, last_modified_at = NOW(), "
             "last_modified_by = $2 WHERE workflow_id = $3 RETURNING last_modified_at",

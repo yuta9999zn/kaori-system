@@ -170,6 +170,7 @@ async def acquire_for_tenant(
             yield conn
 
 
+@contextlib.asynccontextmanager
 async def acquire_for_tenant_dept(
     enterprise_id: Union[str, UUID],
     department_id: Optional[Union[str, UUID]] = None,

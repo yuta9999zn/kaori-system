@@ -15,7 +15,7 @@
 | Range | Source | State |
 |---|---|---|
 | migs 001–084 | Phase 1 + 1.5 + early Phase 2 core | ✅ real DDL applied |
-| migs 085–100 | Phase 2.5 / 2.6 / 2.7 feature schema | ❌ **stubbed** — history says applied, DDL never run |
+| migs 085–100 | Phase 2.5 / 2.6 / 2.7 feature schema | ⚠️ **mostly stubbed**, EXCEPT 088 (workflow_runs) + **094 / 099 / 100 applied 2026-05-31** to enable real workflow runs (events + quota). Rest still stubbed. |
 | migs 101–104 | Industry Templates + UUIDv7/ULID | ✅ DDL applied **2026-05-24** (was stubbed; filled to enable FE P2-31/32) |
 | mig 105 | admin-bypass RLS drift fix | ✅ real DDL applied |
 | migs 106–114 | NNL-Harness + n8n landing (KB / AI config / memory-trust / workflow ports) | ⚪ **NOT YET APPLIED** to pilot — all additive, all ALTER tables already present in pilot (memory_l3 mig 067, node_type_catalog mig 068, workflow_nodes/edges mig 053). Independent of the stubbed 085–100 range. See "Phase 6 / NNL landing" section below. |
@@ -27,25 +27,27 @@
 | 085 | node_catalog_classify_extract | classify/extract workflow nodes — catalog rows absent |
 | 086 | node_catalog_summarise_sentiment_dedup | summarise/sentiment/dedup nodes absent |
 | 087 | node_catalog_compare_to_template | compare-to-template node absent |
-| **088** | **workflow_runs** | ⛔ **workflow execution cannot persist** — running any workflow fails at DB layer |
+| **088** | **workflow_runs** | ✅ **present** (applied in an earlier session) — workflow runs persist; real runs verified 2026-05-31 |
 | 089 | workflow_approvals_and_forms | approval/form steps unavailable |
 | 090 | adoption_snapshots | adoption / NOV tracking unavailable |
 | 091 | workflow_output_tables | workflow node outputs can't persist |
 | 092 | workflow_chat_and_webhook | chat/webhook workflow triggers unavailable |
 | 093 | workflow_wave5_tables | wave-5 workflow features unavailable |
-| **094** | **workflow_events** | ⛔ workflow event backbone tables absent |
+| **094** | **workflow_events** | ✅ **applied 2026-05-31** — event backbone + `workflow_events_next_seq()` present; run events persist (run-trace works) |
 | **095** | **workflow_idempotency_records** | ⛔ per-node K-13 idempotency (workflow) absent |
 | 096 | ontology_governance | 7-Primitives ontology governance absent |
 | 097 | data_lineage | lineage tracking absent |
 | 098 | ai_governance_audit | `ai_decision_audit` / governance audit rows can't persist |
-| 099 | policy_engine_and_quotas | `tenant_quotas` + policy engine absent — quota enforcement off |
-| 100 | quota_fail_open_knob | depends on 099; cannot apply until 099 is |
+| 099 | policy_engine_and_quotas | ✅ **applied 2026-05-31** — `tenant_quotas` + `tenant_quota_usage` + `policy_rules` + default quota seed for all enterprises |
+| 100 | quota_fail_open_knob | ✅ **applied 2026-05-31** — `tenant_quotas.fail_open` column present |
 
 ## What works / does NOT work in pilot
 
 **✅ Works:** auth + SSO, file upload → Bronze → Silver → Gold pipeline, schema detection, cleaning, quality scorecard, analysis frameworks, AI decisions + audit log (decision_audit_log, pre-2.7), reports, **Industry Template Library (P2-31/32)**, corporate hierarchy, RLS multi-tenancy.
 
-**⛔ Does NOT work** (DB tables absent — FE screens will error if exercised against real backend): **workflow execution / runs (P2-26 Builder run, P2-27 testing)**, adoption + NOV dashboards (Stage 11), AI governance audit console, policy/quota enforcement (P5 governance), ontology graph + lineage (P5-06), the extended workflow node catalog.
+**✅ Now works (2026-05-31):** **workflow execution / runs** — real `POST /workflows/{id}/run` completes, events persist (`workflow_events`), per-node rows recorded, quota enforced (`tenant_quotas`, fail-open). Loop/for-each runner verified (body runs N× per item). The builder constructs (if/else, switch ranges, dry-run, loop, BPMN swimlanes) are all live.
+
+**⛔ Does NOT work** (DB tables absent — FE screens will error if exercised against real backend): adoption + NOV dashboards (Stage 11), AI governance audit console (mig 098), ontology graph + lineage (096/097), per-node workflow idempotency (mig 095), the extended workflow node catalog (085-087, 093).
 
 ## Making a stubbed feature testable in pilot
 

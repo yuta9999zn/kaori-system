@@ -136,9 +136,9 @@ async def upsert_run_node(
                         side_effect_class, sequence_order, status,
                         input_data, output_data, error_message,
                         started_at, ended_at)
-                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+                   VALUES ($1, $2, $3, $4, $5, $6, $7::text, $8, $9, $10,
                            NOW(),
-                           CASE WHEN $7 IN ('completed','failed','skipped')
+                           CASE WHEN $7::text IN ('completed','failed','skipped')
                                 THEN NOW() ELSE NULL END)
                    ON CONFLICT (run_id, node_id) DO UPDATE
                    SET status = EXCLUDED.status,

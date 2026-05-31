@@ -2377,7 +2377,10 @@ async def start_workflow_run(
 
     async with acquire_for_tenant(x_enterprise_id) as conn:
         wf = await conn.fetchrow(
-            "SELECT workflow_id, workspace_id, status FROM workflows "
+            # NB: only workspace_id is used below; `status` was an unused column
+            # that doesn't exist on the lean pilot schema (it has `state`) and
+            # crashed the run trigger with UndefinedColumn.
+            "SELECT workflow_id, workspace_id FROM workflows "
             "WHERE workflow_id = $1",
             workflow_id,
         )

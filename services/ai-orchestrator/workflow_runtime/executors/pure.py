@@ -376,3 +376,25 @@ class NoopExecutor(NodeExecutor):
             status="completed",
             output_data={"noop": True, "value": _resolve(config.get("value"), ctx)},
         )
+
+
+class LoopForeachExecutor(NodeExecutor):
+    """loop_foreach — the runner intercepts this node and runs the body region
+    (between it and loop_end) once per item, so execute() is normally never
+    called. Registered only so the run pre-flight (REGISTRY.has) passes; the
+    fallback is a harmless no-op (e.g. a loop with no body)."""
+    node_type_key = "loop_foreach"
+    side_effect_class = SideEffectClass.PURE
+
+    async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
+        return NodeResult(status="completed", output_data={"iterations": 0})
+
+
+class LoopEndExecutor(NodeExecutor):
+    """loop_end — a marker closing a loop region. The runner skips it (the loop
+    owns it); the no-op covers an orphan loop_end."""
+    node_type_key = "loop_end"
+    side_effect_class = SideEffectClass.PURE
+
+    async def execute(self, ctx: NodeContext, config: dict[str, Any]) -> NodeResult:
+        return NodeResult(status="completed", output_data={"loop_end": True})

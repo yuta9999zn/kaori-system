@@ -52,6 +52,7 @@ from .adoption import (
     persist_health_snapshot,
     trigger_intervention_if_needed,
 )
+from .approval_escalation import escalate_stale_approvals_for_tenant
 
 ALL_ACTIVITIES = (
     parse_input,
@@ -73,6 +74,7 @@ ALL_ACTIVITIES = (
     compute_tenant_health_snapshot,
     persist_health_snapshot,
     trigger_intervention_if_needed,
+    escalate_stale_approvals_for_tenant,
 )
 
 __all__ = [

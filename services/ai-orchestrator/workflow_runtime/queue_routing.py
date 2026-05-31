@@ -100,6 +100,7 @@ _ACTIVITY_QUEUE_MAP: dict[str, str] = {
     "memory_consolidate_for_tenant":      QUEUE_LOW_PRIORITY,
     "memory_promote_for_tenant":          QUEUE_LOW_PRIORITY,
     "memory_promote_kb_for_tenant":       QUEUE_LOW_PRIORITY,
+    "escalate_stale_approvals_for_tenant": QUEUE_LOW_PRIORITY,
     "memory_forget_sweep_for_tenant":     QUEUE_LOW_PRIORITY,
     "memory_embed_pending_for_tenant":    QUEUE_LOW_PRIORITY,
     "loop_evaluate_for_tenant":           QUEUE_LOW_PRIORITY,

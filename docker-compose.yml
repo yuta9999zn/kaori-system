@@ -242,10 +242,14 @@ services:
       # Issue #4 — Kafka event-schema registry, walked up from
       # data_pipeline/shared/event_schema.py at runtime.
       - ./infrastructure/kafka/schemas:/app/infrastructure/kafka/schemas:ro
+      # ADR-0037 Phase 0 — raw file bytes (shared with ai-orchestrator read side).
+      - kaori-blobs:/app/object-store
     environment:
       DATABASE_URL: postgresql://kaori_app:${KAORI_APP_PASSWORD:-kaori_app_password}@postgres:5432/kaori
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       REDIS_URL: redis://redis:6379
+      BLOB_STORE_BACKEND: ${BLOB_STORE_BACKEND:-local}
+      BLOB_STORE_PATH: /app/object-store
       LANGUAGE_DICT_PATH: /app/config/language_dictionary.json
       UPLOAD_MAX_SIZE_MB: ${UPLOAD_MAX_SIZE_MB:-100}
       NOTIFICATION_SERVICE_URL: http://notification-service:8094
@@ -284,10 +288,14 @@ services:
       - ./utils:/app/utils:ro
       - ./etl:/app/etl:ro
       - ./infrastructure/kafka/schemas:/app/infrastructure/kafka/schemas:ro
+      # ADR-0037 Phase 0 — read raw file bytes (data-pipeline writes, this serves).
+      - kaori-blobs:/app/object-store
     environment:
       DATABASE_URL: postgresql://kaori_app:${KAORI_APP_PASSWORD:-kaori_app_password}@postgres:5432/kaori
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       REDIS_URL: redis://redis:6379
+      BLOB_STORE_BACKEND: ${BLOB_STORE_BACKEND:-local}
+      BLOB_STORE_PATH: /app/object-store
       # P-1 cutover: ai-orchestrator no longer dispatches LLM calls
       # itself; the in-process llm_router is now an HTTP shim.
       LLM_GATEWAY_URL: http://llm-gateway:8095
@@ -492,3 +500,4 @@ volumes:
   tempo_data:
   ollama_data:
   grafana_data:
+  kaori-blobs:        # ADR-0037 Phase 0 — raw file bytes, shared data-pipeline ↔ ai-orchestrator

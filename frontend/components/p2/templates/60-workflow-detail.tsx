@@ -2748,6 +2748,29 @@ function DocStepCard({ index, step, workflowId }: { index: number; step: DocStep
 
 function DocSlotRow({ slot }: { slot: DocSlot }) {
   const sm = DOC_STATUS_META[slot.status] ?? DOC_STATUS_META.cho_nop;
+  const [viewing, setViewing] = React.useState(false);
+  const attId = slot.document?.attachment_id;
+
+  // ADR-0037 Phase 0 — fetch bytes with the canonical Bearer (a plain <a> can't
+  // carry the header) then open the blob in a new tab.
+  async function view() {
+    if (!attId) return;
+    setViewing(true);
+    try {
+      const res = await fetch(`/api/v1/workflow-documents/${attId}/download`, {
+        headers: { Authorization: `Bearer ${window.localStorage.getItem('kaori.access_token') ?? ''}` },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const url = URL.createObjectURL(await res.blob());
+      window.open(url, '_blank');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      /* file bytes may not be stored yet (uploaded before Phase 0) */
+    } finally {
+      setViewing(false);
+    }
+  }
+
   return (
     <div className="flex items-center gap-2 py-1">
       <span className="text-sm text-[var(--text-primary)] flex-1 min-w-0 truncate">
@@ -2758,9 +2781,12 @@ function DocSlotRow({ slot }: { slot: DocSlot }) {
         <span className="text-[10px] text-[var(--text-secondary)] font-mono">v{slot.version_count}</span>
       )}
       {slot.document?.filename && (
-        <span className="text-[11px] text-[var(--text-secondary)] truncate max-w-[160px]" title={slot.document.filename}>
+        <button onClick={view} disabled={viewing}
+          className="text-[11px] text-[var(--primary-gold-dark)] hover:underline truncate max-w-[180px] inline-flex items-center gap-1"
+          title={`Xem ${slot.document.filename}`}>
+          {viewing ? <Loader2 className="w-3 h-3 animate-spin" /> : <ExternalLink className="w-3 h-3" />}
           {slot.document.filename}
-        </span>
+        </button>
       )}
       <Badge variant={sm.variant} className="text-[10px] shrink-0">{sm.label}</Badge>
     </div>

@@ -28,9 +28,11 @@ from uuid import UUID
 
 import structlog
 from fastapi import APIRouter, Header, HTTPException, Path
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from ..shared.db import acquire_for_tenant
+from ..shared.blob_store import get_blob_store, blob_key
 from ..workflow_runtime import doc_status as ds
 
 log = structlog.get_logger()
@@ -333,6 +335,38 @@ async def new_document_version(
         )
     return {"attachment_id": str(new["attachment_id"]),
             "version": (old["version"] or 1) + 1, "supersedes": str(attachment_id)}
+
+
+# ─────────────────────── download bytes (Phase 0) ───────────────────────
+@router.get("/workflow-documents/{attachment_id}/download")
+async def download_document(
+    attachment_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Serve the raw file bytes for a workflow document (ADR-0037 Phase 0).
+    Resolves attachment → bronze file → pipeline_runs (sha256 + mime), reads the
+    content-addressed blob. RLS-scoped; the key uses the caller's enterprise."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(
+            """SELECT pr.file_sha256, pr.mime_type, pr.filename
+               FROM workflow_step_documents sd
+               JOIN bronze_files bf ON bf.file_id = sd.file_id  -- tenant-filter-lint: allow
+               JOIN pipeline_runs pr ON pr.run_id = bf.run_id   -- tenant-filter-lint: allow
+               WHERE sd.attachment_id = $1""",
+            attachment_id)
+    if row is None or not row["file_sha256"]:
+        raise HTTPException(status_code=404, detail="document not found")
+    content = await get_blob_store().get(blob_key(str(x_enterprise_id), row["file_sha256"]))
+    if content is None:
+        # Bytes not stored (uploaded before Phase 0, or storage backend empty).
+        raise HTTPException(status_code=409,
+                            detail="file bytes chưa được lưu trữ cho tài liệu này")
+    fname = row["filename"] or f"{attachment_id}"
+    return Response(
+        content=content,
+        media_type=row["mime_type"] or "application/octet-stream",
+        headers={"Content-Disposition": f'inline; filename="{fname}"'},
+    )
 
 
 # ─────────────────────── enriched tree ───────────────────────

@@ -125,4 +125,5 @@ def test_router_exposes_endpoints():
     paths = {r.path for r in router.routes}
     assert "/workflows/{workflow_id}/document-tree" in paths
     assert "/workflow-documents/{attachment_id}/transition" in paths
+    assert "/workflow-documents/{attachment_id}/download" in paths   # ADR-0037 Phase 0
     assert "/workflows/{workflow_id}/nodes/{node_id}/doc-requirements" in paths

@@ -131,6 +131,18 @@ async def ingest_file(
 
     sha256 = hashlib.sha256(content).hexdigest()
 
+    # ADR-0037 Phase 0 — persist the raw BYTES so the Document Tree / Contract
+    # modules can serve the file back. Content-addressed (enterprise/sha256) =
+    # dedup (K-8). Best-effort: a storage blip must not fail the upload — the
+    # row + parse still land; the byte fetch degrades.
+    try:
+        from data_pipeline.shared.blob_store import get_blob_store, blob_key
+        await get_blob_store().put(
+            blob_key(enterprise_id, sha256), content, content_type=_guess_mime(ext))
+    except Exception as exc:  # noqa: BLE001
+        log.warning("pipeline.ingest.blob_store_failed",
+                    run_id=run_id, error=str(exc)[:160])
+
     log.info("pipeline.ingest.start",
              run_id=run_id,
              enterprise_id=enterprise_id,

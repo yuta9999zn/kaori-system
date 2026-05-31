@@ -38,6 +38,9 @@ A decision belongs in an ADR if it has at least one of:
 | 0033 | [Foundational knowledge: aging, history, CDFL \|OR\| coupling](0033-foundational-knowledge-aging-history-cdfl-or-coupling.md) | accepted | 2026-05-28 |
 | 0034 | [Workflow item envelope + declarative node schema](0034-workflow-item-envelope-declarative-node-schema.md) | accepted | 2026-05-28 |
 | 0035 | [Workflow typed connection ports + trigger nodes](0035-workflow-typed-ports-and-trigger-nodes.md) | accepted | 2026-05-28 |
+| 0036 | [Memory axes cleanup + classic view + KB promotion](0036-memory-axes-cleanup-classic-view-kb-promotion.md) | accepted | 2026-05-28 |
+| 0037 | [Tier-3: documents, contracts, approval chains + RBAC](0037-tier3-documents-contracts-approvals-rbac.md) | accepted | 2026-05-30 |
+| 0038 | [Memory-safety stance: stack already memory-safe; no Java→Rust rewrite](0038-memory-safety-stance-no-rust-rewrite.md) | accepted | 2026-06-01 |
 
 ## How to add a new ADR
 

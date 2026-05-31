@@ -760,9 +760,39 @@ def build_bpmn_xml(
         for i, (_, ids) in enumerate(lanes):
             for cid in ids:
                 node_lane[cid] = i
-        # nodes keep their incoming order (from-steps sorts by sequence_order) →
-        # left-to-right columns. A node with no lane lands in the last lane.
-        col_of = {n.client_id: idx for idx, n in enumerate(nodes)}
+        # Column = longest-path depth from the roots, so branches that CONVERGE
+        # (e.g. every approval arm → "Ghi sổ") share a column instead of fanning
+        # out to N columns — far fewer cross-lane crossings than 1-column-per-node.
+        _pred: dict[str, list] = {}
+        for e in seq_edges:
+            _pred.setdefault(e.target_client_id, []).append(e.source_client_id)
+        _depth: dict[str, int] = {}
+
+        def _rank(cid: str, stack: set) -> int:
+            if cid in _depth:
+                return _depth[cid]
+            if cid in stack:        # cycle guard (shouldn't happen — DAG)
+                return 0
+            stack.add(cid)
+            preds = _pred.get(cid, [])
+            d = 0 if not preds else 1 + max(_rank(p, stack) for p in preds)
+            stack.discard(cid)
+            _depth[cid] = d
+            return d
+
+        for n in nodes:
+            _rank(n.client_id, set())
+        # Resolve two nodes landing in the same (column, lane) cell by bumping the
+        # later one to the next free column so they don't overlap.
+        _used: set = set()
+        col_of: dict[str, int] = {}
+        for n in nodes:
+            c = _depth.get(n.client_id, 0)
+            li = node_lane.get(n.client_id, len(lanes) - 1)
+            while (c, li) in _used:
+                c += 1
+            _used.add((c, li))
+            col_of[n.client_id] = c
 
         lane_set = ET.SubElement(proc, f"{{{BPMN_NS}}}laneSet", {"id": "LaneSet_kaori"})
         for i, (label, ids) in enumerate(lanes):
@@ -781,7 +811,7 @@ def build_bpmn_xml(
         POOL_X, POOL_Y = 160, 80
         LABELS_W = 60          # pool (30) + lane (30) vertical title bands
         COL_W, NODE_W, NODE_H, LANE_H = 160, 100, 70, 110
-        n_cols = max(len(nodes), 1)
+        n_cols = (max(col_of.values()) + 1) if col_of else 1
         pool_w = LABELS_W + 20 + n_cols * COL_W + 20
         pool_h = max(len(lanes), 1) * LANE_H
         node_x = lambda c: POOL_X + LABELS_W + 20 + c * COL_W

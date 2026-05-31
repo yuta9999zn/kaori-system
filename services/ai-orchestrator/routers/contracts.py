@@ -22,7 +22,7 @@ import structlog
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Path, Query, Request
 from pydantic import BaseModel, Field
 
-from ..shared.db import acquire_for_tenant
+from ..shared.db import acquire_for_tenant, acquire_for_tenant_dept
 from ..workflow_runtime import contract_lifecycle as cl
 
 log = structlog.get_logger()
@@ -99,8 +99,11 @@ async def create_contract(body: ContractIn,
 
 @router.get("/contracts")
 async def list_contracts(status: Optional[str] = Query(None),
-                         x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID")):
-    async with acquire_for_tenant(x_enterprise_id) as conn:
+                         x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+                         x_department_id: Optional[UUID] = Header(None, alias="X-Department-ID")):
+    # ABAC (ADR-0037): when a department is supplied, scope the read at the RLS
+    # layer (mig-053 abac_dept_scope) — not just an app filter. No dept → all.
+    async with acquire_for_tenant_dept(x_enterprise_id, x_department_id) as conn:
         rows = await conn.fetch(
             """SELECT contract_id, contract_no, title, contract_type, status,
                       value_vnd, effective_at, expires_at, created_at
@@ -223,11 +226,16 @@ async def sign_contract(body: SignIn, request: Request, background_tasks: Backgr
 
 @router.post("/contracts/{contract_id}/reject")
 async def reject_contract(body: RejectIn, contract_id: UUID = Path(...),
-                          x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID")):
+                          x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+                          x_user_id: Optional[UUID] = Header(None, alias="X-User-ID")):
     async with acquire_for_tenant(x_enterprise_id) as conn:
-        c = await conn.fetchrow("SELECT status FROM contracts WHERE contract_id=$1", contract_id)
+        c = await conn.fetchrow("SELECT status, department_id FROM contracts WHERE contract_id=$1", contract_id)
         if c is None:
             raise HTTPException(404, "contract not found")
+        # RBAC (ADR-0037): rejecting a contract needs 'approve' in its department.
+        from ..shared.rbac_guard import assert_permission
+        await assert_permission(conn, user_id=x_user_id,
+                                department_id=c["department_id"], action="approve")
         if c["status"] != cl.CHO_KY:
             raise HTTPException(409, "chỉ có thể từ chối khi đang chờ ký")
         await conn.execute(

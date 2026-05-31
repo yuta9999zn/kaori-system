@@ -274,10 +274,17 @@ async def transition_document(
                             detail=f"'{ds.STATUS_LABEL[body.to_status]}' yêu cầu nhập lý do")
     async with acquire_for_tenant(x_enterprise_id) as conn:
         cur = await conn.fetchrow(
-            "SELECT status FROM workflow_step_documents WHERE attachment_id = $1",
+            "SELECT status, department_id FROM workflow_step_documents WHERE attachment_id = $1",
             attachment_id)
         if cur is None:
             raise HTTPException(status_code=404, detail="document not found")
+        # RBAC (ADR-0037): a review decision (approve/reject/request-more) needs
+        # the 'approve' functional permission in the document's department. Opt-in
+        # per dept — falls through where roles aren't configured.
+        if ds.is_review_decision(body.to_status):
+            from ..shared.rbac_guard import assert_permission
+            await assert_permission(conn, user_id=x_user_id,
+                                    department_id=cur["department_id"], action="approve")
         if not ds.can_transition(cur["status"], body.to_status):
             raise HTTPException(
                 status_code=409,

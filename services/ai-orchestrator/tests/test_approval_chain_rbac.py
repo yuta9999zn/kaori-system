@@ -134,3 +134,55 @@ def test_escalation_activity_registered():
     from ai_orchestrator.workflow_runtime.activities import (
         ALL_ACTIVITIES, escalate_stale_approvals_for_tenant)
     assert escalate_stale_approvals_for_tenant in ALL_ACTIVITIES
+
+
+# ─────────────────── RBAC enforcement guard ───────────────────
+import pytest  # noqa: E402
+from uuid import uuid4  # noqa: E402
+from fastapi import HTTPException  # noqa: E402
+from ai_orchestrator.shared import rbac_guard  # noqa: E402
+
+
+class _FakeConn:
+    """Minimal asyncpg-conn double for assert_permission."""
+    def __init__(self, roles: list[str], dept_has_config: bool = True):
+        self._roles = roles
+        self._has = dept_has_config
+
+    async def fetch(self, *_a):
+        return [{"functional_role": r} for r in self._roles]
+
+    async def fetchval(self, *_a):
+        return 1 if self._has else None
+
+
+class TestAssertPermission:
+    @pytest.mark.asyncio
+    async def test_approver_may_approve(self):
+        await rbac_guard.assert_permission(
+            _FakeConn(["approver"]), user_id=uuid4(), department_id=uuid4(), action="approve")
+
+    @pytest.mark.asyncio
+    async def test_reviewer_may_not_approve(self):
+        with pytest.raises(HTTPException) as e:
+            await rbac_guard.assert_permission(
+                _FakeConn(["reviewer"]), user_id=uuid4(), department_id=uuid4(), action="approve")
+        assert e.value.status_code == 403
+
+    @pytest.mark.asyncio
+    async def test_unassigned_user_in_controlled_dept_denied(self):
+        with pytest.raises(HTTPException) as e:
+            await rbac_guard.assert_permission(
+                _FakeConn([], dept_has_config=True), user_id=uuid4(), department_id=uuid4(), action="approve")
+        assert e.value.status_code == 403
+
+    @pytest.mark.asyncio
+    async def test_unconfigured_dept_falls_through(self):
+        # dept has no role config → opt-in not activated → allow (no raise).
+        await rbac_guard.assert_permission(
+            _FakeConn([], dept_has_config=False), user_id=uuid4(), department_id=uuid4(), action="approve")
+
+    @pytest.mark.asyncio
+    async def test_no_department_context_allows(self):
+        await rbac_guard.assert_permission(
+            _FakeConn(["reviewer"]), user_id=uuid4(), department_id=None, action="approve")

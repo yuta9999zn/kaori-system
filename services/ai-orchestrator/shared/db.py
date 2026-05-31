@@ -15,7 +15,7 @@ for the full G4a / G4b reasoning. Briefly:
 import asyncio
 import contextlib
 import os
-from typing import AsyncIterator, Union
+from typing import AsyncIterator, Optional, Union
 from uuid import UUID
 
 import asyncpg
@@ -168,6 +168,23 @@ async def acquire_for_tenant(
                 ws_str,
             )
             yield conn
+
+
+async def acquire_for_tenant_dept(
+    enterprise_id: Union[str, UUID],
+    department_id: Optional[Union[str, UUID]] = None,
+) -> AsyncIterator[asyncpg.Connection]:
+    """Like acquire_for_tenant but ALSO sets app.current_department_id so the
+    mig-053 ABAC dept-scope policies engage (ADR-0037). When department_id is
+    None the dept GUC is left empty → those policies allow all departments
+    (enterprise-wide, the existing behavior). Use for department-scoped reads."""
+    async with acquire_for_tenant(enterprise_id) as conn:
+        did = ""
+        if department_id is not None:
+            did = str(department_id) if isinstance(department_id, UUID) else str(UUID(str(department_id)))
+        await conn.execute(
+            "SELECT set_config('app.current_department_id', $1, true)", did)
+        yield conn
 
 
 async def tenant_conn(

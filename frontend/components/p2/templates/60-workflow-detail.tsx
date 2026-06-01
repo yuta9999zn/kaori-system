@@ -3037,37 +3037,93 @@ function DocSlotRow({ slot, workflowId, nodeId, onMutated }: {
 
   const canUpload = !!slot.requirement_id && slot.status !== 'da_duyet';
 
+  // Option 1 — analyze the uploaded document → summary + key fields + risks.
+  const [analyzing, setAnalyzing] = React.useState(false);
+  const [analysis, setAnalysis] = React.useState<any | null>(null);
+  async function analyze() {
+    if (!attId) return;
+    setAnalyzing(true);
+    const prevId = analysis?.analysis_id;
+    try {
+      await api(`/api/v1/workflow-documents/${attId}/analyze`, { method: 'POST' });
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const r: any = await api(`/api/v1/workflow-documents/${attId}/analysis`);
+        if (r?.status === 'done' && r.analysis_id !== prevId) { setAnalysis(r); break; }
+      }
+    } catch { /* best-effort */ } finally { setAnalyzing(false); }
+  }
+
   return (
-    <div className="flex items-center gap-2 py-1">
-      <span className="text-sm text-[var(--text-primary)] flex-1 min-w-0 truncate">
-        {slot.name_vi}
-        {slot.is_required && slot.status === 'cho_nop' && <span className="text-[var(--state-error)] ml-1">*</span>}
-      </span>
-      {slot.version_count > 1 && (
-        <span className="text-[10px] text-[var(--text-secondary)] font-mono">v{slot.version_count}</span>
-      )}
-      {slot.document?.filename && (
-        <button onClick={view} disabled={viewing}
-          className="text-[11px] text-[var(--primary-gold-dark)] hover:underline truncate max-w-[180px] inline-flex items-center gap-1"
-          title={`Xem ${slot.document.filename}`}>
-          {viewing ? <Loader2 className="w-3 h-3 animate-spin" /> : <ExternalLink className="w-3 h-3" />}
-          {slot.document.filename}
-        </button>
-      )}
-      {canUpload && (
-        <>
-          <input ref={fileRef} type="file" hidden onChange={onPick}
-            accept=".pdf,.docx,.doc,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.tiff,.webp,.pptx,.md" />
-          <button onClick={() => fileRef.current?.click()} disabled={uploading}
-            className="text-[11px] text-[var(--primary-gold-dark)] hover:underline shrink-0 inline-flex items-center gap-1 disabled:opacity-50"
-            title={slot.document ? 'Nộp bản mới' : 'Nộp file'}>
-            {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
-            {slot.document ? 'Nộp lại' : 'Nộp file'}
+    <div className="py-1">
+      <div className="flex items-center gap-2">
+        <span className="text-sm text-[var(--text-primary)] flex-1 min-w-0 truncate">
+          {slot.name_vi}
+          {slot.is_required && slot.status === 'cho_nop' && <span className="text-[var(--state-error)] ml-1">*</span>}
+        </span>
+        {slot.version_count > 1 && (
+          <span className="text-[10px] text-[var(--text-secondary)] font-mono">v{slot.version_count}</span>
+        )}
+        {slot.document?.filename && (
+          <button onClick={view} disabled={viewing}
+            className="text-[11px] text-[var(--primary-gold-dark)] hover:underline truncate max-w-[180px] inline-flex items-center gap-1"
+            title={`Xem ${slot.document.filename}`}>
+            {viewing ? <Loader2 className="w-3 h-3 animate-spin" /> : <ExternalLink className="w-3 h-3" />}
+            {slot.document.filename}
           </button>
-        </>
+        )}
+        {slot.document?.attachment_id && (
+          <button onClick={analyze} disabled={analyzing}
+            className="text-[11px] text-purple-700 hover:underline shrink-0 inline-flex items-center gap-1 disabled:opacity-50"
+            title="Phân tích tài liệu (tóm tắt + trường khoá + rủi ro)">
+            {analyzing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Tag className="w-3 h-3" />}
+            Phân tích
+          </button>
+        )}
+        {canUpload && (
+          <>
+            <input ref={fileRef} type="file" hidden onChange={onPick}
+              accept=".pdf,.docx,.doc,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.tiff,.webp,.pptx,.md" />
+            <button onClick={() => fileRef.current?.click()} disabled={uploading}
+              className="text-[11px] text-[var(--primary-gold-dark)] hover:underline shrink-0 inline-flex items-center gap-1 disabled:opacity-50"
+              title={slot.document ? 'Nộp bản mới' : 'Nộp file'}>
+              {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+              {slot.document ? 'Nộp lại' : 'Nộp file'}
+            </button>
+          </>
+        )}
+        <Badge variant={sm.variant} className="text-[10px] shrink-0">{sm.label}</Badge>
+        {upErr && <span className="text-[10px] text-[var(--state-error)] shrink-0 truncate max-w-[120px]" title={upErr}>{upErr}</span>}
+      </div>
+
+      {analysis?.status === 'done' && (
+        <div className="mt-1.5 ml-2 rounded-md-custom border border-purple-200 bg-purple-50/50 p-2.5 space-y-1.5">
+          {analysis.summary && <p className="text-xs text-[var(--text-primary)]">{analysis.summary}</p>}
+          {Array.isArray(analysis.key_fields) && analysis.key_fields.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {analysis.key_fields.map((f: any, i: number) => (
+                <span key={i} className="text-[10px] bg-white border border-purple-200 rounded px-1.5 py-0.5">
+                  <span className="text-[var(--text-secondary)]">{f.label}:</span> <span className="font-medium">{f.value}</span>
+                </span>
+              ))}
+            </div>
+          )}
+          {Array.isArray(analysis.risks) && analysis.risks.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {analysis.risks.map((r: any, i: number) => (
+                <span key={i} className={cn('text-[10px] rounded px-1.5 py-0.5 border',
+                  r.severity === 'high' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-700 border-amber-200')}
+                  title={r.snippet}>
+                  ⚠ {r.keyword}
+                </span>
+              ))}
+            </div>
+          )}
+          <p className="text-[10px] text-[var(--text-secondary)] italic">
+            {analysis.model === 'qwen2.5-local' ? 'Qwen + quét rủi ro' : 'Quét rủi ro (Qwen tạm offline)'} · gợi ý AI, không phải phán quyết
+          </p>
+        </div>
       )}
-      <Badge variant={sm.variant} className="text-[10px] shrink-0">{sm.label}</Badge>
-      {upErr && <span className="text-[10px] text-[var(--state-error)] shrink-0 truncate max-w-[120px]" title={upErr}>{upErr}</span>}
     </div>
   );
 }

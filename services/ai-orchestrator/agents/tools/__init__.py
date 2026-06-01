@@ -21,14 +21,24 @@ from .actions import (
     DraftFollowupEmailTool,
     MarkCustomerForReviewTool,
 )
+from .knowledge_tools import (
+    RetrieveEvidenceTool,
+    RecallMemoryTool,
+)
 
 ENTERPRISE_AGENT_TOOLS = [
+    # read-side (ground first)
+    RetrieveEvidenceTool,
+    RecallMemoryTool,
+    # write-side (act)
     DraftFollowupEmailTool,
     MarkCustomerForReviewTool,
 ]
 
 __all__ = [
     "ENTERPRISE_AGENT_TOOLS",
+    "RetrieveEvidenceTool",
+    "RecallMemoryTool",
     "DraftFollowupEmailTool",
     "MarkCustomerForReviewTool",
 ]

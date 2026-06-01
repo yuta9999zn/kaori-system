@@ -61,7 +61,7 @@ pyyaml==6.0.3
 # so Spring Security's BCryptPasswordEncoder (strength 10) can validate
 # during password reset. Matches WorkspaceMemberService.invite() in
 # auth-service. Pin matches the version already transitively present.
-bcrypt==4.2.0
+bcrypt==5.0.0
 
 # Phase 2 wire (P15-S11 task #17) — Redis L2 adapter for Stage 7
 # Memory hierarchy. Per-tenant key prefix mem:l2:{tenant}: + 24h TTL.

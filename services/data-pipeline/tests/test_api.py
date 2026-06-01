@@ -549,6 +549,68 @@ class TestUploadBlackBox:
         )
         assert resp.status_code == 422
 
+    # --- ADR-0037 Tier-3 — X-Requirement-ID requirement fulfilment ----------
+
+    def test_upload_passes_requirement_id_to_ingestor(self, app_client):
+        """POST /upload with X-Requirement-ID forwards it to ingest_file so the
+        resulting workflow_step_documents row lands classified against the
+        declared per-step requirement (status 'da_nop')."""
+        captured = {}
+
+        async def _fake_ingest(**kwargs):
+            captured.update(kwargs)
+            return {"run_id": RUN_ID, "status": "uploading", "sha256": "req_fulfil"}
+
+        with patch(
+            "data_pipeline.routers.upload.ingest_file",
+            new=AsyncMock(side_effect=_fake_ingest),
+        ):
+            resp = app_client.post(
+                "/upload",
+                files={"file": ("don.pdf", VALID_CSV_CONTENT, "application/pdf")},
+                headers={
+                    **HEADERS_A,
+                    "X-Workflow-Step-ID": "66666666-6666-6666-6666-666666666666",
+                    "X-Requirement-ID": "77777777-7777-7777-7777-777777777777",
+                },
+            )
+
+        assert resp.status_code == 200
+        assert captured["requirement_id"] == "77777777-7777-7777-7777-777777777777"
+
+    def test_upload_workflow_step_without_requirement_id_passes_none(self, app_client):
+        """Ad-hoc card attachment — X-Workflow-Step-ID but no X-Requirement-ID →
+        ingestor gets requirement_id=None (loose attachment, not requirement-linked)."""
+        captured = {}
+
+        async def _fake_ingest(**kwargs):
+            captured.update(kwargs)
+            return {"run_id": RUN_ID, "status": "uploading", "sha256": "x"}
+
+        with patch(
+            "data_pipeline.routers.upload.ingest_file",
+            new=AsyncMock(side_effect=_fake_ingest),
+        ):
+            app_client.post(
+                "/upload",
+                files={"file": ("a.csv", VALID_CSV_CONTENT, "text/csv")},
+                headers={
+                    **HEADERS_A,
+                    "X-Workflow-Step-ID": "66666666-6666-6666-6666-666666666666",
+                },
+            )
+
+        assert captured["requirement_id"] is None
+
+    def test_upload_invalid_requirement_uuid_returns_422(self, app_client):
+        """X-Requirement-ID = non-UUID → FastAPI Header validation 422."""
+        resp = app_client.post(
+            "/upload",
+            files={"file": ("a.csv", VALID_CSV_CONTENT, "text/csv")},
+            headers={**HEADERS_A, "X-Requirement-ID": "not-a-uuid"},
+        )
+        assert resp.status_code == 422
+
     # --- GET /upload/{run_id}/status ----------------------------------------
 
     def test_status_returns_404_when_run_not_found(self, app_client, conn):

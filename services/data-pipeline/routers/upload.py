@@ -70,6 +70,7 @@ async def upload_file(
     x_branch_id: Optional[UUID] = Header(None, alias="X-Branch-ID"),
     x_source_id: Optional[UUID] = Header(None, alias="X-Source-ID"),
     x_workflow_step_id: Optional[UUID] = Header(None, alias="X-Workflow-Step-ID"),
+    x_requirement_id: Optional[UUID] = Header(None, alias="X-Requirement-ID"),
 ):
     """Upload a data file (Excel, CSV, ODS, ZIP, SQL).
 
@@ -103,6 +104,7 @@ async def upload_file(
                 branch_id=str(x_branch_id) if x_branch_id else None,
                 source_id=str(x_source_id) if x_source_id else None,
                 workflow_step_id=str(x_workflow_step_id),
+                requirement_id=str(x_requirement_id) if x_requirement_id else None,
             )
         except ValueError as e:
             # MinerU wire-in 2026-05-18 — surface workflow whitelist rejections

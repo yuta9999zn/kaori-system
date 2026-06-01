@@ -2083,6 +2083,7 @@ async def get_workflow_stats(
                       COALESCE(sd.document_kind, 'unknown') AS document_kind
                FROM workflow_step_documents sd
                WHERE sd.workflow_id = $1
+                 AND sd.is_current = TRUE  -- count current docs, not superseded versions
                GROUP BY sd.node_id, sd.document_kind""",
             workflow_id,
         )

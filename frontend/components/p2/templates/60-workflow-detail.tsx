@@ -38,7 +38,7 @@ import {
 } from 'lucide-react';
 
 import {
-  Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn,
+  Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn, API_BASE,
   type ProblemDetails,
 } from '@/components/p2/foundation';
 import { PageHeader } from '@/components/p2/shell';
@@ -2884,7 +2884,8 @@ function DocStepCard({ index, step, workflowId, onMutated }: { index: number; st
               <div key={cls} className={cn('rounded-md-custom border bg-[var(--bg-card)] p-3', meta.ring)}>
                 <p className={cn('text-[11px] font-medium mb-2', meta.tint)}>{meta.label}</p>
                 <div className="space-y-1.5">
-                  {slots.map((slot, j) => <DocSlotRow key={slot.requirement_id ?? j} slot={slot} />)}
+                  {slots.map((slot, j) => <DocSlotRow key={slot.requirement_id ?? j} slot={slot}
+                    workflowId={workflowId} nodeId={step.node_id} onMutated={onMutated} />)}
                 </div>
               </div>
             );
@@ -2960,9 +2961,14 @@ function RequirementConfigModal({ workflowId, nodeId, title, onClose, onMutated 
   );
 }
 
-function DocSlotRow({ slot }: { slot: DocSlot }) {
+function DocSlotRow({ slot, workflowId, nodeId, onMutated }: {
+  slot: DocSlot; workflowId: string; nodeId: string; onMutated: () => void;
+}) {
   const sm = DOC_STATUS_META[slot.status] ?? DOC_STATUS_META.cho_nop;
   const [viewing, setViewing] = React.useState(false);
+  const [uploading, setUploading] = React.useState(false);
+  const [upErr, setUpErr] = React.useState<string | null>(null);
+  const fileRef = React.useRef<HTMLInputElement>(null);
   const attId = slot.document?.attachment_id;
 
   // ADR-0037 Phase 0 — fetch bytes with the canonical Bearer (a plain <a> can't
@@ -2971,7 +2977,7 @@ function DocSlotRow({ slot }: { slot: DocSlot }) {
     if (!attId) return;
     setViewing(true);
     try {
-      const res = await fetch(`/api/v1/workflow-documents/${attId}/download`, {
+      const res = await fetch(`${API_BASE}/api/v1/workflow-documents/${attId}/download`, {
         headers: { Authorization: `Bearer ${window.localStorage.getItem('kaori.access_token') ?? ''}` },
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -2984,6 +2990,52 @@ function DocSlotRow({ slot }: { slot: DocSlot }) {
       setViewing(false);
     }
   }
+
+  // ADR-0037 Tier-3 — fulfil this requirement by uploading a real document.
+  // Tagged with X-Workflow-Step-ID + X-Requirement-ID so the data-pipeline
+  // ingestor lands it as a CLASSIFIED workflow_step_documents instance
+  // (status 'da_nop') linked to bronze + sha256-deduped (K-8) — NOT through the
+  // analytics column-mapping wizard (wrong tool for a PDF/đơn). The gateway
+  // injects enterprise/user from the JWT (K-12); we never send those.
+  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = '';  // allow re-picking the same filename
+    if (!f) return;
+    setUploading(true);
+    setUpErr(null);
+    try {
+      let hint = '';
+      try {
+        const dig = await crypto.subtle.digest('SHA-256', await f.arrayBuffer());
+        hint = Array.from(new Uint8Array(dig)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      } catch { /* sha256 hint is best-effort (K-8 dedup still works server-side) */ }
+      const fd = new FormData();
+      fd.append('file', f);
+      if (hint) fd.append('sha256_hint', hint);
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${window.localStorage.getItem('kaori.access_token') ?? ''}`,
+        'X-Workflow-Step-ID': nodeId,
+        'Idempotency-Key': `wsdoc-${hint || crypto.randomUUID()}`,
+      };
+      if (slot.requirement_id) headers['X-Requirement-ID'] = slot.requirement_id;
+      const res = await fetch(`${API_BASE}/api/v1/upload`, { method: 'POST', headers, body: fd });
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const j = await res.json();
+          detail = (typeof j.detail === 'string' ? j.detail : j.detail?.message) || j.title || detail;
+        } catch { /* non-JSON error body */ }
+        throw new Error(detail);
+      }
+      onMutated();  // refetch the tree → slot flips to "Đã nộp" + file appears, no reload
+    } catch (err: any) {
+      setUpErr(err?.message || 'Nộp file thất bại');
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  const canUpload = !!slot.requirement_id && slot.status !== 'da_duyet';
 
   return (
     <div className="flex items-center gap-2 py-1">
@@ -3002,7 +3054,20 @@ function DocSlotRow({ slot }: { slot: DocSlot }) {
           {slot.document.filename}
         </button>
       )}
+      {canUpload && (
+        <>
+          <input ref={fileRef} type="file" hidden onChange={onPick}
+            accept=".pdf,.docx,.doc,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.tiff,.webp,.pptx,.md" />
+          <button onClick={() => fileRef.current?.click()} disabled={uploading}
+            className="text-[11px] text-[var(--primary-gold-dark)] hover:underline shrink-0 inline-flex items-center gap-1 disabled:opacity-50"
+            title={slot.document ? 'Nộp bản mới' : 'Nộp file'}>
+            {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+            {slot.document ? 'Nộp lại' : 'Nộp file'}
+          </button>
+        </>
+      )}
       <Badge variant={sm.variant} className="text-[10px] shrink-0">{sm.label}</Badge>
+      {upErr && <span className="text-[10px] text-[var(--state-error)] shrink-0 truncate max-w-[120px]" title={upErr}>{upErr}</span>}
     </div>
   );
 }

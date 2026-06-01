@@ -125,3 +125,29 @@ The BPMN tab only showed a start node because the linear Builder authors
 reverse projection (reuses `bpmn_mapper.build_bpmn_xml`, synthesises start/end,
 read-only on steps) + an FE "Tạo sơ đồ từ bước" button, and a destructive-sync
 confirm so the Builder steps aren't silently overwritten.
+
+### Wired 2026-06-01 — requirement-fulfilment upload ("Nộp file") + current-version stats
+
+Phase 1 declared *what* a step needs (`workflow_step_document_requirements`,
+119) and the tree rendered the 📥/📤/📎 slots, but a slot had **no way to
+actually submit a file** — so every requirement sat at `chờ nộp` and the report
+tab counted 0 documents. Closed the loop:
+
+- **FE** `DocSlotRow` (60-workflow-detail.tsx) — a "Nộp file" / "Nộp lại" button
+  per slot uploads through the existing `POST /api/v1/upload` tagged with
+  `X-Workflow-Step-ID` + `X-Requirement-ID`, a best-effort client SHA-256 hint
+  (K-8) and an `Idempotency-Key` (K-13). On success it refetches the tree (slot
+  flips to "Đã nộp", file appears) — no reload. Enterprise/user come from the
+  JWT (K-12); never sent. Hidden once the slot is `da_duyet`. Routes a PDF/đơn
+  through the document ingest path, **not** the analytics column-mapping wizard.
+- **BE** `upload.py` accepts the `X-Requirement-ID` header (sync path) and
+  forwards it to `ingest_file`, which resolves the requirement's `doc_class`
+  from the DB (RLS-scoped, must belong to the node — trust the DB not the
+  client, K-1/K-12; fail-soft to a loose attachment if it doesn't match) and
+  writes `requirement_id` + `doc_class` on the resulting `workflow_step_documents`
+  row across all three insert paths (dedup / unstructured / parse-and-land).
+  `status` defaults to `da_nop` (mig 120).
+- **Stats** `get_workflow_stats` now counts `AND is_current = TRUE` so superseded
+  versions don't inflate the per-step document count.
+- Tests: `X-Requirement-ID` forwarding (present / absent / malformed-422) in
+  data-pipeline `test_api.py`.

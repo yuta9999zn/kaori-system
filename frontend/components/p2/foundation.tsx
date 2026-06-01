@@ -110,7 +110,7 @@ export function newIdempotencyKey(): string {
 // is what routes the request to the api-gateway on :8080 instead of
 // looping back to the Next.js dev server on :3000 (which 404s every
 // /api/v1/* request).
-const API_BASE =
+export const API_BASE =
   (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_URL) ||
   'http://localhost:8080';
 

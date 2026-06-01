@@ -490,9 +490,13 @@ async def ingest_file(
                 uuid.UUID(str(org["source_id"])),
             )
             # Advance pipeline_runs.status now that extraction has landed.
+            # Fail-loud (tenet #3): surface WHY a doc failed (e.g. corrupt PDF
+            # "startxref not found") instead of a silent 'failed' with no reason.
             await conn.execute(
-                "UPDATE pipeline_runs SET status = $1, updated_at = NOW() WHERE run_id = $2",
+                "UPDATE pipeline_runs SET status = $1, error_message = $3, updated_at = NOW() WHERE run_id = $2",
                 final_status, uuid.UUID(run_id),
+                (extract.error_message or "Không trích xuất được nội dung tài liệu")
+                if final_status == "failed" else None,
             )
             if workflow_step_row is not None:
                 await conn.execute(

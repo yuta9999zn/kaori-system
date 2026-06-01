@@ -1,7 +1,7 @@
 name: gitleaks
 
 # Scan every push and PR diff for committed secrets.
-# Uses gitleaks/gitleaks-action@v2 (no license key needed for personal repos).
+# Uses gitleaks/gitleaks-action@v3 (no license key needed for personal repos).
 # Would have caught the JWT private key + Gmail App Password leaked in
 # the earlier .env commit — now rotated + ignored.
 
@@ -34,6 +34,6 @@ jobs:
           fetch-depth: 0
 
       - name: Run gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

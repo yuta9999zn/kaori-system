@@ -112,9 +112,11 @@ class RetrieveEvidenceTool(BaseTool):
             query_text=query,
             user_id=ctx.user_id,
             max_citations=max_citations,
+            synthesize=False,   # evidence only — skip the ~50s LLM synthesis
         )
         try:
-            ans = await _router().answer(rq)
+            # Restrict to document engines — memory recall is recall_memory's job.
+            ans = await _router().answer(rq, whitelist=["pgvector", "pageindex", "docsage"])
         except RAGEngineUnavailable as exc:
             return {"found": 0, "engine": None, "answer": None,
                     "note": f"không có engine RAG khả dụng: {exc}", "citations": []}

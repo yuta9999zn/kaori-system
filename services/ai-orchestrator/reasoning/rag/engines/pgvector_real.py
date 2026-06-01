@@ -154,6 +154,26 @@ class PgVectorRealEngine(RAGEngine):
         scored.sort(key=lambda x: x[2], reverse=True)
         top_k = scored[: max(query.max_citations, 1)]
 
+        citations = tuple(
+            RAGCitation(
+                engine_name=self.engine_name,
+                source_id=doc_id,
+                snippet=snippet,
+                similarity=float(round(score, 4)),
+            )
+            for doc_id, snippet, score in top_k
+        )
+
+        # Grounding tools want the evidence, not a written answer — skip the
+        # ~50s Qwen synthesis. Return citations + a plain joined snippet.
+        if not query.synthesize:
+            return RAGAnswer(
+                engine_name=self.engine_name,
+                answer="\n\n".join(s for _, s, _ in top_k),
+                citations=citations,
+                latency_ms=int((time.monotonic() - t0) * 1000),
+            )
+
         # 5 — synthesise answer with Qwen
         context_block = "\n\n".join(
             f"[doc {i + 1}]\n{snippet}"
@@ -177,19 +197,10 @@ class PgVectorRealEngine(RAGEngine):
                 + ", ".join(d for d, _, _ in top_k)
             )
 
-        citations = tuple(
-            RAGCitation(
-                engine_name=self.engine_name,
-                source_id=doc_id,
-                snippet=snippet,
-                similarity=float(round(score, 4)),
-            )
-            for doc_id, snippet, score in top_k
-        )
         return RAGAnswer(
             engine_name=self.engine_name,
             answer=text.strip(),
-            citations=citations,
+            citations=citations,      # built before the synth branch above
             latency_ms=int((time.monotonic() - t0) * 1000),
         )
 

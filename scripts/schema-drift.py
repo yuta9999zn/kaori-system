@@ -72,6 +72,24 @@ DEFAULT_PG_URL = os.environ.get(
 # migration during the run.
 EXCLUDED_TABLES = {"flyway_schema_history"}
 
+# Partition CHILD tables (relispartition = true) are auto-provisioned by
+# date-rolling routines — e.g. guardrail_violations_2026_06,
+# api_request_log_2026_06. Their names and presence depend on the wall
+# clock at apply time, so including them makes the fingerprint
+# non-deterministic across calendar months: the snapshot would drift every
+# time the partition window rolls forward, even with zero schema changes
+# (this is exactly what reddened migration-test on main). We exclude the
+# children and keep the PARTITIONED parent (relkind 'p'), whose columns and
+# constraints fully define each partition's structure. The child set is
+# resolved at runtime from pg_class — never hard-coded.
+Q_PARTITION_CHILDREN = """
+SELECT c.relname
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+ WHERE n.nspname = 'public'
+   AND c.relispartition
+"""
+
 # Header inserted at the top of the snapshot file. Helps a human reader
 # understand what they're looking at when grepping git history.
 SNAPSHOT_HEADER = (
@@ -159,20 +177,23 @@ def render_section(title: str, rows: list[tuple]) -> str:
 def compute_fingerprint(conn) -> str:
     cur = conn.cursor()
 
+    cur.execute(Q_PARTITION_CHILDREN)
+    excluded = EXCLUDED_TABLES | {r[0] for r in cur.fetchall()}
+
     cur.execute(Q_TABLES)
-    tables = [r for r in cur.fetchall() if r[0] not in EXCLUDED_TABLES]
+    tables = [r for r in cur.fetchall() if r[0] not in excluded]
 
     cur.execute(Q_COLUMNS)
-    columns = [r for r in cur.fetchall() if r[0] not in EXCLUDED_TABLES]
+    columns = [r for r in cur.fetchall() if r[0] not in excluded]
 
     cur.execute(Q_INDEXES)
-    indexes = [r for r in cur.fetchall() if r[0] not in EXCLUDED_TABLES]
+    indexes = [r for r in cur.fetchall() if r[0] not in excluded]
 
     cur.execute(Q_CONSTRAINTS)
-    constraints = [r for r in cur.fetchall() if r[1] not in EXCLUDED_TABLES]
+    constraints = [r for r in cur.fetchall() if r[1] not in excluded]
 
     cur.execute(Q_POLICIES)
-    policies = [r for r in cur.fetchall() if r[0] not in EXCLUDED_TABLES]
+    policies = [r for r in cur.fetchall() if r[0] not in excluded]
 
     cur.execute(Q_SEQUENCES)
     sequences = list(cur.fetchall())

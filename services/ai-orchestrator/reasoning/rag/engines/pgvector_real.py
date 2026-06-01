@@ -234,8 +234,8 @@ class PgVectorRealEngine(RAGEngine):
         embedded knowledge yet (seeded rows awaiting re-embed)."""
         if self.db_pool is None or not query_vec:
             return []
-        from ...reasoning.knowledge.store import EMBEDDING_MODEL, _vec_to_pg  # noqa: E402
-        from ...shared.db import acquire_for_tenant  # noqa: E402
+        from ai_orchestrator.reasoning.knowledge.store import EMBEDDING_MODEL, _vec_to_pg  # noqa: E402
+        from ai_orchestrator.shared.db import acquire_for_tenant  # noqa: E402
         async with acquire_for_tenant(tenant_uuid) as conn:
             rows = await conn.fetch(
                 """SELECT document_id::text AS id, tier, source, title, content,

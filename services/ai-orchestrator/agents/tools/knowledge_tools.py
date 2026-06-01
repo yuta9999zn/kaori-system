@@ -42,11 +42,21 @@ def _router():
     global _ROUTER
     if _ROUTER is None:
         from ...reasoning.rag.router import RAGRouter
+        from ...reasoning.rag.engines import PgVectorRealEngine
+        # Wire the REAL pgvector engine (bronze docsage corpus + curated KB via
+        # stored bge-m3 embeddings) instead of the stub default. db_pool truthy
+        # gates corpus/KB access; the engine uses acquire_for_tenant internally.
+        try:
+            from ...shared.db import get_pool
+            pool = get_pool()
+        except Exception:
+            pool = None
+        pg = PgVectorRealEngine(db_pool=pool)
         try:
             from ...reasoning.rag.engines import TraceRecallEngine
-            _ROUTER = RAGRouter(trace_recall=TraceRecallEngine(_memory()))
+            _ROUTER = RAGRouter(pgvector=pg, trace_recall=TraceRecallEngine(_memory()))
         except Exception:
-            _ROUTER = RAGRouter()  # stubs only
+            _ROUTER = RAGRouter(pgvector=pg)
     return _ROUTER
 
 

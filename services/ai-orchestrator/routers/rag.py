@@ -60,7 +60,17 @@ def _get_router() -> RAGRouter:
                 log.info("rag.trace_recall.registered")
             except Exception:
                 log.exception("rag.trace_recall.register_failed")
-        _ROUTER_SINGLETON = RAGRouter(trace_recall=trace_recall_engine)
+        # Wire the REAL pgvector engine (bronze docsage corpus + curated KB via
+        # stored bge-m3 embeddings). The router defaulted to the stub before, so
+        # /rag/answer had been shipping placeholder answers on the default route.
+        try:
+            from ..reasoning.rag.engines.pgvector_real import PgVectorRealEngine
+            from ..shared.db import get_pool
+            pgvector_engine = PgVectorRealEngine(db_pool=get_pool())
+        except Exception:
+            log.exception("rag.pgvector_real.register_failed")
+            pgvector_engine = None
+        _ROUTER_SINGLETON = RAGRouter(pgvector=pgvector_engine, trace_recall=trace_recall_engine)
     return _ROUTER_SINGLETON
 
 

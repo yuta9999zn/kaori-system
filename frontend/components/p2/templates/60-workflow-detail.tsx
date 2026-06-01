@@ -3370,6 +3370,144 @@ function ReportsTab({ workflowId }: { workflowId: string }) {
           </div>
         )}
       </div>
+
+      <AdvisorCard workflowId={workflowId} />
+    </div>
+  );
+}
+
+// ─── ADR-0040 — Qwen Workflow Advisor card ──────────────────────────────
+const ADVISOR_SEV = {
+  high:   { label: 'Nghiêm trọng', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+  medium: { label: 'Cần lưu ý',    cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  low:    { label: 'Nhẹ',          cls: 'bg-slate-50 text-slate-600 border-slate-200' },
+} as const;
+
+interface AdvisorFinding {
+  category: string; severity: 'high' | 'medium' | 'low';
+  step_id: string | null; title: string; detail: string;
+  suggestion: string; confidence: number;
+}
+interface AdvisorReview {
+  status: 'done' | 'never_run';
+  review_id?: string;
+  run_mode?: string; model?: string; overall_health?: number | null;
+  findings?: AdvisorFinding[]; narrative?: string | null; created_at?: string;
+}
+
+function AdvisorCard({ workflowId }: { workflowId: string }) {
+  const [review, setReview]   = React.useState<AdvisorReview | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [running, setRunning] = React.useState(false);
+  const [err, setErr]         = React.useState<string | null>(null);
+
+  const fetchLatest = React.useCallback(async () => {
+    try {
+      const r = await api<AdvisorReview>(`/api/v1/workflows/${workflowId}/advisor`);
+      setReview(r);
+      return r;
+    } catch (e: any) {
+      setErr(e?.detail?.message || e?.title || e?.message || 'Lỗi tải đánh giá');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [workflowId]);
+
+  React.useEffect(() => { fetchLatest(); }, [fetchLatest]);
+
+  async function runAdvisor() {
+    setRunning(true);
+    setErr(null);
+    const prevId = review?.review_id;
+    try {
+      await api(`/api/v1/workflows/${workflowId}/advisor/run`, { method: 'POST' });
+      // advisor runs in a BackgroundTask — poll for the new review row (~30s)
+      for (let i = 0; i < 15; i++) {
+        await new Promise((res) => setTimeout(res, 2000));
+        const r = await fetchLatest();
+        if (r?.status === 'done' && r.review_id !== prevId) break;
+      }
+    } catch (e: any) {
+      setErr(e?.detail?.message || e?.title || e?.message || 'Không chạy được đánh giá');
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  const health = review?.overall_health;
+  const healthPct = (health !== null && health !== undefined) ? Math.round(health * 100) : null;
+  const healthTone = healthPct === null ? 'text-[var(--text-secondary)]'
+    : healthPct >= 80 ? 'text-emerald-700'
+    : healthPct >= 50 ? 'text-amber-700' : 'text-rose-700';
+  const findings = review?.findings ?? [];
+
+  return (
+    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm">
+      <div className="flex items-center justify-between mb-1">
+        <h3 className="font-serif text-base text-[var(--text-primary)]">
+          Đánh giá workflow (Qwen)
+        </h3>
+        <Button variant="secondary" onClick={runAdvisor} disabled={running}>
+          {running
+            ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />Đang phân tích…</>
+            : <><Tag className="w-3.5 h-3.5 mr-1.5" />Đánh giá</>}
+        </Button>
+      </div>
+      <p className="text-[11px] text-[var(--text-secondary)] mb-3">
+        Gợi ý của AI (có độ tin cậy) — phát hiện bước thiếu hành động, nhánh sai, cổng
+        duyệt rỗng, tài liệu thiếu… Không phải phán quyết tuyệt đối.
+      </p>
+
+      {loading && <p className="text-xs text-[var(--text-secondary)]"><Loader2 className="w-3 h-3 mr-1 inline animate-spin" />Đang tải…</p>}
+      {err && <ErrorBanner problem={{ title: err }} />}
+
+      {!loading && review?.status === 'never_run' && (
+        <p className="text-xs italic text-[var(--text-secondary)]">
+          Chưa phân tích. Bấm <strong>Đánh giá</strong> để Kaori kiểm tra workflow.
+        </p>
+      )}
+
+      {!loading && review?.status === 'done' && (
+        <div className="space-y-3">
+          <div className="flex items-baseline gap-3">
+            <span className={cn('text-3xl font-semibold', healthTone)}>{healthPct}%</span>
+            <span className="text-xs text-[var(--text-secondary)]">
+              sức khoẻ quy trình · {findings.length} phát hiện ·
+              {review.run_mode === 'runtime' ? ' có dữ liệu chạy' : ' phân tích cấu trúc'}
+              {review.model && review.model !== 'rules-only' ? ' · Qwen' : ''}
+            </span>
+          </div>
+
+          {review.narrative && (
+            <p className="text-sm text-[var(--text-primary)] bg-[var(--bg-app)]/50 rounded-md-custom p-3 border border-[var(--border-color)]">
+              {review.narrative}
+            </p>
+          )}
+
+          {findings.length === 0 ? (
+            <p className="text-xs text-emerald-700 inline-flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5" />Không phát hiện vấn đề nào.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {findings.map((f, i) => {
+                const meta = ADVISOR_SEV[f.severity] ?? ADVISOR_SEV.low;
+                return (
+                  <div key={i} className={cn('rounded-md-custom border p-3', meta.cls)}>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/60">{meta.label}</span>
+                      <span className="text-sm font-medium">{f.title}</span>
+                    </div>
+                    <p className="text-xs opacity-90">{f.detail}</p>
+                    <p className="text-xs mt-1 opacity-90"><strong>Gợi ý:</strong> {f.suggestion}</p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

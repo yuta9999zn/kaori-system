@@ -62,7 +62,7 @@ jsonschema==4.26.0
 # Python, MIT/BSD; OCR (scanned PDFs / images) deferred to Phase 2 when
 # the Qwen2-VL llm-gateway adapter lands. Both libs are read-only on
 # the source bytes — no network calls.
-pypdf==5.0.1
+pypdf==6.12.2
 python-docx==1.1.2
 # 2026-05-18 Pattern 3 (MinerU borrow) — pdfplumber adds table
 # extraction. pypdf alone returns plain text per page with no layout

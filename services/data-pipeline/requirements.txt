@@ -52,7 +52,7 @@ opentelemetry-instrumentation-httpx==0.49b2
 # Phase 2 #7 (B3 PR #6) — circuit breaker, mirrored from ai-orchestrator
 # so the shared/circuit_breaker.py helper is available to data-pipeline
 # call sites that hit external services (Ollama health probe, etc.).
-pybreaker==1.2.0
+pybreaker==1.4.1
 tenacity==8.5.0
 
 # Issue #4 — Kafka event schema validation (infrastructure/kafka/schemas/)

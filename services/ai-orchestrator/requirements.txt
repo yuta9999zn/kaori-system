@@ -67,7 +67,7 @@ bcrypt==5.0.0
 # Memory hierarchy. Per-tenant key prefix mem:l2:{tenant}: + 24h TTL.
 # Pin matches data-pipeline so the shared/redis client behaviour
 # stays consistent across services.
-redis[hiredis]==5.0.4
+redis[hiredis]==8.0.0
 
 # Phase 2 wire (P15-S11 task #18) — Neo4j adapter for Stage 5
 # Ontology 7-Primitives. Cypher with tenant label filter

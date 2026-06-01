@@ -239,6 +239,10 @@ public class RouteConfig {
                       "/api/v1/approval-delegations/**",
                       "/api/v1/user-department-roles",
                       "/api/v1/user-department-roles/**",
+                      // ADR-0039 enterprise Document Repository / DMS
+                      "/api/v1/document-folders",
+                      "/api/v1/document-folders/**",
+                      "/api/v1/document-repository/**",
                       // org-detail + parent live under enterprises/ but
                       // are served by ai-orchestrator, not auth-service.
                       "/api/v1/enterprises/*/org-detail",

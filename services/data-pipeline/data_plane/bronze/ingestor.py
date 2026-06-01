@@ -76,6 +76,10 @@ async def ingest_file(
     # workflow_step_documents row lands already classified + linked to the
     # requirement (status 'da_nop'), instead of as a loose ad-hoc attachment.
     requirement_id: Optional[str] = None,
+    # ADR-0039 DMS — when the upload files into the enterprise Document
+    # Repository, the FE passes the target folder; the ingested bronze file is
+    # also registered as a document_repository_file row (reuse byte store + K-8).
+    folder_id: Optional[str] = None,
     # Async-upload support: the handler reads the file then runs this in a
     # BackgroundTask, where the UploadFile stream is already closed. Passing
     # the pre-read bytes + filename lets ingest run without a live stream.
@@ -320,6 +324,24 @@ async def ingest_file(
                     uuid.UUID(requirement_id) if requirement_id else None,
                     req_doc_class,
                 )
+            if folder_id is not None:
+                # ADR-0039 — file the (deduped) existing bronze file into the repo.
+                await conn.execute(
+                    """INSERT INTO document_repository_file
+                          (enterprise_id, department_id, folder_id, file_id,
+                           name_vi, doc_type, sha256, uploaded_by)
+                       SELECT bf.enterprise_id, bf.department_id, $1, bf.file_id,
+                              $2, bf.file_format, $3, $4
+                         FROM bronze_files bf
+                        WHERE bf.run_id = $5 AND bf.enterprise_id = $6
+                        LIMIT 1""",
+                    uuid.UUID(folder_id),
+                    _fname or "tài liệu",
+                    sha256,
+                    uuid.UUID(uploaded_by) if uploaded_by else None,
+                    existing,
+                    uuid.UUID(enterprise_id),
+                )
             return {"run_id": str(existing), "status": "duplicate", "sha256": sha256}
 
         # P15-S11 Tuần 8 — resolve dept/branch/source. Defaults filled when
@@ -490,6 +512,22 @@ async def ingest_file(
                     uuid.UUID(uploaded_by),
                     uuid.UUID(requirement_id) if requirement_id else None,
                     req_doc_class,
+                )
+            if folder_id is not None:
+                # ADR-0039 — register this document in the enterprise repository.
+                await conn.execute(
+                    """INSERT INTO document_repository_file
+                          (enterprise_id, department_id, folder_id, file_id,
+                           name_vi, doc_type, sha256, uploaded_by)
+                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)""",
+                    uuid.UUID(enterprise_id),
+                    uuid.UUID(str(org["department_id"])),
+                    uuid.UUID(folder_id),
+                    file_id,
+                    _fname or "tài liệu",
+                    ext.lstrip("."),
+                    sha256,
+                    uuid.UUID(uploaded_by) if uploaded_by else None,
                 )
             log.info("pipeline.ingest.unstructured_extracted",
                      run_id=run_id, filename=_fname, ext=ext,

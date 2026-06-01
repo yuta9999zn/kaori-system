@@ -71,6 +71,7 @@ async def upload_file(
     x_source_id: Optional[UUID] = Header(None, alias="X-Source-ID"),
     x_workflow_step_id: Optional[UUID] = Header(None, alias="X-Workflow-Step-ID"),
     x_requirement_id: Optional[UUID] = Header(None, alias="X-Requirement-ID"),
+    x_folder_id: Optional[UUID] = Header(None, alias="X-Folder-ID"),  # ADR-0039 DMS
 ):
     """Upload a data file (Excel, CSV, ODS, ZIP, SQL).
 
@@ -89,8 +90,9 @@ async def upload_file(
     is reused (async path checks before spawning; sync path checks inside
     ingest_file). Cross-tenant guard: a supplied ID not in the enterprise → 400.
     """
-    # ---- Sync path: workflow-card attach (whitelist + small docs) ----
-    if x_workflow_step_id is not None:
+    # ---- Sync path: workflow-card attach OR file into the Document Repository
+    # (both accept unstructured docs + run extraction inline) ----
+    if x_workflow_step_id is not None or x_folder_id is not None:
         run_id = str(uuid.uuid4())
         try:
             return await ingest_file(
@@ -103,8 +105,9 @@ async def upload_file(
                 department_id=str(x_department_id) if x_department_id else None,
                 branch_id=str(x_branch_id) if x_branch_id else None,
                 source_id=str(x_source_id) if x_source_id else None,
-                workflow_step_id=str(x_workflow_step_id),
+                workflow_step_id=str(x_workflow_step_id) if x_workflow_step_id else None,
                 requirement_id=str(x_requirement_id) if x_requirement_id else None,
+                folder_id=str(x_folder_id) if x_folder_id else None,
             )
         except ValueError as e:
             # MinerU wire-in 2026-05-18 — surface workflow whitelist rejections

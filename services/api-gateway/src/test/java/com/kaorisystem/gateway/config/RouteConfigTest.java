@@ -229,6 +229,11 @@ class RouteConfigTest {
                          "88888888-8888-8888-8888-888888888888/approve",        ORCH_URL);
         assertResolvesTo("/api/v1/workflow-documents/" +
                          "99999999-9999-9999-9999-999999999999/download",       ORCH_URL);
+        // ADR-0039 enterprise Document Repository / DMS
+        assertResolvesTo("/api/v1/document-folders",                            ORCH_URL);
+        assertResolvesTo("/api/v1/document-folders/" +
+                         "11111111-1111-1111-1111-111111111111/files",          ORCH_URL);
+        assertResolvesTo("/api/v1/document-repository/search?q=x",              ORCH_URL);
     }
 
     @Test

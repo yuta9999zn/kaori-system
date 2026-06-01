@@ -63,7 +63,7 @@ jsonschema==4.26.0
 # the Qwen2-VL llm-gateway adapter lands. Both libs are read-only on
 # the source bytes — no network calls.
 pypdf==6.12.2
-python-docx==1.1.2
+python-docx==1.2.0
 # 2026-05-18 Pattern 3 (MinerU borrow) — pdfplumber adds table
 # extraction. pypdf alone returns plain text per page with no layout
 # awareness; pdfplumber parses the layer tree + reconstructs tables

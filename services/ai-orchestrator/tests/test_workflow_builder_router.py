@@ -357,16 +357,23 @@ class TestUpdateWorkflow:
         assert body["issues"][0]["actual_edges"]   == 2
 
     def test_activate_with_healthy_decisions_passes(self, app_client, conn):
-        # decision_if_else with both branches wired → no issues.
-        conn.fetch.return_value = [
-            _row(
-                node_id=UUID(NODE_ID),
-                node_type="decision_if_else",
-                title="Decide quality",
-                title_vi=None,
-                decision_config=None,
-                outgoing_count=2,
-            ),
+        # decision_if_else with both branches wired → no dangling issue, and
+        # no approval_gate in the workflow. Activation runs two fetches in
+        # order: _check_dangling_branches then _check_approval_gates (gap 5,
+        # ADR-0037). side_effect feeds the decision row to the first and an
+        # empty gate set to the second so neither validator blocks.
+        conn.fetch.side_effect = [
+            [
+                _row(
+                    node_id=UUID(NODE_ID),
+                    node_type="decision_if_else",
+                    title="Decide quality",
+                    title_vi=None,
+                    decision_config=None,
+                    outgoing_count=2,
+                ),
+            ],
+            [],  # _check_approval_gates → no gates
         ]
         conn.fetchrow.return_value = _wf_row(state="ACTIVE_BASELINE")
         resp = app_client.put(

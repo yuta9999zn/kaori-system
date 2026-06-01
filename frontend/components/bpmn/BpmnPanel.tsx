@@ -202,7 +202,11 @@ export default function BpmnPanel({ workflowId }: { workflowId: string }) {
       {summary && (
         <div className="rounded-md-custom border border-[var(--border-color)] bg-white p-3 text-xs">
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[var(--text-secondary)]">
-            <span>Bước: <b className="text-[var(--text-primary)]">{summary.node_count}</b></span>
+            {/* "Phần tử" not "Bước": the BPMN diagram count includes synthetic
+                start/end events + gateways, so it legitimately exceeds the
+                workflow's authored step count (shown on the Builder/Báo cáo
+                tabs). Labelling it "Bước" made the 3 tabs look contradictory. */}
+            <span title="Tổng phần tử sơ đồ BPMN — gồm cả sự kiện bắt đầu/kết thúc và cổng (gateway), nên nhiều hơn số bước nghiệp vụ.">Phần tử: <b className="text-[var(--text-primary)]">{summary.node_count}</b></span>
             <span>Luồng: <b className="text-[var(--text-primary)]">{summary.edge_count}</b></span>
             <span>Thực thi được: <b className="text-emerald-700">{summary.executable_count}</b></span>
             <span>Trigger: <b className="text-[var(--text-primary)]">{summary.trigger_count}</b></span>

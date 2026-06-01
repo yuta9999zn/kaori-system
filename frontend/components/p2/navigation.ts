@@ -206,7 +206,7 @@ export const NAV_TREE: NavGroup[] = [
     title: 'Tài liệu',
     icon:  BookOpen,
     children: [
-      { title: 'Cài đặt',  path: '/p2/settings', phase: 1 },
+      { title: 'Cài đặt',  path: '/settings', phase: 1 },
     ],
   },
 ];

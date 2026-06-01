@@ -178,6 +178,21 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
 
   async function addCard() {
     const nextOrder = (sortedCards.at(-1)?.sequence_order ?? 0) + 1;
+    // Where to attach the new step? NOT sortedCards.at(-1): the highest
+    // sequence_order node is often the tail of whichever BRANCH sorts last
+    // (e.g. a switch's `default` branch), so wiring from it chained every new
+    // step onto that branch — the phantom "Bước 9→…→14" chain anh saw, which
+    // then propagated straight into the BPMN diagram. Attach to the real
+    // MAIN-flow tail instead: a node with no outgoing 'main' edge that is not
+    // itself a fork. Only auto-wire when that tail is UNAMBIGUOUS (exactly one
+    // open end); with multiple open branch ends we leave the step unattached
+    // and let the user pick which branch it belongs to.
+    const FORK_TYPES = ['decision_if_else', 'decision_switch', 'parallel_split'];
+    const mainEdges = (tree?.edges ?? []).filter((e) => (e.port_type ?? 'main') === 'main');
+    const hasMainOut = new Set(mainEdges.map((e) => String(e.source_node_id)));
+    const openEnds = sortedCards.filter(
+      (c) => !hasMainOut.has(String(c.node_id)) && !FORK_TYPES.includes(c.node_type),
+    );
     try {
       const created = await api<CardNode>(`/api/v1/workflows/${workflowId}/nodes`, {
         method: 'POST',
@@ -192,18 +207,13 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
           position_y: 100,
         }),
       });
-      // If we have a previous card, auto-edge previous → new for sequencing.
-      // EXCEPT when prev is a branching node (decision/switch/parallel_split):
-      // its out-flow is defined per-branch via the target selectors, so a plain
-      // 'next' edge would be a phantom extra branch. The user wires those.
-      const prev = sortedCards.at(-1);
-      const FORK_TYPES = ['decision_if_else', 'decision_switch', 'parallel_split'];
-      if (prev && !FORK_TYPES.includes(prev.node_type)) {
+      const autoWired = openEnds.length === 1;
+      if (autoWired) {
         try {
           await api(`/api/v1/workflows/${workflowId}/edges`, {
             method: 'POST',
             body: JSON.stringify({
-              source_node_id: prev.node_id,
+              source_node_id: openEnds[0].node_id,
               target_node_id: created.node_id,
               label: 'next',
               port_type: 'main',
@@ -213,7 +223,15 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
       }
       await loadTree();
       setSelectedCardId(created.node_id);
-      setSuccess(SUCCESS.node_added);
+      if (autoWired || sortedCards.length === 0) {
+        setSuccess(SUCCESS.node_added);
+      } else {
+        // No single trunk tail → don't guess a branch. Tell the user to wire it.
+        setToast({
+          kind: 'success',
+          msg: 'Đã thêm bước — workflow đang có nhiều nhánh/điểm cuối nên bước mới chưa tự nối. Hãy nối nó vào nhánh mong muốn.',
+        });
+      }
     } catch (e: any) {
       setProblem(e);
     }
@@ -2761,20 +2779,26 @@ function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[]
   const [steps, setSteps] = React.useState<DocStep[] | null>(null);
   const [treeLoading, setTreeLoading] = React.useState(true);
 
+  // ADR-0037 — the 3-tier document tree (class + status + version). Extracted
+  // so the per-step config modal can trigger a refetch after add/delete —
+  // otherwise the outer "X mục tài liệu" / per-step "X tài liệu" badges stay
+  // stale until a full page reload (the bug anh hit on 2026-06-01).
+  const loadSteps = React.useCallback(async () => {
+    try {
+      const t = await api<{ steps: DocStep[] }>(`/api/v1/workflows/${workflowId}/document-tree`);
+      setSteps(t.steps ?? []);
+    } catch {
+      setSteps([]);
+    }
+  }, [workflowId]);
+
   React.useEffect(() => {
     let cancelled = false;
     setTreeLoading(true);
     setLinksLoading(true);
     (async () => {
-      try {
-        // ADR-0037 — the 3-tier document tree (class + status + version).
-        const t = await api<{ steps: DocStep[] }>(`/api/v1/workflows/${workflowId}/document-tree`);
-        if (!cancelled) setSteps(t.steps ?? []);
-      } catch {
-        if (!cancelled) setSteps([]);
-      } finally {
-        if (!cancelled) setTreeLoading(false);
-      }
+      await loadSteps();
+      if (!cancelled) setTreeLoading(false);
       try {
         const links = await api<CrossLink[]>(`/api/v1/workflow-cross-links?workflow_id=${workflowId}`);
         if (!cancelled) setCrossLinks(links ?? []);
@@ -2785,7 +2809,7 @@ function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[]
       }
     })();
     return () => { cancelled = true; };
-  }, [workflowId]);
+  }, [workflowId, loadSteps]);
 
   const totalDocs = (steps ?? []).reduce((s, st) => s + st.doc_count, 0);
 
@@ -2813,7 +2837,7 @@ function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[]
           </p>
         ) : (
           <div className="space-y-3">
-            {steps.map((st, i) => <DocStepCard key={st.node_id} index={i} step={st} workflowId={workflowId} />)}
+            {steps.map((st, i) => <DocStepCard key={st.node_id} index={i} step={st} workflowId={workflowId} onMutated={loadSteps} />)}
           </div>
         )}
       </div>
@@ -2827,7 +2851,7 @@ function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[]
   );
 }
 
-function DocStepCard({ index, step, workflowId }: { index: number; step: DocStep; workflowId: string }) {
+function DocStepCard({ index, step, workflowId, onMutated }: { index: number; step: DocStep; workflowId: string; onMutated: () => void }) {
   const [open, setOpen] = React.useState(true);
   const [configuring, setConfiguring] = React.useState(false);
   const classes: Array<'input' | 'output' | 'reference'> = ['input', 'output', 'reference'];
@@ -2869,13 +2893,13 @@ function DocStepCard({ index, step, workflowId }: { index: number; step: DocStep
         </div>
       )}
       {configuring && <RequirementConfigModal workflowId={workflowId} nodeId={step.node_id} title={step.title}
-        onClose={() => setConfiguring(false)} />}
+        onClose={() => setConfiguring(false)} onMutated={onMutated} />}
     </div>
   );
 }
 
 // ADR-0037 Phase 1 — configure the input/output/reference documents a step needs.
-function RequirementConfigModal({ workflowId, nodeId, title, onClose }: any) {
+function RequirementConfigModal({ workflowId, nodeId, title, onClose, onMutated }: any) {
   const [reqs, setReqs] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [cls, setCls] = React.useState('input');
@@ -2895,9 +2919,9 @@ function RequirementConfigModal({ workflowId, nodeId, title, onClose }: any) {
     await api(`/api/v1/workflows/${workflowId}/nodes/${nodeId}/doc-requirements`, {
       method: 'POST', body: JSON.stringify({ doc_class: cls, name_vi: name, is_required: required }),
     });
-    setName(''); load();
+    setName(''); load(); onMutated?.();
   }
-  async function del(id: string) { await api(`/api/v1/doc-requirements/${id}`, { method: 'DELETE' }); load(); }
+  async function del(id: string) { await api(`/api/v1/doc-requirements/${id}`, { method: 'DELETE' }); load(); onMutated?.(); }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/40" onClick={onClose}>

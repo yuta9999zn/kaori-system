@@ -5,7 +5,7 @@ aiokafka==0.14.0
 httpx==0.28.1
 pydantic==2.13.4
 structlog==25.5.0
-prometheus-fastapi-instrumentator==7.1.0
+prometheus-fastapi-instrumentator==8.0.0
 
 # Phase 2 #2/#5 — distributed tracing.
 # OTel SDK + OTLP HTTP exporter ships traces to Tempo. Auto-instrumentation

@@ -639,7 +639,10 @@ export interface components {
         };
         /** Body_upload_file_upload_post */
         Body_upload_file_upload_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** CalendarRegisterRequest */
@@ -814,10 +817,6 @@ export interface components {
         };
         /** ValidationError */
         ValidationError: {
-            /** Context */
-            ctx?: Record<string, never>;
-            /** Input */
-            input?: unknown;
             /** Location */
             loc: (string | number)[];
             /** Message */
@@ -1611,6 +1610,8 @@ export interface operations {
                 "X-Branch-ID"?: string | null;
                 "X-Source-ID"?: string | null;
                 "X-Workflow-Step-ID"?: string | null;
+                "X-Requirement-ID"?: string | null;
+                "X-Folder-ID"?: string | null;
             };
             path?: never;
             cookie?: never;

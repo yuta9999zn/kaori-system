@@ -59,7 +59,7 @@
       "Body_upload_file_upload_post": {
         "properties": {
           "file": {
-            "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -458,13 +458,6 @@
       },
       "ValidationError": {
         "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
           "loc": {
             "items": {
               "anyOf": [
@@ -1906,6 +1899,40 @@
                 }
               ],
               "title": "X-Workflow-Step-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Requirement-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Requirement-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Folder-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Folder-Id"
             }
           }
         ],

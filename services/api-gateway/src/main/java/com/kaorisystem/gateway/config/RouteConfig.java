@@ -147,6 +147,18 @@ public class RouteConfig {
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))
 
+            // ---- Analysis frameworks + Reports ----
+            // frameworks.py (SWOT/6W/2H/Fishbone/5-Why generation) and
+            // reports.py (F-038) serve flat /api/v1 paths on ai-orchestrator.
+            // Without these routes the FE framework generation + report builder
+            // 404 at the edge even though the handlers work (verified direct on
+            // :8093) — re-baseline 2026-06-01.
+            .route("frameworks-reports", r -> r
+                .path("/api/v1/frameworks/**", "/api/v1/reports/**")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
             // ---- Shared services bucket (F-061 agents + future shared/) ----
             // POST /api/v1/shared/agents/sessions               (F-061 BE-SH-210)
             // POST /api/v1/shared/agents/workflows/{id}/invoke  (F-061 BE-SH-211)

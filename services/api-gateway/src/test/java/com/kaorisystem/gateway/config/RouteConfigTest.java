@@ -103,6 +103,9 @@ class RouteConfigTest {
             "multi-tier-analysis",
             // F-041 — explainability layer at /api/v1/explainability/**.
             "explainability",
+            // Analysis frameworks (SWOT/6W/2H/Fishbone) + reports (F-038) on
+            // ai-orchestrator — re-baseline 2026-06-01 (were unreachable: no edge route).
+            "frameworks-reports",
             // F-061 — shared services bucket. /api/v1/shared/agents/* now;
             // F-062 guardrails + F-063 external-AI gateway will share this
             // catchall.
@@ -269,6 +272,14 @@ class RouteConfigTest {
         assertResolvesTo("/api/v1/insights/feed",          ORCH_URL);
         assertResolvesTo("/api/v1/strategy/ask",           ORCH_URL);
         assertResolvesTo("/api/v1/ai/query",               ORCH_URL);
+    }
+
+    @Test
+    @DisplayName("frameworks + reports paths land on ai-orchestrator (re-baseline 2026-06-01)")
+    void frameworksReportsPathsGoToOrchestrator() {
+        assertResolvesTo("/api/v1/frameworks/templates",   ORCH_URL);
+        assertResolvesTo("/api/v1/frameworks/generate",    ORCH_URL);
+        assertResolvesTo("/api/v1/reports",                ORCH_URL);
     }
 
     @Test

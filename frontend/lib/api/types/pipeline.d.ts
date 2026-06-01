@@ -639,10 +639,7 @@ export interface components {
         };
         /** Body_upload_file_upload_post */
         Body_upload_file_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** CalendarRegisterRequest */
@@ -817,6 +814,10 @@ export interface components {
         };
         /** ValidationError */
         ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
             /** Location */
             loc: (string | number)[];
             /** Message */

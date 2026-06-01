@@ -36,10 +36,16 @@ def test_load_definition_selects_real_columns():
     # Executor key is now a real column (mig 117).
     assert "node_type_catalog_key" in sqls
     # config / condition are the real columns — aliased to the runner's names,
-    # never selected as standalone phantom columns.
-    assert "config AS config_json" in sqls
+    # never selected as standalone phantom columns. The builder writes
+    # decision_config while the runner reads config, so load_definition MERGES
+    # both real jsonb columns into the config_json the runner expects.
+    assert "COALESCE(config," in sqls
+    assert "COALESCE(decision_config," in sqls
+    assert "AS config_json" in sqls
     assert "condition AS condition_expr" in sqls
-    assert "config_json," not in sqls.replace("config AS config_json", "")
+    # `config_json` must only ever appear as an alias, never as a phantom
+    # selected column.
+    assert sqls.count("config_json") == sqls.count("AS config_json")
 
 
 def test_control_flow_executors_registered():

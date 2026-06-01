@@ -50,16 +50,20 @@ class TestWave5Coverage:
         ):
             assert REGISTRY.has(k), f"{k} missing"
 
-    def test_total_registry_46_full_coverage(self):
-        """Catalog has 46 business keys; all registered. Plus 'noop' — an infra
+    def test_total_registry_48_full_coverage(self):
+        """Catalog has 48 business keys; all registered. Plus 'noop' — an infra
         flow-marker executor for BPMN start/end/intermediate events (not a
         node_type_catalog row), added 2026-05-30. 'contract' added by ADR-0037
-        Phase 3 (mig 125)."""
-        # 6 + 2 + 8 + 10 + 8 + 11 = 45 catalog + 1 contract (ADR-0037) + 1 noop
+        Phase 3 (mig 125). 'loop_foreach' + 'loop_end' added by mig 128
+        (for-each runner, B2)."""
+        # 6 + 2 + 8 + 10 + 8 + 11 = 45 wave catalog + 2 loop (mig 128)
+        #   + 1 contract (ADR-0037) = 48 catalog + 1 noop
         keys = REGISTRY.list_keys()
         assert "noop" in keys
         assert "contract" in keys
-        assert len([k for k in keys if k != "noop"]) == 46
+        assert "loop_foreach" in keys
+        assert "loop_end" in keys
+        assert len([k for k in keys if k != "noop"]) == 48
 
 
 class TestWave5SideEffectClass:

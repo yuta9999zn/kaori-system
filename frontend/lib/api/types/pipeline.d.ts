@@ -39,8 +39,11 @@ export interface paths {
         put?: never;
         /**
          * Apply Cleaning Rules
-         * @description Apply selected cleaning rules to Bronze data → write Silver layer.
-         *     K-2: Bronze rows never modified. Silver rows written fresh.
+         * @description Apply selected cleaning rules to Bronze → write Silver. ASYNC: validate,
+         *     then return 202 and run the heavy rule-application + Silver write (tens of
+         *     thousands of rows across sheets — synchronously it blew the gateway 30s
+         *     → 504) in a BackgroundTask. Poll GET /upload/{run_id}/status until
+         *     'silver_complete' or 'failed'. K-2: Bronze rows never modified.
          *
          *     Validation: UUID-typed inputs return 422 on malformed values.
          */
@@ -63,6 +66,10 @@ export interface paths {
         /**
          * Get Cleaning Suggestions
          * @description Return applicable cleaning rules based on detected schema.
+         *
+         *     CR-0016 closeout: when DERIVE_LINE_TOTAL applies, attach MEASURED amount
+         *     signals + a suggestion (presence-based, no forced threshold) so the user
+         *     approves the unit-price × quantity derivation with the evidence in view.
          *
          *     Validation: UUID-typed run_id / file_id / X-Enterprise-ID return 422 on
          *     malformed values.
@@ -188,9 +195,9 @@ export interface paths {
          *     Silver: aggregate of silver_rows for this file + applied_rules
          *              top-3 (null when the file has never been cleaned).
          *     Gold:   best-effort COUNT DISTINCT customer_external_id seen in
-         *              this file's silver clean_data → how many gold_features
+         *              this file's silver row_data → how many gold_features
          *              rows this file contributes to. Null when the silver
-         *              clean_data doesn't carry the canonical customer key
+         *              row_data doesn't carry the canonical customer key
          *              (per MEDALLION_CONTRACT.md the tenant must onboard with
          *              that mapping; older pipelines may not have it).
          */
@@ -238,7 +245,7 @@ export interface paths {
          * Sample Silver Dataset
          * @description Sample N cleaned rows from a silver dataset (default 50, max 200).
          *
-         *     K-5 — silver_rows.clean_data already has PII redacted by the
+         *     K-5 — silver_rows.row_data already has PII redacted by the
          *     cleaning pipeline. We never re-mask here; the source of truth is
          *     what the cleaning step wrote.
          */
@@ -518,6 +525,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/schema/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Canonical Fields */
+        get: operations["list_canonical_fields_schema_fields_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/upload": {
         parameters: {
             query?: never;
@@ -531,27 +555,20 @@ export interface paths {
          * Upload File
          * @description Upload a data file (Excel, CSV, ODS, ZIP, SQL).
          *
-         *     Returns run_id for status polling.
-         *     Idempotent: same file hash from same enterprise → returns existing run_id.
+         *     Two paths:
+         *       • **Workflow-card attach** (X-Workflow-Step-ID set) → SYNCHRONOUS. These
+         *         carry the required_document_types whitelist (must reject wrong-kind
+         *         before the dedup short-circuit) and are typically small docs. Returns
+         *         the full ingest result, as before.
+         *       • **Basic data upload** (no X-Workflow-Step-ID) → ASYNC. A large workbook
+         *         (parse + detect + Bronze write) can exceed the gateway timeout, so we
+         *         return 202 {run_id, status:'uploading'} immediately and ingest in a
+         *         BackgroundTask. Poll GET /upload/{run_id}/status until 'bronze_complete'
+         *         / 'silver_complete' / 'unstructured_pending' / 'failed'.
          *
-         *     P15-S11 Tuần 8 — dept/branch/source attribution per mig 046-047
-         *     plus optional workflow-card attachment per mig 053.
-         *
-         *     Headers:
-         *       - X-Department-ID     optional. Default = enterprise's Marketing default.
-         *       - X-Branch-ID         optional. Default = enterprise's is_default branch.
-         *       - X-Source-ID         optional. Default = the dept's Manual upload source.
-         *       - X-Workflow-Step-ID  optional. When supplied, the upload attaches to that
-         *                             workflow card — Bronze ingestor uses the card's
-         *                             `expected_mapping_template_id` (skips filename-glob
-         *                             guessing) and writes a workflow_step_documents row
-         *                             so the tree viewer shows the file under that card.
-         *
-         *     Cross-tenant guard: any supplied ID that doesn't belong to the enterprise
-         *     returns 400.
-         *
-         *     Validation: tenant + user headers must be valid UUIDs (FastAPI returns
-         *     422 automatically on malformed values).
+         *     Idempotent (K-8): same file hash + enterprise → existing non-failed run_id
+         *     is reused (async path checks before spawning; sync path checks inside
+         *     ingest_file). Cross-tenant guard: a supplied ID not in the enterprise → 400.
          */
         post: operations["upload_file_upload_post"];
         delete?: never;
@@ -868,7 +885,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1559,6 +1576,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_canonical_fields_schema_fields_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

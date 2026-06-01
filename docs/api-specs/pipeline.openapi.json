@@ -562,7 +562,7 @@
     },
     "/clean/apply": {
       "post": {
-        "description": "Apply selected cleaning rules to Bronze data → write Silver layer.\nK-2: Bronze rows never modified. Silver rows written fresh.\n\nValidation: UUID-typed inputs return 422 on malformed values.",
+        "description": "Apply selected cleaning rules to Bronze → write Silver. ASYNC: validate,\nthen return 202 and run the heavy rule-application + Silver write (tens of\nthousands of rows across sheets — synchronously it blew the gateway 30s\n→ 504) in a BackgroundTask. Poll GET /upload/{run_id}/status until\n'silver_complete' or 'failed'. K-2: Bronze rows never modified.\n\nValidation: UUID-typed inputs return 422 on malformed values.",
         "operationId": "apply_cleaning_rules_clean_apply_post",
         "parameters": [
           {
@@ -587,7 +587,7 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {}
@@ -614,7 +614,7 @@
     },
     "/clean/suggestions": {
       "post": {
-        "description": "Return applicable cleaning rules based on detected schema.\n\nValidation: UUID-typed run_id / file_id / X-Enterprise-ID return 422 on\nmalformed values.",
+        "description": "Return applicable cleaning rules based on detected schema.\n\nCR-0016 closeout: when DERIVE_LINE_TOTAL applies, attach MEASURED amount\nsignals + a suggestion (presence-based, no forced threshold) so the user\napproves the unit-price × quantity derivation with the evidence in view.\n\nValidation: UUID-typed run_id / file_id / X-Enterprise-ID return 422 on\nmalformed values.",
         "operationId": "get_cleaning_suggestions_clean_suggestions_post",
         "parameters": [
           {
@@ -940,7 +940,7 @@
     },
     "/data/lineage": {
       "get": {
-        "description": "Trace one bronze file through Silver and Gold.\n\nBronze: file + parent run metadata (always present if 404 doesn't fire).\nSilver: aggregate of silver_rows for this file + applied_rules\n         top-3 (null when the file has never been cleaned).\nGold:   best-effort COUNT DISTINCT customer_external_id seen in\n         this file's silver clean_data → how many gold_features\n         rows this file contributes to. Null when the silver\n         clean_data doesn't carry the canonical customer key\n         (per MEDALLION_CONTRACT.md the tenant must onboard with\n         that mapping; older pipelines may not have it).",
+        "description": "Trace one bronze file through Silver and Gold.\n\nBronze: file + parent run metadata (always present if 404 doesn't fire).\nSilver: aggregate of silver_rows for this file + applied_rules\n         top-3 (null when the file has never been cleaned).\nGold:   best-effort COUNT DISTINCT customer_external_id seen in\n         this file's silver row_data → how many gold_features\n         rows this file contributes to. Null when the silver\n         row_data doesn't carry the canonical customer key\n         (per MEDALLION_CONTRACT.md the tenant must onboard with\n         that mapping; older pipelines may not have it).",
         "operationId": "get_lineage_data_lineage_get",
         "parameters": [
           {
@@ -1066,7 +1066,7 @@
     },
     "/data/silver/datasets/{file_id}/sample": {
       "get": {
-        "description": "Sample N cleaned rows from a silver dataset (default 50, max 200).\n\nK-5 — silver_rows.clean_data already has PII redacted by the\ncleaning pipeline. We never re-mask here; the source of truth is\nwhat the cleaning step wrote.",
+        "description": "Sample N cleaned rows from a silver dataset (default 50, max 200).\n\nK-5 — silver_rows.row_data already has PII redacted by the\ncleaning pipeline. We never re-mask here; the source of truth is\nwhat the cleaning step wrote.",
         "operationId": "sample_silver_dataset_data_silver_datasets__file_id__sample_get",
         "parameters": [
           {
@@ -1789,9 +1789,28 @@
         ]
       }
     },
+    "/schema/fields": {
+      "get": {
+        "operationId": "list_canonical_fields_schema_fields_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Canonical Fields",
+        "tags": [
+          "Canonical — Schema"
+        ]
+      }
+    },
     "/upload": {
       "post": {
-        "description": "Upload a data file (Excel, CSV, ODS, ZIP, SQL).\n\nReturns run_id for status polling.\nIdempotent: same file hash from same enterprise → returns existing run_id.\n\nP15-S11 Tuần 8 — dept/branch/source attribution per mig 046-047\nplus optional workflow-card attachment per mig 053.\n\nHeaders:\n  - X-Department-ID     optional. Default = enterprise's Marketing default.\n  - X-Branch-ID         optional. Default = enterprise's is_default branch.\n  - X-Source-ID         optional. Default = the dept's Manual upload source.\n  - X-Workflow-Step-ID  optional. When supplied, the upload attaches to that\n                        workflow card — Bronze ingestor uses the card's\n                        `expected_mapping_template_id` (skips filename-glob\n                        guessing) and writes a workflow_step_documents row\n                        so the tree viewer shows the file under that card.\n\nCross-tenant guard: any supplied ID that doesn't belong to the enterprise\nreturns 400.\n\nValidation: tenant + user headers must be valid UUIDs (FastAPI returns\n422 automatically on malformed values).",
+        "description": "Upload a data file (Excel, CSV, ODS, ZIP, SQL).\n\nTwo paths:\n  • **Workflow-card attach** (X-Workflow-Step-ID set) → SYNCHRONOUS. These\n    carry the required_document_types whitelist (must reject wrong-kind\n    before the dedup short-circuit) and are typically small docs. Returns\n    the full ingest result, as before.\n  • **Basic data upload** (no X-Workflow-Step-ID) → ASYNC. A large workbook\n    (parse + detect + Bronze write) can exceed the gateway timeout, so we\n    return 202 {run_id, status:'uploading'} immediately and ingest in a\n    BackgroundTask. Poll GET /upload/{run_id}/status until 'bronze_complete'\n    / 'silver_complete' / 'unstructured_pending' / 'failed'.\n\nIdempotent (K-8): same file hash + enterprise → existing non-failed run_id\nis reused (async path checks before spawning; sync path checks inside\ningest_file). Cross-tenant guard: a supplied ID not in the enterprise → 400.",
         "operationId": "upload_file_upload_post",
         "parameters": [
           {

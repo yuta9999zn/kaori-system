@@ -1,6 +1,91 @@
 {
   "components": {
     "schemas": {
+      "AIConfigOut": {
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "config_key": {
+            "title": "Config Key",
+            "type": "string"
+          },
+          "config_value": {
+            "title": "Config Value",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "max_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Value"
+          },
+          "min_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Value"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "value_type": {
+            "title": "Value Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "config_key",
+          "config_value",
+          "value_type",
+          "min_value",
+          "max_value",
+          "description",
+          "applied",
+          "updated_at"
+        ],
+        "title": "AIConfigOut",
+        "type": "object"
+      },
+      "AIConfigUpdate": {
+        "properties": {
+          "config_value": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Config Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "config_value"
+        ],
+        "title": "AIConfigUpdate",
+        "type": "object"
+      },
       "AIQueryRequest": {
         "properties": {
           "consent_external": {
@@ -669,6 +754,104 @@
         "title": "BootstrapStatusOut",
         "type": "object"
       },
+      "BpmnDocOut": {
+        "description": "The BPMN 2.0 XML authored in the bpmn-js builder for a workflow.",
+        "properties": {
+          "bpmn_xml": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bpmn Xml"
+          },
+          "design_summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design Summary"
+          },
+          "last_modified_at": {
+            "format": "date-time",
+            "title": "Last Modified At",
+            "type": "string"
+          },
+          "workflow_id": {
+            "format": "uuid",
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id",
+          "last_modified_at"
+        ],
+        "title": "BpmnDocOut",
+        "type": "object"
+      },
+      "BpmnDocUpdate": {
+        "properties": {
+          "bpmn_xml": {
+            "maxLength": 2000000,
+            "minLength": 1,
+            "title": "Bpmn Xml",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bpmn_xml"
+        ],
+        "title": "BpmnDocUpdate",
+        "type": "object"
+      },
+      "BpmnSyncOut": {
+        "description": "Result of projecting the BPMN diagram onto workflow_nodes/edges.",
+        "properties": {
+          "dangling_branches": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Dangling Branches",
+            "type": "array"
+          },
+          "design_summary": {
+            "additionalProperties": true,
+            "title": "Design Summary",
+            "type": "object"
+          },
+          "edges_created": {
+            "title": "Edges Created",
+            "type": "integer"
+          },
+          "nodes_created": {
+            "title": "Nodes Created",
+            "type": "integer"
+          },
+          "workflow_id": {
+            "format": "uuid",
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id",
+          "nodes_created",
+          "edges_created",
+          "design_summary"
+        ],
+        "title": "BpmnSyncOut",
+        "type": "object"
+      },
       "BusinessDivisionCreate": {
         "properties": {
           "corporate_group_id": {
@@ -1042,6 +1225,47 @@
           "horizon_days"
         ],
         "title": "CapacityForecastOut",
+        "type": "object"
+      },
+      "ChainIn": {
+        "properties": {
+          "department_id": {
+            "format": "uuid",
+            "title": "Department Id",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "name_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Vi"
+          }
+        },
+        "required": [
+          "department_id",
+          "name"
+        ],
+        "title": "ChainIn",
         "type": "object"
       },
       "ChatRequest": {
@@ -1487,6 +1711,94 @@
           "granted"
         ],
         "title": "ConsentRequest",
+        "type": "object"
+      },
+      "ContractIn": {
+        "properties": {
+          "contract_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Type"
+          },
+          "department_id": {
+            "format": "uuid",
+            "title": "Department Id",
+            "type": "string"
+          },
+          "parties": {
+            "items": {
+              "$ref": "#/components/schemas/PartyIn"
+            },
+            "title": "Parties",
+            "type": "array"
+          },
+          "required_signatures": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Signatures"
+          },
+          "sign_mode": {
+            "default": "all",
+            "title": "Sign Mode",
+            "type": "string"
+          },
+          "template_file_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template File Id"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "value_vnd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Vnd"
+          },
+          "workflow_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Run Id"
+          }
+        },
+        "required": [
+          "department_id",
+          "title"
+        ],
+        "title": "ContractIn",
         "type": "object"
       },
       "CorporateGroupCreate": {
@@ -3058,6 +3370,42 @@
         "title": "DecisionActionRequest",
         "type": "object"
       },
+      "DelegationIn": {
+        "properties": {
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "to_user_id": {
+            "format": "uuid",
+            "title": "To User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to_user_id"
+        ],
+        "title": "DelegationIn",
+        "type": "object"
+      },
       "DepartmentCreate": {
         "properties": {
           "dept_type": {
@@ -3313,6 +3661,31 @@
           "is_required"
         ],
         "title": "DepartmentTemplateOut",
+        "type": "object"
+      },
+      "DeptRoleIn": {
+        "properties": {
+          "department_id": {
+            "format": "uuid",
+            "title": "Department Id",
+            "type": "string"
+          },
+          "functional_role": {
+            "title": "Functional Role",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "department_id",
+          "functional_role"
+        ],
+        "title": "DeptRoleIn",
         "type": "object"
       },
       "DistributeRequest": {
@@ -3699,6 +4072,283 @@
         "title": "DlqSummaryOut",
         "type": "object"
       },
+      "DocClassifyIn": {
+        "properties": {
+          "doc_class": {
+            "title": "Doc Class",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "requirement_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement Id"
+          }
+        },
+        "required": [
+          "doc_class"
+        ],
+        "title": "DocClassifyIn",
+        "type": "object"
+      },
+      "DocRequirementIn": {
+        "properties": {
+          "allowed_formats": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Formats"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "doc_class": {
+            "description": "input | output | reference",
+            "title": "Doc Class",
+            "type": "string"
+          },
+          "is_required": {
+            "default": true,
+            "title": "Is Required",
+            "type": "boolean"
+          },
+          "name_vi": {
+            "title": "Name Vi",
+            "type": "string"
+          },
+          "sort_order": {
+            "default": 0,
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "template_file_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template File Id"
+          }
+        },
+        "required": [
+          "doc_class",
+          "name_vi"
+        ],
+        "title": "DocRequirementIn",
+        "type": "object"
+      },
+      "DocTransitionIn": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "to_status": {
+            "title": "To Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to_status"
+        ],
+        "title": "DocTransitionIn",
+        "type": "object"
+      },
+      "DocumentOut": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "lang": {
+            "title": "Lang",
+            "type": "string"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "similarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Similarity"
+          },
+          "snippet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snippet"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "tier": {
+            "title": "Tier",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id",
+          "tier",
+          "scope",
+          "category",
+          "title",
+          "source",
+          "source_url",
+          "lang",
+          "tags"
+        ],
+        "title": "DocumentOut",
+        "type": "object"
+      },
+      "DryRunOut": {
+        "properties": {
+          "taken_edge_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Taken Edge Ids",
+            "type": "array"
+          },
+          "trace": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Trace",
+            "type": "array"
+          },
+          "unreached": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unreached",
+            "type": "array"
+          },
+          "visited_node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Visited Node Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "visited_node_ids",
+          "taken_edge_ids",
+          "trace",
+          "unreached"
+        ],
+        "title": "DryRunOut",
+        "type": "object"
+      },
+      "DryRunRequest": {
+        "properties": {
+          "input": {
+            "additionalProperties": true,
+            "title": "Input",
+            "type": "object"
+          }
+        },
+        "title": "DryRunRequest",
+        "type": "object"
+      },
       "EdgeCreate": {
         "properties": {
           "condition": {
@@ -3724,6 +4374,17 @@
               }
             ],
             "title": "Label"
+          },
+          "port_type": {
+            "default": "main",
+            "enum": [
+              "main",
+              "ai_tool",
+              "ai_memory",
+              "ai_model"
+            ],
+            "title": "Port Type",
+            "type": "string"
           },
           "source_node_id": {
             "format": "uuid",
@@ -3771,6 +4432,11 @@
               }
             ],
             "title": "Label"
+          },
+          "port_type": {
+            "default": "main",
+            "title": "Port Type",
+            "type": "string"
           },
           "source_node_id": {
             "format": "uuid",
@@ -4814,6 +5480,93 @@
         "title": "IndustryOut",
         "type": "object"
       },
+      "IngestRequest": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "content": {
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "lang": {
+            "default": "vi",
+            "maxLength": 8,
+            "title": "Lang",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "content"
+        ],
+        "title": "IngestRequest",
+        "type": "object"
+      },
+      "IngestResponse": {
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id",
+          "status"
+        ],
+        "title": "IngestResponse",
+        "type": "object"
+      },
       "InterventionPlanOut": {
         "description": "Resolved plan — channel + gate + rationale. FE/CSM tooling shows\nrationale on the audit timeline.",
         "properties": {
@@ -5174,6 +5927,65 @@
         "title": "KeyResultUpdate",
         "type": "object"
       },
+      "LevelIn": {
+        "properties": {
+          "approver_roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Approver Roles",
+            "type": "array"
+          },
+          "escalate_to_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalate To Role"
+          },
+          "level_no": {
+            "minimum": 1.0,
+            "title": "Level No",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "one",
+            "title": "Mode",
+            "type": "string"
+          },
+          "on_timeout": {
+            "default": "escalate",
+            "title": "On Timeout",
+            "type": "string"
+          },
+          "required_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Count"
+          },
+          "sla_minutes": {
+            "default": 1440,
+            "title": "Sla Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level_no",
+          "approver_roles"
+        ],
+        "title": "LevelIn",
+        "type": "object"
+      },
       "LineageEdgeOut": {
         "properties": {
           "edge_id": {
@@ -5292,6 +6104,22 @@
           "edges"
         ],
         "title": "LineageWalkOut",
+        "type": "object"
+      },
+      "ListResponse": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentOut"
+            },
+            "title": "Documents",
+            "type": "array"
+          }
+        },
+        "required": [
+          "documents"
+        ],
+        "title": "ListResponse",
         "type": "object"
       },
       "LockAcquire": {
@@ -5694,6 +6522,31 @@
         "title": "NOVTrendResponse",
         "type": "object"
       },
+      "NewVersionIn": {
+        "properties": {
+          "change_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Reason"
+          },
+          "file_id": {
+            "format": "uuid",
+            "title": "File Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id"
+        ],
+        "title": "NewVersionIn",
+        "type": "object"
+      },
       "NodeCreate": {
         "properties": {
           "category": {
@@ -5731,12 +6584,36 @@
             "title": "Hashtags",
             "type": "array"
           },
+          "lane_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lane Name"
+          },
           "node_type": {
             "default": "step",
             "maxLength": 50,
-            "pattern": "^(step|decision_if_else|decision_switch|approval_gate|wait_event|sla_timer|parallel_split|parallel_join|subworkflow|notification)$",
+            "pattern": "^(step|decision_if_else|decision_switch|approval_gate|wait_event|sla_timer|parallel_split|parallel_join|subworkflow|notification|loop_foreach|loop_end)$",
             "title": "Node Type",
             "type": "string"
+          },
+          "node_type_catalog_key": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Type Catalog Key"
           },
           "note": {
             "anyOf": [
@@ -5806,6 +6683,39 @@
       },
       "NodeOut": {
         "properties": {
+          "attached_to_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attached To Ref"
+          },
+          "bpmn_element_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bpmn Element Id"
+          },
+          "bpmn_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bpmn Type"
+          },
           "category": {
             "title": "Category",
             "type": "string"
@@ -5814,6 +6724,17 @@
             "additionalProperties": true,
             "title": "Decision Config",
             "type": "object"
+          },
+          "event_definition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Definition"
           },
           "expected_mapping_template_id": {
             "anyOf": [
@@ -5834,6 +6755,17 @@
             "title": "Hashtags",
             "type": "array"
           },
+          "lane_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lane Name"
+          },
           "node_id": {
             "format": "uuid",
             "title": "Node Id",
@@ -5842,6 +6774,17 @@
           "node_type": {
             "title": "Node Type",
             "type": "string"
+          },
+          "node_type_catalog_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Type Catalog Key"
           },
           "note": {
             "anyOf": [
@@ -5853,6 +6796,17 @@
               }
             ],
             "title": "Note"
+          },
+          "pool_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool Name"
           },
           "position_x": {
             "title": "Position X",
@@ -5958,6 +6912,11 @@
             "title": "Is Irreversible",
             "type": "boolean"
           },
+          "is_trigger": {
+            "default": false,
+            "title": "Is Trigger",
+            "type": "boolean"
+          },
           "node_type_key": {
             "title": "Node Type Key",
             "type": "string"
@@ -5996,6 +6955,17 @@
           "sort_order": {
             "title": "Sort Order",
             "type": "integer"
+          },
+          "type_version": {
+            "default": 1,
+            "title": "Type Version",
+            "type": "integer"
+          },
+          "ui_schema_json": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Ui Schema Json",
+            "type": "object"
           }
         },
         "required": [
@@ -6068,10 +7038,22 @@
             ],
             "title": "Hashtags"
           },
+          "lane_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lane Name"
+          },
           "node_type": {
             "anyOf": [
               {
-                "pattern": "^(step|decision_if_else|decision_switch|approval_gate|wait_event|sla_timer|parallel_split|parallel_join|subworkflow|notification)$",
+                "pattern": "^(step|decision_if_else|decision_switch|approval_gate|wait_event|sla_timer|parallel_split|parallel_join|subworkflow|notification|loop_foreach|loop_end)$",
                 "type": "string"
               },
               {
@@ -6079,6 +7061,18 @@
               }
             ],
             "title": "Node Type"
+          },
+          "node_type_catalog_key": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Type Catalog Key"
           },
           "note": {
             "anyOf": [
@@ -7050,6 +8044,58 @@
         "title": "PaletteResponse",
         "type": "object"
       },
+      "PartyIn": {
+        "properties": {
+          "external_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Email"
+          },
+          "external_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Name"
+          },
+          "internal_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal User Id"
+          },
+          "party_role": {
+            "title": "Party Role",
+            "type": "string"
+          },
+          "sign_order": {
+            "default": 1,
+            "title": "Sign Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "party_role"
+        ],
+        "title": "PartyIn",
+        "type": "object"
+      },
       "Plan": {
         "description": "Planner output. The orchestrator hands this to the executor\nverbatim — no re-ordering, no per-step re-prompting.\n\n``rationale`` is the planner's overall narrative (\"I chose to fetch\ncustomer details first so I can personalise the draft email\"). It\ndoes NOT influence execution but reads well in the transcript.",
         "properties": {
@@ -7845,6 +8891,31 @@
           "history_depth"
         ],
         "title": "ReencryptStatusOut",
+        "type": "object"
+      },
+      "RejectIn": {
+        "properties": {
+          "party_id": {
+            "format": "uuid",
+            "title": "Party Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "party_id"
+        ],
+        "title": "RejectIn",
         "type": "object"
       },
       "ReplayOut": {
@@ -8996,6 +10067,60 @@
         "title": "RunListResponse",
         "type": "object"
       },
+      "SearchRequest": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "query": {
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "top_k": {
+            "default": 5,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "SearchRequest",
+        "type": "object"
+      },
+      "SearchResponse": {
+        "properties": {
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentOut"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "query",
+          "results"
+        ],
+        "title": "SearchResponse",
+        "type": "object"
+      },
       "SessionRequest": {
         "description": "POST /api/v1/shared/agents/sessions body.\n\n``input`` shape varies per workflow — validated against the\nworkflow's input_schema (workflows.py) at the orchestrator layer\nrather than at the FastAPI surface, because the validator needs\naccess to the registry. Letting the wrong shape through here would\njust bounce off the orchestrator with a 400.",
         "properties": {
@@ -9109,6 +10234,31 @@
           "dry_run"
         ],
         "title": "SessionResponse",
+        "type": "object"
+      },
+      "SignIn": {
+        "properties": {
+          "document_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Sha256"
+          },
+          "party_id": {
+            "format": "uuid",
+            "title": "Party Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "party_id"
+        ],
+        "title": "SignIn",
         "type": "object"
       },
       "SimulateRequest": {
@@ -10976,6 +12126,28 @@
             "format": "uuid",
             "title": "Department Id",
             "type": "string"
+          },
+          "department_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Name"
+          },
+          "dept_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dept Type"
           },
           "description": {
             "anyOf": [
@@ -13792,6 +14964,429 @@
         ]
       }
     },
+    "/approval-chains": {
+      "get": {
+        "operationId": "list_chains_approval_chains_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Chains",
+        "tags": [
+          "Approval Chains & RBAC (Tier-3)"
+        ]
+      },
+      "post": {
+        "operationId": "create_chain_approval_chains_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChainIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Chain",
+        "tags": [
+          "Approval Chains & RBAC (Tier-3)"
+        ]
+      }
+    },
+    "/approval-chains/{chain_id}": {
+      "get": {
+        "operationId": "get_chain_approval_chains__chain_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chain_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Chain",
+        "tags": [
+          "Approval Chains & RBAC (Tier-3)"
+        ]
+      }
+    },
+    "/approval-chains/{chain_id}/levels": {
+      "post": {
+        "operationId": "add_level_approval_chains__chain_id__levels_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chain_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LevelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Level",
+        "tags": [
+          "Approval Chains & RBAC (Tier-3)"
+        ]
+      }
+    },
+    "/approval-delegations": {
+      "get": {
+        "operationId": "list_delegations_approval_delegations_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Delegations",
+        "tags": [
+          "Approval Chains & RBAC (Tier-3)"
+        ]
+      },
+      "post": {
+        "operationId": "create_delegation_approval_delegations_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelegationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Delegation",
+        "tags": [
+          "Approval Chains & RBAC (Tier-3)"
+        ]
+      }
+    },
+    "/approval-delegations/{delegation_id}": {
+      "delete": {
+        "operationId": "revoke_delegation_approval_delegations__delegation_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "delegation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Delegation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Delegation",
+        "tags": [
+          "Approval Chains & RBAC (Tier-3)"
+        ]
+      }
+    },
+    "/approval-inbox": {
+      "get": {
+        "description": "Pending approvals awaiting THIS caller across every run — the approver\ninbox. Filters to rows where the caller's role is in approver_roles (or they\nare the pinned approver). No role header → all pending (manager/admin view).\nCarries run/workflow context + SLA remaining + chain level.",
+        "operationId": "approval_inbox_approval_inbox_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approval Inbox",
+        "tags": [
+          "Approval Chains & RBAC (Tier-3)"
+        ]
+      }
+    },
     "/billing/summary": {
       "get": {
         "description": "Return quota usage for current billing period.",
@@ -14201,6 +15796,405 @@
         "summary": "Chat Platform",
         "tags": [
           "Chat"
+        ]
+      }
+    },
+    "/contracts": {
+      "get": {
+        "operationId": "list_contracts_contracts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Department-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Department-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Contracts",
+        "tags": [
+          "Contracts (Tier-3)"
+        ]
+      },
+      "post": {
+        "operationId": "create_contract_contracts_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Contract",
+        "tags": [
+          "Contracts (Tier-3)"
+        ]
+      }
+    },
+    "/contracts/{contract_id}": {
+      "get": {
+        "operationId": "get_contract_contracts__contract_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contract_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Contract Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Contract",
+        "tags": [
+          "Contracts (Tier-3)"
+        ]
+      }
+    },
+    "/contracts/{contract_id}/reject": {
+      "post": {
+        "operationId": "reject_contract_contracts__contract_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contract_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Contract Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject Contract",
+        "tags": [
+          "Contracts (Tier-3)"
+        ]
+      }
+    },
+    "/contracts/{contract_id}/send": {
+      "post": {
+        "operationId": "send_for_signing_contracts__contract_id__send_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contract_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Contract Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send For Signing",
+        "tags": [
+          "Contracts (Tier-3)"
+        ]
+      }
+    },
+    "/contracts/{contract_id}/sign": {
+      "post": {
+        "description": "Internal click-to-sign. Appends an immutable signature; when the required\nsignatures land, the contract becomes 'hiệu lực' and (if it was produced by a\ncontract node) resumes the paused workflow run.",
+        "operationId": "sign_contract_contracts__contract_id__sign_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contract_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Contract Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sign Contract",
+        "tags": [
+          "Contracts (Tier-3)"
         ]
       }
     },
@@ -15804,6 +17798,111 @@
         "summary": "Resolve Role Template",
         "tags": [
           "Role Templates"
+        ]
+      }
+    },
+    "/doc-requirements/{requirement_id}": {
+      "delete": {
+        "operationId": "delete_doc_requirement_doc_requirements__requirement_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requirement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Requirement Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Doc Requirement",
+        "tags": [
+          "Workflow Documents (Tier-3)"
+        ]
+      },
+      "put": {
+        "operationId": "update_doc_requirement_doc_requirements__requirement_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requirement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Requirement Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocRequirementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Doc Requirement",
+        "tags": [
+          "Workflow Documents (Tier-3)"
         ]
       }
     },
@@ -17713,6 +19812,179 @@
         ]
       }
     },
+    "/knowledge-base/documents": {
+      "get": {
+        "description": "List knowledge visible to the tenant: global (tier 1-3) + own (tier 4).",
+        "operationId": "list_documents_knowledge_base_documents_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Documents",
+        "tags": [
+          "Knowledge Base"
+        ]
+      },
+      "post": {
+        "description": "Ingest one tenant-specific (tier 4) knowledge doc. Embedded synchronously\nso it is searchable immediately.",
+        "operationId": "ingest_document_knowledge_base_documents_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ingest Document",
+        "tags": [
+          "Knowledge Base"
+        ]
+      }
+    },
+    "/knowledge-base/search": {
+      "post": {
+        "description": "Semantic search over global + own knowledge (cosine over BGE-M3).",
+        "operationId": "search_knowledge_knowledge_base_search_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Knowledge",
+        "tags": [
+          "Knowledge Base"
+        ]
+      }
+    },
     "/lineage/{kind}/{object_id}/downstream": {
       "get": {
         "description": "Walk the lineage graph forward from (kind, object_id). Answers\n'what did this object produce?'",
@@ -19493,6 +21765,147 @@
         ]
       }
     },
+    "/platform/llm/config": {
+      "get": {
+        "description": "List platform AI tuning knobs (RAG / memory / grounding / embedding).\nSUPER_ADMIN only. `applied=false` knobs are surfaced but not yet wired.",
+        "operationId": "list_ai_config_platform_llm_config_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AIConfigOut"
+                  },
+                  "title": "Response List Ai Config Platform Llm Config Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Ai Config",
+        "tags": [
+          "LLM Operations"
+        ]
+      }
+    },
+    "/platform/llm/config/{config_key}": {
+      "patch": {
+        "description": "Update one knob. SUPER_ADMIN only. Validates against the row's declared\ntype + min/max. Invalidates the ai_config cache so the change takes effect\nwithin seconds (TTL).",
+        "operationId": "update_ai_config_platform_llm_config__config_key__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "config_key",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "title": "Config Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIConfigUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIConfigOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Ai Config",
+        "tags": [
+          "LLM Operations"
+        ]
+      }
+    },
     "/platform/llm/tokens/breakdown": {
       "get": {
         "operationId": "token_breakdown_platform_llm_tokens_breakdown_get",
@@ -21228,6 +23641,152 @@
         ]
       }
     },
+    "/user-department-roles": {
+      "get": {
+        "operationId": "list_dept_roles_user_department_roles_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "department_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Department Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Dept Roles",
+        "tags": [
+          "Approval Chains & RBAC (Tier-3)"
+        ]
+      },
+      "post": {
+        "operationId": "grant_dept_role_user_department_roles_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeptRoleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Grant Dept Role",
+        "tags": [
+          "Approval Chains & RBAC (Tier-3)"
+        ]
+      }
+    },
+    "/user-department-roles/{role_id}": {
+      "delete": {
+        "operationId": "revoke_dept_role_user_department_roles__role_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "role_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Role Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Dept Role",
+        "tags": [
+          "Approval Chains & RBAC (Tier-3)"
+        ]
+      }
+    },
     "/vendor-contracts": {
       "get": {
         "operationId": "list_vendor_contracts_vendor_contracts_get",
@@ -21666,6 +24225,278 @@
         "summary": "Delete Cross Link",
         "tags": [
           "Workflow Builder"
+        ]
+      }
+    },
+    "/workflow-documents/{attachment_id}/classify": {
+      "patch": {
+        "description": "Set the class + requirement on a freshly-uploaded attachment (the upload\npath created the row; this gives it meaning in the tree).",
+        "operationId": "classify_document_workflow_documents__attachment_id__classify_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attachment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocClassifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Classify Document",
+        "tags": [
+          "Workflow Documents (Tier-3)"
+        ]
+      }
+    },
+    "/workflow-documents/{attachment_id}/download": {
+      "get": {
+        "description": "Serve the raw file bytes for a workflow document (ADR-0037 Phase 0).\nResolves attachment → bronze file → pipeline_runs (sha256 + mime), reads the\ncontent-addressed blob. RLS-scoped; the key uses the caller's enterprise.",
+        "operationId": "download_document_workflow_documents__attachment_id__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attachment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Document",
+        "tags": [
+          "Workflow Documents (Tier-3)"
+        ]
+      }
+    },
+    "/workflow-documents/{attachment_id}/new-version": {
+      "post": {
+        "description": "Register a new version (already-uploaded bronze file_id) that supersedes\nthis document: the old row goes is_current=FALSE + superseded_by=new; the new\nrow inherits class/requirement, version+1, status='da_nop' (re-review).",
+        "operationId": "new_document_version_workflow_documents__attachment_id__new_version_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attachment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVersionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "New Document Version",
+        "tags": [
+          "Workflow Documents (Tier-3)"
+        ]
+      }
+    },
+    "/workflow-documents/{attachment_id}/transition": {
+      "post": {
+        "description": "Advance a document through the 7-state machine. Reject / request-more\nrequire a note; approve/reject/request-more stamp the reviewer.",
+        "operationId": "transition_document_workflow_documents__attachment_id__transition_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attachment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocTransitionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Transition Document",
+        "tags": [
+          "Workflow Documents (Tier-3)"
         ]
       }
     },
@@ -22774,6 +25605,250 @@
         ]
       }
     },
+    "/workflows/{workflow_id}/bpmn": {
+      "get": {
+        "description": "Return the stored BPMN 2.0 XML for a workflow (NULL = not authored;\nFE opens an empty canvas). Workspace-scoped RLS via acquire_for_tenant.",
+        "operationId": "get_workflow_bpmn_workflows__workflow_id__bpmn_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BpmnDocOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Workflow Bpmn",
+        "tags": [
+          "Workflow Builder"
+        ]
+      },
+      "put": {
+        "description": "Store the BPMN XML authored in the builder. Validates it parses as\nBPMN 2.0 first (400 on malformed) and returns the design summary so the\nFE can show executable-coverage + ⚙ design-only badges immediately.",
+        "operationId": "put_workflow_bpmn_workflows__workflow_id__bpmn_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BpmnDocUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BpmnDocOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Workflow Bpmn",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
+    "/workflows/{workflow_id}/bpmn/from-steps": {
+      "post": {
+        "description": "Reverse of /bpmn/sync — project the Builder's workflow_nodes + edges INTO a\nBPMN diagram so the BPMN tab renders the linear-Builder steps.\n\nREAD-ONLY on the steps (writes only workflows.bpmn_xml), so unlike sync\n(BPMN→nodes *replace*) it never destroys builder work. Synthesises a start +\nend event around the step graph so bpmn-js imports a valid single-pool\nprocess. Idempotent — same steps → same diagram.",
+        "operationId": "project_steps_to_bpmn_workflows__workflow_id__bpmn_from_steps_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-User-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BpmnDocOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Project Steps To Bpmn",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
+    "/workflows/{workflow_id}/bpmn/sync": {
+      "post": {
+        "description": "Project the stored BPMN diagram → workflow_nodes + workflow_edges.\n\nModel A (anh chốt 2026-05-29): BPMN XML is the single source of truth, so\nthis is a full **replace** of the workflow's nodes/edges from the diagram.\nThe tree view + builder then render the BPMN-authored steps (with pool /\nlane / event-definition metadata, mig 116). Idempotent — re-running with the\nsame XML yields the same graph.\n\nReturns counts + the design summary (design-only elements get the\n⚙ \"chưa thực thi\" badge; running them on the runner is a later step that\nneeds node_type_catalog_key reconcile — see WORKFLOW_BUILDER_REDESIGN.md).",
+        "operationId": "sync_workflow_bpmn_workflows__workflow_id__bpmn_sync_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BpmnSyncOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sync Workflow Bpmn",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
     "/workflows/{workflow_id}/comments": {
       "get": {
         "operationId": "list_comments_workflows__workflow_id__comments_get",
@@ -23098,6 +26173,122 @@
         "summary": "Record Customization",
         "tags": [
           "Industry Template"
+        ]
+      }
+    },
+    "/workflows/{workflow_id}/document-tree": {
+      "get": {
+        "description": "3-tier document tree: workflow → step → {input[], output[], reference[]},\neach requirement carrying its current document's status + version count.",
+        "operationId": "get_document_tree_workflows__workflow_id__document_tree_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Document Tree",
+        "tags": [
+          "Workflow Documents (Tier-3)"
+        ]
+      }
+    },
+    "/workflows/{workflow_id}/dry-run": {
+      "post": {
+        "description": "Simulate a sample record flowing through the workflow. Returns the nodes\nvisited + edges taken so the builder can highlight the path — decision nodes\nare evaluated exactly as the runtime would, but nothing is executed.",
+        "operationId": "dry_run_workflow_workflows__workflow_id__dry_run_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DryRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DryRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dry Run Workflow",
+        "tags": [
+          "Workflow Builder"
         ]
       }
     },
@@ -23911,6 +27102,136 @@
         "summary": "Update Node",
         "tags": [
           "Workflow Builder"
+        ]
+      }
+    },
+    "/workflows/{workflow_id}/nodes/{node_id}/doc-requirements": {
+      "get": {
+        "operationId": "list_doc_requirements_workflows__workflow_id__nodes__node_id__doc_requirements_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Node Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Doc Requirements",
+        "tags": [
+          "Workflow Documents (Tier-3)"
+        ]
+      },
+      "post": {
+        "operationId": "create_doc_requirement_workflows__workflow_id__nodes__node_id__doc_requirements_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Node Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocRequirementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Doc Requirement",
+        "tags": [
+          "Workflow Documents (Tier-3)"
         ]
       }
     },

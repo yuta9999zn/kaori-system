@@ -91,8 +91,8 @@ async def get_schema(
             # only gave names — the FE then had nothing to show in "Mẫu"
             # and every type fell back to string.
             rows = await conn.fetch(
-                "SELECT raw_data FROM bronze_rows WHERE file_id=$1 LIMIT 200",
-                file_id
+                "SELECT raw_data FROM bronze_rows WHERE file_id=$1 AND enterprise_id=$2 LIMIT 200",
+                file_id, x_enterprise_id,
             )
             if not rows:
                 continue

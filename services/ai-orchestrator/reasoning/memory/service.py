@@ -143,6 +143,7 @@ class MemoryService:
         entity_boost: float = 2.0,
         expand_links: bool = True,
         expand_limit: Optional[int] = None,
+        min_score: float = 0.0,
     ) -> list[MemoryRecord]:
         """RAG-style retrieval across tiers per §7.4.
 
@@ -181,7 +182,12 @@ class MemoryService:
                     continue
                 all_by_id[str(r.record_id)] = r
                 score = cheap_text_match(query, r.content)
-                if score > 0:
+                # `min_score` is a RAW relevance floor (applied before trust
+                # down-ranking) so a weak lexical overlap — e.g. shared
+                # stopwords between an off-domain query and a memory — does not
+                # surface and inflate the agent |OR| gate's memory mass
+                # (audit 2026-06-02). Default 0.0 keeps the legacy score>0.
+                if score > 0 and score >= min_score:
                     # Entity-aware boost — records matching the entity get
                     # bumped so they rank above generic matches.
                     if entity_id is not None and r.entity_id == entity_id:

@@ -20378,6 +20378,47 @@
         ]
       }
     },
+    "/insights/industry-compare": {
+      "get": {
+        "operationId": "industry_compare_insights_industry_compare_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Industry Compare",
+        "tags": [
+          "Industry Compare (RAG)"
+        ]
+      }
+    },
     "/knowledge-base/documents": {
       "get": {
         "description": "List knowledge visible to the tenant: global (tier 1-3) + own (tier 4).",

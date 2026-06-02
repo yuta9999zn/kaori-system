@@ -17,6 +17,7 @@ from __future__ import annotations
 import structlog
 
 from ..engine.llm_router import llm_router
+from .grounding_gate import assess_grounding
 from .schemas import CriticVerdict, Plan, TranscriptEntry
 from .workflows import Workflow
 
@@ -65,7 +66,17 @@ async def review_session(
     NOT see its own previous verdicts (Phase 2.7 — pass replan
     history when MAX_REPLAN > 1 once the prompt budget allows).
     """
-    user_prompt = workflow.critic_prompt(plan, transcripts, input)
+    # |OR| grounding gate (ADR-0033 / RAG×harness step 2). Always computed +
+    # surfaced to the LLM as a signal; ENFORCED (override) only for workflows
+    # that opt in via requires_grounding.
+    grounding = assess_grounding(transcripts)
+    grounding_note = (
+        f"\n\n[Cổng |OR| — độ phủ bằng chứng đã truy hồi]: "
+        f"{grounding['coverage']:.0%} ({grounding['band']}); "
+        f"{grounding['evidence_count']} trích dẫn, {grounding['memory_hits']} ký ức. "
+        f"{grounding['note']}"
+    )
+    user_prompt = workflow.critic_prompt(plan, transcripts, input) + grounding_note
 
     log.info(
         "agents.critic.started",
@@ -73,6 +84,8 @@ async def review_session(
         enterprise_id=enterprise_id,
         prompt_chars=len(user_prompt),
         transcript_steps=len(transcripts),
+        grounding_coverage=grounding["coverage"],
+        grounding_band=grounding["band"],
     )
 
     parsed = await llm_router.complete_structured(
@@ -85,6 +98,30 @@ async def review_session(
     )
 
     verdict = CriticVerdict.model_validate(parsed)
+
+    # Enforce the |OR| gate: an ungrounded "accept" can't stand for a workflow
+    # that requires grounding — downgrade to "replan" so the agent gathers
+    # evidence. Persistent insufficiency hits MAX_REPLAN → escalate (decline),
+    # which is the "DE dominates → don't hallucinate" branch (K-3).
+    if (getattr(workflow, "requires_grounding", False)
+            and not grounding["can_generalize"]
+            and verdict.action == "accept"):
+        original = verdict.action
+        verdict = CriticVerdict(
+            action="replan",
+            reason=(
+                f"Cổng |OR|: chưa đủ cơ sở ({grounding['coverage']:.0%}) để chấp "
+                f"nhận — cần truy hồi thêm bằng chứng (retrieve_evidence) trước "
+                f"khi kết luận. {verdict.reason}"[:1500]
+            ),
+            issues=(list(verdict.issues) + ["|OR| grounding insufficient"])[:10],
+        )
+        log.info(
+            "agents.critic.grounding_override",
+            workflow_id=workflow.workflow_id,
+            from_action=original, to_action="replan",
+            coverage=grounding["coverage"],
+        )
 
     log.info(
         "agents.critic.completed",

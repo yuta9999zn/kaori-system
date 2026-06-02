@@ -264,6 +264,15 @@ async def run_session(
         error_message=error_message,
     )
 
+    # RAG×harness step 3 — consolidate a SUCCESSFUL session into the memory
+    # palace so recall_memory surfaces it next time (the IF-grows loop).
+    # Best-effort + non-fatal: a memory write must never fail the session.
+    if final_status == "completed" and last_plan is not None:
+        await _consolidate_session(
+            workflow_id=workflow_id, plan=last_plan, verdict=last_verdict,
+            transcripts=transcripts, enterprise_id=enterprise_id,
+        )
+
     return SessionResponse(
         session_id=session_id,
         workflow_id=workflow_id,
@@ -276,6 +285,55 @@ async def run_session(
         replan_count=replan_count,
         error_message=error_message,
     )
+
+
+# =========================================================================
+# Consolidation — write the session experience into the memory palace
+# =========================================================================
+
+
+async def _consolidate_session(
+    *,
+    workflow_id: str,
+    plan: Plan,
+    verdict: Optional[CriticVerdict],
+    transcripts: list[TranscriptEntry],
+    enterprise_id: str,
+) -> None:
+    """Persist a one-line episodic memory of what this session did + how it
+    ended, embedded inline so it's immediately recallable. Non-fatal."""
+    try:
+        from ..reasoning.memory.factory import build_memory_service
+        from ..reasoning.memory.types import MemoryType
+
+        actions = [t.tool_name for t in transcripts
+                   if t.role == "executor" and t.tool_name]
+        outcome = verdict.action if verdict else "completed"
+        content = (
+            f"Workflow '{workflow_id}': {(plan.rationale or '')[:200]} "
+            f"→ {outcome}. Hành động: {', '.join(actions[:6]) or '(không)'}."
+        )
+        mem = build_memory_service()
+        rec = await mem.write(
+            UUID(enterprise_id), MemoryType.EPISODIC, content,
+            metadata={"workflow_id": workflow_id, "outcome": outcome},
+        )
+        # Embed inline (bge-m3) so semantic recall works without waiting on the
+        # background embedding worker. Best-effort.
+        if rec is not None and hasattr(mem.l3, "set_embedding"):
+            try:
+                from ..reasoning.knowledge.embed import embed_text
+                vec = await embed_text(content, enterprise_id=enterprise_id)
+                if vec:
+                    await mem.l3.set_embedding(UUID(enterprise_id), rec.record_id, vec)
+            except Exception as e:  # pragma: no cover
+                log.warning("agents.orchestrator.consolidate_embed_failed", error=str(e))
+        log.info("agents.orchestrator.consolidated",
+                 workflow_id=workflow_id, outcome=outcome,
+                 record_id=str(rec.record_id) if rec else None)
+    except Exception as e:  # pragma: no cover - memory must never fail a session
+        log.warning("agents.orchestrator.consolidate_failed",
+                    workflow_id=workflow_id, error=str(e))
 
 
 # =========================================================================

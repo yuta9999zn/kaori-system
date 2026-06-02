@@ -1,0 +1,70 @@
+"""Test session→memory consolidation (RAG×harness step 3)."""
+from __future__ import annotations
+
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+
+from ai_orchestrator.agents import orchestrator as orch
+from ai_orchestrator.agents.schemas import CriticVerdict, Plan, PlanStep, TranscriptEntry
+from ai_orchestrator.reasoning.memory.types import MemoryType
+
+ENT = str(uuid4())
+
+
+class _FakeMem:
+    def __init__(self):
+        self.written = []
+        self.l3 = SimpleNamespace(set_embedding=self._set_embed)
+
+    async def write(self, tenant_id, memory_type, content, *, metadata=None):
+        rec = SimpleNamespace(record_id=uuid4(), content=content,
+                              memory_type=memory_type, metadata=metadata)
+        self.written.append(rec)
+        return rec
+
+    async def _set_embed(self, *a, **k):
+        return True
+
+
+@pytest.mark.asyncio
+async def test_consolidate_writes_episodic_memory(monkeypatch):
+    fake = _FakeMem()
+    monkeypatch.setattr(orch, "_consolidate_session", orch._consolidate_session)  # keep real
+    monkeypatch.setattr("ai_orchestrator.reasoning.memory.factory.build_memory_service",
+                        lambda: fake)
+    # embed_text → return a vector so set_embedding path runs
+    async def _embed(text, *, enterprise_id):
+        return [0.1] * 8
+    monkeypatch.setattr("ai_orchestrator.reasoning.knowledge.embed.embed_text", _embed)
+
+    plan = Plan(rationale="cứu khách rủi ro",
+                steps=[PlanStep(tool_name="retrieve_evidence", args={})])
+    verdict = CriticVerdict(action="accept", reason="ok", issues=[])
+    transcripts = [
+        TranscriptEntry(step_index=0, role="planner", reasoning="r"),
+        TranscriptEntry(step_index=1, role="executor", tool_name="retrieve_evidence", tool_ok=True),
+        TranscriptEntry(step_index=2, role="executor", tool_name="draft_followup_email", tool_ok=True),
+    ]
+    await orch._consolidate_session(
+        workflow_id="insight-to-action", plan=plan, verdict=verdict,
+        transcripts=transcripts, enterprise_id=ENT)
+
+    assert len(fake.written) == 1
+    rec = fake.written[0]
+    assert rec.memory_type == MemoryType.EPISODIC
+    assert "insight-to-action" in rec.content
+    assert "retrieve_evidence" in rec.content  # actions captured
+    assert rec.metadata["outcome"] == "accept"
+
+
+@pytest.mark.asyncio
+async def test_consolidate_is_non_fatal(monkeypatch):
+    def _boom():
+        raise RuntimeError("memory down")
+    monkeypatch.setattr("ai_orchestrator.reasoning.memory.factory.build_memory_service", _boom)
+    # must not raise
+    await orch._consolidate_session(
+        workflow_id="wf", plan=Plan(rationale="r", steps=[PlanStep(tool_name="x", args={})]),
+        verdict=None, transcripts=[], enterprise_id=ENT)

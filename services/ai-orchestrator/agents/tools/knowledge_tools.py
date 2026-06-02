@@ -63,8 +63,9 @@ def _router():
 def _memory():
     global _MEMORY
     if _MEMORY is None:
-        from ...reasoning.memory.service import MemoryService
-        _MEMORY = MemoryService()
+        # Persistent L3 (Postgres) so recall sees what sessions consolidate.
+        from ...reasoning.memory.factory import build_memory_service
+        _MEMORY = build_memory_service()
     return _MEMORY
 
 

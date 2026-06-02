@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (168 rows)
+## TABLES (169 rows)
 admin_sessions|TABLE|False|False
 adoption_health_snapshots|TABLE|True|False
 agent_sessions|TABLE|True|False
@@ -20,6 +20,7 @@ approval_delegations|TABLE|True|False
 approval_levels|TABLE|True|False
 bot_approval_callbacks|TABLE|True|False
 branches|TABLE|True|False
+bronze_file_embeddings|TABLE|True|False
 bronze_files|TABLE|True|True
 bronze_rows|TABLE|True|True
 business_divisions|TABLE|True|False
@@ -172,7 +173,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (2075 rows)
+## COLUMNS (2080 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -384,6 +385,11 @@ branches|name|3|character varying|200|||NO|
 branches|status|7|character varying|20|||NO|'active'::character varying
 branches|timezone|6|character varying|50|||NO|'Asia/Ho_Chi_Minh'::character varying
 branches|updated_at|10|timestamp with time zone||||NO|now()
+bronze_file_embeddings|created_at|5|timestamp with time zone||||NO|now()
+bronze_file_embeddings|embedding_model|4|character varying|40|||NO|'bge-m3'::character varying
+bronze_file_embeddings|embedding|3|USER-DEFINED||||NO|
+bronze_file_embeddings|enterprise_id|2|uuid||||NO|
+bronze_file_embeddings|file_id|1|uuid||||NO|
 bronze_files|branch_id|14|uuid||||YES|
 bronze_files|col_count|10|integer||32|0|YES|
 bronze_files|created_at|13|timestamp with time zone||||NO|now()
@@ -2249,7 +2255,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (556 rows)
+## INDEXES (558 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -2303,6 +2309,8 @@ branches|branches_pkey|CREATE UNIQUE INDEX branches_pkey ON public.branches USIN
 branches|idx_branches_enterprise_status|CREATE INDEX idx_branches_enterprise_status ON public.branches USING btree (enterprise_id, status)
 branches|uq_branch_name_per_enterprise|CREATE UNIQUE INDEX uq_branch_name_per_enterprise ON public.branches USING btree (enterprise_id, name)
 branches|uq_branches_one_default_per_enterprise|CREATE UNIQUE INDEX uq_branches_one_default_per_enterprise ON public.branches USING btree (enterprise_id) WHERE (is_default = true)
+bronze_file_embeddings|bronze_file_embeddings_pkey|CREATE UNIQUE INDEX bronze_file_embeddings_pkey ON public.bronze_file_embeddings USING btree (file_id)
+bronze_file_embeddings|idx_bfe_enterprise|CREATE INDEX idx_bfe_enterprise ON public.bronze_file_embeddings USING btree (enterprise_id)
 bronze_files|brin_bronze_files_uploaded_at|CREATE INDEX brin_bronze_files_uploaded_at ON public.bronze_files USING brin (created_at) WITH (pages_per_range='32')
 bronze_files|bronze_files_pkey|CREATE UNIQUE INDEX bronze_files_pkey ON public.bronze_files USING btree (file_id)
 bronze_files|idx_bronze_files_active_recent|CREATE INDEX idx_bronze_files_active_recent ON public.bronze_files USING btree (enterprise_id, department_id, created_at DESC) INCLUDE (file_id, sheet_name, run_id)
@@ -2807,7 +2815,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (728 rows)
+## CONSTRAINTS (730 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 adoption_health_snapshots_classification_check|adoption_health_snapshots|c|CHECK (((classification)::text = ANY ((ARRAY['healthy'::character varying, 'stable'::character varying, 'stretched'::character varying, 'at_risk'::character varying, 'churn_imminent'::character varying, 'unknown'::character varying])::text[])))
@@ -2864,6 +2872,8 @@ bot_approval_callbacks_decision_check|bot_approval_callbacks|c|CHECK ((decision 
 bot_approval_callbacks_pkey|bot_approval_callbacks|p|PRIMARY KEY (id)
 branches_enterprise_id_fkey|branches|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 branches_pkey|branches|p|PRIMARY KEY (branch_id)
+bronze_file_embeddings_file_id_fkey|bronze_file_embeddings|f|FOREIGN KEY (file_id) REFERENCES bronze_files(file_id) ON DELETE CASCADE
+bronze_file_embeddings_pkey|bronze_file_embeddings|p|PRIMARY KEY (file_id)
 bronze_files_branch_id_fkey|bronze_files|f|FOREIGN KEY (branch_id) REFERENCES branches(branch_id) ON DELETE RESTRICT
 bronze_files_department_id_fkey|bronze_files|f|FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE RESTRICT
 bronze_files_enterprise_id_fkey|bronze_files|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
@@ -3537,7 +3547,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (164 rows)
+## POLICIES (165 rows)
 adoption_health_snapshots|adoption_health_snapshots_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.enterprise_id'::text, true))|
 agent_sessions|admin_bypass_agent_sessions|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 agent_sessions|tenant_agent_sessions|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
@@ -3562,6 +3572,7 @@ bot_approval_callbacks|bot_approval_callbacks_tenant_isolation|PERMISSIVE|['publ
 branches|isolation_branches|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) OR (EXISTS ( SELECT 1
    FROM enterprises e
   WHERE ((e.enterprise_id = branches.enterprise_id) AND ((e.workspace_id)::text = current_setting('app.current_workspace_id'::text, true))))))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+bronze_file_embeddings|isolation_bfe|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 bronze_files|abac_dept_scope|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
 bronze_files|admin_bypass_bronze_files|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 bronze_files|enterprise_isolation_bronze_files|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|

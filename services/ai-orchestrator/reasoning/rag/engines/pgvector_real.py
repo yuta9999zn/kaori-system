@@ -20,10 +20,9 @@ Why this lands now
 Scope (P15-S11 stage)
 ---------------------
 - In-memory cosine similarity over the docsage_text corpus.
-- No persistent vector storage YET — Phase 2 follow-up adds an
-  `embedding_vec VECTOR(1024)` column to bronze_files + an index +
-  background embedding job. For Phase 1.5 we embed on every query;
-  acceptable cost for the small Pilot corpus (<100 docs/tenant).
+- Embeddings are CACHED in `bronze_file_embeddings` (mig 133) — embed-once,
+  write-through, keyed by the immutable file_id (K-2). The first query for a
+  doc embeds + stores it; subsequent queries reuse the stored vector.
 - LLM synthesis of the answer text: we call llm-gateway /v1/infer with
   the retrieved snippets concatenated as context, instructing Qwen to
   answer in Vietnamese with [doc N] citations.
@@ -120,15 +119,22 @@ class PgVectorRealEngine(RAGEngine):
                 latency_ms=int((time.monotonic() - t0) * 1000),
             )
 
-        # 3 — score the document corpus (re-embedded per query; no stored vec)
+        # 3 — score the document corpus. Embeddings are CACHED (mig 133
+        # bronze_file_embeddings): embed-once, then reuse — no more re-embed
+        # per query. Cache is keyed by file_id (immutable, K-2).
+        cached = await self._load_cached_embeddings(
+            tenant_uuid, [doc_id for doc_id, _ in corpus])
         scored: list[tuple[str, str, float]] = []  # (source_id, snippet, score)
         for doc_id, text in corpus:
-            try:
-                doc_vec = await self._embed(text[:2000], tenant_id=query.tenant_id)
-            except Exception as e:
-                log.warning("pgvector.embed.doc_failed",
-                            doc_id=doc_id, error=str(e))
-                continue
+            doc_vec = cached.get(doc_id)
+            if doc_vec is None:
+                try:
+                    doc_vec = await self._embed(text[:2000], tenant_id=query.tenant_id)
+                except Exception as e:
+                    log.warning("pgvector.embed.doc_failed",
+                                doc_id=doc_id, error=str(e))
+                    continue
+                await self._cache_embedding(tenant_uuid, doc_id, doc_vec)
             score = _cosine(query_vec, doc_vec)
             scored.append((doc_id, text[:500], score))
 
@@ -265,6 +271,53 @@ class PgVectorRealEngine(RAGEngine):
             snippet = f"[tri thức ngành · {label}] {r['title']}: {(r['content'] or '')[:400]}"
             out.append((f"kb:{r['id']}", snippet, 1.0 - float(r["distance"])))
         return out
+
+    async def _load_cached_embeddings(
+        self, tenant_uuid: UUID, file_ids: list[str],
+    ) -> dict[str, list[float]]:
+        """Read stored bge-m3 embeddings for these bronze files (mig 133)."""
+        if self.db_pool is None or not file_ids:
+            return {}
+        from ai_orchestrator.shared.db import acquire_for_tenant  # noqa: E402
+        from ai_orchestrator.reasoning.knowledge.store import EMBEDDING_MODEL  # noqa: E402
+        try:
+            async with acquire_for_tenant(tenant_uuid) as conn:
+                rows = await conn.fetch(
+                    """SELECT file_id::text AS fid, embedding::text AS vec
+                       FROM bronze_file_embeddings
+                       WHERE file_id = ANY($1::uuid[]) AND embedding_model = $2""",
+                    [UUID(f) for f in file_ids], EMBEDDING_MODEL,
+                )
+        except Exception as e:  # pragma: no cover
+            log.warning("pgvector.cache.read_failed", error=str(e))
+            return {}
+        out: dict[str, list[float]] = {}
+        for r in rows:
+            try:
+                out[r["fid"]] = [float(x) for x in r["vec"].strip("[]").split(",")]
+            except Exception:
+                continue
+        return out
+
+    async def _cache_embedding(
+        self, tenant_uuid: UUID, file_id: str, vec: list[float],
+    ) -> None:
+        """Write-through: store an embedding so the next query reuses it."""
+        if self.db_pool is None or not vec:
+            return
+        from ai_orchestrator.shared.db import acquire_for_tenant  # noqa: E402
+        from ai_orchestrator.reasoning.knowledge.store import EMBEDDING_MODEL, _vec_to_pg  # noqa: E402
+        try:
+            async with acquire_for_tenant(tenant_uuid) as conn:
+                await conn.execute(
+                    """INSERT INTO bronze_file_embeddings
+                           (file_id, enterprise_id, embedding, embedding_model)
+                       VALUES ($1, $2, $3::vector, $4)
+                       ON CONFLICT (file_id) DO NOTHING""",
+                    UUID(file_id), tenant_uuid, _vec_to_pg(vec), EMBEDDING_MODEL,
+                )
+        except Exception as e:  # pragma: no cover
+            log.warning("pgvector.cache.write_failed", file_id=file_id, error=str(e))
 
     async def _embed(self, text: str, *, tenant_id: str) -> list[float]:
         async with httpx.AsyncClient(timeout=EMBED_TIMEOUT_S) as client:

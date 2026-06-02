@@ -48,6 +48,11 @@ class Workflow:
     allowed_tools: frozenset[str]
     planner_prompt: Callable[[dict[str, Any]], str]
     critic_prompt: Callable[[Plan, list[TranscriptEntry], dict[str, Any]], str]
+    # RAG×harness step 2 — when True, the critic enforces the |OR| grounding
+    # gate: an ungrounded "accept" is downgraded to "replan" (gather evidence);
+    # persistent insufficiency escalates (decline, no hallucination). Default
+    # False so existing workflows are unaffected.
+    requires_grounding: bool = False
 
 
 # =========================================================================

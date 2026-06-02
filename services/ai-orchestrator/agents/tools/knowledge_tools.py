@@ -125,6 +125,7 @@ class RetrieveEvidenceTool(BaseTool):
             "engine": c.engine_name,
             "source_id": c.source_id,
             "snippet": getattr(c, "snippet", None),
+            "similarity": getattr(c, "similarity", None),  # for the critic's |OR| gate
             "node_path": list(c.node_path) if getattr(c, "node_path", None) else None,
         } for c in (ans.citations or ())]
         return {

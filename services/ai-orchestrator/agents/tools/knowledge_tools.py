@@ -63,8 +63,9 @@ def _router():
 def _memory():
     global _MEMORY
     if _MEMORY is None:
-        from ...reasoning.memory.service import MemoryService
-        _MEMORY = MemoryService()
+        # Persistent L3 (Postgres) so recall sees what sessions consolidate.
+        from ...reasoning.memory.factory import build_memory_service
+        _MEMORY = build_memory_service()
     return _MEMORY
 
 
@@ -125,6 +126,7 @@ class RetrieveEvidenceTool(BaseTool):
             "engine": c.engine_name,
             "source_id": c.source_id,
             "snippet": getattr(c, "snippet", None),
+            "similarity": getattr(c, "similarity", None),  # for the critic's |OR| gate
             "node_path": list(c.node_path) if getattr(c, "node_path", None) else None,
         } for c in (ans.citations or ())]
         return {

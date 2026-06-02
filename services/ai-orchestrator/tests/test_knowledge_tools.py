@@ -58,7 +58,11 @@ async def test_retrieve_evidence_rejects_empty_query():
 
 
 @pytest.mark.asyncio
-async def test_recall_memory_roundtrip():
+async def test_recall_memory_roundtrip(monkeypatch):
+    # Force an in-memory MemoryService (the tool now defaults to Postgres L3,
+    # which needs a live pool — out of scope for this unit test).
+    from ai_orchestrator.reasoning.memory.service import MemoryService
+    monkeypatch.setattr(kt, "_MEMORY", MemoryService())
     # write a memory into the SAME singleton the tool reads, then recall it
     await kt._memory().write(
         __import__("uuid").UUID(ENT),
@@ -72,7 +76,9 @@ async def test_recall_memory_roundtrip():
 
 
 @pytest.mark.asyncio
-async def test_recall_memory_empty_tenant_isolated():
+async def test_recall_memory_empty_tenant_isolated(monkeypatch):
+    from ai_orchestrator.reasoning.memory.service import MemoryService
+    monkeypatch.setattr(kt, "_MEMORY", MemoryService())
     other = ToolContext(scope="enterprise", enterprise_id=str(uuid4()),
                         role="MANAGER", dry_run=False)
     out = await RecallMemoryTool().execute({"query": "bất kỳ"}, other)

@@ -113,6 +113,21 @@ class TestActiveVsAtRisk:
         assert result.total_revenue_at_risk == Decimal("150.0000")
 
     @pytest.mark.asyncio
+    async def test_jsonb_returned_as_str_is_parsed(self, patched, conn):
+        """asyncpg returns JSONB as a str — _load_silver must json.loads it.
+        Regression: the str slipped through isinstance(dict) → every row was
+        skipped as 'no_customer_external_id' → 0 Gold features on real pilot data."""
+        import json as _j
+        conn.fetch.return_value = [
+            {"row_data": _j.dumps(_silver_row("CUST-S", days_ago=120, amount=100))},
+            {"row_data": _j.dumps(_silver_row("CUST-S", days_ago=180, amount=200))},
+        ]
+        result = await patched.aggregate_for_tenant(
+            ENTERPRISE, today=datetime(2026, 4, 27, tzinfo=timezone.utc))
+        assert result.customers_processed == 1
+        assert result.skipped_reason is None
+
+    @pytest.mark.asyncio
     async def test_dormant_customer_only_ancient_purchases_zero_at_risk(
             self, patched, conn):
         # All purchases >12 months old → recent_total = 0 → cap kicks in.

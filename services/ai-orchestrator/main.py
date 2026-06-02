@@ -24,7 +24,7 @@ from .shared.outbox import OutboxPublisher
 from .shared.log_context import LogContextMiddleware
 from .shared.tracing import configure_structlog_with_trace, setup_tracing
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, workflow_documents, workflow_advisor, document_repository, approval_rbac, contracts, corporate_tree, role_templates, enterprise_users, customers_vendors, temporal_health, admin_reconcile, industry_bootstrap
+from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, workflow_documents, workflow_advisor, document_repository, approval_rbac, contracts, corporate_tree, role_templates, enterprise_users, customers_vendors, temporal_health, admin_reconcile, industry_bootstrap, industry_compare
 from .chat import router as chat_router
 from .agents import router as agents_router
 from .workflow_runtime.worker import run_worker as run_temporal_worker
@@ -140,6 +140,7 @@ app.include_router(admin_reconcile.router, tags=["Admin"])
 app.include_router(analytics.router, prefix="/analytics", tags=["Analytics"])
 app.include_router(strategy.router,                       tags=["Strategy & AI"])
 app.include_router(dashboard.router,                      tags=["Dashboard & Insights"])
+app.include_router(industry_compare.router,               tags=["Industry Compare (RAG)"])
 # F-029 — AI Decision Log (read-only over decision_audit_log).
 app.include_router(decisions.router, prefix="/decisions", tags=["Decisions"])
 # Sprint 8 — Conversational Layer (P2 + P1 chat tool registry).

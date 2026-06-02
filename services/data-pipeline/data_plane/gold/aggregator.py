@@ -26,6 +26,7 @@ Gold's.
 """
 from __future__ import annotations
 
+import json
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -139,7 +140,20 @@ async def _load_silver(enterprise_id: UUID) -> list[dict]:
             "SELECT row_data FROM silver_rows WHERE enterprise_id = $1",
             enterprise_id,
         )
-    return [r["row_data"] for r in rows]
+    # asyncpg returns JSONB as a str unless a codec is registered — parse so the
+    # canonical-field checks see a dict, not a string (else every row is skipped
+    # as "not a dict" → 0 features, masquerading as no_customer_external_id).
+    out: list[dict] = []
+    for r in rows:
+        rd = r["row_data"]
+        if isinstance(rd, str):
+            try:
+                rd = json.loads(rd)
+            except (ValueError, TypeError):
+                continue
+        if isinstance(rd, dict):
+            out.append(rd)
+    return out
 
 
 # =========================================================================

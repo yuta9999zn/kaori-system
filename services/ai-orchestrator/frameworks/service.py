@@ -130,11 +130,27 @@ async def _run_inner(*, enterprise_id: str, run_id: UUID) -> None:
             max_tokens=2500,
         )
     except Exception as exc:
+        # httpx timeout exceptions str() to '' — persisting that leaves the
+        # UI showing "failed" with no reason (the pilot 7B box routinely
+        # exceeds LLM_TIMEOUT_S on a 2500-token structured framework prompt).
+        # Always record a clear, user-facing message so the FE can surface
+        # *why* it failed and offer retry / external-AI.
+        detail = str(exc).strip()
+        exc_name = type(exc).__name__
+        if not detail or "timeout" in exc_name.lower() or "timeout" in detail.lower():
+            message = (
+                "Qwen nội bộ không kịp hoàn tất phân tích trong thời gian cho phép "
+                "(model 7B pilot quá tải cho khung này). Hãy thử lại, hoặc bật "
+                "'AI ngoài' cho các phân tích nặng."
+            )
+        else:
+            message = f"Phân tích thất bại ({exc_name}): {detail}"
         async with acquire_for_tenant(enterprise_id) as conn:
-            await repository.mark_failed(conn, run_id, str(exc))
+            await repository.mark_failed(conn, run_id, message)
         log.warning(
             "frameworks.run.llm_failed",
-            run_id=str(run_id), code=run["framework_code"], error=str(exc),
+            run_id=str(run_id), code=run["framework_code"],
+            error=detail or exc_name,
         )
         return
 

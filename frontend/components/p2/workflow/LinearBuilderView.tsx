@@ -755,7 +755,7 @@ function IfElseEditor({ card, cards, edges, onChange, onSetEdge }:
           <input key={card.node_id + '-f'} defaultValue={fieldRaw} placeholder="trường (vd: so_tien)"
             list="kaori-fields"
             onBlur={(e) => { const v = e.target.value.trim(); setCond({ left: v ? `$.input.${v}` : undefined }); }}
-            className="rounded border border-sky-200 px-2 py-1 text-sm" />
+            className="min-w-0 rounded border border-sky-200 px-2 py-1 text-sm" />
           <select value={cond.op ?? '>='} onChange={(e) => setCond({ op: e.target.value })}
             className="rounded border border-sky-200 px-1 py-1 text-sm bg-white">
             {COMPARE_OPS.map((o) => <option key={o.op} value={o.op}>{o.op}</option>)}
@@ -763,7 +763,7 @@ function IfElseEditor({ card, cards, edges, onChange, onSetEdge }:
           <input key={card.node_id + '-v'} defaultValue={cond.right ?? ''} placeholder="giá trị (vd: 10000000)"
             onBlur={(e) => { const v = e.target.value.trim(); const n = Number(v);
               setCond({ right: v === '' ? undefined : (v !== '' && !isNaN(n) ? n : v) }); }}
-            className="rounded border border-sky-200 px-2 py-1 text-sm" />
+            className="min-w-0 rounded border border-sky-200 px-2 py-1 text-sm" />
         </div>
         <p className="text-[10px] text-sky-700/80 mt-1">
           Trường đọc từ dữ liệu hồ sơ đi vào. Vd: <b>so_tien ≥ 10000000</b>. Nhiều mức → nối nhiều bước “Quyết định” (nhánh Sai → bước kiểm tra tiếp).

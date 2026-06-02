@@ -8,7 +8,8 @@ Default resolution rules (mig 046-047 backfill convention):
   - branch_id  default → enterprise's `is_default=TRUE` branch
                          ("Trụ sở chính" auto-seeded by mig 046)
   - dept_id    default → enterprise's `dept_type='marketing'` department
-                         (also auto-seeded by mig 046)
+                         if present (mig 046), else the oldest active
+                         department (custom-org SMEs without Marketing)
   - source_id  default → that dept's `source_kind='manual_upload'` source
                          (auto-seeded by mig 046 per-dept)
 
@@ -50,13 +51,20 @@ async def resolve_default_department(
     conn,
     enterprise_id: UUID | str,
 ) -> Optional[UUID]:
-    """Return enterprise's Marketing default department or None."""
+    """Return the enterprise's default attribution department, or None.
+
+    Prefers the Marketing department (mig-046 seeds one for every
+    canonically-provisioned enterprise), but falls back to the oldest
+    active department when no Marketing department exists — so SMEs with
+    a custom org structure (no Marketing dept) can still upload without
+    an explicit X-Department-ID. Returns None only when the enterprise
+    has no active department at all.
+    """
     row = await conn.fetchrow(
         """SELECT department_id FROM departments
            WHERE enterprise_id = $1
-             AND dept_type     = 'marketing'
              AND status        = 'active'
-           ORDER BY created_at ASC
+           ORDER BY (dept_type = 'marketing') DESC, created_at ASC
            LIMIT 1""",
         _coerce(enterprise_id),
     )
@@ -166,8 +174,8 @@ async def resolve_org_attribution(
         resolved = await resolve_default_department(conn, eid)
         if resolved is None:
             raise ValueError(
-                "Enterprise has no default Marketing department — "
-                "run migration 046_org_hierarchy.sql"
+                "Enterprise has no active department to attribute the upload "
+                "to — create at least one department first"
             )
         dept_id = resolved
 

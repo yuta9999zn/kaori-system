@@ -756,10 +756,6 @@ def build_bpmn_xml(
     # role) and a computed DI (bpmn-auto-layout can't lay out pools). Each lane is
     # a horizontal band; nodes sit in their lane at a column by flow order.
     if lanes:
-        node_lane: dict[str, int] = {}
-        for i, (_, ids) in enumerate(lanes):
-            for cid in ids:
-                node_lane[cid] = i
         # Column = longest-path depth from the roots, so branches that CONVERGE
         # (e.g. every approval arm → "Ghi sổ") share a column instead of fanning
         # out to N columns — far fewer cross-lane crossings than 1-column-per-node.
@@ -782,6 +778,24 @@ def build_bpmn_xml(
 
         for n in nodes:
             _rank(n.client_id, set())
+
+        # Order lanes by flow progression — each lane sorts by the earliest
+        # column (min depth) of any node it owns. The cross-functional flow
+        # then descends monotonically left→right as a clean staircase instead
+        # of zig-zagging back up across lanes (the main source of edge
+        # crossings). Empty lanes sink to the bottom; ties keep input order.
+        _BIG = len(nodes) + 1
+        lanes = sorted(
+            lanes,
+            key=lambda li_pair: min(
+                (_depth.get(cid, _BIG) for cid in li_pair[1]), default=_BIG
+            ),
+        )
+
+        node_lane: dict[str, int] = {}
+        for i, (_, ids) in enumerate(lanes):
+            for cid in ids:
+                node_lane[cid] = i
         # Resolve two nodes landing in the same (column, lane) cell by bumping the
         # later one to the next free column so they don't overlap.
         _used: set = set()

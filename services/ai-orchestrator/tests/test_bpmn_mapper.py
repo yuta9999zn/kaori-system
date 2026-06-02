@@ -13,6 +13,8 @@ import pytest
 
 from ai_orchestrator.workflow_runtime.bpmn_mapper import (
     BpmnParseError,
+    MappedEdge,
+    MappedNode,
     build_bpmn_xml,
     is_executable,
     parse_bpmn_xml,
@@ -573,3 +575,51 @@ class TestGatewayConditionLift:
         assert any("chưa parse" in w for w in d.warnings)
         cond = next(e for e in d.edges if e.client_id == "F_cond")
         assert cond.branch is None                  # raw condition kept on edge
+
+
+import re as _re
+
+
+class TestSwimlaneLayout:
+    """build_bpmn_xml DI layout for cross-functional (multi-lane) flows."""
+
+    def _N(self, cid, title, bt="bpmn:Task"):
+        return MappedNode(client_id=cid, bpmn_type=bt, title=title,
+                          node_type=None, structural_type="step", executable=True)
+
+    def test_lanes_reordered_by_flow_so_staircase_is_monotonic(self):
+        # A procurement flow that visits lanes in the order
+        # Thu mua → QA → Kho → Kế toán, but whose lanes are SUPPLIED in a
+        # different order (Kế toán before QA/Kho). The DI must reorder lanes
+        # by flow progression so the cross-lane flow descends monotonically
+        # (no edge zig-zagging back up — the main source of crossings).
+        nodes = [
+            self._N("S", "Bắt đầu", "bpmn:StartEvent"),
+            self._N("quote", "Báo giá"),
+            self._N("sign", "Ký hợp đồng"),
+            self._N("qa", "Nhận hàng + QA"),
+            self._N("stock", "Nhập kho"),
+            self._N("pay", "Thanh toán"),
+            self._N("E", "Kết thúc", "bpmn:EndEvent"),
+        ]
+        seq = [("S", "quote"), ("quote", "sign"), ("sign", "qa"),
+               ("qa", "stock"), ("stock", "pay"), ("pay", "E")]
+        edges = [MappedEdge(client_id=f"f{i}", source_client_id=a, target_client_id=b)
+                 for i, (a, b) in enumerate(seq)]
+        lanes = [
+            ("Thu mua", ["S", "quote", "sign"]),
+            ("Kế toán", ["pay", "E"]),          # supplied early, but used last
+            ("QA", ["qa"]),
+            ("Kho", ["stock"]),
+        ]
+        xml = build_bpmn_xml(nodes, edges, process_name="Thu mua", lanes=lanes)
+
+        # Lanes emitted in flow order, not supply order.
+        order = _re.findall(r'<bpmn:lane [^>]*name="([^"]*)"', xml)
+        assert order == ["Thu mua", "QA", "Kho", "Kế toán"], order
+
+        # Node Y by flow sequence must be non-decreasing (clean staircase).
+        ys = {m.group(1): int(m.group(2)) for m in _re.finditer(
+            r'BPMNShape[^>]*bpmnElement="([^"]+)"[^>]*>\s*<dc:Bounds x="[\-\d]+" y="([\-\d]+)"', xml)}
+        flow_y = [ys[c] for c in ["S", "quote", "sign", "qa", "stock", "pay", "E"]]
+        assert flow_y == sorted(flow_y), flow_y

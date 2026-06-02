@@ -56,6 +56,32 @@ def test_citations_without_similarity_ignored():
     assert g["coverage"] == 0.0
 
 
+def test_many_weak_citations_do_not_generalise():
+    """Quantity must not compensate for low per-citation relevance.
+
+    An off-domain question still retrieves top-K docs, but every hit is a
+    weak (~0.25) match. Summing 5 of them used to clear the caution band
+    (~54%) and let the agent answer on noise — defeating the decline branch
+    (K-3, "học 1 hiểu 10"). Below-floor citations must contribute no mass,
+    so the gate declines.
+    """
+    cites = [{"similarity": s} for s in (0.29, 0.28, 0.26, 0.24, 0.23)]
+    g = assess_grounding([_ev(citations=cites)])
+    assert g["can_generalize"] is False
+    assert g["band"] == "chưa đủ"
+    assert g["evidence_count"] == 5   # transparency: all 5 still reported
+
+
+def test_one_strong_citation_outweighs_weak_noise():
+    """A single relevant hit (above floor) grounds cautiously; the weak
+    siblings around it neither help nor inflate coverage."""
+    cites = [{"similarity": 0.6}] + [{"similarity": s} for s in (0.25, 0.24, 0.22)]
+    g = assess_grounding([_ev(citations=cites)])
+    assert g["can_generalize"] is True
+    assert g["band"] == "thận trọng"     # 0.6 alone → mid band, not "đủ"
+    assert g["evidence_count"] == 4
+
+
 # ─── critic override (mocked LLM) ────────────────────────────────────────
 
 @pytest.mark.asyncio

@@ -27,9 +27,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
-from .schemas import Plan, TranscriptEntry
+from .schemas import Plan, PlanStep, TranscriptEntry
 
 
 # =========================================================================
@@ -53,6 +53,12 @@ class Workflow:
     # persistent insufficiency escalates (decline, no hallucination). Default
     # False so existing workflows are unaffected.
     requires_grounding: bool = False
+    # Non-LLM harness paths (lets a deterministic, evidence-gathering workflow
+    # run on a small local model where structured LLM planning/critique is too
+    # heavy). static_plan: fixed plan, skip the LLM planner. llm_critic=False:
+    # the critic verdict comes straight from the |OR| gate, skip the LLM critic.
+    static_plan: Optional[Callable[[dict[str, Any]], list]] = None
+    llm_critic: bool = True
 
 
 # =========================================================================
@@ -254,6 +260,18 @@ def _grounded_advisory_critic_prompt(
     )
 
 
+def _grounded_advisory_static_plan(input: dict[str, Any]) -> list:
+    """Deterministic plan — gathering evidence is a fixed pipeline, no LLM
+    planner needed. Runs reliably on a small local model."""
+    q = input["question"]
+    return [
+        PlanStep(tool_name="retrieve_evidence",
+                 args={"query": q}, rationale="Thu tri thức ngành liên quan."),
+        PlanStep(tool_name="recall_memory",
+                 args={"query": q}, rationale="Nhớ lại kinh nghiệm/quyết định cũ."),
+    ]
+
+
 _GROUNDED_ADVISORY = Workflow(
     workflow_id="grounded-advisory",
     description="Trả lời câu hỏi nghiệp vụ có cơ sở (RAG + |OR| gate)",
@@ -262,6 +280,9 @@ _GROUNDED_ADVISORY = Workflow(
     planner_prompt=_grounded_advisory_planner_prompt,
     critic_prompt=_grounded_advisory_critic_prompt,
     requires_grounding=True,
+    # Non-LLM: fixed evidence-gathering plan + |OR|-gate verdict → runs on 7B.
+    static_plan=_grounded_advisory_static_plan,
+    llm_critic=False,
 )
 
 

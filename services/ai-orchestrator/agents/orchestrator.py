@@ -315,8 +315,11 @@ async def _consolidate_session(
             f"→ {outcome}. Hành động: {', '.join(actions[:6]) or '(không)'}."
         )
         mem = build_memory_service()
+        # OPERATIONAL (action outcome) defaults to the L3 tier — the persistent
+        # Postgres store — so recall_memory surfaces it in FUTURE sessions.
+        # (EPISODIC defaults to L2 in-memory → would be lost per-process.)
         rec = await mem.write(
-            UUID(enterprise_id), MemoryType.EPISODIC, content,
+            UUID(enterprise_id), MemoryType.OPERATIONAL, content,
             metadata={"workflow_id": workflow_id, "outcome": outcome},
         )
         # Embed inline (bge-m3) so semantic recall works without waiting on the

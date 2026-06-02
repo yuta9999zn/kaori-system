@@ -115,6 +115,23 @@ async def test_retrieve_token_match_scores_higher():
 
 
 @pytest.mark.asyncio
+async def test_retrieve_min_score_drops_weak_overlap():
+    """A query sharing only one generic token must be droppable via min_score.
+
+    Audit 2026-06-02: an off-domain question recalled retention memories on a
+    pure-stopword overlap (Jaccard ~0.1), and each weak hit inflated the |OR|
+    coverage gate's memory mass. A relevance floor stops that. Default floor
+    is 0.0 (unchanged: only score>0 kept)."""
+    svc = MemoryService()
+    await svc.write(T1, MemoryType.EPISODIC, "alpha beta gamma delta epsilon")
+    q = "alpha one two three four"               # shares only "alpha" → Jaccard ≈ 0.11
+    kept = await svc.retrieve(T1, q, top_k=5)                       # default floor 0 → kept
+    assert len(kept) == 1
+    dropped = await svc.retrieve(T1, q, top_k=5, min_score=0.5)     # floor → dropped
+    assert dropped == []
+
+
+@pytest.mark.asyncio
 async def test_retrieve_tenant_isolated():
     svc = MemoryService()
     await svc.write(T1, MemoryType.EPISODIC, "tenant 1 secret data")

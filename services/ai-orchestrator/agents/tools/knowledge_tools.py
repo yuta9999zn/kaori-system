@@ -23,6 +23,7 @@ placeholder today — the value proven here is the harness WIRING. Real engines
 """
 from __future__ import annotations
 
+import os
 from typing import Any
 from uuid import UUID
 
@@ -31,6 +32,20 @@ import structlog
 from ...chat.tools.base import BaseTool, ToolContext
 
 log = structlog.get_logger()
+
+
+def _env_float(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        return default
+
+
+# Relevance floor for memory recall — a weak lexical overlap (e.g. shared
+# stopwords between an off-domain question and a memory) must not surface and
+# inflate the agent |OR| coverage gate's memory mass (audit 2026-06-02). Jaccard
+# ≈0.18 for a topically-relevant recall, ~0 for off-domain — 0.1 separates them.
+_RECALL_FLOOR = _env_float("KAORI_MEM_RECALL_FLOOR", 0.1)
 
 # Module-level singletons — building a router / memory facade per tool call
 # would rebuild engine objects every hop. Lazily constructed.
@@ -175,7 +190,8 @@ class RecallMemoryTool(BaseTool):
             raise ValueError("enterprise_id missing in ToolContext")
         top_k = int(args.get("top_k") or 5)
 
-        records = await _memory().retrieve(UUID(ctx.enterprise_id), query, top_k=top_k)
+        records = await _memory().retrieve(
+            UUID(ctx.enterprise_id), query, top_k=top_k, min_score=_RECALL_FLOOR)
         out = [{
             "memory_type": getattr(r.memory_type, "value", str(r.memory_type)),
             "tier": getattr(r.tier, "value", str(r.tier)),

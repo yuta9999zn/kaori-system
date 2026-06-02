@@ -1611,6 +1611,8 @@ export interface operations {
                 "X-Branch-ID"?: string | null;
                 "X-Source-ID"?: string | null;
                 "X-Workflow-Step-ID"?: string | null;
+                "X-Requirement-ID"?: string | null;
+                "X-Folder-ID"?: string | null;
             };
             path?: never;
             cookie?: never;

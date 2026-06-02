@@ -38,7 +38,7 @@ import {
 } from 'lucide-react';
 
 import {
-  Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn,
+  Button, Badge, Input, ErrorBanner, SuccessBanner, api, cn, API_BASE,
   type ProblemDetails,
 } from '@/components/p2/foundation';
 import { PageHeader } from '@/components/p2/shell';
@@ -178,6 +178,21 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
 
   async function addCard() {
     const nextOrder = (sortedCards.at(-1)?.sequence_order ?? 0) + 1;
+    // Where to attach the new step? NOT sortedCards.at(-1): the highest
+    // sequence_order node is often the tail of whichever BRANCH sorts last
+    // (e.g. a switch's `default` branch), so wiring from it chained every new
+    // step onto that branch — the phantom "Bước 9→…→14" chain anh saw, which
+    // then propagated straight into the BPMN diagram. Attach to the real
+    // MAIN-flow tail instead: a node with no outgoing 'main' edge that is not
+    // itself a fork. Only auto-wire when that tail is UNAMBIGUOUS (exactly one
+    // open end); with multiple open branch ends we leave the step unattached
+    // and let the user pick which branch it belongs to.
+    const FORK_TYPES = ['decision_if_else', 'decision_switch', 'parallel_split'];
+    const mainEdges = (tree?.edges ?? []).filter((e) => (e.port_type ?? 'main') === 'main');
+    const hasMainOut = new Set(mainEdges.map((e) => String(e.source_node_id)));
+    const openEnds = sortedCards.filter(
+      (c) => !hasMainOut.has(String(c.node_id)) && !FORK_TYPES.includes(c.node_type),
+    );
     try {
       const created = await api<CardNode>(`/api/v1/workflows/${workflowId}/nodes`, {
         method: 'POST',
@@ -192,18 +207,13 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
           position_y: 100,
         }),
       });
-      // If we have a previous card, auto-edge previous → new for sequencing.
-      // EXCEPT when prev is a branching node (decision/switch/parallel_split):
-      // its out-flow is defined per-branch via the target selectors, so a plain
-      // 'next' edge would be a phantom extra branch. The user wires those.
-      const prev = sortedCards.at(-1);
-      const FORK_TYPES = ['decision_if_else', 'decision_switch', 'parallel_split'];
-      if (prev && !FORK_TYPES.includes(prev.node_type)) {
+      const autoWired = openEnds.length === 1;
+      if (autoWired) {
         try {
           await api(`/api/v1/workflows/${workflowId}/edges`, {
             method: 'POST',
             body: JSON.stringify({
-              source_node_id: prev.node_id,
+              source_node_id: openEnds[0].node_id,
               target_node_id: created.node_id,
               label: 'next',
               port_type: 'main',
@@ -213,7 +223,15 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
       }
       await loadTree();
       setSelectedCardId(created.node_id);
-      setSuccess(SUCCESS.node_added);
+      if (autoWired || sortedCards.length === 0) {
+        setSuccess(SUCCESS.node_added);
+      } else {
+        // No single trunk tail → don't guess a branch. Tell the user to wire it.
+        setToast({
+          kind: 'success',
+          msg: 'Đã thêm bước — workflow đang có nhiều nhánh/điểm cuối nên bước mới chưa tự nối. Hãy nối nó vào nhánh mong muốn.',
+        });
+      }
     } catch (e: any) {
       setProblem(e);
     }
@@ -2761,20 +2779,26 @@ function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[]
   const [steps, setSteps] = React.useState<DocStep[] | null>(null);
   const [treeLoading, setTreeLoading] = React.useState(true);
 
+  // ADR-0037 — the 3-tier document tree (class + status + version). Extracted
+  // so the per-step config modal can trigger a refetch after add/delete —
+  // otherwise the outer "X mục tài liệu" / per-step "X tài liệu" badges stay
+  // stale until a full page reload (the bug anh hit on 2026-06-01).
+  const loadSteps = React.useCallback(async () => {
+    try {
+      const t = await api<{ steps: DocStep[] }>(`/api/v1/workflows/${workflowId}/document-tree`);
+      setSteps(t.steps ?? []);
+    } catch {
+      setSteps([]);
+    }
+  }, [workflowId]);
+
   React.useEffect(() => {
     let cancelled = false;
     setTreeLoading(true);
     setLinksLoading(true);
     (async () => {
-      try {
-        // ADR-0037 — the 3-tier document tree (class + status + version).
-        const t = await api<{ steps: DocStep[] }>(`/api/v1/workflows/${workflowId}/document-tree`);
-        if (!cancelled) setSteps(t.steps ?? []);
-      } catch {
-        if (!cancelled) setSteps([]);
-      } finally {
-        if (!cancelled) setTreeLoading(false);
-      }
+      await loadSteps();
+      if (!cancelled) setTreeLoading(false);
       try {
         const links = await api<CrossLink[]>(`/api/v1/workflow-cross-links?workflow_id=${workflowId}`);
         if (!cancelled) setCrossLinks(links ?? []);
@@ -2785,7 +2809,7 @@ function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[]
       }
     })();
     return () => { cancelled = true; };
-  }, [workflowId]);
+  }, [workflowId, loadSteps]);
 
   const totalDocs = (steps ?? []).reduce((s, st) => s + st.doc_count, 0);
 
@@ -2813,7 +2837,7 @@ function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[]
           </p>
         ) : (
           <div className="space-y-3">
-            {steps.map((st, i) => <DocStepCard key={st.node_id} index={i} step={st} workflowId={workflowId} />)}
+            {steps.map((st, i) => <DocStepCard key={st.node_id} index={i} step={st} workflowId={workflowId} onMutated={loadSteps} />)}
           </div>
         )}
       </div>
@@ -2827,7 +2851,7 @@ function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[]
   );
 }
 
-function DocStepCard({ index, step, workflowId }: { index: number; step: DocStep; workflowId: string }) {
+function DocStepCard({ index, step, workflowId, onMutated }: { index: number; step: DocStep; workflowId: string; onMutated: () => void }) {
   const [open, setOpen] = React.useState(true);
   const [configuring, setConfiguring] = React.useState(false);
   const classes: Array<'input' | 'output' | 'reference'> = ['input', 'output', 'reference'];
@@ -2860,7 +2884,8 @@ function DocStepCard({ index, step, workflowId }: { index: number; step: DocStep
               <div key={cls} className={cn('rounded-md-custom border bg-[var(--bg-card)] p-3', meta.ring)}>
                 <p className={cn('text-[11px] font-medium mb-2', meta.tint)}>{meta.label}</p>
                 <div className="space-y-1.5">
-                  {slots.map((slot, j) => <DocSlotRow key={slot.requirement_id ?? j} slot={slot} />)}
+                  {slots.map((slot, j) => <DocSlotRow key={slot.requirement_id ?? j} slot={slot}
+                    workflowId={workflowId} nodeId={step.node_id} onMutated={onMutated} />)}
                 </div>
               </div>
             );
@@ -2869,13 +2894,13 @@ function DocStepCard({ index, step, workflowId }: { index: number; step: DocStep
         </div>
       )}
       {configuring && <RequirementConfigModal workflowId={workflowId} nodeId={step.node_id} title={step.title}
-        onClose={() => setConfiguring(false)} />}
+        onClose={() => setConfiguring(false)} onMutated={onMutated} />}
     </div>
   );
 }
 
 // ADR-0037 Phase 1 — configure the input/output/reference documents a step needs.
-function RequirementConfigModal({ workflowId, nodeId, title, onClose }: any) {
+function RequirementConfigModal({ workflowId, nodeId, title, onClose, onMutated }: any) {
   const [reqs, setReqs] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [cls, setCls] = React.useState('input');
@@ -2895,9 +2920,9 @@ function RequirementConfigModal({ workflowId, nodeId, title, onClose }: any) {
     await api(`/api/v1/workflows/${workflowId}/nodes/${nodeId}/doc-requirements`, {
       method: 'POST', body: JSON.stringify({ doc_class: cls, name_vi: name, is_required: required }),
     });
-    setName(''); load();
+    setName(''); load(); onMutated?.();
   }
-  async function del(id: string) { await api(`/api/v1/doc-requirements/${id}`, { method: 'DELETE' }); load(); }
+  async function del(id: string) { await api(`/api/v1/doc-requirements/${id}`, { method: 'DELETE' }); load(); onMutated?.(); }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/40" onClick={onClose}>
@@ -2936,9 +2961,14 @@ function RequirementConfigModal({ workflowId, nodeId, title, onClose }: any) {
   );
 }
 
-function DocSlotRow({ slot }: { slot: DocSlot }) {
+function DocSlotRow({ slot, workflowId, nodeId, onMutated }: {
+  slot: DocSlot; workflowId: string; nodeId: string; onMutated: () => void;
+}) {
   const sm = DOC_STATUS_META[slot.status] ?? DOC_STATUS_META.cho_nop;
   const [viewing, setViewing] = React.useState(false);
+  const [uploading, setUploading] = React.useState(false);
+  const [upErr, setUpErr] = React.useState<string | null>(null);
+  const fileRef = React.useRef<HTMLInputElement>(null);
   const attId = slot.document?.attachment_id;
 
   // ADR-0037 Phase 0 — fetch bytes with the canonical Bearer (a plain <a> can't
@@ -2947,7 +2977,7 @@ function DocSlotRow({ slot }: { slot: DocSlot }) {
     if (!attId) return;
     setViewing(true);
     try {
-      const res = await fetch(`/api/v1/workflow-documents/${attId}/download`, {
+      const res = await fetch(`${API_BASE}/api/v1/workflow-documents/${attId}/download`, {
         headers: { Authorization: `Bearer ${window.localStorage.getItem('kaori.access_token') ?? ''}` },
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -2961,24 +2991,139 @@ function DocSlotRow({ slot }: { slot: DocSlot }) {
     }
   }
 
+  // ADR-0037 Tier-3 — fulfil this requirement by uploading a real document.
+  // Tagged with X-Workflow-Step-ID + X-Requirement-ID so the data-pipeline
+  // ingestor lands it as a CLASSIFIED workflow_step_documents instance
+  // (status 'da_nop') linked to bronze + sha256-deduped (K-8) — NOT through the
+  // analytics column-mapping wizard (wrong tool for a PDF/đơn). The gateway
+  // injects enterprise/user from the JWT (K-12); we never send those.
+  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = '';  // allow re-picking the same filename
+    if (!f) return;
+    setUploading(true);
+    setUpErr(null);
+    try {
+      let hint = '';
+      try {
+        const dig = await crypto.subtle.digest('SHA-256', await f.arrayBuffer());
+        hint = Array.from(new Uint8Array(dig)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      } catch { /* sha256 hint is best-effort (K-8 dedup still works server-side) */ }
+      const fd = new FormData();
+      fd.append('file', f);
+      if (hint) fd.append('sha256_hint', hint);
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${window.localStorage.getItem('kaori.access_token') ?? ''}`,
+        'X-Workflow-Step-ID': nodeId,
+        'Idempotency-Key': `wsdoc-${hint || crypto.randomUUID()}`,
+      };
+      if (slot.requirement_id) headers['X-Requirement-ID'] = slot.requirement_id;
+      const res = await fetch(`${API_BASE}/api/v1/upload`, { method: 'POST', headers, body: fd });
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const j = await res.json();
+          detail = (typeof j.detail === 'string' ? j.detail : j.detail?.message) || j.title || detail;
+        } catch { /* non-JSON error body */ }
+        throw new Error(detail);
+      }
+      onMutated();  // refetch the tree → slot flips to "Đã nộp" + file appears, no reload
+    } catch (err: any) {
+      setUpErr(err?.message || 'Nộp file thất bại');
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  const canUpload = !!slot.requirement_id && slot.status !== 'da_duyet';
+
+  // Option 1 — analyze the uploaded document → summary + key fields + risks.
+  const [analyzing, setAnalyzing] = React.useState(false);
+  const [analysis, setAnalysis] = React.useState<any | null>(null);
+  async function analyze() {
+    if (!attId) return;
+    setAnalyzing(true);
+    const prevId = analysis?.analysis_id;
+    try {
+      await api(`/api/v1/workflow-documents/${attId}/analyze`, { method: 'POST' });
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const r: any = await api(`/api/v1/workflow-documents/${attId}/analysis`);
+        if (r?.status === 'done' && r.analysis_id !== prevId) { setAnalysis(r); break; }
+      }
+    } catch { /* best-effort */ } finally { setAnalyzing(false); }
+  }
+
   return (
-    <div className="flex items-center gap-2 py-1">
-      <span className="text-sm text-[var(--text-primary)] flex-1 min-w-0 truncate">
-        {slot.name_vi}
-        {slot.is_required && slot.status === 'cho_nop' && <span className="text-[var(--state-error)] ml-1">*</span>}
-      </span>
-      {slot.version_count > 1 && (
-        <span className="text-[10px] text-[var(--text-secondary)] font-mono">v{slot.version_count}</span>
+    <div className="py-1">
+      <div className="flex items-center gap-2">
+        <span className="text-sm text-[var(--text-primary)] flex-1 min-w-0 truncate">
+          {slot.name_vi}
+          {slot.is_required && slot.status === 'cho_nop' && <span className="text-[var(--state-error)] ml-1">*</span>}
+        </span>
+        {slot.version_count > 1 && (
+          <span className="text-[10px] text-[var(--text-secondary)] font-mono">v{slot.version_count}</span>
+        )}
+        {slot.document?.filename && (
+          <button onClick={view} disabled={viewing}
+            className="text-[11px] text-[var(--primary-gold-dark)] hover:underline truncate max-w-[180px] inline-flex items-center gap-1"
+            title={`Xem ${slot.document.filename}`}>
+            {viewing ? <Loader2 className="w-3 h-3 animate-spin" /> : <ExternalLink className="w-3 h-3" />}
+            {slot.document.filename}
+          </button>
+        )}
+        {slot.document?.attachment_id && (
+          <button onClick={analyze} disabled={analyzing}
+            className="text-[11px] text-purple-700 hover:underline shrink-0 inline-flex items-center gap-1 disabled:opacity-50"
+            title="Phân tích tài liệu (tóm tắt + trường khoá + rủi ro)">
+            {analyzing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Tag className="w-3 h-3" />}
+            Phân tích
+          </button>
+        )}
+        {canUpload && (
+          <>
+            <input ref={fileRef} type="file" hidden onChange={onPick}
+              accept=".pdf,.docx,.doc,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.tiff,.webp,.pptx,.md" />
+            <button onClick={() => fileRef.current?.click()} disabled={uploading}
+              className="text-[11px] text-[var(--primary-gold-dark)] hover:underline shrink-0 inline-flex items-center gap-1 disabled:opacity-50"
+              title={slot.document ? 'Nộp bản mới' : 'Nộp file'}>
+              {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+              {slot.document ? 'Nộp lại' : 'Nộp file'}
+            </button>
+          </>
+        )}
+        <Badge variant={sm.variant} className="text-[10px] shrink-0">{sm.label}</Badge>
+        {upErr && <span className="text-[10px] text-[var(--state-error)] shrink-0 truncate max-w-[120px]" title={upErr}>{upErr}</span>}
+      </div>
+
+      {analysis?.status === 'done' && (
+        <div className="mt-1.5 ml-2 rounded-md-custom border border-purple-200 bg-purple-50/50 p-2.5 space-y-1.5">
+          {analysis.summary && <p className="text-xs text-[var(--text-primary)]">{analysis.summary}</p>}
+          {Array.isArray(analysis.key_fields) && analysis.key_fields.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {analysis.key_fields.map((f: any, i: number) => (
+                <span key={i} className="text-[10px] bg-white border border-purple-200 rounded px-1.5 py-0.5">
+                  <span className="text-[var(--text-secondary)]">{f.label}:</span> <span className="font-medium">{f.value}</span>
+                </span>
+              ))}
+            </div>
+          )}
+          {Array.isArray(analysis.risks) && analysis.risks.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {analysis.risks.map((r: any, i: number) => (
+                <span key={i} className={cn('text-[10px] rounded px-1.5 py-0.5 border',
+                  r.severity === 'high' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-700 border-amber-200')}
+                  title={r.snippet}>
+                  ⚠ {r.keyword}
+                </span>
+              ))}
+            </div>
+          )}
+          <p className="text-[10px] text-[var(--text-secondary)] italic">
+            {analysis.model === 'qwen2.5-local' ? 'Qwen + quét rủi ro' : 'Quét rủi ro (Qwen tạm offline)'} · gợi ý AI, không phải phán quyết
+          </p>
+        </div>
       )}
-      {slot.document?.filename && (
-        <button onClick={view} disabled={viewing}
-          className="text-[11px] text-[var(--primary-gold-dark)] hover:underline truncate max-w-[180px] inline-flex items-center gap-1"
-          title={`Xem ${slot.document.filename}`}>
-          {viewing ? <Loader2 className="w-3 h-3 animate-spin" /> : <ExternalLink className="w-3 h-3" />}
-          {slot.document.filename}
-        </button>
-      )}
-      <Badge variant={sm.variant} className="text-[10px] shrink-0">{sm.label}</Badge>
     </div>
   );
 }
@@ -3281,6 +3426,144 @@ function ReportsTab({ workflowId }: { workflowId: string }) {
           </div>
         )}
       </div>
+
+      <AdvisorCard workflowId={workflowId} />
+    </div>
+  );
+}
+
+// ─── ADR-0040 — Qwen Workflow Advisor card ──────────────────────────────
+const ADVISOR_SEV = {
+  high:   { label: 'Nghiêm trọng', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+  medium: { label: 'Cần lưu ý',    cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  low:    { label: 'Nhẹ',          cls: 'bg-slate-50 text-slate-600 border-slate-200' },
+} as const;
+
+interface AdvisorFinding {
+  category: string; severity: 'high' | 'medium' | 'low';
+  step_id: string | null; title: string; detail: string;
+  suggestion: string; confidence: number;
+}
+interface AdvisorReview {
+  status: 'done' | 'never_run';
+  review_id?: string;
+  run_mode?: string; model?: string; overall_health?: number | null;
+  findings?: AdvisorFinding[]; narrative?: string | null; created_at?: string;
+}
+
+function AdvisorCard({ workflowId }: { workflowId: string }) {
+  const [review, setReview]   = React.useState<AdvisorReview | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [running, setRunning] = React.useState(false);
+  const [err, setErr]         = React.useState<string | null>(null);
+
+  const fetchLatest = React.useCallback(async () => {
+    try {
+      const r = await api<AdvisorReview>(`/api/v1/workflows/${workflowId}/advisor`);
+      setReview(r);
+      return r;
+    } catch (e: any) {
+      setErr(e?.detail?.message || e?.title || e?.message || 'Lỗi tải đánh giá');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [workflowId]);
+
+  React.useEffect(() => { fetchLatest(); }, [fetchLatest]);
+
+  async function runAdvisor() {
+    setRunning(true);
+    setErr(null);
+    const prevId = review?.review_id;
+    try {
+      await api(`/api/v1/workflows/${workflowId}/advisor/run`, { method: 'POST' });
+      // advisor runs in a BackgroundTask — poll for the new review row (~30s)
+      for (let i = 0; i < 15; i++) {
+        await new Promise((res) => setTimeout(res, 2000));
+        const r = await fetchLatest();
+        if (r?.status === 'done' && r.review_id !== prevId) break;
+      }
+    } catch (e: any) {
+      setErr(e?.detail?.message || e?.title || e?.message || 'Không chạy được đánh giá');
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  const health = review?.overall_health;
+  const healthPct = (health !== null && health !== undefined) ? Math.round(health * 100) : null;
+  const healthTone = healthPct === null ? 'text-[var(--text-secondary)]'
+    : healthPct >= 80 ? 'text-emerald-700'
+    : healthPct >= 50 ? 'text-amber-700' : 'text-rose-700';
+  const findings = review?.findings ?? [];
+
+  return (
+    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-5 shadow-soft-sm">
+      <div className="flex items-center justify-between mb-1">
+        <h3 className="font-serif text-base text-[var(--text-primary)]">
+          Đánh giá workflow (Qwen)
+        </h3>
+        <Button variant="secondary" onClick={runAdvisor} disabled={running}>
+          {running
+            ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />Đang phân tích…</>
+            : <><Tag className="w-3.5 h-3.5 mr-1.5" />Đánh giá</>}
+        </Button>
+      </div>
+      <p className="text-[11px] text-[var(--text-secondary)] mb-3">
+        Gợi ý của AI (có độ tin cậy) — phát hiện bước thiếu hành động, nhánh sai, cổng
+        duyệt rỗng, tài liệu thiếu… Không phải phán quyết tuyệt đối.
+      </p>
+
+      {loading && <p className="text-xs text-[var(--text-secondary)]"><Loader2 className="w-3 h-3 mr-1 inline animate-spin" />Đang tải…</p>}
+      {err && <ErrorBanner problem={{ title: err }} />}
+
+      {!loading && review?.status === 'never_run' && (
+        <p className="text-xs italic text-[var(--text-secondary)]">
+          Chưa phân tích. Bấm <strong>Đánh giá</strong> để Kaori kiểm tra workflow.
+        </p>
+      )}
+
+      {!loading && review?.status === 'done' && (
+        <div className="space-y-3">
+          <div className="flex items-baseline gap-3">
+            <span className={cn('text-3xl font-semibold', healthTone)}>{healthPct}%</span>
+            <span className="text-xs text-[var(--text-secondary)]">
+              sức khoẻ quy trình · {findings.length} phát hiện ·
+              {review.run_mode === 'runtime' ? ' có dữ liệu chạy' : ' phân tích cấu trúc'}
+              {review.model && review.model !== 'rules-only' ? ' · Qwen' : ''}
+            </span>
+          </div>
+
+          {review.narrative && (
+            <p className="text-sm text-[var(--text-primary)] bg-[var(--bg-app)]/50 rounded-md-custom p-3 border border-[var(--border-color)]">
+              {review.narrative}
+            </p>
+          )}
+
+          {findings.length === 0 ? (
+            <p className="text-xs text-emerald-700 inline-flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5" />Không phát hiện vấn đề nào.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {findings.map((f, i) => {
+                const meta = ADVISOR_SEV[f.severity] ?? ADVISOR_SEV.low;
+                return (
+                  <div key={i} className={cn('rounded-md-custom border p-3', meta.cls)}>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/60">{meta.label}</span>
+                      <span className="text-sm font-medium">{f.title}</span>
+                    </div>
+                    <p className="text-xs opacity-90">{f.detail}</p>
+                    <p className="text-xs mt-1 opacity-90"><strong>Gợi ý:</strong> {f.suggestion}</p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

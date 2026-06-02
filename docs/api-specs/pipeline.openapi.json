@@ -1907,6 +1907,40 @@
               ],
               "title": "X-Workflow-Step-Id"
             }
+          },
+          {
+            "in": "header",
+            "name": "X-Requirement-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Requirement-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Folder-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Folder-Id"
+            }
           }
         ],
         "requestBody": {

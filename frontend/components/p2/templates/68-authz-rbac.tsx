@@ -69,6 +69,34 @@ const STATE_META: Record<State, { label: string; tone: 'success' | 'warning' | '
   suspended: { label: 'Tạm khoá', tone: 'error' },
 };
 
+// There is no /api/v1/me endpoint — the JWT already carries who we are
+// (sub = user_id, role). Decode it from the canonical token key.
+function readMeFromToken(): MeContext | null {
+  try {
+    const tok = typeof window !== 'undefined'
+      ? window.localStorage.getItem('kaori.access_token') : null;
+    if (!tok) return null;
+    const payload = JSON.parse(
+      atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')),
+    );
+    return { id: payload.sub, role: payload.role as Role };
+  } catch { return null; }
+}
+
+// auth-service EnterpriseUserController returns {meta, data:[…]} with snake_case
+// fields (full_name/status/last_login_at) — map to the FE Member shape.
+function mapMember(d: any, meId: string): Member {
+  const id = d.user_id ?? d.id;
+  const state: State = d.status === 'invited' ? 'invited'
+    : d.status === 'suspended' ? 'suspended' : 'active';
+  return {
+    id, email: d.email, display_name: d.full_name,
+    role: d.role as Role, state,
+    created_at: d.created_at, last_active_at: d.last_login_at,
+    is_self: id === meId,
+  };
+}
+
 export default function RbacPage() {
   const [me,        setMe]        = useState<MeContext | null>(null);
   const [members,   setMembers]   = useState<Member[]>([]);
@@ -84,12 +112,14 @@ export default function RbacPage() {
     setLoading(true);
     setProblem(null);
     try {
-      const [meRes, listRes] = await Promise.all([
-        api<MeContext>('/api/v1/me'),
-        api<{ items: Member[] }>('/api/v1/users'),
-      ]);
-      setMe(meRes);
-      setMembers(listRes.items);
+      const meCtx = readMeFromToken();
+      const listRes = await api<{ data: any[] }>('/api/v1/enterprises/users?limit=200');
+      const meId = meCtx?.id ?? '';
+      const mapped = (listRes.data ?? [])
+        .filter((d) => (d.status ?? 'active') !== 'deleted')
+        .map((d) => mapMember(d, meId));
+      setMe(meCtx);
+      setMembers(mapped);
     } catch (err: any) {
       setProblem(err);
     } finally {
@@ -129,7 +159,7 @@ export default function RbacPage() {
     }
     setProblem(null);
     try {
-      await api(`/api/v1/users/${member.id}`, {
+      await api(`/api/v1/enterprises/users/${member.id}`, {
         method: 'PATCH',
         body:   JSON.stringify({ role: nextRole }),
       });
@@ -151,9 +181,9 @@ export default function RbacPage() {
     }
     if (!confirm(`Tạm khoá ${member.email}? Họ sẽ không đăng nhập được cho đến khi mở lại.`)) return;
     try {
-      await api(`/api/v1/users/${member.id}`, {
+      await api(`/api/v1/enterprises/users/${member.id}`, {
         method: 'PATCH',
-        body:   JSON.stringify({ state: 'suspended' }),
+        body:   JSON.stringify({ status: 'suspended' }),
       });
       setMembers((prev) => prev.map((m) => m.id === member.id ? { ...m, state: 'suspended' } : m));
       setSuccess(`Đã tạm khoá ${member.email}`);
@@ -164,9 +194,9 @@ export default function RbacPage() {
 
   async function reactivate(member: Member) {
     try {
-      await api(`/api/v1/users/${member.id}`, {
+      await api(`/api/v1/enterprises/users/${member.id}`, {
         method: 'PATCH',
-        body:   JSON.stringify({ state: 'active' }),
+        body:   JSON.stringify({ status: 'active' }),
       });
       setMembers((prev) => prev.map((m) => m.id === member.id ? { ...m, state: 'active' } : m));
       setSuccess(`Đã mở lại ${member.email}`);
@@ -190,7 +220,7 @@ export default function RbacPage() {
     }
     if (!confirm(`Xoá ${member.email} khỏi workspace? Hành động này không thể hoàn tác.`)) return;
     try {
-      await api(`/api/v1/users/${member.id}`, { method: 'DELETE' });
+      await api(`/api/v1/enterprises/users/${member.id}`, { method: 'DELETE' });  // soft-delete → status='deleted'
       setMembers((prev) => prev.filter((m) => m.id !== member.id));
       setSuccess(`Đã xoá ${member.email} khỏi workspace`);
     } catch (err: any) {
@@ -483,9 +513,13 @@ function InviteModal({
     if (!email.trim()) return;
     setSending(true);
     try {
-      await api('/api/v1/users/invite', {
+      await api('/api/v1/enterprises/users', {
         method: 'POST',
-        body:   JSON.stringify({ email: email.trim(), role }),
+        body:   JSON.stringify({
+          email: email.trim(),
+          role,
+          full_name: email.trim().split('@')[0],  // sensible default; full_name optional on BE
+        }),
       });
       onSuccess(`Đã gửi lời mời tới ${email.trim()} với vai trò ${role}`);
       onClose();

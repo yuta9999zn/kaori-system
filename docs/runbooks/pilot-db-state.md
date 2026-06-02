@@ -1,9 +1,15 @@
 # Pilot DB — actual schema state vs canonical migrations
 
-> **Status as of 2026-06-01.** The pilot DB (local UAT on anh's 16GB laptop) is a
-> **deliberately lean subset** of the canonical migration set. It is NOT at
-> `max(migration)` — canonical is now **mig 129** (126 .sql files). This file is
-> the definitive map so the drift is intentional and understood — not "lưng chừng".
+> **Status as of 2026-06-01 (DB-introspection verified, not flyway-trusted).** The
+> pilot DB (local UAT on anh's 16GB laptop) is a **partial subset** of the canonical
+> migration set (canonical = **mig 129**, 126 .sql files). `flyway_schema_history`
+> reports only **v105**, but direct introspection shows the **workflow / builder /
+> BPMN / doc-tree / approval / contract surface (089, 112–124) was applied
+> out-of-band** — so those features genuinely work. What's still missing is the
+> **reasoning layer (106 KB / 108 AI-config / 110 memory-trust)** and a couple of
+> **node-catalog seeds (125/128)**. ⚠️ Because flyway under-reports, NEVER trust
+> `flyway_schema_history` for pilot state — introspect the actual table/column
+> (`to_regclass`, `information_schema.columns`) as the queries below do.
 >
 > **Cutover impact:** see [`dev-to-prod-data-cutover.md`](dev-to-prod-data-cutover.md) **Step 4b** —
 > `flyway_schema_history` claims these migs `success=true` but their DDL was
@@ -18,8 +24,10 @@
 | migs 085–100 | Phase 2.5 / 2.6 / 2.7 feature schema | ⚠️ **mostly stubbed**, EXCEPT 088 (workflow_runs) + **094 / 099 / 100 applied 2026-05-31** to enable real workflow runs (events + quota). Rest still stubbed. |
 | migs 101–104 | Industry Templates + UUIDv7/ULID | ✅ DDL applied **2026-05-24** (was stubbed; filled to enable FE P2-31/32) |
 | mig 105 | admin-bypass RLS drift fix | ✅ real DDL applied |
-| migs 106–117 | NNL-Harness + n8n landing (KB / AI config / memory-trust / workflow ports / BPMN) | ⚪ **NOT YET APPLIED** to pilot — all additive, all ALTER tables already present in pilot (memory_l3 mig 067, node_type_catalog mig 068, workflows/workflow_nodes/edges mig 053). Independent of the stubbed 085–100 range. See "Phase 6 / NNL landing" section below. |
-| migs 118–129 | Tier-3 docs/contracts/approvals + node-catalog epic (ADR-0037) | ⚪ **NOT YET APPLIED** to pilot — mostly additive, but **mig 122 ALTERs `workflow_approvals` (created by stubbed mig 089)** → 089 must be applied first or 122 fails. Rest touch tables present in pilot (053/068/106). See "Tier-3 epic" section below. |
+| migs 106–124 (workflow/builder/doc/approval/contract surface) | NNL-Harness + n8n + Tier-3 (ADR-0037) | 🟢 **MOSTLY APPLIED out-of-band** — **verified 2026-06-01** by direct DB introspection (NOT via flyway_schema_history, which still reports v105). PRESENT: 089 `workflow_approvals`, 112 `ui_schema_json`, 113 `type_version`, 114 `port_type`, 115 `bpmn_xml`, 116 BPMN lane metadata, 117 `node_type_catalog_key`, 119 `workflow_step_document_requirements` + `workflow_step_folders`, 120 doc-instance lifecycle, 121 `approval_chains`, 122 chain wiring, 123 `user_department_roles`, 124 `contracts`. This is why the builder / BPMN / Cây tài liệu / approval / contract features all work in pilot. |
+| migs 106 / 108 / 110 (KB + AI-config + memory-trust) | NNL-Harness reasoning layer | 🔴 **ABSENT (verified 2026-06-01)** — `knowledge_documents` (106), `platform_ai_config` (108), `memory_l3` trust columns (110) do NOT exist. Consequence: KPI/Qwen "chưa có lần compute", analyze-narrative grounding degraded, AI-config knobs fall back to defaults. Compounded by the `bge-m3` embedding model not being pulled into Ollama. |
+| migs 125 / 128 node-catalog seeds | loop + contract builder nodes | 🔴 **NOT SEEDED (verified 2026-06-01)** — `node_type_catalog` has 0 loop/contract rows, so those node types are missing from the builder palette. |
+| migs 126 / 127 / 129 | ABAC dept-restrictive + approval-gate binding + node_type constraint | ⚪ unverified — audit if relying on dept-scoped RLS or loop/contract node types. |
 
 ## Stubbed migrations (085–100) — what's MISSING in pilot
 

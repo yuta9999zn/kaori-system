@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (164 rows)
+## TABLES (168 rows)
 admin_sessions|TABLE|False|False
 adoption_health_snapshots|TABLE|True|False
 agent_sessions|TABLE|True|False
@@ -44,6 +44,9 @@ departments|TABLE|True|False
 distilled_decisions|TABLE|False|False
 docsage_extractions|TABLE|True|True
 docsage_schemas|TABLE|True|True
+document_analysis|TABLE|True|False
+document_folder|TABLE|True|False
+document_repository_file|TABLE|True|False
 enterprise_industry_bootstrap|TABLE|True|False
 enterprise_monthly_billing|TABLE|True|True
 enterprise_roi_billing_lines|TABLE|False|False
@@ -155,6 +158,7 @@ workflow_locks|TABLE|False|False
 workflow_node_execution_state|TABLE|False|False
 workflow_nodes|TABLE|True|False
 workflow_okr_links|TABLE|False|False
+workflow_review|TABLE|True|False
 workflow_run_nodes|TABLE|True|False
 workflow_runs|TABLE|True|False
 workflow_step_document_requirements|TABLE|True|False
@@ -168,7 +172,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (2026 rows)
+## COLUMNS (2075 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -673,6 +677,46 @@ docsage_schemas|question_class|4|character varying|20|||NO|
 docsage_schemas|schema_id|1|uuid||||NO|gen_random_uuid()
 docsage_schemas|schema_json|5|jsonb||||NO|
 docsage_schemas|token_count|8|integer||32|0|NO|0
+document_analysis|analysis_id|1|uuid||||NO|gen_uuid_v7()
+document_analysis|attachment_id|3|uuid||||NO|
+document_analysis|created_at|8|timestamp with time zone||||NO|now()
+document_analysis|enterprise_id|2|uuid||||NO|
+document_analysis|key_fields|6|jsonb||||NO|'[]'::jsonb
+document_analysis|model|4|character varying|40|||NO|'rules-only'::character varying
+document_analysis|risks|7|jsonb||||NO|'[]'::jsonb
+document_analysis|summary|5|text||||YES|
+document_folder|archive_after|9|timestamp with time zone||||YES|
+document_folder|created_at|11|timestamp with time zone||||NO|now()
+document_folder|deleted_at|10|timestamp with time zone||||YES|
+document_folder|department_id|4|uuid||||NO|
+document_folder|enterprise_id|3|uuid||||NO|
+document_folder|external_ref|2|text||||NO|gen_ulid()
+document_folder|folder_id|1|uuid||||NO|gen_uuid_v7()
+document_folder|name_vi|7|character varying|200|||NO|
+document_folder|parent_id|5|uuid||||YES|
+document_folder|path|6|text||||NO|
+document_folder|sort_order|8|integer||32|0|NO|0
+document_folder|updated_at|12|timestamp with time zone||||NO|now()
+document_repository_file|change_reason|14|text||||YES|
+document_repository_file|deleted_at|20|timestamp with time zone||||YES|
+document_repository_file|department_id|4|uuid||||NO|
+document_repository_file|doc_id|1|uuid||||NO|gen_uuid_v7()
+document_repository_file|doc_type|8|character varying|40|||YES|
+document_repository_file|enterprise_id|3|uuid||||NO|
+document_repository_file|external_ref|2|text||||NO|gen_ulid()
+document_repository_file|file_id|6|uuid||||YES|
+document_repository_file|folder_id|5|uuid||||NO|
+document_repository_file|is_current|13|boolean||||NO|true
+document_repository_file|name_vi|7|character varying|300|||NO|
+document_repository_file|sha256|17|character|64|||YES|
+document_repository_file|status|9|character varying|24|||NO|'active'::character varying
+document_repository_file|storage_tier|16|character varying|8|||NO|'hot'::character varying
+document_repository_file|superseded_by|12|uuid||||YES|
+document_repository_file|supersedes|11|uuid||||YES|
+document_repository_file|uploaded_at|19|timestamp with time zone||||NO|now()
+document_repository_file|uploaded_by|18|uuid||||YES|
+document_repository_file|valid_until|15|timestamp with time zone||||YES|
+document_repository_file|version|10|integer||32|0|NO|1
 enterprise_industry_bootstrap|bootstrap_id|1|uuid||||NO|gen_random_uuid()
 enterprise_industry_bootstrap|bootstrapped_at|10|timestamp with time zone||||NO|now()
 enterprise_industry_bootstrap|bootstrapped_by|9|uuid||||YES|
@@ -2034,6 +2078,15 @@ workflow_okr_links|link_id|1|uuid||||NO|gen_random_uuid()
 workflow_okr_links|notes|6|text||||YES|
 workflow_okr_links|okr_id|3|uuid||||NO|
 workflow_okr_links|workflow_id|2|uuid||||NO|
+workflow_review|created_at|9|timestamp with time zone||||NO|now()
+workflow_review|enterprise_id|2|uuid||||NO|
+workflow_review|findings|7|jsonb||||NO|'[]'::jsonb
+workflow_review|model|5|character varying|40|||NO|'rules-only'::character varying
+workflow_review|narrative|8|text||||YES|
+workflow_review|overall_health|6|numeric||4|3|YES|
+workflow_review|review_id|1|uuid||||NO|gen_uuid_v7()
+workflow_review|run_mode|4|character varying|16|||NO|'static'::character varying
+workflow_review|workflow_id|3|uuid||||NO|
 workflow_run_nodes|created_at|16|timestamp with time zone||||NO|now()
 workflow_run_nodes|ended_at|15|timestamp with time zone||||YES|
 workflow_run_nodes|enterprise_id|4|uuid||||NO|
@@ -2196,7 +2249,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (542 rows)
+## INDEXES (556 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -2338,6 +2391,17 @@ docsage_extractions|uq_docsage_extractions_cache|CREATE UNIQUE INDEX uq_docsage_
 docsage_schemas|docsage_schemas_pkey|CREATE UNIQUE INDEX docsage_schemas_pkey ON public.docsage_schemas USING btree (schema_id)
 docsage_schemas|idx_docsage_schemas_lookup|CREATE INDEX idx_docsage_schemas_lookup ON public.docsage_schemas USING btree (enterprise_id, corpus_hash, question_class)
 docsage_schemas|uq_docsage_schemas_cache|CREATE UNIQUE INDEX uq_docsage_schemas_cache ON public.docsage_schemas USING btree (enterprise_id, corpus_hash, question_class)
+document_analysis|document_analysis_pkey|CREATE UNIQUE INDEX document_analysis_pkey ON public.document_analysis USING btree (analysis_id)
+document_analysis|idx_docanalysis_latest|CREATE INDEX idx_docanalysis_latest ON public.document_analysis USING btree (enterprise_id, attachment_id, created_at DESC)
+document_folder|document_folder_pkey|CREATE UNIQUE INDEX document_folder_pkey ON public.document_folder USING btree (folder_id)
+document_folder|idx_docfolder_children|CREATE INDEX idx_docfolder_children ON public.document_folder USING btree (enterprise_id, parent_id, sort_order)
+document_folder|idx_docfolder_path|CREATE INDEX idx_docfolder_path ON public.document_folder USING btree (enterprise_id, path text_pattern_ops)
+document_folder|uq_docfolder_external|CREATE UNIQUE INDEX uq_docfolder_external ON public.document_folder USING btree (external_ref)
+document_folder|uq_docfolder_sibling|CREATE UNIQUE INDEX uq_docfolder_sibling ON public.document_folder USING btree (enterprise_id, COALESCE(parent_id, '00000000-0000-0000-0000-000000000000'::uuid), name_vi) WHERE (deleted_at IS NULL)
+document_repository_file|document_repository_file_pkey|CREATE UNIQUE INDEX document_repository_file_pkey ON public.document_repository_file USING btree (doc_id)
+document_repository_file|idx_drf_folder|CREATE INDEX idx_drf_folder ON public.document_repository_file USING btree (enterprise_id, folder_id, is_current)
+document_repository_file|idx_drf_name|CREATE INDEX idx_drf_name ON public.document_repository_file USING btree (enterprise_id, name_vi text_pattern_ops)
+document_repository_file|idx_drf_sha|CREATE INDEX idx_drf_sha ON public.document_repository_file USING btree (sha256)
 enterprise_industry_bootstrap|enterprise_industry_bootstrap_enterprise_id_key|CREATE UNIQUE INDEX enterprise_industry_bootstrap_enterprise_id_key ON public.enterprise_industry_bootstrap USING btree (enterprise_id)
 enterprise_industry_bootstrap|enterprise_industry_bootstrap_pkey|CREATE UNIQUE INDEX enterprise_industry_bootstrap_pkey ON public.enterprise_industry_bootstrap USING btree (bootstrap_id)
 enterprise_industry_bootstrap|idx_eib_industry|CREATE INDEX idx_eib_industry ON public.enterprise_industry_bootstrap USING btree (industry_id)
@@ -2690,6 +2754,9 @@ workflow_okr_links|idx_workflow_okr_okr|CREATE INDEX idx_workflow_okr_okr ON pub
 workflow_okr_links|idx_workflow_okr_workflow|CREATE INDEX idx_workflow_okr_workflow ON public.workflow_okr_links USING btree (workflow_id)
 workflow_okr_links|uq_workflow_okr|CREATE UNIQUE INDEX uq_workflow_okr ON public.workflow_okr_links USING btree (workflow_id, okr_id)
 workflow_okr_links|workflow_okr_links_pkey|CREATE UNIQUE INDEX workflow_okr_links_pkey ON public.workflow_okr_links USING btree (link_id)
+workflow_review|idx_wfreview_findings|CREATE INDEX idx_wfreview_findings ON public.workflow_review USING gin (findings)
+workflow_review|idx_wfreview_latest|CREATE INDEX idx_wfreview_latest ON public.workflow_review USING btree (enterprise_id, workflow_id, created_at DESC)
+workflow_review|workflow_review_pkey|CREATE UNIQUE INDEX workflow_review_pkey ON public.workflow_review USING btree (review_id)
 workflow_run_nodes|idx_workflow_run_nodes_awaiting|CREATE INDEX idx_workflow_run_nodes_awaiting ON public.workflow_run_nodes USING btree (enterprise_id, status) WHERE ((status)::text = 'awaiting_approval'::text)
 workflow_run_nodes|idx_workflow_run_nodes_run|CREATE INDEX idx_workflow_run_nodes_run ON public.workflow_run_nodes USING btree (run_id, sequence_order)
 workflow_run_nodes|workflow_run_nodes_pkey|CREATE UNIQUE INDEX workflow_run_nodes_pkey ON public.workflow_run_nodes USING btree (run_node_id)
@@ -2740,7 +2807,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (715 rows)
+## CONSTRAINTS (728 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 adoption_health_snapshots_classification_check|adoption_health_snapshots|c|CHECK (((classification)::text = ANY ((ARRAY['healthy'::character varying, 'stable'::character varying, 'stretched'::character varying, 'at_risk'::character varying, 'churn_imminent'::character varying, 'unknown'::character varying])::text[])))
@@ -2848,6 +2915,7 @@ chk_distilled_retry_nonneg|distilled_decisions|c|CHECK ((retry_count >= 0))
 chk_div_status|business_divisions|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'archived'::character varying])::text[])))
 chk_docsage_extract_status|docsage_extractions|c|CHECK (((extraction_status)::text = ANY ((ARRAY['ok'::character varying, 'partial'::character varying, 'failed'::character varying])::text[])))
 chk_docsage_question_class|docsage_schemas|c|CHECK (((question_class)::text = ANY ((ARRAY['comparison'::character varying, 'aggregation'::character varying, 'relationship'::character varying, 'ranking'::character varying])::text[])))
+chk_drf_tier|document_repository_file|c|CHECK (((storage_tier)::text = ANY ((ARRAY['hot'::character varying, 'warm'::character varying, 'cold'::character varying])::text[])))
 chk_drt_dept_type|department_role_templates|c|CHECK (((dept_type)::text = ANY ((ARRAY['marketing'::character varying, 'sales'::character varying, 'customer_service'::character varying, 'warehouse'::character varying, 'hr'::character varying, 'finance'::character varying, 'custom'::character varying])::text[])))
 chk_drt_role|department_role_templates|c|CHECK (((default_role)::text = ANY ((ARRAY['MANAGER'::character varying, 'OPERATOR'::character varying, 'ANALYST'::character varying, 'VIEWER'::character varying])::text[])))
 chk_drt_seniority|department_role_templates|c|CHECK (((seniority_level)::text = ANY ((ARRAY['entry'::character varying, 'junior'::character varying, 'mid'::character varying, 'senior'::character varying, 'executive'::character varying])::text[])))
@@ -2946,6 +3014,8 @@ chk_vendor_reliability_tier|vendors|c|CHECK (((reliability_tier IS NULL) OR ((re
 chk_vendor_status|vendors|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'inactive'::character varying, 'archived'::character varying, 'blacklisted'::character varying])::text[])))
 chk_vendor_type|vendors|c|CHECK (((vendor_type)::text = ANY ((ARRAY['supplier'::character varying, 'platform'::character varying, 'consultant'::character varying, 'agency'::character varying, 'contractor'::character varying])::text[])))
 chk_version_source|customer_workflow_versions|c|CHECK (((source)::text = ANY ((ARRAY['bootstrap'::character varying, 'manual_edit'::character varying, 'template_sync'::character varying, 'cr_apply'::character varying, 'rollback'::character varying])::text[])))
+chk_wfreview_health|workflow_review|c|CHECK (((overall_health IS NULL) OR ((overall_health >= (0)::numeric) AND (overall_health <= (1)::numeric))))
+chk_wfreview_mode|workflow_review|c|CHECK (((run_mode)::text = ANY ((ARRAY['static'::character varying, 'runtime'::character varying])::text[])))
 chk_workflow_source|workflows|c|CHECK (((source)::text = ANY ((ARRAY['user_built'::character varying, 'template_based'::character varying, 'process_mining_discovered'::character varying])::text[])))
 chk_workflow_state|workflows|c|CHECK (((state)::text = ANY ((ARRAY['DRAFT'::character varying, 'TESTING'::character varying, 'ACTIVE_BASELINE'::character varying, 'ARCHIVED'::character varying, 'BROKEN'::character varying])::text[])))
 chk_workflow_template_dept|workflow_templates|c|CHECK (((department_type)::text = ANY ((ARRAY['marketing'::character varying, 'sales'::character varying, 'customer_service'::character varying, 'warehouse'::character varying, 'hr'::character varying, 'finance'::character varying, 'custom'::character varying])::text[])))
@@ -3010,6 +3080,14 @@ docsage_extractions_pkey|docsage_extractions|p|PRIMARY KEY (extraction_id)
 docsage_extractions_schema_id_fkey|docsage_extractions|f|FOREIGN KEY (schema_id) REFERENCES docsage_schemas(schema_id) ON DELETE CASCADE
 docsage_schemas_enterprise_id_fkey|docsage_schemas|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 docsage_schemas_pkey|docsage_schemas|p|PRIMARY KEY (schema_id)
+document_analysis_attachment_id_fkey|document_analysis|f|FOREIGN KEY (attachment_id) REFERENCES workflow_step_documents(attachment_id) ON DELETE CASCADE
+document_analysis_pkey|document_analysis|p|PRIMARY KEY (analysis_id)
+document_folder_parent_id_fkey|document_folder|f|FOREIGN KEY (parent_id) REFERENCES document_folder(folder_id) ON DELETE CASCADE
+document_folder_pkey|document_folder|p|PRIMARY KEY (folder_id)
+document_repository_file_file_id_fkey|document_repository_file|f|FOREIGN KEY (file_id) REFERENCES bronze_files(file_id) ON DELETE SET NULL
+document_repository_file_folder_id_fkey|document_repository_file|f|FOREIGN KEY (folder_id) REFERENCES document_folder(folder_id) ON DELETE CASCADE
+document_repository_file_pkey|document_repository_file|p|PRIMARY KEY (doc_id)
+document_repository_file_supersedes_fkey|document_repository_file|f|FOREIGN KEY (supersedes) REFERENCES document_repository_file(doc_id) ON DELETE SET NULL
 enterprise_industry_bootstrap_enterprise_id_fkey|enterprise_industry_bootstrap|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 enterprise_industry_bootstrap_enterprise_id_key|enterprise_industry_bootstrap|u|UNIQUE (enterprise_id)
 enterprise_industry_bootstrap_industry_id_fkey|enterprise_industry_bootstrap|f|FOREIGN KEY (industry_id) REFERENCES industry_templates(industry_id) ON DELETE RESTRICT
@@ -3403,6 +3481,8 @@ workflow_nodes_workflow_id_fkey|workflow_nodes|f|FOREIGN KEY (workflow_id) REFER
 workflow_okr_links_enterprise_id_fkey|workflow_okr_links|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
 workflow_okr_links_okr_id_fkey|workflow_okr_links|f|FOREIGN KEY (okr_id) REFERENCES okrs(okr_id) ON DELETE CASCADE
 workflow_okr_links_pkey|workflow_okr_links|p|PRIMARY KEY (link_id)
+workflow_review_pkey|workflow_review|p|PRIMARY KEY (review_id)
+workflow_review_workflow_id_fkey|workflow_review|f|FOREIGN KEY (workflow_id) REFERENCES workflows(workflow_id) ON DELETE CASCADE
 workflow_run_nodes_enterprise_id_fkey|workflow_run_nodes|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 workflow_run_nodes_node_id_fkey|workflow_run_nodes|f|FOREIGN KEY (node_id) REFERENCES workflow_nodes(node_id) ON DELETE CASCADE
 workflow_run_nodes_pkey|workflow_run_nodes|p|PRIMARY KEY (run_node_id)
@@ -3457,7 +3537,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (158 rows)
+## POLICIES (164 rows)
 adoption_health_snapshots|adoption_health_snapshots_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.enterprise_id'::text, true))|
 agent_sessions|admin_bypass_agent_sessions|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 agent_sessions|tenant_agent_sessions|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
@@ -3521,6 +3601,11 @@ docsage_extractions|admin_bypass_docsage_extractions|PERMISSIVE|['public']|ALL|(
 docsage_extractions|tenant_docsage_extractions|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 docsage_schemas|admin_bypass_docsage_schemas|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 docsage_schemas|tenant_docsage_schemas|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+document_analysis|isolation_docanalysis|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+document_folder|abac_dept_document_folder|RESTRICTIVE|['public']|ALL|((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true)))|
+document_folder|isolation_document_folder|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+document_repository_file|abac_dept_document_repository_file|RESTRICTIVE|['public']|ALL|((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true)))|
+document_repository_file|isolation_document_repository_file|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 enterprise_industry_bootstrap|rls_eib_tenant|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)
 enterprise_monthly_billing|admin_bypass_enterprise_monthly_billing|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 enterprise_monthly_billing|tenant_billing|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
@@ -3609,6 +3694,7 @@ workflow_idempotency_records|workflow_idempotency_isolation|PERMISSIVE|['public'
 workflow_insights|workflow_insights_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.enterprise_id'::text, true))|
 workflow_nodes|abac_dept_scope_workflow_nodes|PERMISSIVE|['public']|ALL|(((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)) AND ((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true))))|
 workflow_nodes|isolation_workflow_nodes|PERMISSIVE|['public']|ALL|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))|((workspace_id)::text = current_setting('app.current_workspace_id'::text, true))
+workflow_review|isolation_wfreview|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 workflow_run_nodes|workflow_run_nodes_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.enterprise_id'::text, true))|
 workflow_runs|workflow_runs_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.enterprise_id'::text, true))|
 workflow_step_document_requirements|abac_dept_scope_workflow_step_document_requirements|RESTRICTIVE|['public']|ALL|((current_setting('app.current_department_id'::text, true) = ''::text) OR (current_setting('app.current_department_id'::text, true) IS NULL) OR ((department_id)::text = current_setting('app.current_department_id'::text, true)))|

@@ -71,6 +71,15 @@ async def ingest_file(
     branch_id: Optional[str] = None,
     source_id: Optional[str] = None,
     workflow_step_id: Optional[str] = None,
+    # ADR-0037 Tier-3: when the upload fulfils a declared per-step document
+    # requirement (📥/📤/📎), the FE passes its requirement_id so the resulting
+    # workflow_step_documents row lands already classified + linked to the
+    # requirement (status 'da_nop'), instead of as a loose ad-hoc attachment.
+    requirement_id: Optional[str] = None,
+    # ADR-0039 DMS — when the upload files into the enterprise Document
+    # Repository, the FE passes the target folder; the ingested bronze file is
+    # also registered as a document_repository_file row (reuse byte store + K-8).
+    folder_id: Optional[str] = None,
     # Async-upload support: the handler reads the file then runs this in a
     # BackgroundTask, where the UploadFile stream is already closed. Passing
     # the pre-read bytes + filename lets ingest run without a live stream.
@@ -157,6 +166,7 @@ async def ingest_file(
     from ...shared.db import acquire_for_tenant
     from ...shared.org_resolver import resolve_org_attribution, match_mapping_template
     workflow_step_row = None
+    req_doc_class = None  # ADR-0037 Tier-3 — set from the fulfilled requirement
     async with acquire_for_tenant(enterprise_id) as conn:
         # P15-S11 Tuần 8 — workflow card attachment. Resolved BEFORE the
         # K-8 dedupe check so the required_document_types whitelist can
@@ -190,6 +200,26 @@ async def ingest_file(
             department_id = str(workflow_step_row["department_id"])
             if workflow_step_row["branch_id"] is not None and branch_id is None:
                 branch_id = str(workflow_step_row["branch_id"])
+
+            # ADR-0037 Tier-3 — if this upload fulfils a declared requirement,
+            # resolve its doc_class from the requirement (RLS-scoped, must
+            # belong to this node). Trust the DB for the class, never the
+            # client (K-1/K-12). Stays None for ad-hoc (loose) attachments.
+            if requirement_id is not None:
+                _rq = await conn.fetchrow(
+                    """SELECT doc_class FROM workflow_step_document_requirements
+                       WHERE requirement_id = $1 AND node_id = $2""",
+                    uuid.UUID(requirement_id), workflow_step_row["node_id"],
+                )
+                if _rq is not None:
+                    req_doc_class = _rq["doc_class"]
+                else:
+                    # Fail-soft: still ingest, just don't link the requirement.
+                    requirement_id = None
+                    log.warning(
+                        "ingest.requirement_not_on_node",
+                        node_id=str(workflow_step_row["node_id"]),
+                    )
 
             # Stage 1.5 — workflow card declares which document kinds it
             # accepts via required_document_types[]. We enforce a whitelist
@@ -278,10 +308,10 @@ async def ingest_file(
                     """INSERT INTO workflow_step_documents
                           (workflow_id, node_id, file_id, enterprise_id,
                            department_id, workspace_id, document_kind,
-                           uploaded_by, uploaded_at)
+                           uploaded_by, uploaded_at, requirement_id, doc_class)
                        SELECT $1, $2, bf.file_id, bf.enterprise_id,
                               bf.department_id, $3, bf.file_format,
-                              $4, NOW()
+                              $4, NOW(), $7, $8
                          FROM bronze_files bf
                         WHERE bf.run_id = $5 AND bf.enterprise_id = $6
                        ON CONFLICT (workflow_id, node_id, file_id) DO NOTHING""",
@@ -289,6 +319,26 @@ async def ingest_file(
                     workflow_step_row["node_id"],
                     workflow_step_row["workspace_id"],
                     uuid.UUID(uploaded_by),
+                    existing,
+                    uuid.UUID(enterprise_id),
+                    uuid.UUID(requirement_id) if requirement_id else None,
+                    req_doc_class,
+                )
+            if folder_id is not None:
+                # ADR-0039 — file the (deduped) existing bronze file into the repo.
+                await conn.execute(
+                    """INSERT INTO document_repository_file
+                          (enterprise_id, department_id, folder_id, file_id,
+                           name_vi, doc_type, sha256, uploaded_by)
+                       SELECT bf.enterprise_id, bf.department_id, $1, bf.file_id,
+                              $2, bf.file_format, $3, $4
+                         FROM bronze_files bf
+                        WHERE bf.run_id = $5 AND bf.enterprise_id = $6
+                        LIMIT 1""",
+                    uuid.UUID(folder_id),
+                    _fname or "tài liệu",
+                    sha256,
+                    uuid.UUID(uploaded_by) if uploaded_by else None,
                     existing,
                     uuid.UUID(enterprise_id),
                 )
@@ -440,17 +490,21 @@ async def ingest_file(
                 uuid.UUID(str(org["source_id"])),
             )
             # Advance pipeline_runs.status now that extraction has landed.
+            # Fail-loud (tenet #3): surface WHY a doc failed (e.g. corrupt PDF
+            # "startxref not found") instead of a silent 'failed' with no reason.
             await conn.execute(
-                "UPDATE pipeline_runs SET status = $1, updated_at = NOW() WHERE run_id = $2",
+                "UPDATE pipeline_runs SET status = $1, error_message = $3, updated_at = NOW() WHERE run_id = $2",
                 final_status, uuid.UUID(run_id),
+                (extract.error_message or "Không trích xuất được nội dung tài liệu")
+                if final_status == "failed" else None,
             )
             if workflow_step_row is not None:
                 await conn.execute(
                     """INSERT INTO workflow_step_documents
                           (workflow_id, node_id, file_id, enterprise_id,
                            department_id, workspace_id, document_kind,
-                           uploaded_by, uploaded_at)
-                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+                           uploaded_by, uploaded_at, requirement_id, doc_class)
+                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), $9, $10)
                        ON CONFLICT (workflow_id, node_id, file_id) DO NOTHING""",
                     workflow_step_row["workflow_id"],
                     workflow_step_row["node_id"],
@@ -460,6 +514,24 @@ async def ingest_file(
                     workflow_step_row["workspace_id"],
                     ext.lstrip("."),
                     uuid.UUID(uploaded_by),
+                    uuid.UUID(requirement_id) if requirement_id else None,
+                    req_doc_class,
+                )
+            if folder_id is not None:
+                # ADR-0039 — register this document in the enterprise repository.
+                await conn.execute(
+                    """INSERT INTO document_repository_file
+                          (enterprise_id, department_id, folder_id, file_id,
+                           name_vi, doc_type, sha256, uploaded_by)
+                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)""",
+                    uuid.UUID(enterprise_id),
+                    uuid.UUID(str(org["department_id"])),
+                    uuid.UUID(folder_id),
+                    file_id,
+                    _fname or "tài liệu",
+                    ext.lstrip("."),
+                    sha256,
+                    uuid.UUID(uploaded_by) if uploaded_by else None,
                 )
             log.info("pipeline.ingest.unstructured_extracted",
                      run_id=run_id, filename=_fname, ext=ext,
@@ -534,6 +606,8 @@ async def ingest_file(
             workflow_id=str(workflow_step_row["workflow_id"]) if workflow_step_row else None,
             workspace_id=str(workflow_step_row["workspace_id"]) if workflow_step_row else None,
             uploaded_by=uploaded_by,
+            requirement_id=requirement_id,
+            doc_class=req_doc_class,
         )
     )
 
@@ -591,7 +665,9 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                            workflow_step_id: Optional[str] = None,
                            workflow_id: Optional[str] = None,
                            workspace_id: Optional[str] = None,
-                           uploaded_by: Optional[str] = None):
+                           uploaded_by: Optional[str] = None,
+                           requirement_id: Optional[str] = None,
+                           doc_class: Optional[str] = None):
     """Parse file using existing utils/excel_parser.py and land to bronze_rows.
 
     P15-S11 Tuần 8 — attribution columns (branch_id, department_id,
@@ -657,8 +733,8 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                         """INSERT INTO workflow_step_documents
                               (workflow_id, node_id, file_id, enterprise_id,
                                department_id, workspace_id, document_kind,
-                               uploaded_by, uploaded_at)
-                           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+                               uploaded_by, uploaded_at, requirement_id, doc_class)
+                           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), $9, $10)
                            ON CONFLICT (workflow_id, node_id, file_id) DO NOTHING""",
                         uuid.UUID(workflow_id),
                         uuid.UUID(workflow_step_id),
@@ -668,6 +744,8 @@ async def _parse_and_land(content: bytes, ext: str, run_id: str, enterprise_id: 
                         uuid.UUID(workspace_id) if workspace_id else None,
                         ext.lstrip("."),
                         uuid.UUID(uploaded_by) if uploaded_by else None,
+                        uuid.UUID(requirement_id) if requirement_id else None,
+                        doc_class,
                     )
 
                 # Insert raw rows (K-2: append-only)

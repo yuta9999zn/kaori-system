@@ -163,6 +163,7 @@ export const NAV_TREE: NavGroup[] = [
       { title: 'Tất cả workflow',    path: '/p2/workflows',   phase: 2 },
       { title: 'Hợp đồng',           path: '/p2/contracts',   phase: 2 },
       { title: 'Duyệt & Phân quyền', path: '/p2/approvals',   phase: 2 },
+      { title: 'Kho tài liệu',       path: '/p2/documents',   phase: 2 },
     ],
   },
   {
@@ -206,7 +207,7 @@ export const NAV_TREE: NavGroup[] = [
     title: 'Tài liệu',
     icon:  BookOpen,
     children: [
-      { title: 'Cài đặt',  path: '/p2/settings', phase: 1 },
+      { title: 'Cài đặt',  path: '/settings', phase: 1 },
     ],
   },
 ];

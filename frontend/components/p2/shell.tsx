@@ -243,7 +243,7 @@ function Header({ onMenuToggle }: { onMenuToggle: () => void }) {
                 <p className="text-sm font-semibold text-[var(--text-primary)]">{ws.user_email || 'Tài khoản'}</p>
                 <p className="text-xs text-[var(--text-secondary)] mt-0.5">Vai trò: <span className="font-medium">{ws.user_role}</span></p>
               </div>
-              <a href="/p2/settings" className="flex items-center px-4 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-app)]">
+              <a href="/settings" className="flex items-center px-4 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-app)]">
                 <Settings className="w-4 h-4 mr-2 text-[var(--text-secondary)]" /> Cài đặt
               </a>
               <a href="/p2/auth/sessions" className="flex items-center px-4 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-app)]">

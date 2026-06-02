@@ -107,9 +107,23 @@ async def insights_feed(
     if not analysis:
         return {"insights": [], "note": "Chạy phân tích để xem insights."}
 
+    # asyncpg returns JSONB as a str unless a codec is registered — guard both
+    # columns (same pattern the results loop below already uses) so .get()/iter
+    # don't blow up with AttributeError. Latent 500 on /insights/feed once an
+    # analysis row existed.
     overview = analysis["overview"] or {}
-    narrative = overview.get("narrative", "")
+    if isinstance(overview, str):
+        try:
+            overview = json.loads(overview)
+        except (ValueError, TypeError):
+            overview = {}
+    narrative = overview.get("narrative", "") if isinstance(overview, dict) else ""
     templates = analysis["templates"] or []
+    if isinstance(templates, str):
+        try:
+            templates = json.loads(templates)
+        except (ValueError, TypeError):
+            templates = []
 
     # CR-0018 — the measured facts behind this analysis. Used twice: injected
     # into the prompt to GROUND generation (the LLM sees the real numbers), and

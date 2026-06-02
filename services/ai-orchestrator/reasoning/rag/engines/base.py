@@ -39,6 +39,10 @@ class RAGQuery:
     user_id: Optional[str] = None             # for audit; not for filtering
     locale: str = "vi"                         # 'vi' default; 'en' for international
     max_citations: int = 5
+    # When False, an engine returns the retrieved CITATIONS without the
+    # (slow) LLM answer synthesis — for grounding tools that need evidence,
+    # not a written answer. Engines that don't synthesise ignore it.
+    synthesize: bool = True
 
 
 @dataclass(frozen=True)

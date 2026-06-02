@@ -23,17 +23,19 @@ from the client). The pure status machine lives in workflow_runtime/doc_status.p
 """
 from __future__ import annotations
 
+import json
 from typing import Optional
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, Header, HTTPException, Path
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Path
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from ..shared.db import acquire_for_tenant
 from ..shared.blob_store import get_blob_store, blob_key
 from ..workflow_runtime import doc_status as ds
+from ..reasoning.document_analyzer import analyze_document
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -342,6 +344,89 @@ async def new_document_version(
         )
     return {"attachment_id": str(new["attachment_id"]),
             "version": (old["version"] or 1) + 1, "supersedes": str(attachment_id)}
+
+
+# ─────────────────── analyze document → insight (Option 1) ──────────────
+async def _run_doc_analysis(attachment_id: UUID, enterprise_id: UUID) -> None:
+    """Background: read the extracted text, analyze, append a document_analysis row."""
+    try:
+        async with acquire_for_tenant(enterprise_id) as conn:
+            row = await conn.fetchrow(
+                """SELECT bf.metadata->>'docsage_text' AS text, pr.filename
+                   FROM workflow_step_documents sd
+                   JOIN bronze_files bf ON bf.file_id = sd.file_id   -- tenant-filter-lint: allow
+                   LEFT JOIN pipeline_runs pr ON pr.run_id = bf.run_id  -- tenant-filter-lint: allow
+                   WHERE sd.attachment_id = $1""",
+                attachment_id)
+            if row is None:
+                return
+            res = await analyze_document(
+                text=row["text"] or "",
+                filename=row["filename"] or "",
+                enterprise_id=str(enterprise_id),
+            )
+            await conn.execute(
+                """INSERT INTO document_analysis
+                       (enterprise_id, attachment_id, model, summary, key_fields, risks)
+                   VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)""",
+                enterprise_id, attachment_id, res.model, res.summary,
+                json.dumps(res.key_fields), json.dumps(res.risks))
+        log.info("doc_analyze.stored", attachment_id=str(attachment_id),
+                 model=res.model, risks=len(res.risks), fields=len(res.key_fields))
+    except Exception as e:  # pragma: no cover - background safety net
+        log.exception("doc_analyze.failed", attachment_id=str(attachment_id), error=str(e))
+
+
+@router.post("/workflow-documents/{attachment_id}/analyze", status_code=202)
+async def analyze_workflow_document(
+    background_tasks: BackgroundTasks,
+    attachment_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Analyze an uploaded document (summary + key fields + risks). Async — the
+    LLM runs off the request path; poll GET …/analysis for the result."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        ok = await conn.fetchrow(
+            "SELECT 1 FROM workflow_step_documents WHERE attachment_id = $1", attachment_id)
+    if ok is None:
+        raise HTTPException(status_code=404, detail="document not found")
+    background_tasks.add_task(_run_doc_analysis, attachment_id, x_enterprise_id)
+    return {"status": "running"}
+
+
+@router.get("/workflow-documents/{attachment_id}/analysis")
+async def get_workflow_document_analysis(
+    attachment_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Latest analysis for a document, or {status:'never_run'}."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(
+            """SELECT analysis_id, model, summary, key_fields, risks, created_at
+               FROM document_analysis
+               WHERE attachment_id = $1
+               ORDER BY created_at DESC LIMIT 1""",
+            attachment_id)
+    if row is None:
+        return {"status": "never_run"}
+
+    def _j(v, default):
+        if isinstance(v, str):
+            try:
+                return json.loads(v)
+            except (ValueError, TypeError):
+                return default
+        return v if v is not None else default
+
+    return {
+        "status": "done",
+        "analysis_id": str(row["analysis_id"]),
+        "model": row["model"],
+        "summary": row["summary"],
+        "key_fields": _j(row["key_fields"], []),
+        "risks": _j(row["risks"], []),
+        "created_at": row["created_at"].isoformat() if row["created_at"] else None,
+    }
 
 
 # ─────────────────────── download bytes (Phase 0) ───────────────────────

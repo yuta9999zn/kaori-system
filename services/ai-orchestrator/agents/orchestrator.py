@@ -75,6 +75,23 @@ class TokenBudgetExceeded(RuntimeError):
     """Session blew through MAX_TOKENS_PER_SESSION."""
 
 
+def _parse_actor(actor_user_id: Optional[str]) -> Optional[UUID]:
+    """Parse the forwarded X-User-ID into a UUID.
+
+    In production the gateway always forwards a UUID from the JWT, but a
+    malformed header (or a direct service call) must NOT crash with a raw
+    ValueError that escapes to a 500 — surface it as WorkflowInputError so
+    the router returns a clean 400 RFC 7807 (K-14)."""
+    if not actor_user_id:
+        return None
+    try:
+        return UUID(actor_user_id)
+    except (ValueError, AttributeError, TypeError) as exc:
+        raise WorkflowInputError(
+            f"X-User-ID không phải UUID hợp lệ: {actor_user_id!r}"
+        ) from exc
+
+
 # =========================================================================
 # Public entry point
 # =========================================================================
@@ -101,7 +118,7 @@ async def run_session(
     _validate_input(input, workflow)
 
     session_id = uuid4()
-    actor_uuid = UUID(actor_user_id) if actor_user_id else None
+    actor_uuid = _parse_actor(actor_user_id)
 
     await _insert_session(
         session_id=session_id,
@@ -272,6 +289,7 @@ async def run_session(
         await _consolidate_session(
             workflow_id=workflow_id, plan=last_plan, verdict=last_verdict,
             transcripts=transcripts, enterprise_id=enterprise_id,
+            dry_run=dry_run,
         )
 
     return SessionResponse(
@@ -300,9 +318,15 @@ async def _consolidate_session(
     verdict: Optional[CriticVerdict],
     transcripts: list[TranscriptEntry],
     enterprise_id: str,
+    dry_run: bool = False,
 ) -> None:
     """Persist a one-line episodic memory of what this session did + how it
-    ended, embedded inline so it's immediately recallable. Non-fatal."""
+    ended, embedded inline so it's immediately recallable. Non-fatal.
+
+    Skipped entirely under dry_run — a dry run must produce no side effects,
+    and a persisted memory IS a side effect (audit 2026-06-02)."""
+    if dry_run:
+        return
     try:
         from ..reasoning.memory.factory import build_memory_service
         from ..reasoning.memory.types import MemoryType

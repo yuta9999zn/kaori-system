@@ -13,6 +13,7 @@ import pytest
 
 from ai_orchestrator.agents.orchestrator import (
     WorkflowInputError,
+    _parse_actor,
     _validate_input,
 )
 from ai_orchestrator.agents.workflows import WORKFLOWS, get_workflow
@@ -70,6 +71,21 @@ def test_input_validation_rejects_non_uuid_insight_id():
     wf = get_workflow("insight-to-action")
     with pytest.raises(WorkflowInputError):
         _validate_input({"insight_id": "not-a-uuid"}, wf)
+
+
+def test_parse_actor_rejects_malformed_uuid():
+    """A malformed X-User-ID forwarded as actor_user_id must surface as a
+    clean WorkflowInputError (→ 400 RFC7807), not a raw ValueError that
+    escapes the router and becomes a 500 SYSTEM.INTERNAL_ERROR."""
+    with pytest.raises(WorkflowInputError):
+        _parse_actor("not-a-uuid")
+
+
+def test_parse_actor_accepts_none_and_valid_uuid():
+    from uuid import UUID
+    assert _parse_actor(None) is None
+    valid = "11111111-1111-1111-1111-111111111111"
+    assert _parse_actor(valid) == UUID(valid)
 
 
 def test_workflow_allowed_tools_match_v0_set():

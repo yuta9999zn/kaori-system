@@ -60,6 +60,20 @@ async def test_consolidate_writes_episodic_memory(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_consolidate_skipped_under_dry_run(monkeypatch):
+    """dry_run means "no side effects" — it must NOT persist episodic memory
+    to L3. (Audit 2026-06-02: dry_run sessions were polluting memory_l3.)"""
+    fake = _FakeMem()
+    monkeypatch.setattr("ai_orchestrator.reasoning.memory.factory.build_memory_service",
+                        lambda: fake)
+    plan = Plan(rationale="r", steps=[PlanStep(tool_name="retrieve_evidence", args={})])
+    await orch._consolidate_session(
+        workflow_id="grounded-advisory", plan=plan, verdict=None,
+        transcripts=[], enterprise_id=ENT, dry_run=True)
+    assert fake.written == []   # nothing persisted under dry_run
+
+
+@pytest.mark.asyncio
 async def test_consolidate_is_non_fatal(monkeypatch):
     def _boom():
         raise RuntimeError("memory down")

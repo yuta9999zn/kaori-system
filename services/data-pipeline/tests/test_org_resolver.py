@@ -198,11 +198,13 @@ async def test_resolve_org_attribution_cross_tenant_branch_rejected(conn):
 
 
 @pytest.mark.asyncio
-async def test_resolve_org_attribution_missing_marketing_dept_errors(conn):
-    """Enterprise without Marketing default → caller gets a clear ValueError
-    naming the migration."""
+async def test_resolve_org_attribution_no_active_department_errors(conn):
+    """Enterprise with ZERO active departments → caller gets a clear
+    ValueError telling them to create a department. (A missing *Marketing*
+    dept no longer errors — resolve_default_department falls back to the
+    oldest active dept; the error only fires when there is no dept at all.)"""
     conn.fetchrow.return_value = None
-    with pytest.raises(ValueError, match="default Marketing department"):
+    with pytest.raises(ValueError, match="no active department"):
         await resolve_org_attribution(conn, ENTERPRISE_ID)
 
 

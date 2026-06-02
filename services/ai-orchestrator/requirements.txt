@@ -73,7 +73,7 @@ redis[hiredis]==8.0.0
 # Ontology 7-Primitives. Cypher with tenant label filter
 # (:Entity:_T<tenant_hash>) per PIPELINE_UNIFIED.md §7.7. Pin
 # follows the latest stable 5.x line.
-neo4j==5.25.0
+neo4j==6.2.0
 
 # P2-S25 — AES-256-GCM field encryption (P2-ENC-001) + TOTP support
 # for MFA flow (P2-AUTH-002). cryptography is the well-vetted standard

@@ -37,6 +37,7 @@ not billing.
 from __future__ import annotations
 
 import json
+import os
 from typing import Any, Optional
 from uuid import UUID, uuid4
 
@@ -73,6 +74,39 @@ class WorkflowInputError(ValueError):
 
 class TokenBudgetExceeded(RuntimeError):
     """Session blew through MAX_TOKENS_PER_SESSION."""
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        return default
+
+
+# Consolidation content budgets — tunable, never hardcoded.
+_INTENT_LEN = _env_int("KAORI_MEM_CONSOLIDATE_INTENT_LEN", 200)
+_EVIDENCE_MAX = _env_int("KAORI_MEM_CONSOLIDATE_MAX_EVIDENCE", 3)
+_SNIPPET_LEN = _env_int("KAORI_MEM_CONSOLIDATE_SNIPPET_LEN", 160)
+
+
+def _evidence_summary(transcripts: list[TranscriptEntry]) -> str:
+    """Top retrieve_evidence citation snippets, trimmed — the grounding the
+    session leaned on, so a recalled memory carries WHY, not just the verdict."""
+    snippets: list[str] = []
+    for t in transcripts:
+        if getattr(t, "role", None) != "executor" or t.tool_name != "retrieve_evidence":
+            continue
+        res = t.tool_result if isinstance(t.tool_result, dict) else {}
+        for c in (res.get("citations") or []):
+            snip = (c.get("snippet") if isinstance(c, dict) else None) or ""
+            snip = snip.strip()
+            if snip:
+                snippets.append(snip[:_SNIPPET_LEN])
+            if len(snippets) >= _EVIDENCE_MAX:
+                break
+        if len(snippets) >= _EVIDENCE_MAX:
+            break
+    return " · ".join(snippets)
 
 
 def _parse_actor(actor_user_id: Optional[str]) -> Optional[UUID]:
@@ -289,7 +323,7 @@ async def run_session(
         await _consolidate_session(
             workflow_id=workflow_id, plan=last_plan, verdict=last_verdict,
             transcripts=transcripts, enterprise_id=enterprise_id,
-            dry_run=dry_run,
+            dry_run=dry_run, input=input,
         )
 
     return SessionResponse(
@@ -319,12 +353,17 @@ async def _consolidate_session(
     transcripts: list[TranscriptEntry],
     enterprise_id: str,
     dry_run: bool = False,
+    input: Optional[dict[str, Any]] = None,
 ) -> None:
-    """Persist a one-line episodic memory of what this session did + how it
-    ended, embedded inline so it's immediately recallable. Non-fatal.
+    """Persist an episodic memory of what this session concluded, embedded
+    inline so recall_memory surfaces it on a future *similar* question. Non-fatal.
+
+    The content carries the original question + the grounding evidence (not just
+    workflow metadata) — otherwise the embedding only matches "Workflow X →
+    accept" and recall returns 0 on business questions (audit 2026-06-02).
 
     Skipped entirely under dry_run — a dry run must produce no side effects,
-    and a persisted memory IS a side effect (audit 2026-06-02)."""
+    and a persisted memory IS a side effect."""
     if dry_run:
         return
     try:
@@ -334,9 +373,15 @@ async def _consolidate_session(
         actions = [t.tool_name for t in transcripts
                    if t.role == "executor" and t.tool_name]
         outcome = verdict.action if verdict else "completed"
+        # The intent we want future questions to match against: the explicit
+        # question if the workflow has one, else the planner's rationale.
+        question = ((input or {}).get("question") or "").strip()
+        intent = question or (plan.rationale or "").strip() or "(không rõ)"
+        evidence = _evidence_summary(transcripts)
         content = (
-            f"Workflow '{workflow_id}': {(plan.rationale or '')[:200]} "
-            f"→ {outcome}. Hành động: {', '.join(actions[:6]) or '(không)'}."
+            f"[{workflow_id}] Hỏi: {intent[:_INTENT_LEN]} → {outcome}. "
+            f"Cơ sở: {evidence or '(không có bằng chứng)'} "
+            f"| Hành động: {', '.join(actions[:6]) or '(không)'}."
         )
         mem = build_memory_service()
         # OPERATIONAL (action outcome) defaults to the L3 tier — the persistent
@@ -344,7 +389,8 @@ async def _consolidate_session(
         # (EPISODIC defaults to L2 in-memory → would be lost per-process.)
         rec = await mem.write(
             UUID(enterprise_id), MemoryType.OPERATIONAL, content,
-            metadata={"workflow_id": workflow_id, "outcome": outcome},
+            metadata={"workflow_id": workflow_id, "outcome": outcome,
+                      "question": question or None},
         )
         # Embed inline (bge-m3) so semantic recall works without waiting on the
         # background embedding worker. Best-effort.

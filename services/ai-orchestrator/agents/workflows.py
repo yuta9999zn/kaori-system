@@ -27,9 +27,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
-from .schemas import Plan, TranscriptEntry
+from .schemas import Plan, PlanStep, TranscriptEntry
 
 
 # =========================================================================
@@ -53,6 +53,12 @@ class Workflow:
     # persistent insufficiency escalates (decline, no hallucination). Default
     # False so existing workflows are unaffected.
     requires_grounding: bool = False
+    # Non-LLM harness paths (lets a deterministic, evidence-gathering workflow
+    # run on a small local model where structured LLM planning/critique is too
+    # heavy). static_plan: fixed plan, skip the LLM planner. llm_critic=False:
+    # the critic verdict comes straight from the |OR| gate, skip the LLM critic.
+    static_plan: Optional[Callable[[dict[str, Any]], list]] = None
+    llm_critic: bool = True
 
 
 # =========================================================================
@@ -193,12 +199,101 @@ _INSIGHT_TO_ACTION = Workflow(
 
 
 # =========================================================================
+# Workflow #2 — grounded-advisory  (RAG×harness e2e)
+# =========================================================================
+#
+# Input : { question: <câu hỏi nghiệp vụ tiếng Việt> }
+# Goal  : trả lời câu hỏi CÓ CƠ SỞ — gather evidence (retrieve_evidence từ tri
+#         thức ngành + recall_memory kinh nghiệm cũ) rồi để critic |OR| gate
+#         quyết: đủ cơ sở → accept; thiếu → replan; DE áp đảo → escalate
+#         (từ chối, không bịa). requires_grounding=True bật cổng cưỡng chế.
+# Tools : retrieve_evidence, recall_memory (read-only — đây là workflow grounding).
+
+_GROUNDED_ADVISORY_INPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "question": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000,
+            "description": "Câu hỏi nghiệp vụ cần trả lời có cơ sở.",
+        },
+    },
+    "required": ["question"],
+    "additionalProperties": False,
+}
+
+_GROUNDED_ADVISORY_ALLOWED_TOOLS = frozenset({"retrieve_evidence", "recall_memory"})
+
+
+def _grounded_advisory_planner_prompt(input: dict[str, Any]) -> str:
+    question = input["question"]
+    return (
+        "Bạn là Kaori — agent trả lời câu hỏi nghiệp vụ CÓ CƠ SỞ.\n\n"
+        f"Câu hỏi: {question}\n\n"
+        "Trước khi kết luận, PHẢI thu thập bằng chứng. Lập kế hoạch tuần tự:\n"
+        "  • retrieve_evidence(query=...) — lấy tri thức ngành liên quan.\n"
+        "  • recall_memory(query=...) — nhớ lại kinh nghiệm/quyết định cũ (nếu hữu ích).\n"
+        "  • Tối đa 4 bước; mỗi bước rationale ngắn.\n"
+        "  • KHÔNG tự thêm enterprise_id/tenant_id/user_id vào args.\n\n"
+        "Trả JSON đúng schema, không thêm văn bản ngoài JSON."
+    )
+
+
+def _grounded_advisory_critic_prompt(
+    plan: Plan, transcripts: list[TranscriptEntry], input: dict[str, Any],
+) -> str:
+    transcript_render = "\n".join(
+        f"  step {t.step_index} [{t.role}] tool={t.tool_name or '-'} ok={t.tool_ok}"
+        for t in transcripts
+    )
+    return (
+        "Bạn là Kaori — critic đánh giá độ CÓ CƠ SỞ của câu trả lời.\n\n"
+        f"Câu hỏi: {input.get('question', '(?)')}\n\n"
+        f"Transcript:\n{transcript_render}\n\n"
+        "Đánh giá: agent đã thu đủ bằng chứng để trả lời câu hỏi chưa?\n"
+        "  • action='accept'   — đủ bằng chứng, trả lời được.\n"
+        "  • action='replan'   — thiếu bằng chứng, cần truy hồi thêm.\n"
+        "  • action='escalate' — không có cơ sở nào liên quan.\n"
+        "(Lưu ý: hệ thống cũng áp cổng |OR| khách quan dựa trên độ phủ bằng chứng.)\n"
+        "Trả verdict JSON {action, reason, issues[]}. Không thêm văn bản ngoài JSON."
+    )
+
+
+def _grounded_advisory_static_plan(input: dict[str, Any]) -> list:
+    """Deterministic plan — gathering evidence is a fixed pipeline, no LLM
+    planner needed. Runs reliably on a small local model."""
+    q = input["question"]
+    return [
+        PlanStep(tool_name="retrieve_evidence",
+                 args={"query": q}, rationale="Thu tri thức ngành liên quan."),
+        PlanStep(tool_name="recall_memory",
+                 args={"query": q}, rationale="Nhớ lại kinh nghiệm/quyết định cũ."),
+    ]
+
+
+_GROUNDED_ADVISORY = Workflow(
+    workflow_id="grounded-advisory",
+    description="Trả lời câu hỏi nghiệp vụ có cơ sở (RAG + |OR| gate)",
+    input_schema=_GROUNDED_ADVISORY_INPUT_SCHEMA,
+    allowed_tools=_GROUNDED_ADVISORY_ALLOWED_TOOLS,
+    planner_prompt=_grounded_advisory_planner_prompt,
+    critic_prompt=_grounded_advisory_critic_prompt,
+    requires_grounding=True,
+    # Non-LLM: fixed evidence-gathering plan + |OR|-gate verdict → runs on 7B.
+    static_plan=_grounded_advisory_static_plan,
+    llm_critic=False,
+)
+
+
+# =========================================================================
 # Catalog
 # =========================================================================
 
 
 WORKFLOWS: dict[str, Workflow] = {
     _INSIGHT_TO_ACTION.workflow_id: _INSIGHT_TO_ACTION,
+    _GROUNDED_ADVISORY.workflow_id: _GROUNDED_ADVISORY,
 }
 
 

@@ -125,7 +125,7 @@ async def run_session(
     try:
         while True:
             # ---- PLANNER --------------------------------------------------
-            await _set_status(session_id, "planning")
+            await _set_status(session_id, "planning", enterprise_id)
 
             try:
                 plan, planner_tokens = await plan_workflow(
@@ -159,7 +159,7 @@ async def run_session(
                 entry=planner_entry,
             )
 
-            await _persist_plan(session_id, plan)
+            await _persist_plan(session_id, plan, enterprise_id)
 
             if tokens_used > MAX_TOKENS_PER_SESSION:
                 error_message = (
@@ -169,7 +169,7 @@ async def run_session(
                 break
 
             # ---- EXECUTOR -------------------------------------------------
-            await _set_status(session_id, "executing")
+            await _set_status(session_id, "executing", enterprise_id)
 
             ctx = ToolContext(
                 scope="enterprise",
@@ -193,7 +193,7 @@ async def run_session(
                 )
 
             # ---- CRITIC ---------------------------------------------------
-            await _set_status(session_id, "critiquing")
+            await _set_status(session_id, "critiquing", enterprise_id)
 
             try:
                 verdict = await review_session(
@@ -226,7 +226,7 @@ async def run_session(
                 entry=critic_entry,
             )
 
-            await _persist_verdict(session_id, verdict)
+            await _persist_verdict(session_id, verdict, enterprise_id)
 
             # ---- BRANCH ---------------------------------------------------
             if verdict.action == "accept":
@@ -239,7 +239,7 @@ async def run_session(
 
             # action == "replan"
             replan_count += 1
-            await _bump_replan(session_id, replan_count)
+            await _bump_replan(session_id, replan_count, enterprise_id)
             if replan_count > MAX_REPLAN:
                 final_status = "escalated"
                 error_message = f"max_replan_reached: {MAX_REPLAN}"
@@ -262,6 +262,7 @@ async def run_session(
         status=final_status,
         tokens_used=tokens_used,
         error_message=error_message,
+        enterprise_id=enterprise_id,
     )
 
     # RAG×harness step 3 — consolidate a SUCCESSFUL session into the memory
@@ -314,8 +315,11 @@ async def _consolidate_session(
             f"→ {outcome}. Hành động: {', '.join(actions[:6]) or '(không)'}."
         )
         mem = build_memory_service()
+        # OPERATIONAL (action outcome) defaults to the L3 tier — the persistent
+        # Postgres store — so recall_memory surfaces it in FUTURE sessions.
+        # (EPISODIC defaults to L2 in-memory → would be lost per-process.)
         rec = await mem.write(
-            UUID(enterprise_id), MemoryType.EPISODIC, content,
+            UUID(enterprise_id), MemoryType.OPERATIONAL, content,
             metadata={"workflow_id": workflow_id, "outcome": outcome},
         )
         # Embed inline (bge-m3) so semantic recall works without waiting on the
@@ -396,52 +400,41 @@ async def _insert_session(
         )
 
 
-async def _set_status(session_id: UUID, status: str) -> None:
-    # No tenant context here — UPDATE only by PK, RLS policy enforces
-    # the row's enterprise_id matches the GUC. We rely on the
-    # enclosing call having set GUC via acquire_for_tenant.
-    # For status touches that don't sit in an acquire_for_tenant block
-    # we fall back to the admin bypass connection.
-    from ..shared.db import get_pool
-    pool = get_pool()
-    async with pool.acquire() as conn:
-        # admin context — RLS allowed via app.is_admin GUC
-        await conn.execute("SET LOCAL app.is_admin = 'true'")
+# NOTE: these persist helpers MUST run inside acquire_for_tenant(enterprise_id)
+# — pilot's agent_sessions RLS casts the enterprise GUC to uuid, so a raw pool
+# connection (GUC unset → "") raises "invalid uuid". The old SET LOCAL is_admin
+# bypass was a no-op (SET LOCAL needs an explicit tx). See feedback:
+# audit-rls-guc-raw-pool.
+async def _set_status(session_id: UUID, status: str, enterprise_id: str) -> None:
+    from ..shared.db import acquire_for_tenant
+    async with acquire_for_tenant(enterprise_id) as conn:
         await conn.execute(
             "UPDATE agent_sessions SET status = $1 WHERE session_id = $2",
             status, session_id,
         )
 
 
-async def _persist_plan(session_id: UUID, plan: Plan) -> None:
-    from ..shared.db import get_pool
-    pool = get_pool()
-    async with pool.acquire() as conn:
-        await conn.execute("SET LOCAL app.is_admin = 'true'")
+async def _persist_plan(session_id: UUID, plan: Plan, enterprise_id: str) -> None:
+    from ..shared.db import acquire_for_tenant
+    async with acquire_for_tenant(enterprise_id) as conn:
         await conn.execute(
             "UPDATE agent_sessions SET plan = $1::jsonb WHERE session_id = $2",
-            json.dumps(plan.model_dump()),
-            session_id,
+            json.dumps(plan.model_dump()), session_id,
         )
 
 
-async def _persist_verdict(session_id: UUID, verdict: CriticVerdict) -> None:
-    from ..shared.db import get_pool
-    pool = get_pool()
-    async with pool.acquire() as conn:
-        await conn.execute("SET LOCAL app.is_admin = 'true'")
+async def _persist_verdict(session_id: UUID, verdict: CriticVerdict, enterprise_id: str) -> None:
+    from ..shared.db import acquire_for_tenant
+    async with acquire_for_tenant(enterprise_id) as conn:
         await conn.execute(
             "UPDATE agent_sessions SET critic_verdict = $1::jsonb WHERE session_id = $2",
-            json.dumps(verdict.model_dump()),
-            session_id,
+            json.dumps(verdict.model_dump()), session_id,
         )
 
 
-async def _bump_replan(session_id: UUID, replan_count: int) -> None:
-    from ..shared.db import get_pool
-    pool = get_pool()
-    async with pool.acquire() as conn:
-        await conn.execute("SET LOCAL app.is_admin = 'true'")
+async def _bump_replan(session_id: UUID, replan_count: int, enterprise_id: str) -> None:
+    from ..shared.db import acquire_for_tenant
+    async with acquire_for_tenant(enterprise_id) as conn:
         await conn.execute(
             "UPDATE agent_sessions SET replan_count = $1 WHERE session_id = $2",
             replan_count, session_id,
@@ -454,11 +447,10 @@ async def _finalise_session(
     status: str,
     tokens_used: int,
     error_message: Optional[str],
+    enterprise_id: str,
 ) -> None:
-    from ..shared.db import get_pool
-    pool = get_pool()
-    async with pool.acquire() as conn:
-        await conn.execute("SET LOCAL app.is_admin = 'true'")
+    from ..shared.db import acquire_for_tenant
+    async with acquire_for_tenant(enterprise_id) as conn:
         await conn.execute(
             """
             UPDATE agent_sessions
@@ -478,10 +470,8 @@ async def _insert_transcript(
     enterprise_id: str,
     entry: TranscriptEntry,
 ) -> None:
-    from ..shared.db import get_pool
-    pool = get_pool()
-    async with pool.acquire() as conn:
-        await conn.execute("SET LOCAL app.is_admin = 'true'")
+    from ..shared.db import acquire_for_tenant
+    async with acquire_for_tenant(enterprise_id) as conn:
         await conn.execute(
             """
             INSERT INTO agent_transcripts

@@ -76,6 +76,19 @@ async def review_session(
         f"{grounding['evidence_count']} trích dẫn, {grounding['memory_hits']} ký ức. "
         f"{grounding['note']}"
     )
+    # Non-LLM critic: for a grounding workflow the verdict IS the |OR| gate —
+    # skip the (heavy on small models) structured LLM critic entirely.
+    if not getattr(workflow, "llm_critic", True):
+        action = "accept" if grounding["can_generalize"] else "replan"
+        log.info("agents.critic.deterministic", workflow_id=workflow.workflow_id,
+                 action=action, coverage=grounding["coverage"])
+        return CriticVerdict(
+            action=action,
+            reason=(f"Cổng |OR| (tất định): độ phủ {grounding['coverage']:.0%} "
+                    f"({grounding['band']}). {grounding['note']}")[:1500],
+            issues=([] if action == "accept" else ["|OR| grounding insufficient"]),
+        )
+
     user_prompt = workflow.critic_prompt(plan, transcripts, input) + grounding_note
 
     log.info(

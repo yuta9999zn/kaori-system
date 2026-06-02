@@ -53,7 +53,7 @@ async def test_consolidate_writes_episodic_memory(monkeypatch):
 
     assert len(fake.written) == 1
     rec = fake.written[0]
-    assert rec.memory_type == MemoryType.EPISODIC
+    assert rec.memory_type == MemoryType.OPERATIONAL
     assert "insight-to-action" in rec.content
     assert "retrieve_evidence" in rec.content  # actions captured
     assert rec.metadata["outcome"] == "accept"

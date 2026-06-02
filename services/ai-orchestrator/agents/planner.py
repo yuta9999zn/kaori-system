@@ -111,6 +111,20 @@ async def plan_workflow(
     missing we return 0 — the orchestrator's running sum still works,
     just less precise.
     """
+    # Non-LLM path: a workflow with a fixed plan skips the (heavy, on small
+    # models flaky) structured LLM planner. Still validated against the allowlist.
+    if getattr(workflow, "static_plan", None) is not None:
+        plan = Plan(steps=workflow.static_plan(input),
+                    rationale="(static plan — no LLM planner)")
+        for i, step in enumerate(plan.steps):
+            if step.tool_name not in workflow.allowed_tools:
+                raise ValueError(
+                    f"Static plan step {i + 1} tool '{step.tool_name}' not in "
+                    f"workflow '{workflow.workflow_id}' allowed_tools.")
+        log.info("agents.planner.static", workflow_id=workflow.workflow_id,
+                 steps=[s.tool_name for s in plan.steps])
+        return plan, 0
+
     tools_block = _render_tools_section(registry, workflow.allowed_tools)
     user_prompt = (
         f"{workflow.planner_prompt(input)}\n"

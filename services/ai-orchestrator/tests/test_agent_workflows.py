@@ -18,11 +18,11 @@ from ai_orchestrator.agents.orchestrator import (
 from ai_orchestrator.agents.workflows import WORKFLOWS, get_workflow
 
 
-def test_catalog_v0_ships_one_workflow():
-    """v0 ships ONE pre-built workflow. Adding/removing one MUST be a
-    deliberate code change — this test guards against accidental
-    catalog drift in a refactor."""
-    assert set(WORKFLOWS.keys()) == {"insight-to-action"}
+def test_catalog_ships_expected_workflows():
+    """The catalog is a deliberate, code-defined set — guards against accidental
+    drift. insight-to-action (v0) + grounded-advisory (RAG×harness e2e)."""
+    assert set(WORKFLOWS.keys()) == {"insight-to-action", "grounded-advisory"}
+    assert WORKFLOWS["grounded-advisory"].requires_grounding is True
 
 
 def test_get_workflow_unknown_id_raises_keyerror():

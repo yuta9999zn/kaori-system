@@ -73,6 +73,28 @@ async def test_resolve_default_department_marketing(conn):
 
 
 @pytest.mark.asyncio
+async def test_resolve_default_department_falls_back_to_any_active(conn):
+    """When the enterprise has no Marketing dept, the resolver must still
+    return a department (oldest active) — not None. The SQL filters by
+    status='active' (not exclusively dept_type='marketing') and only
+    *prefers* marketing via ORDER BY."""
+    conn.fetchrow.return_value = _row(department_id=DEPT_ID)
+    out = await resolve_default_department(conn, ENTERPRISE_ID)
+    assert out == DEPT_ID
+    sql = conn.fetchrow.call_args[0][0]
+    # marketing is a preference (ORDER BY), not a hard WHERE filter
+    assert "ORDER BY (dept_type = 'marketing')" in sql
+    assert "status        = 'active'" in sql or "status = 'active'" in sql
+
+
+@pytest.mark.asyncio
+async def test_resolve_default_department_none_when_no_dept(conn):
+    """Returns None only when the enterprise has zero active departments."""
+    conn.fetchrow.return_value = None
+    assert await resolve_default_department(conn, ENTERPRISE_ID) is None
+
+
+@pytest.mark.asyncio
 async def test_resolve_default_source_manual_upload(conn):
     conn.fetchrow.return_value = _row(source_id=SOURCE_ID)
     out = await resolve_default_source(conn, ENTERPRISE_ID, DEPT_ID)
@@ -176,11 +198,13 @@ async def test_resolve_org_attribution_cross_tenant_branch_rejected(conn):
 
 
 @pytest.mark.asyncio
-async def test_resolve_org_attribution_missing_marketing_dept_errors(conn):
-    """Enterprise without Marketing default → caller gets a clear ValueError
-    naming the migration."""
+async def test_resolve_org_attribution_no_active_department_errors(conn):
+    """Enterprise with ZERO active departments → caller gets a clear
+    ValueError telling them to create a department. (A missing *Marketing*
+    dept no longer errors — resolve_default_department falls back to the
+    oldest active dept; the error only fires when there is no dept at all.)"""
     conn.fetchrow.return_value = None
-    with pytest.raises(ValueError, match="default Marketing department"):
+    with pytest.raises(ValueError, match="no active department"):
         await resolve_org_attribution(conn, ENTERPRISE_ID)
 
 

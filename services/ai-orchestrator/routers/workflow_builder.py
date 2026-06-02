@@ -624,6 +624,18 @@ async def create_department(
                       description, pii_sensitivity, created_at""",
             x_enterprise_id, body.name, body.dept_type, body.pii_sensitivity, body.description,
         )
+        # Seed the default 'Manual upload' source so uploads attributed to
+        # this dept resolve a source_id (mirrors mig 046 §5 per-dept seed).
+        # Without it, org_resolver raises "Department has no Manual upload
+        # source" for any in-app-created department. Idempotent via the
+        # UNIQUE(enterprise_id, department_id, name) constraint.
+        await conn.execute(
+            """INSERT INTO data_sources
+                   (enterprise_id, department_id, name, source_kind)
+               VALUES ($1, $2, 'Manual upload', 'manual_upload')
+            ON CONFLICT (enterprise_id, department_id, name) DO NOTHING""",
+            x_enterprise_id, row["department_id"],
+        )
     log.info(
         "departments.create",
         department_id=str(row["department_id"]),

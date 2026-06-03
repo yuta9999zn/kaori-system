@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 
 import { GlobalStyles, KaoriLockup, cn } from './foundation';
-import { NAV_TREE, type NavGroup, type NavChild } from './navigation';
+import { NAV_TREE, SECTION_ORDER, type NavGroup, type NavChild } from './navigation';
 
 // ============================================================================
 // 1. Workspace context (replaces hard-coded "Acme Corp")
@@ -112,7 +112,12 @@ function Sidebar({
 
         {/* Nav */}
         <nav className="p-3 space-y-1 pb-20">
-          {NAV_TREE.map((group) => {
+          {SECTION_ORDER.map((section) => (
+            <div key={section} className="mb-2">
+              <div className="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]/70">
+                {section}
+              </div>
+              {NAV_TREE.filter((g) => g.section === section).map((group) => {
             const isExpanded = expanded.includes(group.title);
             const groupActive = isGroupActive(group, currentPath);
             const Icon = group.icon;
@@ -168,6 +173,8 @@ function Sidebar({
               </div>
             );
           })}
+            </div>
+          ))}
         </nav>
       </aside>
     </>

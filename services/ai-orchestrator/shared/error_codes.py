@@ -89,6 +89,12 @@ LLM_TIMEOUT             = "LLM.TIMEOUT"
 LLM_QUOTA_EXCEEDED      = "LLM.QUOTA_EXCEEDED"
 
 # ============================================================
+# COMPLIANCE — EU AI Act control framework (ADR-0041, K-22..K-26)
+# ============================================================
+COMPLIANCE_PROHIBITED_USE  = "COMPLIANCE.PROHIBITED_USE"   # 403 — Art 5 prohibited tier
+COMPLIANCE_NOT_CLASSIFIED  = "COMPLIANCE.NOT_CLASSIFIED"   # 409 — high-risk action w/o classification
+
+# ============================================================
 # JOB — scheduled jobs / leases (PR #1 + #2 territory)
 # ============================================================
 JOB_ALREADY_RUNNING = "JOB.ALREADY_RUNNING"

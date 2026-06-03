@@ -684,6 +684,10 @@ function ApprovalBind({ card, chains, onChange }:
   const bound = approvalBound(cfg);
   return (
     <div className="space-y-2 border-l-4 border-amber-400 pl-3 bg-amber-50/50 py-2 rounded-r">
+      <p className="text-[10px] text-amber-700/70">
+        Người duyệt gắn TẠI ĐÂY (chuỗi duyệt hoặc vai trò). Ô “Vai trò phụ trách (lane)”
+        ở trên chỉ là nhãn hiển thị trên sơ đồ — không quyết định ai duyệt.
+      </p>
       <Field label="Chuỗi duyệt (đa cấp)">
         <select value={chainId}
           onChange={(e) => onChange({ ...cfg, approval_chain_id: e.target.value || undefined })}

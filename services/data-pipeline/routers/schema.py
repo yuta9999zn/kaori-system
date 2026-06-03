@@ -68,7 +68,21 @@ async def get_schema(
         if not run:
             raise HTTPException(404, "Run not found")
         if run["status"] not in ("bronze_complete", "schema_review"):
-            raise HTTPException(400, f"Run not ready for schema (status: {run['status']})")
+            # Friendly, status-aware message instead of the raw technical one.
+            # The common case is an SHA-256 duplicate (K-8): the file was already
+            # ingested + cleaned, so the run jumps straight to silver_complete and
+            # never needs a schema-detection pass.
+            if run["status"] in ("silver_complete", "analysis_complete"):
+                raise HTTPException(
+                    400,
+                    "File này đã được xử lý trước đó (trùng dữ liệu) — đang dùng lại "
+                    "kết quả đã làm sạch (Silver). Hãy xem kết quả ở bước Phân tích.",
+                )
+            raise HTTPException(
+                400,
+                "Lần chạy chưa sẵn sàng để nhận diện cột "
+                f"(trạng thái: {run['status']}). Hãy hoàn tất bước tải dữ liệu trước.",
+            )
 
         # Get unique source columns from bronze rows
         files = await conn.fetch(

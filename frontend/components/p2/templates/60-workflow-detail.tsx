@@ -177,6 +177,10 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
   // ─── card mutations ─────────────────────────────────────
 
   async function addCard() {
+    // Persist any in-flight node edit before we POST + reload the tree, so the
+    // reload doesn't clobber an un-flushed action/field change (the
+    // "action resets to Chưa gán" race when adding a step mid-edit).
+    await flushAll();
     const nextOrder = (sortedCards.at(-1)?.sequence_order ?? 0) + 1;
     // Where to attach the new step? NOT sortedCards.at(-1): the highest
     // sequence_order node is often the tail of whichever BRANCH sorts last
@@ -309,7 +313,22 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
     }, DEBOUNCE_MS);
   }
 
+  // Flush ALL pending debounced node edits NOW (cancel their 600ms timers and
+  // PUT immediately). Call before any op that reloads the tree (addCard /
+  // deleteCard / edge wiring): otherwise loadTree overwrites the optimistic
+  // local state with a BE snapshot that predates the in-flight edit — the race
+  // where picking a Kaori action then clicking "Thêm bước" reset the action
+  // dropdown back to "Chưa gán".
+  const flushAll = useCallback(async () => {
+    Object.values(debounceTimerRef.current).forEach((t) => t && clearTimeout(t));
+    debounceTimerRef.current = {};
+    await Promise.all(
+      Object.keys(pendingPatchesRef.current).map((id) => flushPatch(id)),
+    );
+  }, [flushPatch]);
+
   async function deleteCard(nodeId: string) {
+    await flushAll();
     if (!confirm('Xoá bước này khỏi workflow? Tài liệu đã upload không bị xoá khỏi Bronze.')) return;
     try {
       await api(`/api/v1/workflows/${workflowId}/nodes/${nodeId}`, { method: 'DELETE' });

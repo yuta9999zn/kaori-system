@@ -66,7 +66,10 @@ interface UploadItem {
   problem?: ProblemDetails;
 }
 
-const ACCEPT = '.csv,.xlsx,.xls,.parquet,.json';
+// Must match the backend ingestor's accepted tabular extensions
+// (data-pipeline ingestor.py SUPPORTED_EXTENSIONS) — advertising .json/.parquet
+// here let users pick a file the backend then rejects with a 400 (B5 bug).
+const ACCEPT = '.csv,.ods,.sql,.tsv,.txt,.xls,.xlsb,.xlsm,.xlsx,.zip';
 const MAX_BYTES = 500 * 1024 * 1024; // 500 MB
 
 // API gateway base — must be absolute so XHR routes to the gateway
@@ -418,7 +421,7 @@ export default function PipelineStep1Upload() {
             hoặc bấm để chọn từ máy tính (Ctrl/⌘+click để chọn nhiều)
           </p>
           <p className="text-xs text-[var(--text-secondary)]">
-            CSV · Excel (.xlsx, .xls) · Parquet · JSON · tối đa 500 MB / file
+            CSV · Excel (.xlsx, .xls) · TSV · ZIP · tối đa 500 MB / file
           </p>
         </div>
 

@@ -37,7 +37,7 @@ const SOURCE_OPTIONS: Array<{
 }> = [
   {
     id: 'upload',
-    title: 'Tải file mới (CSV / Excel / Parquet)',
+    title: 'Tải file mới (CSV / Excel / ZIP)',
     desc: 'Phù hợp khi bạn có dữ liệu mới. SHA-256 sẽ chống upload trùng (K-8).',
     icon: UploadCloud,
     recommended: true,

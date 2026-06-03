@@ -126,6 +126,31 @@ export default function DataExplorerPage() {
       <div className="px-6 lg:px-8 py-6 max-w-[1400px] mx-auto space-y-6">
         {problem && <ErrorBanner problem={problem} />}
 
+        {/* Friendly degrade: the overview aggregate failed but the per-layer
+            pages are independent — explain, offer retry, and link the layers
+            so the user is never stranded on a bare error code. */}
+        {problem && !snap && !loading && (
+          <div className="rounded-lg-custom border border-[var(--border-color)] bg-[var(--bg-card)] p-6 text-center space-y-3">
+            <p className="text-[var(--text-primary)] font-medium">Tạm thời chưa tải được phần tổng quan</p>
+            <p className="text-sm text-[var(--text-secondary)] max-w-lg mx-auto">
+              Số liệu tổng quan chưa phản hồi. Bạn vẫn mở được trực tiếp từng lớp dữ liệu bên dưới, hoặc bấm thử lại.
+            </p>
+            <div className="flex items-center justify-center pt-1">
+              <Button variant="primary" size="md" onClick={load} disabled={loading}>
+                <RefreshCw className={'w-4 h-4 mr-2 ' + (loading ? 'animate-spin' : '')} />
+                Thử lại
+              </Button>
+            </div>
+            <div className="flex items-center justify-center gap-3 pt-1 text-sm">
+              <a href="/p2/data/bronze" className="text-[var(--primary-gold-dark)] hover:underline">Dữ liệu thô</a>
+              <span className="text-[var(--text-secondary)]/40">·</span>
+              <a href="/p2/data/silver" className="text-[var(--primary-gold-dark)] hover:underline">Đã làm sạch</a>
+              <span className="text-[var(--text-secondary)]/40">·</span>
+              <a href="/p2/data/gold" className="text-[var(--primary-gold-dark)] hover:underline">Sẵn để phân tích</a>
+            </div>
+          </div>
+        )}
+
         {loading && !snap ? (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {[1, 2, 3].map((i) => (
@@ -141,7 +166,7 @@ export default function DataExplorerPage() {
               <LayerCard
                 tone="bronze"
                 title="Bronze"
-                subtitle="Thô · append-only · Parquet"
+                subtitle="Dữ liệu thô — giữ nguyên bản gốc"
                 icon={HardDrive}
                 href="/p2/data/bronze"
                 stats={[
@@ -160,7 +185,7 @@ export default function DataExplorerPage() {
               <LayerCard
                 tone="silver"
                 title="Silver"
-                subtitle="Đã sạch + che PII"
+                subtitle="Đã làm sạch + che thông tin nhạy cảm"
                 icon={Layers}
                 href="/p2/data/silver"
                 stats={[
@@ -179,7 +204,7 @@ export default function DataExplorerPage() {
               <LayerCard
                 tone="gold"
                 title="Gold"
-                subtitle="Phân tích · PostgreSQL MV"
+                subtitle="Chuẩn hoá sẵn để phân tích"
                 icon={Sparkles}
                 href="/p2/data/gold"
                 stats={[

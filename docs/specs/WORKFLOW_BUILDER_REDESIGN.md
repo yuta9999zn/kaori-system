@@ -1,6 +1,6 @@
 # Workflow Builder FE — Redesign Spec (Hybrid Lane + Canvas)
 
-> **⚠ PIVOT 2026-05-29:** anh chốt **builder FE = BPMN THẬT** (không phải card-chain). Dùng **`bpmn-js`** (engine bpmn.io / Camunda Modeler): palette kéo-thả đầy đủ ký hiệu BPMN + đọc/ghi **BPMN 2.0 XML** native. → Hướng card-chain P0/P1/P2 (lane/canvas tự vẽ) **bị thay** bởi bpmn-js. P0 đã ship (branch→edge) vẫn còn giá trị ở tầng BE (port_type/validator) nhưng UI sẽ là bpmn-js. POC chạy thật: `docs/sprint/bpmn-builder-poc.html` · palette ký hiệu: `docs/sprint/bpmn-elements-palette.html` · catalog: `frontend/lib/bpmn/bpmn-elements.ts`. Chi tiết → §11 cuối file.
+> **⚠ PIVOT 2026-05-29:** anh chốt **builder FE = BPMN THẬT** (không phải card-chain). Dùng **`bpmn-js`** (engine bpmn.io / Camunda Modeler): palette kéo-thả đầy đủ ký hiệu BPMN + đọc/ghi **BPMN 2.0 XML** native. → Hướng card-chain P0/P1/P2 (lane/canvas tự vẽ) **bị thay** bởi bpmn-js. P0 đã ship (branch→edge) vẫn còn giá trị ở tầng BE (port_type/validator) nhưng UI sẽ là bpmn-js. palette ký hiệu: `docs/sprint/bpmn-elements-palette.html` · catalog: `frontend/lib/bpmn/bpmn-elements.ts`. (POC HTML `bpmn-builder-poc.html` đã gỡ sau khi bpmn-js lên production.) Chi tiết → §11 cuối file.
 >
 > **Status:** P0 SHIPPED 2026-05-29 (template `60-workflow-detail.tsx` + BE `workflow_builder.py`) · PIVOT sang bpmn-js (§11).
 > **Author:** Kaori (em) per anh's request "review FE workflow, người dùng vẫn khó dùng".
@@ -174,7 +174,7 @@ nối đúng (sequence trong pool, message giữa pool), chia rõ **pool/lane/ng
 
 **Vì sao bpmn-js:** palette kéo-thả đầy đủ BPMN 2.0 · context-pad nối/đổi loại element · đọc/ghi
 **BPMN 2.0 XML** native (đúng nhu cầu export ưu tiên sớm) · chuẩn ngành, không phải reinvent.
-POC chạy thật (CDN): `docs/sprint/bpmn-builder-poc.html` — mở `127.0.0.1:5500/...` kéo-thả + xuất `.bpmn`.
+(POC CDN ban đầu `docs/sprint/bpmn-builder-poc.html` đã gỡ — bpmn-js nay chạy trong FE thật, xem `frontend/components/bpmn/BpmnEditor.tsx`.)
 
 **Tích hợp vào FE thật (Next.js bản modified — AGENTS.md):**
 1. `npm i bpmn-js` (+ `bpmn-js-properties-panel` + `@bpmn-io/properties-panel` cho panel thuộc tính;

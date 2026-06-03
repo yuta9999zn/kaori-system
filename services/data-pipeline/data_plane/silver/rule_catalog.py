@@ -86,6 +86,43 @@ def rule_remove_header_duplicates(df: pd.DataFrame, **_) -> tuple[pd.DataFrame, 
     return df[~mask].reset_index(drop=True), int(removed)
 
 
+def rule_flag_outliers(df: pd.DataFrame, **_) -> tuple[pd.DataFrame, int]:
+    """Flag EXTREME numeric outliers (placeholder 9999, fat-finger values) by
+    nulling them so they don't silently skew Gold aggregates (sum/avg). The
+    cell becomes missing → the quality scorecard's null-rate reflects it and
+    downstream aggregates skip it. Non-destructive to Bronze (K-2 — Silver
+    only) and a JUDGEMENT (``safe=False``) surfaced for the user to opt into,
+    never auto-applied.
+
+    Conservative on purpose: only fires beyond Q1−3·IQR / Q3+3·IQR (Tukey
+    "far out") on a column that is genuinely numeric (≥70% of non-null cells
+    coerce to a number and ≥8 numeric values), and skips columns with no
+    spread (IQR≤0). Percentile bounds are robust to a lone giant value, so a
+    single 9999 doesn't hide itself by inflating its own threshold.
+    """
+    df = df.copy()
+    flagged = 0
+    for col in df.columns:
+        s = pd.to_numeric(df[col], errors="coerce")
+        n_num = int(s.notna().sum())
+        n_present = int(df[col].notna().sum())
+        if n_num < 8 or n_present == 0 or n_num < 0.7 * n_present:
+            continue  # not a numeric column
+        q1, q3 = s.quantile(0.25), s.quantile(0.75)
+        iqr = q3 - q1
+        if iqr <= 0:
+            continue  # constant / degenerate spread → nothing to flag
+        lo, hi = q1 - 3 * iqr, q3 + 3 * iqr
+        mask = s.notna() & ((s < lo) | (s > hi))
+        k = int(mask.sum())
+        if k:
+            df.loc[mask, col] = None
+            flagged += k
+            log.info("rule_flag_outliers.applied", col=col, flagged=k,
+                     lo=round(float(lo), 4), hi=round(float(hi), 4))
+    return df, flagged
+
+
 # ============================================================
 # BY_TYPE RULES
 # ============================================================
@@ -449,6 +486,15 @@ RULE_CATALOG = {
             "applies_to_col": False,
             "fn": rule_remove_header_duplicates,
             "safe": True,
+        },
+        {
+            "rule_id": "OUTLIER_FLAG",
+            "name": "Đánh dấu giá trị bất thường (outlier)",
+            "description": "Phát hiện giá trị số cực đoan (vd: 9.999 placeholder, nhập nhầm) ở cột số và đánh dấu là trống để không làm lệch tổng/trung bình. Không xoá dòng, không đụng Bronze.",
+            "category": "UNIVERSAL",
+            "applies_to_col": False,
+            "fn": rule_flag_outliers,
+            "safe": False,  # Judgement — surfaced for user approval, not auto-applied
         },
     ],
     "BY_TYPE": {

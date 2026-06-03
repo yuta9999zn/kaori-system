@@ -76,6 +76,7 @@ from data_plane.silver.rule_catalog import (
     rule_normalize_unicode,
     rule_parse_currency,
     rule_parse_date,
+    rule_flag_outliers,
     rule_remove_empty_rows,
     rule_remove_header_duplicates,
     rule_trim_whitespace,
@@ -726,6 +727,54 @@ class TestRuleRemoveEmptyRows:
         df2, removed = rule_remove_empty_rows(df)
         assert len(df2) == 0
         assert removed == 0
+
+
+class TestRuleFlagOutliers:
+    """White-box tests for rule_flag_outliers() — Tukey far-out (3·IQR)."""
+
+    def test_flags_extreme_placeholder_value(self):
+        """A 9999 placeholder in an otherwise 60-410 quantity column is nulled;
+        normal values are kept. Numbers stored as strings (the no-data_type
+        case) must still be detected as numeric."""
+        qty = [120, 200, 150, 80, 300, 250, 180, 400, 90, 60, 210, 140,
+               75, 320, 190, 410, 100, 70, 220, 130, 160, 85, 9999, 310]
+        df = pd.DataFrame({"so_luong": [str(x) for x in qty]})
+        out, flagged = rule_flag_outliers(df)
+        assert flagged == 1
+        assert pd.isna(out.loc[22, "so_luong"])     # the 9999 → null
+        assert out.loc[0, "so_luong"] == "120"      # normal value untouched
+
+    def test_ignores_text_columns(self):
+        """A non-numeric column is left alone (no false flags)."""
+        df = pd.DataFrame({"mat_hang": ["Rau", "Cà", "Dưa"] * 4})
+        out, flagged = rule_flag_outliers(df)
+        assert flagged == 0
+        assert (out["mat_hang"] == df["mat_hang"]).all()
+
+    def test_no_flag_without_enough_numeric_values(self):
+        """Fewer than 8 numeric values → not treated as a numeric column."""
+        df = pd.DataFrame({"x": [1, 2, 3, 9999]})
+        out, flagged = rule_flag_outliers(df)
+        assert flagged == 0
+
+    def test_constant_column_no_spread(self):
+        """IQR == 0 (constant column) → nothing flagged (no div/degenerate)."""
+        df = pd.DataFrame({"x": [5] * 10})
+        out, flagged = rule_flag_outliers(df)
+        assert flagged == 0
+
+    def test_normal_variation_not_flagged(self):
+        """Ordinary spread (no far-out values) → zero flags."""
+        df = pd.DataFrame({"x": [10, 12, 11, 13, 9, 14, 10, 12, 11, 13]})
+        out, flagged = rule_flag_outliers(df)
+        assert flagged == 0
+
+    def test_registered_in_catalog_as_unsafe(self):
+        """OUTLIER_FLAG is offered (in the catalog) but opt-in (safe=False)."""
+        ids = {r["rule_id"]: r for r in RULE_CATALOG["UNIVERSAL"]}
+        assert "OUTLIER_FLAG" in ids
+        assert ids["OUTLIER_FLAG"]["safe"] is False
+        assert ids["OUTLIER_FLAG"]["applies_to_col"] is False
 
     def test_all_rows_non_null(self):
         """Branch: nothing to remove — returns identical df, removed=0."""

@@ -48,6 +48,25 @@ async def evaluate(conn, workflow_id: UUID, enterprise_id, *, with_narrative: bo
     }
 
 
+async def narrate(workflow_id: UUID, enterprise_id, findings: list[dict]) -> str | None:
+    """Best-effort Qwen narrative for an already-computed finding set.
+
+    Self-manages a short DB connection (just to rebuild the profile for the
+    workflow name) and RELEASES it before the slow LLM call — callers run
+    this as a second phase AFTER the rules-only review is already stored, so
+    a slow/failing Qwen (pilot 7B) never holds the findings hostage. Returns
+    None when Qwen is down/slow; callers keep the rules-only row.
+    """
+    if not findings:
+        return None
+    from ...shared.db import acquire_for_tenant
+    async with acquire_for_tenant(enterprise_id) as conn:
+        prof = await profile_mod.build_profile(conn, workflow_id)
+    if not prof:
+        return None
+    return await _narrate(prof, findings, enterprise_id, workflow_id)
+
+
 _PROMPT = """Bạn là trợ lý phân tích quy trình. Dưới đây là các vấn đề ĐÃ ĐƯỢC PHÁT HIỆN \
 (bằng luật, không phải bạn tự nghĩ ra) cho workflow "{name}" ({health:.0%} sức khoẻ).
 

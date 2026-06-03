@@ -50,6 +50,17 @@ LLM_GATEWAY_URL = os.getenv("LLM_GATEWAY_URL", "http://llm-gateway:8095")
 # finish in <10 seconds; external Anthropic/OpenAI in <30. Override via
 # LLM_TIMEOUT_S env if you genuinely need longer.
 LLM_TIMEOUT_S = float(os.getenv("LLM_TIMEOUT_S", "30.0"))
+
+# Token ceiling for short freeform NARRATIVES (advisor summary, analysis
+# overview/template blurbs — "2-4 sentences"). These prompts stop early on a
+# fast model, but on the pilot box (Qwen 7B ≈ 6.7 tok/s) the default 2000-token
+# ceiling lets a rambling generation blow past LLM_TIMEOUT_S → the narrative
+# hangs/fails while the deterministic numbers are already done. Capping low
+# guarantees the narrative finishes under the timeout on slow local models.
+# Pilot .env sets ~128 (≈19s @ 6.7 tok/s); production (14B/GPU) leaves the
+# default so summaries can run longer. Does NOT apply to structured analysis
+# (complete_structured) — those need their full token budget for valid JSON.
+NARRATIVE_MAX_TOKENS = int(os.getenv("KAORI_NARRATIVE_MAX_TOKENS", "400"))
 _BREAKER_NAME = "llm_gateway"
 
 # Kept exported because routers/health.py reads it for the readiness

@@ -82,7 +82,7 @@ Các vấn đề:
 async def _narrate(prof: dict, findings: list[dict], enterprise_id, workflow_id) -> str | None:
     try:
         # 3 dots: workflow_advisor → reasoning → ai_orchestrator → engine
-        from ...engine.llm_router import llm_router
+        from ...engine.llm_router import llm_router, NARRATIVE_MAX_TOKENS
     except Exception:
         return None
 
@@ -101,7 +101,7 @@ async def _narrate(prof: dict, findings: list[dict], enterprise_id, workflow_id)
             consent_external=False,            # Qwen local only (K-4) — structure, no PII
             enterprise_id=str(enterprise_id),
             run_id=str(workflow_id),
-            max_tokens=400,
+            max_tokens=NARRATIVE_MAX_TOKENS,
         )
         return text.strip() if text and text.strip() else None
     except Exception as e:  # pragma: no cover - network/LLM degrade

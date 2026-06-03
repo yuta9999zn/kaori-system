@@ -13,7 +13,7 @@ import structlog
 from .template_registry import get_eligible_templates
 from .engines.statistical import StatisticalEngine
 from .engines.ml import MLEngine
-from ...engine.llm_router import llm_router
+from ...engine.llm_router import llm_router, NARRATIVE_MAX_TOKENS
 from ...shared.audit import log_decision
 from ...shared.db import acquire_for_tenant, get_pool
 from ...shared.kafka_producer import emit
@@ -280,7 +280,8 @@ async def _generate_overview(
         "nêu điểm nổi bật nhất từ dữ liệu."
     )
     text = await llm_router.complete(prompt, task="overview_narrative",
-                                     enterprise_id=enterprise_id)
+                                     enterprise_id=enterprise_id,
+                                     max_tokens=NARRATIVE_MAX_TOKENS)
     if grounding["cited_ids"]:
         await reinforce_cited(enterprise_id, grounding["cited_ids"], store=store)
     return {
@@ -312,7 +313,8 @@ async def _generate_template_narrative(
         "Viết 1-2 câu nhận xét ngắn gọn bằng tiếng Việt."
     )
     text = await llm_router.complete(prompt, task="template_narrative",
-                                     enterprise_id=enterprise_id)
+                                     enterprise_id=enterprise_id,
+                                     max_tokens=NARRATIVE_MAX_TOKENS)
     if grounding["cited_ids"]:
         await reinforce_cited(enterprise_id, grounding["cited_ids"], store=store)
     return text

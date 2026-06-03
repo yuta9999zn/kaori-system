@@ -8,11 +8,18 @@
 // Phase 2 / 3 entries are kept (with `phase` flag) so the same tree drives
 // future portals — UI may visually dim or gate them by feature flag at the
 // shell level rather than removing entries here.
+//
+// Groups carry a `section` so the shell can render ~5 collapsible super-
+// sections (by business painpoint) instead of ~20 flat top-level groups —
+// this cuts cognitive load for non-technical SME users. SECTION_ORDER fixes
+// the section display order. Removed the "Auto DB" group: it pointed at
+// /p2/auto-db/* pages with no backend capability (dead end) — re-add when
+// the feature actually ships, ideally gated by a backend capability flag.
 // ============================================================================
 
 import {
   LayoutDashboard, Database, GitMerge, Lightbulb, BarChart2, Users,
-  CheckSquare, FileText, Target, AlertTriangle, Bell, Workflow, Cpu,
+  CheckSquare, FileText, Target, AlertTriangle, Bell, Workflow,
   Shield, Palette, CreditCard, Layers, BookOpen, FlaskConical,
 } from 'lucide-react';
 
@@ -26,13 +33,26 @@ export interface NavChild {
 export interface NavGroup {
   title:    string;
   icon:     any;
+  /** Super-section this group lives under (see SECTION_ORDER). */
+  section:  string;
   children: NavChild[];
 }
 
+/** Display order of the collapsible super-sections in the sidebar. */
+export const SECTION_ORDER: string[] = [
+  'Dữ liệu & Pipeline',
+  'Quy trình',
+  'Phân tích & Rủi ro',
+  'Khách hàng & Báo cáo',
+  'Hệ thống',
+];
+
 export const NAV_TREE: NavGroup[] = [
+  // ── Dữ liệu & Pipeline ───────────────────────────────────────────────
   {
     title: 'Tổng quan',
     icon:  LayoutDashboard,
+    section: 'Dữ liệu & Pipeline',
     children: [
       { title: 'Bảng điều khiển',  path: '/p2/dashboard',           phase: 1 },
       { title: 'Tuỳ chỉnh',         path: '/p2/dashboard/customize', phase: 1 },
@@ -41,6 +61,7 @@ export const NAV_TREE: NavGroup[] = [
   {
     title: 'Dữ liệu',
     icon:  Database,
+    section: 'Dữ liệu & Pipeline',
     children: [
       { title: 'Khám phá',  path: '/p2/data',         phase: 1 },
       { title: 'Bronze',    path: '/p2/data/bronze',  phase: 1 },
@@ -51,6 +72,7 @@ export const NAV_TREE: NavGroup[] = [
   {
     title: 'Pipelines',
     icon:  GitMerge,
+    section: 'Dữ liệu & Pipeline',
     children: [
       { title: 'Lịch sử chạy', path: '/p2/pipelines',     phase: 1 },
       { title: 'Tạo mới',       path: '/p2/pipelines/new', phase: 1 },
@@ -59,6 +81,7 @@ export const NAV_TREE: NavGroup[] = [
   {
     title: 'Insight',
     icon:  Lightbulb,
+    section: 'Dữ liệu & Pipeline',
     children: [
       { title: 'Tất cả Insight', path: '/p2/insights',                phase: 1 },
       { title: 'Tạo Insight',     path: '/p2/insights/generate',       phase: 1 },
@@ -68,36 +91,53 @@ export const NAV_TREE: NavGroup[] = [
   {
     title: 'Biểu đồ',
     icon:  BarChart2,
+    section: 'Dữ liệu & Pipeline',
     children: [
       { title: 'Chart Picker',  path: '/p2/charts/picker',    phase: 1 },
       { title: 'Theo loại',      path: '/p2/charts/categories', phase: 2 },
     ],
   },
+
+  // ── Quy trình ────────────────────────────────────────────────────────
   {
-    title: 'Người dùng',
-    icon:  Users,
+    title: 'Workflow',
+    icon:  Workflow,
+    section: 'Quy trình',
     children: [
-      { title: 'Danh sách',  path: '/p2/users',         phase: 1 },
-      { title: 'Mời người',   path: '/p2/users/invite',  phase: 1 },
+      { title: 'Phòng ban',          path: '/p2/departments', phase: 1 },
+      { title: 'Cơ cấu tổ chức',     path: '/p2/org-tree',    phase: 2 },
+      { title: 'Tất cả workflow',    path: '/p2/workflows',   phase: 2 },
+      { title: 'Hợp đồng',           path: '/p2/contracts',   phase: 2 },
+      { title: 'Duyệt & Phân quyền', path: '/p2/approvals',   phase: 2 },
+      { title: 'Kho tài liệu',       path: '/p2/documents',   phase: 2 },
     ],
   },
   {
     title: 'Quyết định',
     icon:  CheckSquare,
+    section: 'Quy trình',
     children: [
       { title: 'Nhật ký quyết định', path: '/p2/decisions', phase: 1 },
     ],
   },
   {
-    title: 'Khách hàng',
-    icon:  Users,
+    title: 'Phân quyền',
+    icon:  Shield,
+    section: 'Quy trình',
     children: [
-      { title: 'Rủi ro & ROI',  path: '/p2/customers/at-risk',  phase: 2 },
+      { title: 'RBAC',           path: '/p2/authz/rbac',          phase: 1 },
+      { title: 'Vai trò tuỳ chỉnh', path: '/p2/authz/custom-roles',  phase: 2 },
+      { title: 'ABAC builder',    path: '/p2/authz/abac/builder',  phase: 2 },
+      { title: 'Mô phỏng',        path: '/p2/authz/abac/simulate', phase: 2 },
+      { title: 'Audit',           path: '/p2/authz/audit',         phase: 2 },
     ],
   },
+
+  // ── Phân tích & Rủi ro ───────────────────────────────────────────────
   {
     title: 'Phân tích',
     icon:  FlaskConical,
+    section: 'Phân tích & Rủi ro',
     children: [
       { title: 'Tổng quan',     path: '/p2/analysis',              phase: 2 },
       { title: 'Cơ bản',         path: '/p2/analysis/basic',        phase: 2 },
@@ -109,6 +149,7 @@ export const NAV_TREE: NavGroup[] = [
   {
     title: 'Khung phân tích',
     icon:  Layers,
+    section: 'Phân tích & Rủi ro',
     children: [
       { title: 'Tổng quan',  path: '/p2/frameworks',          phase: 2 },
       { title: 'SWOT',        path: '/p2/frameworks/swot',     phase: 2 },
@@ -120,18 +161,9 @@ export const NAV_TREE: NavGroup[] = [
     ],
   },
   {
-    title: 'Báo cáo',
-    icon:  FileText,
-    children: [
-      { title: 'Tổng quan',           path: '/p2/reports',          phase: 2 },
-      { title: 'Tự động',              path: '/p2/reports/auto',     phase: 2 },
-      { title: 'Builder',              path: '/p2/reports/builder',  phase: 2 },
-      { title: 'Mẫu',                  path: '/p2/reports/templates',phase: 2 },
-    ],
-  },
-  {
     title: 'Chiến lược',
     icon:  Target,
+    section: 'Phân tích & Rủi ro',
     children: [
       { title: 'Tổng quan',  path: '/p2/strategy',                  phase: 2 },
       { title: 'OKR',         path: '/p2/strategy/okr',              phase: 2 },
@@ -142,6 +174,7 @@ export const NAV_TREE: NavGroup[] = [
   {
     title: 'Rủi ro',
     icon:  AlertTriangle,
+    section: 'Phân tích & Rủi ro',
     children: [
       { title: 'Danh sách',  path: '/p2/risks',         phase: 2 },
       { title: 'Xuất',        path: '/p2/risks/export',  phase: 2 },
@@ -150,62 +183,65 @@ export const NAV_TREE: NavGroup[] = [
   {
     title: 'Cảnh báo',
     icon:  Bell,
+    section: 'Phân tích & Rủi ro',
     children: [
       { title: 'Cảnh báo',  path: '/p2/alerts', phase: 2 },
     ],
   },
+
+  // ── Khách hàng & Báo cáo ─────────────────────────────────────────────
   {
-    title: 'Workflow',
-    icon:  Workflow,
+    title: 'Khách hàng',
+    icon:  Users,
+    section: 'Khách hàng & Báo cáo',
     children: [
-      { title: 'Phòng ban',          path: '/p2/departments', phase: 1 },
-      { title: 'Cơ cấu tổ chức',     path: '/p2/org-tree',    phase: 2 },
-      { title: 'Tất cả workflow',    path: '/p2/workflows',   phase: 2 },
-      { title: 'Hợp đồng',           path: '/p2/contracts',   phase: 2 },
-      { title: 'Duyệt & Phân quyền', path: '/p2/approvals',   phase: 2 },
-      { title: 'Kho tài liệu',       path: '/p2/documents',   phase: 2 },
+      { title: 'Rủi ro & ROI',  path: '/p2/customers/at-risk',  phase: 2 },
     ],
   },
   {
-    title: 'Auto DB',
-    icon:  Cpu,
+    title: 'Người dùng',
+    icon:  Users,
+    section: 'Khách hàng & Báo cáo',
     children: [
-      { title: 'Tổng quan',          path: '/p2/auto-db',                    phase: 2 },
-      { title: 'Đề xuất schema',      path: '/p2/auto-db/schema-suggestion',  phase: 2 },
-      { title: 'Sinh form',           path: '/p2/auto-db/forms/generate',     phase: 2 },
-      { title: 'Chất lượng dữ liệu',  path: '/p2/auto-db/quality-trend',      phase: 2 },
+      { title: 'Danh sách',  path: '/p2/users',         phase: 1 },
+      { title: 'Mời người',   path: '/p2/users/invite',  phase: 1 },
     ],
   },
   {
-    title: 'Phân quyền',
-    icon:  Shield,
+    title: 'Báo cáo',
+    icon:  FileText,
+    section: 'Khách hàng & Báo cáo',
     children: [
-      { title: 'RBAC',           path: '/p2/authz/rbac',          phase: 1 },
-      { title: 'Vai trò tuỳ chỉnh', path: '/p2/authz/custom-roles',  phase: 2 },
-      { title: 'ABAC builder',    path: '/p2/authz/abac/builder',  phase: 2 },
-      { title: 'Mô phỏng',        path: '/p2/authz/abac/simulate', phase: 2 },
-      { title: 'Audit',           path: '/p2/authz/audit',         phase: 2 },
+      { title: 'Tổng quan',           path: '/p2/reports',          phase: 2 },
+      { title: 'Tự động',              path: '/p2/reports/auto',     phase: 2 },
+      { title: 'Builder',              path: '/p2/reports/builder',  phase: 2 },
+      { title: 'Mẫu',                  path: '/p2/reports/templates',phase: 2 },
     ],
   },
-  {
-    title: 'Thương hiệu',
-    icon:  Palette,
-    children: [
-      { title: 'Tổng quan',  path: '/p2/branding',       phase: 1 },
-      { title: 'Email',       path: '/p2/branding/email', phase: 2 },
-    ],
-  },
+
+  // ── Hệ thống ─────────────────────────────────────────────────────────
   {
     title: 'Gói cước',
     icon:  CreditCard,
+    section: 'Hệ thống',
     children: [
       { title: 'Tổng quan',  path: '/p2/subscription',         phase: 1 },
       { title: 'Nâng cấp',    path: '/p2/subscription/upgrade', phase: 1 },
     ],
   },
   {
+    title: 'Thương hiệu',
+    icon:  Palette,
+    section: 'Hệ thống',
+    children: [
+      { title: 'Tổng quan',  path: '/p2/branding',       phase: 1 },
+      { title: 'Email',       path: '/p2/branding/email', phase: 2 },
+    ],
+  },
+  {
     title: 'Tài liệu',
     icon:  BookOpen,
+    section: 'Hệ thống',
     children: [
       { title: 'Cài đặt',  path: '/settings', phase: 1 },
     ],

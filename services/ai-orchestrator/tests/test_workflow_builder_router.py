@@ -124,6 +124,10 @@ def _wf_row(**overrides) -> MagicMock:
         "source":           "user_built",
         "created_at":       datetime(2026, 5, 15, tzinfo=timezone.utc),
         "last_modified_at": datetime(2026, 5, 15, tzinfo=timezone.utc),
+        # K-22 prohibited-use guard reads risk_tier off the first fetchrow
+        # in a runtime-state transition; a non-prohibited value lets the
+        # transition proceed (ADR-0041).
+        "risk_tier":        "high",
     }
     base.update(overrides)
     return _row(**base)
@@ -327,9 +331,15 @@ class TestUpdateWorkflow:
         assert body["issues"][0]["node_type"]      == "decision_if_else"
         assert body["issues"][0]["expected_edges"] == 2
         assert body["issues"][0]["actual_edges"]   == 1
-        # UPDATE must NOT be executed when validation fails — keep fetchrow
-        # awaited 0 times so the workflow stays in its previous state.
-        conn.fetchrow.assert_not_awaited()
+        # UPDATE must NOT be executed when validation fails so the workflow
+        # stays in its previous state. (The K-22 prohibited-use guard issues a
+        # read-only SELECT first, so fetchrow may be awaited once — assert the
+        # UPDATE specifically never ran rather than fetchrow-never-awaited.)
+        update_calls = [
+            c for c in conn.fetchrow.await_args_list
+            if "UPDATE workflows" in str(c.args[0])
+        ]
+        assert update_calls == []
 
     def test_activate_with_dangling_switch_returns_400(self, app_client, conn):
         # decision_switch with 3 cases but only 2 outgoing edges (missing

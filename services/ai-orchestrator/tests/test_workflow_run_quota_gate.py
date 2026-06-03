@@ -38,6 +38,9 @@ def _conn_with_workflow_and_nodes():
             "workflow_id":  UUID(WORKFLOW),
             "workspace_id": WORKSPACE,
             "status":       "DRAFT",
+            # K-22 prohibited-use guard (ADR-0041) reads risk_tier off the
+            # first fetchrow in the run handler; non-prohibited lets it run.
+            "risk_tier":    "high",
         }[k],
     ))
     conn.fetch = AsyncMock(return_value=[
@@ -131,13 +134,15 @@ def test_quota_pass_proceeds_to_create_run(client):
     conn = _conn_with_workflow_and_nodes()
     # _fetch_run does another fetchrow; layer additional return path.
     conn.fetchrow = AsyncMock(side_effect=[
-        # First call: workflow lookup at the top of the handler.
+        # K-22 prohibited-use guard (ADR-0041) — first fetchrow in handler.
+        MagicMock(__getitem__=lambda _self, k: {"risk_tier": "high"}[k]),
+        # Second call: workflow lookup at the top of the handler.
         MagicMock(__getitem__=lambda _self, k: {
             "workflow_id":  UUID(WORKFLOW),
             "workspace_id": WORKSPACE,
             "status":       "DRAFT",
         }[k]),
-        # Second call (inside _fetch_run after create_run): the run row.
+        # Third call (inside _fetch_run after create_run): the run row.
         fetched_run_row,
     ])
 

@@ -117,6 +117,8 @@ class TestWorkflowRunQuotaChaos:
         new_run_id = uuid4()
         conn = _wf_conn()
         conn.fetchrow = AsyncMock(side_effect=[
+            # K-22 prohibited-use guard (ADR-0041) — first fetchrow in handler.
+            MagicMock(__getitem__=lambda _self, k: {"risk_tier": "high"}[k]),
             MagicMock(__getitem__=lambda _self, k: {
                 "workflow_id":  UUID(WORKFLOW),
                 "workspace_id": WORKSPACE,

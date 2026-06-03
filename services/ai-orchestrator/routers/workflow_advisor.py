@@ -22,26 +22,55 @@ router = APIRouter()
 
 
 async def _run_and_store(workflow_id: UUID, enterprise_id: UUID) -> None:
-    """Background: evaluate the workflow and append a workflow_review row."""
+    """Background: evaluate the workflow and append a workflow_review row.
+
+    Two-phase so the (slow, unreliable on pilot 7B) Qwen narrative never holds
+    the deterministic findings hostage:
+      1. Run rules-only + store the row IMMEDIATELY → the FE's GET poll shows
+         findings within a cycle (previously the narrate() call ran ~90s before
+         the INSERT, so the FE saw 'never_run' for ~25s and gave up).
+      2. Best-effort Qwen narrative → UPDATE the row in place if it lands.
+    """
     try:
+        # Phase 1 — fast rules-only result, stored right away.
         async with acquire_for_tenant(enterprise_id) as conn:
-            review = await advisor.evaluate(conn, workflow_id, enterprise_id)
+            review = await advisor.evaluate(
+                conn, workflow_id, enterprise_id, with_narrative=False,
+            )
             if review is None:
                 return
-            await conn.execute(
+            review_id = await conn.fetchval(
                 """INSERT INTO workflow_review
                        (enterprise_id, workflow_id, run_mode, model,
                         overall_health, findings, narrative)
-                   VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)""",
+                   VALUES ($1, $2, $3, $4, $5, $6::jsonb, NULL)
+                   RETURNING review_id""",
                 enterprise_id, workflow_id, review["run_mode"], review["model"],
                 review["overall_health"], json.dumps(review["findings"]),
-                review["narrative"],
             )
         log.info("advisor.run_stored", workflow_id=str(workflow_id),
                  mode=review["run_mode"], health=review["overall_health"],
                  findings=len(review["findings"]))
     except Exception as e:  # pragma: no cover - background safety net
         log.exception("advisor.run_failed", workflow_id=str(workflow_id), error=str(e))
+        return
+
+    # Phase 2 — best-effort Qwen narrative (no DB connection held during the
+    # LLM call). On pilot 7B this usually times out → row stays rules-only.
+    try:
+        narrative = await advisor.narrate(workflow_id, enterprise_id, review["findings"])
+        if narrative:
+            async with acquire_for_tenant(enterprise_id) as conn:
+                await conn.execute(
+                    """UPDATE workflow_review
+                          SET narrative = $1, model = 'qwen2.5-local'
+                        WHERE review_id = $2""",
+                    narrative, review_id,
+                )
+            log.info("advisor.narrative_added", workflow_id=str(workflow_id))
+    except Exception as e:  # pragma: no cover - narrative is best-effort
+        log.warning("advisor.narrative_enrich_failed",
+                    workflow_id=str(workflow_id), error=str(e))
 
 
 @router.post("/workflows/{workflow_id}/advisor/run", status_code=202)

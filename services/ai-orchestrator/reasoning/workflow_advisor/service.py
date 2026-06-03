@@ -48,6 +48,25 @@ async def evaluate(conn, workflow_id: UUID, enterprise_id, *, with_narrative: bo
     }
 
 
+async def narrate(workflow_id: UUID, enterprise_id, findings: list[dict]) -> str | None:
+    """Best-effort Qwen narrative for an already-computed finding set.
+
+    Self-manages a short DB connection (just to rebuild the profile for the
+    workflow name) and RELEASES it before the slow LLM call — callers run
+    this as a second phase AFTER the rules-only review is already stored, so
+    a slow/failing Qwen (pilot 7B) never holds the findings hostage. Returns
+    None when Qwen is down/slow; callers keep the rules-only row.
+    """
+    if not findings:
+        return None
+    from ...shared.db import acquire_for_tenant
+    async with acquire_for_tenant(enterprise_id) as conn:
+        prof = await profile_mod.build_profile(conn, workflow_id)
+    if not prof:
+        return None
+    return await _narrate(prof, findings, enterprise_id, workflow_id)
+
+
 _PROMPT = """Bạn là trợ lý phân tích quy trình. Dưới đây là các vấn đề ĐÃ ĐƯỢC PHÁT HIỆN \
 (bằng luật, không phải bạn tự nghĩ ra) cho workflow "{name}" ({health:.0%} sức khoẻ).
 
@@ -63,7 +82,7 @@ Các vấn đề:
 async def _narrate(prof: dict, findings: list[dict], enterprise_id, workflow_id) -> str | None:
     try:
         # 3 dots: workflow_advisor → reasoning → ai_orchestrator → engine
-        from ...engine.llm_router import llm_router
+        from ...engine.llm_router import llm_router, NARRATIVE_MAX_TOKENS
     except Exception:
         return None
 
@@ -82,7 +101,7 @@ async def _narrate(prof: dict, findings: list[dict], enterprise_id, workflow_id)
             consent_external=False,            # Qwen local only (K-4) — structure, no PII
             enterprise_id=str(enterprise_id),
             run_id=str(workflow_id),
-            max_tokens=400,
+            max_tokens=NARRATIVE_MAX_TOKENS,
         )
         return text.strip() if text and text.strip() else None
     except Exception as e:  # pragma: no cover - network/LLM degrade

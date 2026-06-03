@@ -299,6 +299,11 @@ services:
       # P-1 cutover: ai-orchestrator no longer dispatches LLM calls
       # itself; the in-process llm_router is now an HTTP shim.
       LLM_GATEWAY_URL: http://llm-gateway:8095
+      # Cap freeform narrative generations so they finish under the 30s LLM
+      # timeout on the pilot 7B box (~6.7 tok/s). Pilot .env sets 128; default
+      # 400 keeps production (14B/GPU) summaries longer. Must stay a valid int
+      # (the :-400 fallback avoids an empty value → int('') crash).
+      KAORI_NARRATIVE_MAX_TOKENS: ${KAORI_NARRATIVE_MAX_TOKENS:-400}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       # P2-AUTH-001 SSO — OAuth client credentials. Set in top-level
       # .env or pass via shell. Empty = provider disabled (router

@@ -1,7 +1,7 @@
 # Kaori AI — Docs Index
 
 > Navigation map for `docs/`. Read this first.
-> Last reorganized: **2026-05-17** (Phase 1.5 closeout cleanup — sprint artefacts archived, v3 architecture + v3 tasks moved to `archive/`)
+> Last reorganized: **2026-05-17** (Phase 1.5 closeout cleanup — sprint artefacts archived, v3 architecture + v3 tasks moved to `archive/`); 2026-06-03 EU AI Act compliance landed (ADR-0041, K-22..K-26, migs 134-136); 2026-06-04 docs indices added (`adr/README.md` backfilled to 0041, new `uat/README.md` + `audit/README.md` + `K_RULES_INDEX.md`)
 > Prior reset: 2026-05-08 (v4.0 — Feature Tree v4.0 onboarded; v3 trackers archived)
 
 ---

@@ -33,6 +33,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 import pandas as pd
+from .bias import examine_bias
 
 
 # ─── Patterns + ranges (Vietnamese-aware) ────────────────────────
@@ -115,6 +116,8 @@ def compute_scorecard(
                             "message": "Sheet trống — không có dòng nào để chấm điểm.",
                             "count": 0}],
             "row_count":  0,
+            "bias":       {"checked_columns": [], "findings": [],
+                           "status": "not_applicable", "row_count": 0},
         }
 
     issues: list[dict] = []
@@ -135,6 +138,7 @@ def compute_scorecard(
         "overall":    round(overall, 4),
         "issues":     issues,
         "row_count":  int(len(df)),
+        "bias":       examine_bias(df, data_types),
     }
 
 

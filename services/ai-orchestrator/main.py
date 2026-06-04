@@ -24,7 +24,7 @@ from .shared.outbox import OutboxPublisher
 from .shared.log_context import LogContextMiddleware
 from .shared.tracing import configure_structlog_with_trace, setup_tracing
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, workflow_documents, workflow_advisor, document_repository, approval_rbac, contracts, corporate_tree, role_templates, enterprise_users, customers_vendors, temporal_health, admin_reconcile, industry_bootstrap, industry_compare, compliance_risk
+from .routers import analytics, strategy, dashboard, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, workflow_documents, workflow_advisor, document_repository, approval_rbac, contracts, corporate_tree, role_templates, enterprise_users, customers_vendors, temporal_health, admin_reconcile, industry_bootstrap, industry_compare, compliance_risk, incidents
 from .chat import router as chat_router
 from .agents import router as agents_router
 from .workflow_runtime.worker import run_worker as run_temporal_worker
@@ -295,6 +295,7 @@ app.include_router(lineage.router, tags=["Lineage"])
 # /admin/dlq overview + per-source listings + retry/replay/requeue actions
 from .routers import dlq_console  # noqa: E402
 app.include_router(dlq_console.router, tags=["DLQ Console"])
+app.include_router(incidents.router, tags=["Incidents (EU AI Act, ADR-0041)"])
 
 # CR-0017 — Domain knowledge base ("kho tri thức ngành"). mig 106.
 # Ingest tier-4 tenant knowledge + semantic search over global (tier 1-3) + own.

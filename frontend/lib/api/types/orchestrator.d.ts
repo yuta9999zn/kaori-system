@@ -157,6 +157,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Incidents */
+        get: operations["list_incidents_admin_incidents_get"];
+        put?: never;
+        /** Create Incident */
+        post: operations["create_incident_admin_incidents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/incidents/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Incidents Summary
+         * @description Art 72 monitoring single-pane: open incidents by severity + recent
+         *     failed runs + recent low-confidence decisions.
+         *
+         *     Note: workflow_runs has no `created_at` — its creation timestamp column is
+         *     `started_at` (mig 088). The interval cast follows the repo idiom
+         *     (chat/tools/platform.py): ``($N::text || ' days')::interval``.
+         */
+        get: operations["incidents_summary_admin_incidents_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/incidents/{incident_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Incident */
+        patch: operations["update_incident_admin_incidents__incident_id__patch"];
+        trace?: never;
+    };
     "/admin/reconcile/sweep": {
         parameters: {
             query?: never;
@@ -6427,6 +6487,61 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** IncidentIn */
+        IncidentIn: {
+            /** Decision Id */
+            decision_id?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Detail */
+            detail?: {
+                [key: string]: unknown;
+            } | null;
+            /** Incident Type */
+            incident_type: string;
+            /** Run Id */
+            run_id?: string | null;
+            /** Severity */
+            severity: string;
+            /** Title */
+            title: string;
+            /** Workflow Id */
+            workflow_id?: string | null;
+        };
+        /** IncidentOut */
+        IncidentOut: {
+            /** Decision Id */
+            decision_id: string | null;
+            /** Description */
+            description: string | null;
+            /** Incident Id */
+            incident_id: string;
+            /** Incident Type */
+            incident_type: string;
+            /** Public Ref */
+            public_ref: string;
+            /** Reported At */
+            reported_at: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Run Id */
+            run_id: string | null;
+            /** Severity */
+            severity: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /** Workflow Id */
+            workflow_id: string | null;
+        };
+        /** IncidentPatch */
+        IncidentPatch: {
+            /** Resolution Note */
+            resolution_note?: string | null;
+            /** Status */
+            status: string;
+        };
         /** IndustryOut */
         IndustryOut: {
             /** Accent Color */
@@ -9833,6 +9948,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DlqItemOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_incidents_admin_incidents_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                severity?: string | null;
+                limit?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_incident_admin_incidents_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-Role"?: string | null;
+                "X-User-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    incidents_summary_admin_incidents_summary_get: {
+        parameters: {
+            query?: {
+                window_days?: number;
+                low_confidence_threshold?: number;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_incident_admin_incidents__incident_id__patch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-Role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentOut"];
                 };
             };
             /** @description Validation Error */

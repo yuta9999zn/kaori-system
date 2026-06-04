@@ -22,6 +22,7 @@ import {
 
 import { GlobalStyles, KaoriLockup, cn } from './foundation';
 import { NAV_TREE, SECTION_ORDER, type NavGroup, type NavChild } from './navigation';
+import { LocalePicker } from '@/components/i18n/locale-picker';
 
 // ============================================================================
 // 1. Workspace context (replaces hard-coded "Acme Corp")
@@ -227,6 +228,8 @@ function Header({ onMenuToggle }: { onMenuToggle: () => void }) {
       </div>
 
       <div className="flex items-center gap-1">
+        {/* Language switcher — 5 locales (vi/en/ja/ko/zh), S0b i18n foundation */}
+        <LocalePicker />
         <button className="p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-app)] rounded-full relative" aria-label="Thông báo">
           <Bell className="w-5 h-5" />
           <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[var(--state-error)] rounded-full border-2 border-[var(--bg-card)]" />

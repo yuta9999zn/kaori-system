@@ -113,7 +113,7 @@ export default function ChurnSavePage() {
         <div className="flex items-center gap-2 font-medium">
           <Activity className="size-4" /> Hiệu quả intervention (30d)
         </div>
-        <div className="mt-2 text-sm text-muted-foreground">[TODO: before/after retention chart by playbook]</div>
+        <div className="mt-2 text-sm text-muted-foreground">Tính năng đang hoàn thiện</div>
         {/* TODO low effectiveness warning: yellow banner if <20% recovery */}
       </div>
 
@@ -204,13 +204,13 @@ function CustomerActionDrawer({ customer, playbooks, onClose, onOpenPlaybook }: 
         <div>
           <div className="font-medium">Adoption signals (EPIC-13)</div>
           <div className="mt-2 rounded border bg-gray-50 p-3 text-sm text-muted-foreground">
-            [TODO P2-37-DATA: GET /adoption/signals?customer_id=]
+            Tính năng đang hoàn thiện
           </div>
         </div>
         <div>
           <div className="font-medium">Intervention history</div>
           <div className="mt-2 rounded border bg-gray-50 p-3 text-sm text-muted-foreground">
-            [TODO P2-37-DATA: last 30d actions + effectiveness]
+            Tính năng đang hoàn thiện
           </div>
         </div>
         <div className="flex justify-end gap-2 border-t pt-4">

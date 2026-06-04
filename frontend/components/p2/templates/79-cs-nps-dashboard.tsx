@@ -123,7 +123,7 @@ export default function NpsDashboardPage() {
           <TrendingUp className="size-4" /> Xu hướng NPS
         </div>
         <div className="mt-4 h-40 rounded bg-gray-50 p-4 text-sm text-muted-foreground">
-          [TODO: line chart with recharts — scorecard.trend_30d]
+          Tính năng đang hoàn thiện
         </div>
       </div>
 
@@ -175,7 +175,7 @@ export default function NpsDashboardPage() {
       {/* Campaign manager placeholder */}
       <div className="rounded-lg border bg-white p-4">
         <div className="font-medium">Survey campaigns</div>
-        <div className="mt-2 text-sm text-muted-foreground">[TODO P2-35: campaign list + create]</div>
+        <div className="mt-2 text-sm text-muted-foreground">Tính năng đang hoàn thiện</div>
       </div>
     </div>
   );

@@ -129,10 +129,12 @@ export default function DecisionLogPage() {
       if (actionedFilter === 'PENDING')  params.set('actioned', 'false');
 
       const page = await api<Page<Decision>>(`/api/v1/decisions?${params.toString()}`);
-      setItems(reset ? page.items : [...items, ...page.items]);
-      setCursor(page.next_cursor);
+      const nextItems = reset ? page.items : [...items, ...page.items];
+      setItems(nextItems);
+      setCursor(page.next_cursor ?? null);
       setHasMore(!!page.next_cursor);
-      setTotal(page.total);
+      // API may omit `total` — fall back to current item count so we never crash on .toLocaleString()
+      setTotal(typeof page.total === 'number' ? page.total : nextItems.length);
     } catch (err: any) {
       setProblem(err);
     } finally {
@@ -291,7 +293,7 @@ export default function DecisionLogPage() {
         </form>
 
         <p className="text-xs text-[var(--text-secondary)]">
-          {total.toLocaleString('vi-VN')} quyết định · Đang hiển thị {items.length} · Xuất CSV giới hạn {CSV_EXPORT_CAP.toLocaleString('vi-VN')} dòng
+          {(total ?? 0).toLocaleString('vi-VN')} quyết định · Đang hiển thị {items.length} · Xuất CSV giới hạn {CSV_EXPORT_CAP.toLocaleString('vi-VN')} dòng
         </p>
 
         {/* Table */}

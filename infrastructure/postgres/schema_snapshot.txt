@@ -2,12 +2,13 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (169 rows)
+## TABLES (170 rows)
 admin_sessions|TABLE|False|False
 adoption_health_snapshots|TABLE|True|False
 agent_sessions|TABLE|True|False
 agent_transcripts|TABLE|True|False
 ai_decision_audit|TABLE|True|False
+ai_use_risk_register|TABLE|True|False
 alert_events|TABLE|True|False
 alert_rules|TABLE|True|False
 analysis_results_v1|TABLE|True|True
@@ -173,7 +174,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (2080 rows)
+## COLUMNS (2093 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -243,6 +244,19 @@ ai_decision_audit|run_id|5|uuid||||YES|
 ai_decision_audit|task_kind|7|character varying|64|||NO|
 ai_decision_audit|token_input_count|23|integer||32|0|NO|0
 ai_decision_audit|token_output_count|24|integer||32|0|NO|0
+ai_use_risk_register|ai_use_id|1|uuid||||NO|gen_uuid_v7()
+ai_use_risk_register|annex_iii_category|7|character varying|80|||YES|
+ai_use_risk_register|classified_at|12|timestamp with time zone||||NO|now()
+ai_use_risk_register|classified_by|11|uuid||||YES|
+ai_use_risk_register|controls_required|9|jsonb||||NO|'[]'::jsonb
+ai_use_risk_register|created_at|13|timestamp with time zone||||NO|now()
+ai_use_risk_register|enterprise_id|3|uuid||||NO|
+ai_use_risk_register|public_ref|2|text||||NO|gen_ulid()
+ai_use_risk_register|rationale|8|text||||YES|
+ai_use_risk_register|risk_tier|6|character varying|16|||NO|
+ai_use_risk_register|status|10|character varying|16|||NO|'active'::character varying
+ai_use_risk_register|use_name|5|character varying|160|||NO|
+ai_use_risk_register|workflow_id|4|uuid||||YES|
 alert_events|context|8|jsonb||||NO|'{}'::jsonb
 alert_events|enterprise_id|2|uuid||||NO|
 alert_events|event_id|1|uuid||||NO|gen_random_uuid()
@@ -2255,7 +2269,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (558 rows)
+## INDEXES (562 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -2273,6 +2287,10 @@ ai_decision_audit|ai_decision_audit_pkey|CREATE UNIQUE INDEX ai_decision_audit_p
 ai_decision_audit|idx_ai_governance_overrides|CREATE INDEX idx_ai_governance_overrides ON public.ai_decision_audit USING btree (enterprise_id, human_override_at DESC) WHERE (human_override_user_id IS NOT NULL)
 ai_decision_audit|idx_ai_governance_run|CREATE INDEX idx_ai_governance_run ON public.ai_decision_audit USING btree (run_id, created_at) WHERE (run_id IS NOT NULL)
 ai_decision_audit|idx_ai_governance_tenant_recent|CREATE INDEX idx_ai_governance_tenant_recent ON public.ai_decision_audit USING btree (enterprise_id, created_at DESC)
+ai_use_risk_register|ai_use_risk_register_pkey|CREATE UNIQUE INDEX ai_use_risk_register_pkey ON public.ai_use_risk_register USING btree (ai_use_id)
+ai_use_risk_register|idx_airisk_controls|CREATE INDEX idx_airisk_controls ON public.ai_use_risk_register USING gin (controls_required)
+ai_use_risk_register|idx_airisk_latest|CREATE INDEX idx_airisk_latest ON public.ai_use_risk_register USING btree (enterprise_id, workflow_id, classified_at DESC)
+ai_use_risk_register|uq_airisk_public|CREATE UNIQUE INDEX uq_airisk_public ON public.ai_use_risk_register USING btree (public_ref)
 alert_events|alert_events_pkey|CREATE UNIQUE INDEX alert_events_pkey ON public.alert_events USING btree (event_id)
 alert_events|idx_alert_events_rule_fired|CREATE INDEX idx_alert_events_rule_fired ON public.alert_events USING btree (rule_id, fired_at DESC) WHERE (suppressed = false)
 alert_events|idx_alert_events_tenant_fired|CREATE INDEX idx_alert_events_tenant_fired ON public.alert_events USING btree (enterprise_id, fired_at DESC)
@@ -2815,7 +2833,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (730 rows)
+## CONSTRAINTS (735 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 adoption_health_snapshots_classification_check|adoption_health_snapshots|c|CHECK (((classification)::text = ANY ((ARRAY['healthy'::character varying, 'stable'::character varying, 'stretched'::character varying, 'at_risk'::character varying, 'churn_imminent'::character varying, 'unknown'::character varying])::text[])))
@@ -2833,6 +2851,8 @@ agent_transcripts_session_id_fkey|agent_transcripts|f|FOREIGN KEY (session_id) R
 agent_transcripts_step_index_check|agent_transcripts|c|CHECK ((step_index >= 0))
 ai_decision_audit_enterprise_id_fkey|ai_decision_audit|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 ai_decision_audit_pkey|ai_decision_audit|p|PRIMARY KEY (audit_id)
+ai_use_risk_register_pkey|ai_use_risk_register|p|PRIMARY KEY (ai_use_id)
+ai_use_risk_register_workflow_id_fkey|ai_use_risk_register|f|FOREIGN KEY (workflow_id) REFERENCES workflows(workflow_id) ON DELETE CASCADE
 alert_events_enterprise_id_fkey|alert_events|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 alert_events_pkey|alert_events|p|PRIMARY KEY (event_id)
 alert_rules_channel_check|alert_rules|c|CHECK (((channel)::text = 'email'::text))
@@ -2892,6 +2912,8 @@ canonical_schemas_enterprise_id_fkey|canonical_schemas|f|FOREIGN KEY (enterprise
 canonical_schemas_file_id_fkey|canonical_schemas|f|FOREIGN KEY (file_id) REFERENCES bronze_files(file_id)
 canonical_schemas_pkey|canonical_schemas|p|PRIMARY KEY (schema_id)
 chk_agreement_range|llm_upgrade_tests|c|CHECK (((agreement_rate IS NULL) OR ((agreement_rate >= (0)::numeric) AND (agreement_rate <= (1)::numeric))))
+chk_airisk_status|ai_use_risk_register|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'blocked'::character varying])::text[])))
+chk_airisk_tier|ai_use_risk_register|c|CHECK (((risk_tier)::text = ANY ((ARRAY['prohibited'::character varying, 'high'::character varying, 'limited'::character varying, 'minimal'::character varying])::text[])))
 chk_analysis_status|analysis_runs_v1|c|CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying, 'complete'::character varying, 'failed'::character varying])::text[])))
 chk_benchmark_region|industry_benchmarks|c|CHECK (((region)::text = ANY ((ARRAY['VN'::character varying, 'APAC'::character varying, 'GLOBAL'::character varying])::text[])))
 chk_benchmark_year|industry_benchmarks|c|CHECK (((period_year >= 2010) AND (period_year <= 2050)))
@@ -3343,6 +3365,7 @@ tenant_quotas_pkey|tenant_quotas|p|PRIMARY KEY (quota_id)
 tenant_settings_enterprise_id_fkey|tenant_settings|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 tenant_settings_pkey|tenant_settings|p|PRIMARY KEY (enterprise_id)
 uq_agent_transcript_step|agent_transcripts|u|UNIQUE (session_id, step_index)
+uq_airisk_public|ai_use_risk_register|u|UNIQUE (public_ref)
 uq_approval_chain|approval_chains|u|UNIQUE (enterprise_id, department_id, name)
 uq_approval_level|approval_levels|u|UNIQUE (chain_id, level_no)
 uq_benchmark|industry_benchmarks|u|UNIQUE (industry, kpi_code, region, period_year)
@@ -3547,13 +3570,14 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (165 rows)
+## POLICIES (166 rows)
 adoption_health_snapshots|adoption_health_snapshots_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.enterprise_id'::text, true))|
 agent_sessions|admin_bypass_agent_sessions|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 agent_sessions|tenant_agent_sessions|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 agent_transcripts|admin_bypass_agent_transcripts|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 agent_transcripts|tenant_agent_transcripts|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 ai_decision_audit|ai_governance_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.enterprise_id'::text, true))|
+ai_use_risk_register|isolation_airisk|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 alert_events|admin_bypass_alert_events|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 alert_events|tenant_alert_events|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 alert_rules|admin_bypass_alert_rules|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|

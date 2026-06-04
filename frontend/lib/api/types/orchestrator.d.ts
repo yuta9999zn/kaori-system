@@ -720,6 +720,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/compliance/ai-uses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Latest For Workflow
+         * @description Latest classification for a workflow, or null.
+         */
+        get: operations["get_latest_for_workflow_compliance_ai_uses_get"];
+        put?: never;
+        /**
+         * Classify Ai Use
+         * @description Classify an AI-use into a risk_tier; auto-derive controls; audit (K-6).
+         */
+        post: operations["classify_ai_use_compliance_ai_uses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contracts": {
         parameters: {
             query?: never;
@@ -4918,6 +4942,19 @@ export interface components {
              */
             role: "user" | "assistant";
         };
+        /** ClassifyIn */
+        ClassifyIn: {
+            /** Annex Iii Category */
+            annex_iii_category?: string | null;
+            /** Rationale */
+            rationale?: string | null;
+            /** Risk Tier */
+            risk_tier: string;
+            /** Use Name */
+            use_name: string;
+            /** Workflow Id */
+            workflow_id?: string | null;
+        };
         /** CloneFromTemplateRequest */
         CloneFromTemplateRequest: {
             /** Branch Id */
@@ -7927,6 +7964,29 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** RiskUseOut */
+        RiskUseOut: {
+            /** Ai Use Id */
+            ai_use_id: string;
+            /** Annex Iii Category */
+            annex_iii_category: string | null;
+            /** Classified At */
+            classified_at: string | null;
+            /** Controls Required */
+            controls_required: string[];
+            /** Public Ref */
+            public_ref: string;
+            /** Rationale */
+            rationale: string | null;
+            /** Risk Tier */
+            risk_tier: string;
+            /** Status */
+            status: string;
+            /** Use Name */
+            use_name: string;
+            /** Workflow Id */
+            workflow_id: string | null;
+        };
         /**
          * RoleChangeRequest
          * @description Either template-resolved OR explicit-override. Exactly one path
@@ -10833,6 +10893,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_latest_for_workflow_compliance_ai_uses_get: {
+        parameters: {
+            query: {
+                workflow_id: string;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskUseOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    classify_ai_use_compliance_ai_uses_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskUseOut"];
                 };
             };
             /** @description Validation Error */

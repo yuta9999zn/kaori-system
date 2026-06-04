@@ -71,10 +71,11 @@ interface Decision {
   created_at:               string;
 }
 
-interface Page<T> {
-  items:       T[];
-  next_cursor: string | null;
-  total:       number;
+// BE list envelope: { data: [...], meta: { cursor } }. Both optional so a
+// shape change never crashes the page — load() guards every access.
+interface DecisionPage {
+  data?: Decision[];
+  meta?: { cursor?: string | null };
 }
 
 const FRAMEWORK_LABEL: Record<Framework, string> = {
@@ -131,9 +132,7 @@ export default function DecisionLogPage() {
       // BE returns the standard envelope { data: [...], meta: { cursor } } —
       // NOT { items, next_cursor, total }. Read the real shape + guard every
       // field so a missing key never crashes the page (.length / .toLocaleString).
-      const page = await api<{ data?: Decision[]; meta?: { cursor?: string | null } }>(
-        `/api/v1/decisions?${params.toString()}`,
-      );
+      const page = await api<DecisionPage>(`/api/v1/decisions?${params.toString()}`);
       const arr = Array.isArray(page?.data) ? page.data : [];
       const nextItems = reset ? arr : [...items, ...arr];
       setItems(nextItems);

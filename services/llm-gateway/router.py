@@ -39,6 +39,7 @@ from . import ai_governance, audit, pii, providers, routing, tenant_quotas
 from .db import get_pool
 from .models import (
     EmbedRequest,
+    build_disclosure,
     EmbedResponse,
     InferRequest,
     InferResponse,
@@ -497,6 +498,7 @@ async def infer(req: InferRequest) -> InferResponse:
         tool_calls=tool_calls,
         finish_reason=finish_reason,
         output_validation=output_validation_meta,
+        disclosure=build_disclosure(model_used, method),
     )
 
 

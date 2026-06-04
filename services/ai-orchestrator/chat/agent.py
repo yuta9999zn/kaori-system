@@ -86,6 +86,16 @@ async def run_tool_loop(
 
     yield SSEEvent(type="thinking")
 
+    # K-24 EU AI Act Art 50 — the user must know they're talking to an AI.
+    yield SSEEvent(
+        type="disclosure",
+        disclosure={
+            "generated_by_ai": True,
+            "notice_vi": "Bạn đang trò chuyện với trợ lý AI của Kaori (không phải người).",
+            "notice_en": "You are chatting with Kaori's AI assistant (not a human).",
+        },
+    )
+
     system_prompt = (
         _PLATFORM_SYSTEM if ctx.scope == "platform" else _ENTERPRISE_SYSTEM
     )

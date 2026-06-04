@@ -150,6 +150,12 @@ export default function BootstrapPreviewPage() {
 
   const skipCount = selectedSkips.size;
   const confirmTarget = (enterpriseName || industryName || '').trim();
+  // Bootstrap only clones `core` workflows (industry_bootstrap.py filters
+  // recommendation_level='core'); `suggested` ones are listed for awareness
+  // but NOT auto-created. Reconcile the summary count (core) with the panel
+  // list (core+suggested) so the customer isn't misled by "10 vs 15".
+  const coreWfCount = workflows.filter((w) => w.recommendation_level === 'core').length;
+  const suggestedWfCount = workflows.length - coreWfCount;
 
   if (loading) {
     return (
@@ -176,7 +182,13 @@ export default function BootstrapPreviewPage() {
         <div className="rounded-lg-custom border border-[var(--border-color)] bg-[var(--bg-card)] p-4 shadow-soft-sm">
           <div className="flex flex-wrap gap-6 text-sm text-[var(--text-primary)]">
             <div><FolderTree className="inline w-4 h-4 mr-1" /><strong>{dryRun?.depts_created ?? depts.length}</strong> phòng ban</div>
-            <div><Workflow className="inline w-4 h-4 mr-1" /><strong>{dryRun?.workflows_created ?? workflows.length}</strong> workflow</div>
+            <div>
+              <Workflow className="inline w-4 h-4 mr-1" />
+              <strong>{dryRun?.workflows_created ?? coreWfCount}</strong> workflow lõi (tự tạo)
+              {suggestedWfCount > 0 && (
+                <span className="text-[var(--text-secondary)]"> · {suggestedWfCount} gợi ý (thêm sau)</span>
+              )}
+            </div>
             <div><BarChart3 className="inline w-4 h-4 mr-1" /><strong>{kpis.length}</strong> KPI</div>
             <div><Database className="inline w-4 h-4 mr-1" /><strong>{schemas.length}</strong> data schema</div>
           </div>
@@ -264,7 +276,7 @@ function PreviewPanel({
                   )}
                   <span className="text-sm text-[var(--text-primary)]">{e.name_vi}</span>
                   <Badge variant={e.recommendation_level === 'core' ? 'success' : 'default'}>
-                    {e.recommendation_level}
+                    {e.recommendation_level === 'core' ? 'lõi' : 'gợi ý'}
                   </Badge>
                 </div>
               </li>

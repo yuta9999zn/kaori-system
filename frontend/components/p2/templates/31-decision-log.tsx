@@ -128,13 +128,20 @@ export default function DecisionLogPage() {
       if (actionedFilter === 'ACTIONED') params.set('actioned', 'true');
       if (actionedFilter === 'PENDING')  params.set('actioned', 'false');
 
-      const page = await api<Page<Decision>>(`/api/v1/decisions?${params.toString()}`);
-      const nextItems = reset ? page.items : [...items, ...page.items];
+      // BE returns the standard envelope { data: [...], meta: { cursor } } —
+      // NOT { items, next_cursor, total }. Read the real shape + guard every
+      // field so a missing key never crashes the page (.length / .toLocaleString).
+      const page = await api<{ data?: Decision[]; meta?: { cursor?: string | null } }>(
+        `/api/v1/decisions?${params.toString()}`,
+      );
+      const arr = Array.isArray(page?.data) ? page.data : [];
+      const nextItems = reset ? arr : [...items, ...arr];
       setItems(nextItems);
-      setCursor(page.next_cursor ?? null);
-      setHasMore(!!page.next_cursor);
-      // API may omit `total` — fall back to current item count so we never crash on .toLocaleString()
-      setTotal(typeof page.total === 'number' ? page.total : nextItems.length);
+      const nextCursor = page?.meta?.cursor ?? null;
+      setCursor(nextCursor);
+      setHasMore(!!nextCursor);
+      // No `total` in the envelope — use the loaded count (avoids .toLocaleString on undefined).
+      setTotal(nextItems.length);
     } catch (err: any) {
       setProblem(err);
     } finally {

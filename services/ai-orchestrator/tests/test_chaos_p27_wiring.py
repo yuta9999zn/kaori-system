@@ -66,6 +66,10 @@ def _wf_conn(node_type="send_email"):
             "workflow_id":  UUID(WORKFLOW),
             "workspace_id": WORKSPACE,
             "status":       "DRAFT",
+            # K-22 prohibited-use guard runs `SELECT risk_tier FROM
+            # ai_use_risk_register` in the run pre-flight; a non-prohibited
+            # tier lets the run proceed to the quota/chaos path under test.
+            "risk_tier":    "high",
         }[k],
     ))
     conn.fetch = AsyncMock(return_value=[

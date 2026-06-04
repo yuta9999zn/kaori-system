@@ -175,7 +175,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (2108 rows)
+## COLUMNS (2109 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -1830,6 +1830,7 @@ workflow_approvals|decision_note|12|text||||YES|
 workflow_approvals|delegated_to_user_id|17|uuid||||YES|
 workflow_approvals|enterprise_id|4|uuid||||NO|
 workflow_approvals|escalated_from|16|uuid||||YES|
+workflow_approvals|gate_kind|18|character varying|24|||NO|'approval_gate'::character varying
 workflow_approvals|level_no|15|integer||32|0|YES|
 workflow_approvals|node_id|3|uuid||||NO|
 workflow_approvals|reason_prompt|8|text||||YES|''::text
@@ -2853,7 +2854,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (739 rows)
+## CONSTRAINTS (740 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 adoption_health_snapshots_classification_check|adoption_health_snapshots|c|CHECK (((classification)::text = ANY ((ARRAY['healthy'::character varying, 'stable'::character varying, 'stretched'::character varying, 'at_risk'::character varying, 'churn_imminent'::character varying, 'unknown'::character varying])::text[])))
@@ -3069,6 +3070,7 @@ chk_vendor_reliability_tier|vendors|c|CHECK (((reliability_tier IS NULL) OR ((re
 chk_vendor_status|vendors|c|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'inactive'::character varying, 'archived'::character varying, 'blacklisted'::character varying])::text[])))
 chk_vendor_type|vendors|c|CHECK (((vendor_type)::text = ANY ((ARRAY['supplier'::character varying, 'platform'::character varying, 'consultant'::character varying, 'agency'::character varying, 'contractor'::character varying])::text[])))
 chk_version_source|customer_workflow_versions|c|CHECK (((source)::text = ANY ((ARRAY['bootstrap'::character varying, 'manual_edit'::character varying, 'template_sync'::character varying, 'cr_apply'::character varying, 'rollback'::character varying])::text[])))
+chk_wfappr_gate_kind|workflow_approvals|c|CHECK (((gate_kind)::text = ANY ((ARRAY['approval_gate'::character varying, 'eu_ai_act_oversight'::character varying])::text[])))
 chk_wfreview_health|workflow_review|c|CHECK (((overall_health IS NULL) OR ((overall_health >= (0)::numeric) AND (overall_health <= (1)::numeric))))
 chk_wfreview_mode|workflow_review|c|CHECK (((run_mode)::text = ANY ((ARRAY['static'::character varying, 'runtime'::character varying])::text[])))
 chk_workflow_source|workflows|c|CHECK (((source)::text = ANY ((ARRAY['user_built'::character varying, 'template_based'::character varying, 'process_mining_discovered'::character varying])::text[])))

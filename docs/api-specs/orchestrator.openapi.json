@@ -12844,6 +12844,25 @@
         "title": "WorkflowRunOut",
         "type": "object"
       },
+      "WorkflowStopAction": {
+        "description": "Body for POST /workflow-runs/{run_id}/stop (K-23 — human can stop a run).",
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "WorkflowStopAction",
+        "type": "object"
+      },
       "WorkflowTemplateOut": {
         "properties": {
           "category": {
@@ -26455,6 +26474,87 @@
           }
         },
         "summary": "List Workflow Run Nodes",
+        "tags": [
+          "Workflow Builder"
+        ]
+      }
+    },
+    "/workflow-runs/{run_id}/stop": {
+      "post": {
+        "description": "Stop a run under human oversight (EU AI Act Art 14 / K-23): cancel the\nrun + fire saga compensation for already-executed impactful nodes.\nIdempotent (K-13): stopping an already-cancelled run returns its state.",
+        "operationId": "stop_workflow_run_workflow_runs__run_id__stop_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowStopAction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop Workflow Run",
         "tags": [
           "Workflow Builder"
         ]

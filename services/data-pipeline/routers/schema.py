@@ -86,8 +86,9 @@ async def get_schema(
 
         # Get unique source columns from bronze rows
         files = await conn.fetch(
-            "SELECT file_id, sheet_name, detected_purpose FROM bronze_files WHERE run_id=$1",
-            req.run_id,
+            "SELECT file_id, sheet_name, detected_purpose FROM bronze_files "
+            "WHERE run_id=$1 AND enterprise_id=$2",
+            req.run_id, x_enterprise_id,
         )
 
         # Shared budget for the (best-effort) LLM column-naming fallback

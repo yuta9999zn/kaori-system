@@ -23,6 +23,7 @@ import {
 import { GlobalStyles, KaoriLockup, cn } from './foundation';
 import { NAV_TREE, SECTION_ORDER, type NavGroup, type NavChild } from './navigation';
 import { LocalePicker } from '@/components/i18n/locale-picker';
+import { useChromeT } from '@/lib/i18n/chrome-i18n';
 
 // ============================================================================
 // 1. Workspace context (replaces hard-coded "Acme Corp")
@@ -85,6 +86,9 @@ function Sidebar({
     [currentPath],
   );
   const [expanded, setExpanded] = useState<string[]>(initialExpanded);
+  // Localize sidebar display labels (section/group/child) per current locale.
+  // State + active-route matching still key off the raw VN title.
+  const cT = useChromeT();
 
   function toggle(title: string) {
     setExpanded((prev) => (prev.includes(title) ? prev.filter((t) => t !== title) : [...prev, title]));
@@ -116,7 +120,7 @@ function Sidebar({
           {SECTION_ORDER.map((section) => (
             <div key={section} className="mb-2">
               <div className="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]/70">
-                {section}
+                {cT(section)}
               </div>
               {NAV_TREE.filter((g) => g.section === section).map((group) => {
             const isExpanded = expanded.includes(group.title);
@@ -135,7 +139,7 @@ function Sidebar({
                 >
                   <div className="flex items-center gap-3">
                     <Icon className={cn('w-4 h-4', groupActive ? 'text-[var(--primary-gold-dark)]' : 'text-[var(--text-secondary)]')} />
-                    <span>{group.title}</span>
+                    <span>{cT(group.title)}</span>
                   </div>
                   <ChevronRight
                     className={cn(
@@ -160,7 +164,7 @@ function Sidebar({
                               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/40',
                           )}
                         >
-                          <span>{child.title}</span>
+                          <span>{cT(child.title)}</span>
                           {child.phase && child.phase > 1 && (
                             <span className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]/60 ml-2 shrink-0">
                               {child.phase === 2 ? 'P2' : 'P3'}

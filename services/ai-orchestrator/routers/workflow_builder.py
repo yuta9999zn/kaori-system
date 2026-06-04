@@ -2756,6 +2756,78 @@ async def approve_workflow_run(
     return await _fetch_run(x_enterprise_id, run_id)
 
 
+# ─── Stop endpoint (human oversight — EU AI Act Art 14 / K-23) ──────
+
+
+class WorkflowStopAction(BaseModel):
+    """Body for POST /workflow-runs/{run_id}/stop (K-23 — human can stop a run)."""
+    reason: Optional[str] = Field(default=None, max_length=2000)
+
+
+_STOPPABLE_STATES = ("awaiting_approval", "running", "queued")
+
+
+@router.post("/workflow-runs/{run_id}/stop", response_model=WorkflowRunOut)
+async def stop_workflow_run(
+    body:             WorkflowStopAction,
+    run_id:           UUID = Path(...),
+    x_enterprise_id:  UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id:        Optional[UUID] = Header(default=None, alias="X-User-ID"),
+):
+    """Stop a run under human oversight (EU AI Act Art 14 / K-23): cancel the
+    run + fire saga compensation for already-executed impactful nodes.
+    Idempotent (K-13): stopping an already-cancelled run returns its state."""
+    from ..workflow_runtime.compensation import run_compensation_chain
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        run = await conn.fetchrow(
+            "SELECT status FROM workflow_runs WHERE run_id = $1", run_id,
+        )
+        if run is None:
+            raise HTTPException(status_code=404, detail="run not found")
+        if run["status"] == "cancelled":
+            return await _fetch_run(x_enterprise_id, run_id)   # idempotent
+        if run["status"] not in _STOPPABLE_STATES:
+            raise HTTPException(
+                status_code=409,
+                detail=f"run status={run['status']!r} is not stoppable",
+            )
+        anchor = await conn.fetchrow(
+            "SELECT node_id FROM workflow_run_nodes WHERE run_id = $1 "
+            "ORDER BY ended_at DESC NULLS LAST LIMIT 1",
+            run_id,
+        )
+        await conn.execute(
+            "UPDATE workflow_approvals SET status = 'cancelled', resolved_at = NOW() "
+            "WHERE run_id = $1 AND status = 'pending'",
+            run_id,
+        )
+        await conn.execute(
+            "UPDATE workflow_runs SET status = 'cancelled', ended_at = NOW() "
+            "WHERE run_id = $1",
+            run_id,
+        )
+
+    if anchor is not None:
+        await run_compensation_chain(
+            enterprise_id=x_enterprise_id, run_id=run_id,
+            failed_node_id=anchor["node_id"],
+        )
+
+    try:
+        from ..shared.ai_governance import record_ai_call
+        await record_ai_call(
+            enterprise_id=x_enterprise_id, task_kind="human_oversight_stop",
+            model_version="rules-only", model_provider="kaori-compliance",
+            prompt=f"stop|run={run_id}|reason={body.reason or ''}",
+            output="run_cancelled", confidence=None, run_id=run_id,
+        )
+    except Exception:  # noqa: BLE001 — audit must not break the stop
+        pass
+
+    return await _fetch_run(x_enterprise_id, run_id)
+
+
 # ─── Form submission ingest (for read_form_submission node) ────────
 
 

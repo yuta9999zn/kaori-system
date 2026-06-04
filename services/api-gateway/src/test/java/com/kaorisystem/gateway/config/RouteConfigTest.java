@@ -231,6 +231,10 @@ class RouteConfigTest {
         assertResolvesTo("/api/v1/user-department-roles?department_id=x",       ORCH_URL);
         assertResolvesTo("/api/v1/workflow-runs/" +
                          "88888888-8888-8888-8888-888888888888/approve",        ORCH_URL);
+        // K-23 EU AI Act human oversight — POST /workflow-runs/{id}/stop is
+        // covered by the same /api/v1/workflow-runs/** prefix.
+        assertResolvesTo("/api/v1/workflow-runs/" +
+                         "88888888-8888-8888-8888-888888888888/stop",           ORCH_URL);
         assertResolvesTo("/api/v1/workflow-documents/" +
                          "99999999-9999-9999-9999-999999999999/download",       ORCH_URL);
         // ADR-0039 enterprise Document Repository / DMS

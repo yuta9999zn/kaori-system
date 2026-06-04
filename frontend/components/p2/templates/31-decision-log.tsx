@@ -385,13 +385,13 @@ export default function DecisionLogPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 align-top">
-                      {d.alternatives_considered.length > 0 ? (
+                      {(d.alternatives_considered ?? []).length > 0 ? (
                         <details className="text-xs">
                           <summary className="cursor-pointer text-[var(--primary-gold-dark)] hover:underline">
-                            {d.alternatives_considered.length} phương án
+                            {(d.alternatives_considered ?? []).length} phương án
                           </summary>
                           <ul className="mt-2 space-y-1.5">
-                            {d.alternatives_considered.map((alt, i) => (
+                            {(d.alternatives_considered ?? []).map((alt, i) => (
                               <li key={i} className="border-l-2 border-[var(--border-color)] pl-2">
                                 <p className="font-medium text-[var(--text-primary)]">{alt.title}</p>
                                 <p className="text-[var(--text-secondary)] mt-0.5">

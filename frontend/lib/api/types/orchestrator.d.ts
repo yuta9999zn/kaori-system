@@ -3736,6 +3736,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workflow-runs/{run_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Workflow Run
+         * @description Stop a run under human oversight (EU AI Act Art 14 / K-23): cancel the
+         *     run + fire saga compensation for already-executed impactful nodes.
+         *     Idempotent (K-13): stopping an already-cancelled run returns its state.
+         */
+        post: operations["stop_workflow_run_workflow_runs__run_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workflow-step-folders": {
         parameters: {
             query?: never;
@@ -9193,6 +9215,14 @@ export interface components {
              * Format: uuid
              */
             workflow_id: string;
+        };
+        /**
+         * WorkflowStopAction
+         * @description Body for POST /workflow-runs/{run_id}/stop (K-23 — human can stop a run).
+         */
+        WorkflowStopAction: {
+            /** Reason */
+            reason?: string | null;
         };
         /** WorkflowTemplateOut */
         WorkflowTemplateOut: {
@@ -16175,6 +16205,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkflowRunNodeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_workflow_run_workflow_runs__run_id__stop_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowStopAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunOut"];
                 };
             };
             /** @description Validation Error */

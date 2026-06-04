@@ -71,10 +71,11 @@ interface Decision {
   created_at:               string;
 }
 
-interface Page<T> {
-  items:       T[];
-  next_cursor: string | null;
-  total:       number;
+// BE list envelope: { data: [...], meta: { cursor } }. Both optional so a
+// shape change never crashes the page — load() guards every access.
+interface DecisionPage {
+  data?: Decision[];
+  meta?: { cursor?: string | null };
 }
 
 const FRAMEWORK_LABEL: Record<Framework, string> = {
@@ -128,11 +129,18 @@ export default function DecisionLogPage() {
       if (actionedFilter === 'ACTIONED') params.set('actioned', 'true');
       if (actionedFilter === 'PENDING')  params.set('actioned', 'false');
 
-      const page = await api<Page<Decision>>(`/api/v1/decisions?${params.toString()}`);
-      setItems(reset ? page.items : [...items, ...page.items]);
-      setCursor(page.next_cursor);
-      setHasMore(!!page.next_cursor);
-      setTotal(page.total);
+      // BE returns the standard envelope { data: [...], meta: { cursor } } —
+      // NOT { items, next_cursor, total }. Read the real shape + guard every
+      // field so a missing key never crashes the page (.length / .toLocaleString).
+      const page = await api<DecisionPage>(`/api/v1/decisions?${params.toString()}`);
+      const arr = Array.isArray(page?.data) ? page.data : [];
+      const nextItems = reset ? arr : [...items, ...arr];
+      setItems(nextItems);
+      const nextCursor = page?.meta?.cursor ?? null;
+      setCursor(nextCursor);
+      setHasMore(!!nextCursor);
+      // No `total` in the envelope — use the loaded count (avoids .toLocaleString on undefined).
+      setTotal(nextItems.length);
     } catch (err: any) {
       setProblem(err);
     } finally {
@@ -291,7 +299,7 @@ export default function DecisionLogPage() {
         </form>
 
         <p className="text-xs text-[var(--text-secondary)]">
-          {total.toLocaleString('vi-VN')} quyết định · Đang hiển thị {items.length} · Xuất CSV giới hạn {CSV_EXPORT_CAP.toLocaleString('vi-VN')} dòng
+          {(total ?? 0).toLocaleString('vi-VN')} quyết định · Đang hiển thị {items.length} · Xuất CSV giới hạn {CSV_EXPORT_CAP.toLocaleString('vi-VN')} dòng
         </p>
 
         {/* Table */}
@@ -376,13 +384,13 @@ export default function DecisionLogPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 align-top">
-                      {d.alternatives_considered.length > 0 ? (
+                      {(d.alternatives_considered ?? []).length > 0 ? (
                         <details className="text-xs">
                           <summary className="cursor-pointer text-[var(--primary-gold-dark)] hover:underline">
-                            {d.alternatives_considered.length} phương án
+                            {(d.alternatives_considered ?? []).length} phương án
                           </summary>
                           <ul className="mt-2 space-y-1.5">
-                            {d.alternatives_considered.map((alt, i) => (
+                            {(d.alternatives_considered ?? []).map((alt, i) => (
                               <li key={i} className="border-l-2 border-[var(--border-color)] pl-2">
                                 <p className="font-medium text-[var(--text-primary)]">{alt.title}</p>
                                 <p className="text-[var(--text-secondary)] mt-0.5">

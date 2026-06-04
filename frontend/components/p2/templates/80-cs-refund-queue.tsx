@@ -114,7 +114,7 @@ export default function RefundQueuePage() {
       <div className="rounded-lg border bg-white p-4">
         {/* TODO P2-36-PERM: MANAGER+ for policy config */}
         <div className="font-medium">Refund Policy</div>
-        <div className="mt-2 text-sm text-muted-foreground">[TODO: policy thresholds editor — VND/đơn, max/khách/tháng, reason whitelist]</div>
+        <div className="mt-2 text-sm text-muted-foreground">Tính năng đang hoàn thiện</div>
       </div>
 
       {/* Audit panel placeholder */}
@@ -123,7 +123,7 @@ export default function RefundQueuePage() {
         <div className="flex items-center gap-2 font-medium">
           <ScrollText className="size-4" /> AI Decision Audit (mig 098)
         </div>
-        <div className="mt-2 text-sm text-muted-foreground">[TODO: timeline of AI policy match + approver decisions]</div>
+        <div className="mt-2 text-sm text-muted-foreground">Tính năng đang hoàn thiện</div>
       </div>
     </div>
   );

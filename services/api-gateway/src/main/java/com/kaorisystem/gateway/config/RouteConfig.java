@@ -255,10 +255,19 @@ public class RouteConfig {
                       "/api/v1/document-folders",
                       "/api/v1/document-folders/**",
                       "/api/v1/document-repository/**",
-                      // org-detail + parent live under enterprises/ but
-                      // are served by ai-orchestrator, not auth-service.
+                      // ADR-0026 Industry Template bootstrap (mig 101-103).
+                      // industry_bootstrap.py lists industries + dry-run/apply
+                      // bootstrap. Served by ai-orchestrator WITHOUT /api/v1
+                      // prefix → shared rewrite applies. Without these the
+                      // /p2 industry library + bootstrap-preview 503 at the edge.
+                      "/api/v1/industries",
+                      "/api/v1/industries/**",
+                      // org-detail + parent + bootstrap-from-industry live under
+                      // enterprises/ but are served by ai-orchestrator, not
+                      // auth-service.
                       "/api/v1/enterprises/*/org-detail",
-                      "/api/v1/enterprises/*/parent")
+                      "/api/v1/enterprises/*/parent",
+                      "/api/v1/enterprises/*/bootstrap-from-industry")
                 .filters(f -> f
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))

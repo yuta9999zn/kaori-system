@@ -98,26 +98,64 @@ export default function InsightListPage() {
   const [search,       setSearch]       = useState('');
   const [view,         setView]         = useState<'grid' | 'list'>('grid');
 
+  // BE reality (services/ai-orchestrator/routers):
+  //   - List endpoint is GET /api/v1/insights/feed (LLM-generated cards from the
+  //     latest analysis run). It returns {insights:[{id,title,body,category,...}]}
+  //     with NO cursor pagination, NO server-side impact/status filters, NO total.
+  //   - North Star tile is GET /api/v1/dashboard/north-star → NorthStarTileResponse
+  //     {total_at_risk_vnd, resolved_vnd, actioned_count, at_risk_count, ...}.
+  // The richer Insight shape this template was designed for (impact/status/source/
+  // metric/revenue) is not backed by BE yet — we map category→impact and fill
+  // neutral defaults so the page renders without crashing.
+  function mapFeedItem(it: any): Insight {
+    const category = String(it.category ?? 'trend');
+    const impact: Impact =
+      category === 'risk' ? 'HIGH'
+        : category === 'anomaly' ? 'MEDIUM'
+        : 'LOW';
+    return {
+      id:                  String(it.id ?? ''),
+      title:               String(it.title ?? '(không tiêu đề)'),
+      description:         String(it.body ?? it.disclaimer ?? ''),
+      metric_name:         category === 'opportunity' ? 'Cơ hội'
+                            : category === 'risk' ? 'Rủi ro'
+                            : category === 'anomaly' ? 'Dị thường' : 'Xu hướng',
+      metric_value:        '—',
+      impact,
+      status:              'NEW',
+      source:              'gold',
+      source_table:        'analysis_results',
+      revenue_at_risk_vnd: 0,
+      bookmarked:          false,
+      created_at:          '',
+    };
+  }
+
   async function load(reset = true) {
     setLoading(true);
     setProblem(null);
     try {
-      const params = new URLSearchParams();
-      if (!reset && cursor) params.set('cursor', cursor);
-      params.set('limit', '20');
-      if (impactFilter !== 'ALL') params.set('impact', impactFilter);
-      if (statusFilter !== 'ALL') params.set('status', statusFilter);
-      if (search.trim())          params.set('q', search.trim());
-
-      const [page, ns] = await Promise.all([
-        api<Page<Insight>>(`/api/v1/insights?${params.toString()}`),
-        reset ? api<NorthStarSummary>('/api/v1/insights/north-star') : Promise.resolve(northStar),
+      const [feed, ns] = await Promise.all([
+        api<{ insights?: any[] }>(`/api/v1/insights/feed?limit=50`),
+        reset
+          ? api<any>('/api/v1/dashboard/north-star').catch(() => null)
+          : Promise.resolve(northStar),
       ]);
-      setItems(reset ? page.items : [...items, ...page.items]);
-      setCursor(page.next_cursor);
-      setHasMore(!!page.next_cursor);
-      setTotal(page.total);
-      setNorthStar(ns);
+      const mapped = (feed.insights ?? []).map(mapFeedItem);
+      setItems(mapped);
+      // /insights/feed is a single-shot list (no cursor) — no "load more".
+      setCursor(null);
+      setHasMore(false);
+      setTotal(mapped.length);
+      // Adapt NorthStarTileResponse → the NorthStarSummary shape this card reads.
+      if (ns) {
+        setNorthStar({
+          total_revenue_at_risk_vnd: Number(ns.total_at_risk_vnd ?? 0),
+          actioned_revenue_vnd:      Number(ns.resolved_vnd ?? 0),
+          high_impact_unactioned:    Math.max(0, Number(ns.at_risk_count ?? 0) - Number(ns.actioned_count ?? 0)),
+          high_impact_actioned:      Number(ns.actioned_count ?? 0),
+        });
+      }
     } catch (err: any) {
       setProblem(err);
     } finally {
@@ -125,11 +163,23 @@ export default function InsightListPage() {
     }
   }
 
-  useEffect(() => { load(true); }, [impactFilter, statusFilter]);
+  // /insights/feed has no server-side filters → filter client-side over the
+  // single fetched page. Re-load only on mount (filters no longer hit the BE).
+  useEffect(() => { load(true); }, []);
+
+  const visibleItems = items.filter((ins) => {
+    if (impactFilter !== 'ALL' && ins.impact !== impactFilter) return false;
+    if (statusFilter !== 'ALL' && ins.status !== statusFilter) return false;
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      if (!`${ins.title} ${ins.description}`.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
 
   function onSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
-    load(true);
+    // client-side filter recomputes from `search` state — nothing else to do.
   }
 
   return (
@@ -220,7 +270,7 @@ export default function InsightListPage() {
         </form>
 
         <p className="text-xs text-[var(--text-secondary)]">
-          {total.toLocaleString('vi-VN')} insight phù hợp · Đang hiển thị {items.length}
+          {(total ?? 0).toLocaleString('vi-VN')} insight · Đang hiển thị {visibleItems.length}
         </p>
 
         {loading && items.length === 0 ? (
@@ -229,23 +279,15 @@ export default function InsightListPage() {
               <div key={i} className="h-56 rounded-lg-custom bg-[var(--bg-card)] border border-[var(--border-color)] animate-pulse" />
             ))}
           </div>
-        ) : items.length === 0 ? (
+        ) : visibleItems.length === 0 ? (
           <EmptyState onClear={() => { setImpactFilter('ALL'); setStatusFilter('ALL'); setSearch(''); }} />
         ) : view === 'grid' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-            {items.map((ins) => <InsightCard key={ins.id} insight={ins} />)}
+            {visibleItems.map((ins) => <InsightCard key={ins.id} insight={ins} />)}
           </div>
         ) : (
           <div className="space-y-3">
-            {items.map((ins) => <InsightRow key={ins.id} insight={ins} />)}
-          </div>
-        )}
-
-        {hasMore && (
-          <div className="flex justify-center">
-            <Button variant="secondary" onClick={() => load(false)} isLoading={loading}>
-              Tải thêm
-            </Button>
+            {visibleItems.map((ins) => <InsightRow key={ins.id} insight={ins} />)}
           </div>
         )}
       </div>

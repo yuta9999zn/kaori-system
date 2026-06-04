@@ -255,6 +255,17 @@ class RouteConfigTest {
     }
 
     @Test
+    @DisplayName("ADR-0026 industry bootstrap lands on ai-orchestrator")
+    void industryBootstrapPathsGoToOrchestrator() {
+        // industry_bootstrap.py — lists industries + dry-run/apply bootstrap.
+        // Regression guard: /p2 industry library + bootstrap-preview 503'd at
+        // the edge because /api/v1/industries had no route (2026-06-05 fix).
+        assertResolvesTo("/api/v1/industries",                              ORCH_URL);
+        assertResolvesTo("/api/v1/industries/abc",                          ORCH_URL);
+        assertResolvesTo("/api/v1/enterprises/abc/bootstrap-from-industry", ORCH_URL);
+    }
+
+    @Test
     @DisplayName("analytics dashboards land on ai-orchestrator")
     void analyticsPathsGoToOrchestrator() {
         assertResolvesTo("/api/v1/analytics/templates",    ORCH_URL);

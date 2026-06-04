@@ -1,5 +1,6 @@
 # CLAUDE.md — Kaori AI Living Documentation
 
+> **Version:** 4.0.4 | **Updated:** 2026-06-04 — **EU AI Act compliance landed** (ADR-0041, trust-first/conformity-ready): invariants **K-22..K-26** added to §4 (K-22 risk classification · K-23 human oversight · K-24 transparency disclosure · K-26 post-market monitoring + bias examination Art 10; K-25 model card still planned). Migs **134** `ai_use_risk_register` · **135** `workflow_approvals.gate_kind` · **136** `ai_incident`. Shipped via PRs #347–#352 (incl. #352 CI-fix: tenant-filter + stale test + openapi/FE drift — **regen specs with fastapi 0.136.3**, the version CI's combined install resolves to). Framework doc: `D:\Tài liệu dự án\6.1_EU_AI_Act_Compliance_Framework.md`.
 > **Version:** 4.0.3 | **Updated:** 2026-06-01 (mig ledger refreshed 117→129: Tier-3 docs/contracts/approvals + node-catalog landed; schema-drift gate made deterministic across calendar months — partition children excluded, snapshot rebuilt). K-21 added 2026-05-23 — UUIDv7 internal + ULID external hybrid, ADR-0029, mig 104, shared/ids.py.
 >
 > **NNL-Harness + n8n landing (2026-05-27/28):** brought 3 NNL capabilities + n8n's workflow data-model into Kaori, all multi-tenant + additive (engine untouched). **ADR-0030** memory trust (decay/verify/reinforce) · **ADR-0032** memory palace (consolidate + associative recall + experience-by-age maturation) · **ADR-0033** foundational KB aging + version-history + CDFL **\|OR\|** coverage gate ("học 1 hiểu 10": enough foundational knowledge → generalise, else decline — no hallucination, K-3) · **ADR-0034** workflow item-envelope `[{json,binary,pairedItem}]` + declarative `config_schema`/`ui_schema`→builder UI + node `type_version` (K-20 for nodes) · **ADR-0035** workflow typed connection ports (`port_type` main/ai_tool/ai_memory/ai_model — runner topo-sorts only `main`; `NodeContext.connections` wires agent tools/memory/model) + trigger nodes (`is_trigger`). Also data-pipeline robustness (encoding-detect / ratio-sniff / locale-money). Code: `reasoning/{memory,knowledge}/`, `workflow_runtime/{items.py,runner.py}`. **No hardcode** — knowledge from DB, thresholds env-configurable (`KAORI_MEM_*` / `KAORI_KB_*`).
@@ -69,7 +70,7 @@ Chi tiết feature từng sprint: `docs/BACKLOG_V4.md`.
 
 | Component | State | Notes |
 |---|---|---|
-| PostgreSQL 15 + pgvector | ✅ chạy | RLS multi-tenancy cutover (ADR-0013); 126 mig files (max 129) tại 2026-06-01 |
+| PostgreSQL 15 + pgvector | ✅ chạy | RLS multi-tenancy cutover (ADR-0013); 133 mig files (max 136) tại 2026-06-04 (EU AI Act 134-136) |
 | Redis 7 | ✅ chạy | cache + idempotency 24h + rate limit; Redis Streams (ADR-0017) |
 | Kafka Confluent 7.5 | ✅ chạy | topic v3 legacy; Phase 2 mở rộng |
 | Ollama / Qwen 2.5 14B | ✅ chạy | **default LLM cho mọi tenant** + BGE-M3 embedding + Qwen2-VL OCR (ADR-0015) |
@@ -126,6 +127,11 @@ D:\Kaori System\
 | **K-19** | OpenTelemetry mandatory; every span MUST carry attribute `tenant_id` | Cross-tenant trace search + leak detection (ADR-0013) |
 | **K-20** | LLM version pinning per workflow (`model: claude-sonnet-4-6`, `version: "2026-01-01"`); no silent vendor upgrade | Drift control + reproducibility (ADR-0015) |
 | **K-21** | New tables Phase 2.9+ → `DEFAULT gen_uuid_v7()` (not `gen_random_uuid()`). External-facing public IDs → `TEXT(26) DEFAULT gen_ulid()`. Existing UUIDv4 columns untouched (no data migration). Mirror in app layer: `services/ai-orchestrator/shared/ids.py`. | B-tree locality + URL-friendly externals (ADR-0029) |
+| **K-22** | EU AI Act risk classification — every registered AI-use/workflow carries a `risk_tier ∈ {prohibited, high, limited, minimal}` (`ai_use_risk_register`, mig 134). `prohibited` is blocked at publish + run (RFC 7807 `COMPLIANCE.PROHIBITED_USE`); `high` auto-enables the controls below. Classify via `POST /compliance/ai-uses`. | EU AI Act Art 5/9 (ADR-0041) |
+| **K-23** | EU AI Act human oversight — a `risk_tier=high` workflow MUST get human sign-off before the runner executes any node with `side_effect_class ∈ {write_non_idempotent, external}`: pause `eu_ai_act_oversight` (`workflow_approvals.gate_kind`, mig 135) → **approve** (resume) or **stop** (`POST /workflow-runs/{id}/stop` = cancel + saga compensation). | EU AI Act Art 14 (ADR-0041) |
+| **K-24** | EU AI Act transparency — every generative AI output carries a machine-readable disclosure at the K-3 chokepoint (`InferResponse.disclosure` = `{generated_by_ai, model, method, notice}`); the chatbot self-identifies via an SSE `disclosure` event. | EU AI Act Art 50 (ADR-0041) |
+| K-25 | *(planned — not yet enforced)* Model card / technical doc (Annex IV-lite) per `model + version` in the K-20 registry. Remaining EU AI Act slice. | EU AI Act Art 11 (ADR-0041) |
+| **K-26** | EU AI Act post-market monitoring — incident register (`ai_incident`, mig 136; `severity=serious` = Art 73-reportable) + monitoring summary at `/admin/incidents*`; **bias examination (Art 10)** runs in the Stage-4 quality gate (`bias` report on the scorecard — representativeness imbalance on sensitive/proxy attributes, env-configurable `KAORI_BIAS_*`). | EU AI Act Art 72/73 + Art 10 (ADR-0041) |
 
 ---
 
@@ -310,7 +316,7 @@ Quy trình chi tiết per feature kind (template / rule / node / connector / met
 | **Phase 2.8** (Industry Template 3-tier + UX redesign) | ✅ Round 5 closeout 2026-05-21 EOD — 4-layer alignment (code ↔ UX spec ↔ FE Impl Spec v1.1 ↔ BA v2.1) |
 | **Phase 3** (Year 2, 12 sprints) | ⏳ NOT STARTED |
 
-**Branch state 2026-05-24:** `chore/uuid-v7-ulid-hybrid` ahead `main` 1 commit (bdcc50b, K-21). PR #179 (feat/p15-s9-d1, ~250 commits) MERGED 2026-05-22 — `main` is canonical. ai-orchestrator 2350+ tests, llm-gateway 210, data-pipeline 695 (counts from 2026-05-21 snapshot, not re-verified). Migrations: 126 .sql files (max 129 as of 2026-06-01; 104 = K-21 UUIDv7, 105 = admin-bypass RLS from pilot UAT, 118-129 = Tier-3 docs/contracts/approvals epic).
+**Branch state 2026-05-24:** `chore/uuid-v7-ulid-hybrid` ahead `main` 1 commit (bdcc50b, K-21). PR #179 (feat/p15-s9-d1, ~250 commits) MERGED 2026-05-22 — `main` is canonical. ai-orchestrator 2350+ tests, llm-gateway 210, data-pipeline 695 (counts from 2026-05-21 snapshot, not re-verified). Migrations: 133 .sql files (max 136 as of 2026-06-04; 104 = K-21 UUIDv7, 105 = admin-bypass RLS from pilot UAT, 118-129 = Tier-3 docs/contracts/approvals epic, 134-136 = EU AI Act K-22/K-23/K-26).
 
 **Phase 2.8 = anh's "rõ vật thể" redesign — BE foundation + UX spec.** FE Workflow Library page (per-industry empty state + "Tạo workflow đầu tiên cho phòng Sales") đợi FE restructure resume per §2.
 

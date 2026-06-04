@@ -4,7 +4,9 @@ GET /api/v1/dashboard/state   — 5-state dashboard machine
 GET /api/v1/insights/feed     — AI-generated insight cards
 GET /api/v1/billing/summary   — quota usage summary
 """
+import asyncio
 import json
+import os
 from typing import Annotated
 
 import structlog
@@ -153,11 +155,32 @@ async def insights_feed(
         "Bằng tiếng Việt."
     )
 
-    answer = await llm_router.complete(
-        prompt=prompt,
-        task="insights_feed",
-        enterprise_id=x_enterprise_id,
-    )
+    # K — LLM in the request path MUST be bounded. The dashboard insight tile
+    # calls this synchronously behind a 30s gateway timeout; on the pilot's
+    # local Qwen 7B a cold generation can exceed it, and the gateway then
+    # returns a raw "Response took longer than timeout: PT30S" to the user.
+    # Cap the LLM well under the gateway deadline and degrade to a friendly
+    # empty state instead (env-configurable, no hardcode).
+    llm_deadline_s = float(os.getenv("KAORI_INSIGHTS_LLM_DEADLINE_S", "22"))
+    try:
+        answer = await asyncio.wait_for(
+            llm_router.complete(
+                prompt=prompt,
+                task="insights_feed",
+                enterprise_id=x_enterprise_id,
+            ),
+            timeout=llm_deadline_s,
+        )
+    except (asyncio.TimeoutError, TimeoutError):
+        log.warning(
+            "insights_feed.llm_timeout",
+            enterprise_id=x_enterprise_id,
+            deadline_s=llm_deadline_s,
+        )
+        return {
+            "insights": [],
+            "note": "Insight đang được tạo (mô hình đang bận) — tải lại sau ít phút.",
+        }
 
     # CR-0019 — grounding strictness is a platform-admin knob (falls back to
     # the CR-0018 default when unset / DB unavailable).

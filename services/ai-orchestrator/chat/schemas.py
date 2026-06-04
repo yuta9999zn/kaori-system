@@ -78,6 +78,7 @@ class SSEEvent(BaseModel):
         "message",
         "error",
         "done",
+        "disclosure",
     ]
     tool: Optional[str] = None
     args: Optional[dict] = None
@@ -86,3 +87,4 @@ class SSEEvent(BaseModel):
     text: Optional[str] = None
     title: Optional[str] = None
     detail: Optional[str] = None
+    disclosure: Optional[dict] = None

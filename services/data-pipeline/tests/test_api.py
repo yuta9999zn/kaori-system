@@ -790,7 +790,10 @@ class TestSchemaBlackBox:
             headers={"X-Enterprise-ID": ENTERPRISE_A},
         )
         assert resp.status_code == 400
-        assert "status" in resp.json()["detail"].lower()
+        # Message is Vietnamese ("trạng thái: <status>") + echoes the raw status value.
+        detail = resp.json()["detail"].lower()
+        assert "trạng thái" in detail
+        assert "uploading" in detail
 
     def test_schema_returns_200_when_bronze_complete(self, app_client, conn):
         """POST /schema returns 200 with sheet mappings when status is bronze_complete."""

@@ -208,3 +208,21 @@ class TestOverallWeighting:
                                                "transaction_date": "date"},
                                 purpose="transaction_list")
         assert sc["overall"] >= 0.95
+
+
+class TestBiasAttached:
+    def test_scorecard_carries_bias_report(self):
+        df = pd.DataFrame({
+            "customer_id": list(range(100)),
+            "gioi_tinh":   ["Nam"] * 96 + ["Nu"] * 4,
+        })
+        sc = compute_scorecard(df, data_types={"customer_id": "integer"},
+                               purpose="customer_master")
+        assert "bias" in sc
+        assert sc["bias"]["status"] == "flagged"
+        assert sc["bias"]["findings"][0]["column"] == "gioi_tinh"
+        assert 0.0 <= sc["overall"] <= 1.0
+
+    def test_empty_sheet_has_bias_not_applicable(self):
+        sc = compute_scorecard(pd.DataFrame(), data_types={}, purpose="transaction_list")
+        assert sc["bias"]["status"] == "not_applicable"

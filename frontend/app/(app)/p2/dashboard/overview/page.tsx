@@ -29,13 +29,15 @@
  */
 
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
 import {
   UploadCloud, Activity, CheckCircle2, AlertTriangle, ArrowRight,
   Sparkles, ShieldAlert, RefreshCw, TrendingUp,
 } from 'lucide-react';
 
-import { api, type ApiError } from '@/lib/api';
+import {
+  useDashboardState, useNorthStar, useBillingSummary, useInsightsFeed,
+  type DashboardStateName,
+} from '@/lib/hooks';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { KpiCard } from '@/components/ui/kpi-card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -43,40 +45,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { fmtVNDShort } from '@/lib/format';
 
-// ── Response types (mirror the routers exactly) ──────────────────────────────
-
-type DashboardStateName =
-  | 'no_data' | 'first_upload' | 'pending_review' | 'analysis_ready' | 'results_ready';
-
-interface DashboardState {
-  state: DashboardStateName;
-  run_id: string | null;
-  pipeline_status?: string;
-  analysis_run_id?: string | null;
-  templates_run?: string[];
-  kpis?: Array<{ template: string; title: string; data: Record<string, unknown> }>;
-}
-
-interface NorthStar {
-  total_at_risk_vnd: number;
-  resolved_vnd: number;
-  resolution_rate_pct: number;
-  actioned_count: number;
-  at_risk_count: number;
-}
-
-interface BillingSummary {
-  month: string | null;
-  unique_customers: number;
-  monthly_quota: number | null;
-  plan_code: string;
-  usage_pct: number;
-}
-
-interface InsightsFeed {
-  insights: Array<{ id: string; title: string; body: string; category: string }>;
-  note?: string;
-}
+// Response types now live with their hooks in lib/hooks/use-dashboard.ts
+// (S0b foundation). DashboardStateName is imported above for PROGRESS_COPY.
 
 // ── State-machine copy (in-progress states get a banner + a continue CTA) ────
 
@@ -94,22 +64,13 @@ const INSIGHT_TONE: Record<string, BadgeTone> = {
 };
 
 export default function DashboardOverviewPage() {
-  const stateQ = useQuery<DashboardState, ApiError>({
-    queryKey: ['dashboard', 'state'],
-    queryFn: () => api<DashboardState>('/api/v1/dashboard/state'),
-  });
-  const northStarQ = useQuery<NorthStar, ApiError>({
-    queryKey: ['dashboard', 'north-star'],
-    queryFn: () => api<NorthStar>('/api/v1/dashboard/north-star'),
-  });
-  const billingQ = useQuery<BillingSummary, ApiError>({
-    queryKey: ['dashboard', 'billing'],
-    queryFn: () => api<BillingSummary>('/api/v1/billing/summary'),
-  });
-  const insightsQ = useQuery<InsightsFeed, ApiError>({
-    queryKey: ['dashboard', 'insights'],
-    queryFn: () => api<InsightsFeed>('/api/v1/insights/feed?limit=5'),
-  });
+  // S0b: per-domain hooks replace the inline useQuery boilerplate. Same
+  // independent-queries contract — a slow insights (LLM) query never blocks
+  // the cheap SQL tiles.
+  const stateQ = useDashboardState();
+  const northStarQ = useNorthStar();
+  const billingQ = useBillingSummary();
+  const insightsQ = useInsightsFeed(5);
 
   // ── Primary query: loading / error gate the whole page ─────────────────────
   if (stateQ.isLoading) {

@@ -103,6 +103,10 @@ class RouteConfigTest {
             "multi-tier-analysis",
             // F-041 — explainability layer at /api/v1/explainability/**.
             "explainability",
+            // EU AI Act — compliance risk register at /api/v1/compliance/**
+            // (compliance_risk.py: POST/GET /compliance/ai-uses) on
+            // ai-orchestrator. Without it the feature 404s at the edge.
+            "compliance",
             // Analysis frameworks (SWOT/6W/2H/Fishbone) + reports (F-038) on
             // ai-orchestrator — re-baseline 2026-06-01 (were unreachable: no edge route).
             "frameworks-reports",
@@ -234,6 +238,16 @@ class RouteConfigTest {
         assertResolvesTo("/api/v1/document-folders/" +
                          "11111111-1111-1111-1111-111111111111/files",          ORCH_URL);
         assertResolvesTo("/api/v1/document-repository/search?q=x",              ORCH_URL);
+    }
+
+    @Test
+    @DisplayName("EU AI Act — /api/v1/compliance/** lands on ai-orchestrator")
+    void compliancePathsGoToOrchestrator() {
+        // compliance_risk.py — POST classifies a workflow's AI use into a risk
+        // tier, GET lists the tenant register. Regression guard so the new
+        // /compliance/ai-uses endpoints don't 404 at the gateway after deploy.
+        assertResolvesTo("/api/v1/compliance/ai-uses",     ORCH_URL);
+        assertResolvesTo("/api/v1/compliance/ai-uses?tier=high", ORCH_URL);
     }
 
     @Test

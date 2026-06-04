@@ -875,6 +875,20 @@ class WorkflowRunner:
             if isinstance(config, str):
                 config = json.loads(config) if config else {}
 
+            # K-23 EU AI Act human oversight (ADR-0041 Layer 3): a high-risk
+            # workflow must get human sign-off before an impactful side-effect.
+            # Synthesize the same awaiting_approval pause handled below; on resume
+            # the granted oversight row makes this check pass and the node runs.
+            if await self._oversight_required(
+                run_id=run_id, enterprise_id=enterprise_id,
+                workflow_id=snapshot.workflow_id, node_id=node["node_id"],
+                side_effect_class=executor.side_effect_class.value,
+            ):
+                return await self._pause_for_oversight(
+                    run_id=run_id, enterprise_id=enterprise_id, node=node,
+                    side_effect_class=executor.side_effect_class.value,
+                )
+
             await self._emit(
                 run_id, enterprise_id, EventType.NODE_STARTED,
                 node_id=node["node_id"],
@@ -1042,6 +1056,99 @@ class WorkflowRunner:
         )
         return {"status": "completed", "nodes_executed": executed,
                  "nodes_skipped": len(skipped)}
+
+    # ─── K-23 EU AI Act human-oversight gate (ADR-0041 Layer 3) ──────
+
+    @staticmethod
+    async def _oversight_required(
+        *, run_id, enterprise_id, workflow_id, node_id, side_effect_class: str,
+    ) -> bool:
+        """K-23 — does this node need human oversight before executing?
+
+        High-risk workflow (Layer 2 ai_use_risk_register) + impactful
+        side-effect + not already granted. Cheap short-circuit for
+        reversible classes (no DB). Fail-open on any DB error / missing
+        table (lean deployments) so a hiccup never deadlocks a run.
+        """
+        from .oversight import oversight_applies, IMPACTFUL_CLASSES
+        if side_effect_class not in IMPACTFUL_CLASSES:
+            return False
+        from ai_orchestrator.shared.db import acquire_for_tenant
+        try:
+            async with acquire_for_tenant(enterprise_id) as conn:
+                risk_row = await conn.fetchrow(
+                    """SELECT risk_tier FROM ai_use_risk_register
+                       WHERE workflow_id = $1
+                       ORDER BY classified_at DESC LIMIT 1""",
+                    workflow_id,
+                )
+                granted = await conn.fetchval(
+                    """SELECT EXISTS(
+                           SELECT 1 FROM workflow_approvals
+                           WHERE run_id = $1 AND node_id = $2
+                             AND gate_kind = 'eu_ai_act_oversight'
+                             AND status = 'approved')""",
+                    run_id, node_id,
+                )
+        except Exception as e:  # noqa: BLE001 — fail-open
+            log.warning("oversight.check_failed", error=str(e), run_id=str(run_id))
+            return False
+        risk_tier = risk_row["risk_tier"] if risk_row else None
+        return oversight_applies(
+            side_effect_class, risk_tier, already_granted=bool(granted))
+
+    @staticmethod
+    async def _pause_for_oversight(
+        *, run_id, enterprise_id, node, side_effect_class: str,
+    ) -> dict:
+        """Synthesize an awaiting_approval pause for a K-23 oversight gate —
+        mirrors the executor pause path (~985-1000) for a node we have NOT
+        executed yet."""
+        from ai_orchestrator.shared.db import acquire_for_tenant
+        node_id = node["node_id"]
+        async with acquire_for_tenant(enterprise_id) as conn:
+            await conn.execute(
+                """INSERT INTO workflow_approvals
+                       (run_id, node_id, enterprise_id, approver_roles,
+                        sla_minutes, reason_prompt, status, gate_kind)
+                   VALUES ($1, $2, $3, $4, $5, $6, 'pending', 'eu_ai_act_oversight')
+                   ON CONFLICT (run_id, node_id) DO UPDATE
+                       SET status = 'pending',
+                           gate_kind = 'eu_ai_act_oversight',
+                           approver_roles = EXCLUDED.approver_roles,
+                           reason_prompt = EXCLUDED.reason_prompt""",
+                run_id, node_id, enterprise_id, ["MANAGER"], 240,
+                "Quy trình rủi ro cao (EU AI Act) — cần người phê duyệt "
+                "trước bước có tác động.",
+            )
+        await WorkflowRunner._record_node(
+            run_id=run_id, node=node, enterprise_id=enterprise_id,
+            side_effect_class=side_effect_class, status="awaiting_approval",
+            input_data={"oversight": "eu_ai_act_high_risk"},
+        )
+        await WorkflowRunner._emit(
+            run_id, enterprise_id, EventType.NODE_PAUSED, node_id=node_id,
+            payload={"oversight": True, "side_effect_class": side_effect_class},
+        )
+        await WorkflowRunner._update_run_status(
+            run_id, enterprise_id, status="awaiting_approval")
+        await WorkflowRunner._emit(
+            run_id, enterprise_id, EventType.WORKFLOW_PAUSED,
+            payload={"paused_at_node": str(node_id), "oversight": True},
+        )
+        try:
+            from ai_orchestrator.shared.ai_governance import record_ai_call
+            await record_ai_call(
+                enterprise_id=enterprise_id, task_kind="human_oversight_gate",
+                model_version="rules-only", model_provider="kaori-compliance",
+                prompt=f"oversight|node={node_id}|sec={side_effect_class}",
+                output="paused_for_human_oversight", confidence=None,
+                run_id=run_id, node_id=node_id,
+            )
+        except Exception as e:  # noqa: BLE001 — audit must not break the pause
+            log.warning("oversight.audit_failed", error=str(e))
+        return {"status": "awaiting_approval",
+                "paused_at_node": str(node_id), "oversight": True}
 
     # ─── Compensation hook (P1.4) ───────────────────────────────────
 

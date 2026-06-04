@@ -38,6 +38,7 @@ import {
   useDashboardState, useNorthStar, useBillingSummary, useInsightsFeed,
   type DashboardStateName,
 } from '@/lib/hooks';
+import { useChromeT } from '@/lib/i18n/chrome-i18n';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { KpiCard } from '@/components/ui/kpi-card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -71,6 +72,7 @@ export default function DashboardOverviewPage() {
   const northStarQ = useNorthStar();
   const billingQ = useBillingSummary();
   const insightsQ = useInsightsFeed(5);
+  const cT = useChromeT();
 
   // ── Primary query: loading / error gate the whole page ─────────────────────
   if (stateQ.isLoading) {
@@ -158,25 +160,25 @@ export default function DashboardOverviewPage() {
       {/* North Star ROI tile + headline KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
-          label="Doanh thu đã cứu (North Star)"
+          label={cT('Doanh thu đã cứu (North Star)')}
           value={northStarQ.isLoading ? '…' : fmtVNDShort(northStarQ.data?.resolved_vnd)}
           hint={northStarQ.data ? `${northStarQ.data.resolution_rate_pct}% đã xử lý` : undefined}
           trendPct={northStarQ.data?.resolution_rate_pct}
           icon={<TrendingUp className="h-4 w-4" />}
         />
         <KpiCard
-          label="Doanh thu rủi ro"
+          label={cT('Doanh thu rủi ro')}
           value={northStarQ.isLoading ? '…' : fmtVNDShort(northStarQ.data?.total_at_risk_vnd)}
           hint={northStarQ.data ? `${northStarQ.data.at_risk_count} khách hàng` : undefined}
           icon={<AlertTriangle className="h-4 w-4" />}
         />
         <KpiCard
-          label="Khách đã xử lý"
+          label={cT('Khách đã xử lý')}
           value={northStarQ.isLoading ? '…' : (northStarQ.data?.actioned_count ?? 0)}
           icon={<CheckCircle2 className="h-4 w-4" />}
         />
         <KpiCard
-          label="Hạn mức khách / tháng (K-11)"
+          label={cT('Hạn mức khách / tháng (K-11)')}
           value={billingQ.isLoading ? '…' : `${billingQ.data?.unique_customers ?? 0}${billingQ.data?.monthly_quota ? ` / ${billingQ.data.monthly_quota}` : ''}`}
           hint={billingQ.data ? `Gói ${billingQ.data.plan_code} · ${billingQ.data.usage_pct}%` : undefined}
           trendPct={billingQ.data?.usage_pct}

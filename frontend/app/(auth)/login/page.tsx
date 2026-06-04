@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { useT } from "@/lib/i18n/provider";
 import { KaoriLogo } from "@/components/brand/KaoriLogo";
+import { LocalePicker } from "@/components/i18n/locale-picker";
 
 export default function LoginPage() {
   const router      = useRouter();
@@ -102,6 +103,10 @@ export default function LoginPage() {
 
       {/* ── RIGHT — login form ───────────────────────────────────────── */}
       <div className="relative flex w-full lg:w-1/2 flex-col items-center justify-center p-6 sm:p-12">
+        {/* Language switcher — pick UI language before signing in (5 locales) */}
+        <div className="absolute top-6 right-6 z-20">
+          <LocalePicker />
+        </div>
         {/* Mobile logo */}
         <div className="absolute top-8 left-8 flex items-center gap-2 lg:hidden">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm border border-[var(--color-subtle)]">

@@ -66,6 +66,10 @@ def _wf_conn(node_type="send_email"):
             "workflow_id":  UUID(WORKFLOW),
             "workspace_id": WORKSPACE,
             "status":       "DRAFT",
+            # K-22 prohibited-use guard runs `SELECT risk_tier FROM
+            # ai_use_risk_register` in the run pre-flight; a non-prohibited
+            # tier lets the run proceed to the quota/chaos path under test.
+            "risk_tier":    "high",
         }[k],
     ))
     conn.fetch = AsyncMock(return_value=[
@@ -117,6 +121,8 @@ class TestWorkflowRunQuotaChaos:
         new_run_id = uuid4()
         conn = _wf_conn()
         conn.fetchrow = AsyncMock(side_effect=[
+            # K-22 prohibited-use guard (ADR-0041) — first fetchrow in handler.
+            MagicMock(__getitem__=lambda _self, k: {"risk_tier": "high"}[k]),
             MagicMock(__getitem__=lambda _self, k: {
                 "workflow_id":  UUID(WORKFLOW),
                 "workspace_id": WORKSPACE,

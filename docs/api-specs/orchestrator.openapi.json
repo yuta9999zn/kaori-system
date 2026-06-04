@@ -1316,6 +1316,60 @@
         "title": "ChatTurn",
         "type": "object"
       },
+      "ClassifyIn": {
+        "properties": {
+          "annex_iii_category": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annex Iii Category"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "risk_tier": {
+            "title": "Risk Tier",
+            "type": "string"
+          },
+          "use_name": {
+            "maxLength": 160,
+            "title": "Use Name",
+            "type": "string"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          }
+        },
+        "required": [
+          "use_name",
+          "risk_tier"
+        ],
+        "title": "ClassifyIn",
+        "type": "object"
+      },
       "CloneFromTemplateRequest": {
         "properties": {
           "branch_id": {
@@ -9456,6 +9510,95 @@
         "title": "RevenueEstimateResponse",
         "type": "object"
       },
+      "RiskUseOut": {
+        "properties": {
+          "ai_use_id": {
+            "title": "Ai Use Id",
+            "type": "string"
+          },
+          "annex_iii_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annex Iii Category"
+          },
+          "classified_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classified At"
+          },
+          "controls_required": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Controls Required",
+            "type": "array"
+          },
+          "public_ref": {
+            "title": "Public Ref",
+            "type": "string"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "risk_tier": {
+            "title": "Risk Tier",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "use_name": {
+            "title": "Use Name",
+            "type": "string"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          }
+        },
+        "required": [
+          "ai_use_id",
+          "public_ref",
+          "workflow_id",
+          "use_name",
+          "risk_tier",
+          "annex_iii_category",
+          "rationale",
+          "controls_required",
+          "status",
+          "classified_at"
+        ],
+        "title": "RiskUseOut",
+        "type": "object"
+      },
       "RoleChangeRequest": {
         "description": "Either template-resolved OR explicit-override. Exactly one path\nmust be present:\n\n* template path  — provide `department_id + seniority_level`.\n* override path  — provide `role`.\n\nSending both = 422 (the FE is meant to pick one). Sending neither =\n422 (nothing to do).",
         "properties": {
@@ -16435,6 +16578,137 @@
         "summary": "Chat Platform",
         "tags": [
           "Chat"
+        ]
+      }
+    },
+    "/compliance/ai-uses": {
+      "get": {
+        "description": "Latest classification for a workflow, or null.",
+        "operationId": "get_latest_for_workflow_compliance_ai_uses_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RiskUseOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Latest For Workflow Compliance Ai Uses Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Latest For Workflow",
+        "tags": [
+          "Compliance (EU AI Act, ADR-0041)"
+        ]
+      },
+      "post": {
+        "description": "Classify an AI-use into a risk_tier; auto-derive controls; audit (K-6).",
+        "operationId": "classify_ai_use_compliance_ai_uses_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskUseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Classify Ai Use",
+        "tags": [
+          "Compliance (EU AI Act, ADR-0041)"
         ]
       }
     },

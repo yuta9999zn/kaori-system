@@ -128,6 +128,18 @@ public class RouteConfig {
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))
 
+            // ---- EU AI Act compliance risk register ----
+            // ai-orchestrator compliance_risk.py serves POST /compliance/ai-uses
+            // (classify a workflow's AI use into a risk tier + register it) and
+            // GET /compliance/ai-uses (list the tenant's risk register). Handlers
+            // are mounted WITHOUT the /api/v1 prefix → shared rewrite applies.
+            // Without this route /api/v1/compliance/** 404s at the edge.
+            .route("compliance", r -> r
+                .path("/api/v1/compliance/**")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
             // ---- Multi-tier Analysis (F-033) ----
             // /api/v1/analysis/** — different prefix from /analytics/** so the
             // legacy wizard runner endpoint stays untouched. Both ultimately

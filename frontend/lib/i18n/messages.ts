@@ -49,6 +49,12 @@ export const BIZ_ERRORS: Record<string, string> = {
   'BIZ-ERR2': 'Liên kết workflow xuyên tập đoàn chưa được hỗ trợ.',
   // Department in different workspace.
   'BIZ-ERR3': 'Phòng ban được chọn nằm ngoài tập đoàn hiện tại.',
+  // EU AI Act — workflow uses a prohibited-tier AI capability (Art 5).
+  'COMPLIANCE.PROHIBITED_USE':
+    'Quy trình này bị chặn vì thuộc nhóm bị cấm theo EU AI Act. Liên hệ quản trị để phân loại lại.',
+  // EU AI Act — workflow not yet risk-classified before activation.
+  'COMPLIANCE.NOT_CLASSIFIED':
+    'Quy trình chưa được phân loại rủi ro. Vui lòng phân loại trước khi kích hoạt.',
 };
 
 // ─── Success / info / confirmation ───────────────────────────────────

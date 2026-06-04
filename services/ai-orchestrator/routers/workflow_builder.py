@@ -509,6 +509,41 @@ async def _check_approval_gates(conn, workflow_id: UUID) -> list[dict]:
     return issues
 
 
+async def _check_prohibited_use(conn, workflow_id: UUID) -> bool:
+    """True if the latest EU AI Act classification for this workflow is
+    'prohibited' (ADR-0041 K-22). Reads ai_use_risk_register under the same
+    tenant connection so RLS scopes it (K-1). Tolerates the table being
+    absent on lean deployments (returns False)."""
+    try:
+        row = await conn.fetchrow(
+            """SELECT risk_tier FROM ai_use_risk_register
+               WHERE workflow_id = $1
+               ORDER BY classified_at DESC
+               LIMIT 1""",
+            workflow_id,
+        )
+    except Exception:
+        return False
+    return bool(row) and row["risk_tier"] == "prohibited"
+
+
+def _prohibited_problem(workflow_id: UUID) -> JSONResponse:
+    """RFC 7807 envelope for a blocked prohibited-tier workflow (K-22).
+    Returned directly (not via HTTPException) so the COMPLIANCE.* code
+    survives — shared/errors.py only honours str detail."""
+    return JSONResponse(
+        status_code=403,
+        media_type="application/problem+json",
+        content={
+            "type":     "/problems/compliance-prohibited-use",
+            "title":    "Workflow bị chặn — phân loại rủi ro EU AI Act = prohibited",
+            "status":   403,
+            "code":     "COMPLIANCE.PROHIBITED_USE",
+            "instance": f"/workflows/{workflow_id}",
+        },
+    )
+
+
 # ─── Workflow CRUD ───────────────────────────────────────────────────
 
 
@@ -754,6 +789,11 @@ async def update_workflow(
         # — shared/errors.py:73 only honours str detail and would
         # otherwise rewrite the body to VALIDATION.GENERIC.
         if body.state in _RUNTIME_STATES:
+            # K-22 (ADR-0041) — an AI use classified 'prohibited' under the
+            # EU AI Act may never go live. Block the runtime transition before
+            # any other gate so the workflow row is never flipped.
+            if await _check_prohibited_use(conn, workflow_id):
+                return _prohibited_problem(workflow_id)
             issues = await _check_dangling_branches(conn, workflow_id)
             if issues:
                 return JSONResponse(
@@ -2423,6 +2463,10 @@ async def start_workflow_run(
     from ..workflow_runtime import executors as _ensure_registered  # noqa: F401
 
     async with acquire_for_tenant(x_enterprise_id) as conn:
+        # K-22 (ADR-0041) — refuse to start a run for an AI use classified
+        # 'prohibited' under the EU AI Act, before any run side-effect.
+        if await _check_prohibited_use(conn, workflow_id):
+            return _prohibited_problem(workflow_id)
         wf = await conn.fetchrow(
             # NB: only workspace_id is used below; `status` was an unused column
             # that doesn't exist on the lean pilot schema (it has `state`) and

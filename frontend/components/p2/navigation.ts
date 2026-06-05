@@ -20,7 +20,7 @@
 import {
   LayoutDashboard, Database, GitMerge, Lightbulb, BarChart2, Users,
   CheckSquare, FileText, Target, AlertTriangle, Bell, Workflow,
-  Shield, Palette, CreditCard, Layers, BookOpen, FlaskConical,
+  Shield, Palette, CreditCard, Layers, BookOpen, FlaskConical, TrendingUp,
 } from 'lucide-react';
 
 export interface NavChild {
@@ -169,6 +169,14 @@ export const NAV_TREE: NavGroup[] = [
       { title: 'OKR',         path: '/p2/strategy/okr',              phase: 2 },
       { title: 'Lộ trình',    path: '/p2/strategy/timeline',         phase: 2 },
       { title: 'Họp review',  path: '/p2/strategy/review-meetings',  phase: 2 },
+    ],
+  },
+  {
+    title: 'Giá trị AI',
+    icon:  TrendingUp,
+    section: 'Phân tích & Rủi ro',
+    children: [
+      { title: 'NOV & ROI', path: '/p2/economics', phase: 2 },
     ],
   },
   {

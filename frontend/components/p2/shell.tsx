@@ -103,7 +103,11 @@ function Sidebar({
       <aside
         className={cn(
           'fixed top-0 left-0 bottom-0 w-[260px] bg-[var(--bg-sidebar)] border-r border-[var(--border-color)] overflow-y-auto z-40 sidebar-transition',
-          'lg:translate-x-0 lg:static lg:h-screen',
+          // lg: sticky (not static) so the sidebar stays pinned while a long
+          // page scrolls — `static` let the whole nav (brand + top groups)
+          // scroll off-screen on tall screens like the wizard results page.
+          // The header is already sticky; this keeps the two consistent.
+          'lg:translate-x-0 lg:sticky lg:top-0 lg:self-start lg:h-screen',
           isOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >

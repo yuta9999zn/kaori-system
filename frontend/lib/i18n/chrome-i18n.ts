@@ -70,6 +70,8 @@ const CHROME: Record<string, Tr> = {
   'OKR': { en: 'OKR', ja: 'OKR', ko: 'OKR', zh: 'OKR' },
   'Lộ trình': { en: 'Roadmap', ja: 'ロードマップ', ko: '로드맵', zh: '路线图' },
   'Họp review': { en: 'Review Meetings', ja: 'レビュー会議', ko: '리뷰 미팅', zh: '复盘会议' },
+  'Giá trị AI': { en: 'AI Value', ja: 'AI価値', ko: 'AI 가치', zh: 'AI 价值' },
+  'NOV & ROI': { en: 'NOV & ROI', ja: 'NOV・ROI', ko: 'NOV & ROI', zh: 'NOV 与 ROI' },
   'Rủi ro': { en: 'Risk', ja: 'リスク', ko: '리스크', zh: '风险' },
   'Danh sách': { en: 'List', ja: '一覧', ko: '목록', zh: '列表' },
   'Xuất': { en: 'Export', ja: 'エクスポート', ko: '내보내기', zh: '导出' },

@@ -107,6 +107,9 @@ class RouteConfigTest {
             // (compliance_risk.py: POST/GET /compliance/ai-uses) on
             // ai-orchestrator. Without it the feature 404s at the edge.
             "compliance",
+            // Operational Economics — NOV + ROI moat dashboard at
+            // /api/v1/economics/** on ai-orchestrator (2026-06-05).
+            "economics",
             // Analysis frameworks (SWOT/6W/2H/Fishbone) + reports (F-038) on
             // ai-orchestrator — re-baseline 2026-06-01 (were unreachable: no edge route).
             "frameworks-reports",
@@ -252,6 +255,16 @@ class RouteConfigTest {
         // /compliance/ai-uses endpoints don't 404 at the gateway after deploy.
         assertResolvesTo("/api/v1/compliance/ai-uses",     ORCH_URL);
         assertResolvesTo("/api/v1/compliance/ai-uses?tier=high", ORCH_URL);
+    }
+
+    @Test
+    @DisplayName("operational economics NOV/ROI lands on ai-orchestrator")
+    void economicsPathsGoToOrchestrator() {
+        // economics.py + roi_billing.py — the /p2/economics moat dashboard.
+        // Regression guard: without this route the page 503s at the edge.
+        assertResolvesTo("/api/v1/economics/nov/current",      ORCH_URL);
+        assertResolvesTo("/api/v1/economics/nov/trend?months=6", ORCH_URL);
+        assertResolvesTo("/api/v1/economics/roi/subscription", ORCH_URL);
     }
 
     @Test

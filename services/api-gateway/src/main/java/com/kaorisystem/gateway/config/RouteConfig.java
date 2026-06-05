@@ -140,6 +140,19 @@ public class RouteConfig {
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))
 
+            // ---- Operational Economics: NOV + ROI (moat) ----
+            // ai-orchestrator economics.py (/economics/nov/current|trend,
+            // /economics/revenue/estimate) + roi_billing.py (/economics/roi/*)
+            // serve flat paths WITHOUT the /api/v1 prefix → shared rewrite.
+            // Without this route the /p2/economics NOV/ROI dashboard 503s at
+            // the edge even though the handlers work (same gap class as the
+            // industries route, 2026-06-05).
+            .route("economics", r -> r
+                .path("/api/v1/economics/**")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
             // ---- Multi-tier Analysis (F-033) ----
             // /api/v1/analysis/** — different prefix from /analytics/** so the
             // legacy wizard runner endpoint stays untouched. Both ultimately

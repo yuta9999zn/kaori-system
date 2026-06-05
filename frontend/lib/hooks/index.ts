@@ -17,3 +17,12 @@ export {
   type BillingSummary,
   type InsightsFeed,
 } from './use-dashboard';
+export {
+  useNovCurrent,
+  useNovTrend,
+  useRoiSubscription,
+  type NovMonthEntry,
+  type NovCurrent,
+  type NovTrend,
+  type RoiSubscription,
+} from './use-economics';

@@ -21,6 +21,7 @@ import {
   LayoutDashboard, Database, GitMerge, Lightbulb, BarChart2, Users,
   CheckSquare, FileText, Target, AlertTriangle, Bell, Workflow,
   Shield, Palette, CreditCard, Layers, BookOpen, FlaskConical, TrendingUp,
+  ShieldCheck,
 } from 'lucide-react';
 
 export interface NavChild {
@@ -228,6 +229,14 @@ export const NAV_TREE: NavGroup[] = [
   },
 
   // ── Hệ thống ─────────────────────────────────────────────────────────
+  {
+    title: 'Tuân thủ AI',
+    icon:  ShieldCheck,
+    section: 'Hệ thống',
+    children: [
+      { title: 'EU AI Act', path: '/p2/compliance', phase: 2 },
+    ],
+  },
   {
     title: 'Gói cước',
     icon:  CreditCard,

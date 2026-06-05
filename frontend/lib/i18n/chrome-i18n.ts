@@ -84,6 +84,8 @@ const CHROME: Record<string, Tr> = {
   'Tự động': { en: 'Automated', ja: '自動', ko: '자동', zh: '自动' },
   'Builder': { en: 'Builder', ja: 'Builder', ko: 'Builder', zh: 'Builder' },
   'Mẫu': { en: 'Templates', ja: 'テンプレート', ko: '템플릿', zh: '模板' },
+  'Tuân thủ AI': { en: 'AI Compliance', ja: 'AIコンプライアンス', ko: 'AI 컴플라이언스', zh: 'AI 合规' },
+  'EU AI Act': { en: 'EU AI Act', ja: 'EU AI Act', ko: 'EU AI Act', zh: 'EU AI Act' },
   'Gói cước': { en: 'Plan', ja: 'プラン', ko: '요금제', zh: '套餐' },
   'Nâng cấp': { en: 'Upgrade', ja: 'アップグレード', ko: '업그레이드', zh: '升级' },
   'Thương hiệu': { en: 'Branding', ja: 'ブランディング', ko: '브랜딩', zh: '品牌' },

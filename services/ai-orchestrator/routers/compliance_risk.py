@@ -116,6 +116,36 @@ async def classify_ai_use(
     return _row_to_out(row)
 
 
+@router.get("/compliance/ai-uses/register", response_model=list[RiskUseOut])
+async def list_risk_register(
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    risk_tier: Optional[str] = Query(None),
+    limit: int = Query(200, le=500),
+):
+    """The tenant's full AI-use risk register (newest first) — drives the
+    /p2/compliance register table. RLS-scoped (K-1); not admin-gated (any
+    enterprise user can see their own register). Optional risk_tier filter."""
+    clauses, params = [], []
+    if risk_tier:
+        try:
+            params.append(cc.validate_tier(risk_tier))
+        except ValueError:
+            raise HTTPException(status_code=422, detail=f"invalid risk_tier: {risk_tier}")
+        clauses.append(f"risk_tier = ${len(params)}")
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    params.append(limit)
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        rows = await conn.fetch(
+            f"""SELECT ai_use_id, public_ref, workflow_id, use_name, risk_tier,
+                       annex_iii_category, rationale, controls_required,
+                       status, classified_at
+                FROM ai_use_risk_register{where}
+                ORDER BY classified_at DESC LIMIT ${len(params)}""",
+            *params,
+        )
+    return [_row_to_out(r) for r in rows]
+
+
 @router.get("/compliance/ai-uses", response_model=Optional[RiskUseOut])
 async def get_latest_for_workflow(
     workflow_id: UUID = Query(...),

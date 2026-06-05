@@ -56,6 +56,8 @@ from __future__ import annotations
 
 from . import hilbert_metric
 from .agent import CDFLAgent
+from .empowerment import ProtectionAdvice, option_preserving, protection_advice
+from .four_fold_de import FourFoldDE, assemble_de
 from .information_gain import IGScorer
 from .lookahead import LookaheadPlanner
 from .transition_model import TransitionModel
@@ -65,11 +67,16 @@ __all__ = [
     "Action",
     "ActionScore",
     "CDFLAgent",
+    "FourFoldDE",
     "IGScorer",
     "LookaheadPlanner",
+    "ProtectionAdvice",
     "RolloutResult",
     "State",
     "Transition",
     "TransitionModel",
+    "assemble_de",
     "hilbert_metric",
+    "option_preserving",
+    "protection_advice",
 ]

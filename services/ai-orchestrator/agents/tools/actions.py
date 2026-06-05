@@ -39,6 +39,7 @@ from uuid import UUID, uuid4
 import structlog
 
 from ...chat.tools.base import BaseTool, ToolContext
+from ...reasoning.cdfl.empowerment import advise_for_result
 from ...shared.db import acquire_for_tenant
 
 log = structlog.get_logger()
@@ -51,6 +52,9 @@ log = structlog.get_logger()
 
 class DraftFollowupEmailTool(BaseTool):
     name = "draft_followup_email"
+    # Empowerment (NNL-NTHT): records a reviewable draft, AI never auto-sends →
+    # the human keeps the decision → option-PRESERVING for the user's OR.
+    option_impact = "preserving"
     description = (
         "Soạn bản nháp email follow-up cho một khách hàng cụ thể. "
         "AI KHÔNG tự gửi — chỉ ghi lại bản nháp vào nhật ký quyết định "
@@ -115,6 +119,7 @@ class DraftFollowupEmailTool(BaseTool):
                 **preview,
                 "side_effect_fired": False,
                 "reason":            "dry_run=true — không ghi audit",
+                "protection":        advise_for_result(self.option_impact),
             }
 
         # Side-effect path — write a decision_audit_log row tagged
@@ -150,6 +155,7 @@ class DraftFollowupEmailTool(BaseTool):
             "side_effect_fired":  True,
             "audit_decision_id":  str(decision_id),
             "review_url":         f"/p2/decisions/{decision_id}",
+            "protection":         advise_for_result(self.option_impact),
         }
 
 
@@ -160,6 +166,8 @@ class DraftFollowupEmailTool(BaseTool):
 
 class MarkCustomerForReviewTool(BaseTool):
     name = "mark_customer_for_review"
+    # Empowerment: flags for MANAGER review (human decides) → option-PRESERVING.
+    option_impact = "preserving"
     description = (
         "Đánh dấu một khách hàng cần MANAGER review (tách biệt với "
         "is_actioned của F-060 — flag này dùng cho luồng review của agent, "
@@ -218,6 +226,7 @@ class MarkCustomerForReviewTool(BaseTool):
                 **preview,
                 "side_effect_fired": False,
                 "reason_skipped":    "dry_run=true — không ghi audit",
+                "protection":        advise_for_result(self.option_impact),
             }
 
         decision_id = uuid4()
@@ -250,4 +259,5 @@ class MarkCustomerForReviewTool(BaseTool):
             "side_effect_fired": True,
             "audit_decision_id": str(decision_id),
             "review_url":        f"/p2/decisions/{decision_id}",
+            "protection":        advise_for_result(self.option_impact),
         }

@@ -17,6 +17,7 @@ from ai_orchestrator.reasoning.cdfl.hilbert_metric import (
     make_random_hermitian,
     mutual_information,
     partial_trace,
+    relative_entropy,
     von_neumann_entropy,
 )
 
@@ -154,6 +155,41 @@ class TestV11BridgeFinding:
         info = mutual_information(rho, 2, 2)
         # min(log 2, log 2) = log 2; I(I:M) ≤ 2 log 2
         assert info <= 2 * np.log(2) + 1e-9
+
+
+# ─── relative_entropy (DE = S(ρ‖σ)) ─────────────────────────────────
+
+
+class TestRelativeEntropy:
+    """DE = S(ρ_MF ‖ σ_IF): 0 iff belief == reality, else > 0, finite even
+    when belief assigns ~0 mass where reality has support (giả-dương)."""
+
+    def test_identical_states_zero(self):
+        rho = np.array([[0.6, 0], [0, 0.4]], dtype=complex)
+        assert relative_entropy(rho, rho) == pytest.approx(0.0, abs=1e-9)
+
+    def test_positive_when_mismatched(self):
+        rho = np.array([[0.7, 0], [0, 0.3]], dtype=complex)   # reality
+        sigma = np.array([[0.4, 0], [0, 0.6]], dtype=complex)  # belief
+        assert relative_entropy(rho, sigma) > 0.0
+
+    def test_matches_classical_kl_for_diagonal(self):
+        # Diagonal ρ,σ → S(ρ‖σ) = Σ p_i (ln p_i − ln q_i) (classical KL)
+        p = np.array([0.7, 0.3]); q = np.array([0.4, 0.6])
+        rho = np.diag(p).astype(complex); sigma = np.diag(q).astype(complex)
+        kl = float(np.sum(p * (np.log(p) - np.log(q))))
+        assert relative_entropy(rho, sigma) == pytest.approx(kl, abs=1e-9)
+
+    def test_confidently_wrong_is_large_but_finite(self):
+        # Belief ~0 where reality has mass → big but finite DE (not +inf)
+        rho = np.array([[0.5, 0], [0, 0.5]], dtype=complex)
+        sigma = np.array([[1.0, 0], [0, 0.0]], dtype=complex)
+        de = relative_entropy(rho, sigma)
+        assert np.isfinite(de) and de > 5.0
+
+    def test_shape_mismatch_raises(self):
+        with pytest.raises(ValueError):
+            relative_entropy(np.eye(2, dtype=complex), np.eye(3, dtype=complex) / 3)
 
 
 # ─── Reproducibility / fixture helpers ──────────────────────────────

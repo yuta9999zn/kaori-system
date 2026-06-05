@@ -41,6 +41,8 @@ Public API
   partial_trace(rho, dim_keep, ...)    — tr_B(ρ_AB) or tr_A(ρ_AB)
   mutual_information(rho_IM, dim_I,    — I(I:M) = S(ρ_I) + S(ρ_M) - S(ρ_IM)
                      dim_M)              (the |OR| proxy verified at v11)
+  relative_entropy(rho, sigma)         — DE = S(ρ‖σ) (the Dark Existence
+                                         quantity; complementary to |OR|)
   make_random_hermitian(dim, scale,    — test fixture: Hermitian matrix
                           seed=None)
 
@@ -105,6 +107,39 @@ def mutual_information(
         + von_neumann_entropy(rho_M)
         - von_neumann_entropy(rho_IM)
     )
+
+
+def relative_entropy(
+    rho: np.ndarray, sigma: np.ndarray, eps: float = 1e-12,
+) -> float:
+    """DE = S(ρ ‖ σ) = tr(ρ ln ρ) − tr(ρ ln σ) — quantum relative entropy.
+
+    The Báo cáo-nghiệm-chứng definition of the Dark Existence quantity:
+    DE = S(ρ_MF ‖ σ_IF), the divergence between reality (ρ_MF) and the
+    agent's belief/representation (σ_IF). Complementary to `mutual_information`
+    (|OR|): |OR| measures how much internal & matter fields agree (overlap),
+    DE measures how far the belief is from reality (the unknown / mismatch).
+
+    In the 12-axiom framing DE is four-fold (space / time / IF / MF). This
+    primitive computes the IF↔MF mismatch component on a shared Hilbert space
+    (dim ρ = dim σ); the spatial/temporal faces are tracked separately
+    (data-grounding |OR|, knowledge aging — ADR-0033) and combined in the
+    grounding envelope, not inside this single quantum gauge.
+
+    Non-negative (Klein's inequality), 0 iff ρ = σ. Computed via
+    eigendecomposition; σ's eigenvalues are clipped to `eps` so a belief that
+    assigns ~zero mass where reality has support yields a large-but-finite DE
+    (a "confidently wrong" / giả-dương signal) instead of +∞.
+    """
+    if rho.shape != sigma.shape:
+        raise ValueError(f"rho {rho.shape} and sigma {sigma.shape} must match")
+    er = np.linalg.eigvalsh(rho)
+    er = er[er > eps]
+    tr_rho_ln_rho = float(np.sum(er * np.log(er)))          # = −S(ρ)
+    es, Us = np.linalg.eigh(sigma)
+    ln_sigma = (Us * np.log(np.clip(es, eps, None))) @ Us.conj().T
+    tr_rho_ln_sigma = float(np.real(np.trace(rho @ ln_sigma)))
+    return max(tr_rho_ln_rho - tr_rho_ln_sigma, 0.0)
 
 
 def make_random_hermitian(

@@ -26,3 +26,10 @@ export {
   type NovTrend,
   type RoiSubscription,
 } from './use-economics';
+export {
+  useRiskRegister,
+  classifyAiUse,
+  type RiskTier,
+  type RiskUse,
+  type ClassifyInput,
+} from './use-compliance';

@@ -29,19 +29,19 @@ import { PageHeader } from '@/components/p2/shell';
 
 const TIER_META: Record<RiskTier, { label: string; tone: BadgeTone; desc: string }> = {
   prohibited: { label: 'Bị cấm', tone: 'danger', desc: 'Vi phạm Điều 5 — Kaori chặn xuất bản & chạy.' },
-  high: { label: 'Rủi ro cao', tone: 'warning', desc: 'Bật đầy đủ kiểm soát: giám sát con người, minh bạch, giám sát hậu kiểm, kiểm tra thiên lệch.' },
-  limited: { label: 'Rủi ro hạn chế', tone: 'info', desc: 'Chủ yếu nghĩa vụ minh bạch (Điều 50).' },
+  high: { label: 'Rủi ro cao', tone: 'warning', desc: 'Bật đầy đủ kiểm soát: giám sát con người, model card, giám sát hậu kiểm, nhật ký kiểm toán.' },
+  limited: { label: 'Rủi ro hạn chế', tone: 'info', desc: 'Công bố minh bạch (Điều 50) + nhật ký kiểm toán.' },
   minimal: { label: 'Rủi ro tối thiểu', tone: 'success', desc: 'Không ràng buộc bắt buộc.' },
 };
 const TIER_ORDER: RiskTier[] = ['prohibited', 'high', 'limited', 'minimal'];
 
+// Keys are the exact control codes the BE returns (compliance_controls.py).
 const CONTROL_VI: Record<string, string> = {
-  human_oversight: 'Giám sát con người (Điều 14)',
-  transparency_disclosure: 'Công bố minh bạch (Điều 50)',
-  post_market_monitoring: 'Giám sát hậu kiểm (Điều 72)',
-  bias_examination: 'Kiểm tra thiên lệch (Điều 10)',
-  model_card: 'Hồ sơ kỹ thuật/model card (Điều 11)',
-  risk_management: 'Quản lý rủi ro (Điều 9)',
+  'K-23_HUMAN_OVERSIGHT': 'Giám sát con người (Điều 14)',
+  'K-24_TRANSPARENCY': 'Công bố minh bạch (Điều 50)',
+  'K-25_MODEL_CARD': 'Hồ sơ kỹ thuật / model card (Điều 11)',
+  'K-26_MONITORING': 'Giám sát hậu kiểm (Điều 72)',
+  'K-6_AUDIT_LOG': 'Nhật ký kiểm toán quyết định (K-6)',
 };
 const controlLabel = (c: string) => CONTROL_VI[c] ?? c;
 

@@ -1,14 +1,16 @@
-# Design — `llm_harness` (Ruby): a pluggable LLM + agent harness
+# Design — `cdfl_harness` (Ruby): a pluggable LLM + agent harness
 
 > **Date:** 2026-06-06 · **Author:** Kaori (em) for anh An · **Status:** approved-for-planning
-> **Target location:** `D:\llm_harness` (standalone Ruby gem, installable into any project)
+> **Target location:** `D:\CDFL harness` (standalone Ruby gem `cdfl_harness`, installable into any project)
+> **Note:** the extended Reasoning + Grounding + agent-loop wiring is *documented here in the
+> Kaori repo* (this spec); the Ruby implementation is built as a separate project at `D:\CDFL harness`.
 > **Source of truth ported FROM:** `D:\Kaori System\services\{llm-gateway,ai-orchestrator}` +
 > `D:\Luận văn nhất nguyên 2 trường luận giao thoa` (NNL-NTHT, Nguyễn Trường An).
 
 ## 1. Purpose & goal
 
 Re-build, in Ruby, a **provider-agnostic LLM harness** that any project can drop in via
-`gem "llm_harness", path: "D:/llm_harness"`. It ports the *semantics* (not the line-by-line
+`gem "cdfl_harness", path: "D:/CDFL harness"`. It ports the *semantics* (not the line-by-line
 code) of two things Kaori already runs in Python:
 
 1. **The LLM layer** — a single chokepoint to call models (the `llm-gateway` analog): pluggable
@@ -86,7 +88,7 @@ How Kaori operationalises each (verified by reading the code), and the Ruby targ
 Two layers, one chokepoint, plus a Reasoning layer wired into the loop.
 
 ```
-LLMHarness
+CDFLHarness
 ├── Gateway                       ← the only place a model is called (≈ K-3)
 │   ├── Client                      facade: complete / complete_structured / chat
 │   ├── Router                      task → (adapter, model); external→local downgrade if !consent (≈ K-4)
@@ -183,7 +185,7 @@ Gateway/adapters raise; `Agent::Session` catches everything and returns a `Sessi
 
 ## 6. Configuration
 
-`LLMHarness.configure { |c| ... }` builds a `Config`:
+`CDFLHarness.configure { |c| ... }` builds a `Config`:
 - `c.provider = :anthropic | :openai | :ollama | :fake` (+ per-provider api_key/host/model map)
 - `c.task_routing = { "agent.plan.*" => {model:, method:} }` (optional; falls back to default)
 - `c.consent_external` (default false), `c.max_replan` (2), `c.max_tokens_per_session` (6000)
@@ -216,15 +218,15 @@ Gateway/adapters raise; `Agent::Session` catches everything and returns a `Sessi
 | `docs/EXTENDING.md` | Add an adapter / store / hook; plug the gem into a project |
 | `docs/INVARIANTS.md` | The invariants carried over: chokepoint, consent downgrade, PII, identity-from-context, bounded loop, no-hallucinate gate, dry_run = no side effects |
 
-## 9. Proposed file layout (`D:\llm_harness`)
+## 9. Proposed file layout (`D:\CDFL harness`)
 
 ```
-llm_harness/
-├── llm_harness.gemspec
+CDFL harness/
+├── cdfl_harness.gemspec
 ├── Gemfile · Rakefile · .rspec · README.md · CHANGELOG.md · LICENSE
 ├── lib/
-│   ├── llm_harness.rb                      (require tree + configure)
-│   └── llm_harness/
+│   ├── cdfl_harness.rb                      (require tree + configure)
+│   └── cdfl_harness/
 │       ├── version.rb · config.rb · errors.rb · types.rb · schema.rb
 │       ├── gateway/{client,router,structured_output,circuit_breaker}.rb
 │       ├── gateway/adapters/{base,anthropic,openai,ollama,fake}.rb

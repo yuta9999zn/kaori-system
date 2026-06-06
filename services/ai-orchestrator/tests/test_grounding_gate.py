@@ -33,7 +33,7 @@ def test_strong_evidence_generalises():
     cites = [{"similarity": 0.7}, {"similarity": 0.65}, {"similarity": 0.6}]
     g = assess_grounding([_ev(citations=cites)])
     assert g["evidence_count"] == 3
-    assert g["can_generalize"] is True        # Σsim≈1.95 → coverage > 0.6
+    assert g["can_generalize"] is True        # best-hit + decayed tail → coverage ≈ 0.67 > 0.6
     assert g["band"] == "đủ"
 
 
@@ -80,6 +80,33 @@ def test_one_strong_citation_outweighs_weak_noise():
     assert g["can_generalize"] is True
     assert g["band"] == "thận trọng"     # 0.6 alone → mid band, not "đủ"
     assert g["evidence_count"] == 4
+
+
+def test_max_aggregation_caps_quantity_padding():
+    """Max-aggregation (CDFL audit 2026-06-02 P1 — "còn nợ max-agg").
+
+    The per-citation floor stops a CLEARLY off-domain query (all hits below the
+    floor → 0 mass). But under a plain SUM, a query returning MANY citations
+    JUST above the floor still piled up coverage (6×0.40 → ~76% "đủ"), so
+    quantity bù chất lượng. Geometric-decay max-agg bounds the mass of N hits at
+    similarity s by s/(1−decay), so no COUNT of just-above-floor hits can clear
+    the generalise threshold — padding stays cautious, never confident.
+    """
+    pad6 = assess_grounding([_ev(citations=[{"similarity": 0.40}] * 6)])
+    assert pad6["band"] != "đủ"              # was "đủ" under the old SUM
+    assert pad6["band"] == "thận trọng"
+    assert pad6["evidence_count"] == 6
+
+    # Even a huge number of just-above-floor hits is capped below "đủ" (s/(1−decay)).
+    pad20 = assess_grounding([_ev(citations=[{"similarity": 0.40}] * 20)])
+    assert pad20["band"] != "đủ"
+    assert pad20["coverage"] < 0.60
+
+    # A genuinely strong multi-source on-KB answer (audit's on-KB row) still "đủ".
+    onkb = assess_grounding([_ev(citations=[{"similarity": s}
+                                            for s in (0.59, 0.56, 0.54, 0.51, 0.45)])])
+    assert onkb["band"] == "đủ"
+    assert onkb["can_generalize"] is True
 
 
 # ─── critic override (mocked LLM) ────────────────────────────────────────

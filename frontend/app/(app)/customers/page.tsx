@@ -108,7 +108,7 @@ export default function CustomersPage() {
       header: "Khách hàng",
       render: (r) => (
         <div className="min-w-0">
-          <Link href={`/customers/${r.customer_id}`} className="text-body-strong text-[#2F2F2F] hover:text-brand-500 truncate block">
+          <Link href={`/customers/${r.customer_id}`} className="text-body-strong text-ink hover:text-brand-500 truncate block">
             {r.customer_name}
           </Link>
           <p className="text-tiny text-[#B0A698] truncate">
@@ -125,7 +125,7 @@ export default function CustomersPage() {
     {
       key: "industry",
       header: "Ngành",
-      render: (r) => <span className="text-tiny text-[#8C8173]">{r.industry ?? "—"}</span>,
+      render: (r) => <span className="text-tiny text-ink-muted">{r.industry ?? "—"}</span>,
     },
     {
       key: "annual_revenue_vnd",
@@ -149,7 +149,7 @@ export default function CustomersPage() {
     {
       key: "assigned_account_manager",
       header: "AM",
-      render: (r) => <span className="text-tiny text-[#8C8173]">{r.assigned_account_manager ?? "—"}</span>,
+      render: (r) => <span className="text-tiny text-ink-muted">{r.assigned_account_manager ?? "—"}</span>,
     },
   ], []);
 
@@ -157,11 +157,11 @@ export default function CustomersPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 font-serif text-[#2F2F2F] flex items-center gap-3">
+          <h1 className="text-h1 font-serif text-ink flex items-center gap-3">
             <Briefcase className="w-6 h-6 text-brand-500" />
             Khách hàng
           </h1>
-          <p className="text-small text-[#8C8173] mt-1">
+          <p className="text-small text-ink-muted mt-1">
             Danh sách khách hàng + thông tin doanh thu, tín dụng, danh hiệu. Mig 062 — pilot Vingroup demo.
           </p>
         </div>
@@ -236,7 +236,7 @@ function FilterSelect({ label, value, onChange, options }: {
   options: Array<{ value: string; label: string }>;
 }) {
   return (
-    <label className="flex items-center gap-2 text-tiny text-[#8C8173]">
+    <label className="flex items-center gap-2 text-tiny text-ink-muted">
       {label}:
       <select
         value={value}

@@ -42,7 +42,10 @@
 
   --border-color:   #E9E7E2;
   --text-primary:   #2F2F2F;
-  --text-secondary: #8C8173;
+  /* Darkened from #8C8173 (WCAG AA fail: 3.57 on cream) to #736A5E (4.97 on
+   * cream / 5.31 on white) so secondary text + ghost-button labels are legible.
+   * Same warm-taupe hue, just a touch deeper — keeps the boutique feel. */
+  --text-secondary: #736A5E;
 
   --state-success: #8FBFA0;
   --state-warning: #E6C07B;
@@ -74,7 +77,7 @@
 
   /* Text tokens */
   --color-ink:        #2F2F2F;  /* template --text-primary */
-  --color-ink-muted:  #8C8173;  /* template --text-secondary */
+  --color-ink-muted:  #736A5E;  /* WCAG-AA secondary (was #8C8173, 3.57 fail) */
 
   /* ── Status — success (template #8FBFA0) ── */
   --color-success-50:  #ECF5EF;
@@ -95,7 +98,8 @@
   --color-danger-100: #F2C8C8;
   --color-danger-500: #D97C7C;
   --color-danger-600: #C26B6B;
-  --color-danger-700: #9B5050;
+  --color-danger-700: #9B5050;   /* white text passes AA here (5.74) */
+  --color-danger-800: #864545;   /* destructive-button hover (white 7.12) */
 
   /* ── Status — info (template #A5B4CB) ── */
   --color-info-50:  #EEF1F6;

@@ -91,8 +91,8 @@ export default function InsightsPage() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-h1 font-serif text-[#2F2F2F]">{t("insights.title")}</h1>
-        <p className="text-small text-[#8C8173] mt-1">{t("insights.subtitle")}</p>
+        <h1 className="text-h1 font-serif text-ink">{t("insights.title")}</h1>
+        <p className="text-small text-ink-muted mt-1">{t("insights.subtitle")}</p>
       </div>
 
       {/* Ask AI */}
@@ -105,7 +105,7 @@ export default function InsightsPage() {
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               placeholder={t("insights.ask.placeholder")}
-              className="flex-1 h-10 rounded-xl border border-subtle bg-muted px-3 text-body text-[#2F2F2F] placeholder:text-[#B0A698] focus:outline-none focus:ring-2 focus:ring-brand-300"
+              className="flex-1 h-10 rounded-xl border border-subtle bg-muted px-3 text-body text-ink placeholder:text-[#B0A698] focus:outline-none focus:ring-2 focus:ring-brand-300"
             />
             <Button type="submit" loading={asking}>
               {asking ? (
@@ -133,14 +133,14 @@ export default function InsightsPage() {
 
       {/* Insight feed */}
       <div className="space-y-4">
-        <h2 className="text-h2 font-serif text-[#2F2F2F]">Insights gần đây</h2>
+        <h2 className="text-h2 font-serif text-ink">Insights gần đây</h2>
         {feedLoading ? (
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)}
           </div>
         ) : (feedData?.insights ?? []).length === 0 ? (
           <Card>
-            <CardContent className="py-8 text-center text-small text-[#8C8173]">
+            <CardContent className="py-8 text-center text-small text-ink-muted">
               <Lightbulb className="w-7 h-7 text-brand-300 mx-auto mb-2" strokeWidth={1.5} />
               Chưa có insights. Chạy phân tích để tạo insight.
             </CardContent>
@@ -164,7 +164,7 @@ function FrameworkResult({ result }: { result: StrategyResult }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <h2 className="text-h2 font-serif text-[#2F2F2F]">Kết quả phân tích</h2>
+        <h2 className="text-h2 font-serif text-ink">Kết quả phân tích</h2>
         <Badge tone="brand">{fwLabel}</Badge>
       </div>
 
@@ -179,7 +179,7 @@ function FrameworkResult({ result }: { result: StrategyResult }) {
                   <span className="w-6 h-6 rounded-full bg-brand-100 text-brand-700 text-tiny font-semibold flex items-center justify-center shrink-0 mt-0.5">
                     {i + 1}
                   </span>
-                  <p className="text-body text-[#2F2F2F]">{step}</p>
+                  <p className="text-body text-ink">{step}</p>
                 </li>
               ))}
             </ol>
@@ -204,7 +204,7 @@ function FrameworkResult({ result }: { result: StrategyResult }) {
                 <CardContent className="pb-5">
                   <ul className="space-y-1.5">
                     {(result.quadrants![q] ?? []).map((item, i) => (
-                      <li key={i} className="text-small text-[#2F2F2F] flex gap-2">
+                      <li key={i} className="text-small text-ink flex gap-2">
                         <span className="text-[#B0A698] mt-0.5">·</span>{item}
                       </li>
                     ))}
@@ -226,7 +226,7 @@ function FrameworkResult({ result }: { result: StrategyResult }) {
               <CardContent className="pb-5">
                 <ul className="space-y-1.5">
                   {items.map((item, i) => (
-                    <li key={i} className="text-small text-[#2F2F2F] flex gap-2">
+                    <li key={i} className="text-small text-ink flex gap-2">
                       <span className="text-[#B0A698] mt-0.5">·</span>{item}
                     </li>
                   ))}
@@ -244,11 +244,11 @@ function FrameworkResult({ result }: { result: StrategyResult }) {
           <CardContent className="pb-6 space-y-2">
             {result.metrics.map((m, i) => (
               <div key={i} className="flex items-center justify-between py-2 border-b border-subtle last:border-0">
-                <span className="text-small text-[#8C8173]">{m.name}</span>
+                <span className="text-small text-ink-muted">{m.name}</span>
                 <div className="flex items-center gap-3 tabular-nums">
                   <span className="text-small text-[#B0A698]">{m.before}</span>
                   <span className="text-small text-[#C0B8A8]">→</span>
-                  <span className="text-body-strong text-[#2F2F2F]">{m.after}</span>
+                  <span className="text-body-strong text-ink">{m.after}</span>
                   <Badge tone={m.delta >= 0 ? "success" : "danger"}>
                     {m.delta >= 0 ? "+" : ""}{m.delta.toFixed(1)}%
                   </Badge>
@@ -264,7 +264,7 @@ function FrameworkResult({ result }: { result: StrategyResult }) {
         <Card>
           <CardHeader><CardTitle>Nhận xét</CardTitle></CardHeader>
           <CardContent className="pb-6">
-            <p className="text-body text-[#2F2F2F] leading-relaxed whitespace-pre-wrap">
+            <p className="text-body text-ink leading-relaxed whitespace-pre-wrap">
               {result.narrative}
             </p>
           </CardContent>
@@ -278,7 +278,7 @@ function FrameworkResult({ result }: { result: StrategyResult }) {
           <CardContent className="pb-6">
             <ul className="space-y-2">
               {result.recommendations.map((rec, i) => (
-                <li key={i} className="flex gap-3 text-small text-[#2F2F2F]">
+                <li key={i} className="flex gap-3 text-small text-ink">
                   <span className="w-5 h-5 rounded-full bg-brand-50 text-brand-600 text-tiny font-semibold flex items-center justify-center shrink-0 mt-0.5">
                     {i + 1}
                   </span>
@@ -314,14 +314,14 @@ function InsightCard({ item }: { item: InsightFeedItem }) {
         </div>
         <div className="flex-1 min-w-0 space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-body-strong text-[#2F2F2F]">{item.title}</p>
+            <p className="text-body-strong text-ink">{item.title}</p>
             <Badge tone={meta.tone}>{meta.label}</Badge>
             {/* CR-0018 — grounding self-verify: how well the claimed numbers match the data */}
             {pct != null && (
               <Badge tone={flagged.length ? "warning" : "success"}>Khớp dữ liệu {pct}%</Badge>
             )}
           </div>
-          {item.body && <p className="text-small text-[#8C8173]">{item.body}</p>}
+          {item.body && <p className="text-small text-ink-muted">{item.body}</p>}
           {flagged.length > 0 && (
             <p className="text-small text-warning-700">
               ⚠ Số chưa khớp dữ liệu đo được: {flagged.join(", ")}

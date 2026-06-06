@@ -116,7 +116,7 @@ export default function UsersPage() {
       header: "Người dùng",
       render: (row) => (
         <div className="min-w-0">
-          <p className="text-body-strong text-[#2F2F2F] truncate">{row.full_name ?? "—"}</p>
+          <p className="text-body-strong text-ink truncate">{row.full_name ?? "—"}</p>
           <p className="text-tiny text-[#B0A698] truncate">{row.email}</p>
         </div>
       ),
@@ -169,7 +169,7 @@ export default function UsersPage() {
           <button
             onClick={() => setTemplateTarget(row)}
             title="Áp dụng quyền theo template phòng ban + cấp bậc (mig 061)"
-            className="p-1.5 rounded-md hover:bg-surface text-[#8C8173] hover:text-brand-500"
+            className="p-1.5 rounded-md hover:bg-surface text-ink-muted hover:text-brand-500"
           >
             <Wand2 className="w-4 h-4" />
           </button>
@@ -182,7 +182,7 @@ export default function UsersPage() {
             }
             disabled={updateMutation.isPending}
             title={row.is_active ? "Vô hiệu hoá" : "Kích hoạt"}
-            className="p-1.5 rounded-md hover:bg-surface text-[#8C8173] hover:text-brand-500"
+            className="p-1.5 rounded-md hover:bg-surface text-ink-muted hover:text-brand-500"
           >
             <Power className="w-4 h-4" />
           </button>
@@ -194,7 +194,7 @@ export default function UsersPage() {
             }}
             disabled={deleteMutation.isPending}
             title="Xoá"
-            className="p-1.5 rounded-md hover:bg-danger-50 text-[#8C8173] hover:text-danger-600"
+            className="p-1.5 rounded-md hover:bg-danger-50 text-ink-muted hover:text-danger-600"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -207,8 +207,8 @@ export default function UsersPage() {
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 font-serif text-[#2F2F2F]">{t("nav.users")}</h1>
-          <p className="text-small text-[#8C8173] mt-1">
+          <h1 className="text-h1 font-serif text-ink">{t("nav.users")}</h1>
+          <p className="text-small text-ink-muted mt-1">
             Quản lý tài khoản và phân quyền trong workspace.
           </p>
         </div>
@@ -405,8 +405,8 @@ function TemplateRoleModal({
       onClose={submitting ? () => null : onClose}
       title="Áp dụng quyền theo template"
       description={
-        <span className="text-tiny text-[#8C8173]">
-          Người dùng: <span className="font-medium text-[#2F2F2F]">{target.full_name || target.email}</span> ·
+        <span className="text-tiny text-ink-muted">
+          Người dùng: <span className="font-medium text-ink">{target.full_name || target.email}</span> ·
           {" "}quyền hiện tại: <Badge tone={target.role === 'MANAGER' ? 'brand' : 'neutral'}>{target.role}</Badge>
         </span>
       }
@@ -435,7 +435,7 @@ function TemplateRoleModal({
             <ShieldCheck className="w-5 h-5 text-success-700 mt-0.5 shrink-0" />
             <div className="flex-1 text-small">
               <p className="font-medium text-success-700">Đã áp dụng quyền {applied.role}.</p>
-              <p className="text-tiny text-[#8C8173] mt-0.5">
+              <p className="text-tiny text-ink-muted mt-0.5">
                 {applied.previous === applied.role
                   ? `Giữ nguyên quyền cũ — audit log đã ghi xác nhận của quản lý.`
                   : `Chuyển từ ${applied.previous} → ${applied.role}.`}
@@ -447,7 +447,7 @@ function TemplateRoleModal({
       ) : (
         <div className="space-y-4">
           <label className="block space-y-1">
-            <span className="text-small text-[#8C8173]">Phòng ban</span>
+            <span className="text-small text-ink-muted">Phòng ban</span>
             <select
               value={deptId}
               onChange={(e) => setDeptId(e.target.value)}
@@ -469,7 +469,7 @@ function TemplateRoleModal({
           </label>
 
           <label className="block space-y-1">
-            <span className="text-small text-[#8C8173]">Cấp bậc</span>
+            <span className="text-small text-ink-muted">Cấp bậc</span>
             <select
               value={seniority}
               onChange={(e) => setSeniority(e.target.value)}
@@ -495,7 +495,7 @@ function TemplateRoleModal({
             ) : preview ? (
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-tiny text-[#8C8173]">Đề xuất quyền:</span>
+                  <span className="text-tiny text-ink-muted">Đề xuất quyền:</span>
                   <Badge tone={preview.default_role === 'MANAGER' ? 'brand' : 'neutral'}>
                     {preview.default_role}
                   </Badge>
@@ -504,7 +504,7 @@ function TemplateRoleModal({
                   )}
                 </div>
                 {preview.description_vi && (
-                  <p className="text-tiny text-[#8C8173]">{preview.description_vi}</p>
+                  <p className="text-tiny text-ink-muted">{preview.description_vi}</p>
                 )}
               </div>
             ) : (
@@ -551,7 +551,7 @@ function InviteForm({ isPending, isError, errorMessage, onCancel, onSubmit }: In
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-1 text-small">
-              <span className="text-[#8C8173]">Email</span>
+              <span className="text-ink-muted">Email</span>
               <input
                 type="email"
                 required
@@ -561,7 +561,7 @@ function InviteForm({ isPending, isError, errorMessage, onCancel, onSubmit }: In
               />
             </label>
             <label className="space-y-1 text-small">
-              <span className="text-[#8C8173]">Họ tên</span>
+              <span className="text-ink-muted">Họ tên</span>
               <input
                 type="text"
                 value={fullName}
@@ -571,7 +571,7 @@ function InviteForm({ isPending, isError, errorMessage, onCancel, onSubmit }: In
             </label>
           </div>
           <label className="block space-y-1 text-small">
-            <span className="text-[#8C8173]">Vai trò</span>
+            <span className="text-ink-muted">Vai trò</span>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}

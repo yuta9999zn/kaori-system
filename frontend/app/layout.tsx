@@ -40,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="vi" className={cls}>
       <body
-        className="font-sans bg-canvas text-[#2F2F2F] antialiased"
+        className="font-sans bg-canvas text-ink antialiased"
         style={{ fontFamily: "var(--font-sans, 'Inter', system-ui, sans-serif)" }}
       >
         <QueryProvider>

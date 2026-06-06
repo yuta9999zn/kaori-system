@@ -96,7 +96,7 @@ export default function VendorsPage() {
       header: "Nhà cung cấp",
       render: (r) => (
         <div className="min-w-0">
-          <Link href={`/vendors/${r.vendor_id}`} className="text-body-strong text-[#2F2F2F] hover:text-brand-500 truncate block">
+          <Link href={`/vendors/${r.vendor_id}`} className="text-body-strong text-ink hover:text-brand-500 truncate block">
             {r.vendor_name}
           </Link>
           <p className="text-tiny text-[#B0A698] truncate">
@@ -113,7 +113,7 @@ export default function VendorsPage() {
     {
       key: "services_offered",
       header: "Dịch vụ",
-      render: (r) => <span className="text-tiny text-[#8C8173] truncate block max-w-[200px]">{r.services_offered ?? "—"}</span>,
+      render: (r) => <span className="text-tiny text-ink-muted truncate block max-w-[200px]">{r.services_offered ?? "—"}</span>,
     },
     {
       key: "country",
@@ -137,7 +137,7 @@ export default function VendorsPage() {
     {
       key: "managed_by",
       header: "Phụ trách",
-      render: (r) => <span className="text-tiny text-[#8C8173]">{r.managed_by ?? "—"}</span>,
+      render: (r) => <span className="text-tiny text-ink-muted">{r.managed_by ?? "—"}</span>,
     },
   ], []);
 
@@ -145,11 +145,11 @@ export default function VendorsPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 font-serif text-[#2F2F2F] flex items-center gap-3">
+          <h1 className="text-h1 font-serif text-ink flex items-center gap-3">
             <Building2 className="w-6 h-6 text-brand-500" />
             Nhà cung cấp
           </h1>
-          <p className="text-small text-[#8C8173] mt-1">
+          <p className="text-small text-ink-muted mt-1">
             Danh sách vendor + dịch vụ, chứng nhận, độ tin cậy. Mig 062 — pilot Vingroup demo.
           </p>
         </div>
@@ -212,7 +212,7 @@ function FilterSelect({ label, value, onChange, options }: {
   options: Array<{ value: string; label: string }>;
 }) {
   return (
-    <label className="flex items-center gap-2 text-tiny text-[#8C8173]">
+    <label className="flex items-center gap-2 text-tiny text-ink-muted">
       {label}:
       <select value={value} onChange={(e) => onChange(e.target.value)}
         className="px-2 py-1 rounded-md border border-subtle bg-surface text-tiny focus:outline-none focus:ring-2 focus:ring-brand-300">

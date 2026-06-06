@@ -87,9 +87,9 @@ export default function EconomicsPage() {
                 {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-7 w-full rounded" />)}
               </div>
             ) : trendQ.isError ? (
-              <p className="text-sm text-[#8C8173]">Chưa tải được diễn biến — {trendQ.error.message}</p>
+              <p className="text-sm text-ink-muted">Chưa tải được diễn biến — {trendQ.error.message}</p>
             ) : !trendQ.data?.months.length ? (
-              <p className="text-sm text-[#8C8173]">Chưa đủ lịch sử để vẽ diễn biến.</p>
+              <p className="text-sm text-ink-muted">Chưa đủ lịch sử để vẽ diễn biến.</p>
             ) : (
               <NovTrendBars months={trendQ.data.months} />
             )}
@@ -103,7 +103,7 @@ export default function EconomicsPage() {
             {roiQ.isLoading ? (
               <Skeleton className="h-20 w-full rounded" />
             ) : roiQ.isError ? (
-              <p className="text-sm text-[#8C8173]">Chưa tải được trạng thái ROI — {roiQ.error.message}</p>
+              <p className="text-sm text-ink-muted">Chưa tải được trạng thái ROI — {roiQ.error.message}</p>
             ) : roiQ.data ? (
               <RoiSubscriptionView
                 optedIn={roiQ.data.opted_in}
@@ -129,7 +129,7 @@ function ErrorCard({ message, onRetry }: { message: string; onRetry: () => void 
           <ShieldAlert className="h-5 w-5" />
           <span className="font-semibold">Không tải được giá trị NOV</span>
         </div>
-        <p className="text-sm text-[#8C8173]">{message}</p>
+        <p className="text-sm text-ink-muted">{message}</p>
         <button
           onClick={onRetry}
           className="inline-flex items-center gap-1.5 rounded-lg border border-subtle px-3 py-1.5 text-sm font-medium hover:bg-canvas"
@@ -161,7 +161,7 @@ function NovCurrentCard({ entry }: { entry: NovMonthEntry }) {
       <CardContent className="py-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-sm text-[#8C8173]">
+            <div className="flex items-center gap-2 text-sm text-ink-muted">
               <span>Giá trị ròng tháng {monthLabel(entry.month_start)}</span>
               <Badge tone={tone}>{positive ? 'Có lời' : 'Đang lỗ'}</Badge>
             </div>
@@ -169,7 +169,7 @@ function NovCurrentCard({ entry }: { entry: NovMonthEntry }) {
               <TrendIcon className="h-7 w-7" />
               {fmtSignedVND(nov)}
             </div>
-            <p className="mt-1 text-xs text-[#8C8173]">
+            <p className="mt-1 text-xs text-ink-muted">
               Ước tính bằng {METHOD_VI[entry.revenue_method] ?? entry.revenue_method}
               {' · '}{CONFIDENCE_VI[entry.revenue_confidence] ?? entry.revenue_confidence}
             </p>
@@ -177,11 +177,11 @@ function NovCurrentCard({ entry }: { entry: NovMonthEntry }) {
 
           <div className="flex gap-6 text-sm">
             <div>
-              <div className="text-[#8C8173]">Doanh thu AI tạo</div>
+              <div className="text-ink-muted">Doanh thu AI tạo</div>
               <div className="font-semibold text-emerald-700">{fmtVNDShort(revenue)}</div>
             </div>
             <div>
-              <div className="text-[#8C8173]">Chi phí vận hành</div>
+              <div className="text-ink-muted">Chi phí vận hành</div>
               <div className="font-semibold text-[#2E2A24]">−{fmtVNDShort(cost)}</div>
             </div>
           </div>
@@ -191,7 +191,7 @@ function NovCurrentCard({ entry }: { entry: NovMonthEntry }) {
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {costs.map(([label, val]) => (
             <div key={label} className="rounded-lg border border-subtle/60 px-3 py-2">
-              <div className="text-xs text-[#8C8173]">{label}</div>
+              <div className="text-xs text-ink-muted">{label}</div>
               <div className="text-sm font-medium text-[#2E2A24]">{fmtVNDShort(val)}</div>
             </div>
           ))}
@@ -212,7 +212,7 @@ function NovTrendBars({ months }: { months: NovMonthEntry[] }) {
         const positive = !m.is_negative;
         return (
           <div key={m.month_start} className="flex items-center gap-3">
-            <span className="w-16 shrink-0 text-xs text-[#8C8173]">{monthLabel(m.month_start)}</span>
+            <span className="w-16 shrink-0 text-xs text-ink-muted">{monthLabel(m.month_start)}</span>
             <div className="relative h-5 flex-1 rounded bg-canvas">
               <div
                 className={`h-5 rounded ${positive ? 'bg-emerald-500/70' : 'bg-danger-500/70'}`}
@@ -240,16 +240,16 @@ function RoiSubscriptionView({
         {optedIn ? (
           <><BadgeCheck className="h-5 w-5 text-emerald-700" /><span className="font-medium text-[#2E2A24]">Đã bật gói ROI-Hybrid</span></>
         ) : (
-          <><Hourglass className="h-5 w-5 text-[#8C8173]" /><span className="font-medium text-[#2E2A24]">Chưa bật gói ROI-Hybrid</span></>
+          <><Hourglass className="h-5 w-5 text-ink-muted" /><span className="font-medium text-[#2E2A24]">Chưa bật gói ROI-Hybrid</span></>
         )}
       </div>
       <div className="flex flex-wrap gap-6 text-sm">
         <div>
-          <div className="text-[#8C8173]">Dữ liệu tích luỹ</div>
+          <div className="text-ink-muted">Dữ liệu tích luỹ</div>
           <div className="font-medium text-[#2E2A24]">{months} / {ROI_MIN_MONTHS} tháng</div>
         </div>
         <div>
-          <div className="text-[#8C8173]">Đủ điều kiện</div>
+          <div className="text-ink-muted">Đủ điều kiện</div>
           <div className="font-medium">
             <Badge tone={eligible ? 'success' : 'neutral'}>{eligible ? 'Đủ điều kiện' : 'Chưa đủ'}</Badge>
           </div>
@@ -260,7 +260,7 @@ function RoiSubscriptionView({
           Doanh nghiệp anh đã đủ điều kiện bật gói ROI-Hybrid — chỉ trả thêm 1.5% doanh thu Kaori giúp cứu (có trần). Liên hệ CSM để bật.
         </p>
       )}
-      {notes ? <p className="text-xs text-[#8C8173]">{notes}</p> : null}
+      {notes ? <p className="text-xs text-ink-muted">{notes}</p> : null}
     </div>
   );
 }

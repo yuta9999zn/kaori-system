@@ -145,11 +145,11 @@ export default function CustomerDetailPage() {
           <Button variant="ghost"><ArrowLeft className="w-4 h-4 mr-1" /> Danh sách</Button>
         </Link>
         <div>
-          <h1 className="text-h1 font-serif text-[#2F2F2F] flex items-center gap-2">
+          <h1 className="text-h1 font-serif text-ink flex items-center gap-2">
             <Briefcase className="w-5 h-5 text-brand-500" />
             {c.customer_name}
           </h1>
-          <p className="text-tiny text-[#8C8173] font-mono mt-0.5">{c.code}</p>
+          <p className="text-tiny text-ink-muted font-mono mt-0.5">{c.code}</p>
         </div>
       </div>
 
@@ -158,7 +158,7 @@ export default function CustomerDetailPage() {
         <div className="lg:col-span-1 space-y-4">
           <Card>
             <CardContent className="pt-5 space-y-3">
-              <h3 className="text-body-strong text-[#2F2F2F]">Thông tin cơ bản</h3>
+              <h3 className="text-body-strong text-ink">Thông tin cơ bản</h3>
               <Field label="Người liên hệ" value={c.contact_person} />
               <Field label="Email" value={c.email} mono />
               <Field label="Điện thoại" value={c.phone} mono />
@@ -170,7 +170,7 @@ export default function CustomerDetailPage() {
 
           <Card>
             <CardContent className="pt-5 space-y-3">
-              <h3 className="text-body-strong text-[#2F2F2F]">Phân loại</h3>
+              <h3 className="text-body-strong text-ink">Phân loại</h3>
               <Field label="Loại KH" value={c.customer_type} />
               <Field label="Ngành" value={c.industry} />
               <Field label="Tier" value={c.relationship_tier} />
@@ -184,7 +184,7 @@ export default function CustomerDetailPage() {
         <div className="lg:col-span-2 space-y-4">
           <Card>
             <CardContent className="pt-5 space-y-3">
-              <h3 className="text-body-strong text-[#2F2F2F] flex items-center gap-2">
+              <h3 className="text-body-strong text-ink flex items-center gap-2">
                 <Award className="w-4 h-4 text-brand-500" /> Năng lực + danh hiệu
               </h3>
               <div className="grid grid-cols-2 gap-3">
@@ -202,7 +202,7 @@ export default function CustomerDetailPage() {
 
           <Card>
             <CardContent className="pt-5 space-y-3">
-              <h3 className="text-body-strong text-[#2F2F2F] flex items-center gap-2">
+              <h3 className="text-body-strong text-ink flex items-center gap-2">
                 <FileSignature className="w-4 h-4 text-brand-500" /> Hợp đồng ({data.contracts.length})
               </h3>
               {data.contracts.length === 0 ? (
@@ -219,9 +219,9 @@ export default function CustomerDetailPage() {
                             <Badge tone={CONTRACT_STATUS_TONE[ct.status] ?? "neutral"}>{ct.status}</Badge>
                             {ct.renewal_type === "auto_renew" && <Badge tone="info">auto-renew</Badge>}
                           </div>
-                          {ct.description && <p className="text-small text-[#2F2F2F] mt-1">{ct.description}</p>}
-                          <div className="grid grid-cols-3 gap-x-4 gap-y-1 mt-2 text-tiny text-[#8C8173]">
-                            <div><span className="text-[#B0A698]">Giá trị:</span> <span className="tabular-nums text-[#2F2F2F]">{fmtVnd(ct.value_vnd, ct.currency)}</span></div>
+                          {ct.description && <p className="text-small text-ink mt-1">{ct.description}</p>}
+                          <div className="grid grid-cols-3 gap-x-4 gap-y-1 mt-2 text-tiny text-ink-muted">
+                            <div><span className="text-[#B0A698]">Giá trị:</span> <span className="tabular-nums text-ink">{fmtVnd(ct.value_vnd, ct.currency)}</span></div>
                             <div><span className="text-[#B0A698]">Thanh toán:</span> {ct.payment_schedule ?? "—"}{ct.payment_terms_days ? ` (${ct.payment_terms_days}d)` : ""}</div>
                             <div><span className="text-[#B0A698]">Hiệu lực:</span> {fmtDate(ct.start_at)} → {fmtDate(ct.end_at)}</div>
                           </div>
@@ -245,7 +245,7 @@ function Field({ label, value, mono, multiline }: {
   return (
     <div className="space-y-0.5">
       <p className="text-tiny text-[#B0A698] uppercase tracking-wider">{label}</p>
-      <p className={`text-small text-[#2F2F2F] ${mono ? "font-mono" : ""} ${multiline ? "whitespace-pre-line" : "truncate"}`}>
+      <p className={`text-small text-ink ${mono ? "font-mono" : ""} ${multiline ? "whitespace-pre-line" : "truncate"}`}>
         {value || "—"}
       </p>
     </div>

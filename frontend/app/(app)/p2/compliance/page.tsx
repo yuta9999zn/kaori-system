@@ -61,7 +61,7 @@ export default function CompliancePage() {
           {TIER_ORDER.map((t) => (
             <div key={t} className="rounded-lg border border-subtle/60 p-3">
               <Badge tone={TIER_META[t].tone}>{TIER_META[t].label}</Badge>
-              <p className="mt-2 text-xs text-[#8C8173]">{TIER_META[t].desc}</p>
+              <p className="mt-2 text-xs text-ink-muted">{TIER_META[t].desc}</p>
             </div>
           ))}
         </div>
@@ -138,7 +138,7 @@ function ClassifyForm({ onClassified }: { onClassified: () => void }) {
       <CardContent className="space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block text-sm">
-            <span className="text-[#8C8173]">Tên cách dùng AI *</span>
+            <span className="text-ink-muted">Tên cách dùng AI *</span>
             <input
               value={useName} onChange={(e) => setUseName(e.target.value)}
               placeholder="VD: Chấm điểm tín dụng khách hàng"
@@ -146,7 +146,7 @@ function ClassifyForm({ onClassified }: { onClassified: () => void }) {
             />
           </label>
           <label className="block text-sm">
-            <span className="text-[#8C8173]">Mức rủi ro *</span>
+            <span className="text-ink-muted">Mức rủi ro *</span>
             <select
               value={tier} onChange={(e) => setTier(e.target.value as RiskTier)}
               className="mt-1 w-full rounded-lg border border-subtle px-3 py-2 text-sm"
@@ -155,7 +155,7 @@ function ClassifyForm({ onClassified }: { onClassified: () => void }) {
             </select>
           </label>
           <label className="block text-sm">
-            <span className="text-[#8C8173]">Nhóm Annex III (tuỳ chọn)</span>
+            <span className="text-ink-muted">Nhóm Annex III (tuỳ chọn)</span>
             <input
               value={annex} onChange={(e) => setAnnex(e.target.value)}
               placeholder="VD: credit_scoring"
@@ -163,7 +163,7 @@ function ClassifyForm({ onClassified }: { onClassified: () => void }) {
             />
           </label>
           <label className="block text-sm">
-            <span className="text-[#8C8173]">Lý do (tuỳ chọn)</span>
+            <span className="text-ink-muted">Lý do (tuỳ chọn)</span>
             <input
               value={rationale} onChange={(e) => setRationale(e.target.value)}
               placeholder="Vì sao xếp mức này"
@@ -219,7 +219,7 @@ function RegisterTable({ rows }: { rows: RiskUse[] }) {
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-subtle text-left text-xs text-[#8C8173]">
+          <tr className="border-b border-subtle text-left text-xs text-ink-muted">
             <th className="px-3 py-2 font-medium">Mã</th>
             <th className="px-3 py-2 font-medium">Cách dùng AI</th>
             <th className="px-3 py-2 font-medium">Mức rủi ro</th>
@@ -230,7 +230,7 @@ function RegisterTable({ rows }: { rows: RiskUse[] }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.ai_use_id} className="border-b border-subtle/50 align-top">
-              <td className="px-3 py-2 font-mono text-xs text-[#8C8173]">{r.public_ref}</td>
+              <td className="px-3 py-2 font-mono text-xs text-ink-muted">{r.public_ref}</td>
               <td className="px-3 py-2 text-[#2E2A24]">{r.use_name}</td>
               <td className="px-3 py-2">
                 <Badge tone={TIER_META[r.risk_tier]?.tone ?? 'neutral'}>
@@ -249,7 +249,7 @@ function RegisterTable({ rows }: { rows: RiskUse[] }) {
                       <span key={c} className="rounded bg-canvas px-1.5 py-0.5 text-[11px] text-[#6B6357]">{controlLabel(c)}</span>
                     ))}
                   </div>
-                ) : <span className="text-xs text-[#8C8173]">—</span>}
+                ) : <span className="text-xs text-ink-muted">—</span>}
               </td>
             </tr>
           ))}

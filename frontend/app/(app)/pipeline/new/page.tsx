@@ -46,8 +46,8 @@ export default function PipelineNewPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-h1 font-serif text-[#2F2F2F]">{t("pipeline.title")}</h1>
-        <p className="text-small text-[#8C8173] mt-1">{t("pipeline.subtitle")}</p>
+        <h1 className="text-h1 font-serif text-ink">{t("pipeline.title")}</h1>
+        <p className="text-small text-ink-muted mt-1">{t("pipeline.subtitle")}</p>
       </div>
 
       {/* Step indicator */}
@@ -74,7 +74,7 @@ export default function PipelineNewPage() {
                     className={cn(
                       "text-small font-medium hidden sm:block truncate",
                       active && "text-brand-700",
-                      done   && "text-[#8C8173]",
+                      done   && "text-ink-muted",
                       !done && !active && "text-[#B0A698]",
                     )}
                   >

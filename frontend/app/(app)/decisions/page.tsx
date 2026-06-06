@@ -169,7 +169,7 @@ export default function DecisionsPage() {
       key: "decision_type",
       header: "Loại quyết định",
       render: (row) => (
-        <span className="text-body-strong text-[#2F2F2F]">
+        <span className="text-body-strong text-ink">
           {TYPE_LABEL[row.decision_type] ?? row.decision_type}
         </span>
       ),
@@ -178,7 +178,7 @@ export default function DecisionsPage() {
       key: "entity_ref",
       header: "Đối tượng",
       render: (row) => (
-        <span className="text-small text-[#8C8173] max-w-[180px] truncate block"
+        <span className="text-small text-ink-muted max-w-[180px] truncate block"
               title={row.entity_ref ?? row.subject ?? undefined}>
           {row.entity_ref ?? row.subject ?? "—"}
         </span>
@@ -295,14 +295,14 @@ export default function DecisionsPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 font-serif text-[#2F2F2F]">Nhật ký quyết định AI</h1>
-          <p className="text-small text-[#8C8173] mt-1">
+          <h1 className="text-h1 font-serif text-ink">Nhật ký quyết định AI</h1>
+          <p className="text-small text-ink-muted mt-1">
             Mọi quyết định tự động đều được ghi lại — K-6 invariant.
           </p>
         </div>
         <div className="flex items-center gap-3">
           {data && (
-            <div className="flex items-center gap-2 text-small text-[#8C8173] bg-surface border border-subtle rounded-xl px-3 py-1.5">
+            <div className="flex items-center gap-2 text-small text-ink-muted bg-surface border border-subtle rounded-xl px-3 py-1.5">
               <Brain className="w-4 h-4 text-brand-500" />
               {totalKnown.toLocaleString("vi-VN")}{hasNextPage ? "+" : ""} quyết định
             </div>

@@ -55,8 +55,8 @@ export default function SettingsPage() {
   return (
     <div className="space-y-8 max-w-2xl">
       <div>
-        <h1 className="text-h1 font-serif text-[#2F2F2F]">{t("nav.settings")}</h1>
-        <p className="text-small text-[#8C8173] mt-1">Cấu hình workspace và tùy chọn AI.</p>
+        <h1 className="text-h1 font-serif text-ink">{t("nav.settings")}</h1>
+        <p className="text-small text-ink-muted mt-1">Cấu hình workspace và tùy chọn AI.</p>
       </div>
 
       {isLoading && (
@@ -77,7 +77,7 @@ export default function SettingsPage() {
               </div>
             </CardHeader>
             <CardContent className="pb-5">
-              <p className="text-small text-[#8C8173] mb-3">
+              <p className="text-small text-ink-muted mb-3">
                 Ngôn ngữ hiển thị cho tài khoản của bạn. Thay đổi sẽ được lưu tự động.
               </p>
               <LocalePicker />
@@ -95,8 +95,8 @@ export default function SettingsPage() {
             <CardContent className="pb-5 space-y-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
-                  <p className="text-body-strong text-[#2F2F2F]">AI ngoài (Claude / GPT-4o)</p>
-                  <p className="text-small text-[#8C8173] mt-0.5">
+                  <p className="text-body-strong text-ink">AI ngoài (Claude / GPT-4o)</p>
+                  <p className="text-small text-ink-muted mt-0.5">
                     Cho phép gửi dữ liệu (đã ẩn PII) đến AI bên ngoài để phân tích sâu hơn.
                     Mặc định Kaori dùng Qwen2.5 chạy nội bộ — riêng tư và miễn phí.
                   </p>
@@ -156,8 +156,8 @@ export default function SettingsPage() {
             <CardContent className="pb-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
-                  <p className="text-body-strong text-[#2F2F2F]">Cảnh báo qua email</p>
-                  <p className="text-small text-[#8C8173] mt-0.5">
+                  <p className="text-body-strong text-ink">Cảnh báo qua email</p>
+                  <p className="text-small text-ink-muted mt-0.5">
                     Gửi email khi sử dụng đạt ngưỡng 80% / 95% quota tháng,
                     khi pipeline hoàn tất hoặc thất bại, và khi có hoạt động bảo mật quan trọng.
                   </p>

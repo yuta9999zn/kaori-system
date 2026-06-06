@@ -29,7 +29,7 @@ export default function ForgotPasswordPage() {
           {/* Wordmark */}
           <div className="text-center mb-8">
             <h1 className="text-h1 font-serif text-brand-700">Kaori</h1>
-            <p className="text-small text-[#8C8173] mt-1">AI Data Analytics Platform</p>
+            <p className="text-small text-ink-muted mt-1">AI Data Analytics Platform</p>
           </div>
 
           {submitted ? (
@@ -40,9 +40,9 @@ export default function ForgotPasswordPage() {
                 </div>
               </div>
               <div>
-                <h2 className="text-h2 font-serif text-[#2F2F2F]">Kiểm tra email của bạn</h2>
-                <p className="text-small text-[#8C8173] mt-2">
-                  Nếu email <strong className="text-[#2F2F2F]">{email}</strong> tồn tại trong hệ thống,
+                <h2 className="text-h2 font-serif text-ink">Kiểm tra email của bạn</h2>
+                <p className="text-small text-ink-muted mt-2">
+                  Nếu email <strong className="text-ink">{email}</strong> tồn tại trong hệ thống,
                   bạn sẽ nhận được link đặt lại mật khẩu trong vài phút.
                 </p>
               </div>
@@ -53,8 +53,8 @@ export default function ForgotPasswordPage() {
           ) : (
             <>
               <div className="text-center mb-6">
-                <h2 className="text-h2 font-serif text-[#2F2F2F]">{t("auth.forgot.title")}</h2>
-                <p className="text-small text-[#8C8173] mt-1">
+                <h2 className="text-h2 font-serif text-ink">{t("auth.forgot.title")}</h2>
+                <p className="text-small text-ink-muted mt-1">
                   Nhập email để nhận link đặt lại mật khẩu
                 </p>
               </div>

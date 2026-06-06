@@ -33,3 +33,32 @@ def is_prohibited(tier: str) -> bool:
 def controls_for_tier(tier: str) -> list[str]:
     """Return a fresh list of control codes for the tier."""
     return list(_TIER_CONTROLS[validate_tier(tier)])
+
+
+# ─── K-25 — Annex IV-lite model card completeness ────────────────────────
+# The technical-documentation sections (EU AI Act Art 11 / Annex IV) a model
+# card MUST cover, trimmed to what Kaori captures per (model, version). A
+# `risk_tier = high` use requires this control (K-25_MODEL_CARD above); a card
+# is "complete" when every required section is filled.
+MODEL_CARD_REQUIRED_FIELDS: tuple[str, ...] = (
+    "intended_purpose",       # Annex IV §1 — what the system is for
+    "capabilities",           # Annex IV §1 — what it can do
+    "limitations",            # Art 13 / Annex IV §3 — known limits
+    "training_data_summary",  # Annex IV §2(d) — data provenance summary
+    "evaluation_summary",     # Annex IV §2(g) — metrics / accuracy
+    "risk_mitigations",       # Annex IV §2(e) — human oversight / guardrails
+)
+
+
+def model_card_completeness(card: dict) -> dict:
+    """Which Annex IV-lite sections a model card is still missing. Pure, no I/O.
+
+    A section counts as present when it is a non-empty, non-whitespace string.
+    Returns ``{"complete": bool, "missing": list[str]}``; ``complete is True``
+    means the card satisfies the K-25 control for its (model, version).
+    """
+    missing = [
+        field for field in MODEL_CARD_REQUIRED_FIELDS
+        if not str((card or {}).get(field) or "").strip()
+    ]
+    return {"complete": not missing, "missing": missing}

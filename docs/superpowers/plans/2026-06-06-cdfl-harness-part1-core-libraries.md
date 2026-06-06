@@ -60,7 +60,7 @@ Gem::Specification.new do |spec|
   spec.files = Dir["lib/**/*.rb", "README.md", "docs/**/*.md", "LICENSE"]
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "json-schemer", "~> 2.0"
+  spec.add_dependency "json_schemer", "~> 2.0"   # NOTE: gem name is underscore
 
   spec.add_development_dependency "rspec", "~> 3.12"
   spec.add_development_dependency "rake", "~> 13.0"

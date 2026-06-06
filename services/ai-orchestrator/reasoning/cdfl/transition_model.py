@@ -31,7 +31,9 @@ class TransitionModel:
     State + action chỉ cần Hashable; không yêu cầu int.
     """
 
-    def __init__(self, *, rng: random.Random | None = None) -> None:
+    def __init__(
+        self, *, rng: random.Random | None = None, recency_decay: float = 1.0,
+    ) -> None:
         # transition_counts[(s, a)][s'] = count
         self._counts: dict[tuple[State, Action], Counter[State]] = defaultdict(Counter)
         # state_visits[s] = số lần thấy s (cho novelty downstream)
@@ -40,6 +42,14 @@ class TransitionModel:
         self._known_states: list[State] = []
         self._known_states_set: set[State] = set()
         self._rng = rng or random.Random()
+        # T-face (NNL-NTHT 12-axiom, tiên đề 10/11): in a CHANGING world,
+        # knowledge ages → novelty must re-grow for stale (s,a). `tick()`
+        # multiplies all counts by `recency_decay` so unre-visited states decay
+        # toward novel again (DE re-grows). 1.0 = static world = exactly the
+        # original integer counting (no behaviour change). 0<decay<1 = continual.
+        if not (0.0 < recency_decay <= 1.0):
+            raise ValueError(f"recency_decay must be in (0, 1], got {recency_decay}")
+        self._decay = recency_decay
 
     # ----- observe -----
 
@@ -53,6 +63,23 @@ class TransitionModel:
         """Bulk observe — convenience wrapper."""
         for tr in transitions:
             self.observe(tr.state, tr.action, tr.next_state)
+
+    def tick(self) -> None:
+        """Advance time one step: decay all counts by `recency_decay` (T-face).
+
+        No-op when recency_decay == 1.0 (static world). Otherwise every visit /
+        transition count is multiplied by the decay factor, so a state/edge not
+        re-observed steadily loses mass → its novelty (1/√(N+1)) climbs back
+        toward 1 (DE re-grows). Call once per environment step in continual /
+        volatile contexts; never call it (or keep decay=1.0) for a static world.
+        """
+        if self._decay >= 1.0:
+            return
+        for s in list(self._state_visits):
+            self._state_visits[s] *= self._decay
+        for bucket in self._counts.values():
+            for s in list(bucket):
+                bucket[s] *= self._decay
 
     def _record_state(self, state: State) -> None:
         if state not in self._known_states_set:

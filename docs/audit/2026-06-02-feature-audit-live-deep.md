@@ -49,6 +49,8 @@ Câu hỏi hoàn toàn lạc đề vẫn đạt 54% và trả lời "có cơ s�
 - Hoặc relevance-gate ở `retrieve_evidence`: best-sim < ngưỡng → trả `found=0` (thật sự off-domain).
 - Calibrate lại `_GEN_CAUTION` theo phân bố similarity thực của bge-m3 (đo trên KB thật).
 
+**✅ ĐÃ FIX (2026-06-06):** floor per-citation (0.35) đã có từ trước (chặn off-domain rõ); nay thêm **max-aggregation** — `grounding_gate.py` xếp hạng citation trên-floor rồi cộng với **geometric decay** `_AGG_DECAY=0.6` (best hit trội, đuôi giảm dần), tách `_GATE_K=0.85` khỏi `_COVERAGE_K`. Hệ quả: mass của N hit ở similarity `s` bị chặn bởi `s/(1−decay)` → **không số lượng nào** của hit vừa-trên-floor chạm "đủ" (6×/20×/50×/100× → đều "thận trọng", ≤59%), trong khi on-KB audit (0.59..0.45) vẫn "đủ" (66.6%). 2 hằng env-tunable. Verify: chạy thật `assess_grounding` (8 case cũ + 3 case max-agg) ALL-PASS. **Còn nợ:** calibrate `_GATE_K` theo phân bố bge-m3 đo trên KB thật; cân nhắc áp cùng max-agg cho `knowledge_coverage` (insight layer, hiện vẫn sum — chưa đụng để khỏi regress industry-compare 80%).
+
 ### 🟠 P2 — Robustness / Hygiene
 
 1. **`UUID(actor_user_id)` không guard**: X-User-ID dị dạng → **500** thay vì 4xx RFC7807. → **✅ ĐÃ FIX** (`_parse_actor`→WorkflowInputError→400; 2 test).

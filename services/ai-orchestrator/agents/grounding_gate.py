@@ -26,18 +26,32 @@ def _env_float(name: str, default: float) -> float:
         return default
 
 
-# Reuse ADR-0033's saturation rate so the agent gate speaks the same scale as
-# the KB grounding layer.
-_K = 0.6
+# Saturation rate of the gate's coverage curve. Decoupled from ADR-0033's KB
+# `_COVERAGE_K` (0.6) because the gate now aggregates differently (max-agg with
+# decay, below) over bge-m3's modest similarity scale — a strong on-KB hit tops
+# out near ~0.6 cosine, so the gate needs a higher rate to map "a couple of good
+# hits" onto the "đủ" band. Env-tunable; calibrate against the live bge-m3
+# similarity distribution (CDFL audit 2026-06-02 follow-up).
+_GATE_K = _env_float("KAORI_GATE_COVERAGE_K", 0.85)
 _MEM_MASS = 0.2          # each recalled memory adds modest mass (capped)
 _MEM_CAP = 3
 # Per-citation relevance floor. top-K retrieval ALWAYS returns K docs, so an
-# off-domain query still yields K weak (~0.25) cosine hits. Summing them let
-# quantity masquerade as coverage (5×0.25 → ~54% "thận trọng"), so the decline
-# branch never fired. Citations below the floor contribute NO mass — only
-# genuinely relevant hits count toward "học 1 hiểu 10" (K-3). bge-m3 gives a
-# ~0.23 same-language floor; 0.35 keeps moderate+ hits, drops noise. Tunable.
+# off-domain query still yields K weak (~0.25) cosine hits. Citations below the
+# floor contribute NO mass — only genuinely relevant hits count toward "học 1
+# hiểu 10" (K-3). bge-m3 gives a ~0.23 same-language floor; 0.35 keeps moderate+
+# hits, drops noise. Tunable.
 _SIM_FLOOR = _env_float("KAORI_KB_SIM_FLOOR", 0.35)
+# Max-aggregation decay (CDFL audit 2026-06-02 P1 — "còn nợ max-agg"). The floor
+# alone stops a clearly off-domain query (all hits < floor → 0 mass), but with a
+# plain SUM a query returning several citations JUST above the floor still piled
+# up coverage (quantity-bù-chất-lượng). We instead rank above-floor hits and add
+# them with geometric decay `_AGG_DECAY**i`, so the best hit dominates and the
+# tail contributes ever less. Consequence: the mass of N hits at similarity s is
+# bounded by s/(1−decay), so MANY mediocre hits can never reach "đủ" — only a
+# genuinely strong hit (or a few good ones) can. decay→1 recovers the old SUM;
+# decay→0 is pure max(). 0.6 keeps real multi-source on-KB answers at "đủ" while
+# capping just-above-floor padding below the generalise threshold.
+_AGG_DECAY = _env_float("KAORI_KB_AGG_DECAY", 0.6)
 
 
 def _result_dict(entry: Any) -> dict:
@@ -45,7 +59,7 @@ def _result_dict(entry: Any) -> dict:
     return r if isinstance(r, dict) else {}
 
 
-def assess_grounding(transcripts: list, *, k: float = _K) -> dict:
+def assess_grounding(transcripts: list, *, k: float = _GATE_K) -> dict:
     """Coverage of the session's conclusion by gathered evidence, gated.
 
     Returns the coverage_gate dict (can_generalize / band / coverage / note)
@@ -66,10 +80,14 @@ def assess_grounding(transcripts: list, *, k: float = _K) -> dict:
         elif name == "recall_memory":
             memory_hits += int(res.get("recalled") or 0)
 
-    # Only above-floor citations contribute mass (quantity ≠ coverage); all
-    # citations with a numeric similarity still count toward evidence_count so
-    # the transcript stays transparent about what was retrieved.
-    relevant_mass = sum(s for s in sims if s >= _SIM_FLOOR)
+    # Only above-floor citations contribute mass (quantity ≠ coverage), and they
+    # are combined by MAX-AGGREGATION: ranked high→low and summed with geometric
+    # decay so the best hit dominates and extra hits add ever less. This bounds
+    # the mass of N weak-but-above-floor hits by s/(1−decay), so padding can't
+    # reach "đủ" (the decline branch stays alive — K-3). All numeric-similarity
+    # citations still count toward evidence_count for transcript transparency.
+    above = sorted((s for s in sims if s >= _SIM_FLOOR), reverse=True)
+    relevant_mass = sum(s * (_AGG_DECAY ** i) for i, s in enumerate(above))
     mass = relevant_mass + _MEM_MASS * min(memory_hits, _MEM_CAP)
     coverage = round(1.0 - math.exp(-k * mass), 4)
     gate = coverage_gate(coverage)

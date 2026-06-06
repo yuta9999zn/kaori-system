@@ -19,14 +19,14 @@ export function CardHeader({ className, ...rest }: React.HTMLAttributes<HTMLDivE
 export function CardTitle({ className, ...rest }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('text-h2 font-serif text-[#2F2F2F]', className)}
+      className={cn('text-h2 font-serif text-ink', className)}
       {...rest}
     />
   );
 }
 
 export function CardDescription({ className, ...rest }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-small text-[#8C8173] mt-1', className)} {...rest} />;
+  return <p className={cn('text-small text-ink-muted mt-1', className)} {...rest} />;
 }
 
 export function CardContent({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {

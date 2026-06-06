@@ -111,8 +111,8 @@ export default function SubscriptionPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-h1 font-serif text-[#2F2F2F]">Gói dịch vụ & Hạn mức</h1>
-        <p className="text-small text-[#8C8173] mt-1">
+        <h1 className="text-h1 font-serif text-ink">Gói dịch vụ & Hạn mức</h1>
+        <p className="text-small text-ink-muted mt-1">
           Theo dõi hạn mức tháng và yêu cầu nâng cấp gói khi cần.
         </p>
       </div>
@@ -158,7 +158,7 @@ export default function SubscriptionPage() {
                 className={`px-4 py-2.5 text-small border-b-2 transition-colors flex items-center gap-2 ${
                   active
                     ? "border-brand-500 text-brand-700 font-medium"
-                    : "border-transparent text-[#8C8173] hover:text-[#2F2F2F] hover:border-[#E9E2D5]"
+                    : "border-transparent text-ink-muted hover:text-ink hover:border-[#E9E2D5]"
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -214,10 +214,10 @@ function QuotaTab({ s }: { s: SubscriptionState }) {
         </CardHeader>
         <CardContent className="space-y-3 pb-5">
           <div className="flex items-baseline gap-2">
-            <span className="text-h2 font-serif text-[#2F2F2F] tabular-nums">
+            <span className="text-h2 font-serif text-ink tabular-nums">
               {s.usage_count.toLocaleString("vi-VN")}
             </span>
-            <span className="text-small text-[#8C8173]">/ {s.quota.toLocaleString("vi-VN")} khách hàng</span>
+            <span className="text-small text-ink-muted">/ {s.quota.toLocaleString("vi-VN")} khách hàng</span>
             <Badge tone={pctTone(s.usage_pct)}>{s.usage_pct}%</Badge>
           </div>
           <div className="h-2 bg-[#F5EFE5] rounded-full overflow-hidden">
@@ -240,10 +240,10 @@ function QuotaTab({ s }: { s: SubscriptionState }) {
         </CardHeader>
         <CardContent className="space-y-2 pb-5">
           <div className="flex items-baseline gap-2">
-            <span className="text-h2 font-serif text-[#2F2F2F] tabular-nums">
+            <span className="text-h2 font-serif text-ink tabular-nums">
               {s.forecast_eom.toLocaleString("vi-VN")}
             </span>
-            <span className="text-small text-[#8C8173]">khách hàng (ước tính)</span>
+            <span className="text-small text-ink-muted">khách hàng (ước tính)</span>
           </div>
           <p className="text-tiny text-[#B0A698]">
             Dự báo tuyến tính dựa trên tốc độ {s.usage_count} khách trong {s.days_in_billing_month - s.days_remaining} ngày đầu kỳ.
@@ -283,12 +283,12 @@ function PlanTab({ s }: { s: SubscriptionState }) {
       <CardContent className="space-y-3 pb-5">
         <div className="flex items-baseline justify-between">
           <div>
-            <p className="text-h2 font-serif text-[#2F2F2F]">{s.plan_display_name}</p>
+            <p className="text-h2 font-serif text-ink">{s.plan_display_name}</p>
             <p className="text-tiny text-[#B0A698]">Mã: {s.current_plan}</p>
           </div>
-          <p className="text-h3 font-serif text-[#2F2F2F] tabular-nums">{fmtVnd(s.plan_price_vnd)}</p>
+          <p className="text-h3 font-serif text-ink tabular-nums">{fmtVnd(s.plan_price_vnd)}</p>
         </div>
-        <p className="text-small text-[#8C8173]">
+        <p className="text-small text-ink-muted">
           Hạn mức cơ bản: {s.plan_quota.toLocaleString("vi-VN")} khách hàng/tháng.
         </p>
       </CardContent>
@@ -347,7 +347,7 @@ function UpgradeTab({ s, options, isPending, isError, errorMessage, onSubmit }: 
               }`}
             >
               <div className="flex items-baseline justify-between">
-                <p className="text-body-strong text-[#2F2F2F]">{opt.label}</p>
+                <p className="text-body-strong text-ink">{opt.label}</p>
                 {target === opt.code && <CheckCircle2 className="w-4 h-4 text-brand-500" />}
               </div>
               <p className="text-tiny text-[#B0A698] mt-1">

@@ -9,11 +9,11 @@ type Size = 'sm' | 'md' | 'lg';
 // Variants per template `5.1Kaori Platform Shell v2.jsx` lines 156-163.
 // Gold buttons use DARK text (not white) — template intent is muted, boutique.
 const variantStyles: Record<Variant, string> = {
-  default:     'bg-brand-500 text-[#2F2F2F] hover:bg-brand-600 active:scale-[0.98] shadow-soft-sm border border-transparent',
-  primary:     'bg-brand-500 text-[#2F2F2F] hover:bg-brand-600 active:scale-[0.98] shadow-soft-sm border border-transparent',
-  outline:     'bg-white border border-subtle text-[#2F2F2F] hover:bg-canvas active:scale-[0.98] shadow-sm',
-  ghost:       'bg-transparent text-[#8C8173] hover:text-[#2F2F2F] hover:bg-canvas active:scale-[0.98]',
-  destructive: 'bg-danger-500 text-white hover:bg-danger-600 active:scale-[0.98] shadow-soft-sm border border-transparent',
+  default:     'bg-brand-500 text-ink hover:bg-brand-600 active:scale-[0.98] shadow-soft-sm border border-transparent',
+  primary:     'bg-brand-500 text-ink hover:bg-brand-600 active:scale-[0.98] shadow-soft-sm border border-transparent',
+  outline:     'bg-white border border-subtle text-ink hover:bg-canvas active:scale-[0.98] shadow-sm',
+  ghost:       'bg-transparent text-ink-muted hover:text-ink hover:bg-canvas active:scale-[0.98]',
+  destructive: 'bg-danger-700 text-white hover:bg-danger-800 active:scale-[0.98] shadow-soft-sm border border-transparent',
 };
 const sizeStyles: Record<Size, string> = {
   sm: 'h-8 px-3 text-xs gap-1.5 rounded-sm-custom',

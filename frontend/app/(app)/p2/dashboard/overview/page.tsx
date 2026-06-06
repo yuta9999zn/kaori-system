@@ -95,7 +95,7 @@ export default function DashboardOverviewPage() {
             <ShieldAlert className="h-5 w-5" />
             <span className="font-semibold">Không tải được dashboard</span>
           </div>
-          <p className="text-sm text-[#8C8173]">
+          <p className="text-sm text-ink-muted">
             {stateQ.error.message}
             {stateQ.error.trace_id ? <span className="ml-1 opacity-60">(mã: {stateQ.error.trace_id})</span> : null}
           </p>
@@ -193,11 +193,11 @@ export default function DashboardOverviewPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {state.kpis.map((k, i) => (
                 <div key={i} className="rounded-lg border border-subtle p-3">
-                  <div className="text-xs text-[#8C8173]">{k.title || k.template}</div>
+                  <div className="text-xs text-ink-muted">{k.title || k.template}</div>
                   <div className="mt-1 text-sm font-medium text-[#2E2A24]">
                     {Object.entries(k.data).slice(0, 3).map(([key, val]) => (
                       <div key={key} className="flex justify-between gap-2">
-                        <span className="text-[#8C8173]">{key}</span>
+                        <span className="text-ink-muted">{key}</span>
                         <span>{String(val)}</span>
                       </div>
                     ))}
@@ -223,9 +223,9 @@ export default function DashboardOverviewPage() {
               <Skeleton className="h-12 w-full" />
             </div>
           ) : insightsQ.isError ? (
-            <p className="text-sm text-[#8C8173]">Chưa tải được insight — {insightsQ.error.message}</p>
+            <p className="text-sm text-ink-muted">Chưa tải được insight — {insightsQ.error.message}</p>
           ) : (insightsQ.data?.insights.length ?? 0) === 0 ? (
-            <p className="text-sm text-[#8C8173]">{insightsQ.data?.note ?? 'Chạy phân tích để xem insight.'}</p>
+            <p className="text-sm text-ink-muted">{insightsQ.data?.note ?? 'Chạy phân tích để xem insight.'}</p>
           ) : (
             <ul className="space-y-3">
               {insightsQ.data!.insights.map((ins) => (
@@ -233,7 +233,7 @@ export default function DashboardOverviewPage() {
                   <Badge tone={INSIGHT_TONE[ins.category] ?? 'neutral'}>{ins.category}</Badge>
                   <div>
                     <div className="text-sm font-medium text-[#2E2A24]">{ins.title}</div>
-                    <div className="text-sm text-[#8C8173]">{ins.body}</div>
+                    <div className="text-sm text-ink-muted">{ins.body}</div>
                   </div>
                 </li>
               ))}

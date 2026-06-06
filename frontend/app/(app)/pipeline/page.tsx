@@ -124,7 +124,7 @@ export default function PipelineListPage() {
       render: (row) => (
         <div className="flex items-center gap-2.5 min-w-0">
           <FileText className="w-4 h-4 text-brand-400 shrink-0" strokeWidth={1.5} />
-          <span className="text-body-strong text-[#2F2F2F] truncate">
+          <span className="text-body-strong text-ink truncate">
             {row.filename ?? "(không tên)"}
           </span>
         </div>
@@ -136,7 +136,7 @@ export default function PipelineListPage() {
       render: (row) => {
         const n = row.row_count_silver ?? row.row_count_bronze;
         return (
-          <span className="text-small text-[#8C8173] tabular-nums">
+          <span className="text-small text-ink-muted tabular-nums">
             {n != null ? n.toLocaleString("vi-VN") : "—"}
           </span>
         );
@@ -163,8 +163,8 @@ export default function PipelineListPage() {
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 font-serif text-[#2F2F2F]">{t("nav.pipeline")}</h1>
-          <p className="text-small text-[#8C8173] mt-1">Lịch sử các lần chạy pipeline dữ liệu.</p>
+          <h1 className="text-h1 font-serif text-ink">{t("nav.pipeline")}</h1>
+          <p className="text-small text-ink-muted mt-1">Lịch sử các lần chạy pipeline dữ liệu.</p>
         </div>
         <Button asChild>
           <Link href="/pipeline/new">

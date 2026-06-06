@@ -102,7 +102,7 @@ export default function DashboardPage() {
   );
 
   if (error && !payload) return (
-    <div className="flex flex-col items-center justify-center py-32 gap-4 text-[#8C8173]">
+    <div className="flex flex-col items-center justify-center py-32 gap-4 text-ink-muted">
       <p className="text-body">{t('error.network')}</p>
       <Button variant="outline" size="sm" onClick={() => { setLoading(true); setError(false); }}>
         <RefreshCw className="w-4 h-4 mr-2" />{t('common.retry')}
@@ -122,8 +122,8 @@ export default function DashboardPage() {
       {/* Page header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 font-serif text-[#2F2F2F]">{t('dashboard.title')}</h1>
-          <p className="text-small text-[#8C8173] mt-1">{t('dashboard.subtitle')}</p>
+          <h1 className="text-h1 font-serif text-ink">{t('dashboard.title')}</h1>
+          <p className="text-small text-ink-muted mt-1">{t('dashboard.subtitle')}</p>
         </div>
         <Button asChild size="sm">
           <Link href="/pipeline/new">
@@ -168,8 +168,8 @@ export default function DashboardPage() {
         <Card>
           <CardContent className="pt-5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-small font-medium text-[#2F2F2F]">{t('dashboard.quota.title')}</span>
-              <span className="text-small text-[#8C8173]">{quotaPct}% đã dùng</span>
+              <span className="text-small font-medium text-ink">{t('dashboard.quota.title')}</span>
+              <span className="text-small text-ink-muted">{quotaPct}% đã dùng</span>
             </div>
             <Progress value={quotaPct} tone={quotaPct > 80 ? "warning" : "brand"} />
             <div className="flex items-center justify-between text-tiny text-[#B0A698]">
@@ -203,10 +203,10 @@ function ProcessingState({ status }: { status?: string }) {
     <Card>
       <CardContent className="pt-8 pb-8 text-center">
         <Loader2 className="w-10 h-10 text-brand-400 animate-spin mx-auto mb-4" />
-        <p className="text-body-strong text-[#2F2F2F]">
+        <p className="text-body-strong text-ink">
           {STATUS_LABELS[status ?? ""] ?? "Đang xử lý…"}
         </p>
-        <p className="text-small text-[#8C8173] mt-1">Trang tự động cập nhật mỗi 3 giây</p>
+        <p className="text-small text-ink-muted mt-1">Trang tự động cập nhật mỗi 3 giây</p>
       </CardContent>
     </Card>
   );
@@ -286,8 +286,8 @@ function ResultsReadyState({
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-h2 font-serif text-[#2F2F2F]">Kết quả phân tích</h2>
-          <p className="text-small text-[#8C8173] mt-0.5">{templatesRun.length} phân tích hoàn tất</p>
+          <h2 className="text-h2 font-serif text-ink">Kết quả phân tích</h2>
+          <p className="text-small text-ink-muted mt-0.5">{templatesRun.length} phân tích hoàn tất</p>
         </div>
         <Button onClick={onViewResults}>
           Xem chi tiết <ArrowRight className="w-4 h-4 ml-1.5" />
@@ -315,8 +315,8 @@ function ResultsReadyState({
                   <div className="space-y-2">
                     {entries.map(([k, v]) => (
                       <div key={k} className="flex justify-between items-baseline gap-3">
-                        <span className="text-small text-[#8C8173] capitalize truncate">{k}</span>
-                        <span className="text-body-strong text-[#2F2F2F] tabular-nums shrink-0">
+                        <span className="text-small text-ink-muted capitalize truncate">{k}</span>
+                        <span className="text-body-strong text-ink tabular-nums shrink-0">
                           {v == null ? "—" : String(v)}
                         </span>
                       </div>
@@ -331,7 +331,7 @@ function ResultsReadyState({
         <Card>
           <CardContent className="py-8 text-center">
             <BarChart2 className="w-8 h-8 text-brand-300 mx-auto mb-3" strokeWidth={1.5} />
-            <p className="text-small text-[#8C8173]">
+            <p className="text-small text-ink-muted">
               Nhấn "Xem chi tiết" để xem biểu đồ và phân tích đầy đủ.
             </p>
           </CardContent>

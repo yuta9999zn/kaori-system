@@ -81,11 +81,11 @@ export default function ContractsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-h1 font-serif text-[#2F2F2F] flex items-center gap-3">
+        <h1 className="text-h1 font-serif text-ink flex items-center gap-3">
           <FileSignature className="w-6 h-6 text-brand-500" />
           Hợp đồng
         </h1>
-        <p className="text-small text-[#8C8173] mt-1">
+        <p className="text-small text-ink-muted mt-1">
           Hợp đồng giữa Kaori và khách hàng / nhà cung cấp. Mig 062 — pilot Vingroup demo.
         </p>
       </div>
@@ -94,7 +94,7 @@ export default function ContractsPage() {
         <button
           onClick={() => setTab("customer")}
           className={`px-4 py-2 text-small font-medium border-b-2 -mb-px transition-colors ${
-            tab === "customer" ? "border-brand-500 text-[#2F2F2F]" : "border-transparent text-[#8C8173] hover:text-[#2F2F2F]"
+            tab === "customer" ? "border-brand-500 text-ink" : "border-transparent text-ink-muted hover:text-ink"
           }`}
         >
           Khách hàng
@@ -102,7 +102,7 @@ export default function ContractsPage() {
         <button
           onClick={() => setTab("vendor")}
           className={`px-4 py-2 text-small font-medium border-b-2 -mb-px transition-colors ${
-            tab === "vendor" ? "border-brand-500 text-[#2F2F2F]" : "border-transparent text-[#8C8173] hover:text-[#2F2F2F]"
+            tab === "vendor" ? "border-brand-500 text-ink" : "border-transparent text-ink-muted hover:text-ink"
           }`}
         >
           Nhà cung cấp
@@ -111,7 +111,7 @@ export default function ContractsPage() {
 
       <Card>
         <CardContent className="pt-4 pb-4">
-          <label className="flex items-center gap-2 text-tiny text-[#8C8173]">
+          <label className="flex items-center gap-2 text-tiny text-ink-muted">
             Trạng thái:
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
               className="px-2 py-1 rounded-md border border-subtle bg-surface text-tiny focus:outline-none focus:ring-2 focus:ring-brand-300">
@@ -154,7 +154,7 @@ function CustomerContractsList({ statusFilter }: { statusFilter: string }) {
       key: "customer_name",
       header: "Khách hàng",
       render: (r) => (
-        <Link href={`/customers/${r.customer_id}`} className="text-tiny text-[#2F2F2F] hover:text-brand-500 truncate block">
+        <Link href={`/customers/${r.customer_id}`} className="text-tiny text-ink hover:text-brand-500 truncate block">
           {r.customer_name ?? "—"}
         </Link>
       ),
@@ -164,7 +164,7 @@ function CustomerContractsList({ statusFilter }: { statusFilter: string }) {
     { key: "start_at",   header: "Bắt đầu", render: (r) => <span className="text-tiny tabular-nums">{fmtDate(r.start_at)}</span> },
     { key: "end_at",     header: "Kết thúc", render: (r) => <span className="text-tiny tabular-nums">{fmtDate(r.end_at)}</span> },
     { key: "status",     header: "Trạng thái", render: (r) => <Badge tone={CONTRACT_STATUS_TONE[r.status] ?? "neutral"}>{r.status}</Badge> },
-    { key: "renewal_type", header: "Gia hạn", render: (r) => <span className="text-tiny text-[#8C8173]">{r.renewal_type ?? "—"}</span> },
+    { key: "renewal_type", header: "Gia hạn", render: (r) => <span className="text-tiny text-ink-muted">{r.renewal_type ?? "—"}</span> },
   ], []);
 
   return <ContractTable data={data} isLoading={isLoading} isError={isError} columns={COLUMNS} />;
@@ -192,7 +192,7 @@ function VendorContractsList({ statusFilter }: { statusFilter: string }) {
       key: "vendor_name",
       header: "Nhà cung cấp",
       render: (r) => (
-        <Link href={`/vendors/${r.vendor_id}`} className="text-tiny text-[#2F2F2F] hover:text-brand-500 truncate block">
+        <Link href={`/vendors/${r.vendor_id}`} className="text-tiny text-ink hover:text-brand-500 truncate block">
           {r.vendor_name ?? "—"}
         </Link>
       ),
@@ -202,7 +202,7 @@ function VendorContractsList({ statusFilter }: { statusFilter: string }) {
     { key: "start_at",   header: "Bắt đầu", render: (r) => <span className="text-tiny tabular-nums">{fmtDate(r.start_at)}</span> },
     { key: "end_at",     header: "Kết thúc", render: (r) => <span className="text-tiny tabular-nums">{fmtDate(r.end_at)}</span> },
     { key: "status",     header: "Trạng thái", render: (r) => <Badge tone={CONTRACT_STATUS_TONE[r.status] ?? "neutral"}>{r.status}</Badge> },
-    { key: "renewal_type", header: "Gia hạn", render: (r) => <span className="text-tiny text-[#8C8173]">{r.renewal_type ?? "—"}</span> },
+    { key: "renewal_type", header: "Gia hạn", render: (r) => <span className="text-tiny text-ink-muted">{r.renewal_type ?? "—"}</span> },
   ], []);
 
   return <ContractTable data={data} isLoading={isLoading} isError={isError} columns={COLUMNS} />;

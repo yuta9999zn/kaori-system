@@ -79,4 +79,4 @@ neo4j==5.25.0
 # for MFA flow (P2-AUTH-002). cryptography is the well-vetted standard
 # library; TOTP is implemented in shared/totp.py without pyotp to
 # minimise dependency surface.
-cryptography==48.0.0
+cryptography==49.0.0

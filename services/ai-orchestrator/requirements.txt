@@ -25,7 +25,7 @@ opentelemetry-instrumentation-httpx==0.49b2
 # event loop. tenacity supplies jittered exponential backoff for the
 # bounded retry that runs INSIDE the breaker's closed state.
 pybreaker==1.4.1
-tenacity==8.5.0
+tenacity==9.1.4
 
 # Analysis engines
 pandas==2.2.2

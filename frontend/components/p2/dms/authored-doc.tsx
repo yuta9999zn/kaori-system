@@ -43,7 +43,8 @@ function CellView({ col, value }: { col: FieldDef; value: unknown }) {
   }
   if (col.kind === 'status' || col.kind === 'select') return <span>{statusLabel(String(value))}</span>;
   if (col.kind === 'money') return <span className="tabular-nums">{Number(value).toLocaleString('vi-VN')}₫</span>;
-  return <span className="whitespace-pre-wrap">{String(value)}</span>;
+  // cell text đi qua Markdown mini — **đậm** / ==highlight== / gạch đầu dòng trong ô
+  return <Markdown text={String(value)} className="[&_p]:mb-0.5 [&_p]:text-[13px]" />;
 }
 
 // ─── section (view) ─────────────────────────────────────────────────────

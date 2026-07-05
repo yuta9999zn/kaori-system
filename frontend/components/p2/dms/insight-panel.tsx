@@ -7,8 +7,8 @@ import { Loader2, Sparkles, X, AlertTriangle } from 'lucide-react';
 import { Badge, cn, api } from '@/components/p2/foundation';
 import { InsightData } from './types';
 
-const POLL_MS = 2500;
-const POLL_MAX = 48; // ~2 phút rồi dừng — job LLM bounded phía BE
+const POLL_MS = 3000;
+const POLL_MAX = 150; // ~7.5 phút — Qwen trên máy pilot có thể cần ~5 phút; job bounded phía BE
 
 // React StrictMode (dev) mount effect 2 lần → chặn POST đúp cùng scope
 // trong cửa sổ ngắn (module-level vì ref không sống qua re-mount).
@@ -74,10 +74,21 @@ export function InsightPanel({ scope, onClose }: {
       {error && <p className="text-sm text-[var(--state-error)]">{error}</p>}
 
       {running && !error && (
-        <p className="text-sm text-[var(--text-secondary)] flex items-center gap-2">
+        <div className="text-sm text-[var(--text-secondary)] flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin" />
           Đang phân tích {insight?.status === 'running' ? '(đang chạy)' : '(đang chờ)'}…
-        </p>
+          {insight && polls.current >= POLL_MAX && (
+            <button
+              onClick={() => {
+                polls.current = 0;
+                api<InsightData>(`/api/v1/document-repository/insights/${insight.insight_id}`)
+                  .then(setInsight).catch(() => {});
+              }}
+              className="text-[var(--primary-gold-dark)] hover:underline text-xs">
+              Kiểm tra lại
+            </button>
+          )}
+        </div>
       )}
 
       {insight?.status === 'failed' && (

@@ -179,7 +179,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (2183 rows)
+## COLUMNS (2185 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -788,10 +788,12 @@ document_folder|sample_file_id|15|uuid||||YES|
 document_folder|sort_order|8|integer||32|0|NO|0
 document_folder|updated_at|12|timestamp with time zone||||NO|now()
 document_repository_file|change_reason|14|text||||YES|
+document_repository_file|content|28|jsonb||||YES|
 document_repository_file|deleted_at|20|timestamp with time zone||||YES|
 document_repository_file|department_id|4|uuid||||NO|
 document_repository_file|doc_date|21|date||||YES|
 document_repository_file|doc_id|1|uuid||||NO|gen_uuid_v7()
+document_repository_file|doc_kind|29|character varying|12|||NO|'file'::character varying
 document_repository_file|doc_type|8|character varying|40|||YES|
 document_repository_file|enterprise_id|3|uuid||||NO|
 document_repository_file|external_ref|2|text||||NO|gen_ulid()
@@ -2949,7 +2951,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (756 rows)
+## CONSTRAINTS (757 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 adoption_health_snapshots_classification_check|adoption_health_snapshots|c|CHECK (((classification)::text = ANY ((ARRAY['healthy'::character varying, 'stable'::character varying, 'stretched'::character varying, 'at_risk'::character varying, 'churn_imminent'::character varying, 'unknown'::character varying])::text[])))
@@ -3068,6 +3070,7 @@ chk_div_status|business_divisions|c|CHECK (((status)::text = ANY ((ARRAY['active
 chk_docrepo_period_kind|document_repository_file|c|CHECK (((period_kind IS NULL) OR ((period_kind)::text = ANY ((ARRAY['day'::character varying, 'week'::character varying, 'month'::character varying, 'quarter'::character varying, 'year'::character varying])::text[]))))
 chk_docsage_extract_status|docsage_extractions|c|CHECK (((extraction_status)::text = ANY ((ARRAY['ok'::character varying, 'partial'::character varying, 'failed'::character varying])::text[])))
 chk_docsage_question_class|docsage_schemas|c|CHECK (((question_class)::text = ANY ((ARRAY['comparison'::character varying, 'aggregation'::character varying, 'relationship'::character varying, 'ranking'::character varying])::text[])))
+chk_drf_doc_kind|document_repository_file|c|CHECK (((doc_kind)::text = ANY ((ARRAY['file'::character varying, 'authored'::character varying])::text[])))
 chk_drf_tier|document_repository_file|c|CHECK (((storage_tier)::text = ANY ((ARRAY['hot'::character varying, 'warm'::character varying, 'cold'::character varying])::text[])))
 chk_drt_dept_type|department_role_templates|c|CHECK (((dept_type)::text = ANY ((ARRAY['marketing'::character varying, 'sales'::character varying, 'customer_service'::character varying, 'warehouse'::character varying, 'hr'::character varying, 'finance'::character varying, 'custom'::character varying])::text[])))
 chk_drt_role|department_role_templates|c|CHECK (((default_role)::text = ANY ((ARRAY['MANAGER'::character varying, 'OPERATOR'::character varying, 'ANALYST'::character varying, 'VIEWER'::character varying])::text[])))

@@ -2,7 +2,7 @@
 
 export type FieldKind =
   | 'text' | 'long_text' | 'number' | 'money' | 'date'
-  | 'user' | 'department' | 'select' | 'status';
+  | 'user' | 'department' | 'select' | 'status' | 'link';
 
 export interface FieldDef {
   key: string;
@@ -11,13 +11,77 @@ export interface FieldDef {
   required?: boolean;
   options?: string[];
   default?: string;
+  // 5-locale labels: label_en / label_ja / label_ko / label_zh (optional).
+  [extra: string]: unknown;
 }
 
 export interface SectionDef {
+  key?: string;
   heading_vi: string;
   icon?: string;
   hint_vi?: string;
   body_kind?: 'prose' | 'table' | 'checklist';
+  columns?: FieldDef[];
+  [extra: string]: unknown;
+}
+
+// ── 5-locale label resolution: locale → en → vi (vi authoritative) ──────
+export function pickLabel(
+  obj: Record<string, unknown> | null | undefined,
+  locale: string,
+  base = 'label',
+): string {
+  if (!obj) return '';
+  const tryKeys = locale === 'vi'
+    ? [`${base}_vi`]
+    : [`${base}_${locale}`, `${base}_en`, `${base}_vi`];
+  for (const k of tryKeys) {
+    const v = obj[k];
+    if (typeof v === 'string' && v) return v;
+  }
+  return String(obj[`${base}_vi`] ?? '');
+}
+
+// ── authored document content (mig 140) ────────────────────────────────
+export interface LinkVal { text: string; url: string; }
+
+export interface SectionContent {
+  key: string;
+  heading_vi?: string;
+  heading_en?: string;
+  body_md?: string;
+  rows?: Record<string, unknown>[];
+  links?: LinkVal[];
+}
+
+export interface AuthoredDoc {
+  doc_id: string;
+  name_vi: string;
+  doc_kind: 'file' | 'authored';
+  status: string;
+  version: number;
+  is_current: boolean;
+  content: { sections: SectionContent[] };
+  template_id: string | null;
+  template_name: string | null;
+  template_icon: string | null;
+  section_outline: SectionDef[];
+  metadata_schema: FieldDef[];
+  labels: string[];
+  metadata: Record<string, unknown>;
+  completeness: number | null;
+  folder_id: string;
+  change_reason: string | null;
+  uploaded_at: string | null;
+}
+
+export interface DocHistoryRow {
+  doc_id: string;
+  version: number;
+  is_current: boolean;
+  change_reason: string | null;
+  uploaded_by: string | null;
+  uploaded_at: string | null;
 }
 
 export interface TemplateDef {
@@ -76,6 +140,7 @@ export interface DocRow {
   labels?: string[];
   completeness?: number | null;
   metadata?: Record<string, unknown>;
+  doc_kind?: 'file' | 'authored';
 }
 
 export interface IndexRow extends DocRow {

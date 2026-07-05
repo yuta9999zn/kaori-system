@@ -313,3 +313,100 @@ def test_compute_stats_deterministic():
     assert stats["past_date_counts"]["Hạn chót"] == 1
     assert stats["completeness"]["incomplete_count"] == 1
     assert stats["by_month"] == {"2026-06": 1, "2026-07": 1}
+
+
+# ─── authored documents (ADR-0042 P2, mig 140) ────────────────────────
+
+OUTLINE = [
+    {"key": "glossary", "heading_vi": "Thuật ngữ", "body_kind": "table",
+     "columns": [{"key": "acronym", "label_vi": "Viết tắt", "kind": "text"}]},
+]
+
+
+def test_create_authored_409_on_same_name(app_client, conn):
+    conn.fetchrow.return_value = _row(folder_id=UUID(FOLDER_ID), department_id=None)
+    conn.fetchval.return_value = 1  # name already current in folder
+    resp = app_client.post(
+        "/document-repository/authored",
+        json={"folder_id": FOLDER_ID, "name_vi": "Message Definition"},
+        headers=HEADERS)
+    assert resp.status_code == 409
+
+
+def test_create_authored_with_prompt_starts_generation(app_client, conn):
+    conn.fetchval.return_value = None
+    conn.fetch.return_value = [_row(
+        folder_id=UUID(FOLDER_ID), default_template_id=UUID(TEMPLATE_ID),
+        default_labels=["quy-trinh:mua-hang"], page_version=2)]
+    conn.fetchrow.side_effect = [
+        _row(folder_id=UUID(FOLDER_ID), department_id=None),   # folder
+        _row(path="mua_hang"),                                  # _effective_template lookup
+        _row(section_outline=json.dumps(OUTLINE)),              # _resolve template outline
+        _row(path="mua_hang"),                                  # 2nd _effective_template lookup
+        _row(default_labels=["loai:msgdef"]),                   # template default_labels
+        _row(doc_id=UUID(DOC_ID), external_ref="doc_x"),        # RETURNING
+    ]
+    with patch("ai_orchestrator.routers.document_templates.run_document_generation"):
+        resp = app_client.post(
+            "/document-repository/authored",
+            json={"folder_id": FOLDER_ID, "name_vi": "Message Definition",
+                  "generate_prompt": "Tài liệu chuẩn hoá thông báo lỗi cho app bán hàng"},
+            headers=HEADERS)
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["status"] == "generating"
+    insert_sql = conn.fetchrow.await_args_list[-1].args[0]
+    assert "'authored'" in insert_sql
+
+
+def test_patch_content_stacks_new_version(app_client, conn):
+    doc = _row(doc_id=UUID(DOC_ID), folder_id=UUID(FOLDER_ID), name_vi="MD",
+               doc_kind="authored", template_id=UUID(TEMPLATE_ID), metadata="{}",
+               metadata_completeness=None, validated_page_version=None,
+               labels=[], doc_date=None, period_kind=None, version=1,
+               is_current=True, superseded_by=None, department_id=None)
+    conn.fetchrow.side_effect = [
+        doc,
+        _row(section_outline=json.dumps(OUTLINE)),  # template outline
+    ]
+    new_id = "44444444-4444-4444-4444-444444444444"
+    conn.fetchval.return_value = UUID(new_id)
+    resp = app_client.patch(
+        f"/document-repository/{DOC_ID}/content",
+        json={"content": {"sections": [{"key": "glossary",
+                                        "rows": [{"acronym": "KPI"}]}]},
+              "change_note": "thêm thuật ngữ"},
+        headers=HEADERS)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["version"] == 2
+    flip_sql = conn.execute.await_args_list[-1].args[0]
+    assert "superseded_by" in flip_sql
+
+
+def test_patch_content_on_file_doc_409(app_client, conn):
+    conn.fetchrow.return_value = _row(
+        doc_id=UUID(DOC_ID), folder_id=UUID(FOLDER_ID), name_vi="f.csv",
+        doc_kind="file", template_id=None, metadata="{}",
+        metadata_completeness=None, validated_page_version=None, labels=[],
+        doc_date=None, period_kind=None, version=1, is_current=True,
+        superseded_by=None, department_id=None)
+    resp = app_client.patch(
+        f"/document-repository/{DOC_ID}/content",
+        json={"content": {"sections": []}}, headers=HEADERS)
+    assert resp.status_code == 409
+
+
+def test_history_lists_version_chain(app_client, conn):
+    conn.fetchrow.return_value = _row(folder_id=UUID(FOLDER_ID), name_vi="MD")
+    conn.fetch.return_value = [
+        _row(doc_id=UUID(DOC_ID), version=2, is_current=True,
+             change_reason="AI soạn nháp (qwen2.5-local)", uploaded_by=None,
+             uploaded_at=datetime.datetime(2026, 7, 5, 10, 0)),
+        _row(doc_id=UUID("44444444-4444-4444-4444-444444444444"), version=1,
+             is_current=False, change_reason=None, uploaded_by=None,
+             uploaded_at=datetime.datetime(2026, 7, 5, 9, 0)),
+    ]
+    resp = app_client.get(f"/document-repository/{DOC_ID}/history", headers=HEADERS)
+    assert resp.status_code == 200
+    items = resp.json()["items"]
+    assert [i["version"] for i in items] == [2, 1]
+    assert items[0]["is_current"] is True

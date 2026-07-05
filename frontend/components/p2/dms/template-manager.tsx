@@ -15,7 +15,8 @@ import { FieldDef, FieldKind, SectionDef, TemplateDef, statusLabel } from './typ
 
 const KIND_LABEL: Record<FieldKind, string> = {
   text: 'Chữ ngắn', long_text: 'Đoạn văn', number: 'Số', money: 'Tiền (VNĐ)',
-  date: 'Ngày', user: 'Người', department: 'Phòng ban', select: 'Chọn 1', status: 'Trạng thái',
+  date: 'Ngày', user: 'Người', department: 'Phòng ban', select: 'Chọn 1',
+  status: 'Trạng thái', link: 'Link',
 };
 
 function slugKey(s: string): string {
@@ -110,10 +111,13 @@ function TemplateEditor({ tpl, onClose, onSaved }: {
               <GripVertical className="w-3.5 h-3.5 text-[var(--text-secondary)]/50 shrink-0" />
               <input value={f.label_vi} placeholder="Nhãn (vd Hạn chót)"
                 onChange={(e) => setField(i, { label_vi: e.target.value, key: f.key || slugKey(e.target.value) })}
-                className={cn(inputCls, 'w-40')} />
+                className={cn(inputCls, 'w-36')} />
+              <input value={(f as any).label_en || ''} placeholder="EN label" title="Nhãn tiếng Anh (các ngôn ngữ khác fallback EN → VI)"
+                onChange={(e) => setField(i, { label_en: e.target.value || undefined } as any)}
+                className={cn(inputCls, 'w-32')} />
               <input value={f.key} placeholder="key" title="Khoá kỹ thuật (tự sinh từ nhãn)"
                 onChange={(e) => setField(i, { key: slugKey(e.target.value) })}
-                className={cn(inputCls, 'w-32 font-mono text-xs')} />
+                className={cn(inputCls, 'w-28 font-mono text-xs')} />
               <select value={f.kind} onChange={(e) => setField(i, { kind: e.target.value as FieldKind })}
                 className={cn(inputCls, 'w-28')}>
                 {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

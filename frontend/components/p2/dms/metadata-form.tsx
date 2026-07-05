@@ -7,8 +7,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, Save, AlertTriangle } from 'lucide-react';
 import { Button, Badge, cn, api } from '@/components/p2/foundation';
+import { useLocale } from '@/lib/i18n/provider';
 import {
-  FieldDef, DocRow, EnterpriseUser, statusTone, statusLabel, TONE_CLS,
+  FieldDef, DocRow, EnterpriseUser, pickLabel, statusTone, statusLabel, TONE_CLS,
 } from './types';
 
 let _usersCache: EnterpriseUser[] | null = null;
@@ -83,6 +84,7 @@ export function MetadataForm({ doc, schema, onSaved }: {
   schema: FieldDef[];
   onSaved: (updated: { metadata: Record<string, unknown>; completeness: number | null }) => void;
 }) {
+  const { locale } = useLocale();
   const [values, setValues] = useState<Record<string, any>>((doc.metadata as any) || {});
   const [users, setUsers] = useState<EnterpriseUser[]>([]);
   const [saving, setSaving] = useState(false);
@@ -127,7 +129,7 @@ export function MetadataForm({ doc, schema, onSaved }: {
         {schema.map((f) => (
           <div key={f.key} className="grid grid-cols-[160px_1fr] border-b border-[var(--border-color)]/60 last:border-b-0">
             <div className="px-3 py-2 bg-[var(--bg-app)]/60 text-xs font-semibold flex items-center gap-1">
-              {f.label_vi}{f.required && <span className="text-[var(--state-error)]">*</span>}
+              {pickLabel(f, locale)}{f.required && <span className="text-[var(--state-error)]">*</span>}
             </div>
             <div className="px-2 py-1.5">
               <FieldInput f={f} value={values[f.key]} users={users}

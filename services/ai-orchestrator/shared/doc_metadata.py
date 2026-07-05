@@ -192,3 +192,116 @@ def validate_metadata(
         warnings=warnings,
         missing_required=missing_required,
     )
+
+
+# ─── authored-document content (ADR-0042 Phase 2, mig 140) ─────────────
+_LINK_SCHEMES = ("http://", "https://")
+
+
+def _coerce_link(value: Any) -> Optional[dict]:
+    """A link cell/item is {"text","url"} with an http(s) URL — nothing else
+    (no javascript:/data: smuggling into rendered pages)."""
+    if not isinstance(value, dict):
+        return None
+    url = str(value.get("url") or "").strip()
+    if not url.lower().startswith(_LINK_SCHEMES):
+        return None
+    text = str(value.get("text") or url).strip()
+    return {"text": text[:300], "url": url[:2000]}
+
+
+def validate_content(outline: Any, content: Any) -> MetadataValidation:
+    """Validate an authored document's ``content`` against the template's
+    ``section_outline`` (table sections carry ``columns``). Trust-first, same
+    stance as validate_metadata: bad cells dropped + warning, unknown columns
+    dropped + warning, custom sections (not in outline) allowed as prose.
+
+    Returns MetadataValidation — ``normalized`` is ``{"sections": [...]}``;
+    ``completeness`` is 1.0 (authored completeness lives in metadata, not body).
+    """
+    warnings: list[dict] = []
+    out_sections: list[dict] = []
+
+    outline_by_key = {
+        s["key"]: s for s in (outline if isinstance(outline, list) else [])
+        if isinstance(s, dict) and s.get("key")
+    }
+    sections = content.get("sections") if isinstance(content, dict) else None
+    if not isinstance(sections, list):
+        sections = []
+
+    for sec in sections:
+        if not isinstance(sec, dict) or not sec.get("key"):
+            continue
+        key = str(sec["key"])
+        odef = outline_by_key.get(key)
+        norm_sec: dict[str, Any] = {"key": key}
+
+        for hk in ("heading_vi", "heading_en"):
+            if sec.get(hk):
+                norm_sec[hk] = str(sec[hk])[:300]
+
+        body_md = sec.get("body_md")
+        if isinstance(body_md, str) and body_md.strip():
+            cap = int(os.getenv("KAORI_DOCMETA_MAX_LONG_TEXT_LEN", "20000"))
+            if len(body_md) > cap:
+                _warn(warnings, key, "truncated", f"Mục '{key}' dài quá {cap} ký tự — đã cắt bớt")
+                body_md = body_md[:cap]
+            norm_sec["body_md"] = body_md
+
+        # links block (ngoài bảng) — mỗi item là một link hợp lệ
+        links = sec.get("links")
+        if isinstance(links, list):
+            good = [l for l in (_coerce_link(x) for x in links) if l]
+            if len(good) < len(links):
+                _warn(warnings, key, "wrong_type", f"Mục '{key}' có link không hợp lệ — đã bỏ")
+            if good:
+                norm_sec["links"] = good
+
+        rows = sec.get("rows")
+        if isinstance(rows, list) and rows:
+            columns = (odef or {}).get("columns") or []
+            coldefs = {c["key"]: c for c in columns
+                       if isinstance(c, dict) and c.get("key")}
+            if not coldefs:
+                _warn(warnings, key, "no_columns",
+                      f"Mục '{key}' không phải dạng bảng trong mẫu — bỏ qua các dòng")
+            else:
+                norm_rows: list[dict] = []
+                for row in rows:
+                    if not isinstance(row, dict):
+                        continue
+                    norm_row: dict[str, Any] = {}
+                    for ck, cv in row.items():
+                        cdef = coldefs.get(ck)
+                        if cdef is None:
+                            _warn(warnings, key, "unknown_column",
+                                  f"Cột '{ck}' không có trong mẫu — đã bỏ")
+                            continue
+                        if _is_blank(cv):
+                            continue
+                        kind = str(cdef.get("kind", "text"))
+                        if kind == "link":
+                            link = _coerce_link(cv)
+                            if link is None:
+                                _warn(warnings, ck, "wrong_type",
+                                      f"'{cdef.get('label_vi') or ck}' phải là link http(s)")
+                                continue
+                            norm_row[ck] = link
+                        else:
+                            ok, coerced = _coerce(kind, cv, cdef, warnings, None, None)
+                            if ok:
+                                norm_row[ck] = coerced
+                    if norm_row:
+                        norm_rows.append(norm_row)
+                if norm_rows:
+                    norm_sec["rows"] = norm_rows
+
+        out_sections.append(norm_sec)
+
+    return MetadataValidation(
+        normalized={"sections": out_sections},
+        completeness=Decimal("1.0000"),
+        warnings=warnings,
+        missing_required=[],
+    )

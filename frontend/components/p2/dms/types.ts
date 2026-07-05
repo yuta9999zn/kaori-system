@@ -199,3 +199,26 @@ export const TONE_CLS: Record<'gray' | 'amber' | 'green', string> = {
 export function statusLabel(v: string): string {
   return v.replace(/_/g, ' ');
 }
+
+// ── Độ rộng cột: 4 mức chọn sẵn, an toàn trên PC/laptop/mobile ──────────
+// (bảng luôn nằm trong khung cuộn ngang; minWidth giữ cột không bị bóp nát)
+export const WIDTH_PRESETS: { value: number | undefined; label: string }[] = [
+  { value: undefined, label: 'Tự động' },
+  { value: 90, label: 'Hẹp' },
+  { value: 160, label: 'Vừa' },
+  { value: 280, label: 'Rộng' },
+  { value: 420, label: 'Rất rộng' },
+];
+
+// ── Bộ cột chuẩn cho bảng tự do — chọn thay vì gõ tuỳ ý ────────────────
+export const COLUMN_PRESETS: FieldDef[] = [
+  { key: 'ma', label_vi: 'Mã', label_en: 'Code', kind: 'text', width: 90 },
+  { key: 'ten', label_vi: 'Tên', label_en: 'Name', kind: 'text', width: 160 },
+  { key: 'mo_ta', label_vi: 'Mô tả', label_en: 'Description', kind: 'long_text', width: 280 },
+  { key: 'ngay', label_vi: 'Ngày', label_en: 'Date', kind: 'date', width: 90 },
+  { key: 'so_luong', label_vi: 'Số lượng', label_en: 'Quantity', kind: 'number', width: 90 },
+  { key: 'so_tien', label_vi: 'Số tiền', label_en: 'Amount', kind: 'money', width: 160 },
+  { key: 'nguoi_phu_trach', label_vi: 'Người phụ trách', label_en: 'Owner', kind: 'user', width: 160 },
+  { key: 'link', label_vi: 'Link', label_en: 'Link', kind: 'link', width: 160 },
+  { key: 'ghi_chu', label_vi: 'Ghi chú', label_en: 'Note', kind: 'long_text', width: 280 },
+];

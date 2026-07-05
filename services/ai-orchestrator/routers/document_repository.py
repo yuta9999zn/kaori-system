@@ -109,7 +109,10 @@ async def list_folders(
                       (SELECT COUNT(*) FROM document_folder c
                        WHERE c.parent_id = f.folder_id AND c.deleted_at IS NULL) AS child_count,
                       (SELECT COUNT(*) FROM document_repository_file d
-                       WHERE d.folder_id = f.folder_id AND d.is_current AND d.deleted_at IS NULL) AS file_count
+                       WHERE d.folder_id = f.folder_id AND d.is_current AND d.deleted_at IS NULL) AS file_count,
+                      -- ADR-0042: folder đã cấu hình thành TRANG nghiệp vụ (có mô tả
+                      -- hoặc gắn mẫu) — FE đổi icon để phân biệt với thư mục thuần.
+                      (f.body_md IS NOT NULL OR f.default_template_id IS NOT NULL) AS is_page
                FROM document_folder f
                WHERE parent_id IS NOT DISTINCT FROM $1
                  AND deleted_at IS NULL
@@ -125,6 +128,7 @@ async def list_folders(
         "parent_id": str(i["parent_id"]) if i["parent_id"] else None,
         "path": i["path"], "name_vi": i["name_vi"], "sort_order": i["sort_order"],
         "child_count": i["child_count"], "file_count": i["file_count"],
+        "is_page": bool(i["is_page"]),
     } for i in items], "next_cursor": next_cursor}
 
 

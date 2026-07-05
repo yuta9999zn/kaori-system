@@ -18,7 +18,7 @@ import { NotesPanel } from './notes-panel';
 import { MetadataForm, StatusLozenge, CompletenessBadge } from './metadata-form';
 import {
   AuthoredDoc, DocHistoryRow, FieldDef, LinkVal, SectionContent, SectionDef,
-  pickLabel, statusLabel,
+  COLUMN_PRESETS, WIDTH_PRESETS, pickLabel, statusLabel,
 } from './types';
 
 function fmtTime(iso: string | null): string {
@@ -70,7 +70,7 @@ function SectionView({ sec, odef, locale, index }: {
                 <th className="px-2 py-1.5 text-xs font-semibold w-10">#</th>
                 {columns.map((c) => (
                   <th key={c.key}
-                    style={c.width ? { width: c.width, minWidth: c.width, maxWidth: c.width } : undefined}
+                    style={c.width ? { width: c.width, minWidth: c.width } : undefined}
                     className="px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap">
                     {pickLabel(c, locale)}
                   </th>
@@ -83,7 +83,7 @@ function SectionView({ sec, odef, locale, index }: {
                   <td className="px-2 py-1.5 text-xs text-[var(--text-secondary)] tabular-nums">{i + 1}</td>
                   {columns.map((c) => (
                     <td key={c.key}
-                      style={c.width ? { width: c.width, minWidth: c.width, maxWidth: c.width } : undefined}
+                      style={c.width ? { width: c.width, minWidth: c.width } : undefined}
                       className={cn('px-2.5 py-1.5', !c.width && 'max-w-[280px]')}>
                       <CellView col={c} value={row[c.key]} />
                     </td>
@@ -217,17 +217,20 @@ function SectionEdit({ sec, odef, locale, onChange, onRemove }: {
                   <th key={c.key} className="px-1.5 py-1 text-[10px] font-semibold text-[var(--text-secondary)] whitespace-nowrap align-bottom">
                     {pickLabel(c, locale)}
                     {isCustom && (
-                      // chỉnh độ rộng cột (px) cho bảng tự do
-                      <input type="number" min={40} max={1200} step={10}
-                        value={c.width ?? ''} placeholder="px" title="Độ rộng cột (px)"
+                      // độ rộng cột: 4 mức chọn sẵn — không px tự do để khỏi vỡ layout
+                      <select value={c.width ?? ''} title="Độ rộng cột"
                         onChange={(e) => {
-                          const w = e.target.value === '' ? undefined : Math.max(40, Math.min(1200, Number(e.target.value)));
+                          const w = e.target.value === '' ? undefined : Number(e.target.value);
                           onChange({
                             ...sec,
                             columns: (sec.columns || []).map((x, j) => j === ci ? { ...x, width: w } : x),
                           });
                         }}
-                        className="ml-1 w-14 px-1 py-0 text-[10px] font-normal bg-white border border-[var(--border-color)]/60 rounded" />
+                        className="ml-1 px-1 py-0 text-[10px] font-normal bg-white border border-[var(--border-color)]/60 rounded">
+                        {WIDTH_PRESETS.map((p) => (
+                          <option key={p.label} value={p.value ?? ''}>{p.label}</option>
+                        ))}
+                      </select>
                     )}
                   </th>
                 ))}
@@ -279,7 +282,7 @@ function AddSectionBar({ existingKeys, onAdd }: {
 }) {
   const [tableOpen, setTableOpen] = useState(false);
   const [heading, setHeading] = useState('');
-  const [cols, setCols] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
 
   function uniqueKey(base: string): string {
     let k = base, i = 2;
@@ -301,27 +304,40 @@ function AddSectionBar({ existingKeys, onAdd }: {
         </Button>
       </div>
       {tableOpen && (
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="space-y-2">
           <input value={heading} onChange={(e) => setHeading(e.target.value)}
             placeholder="Tiêu đề bảng (vd Danh sách lỗi)"
-            className="px-2 py-1.5 bg-white border border-[var(--border-color)] rounded text-sm w-56" />
-          <input value={cols} onChange={(e) => setCols(e.target.value)}
-            placeholder="Tên cột, cách nhau dấu phẩy (vd Mã lỗi, Mô tả, Link)"
-            className="px-2 py-1.5 bg-white border border-[var(--border-color)] rounded text-sm flex-1 min-w-[240px]" />
-          <Button disabled={!cols.trim()} onClick={() => {
-            const columns = cols.split(',').map((c) => c.trim()).filter(Boolean).map((label) => ({
-              key: slugKey(label), label_vi: label,
-              // cột tên "link" tự nhận kiểu link ({tên, url})
-              kind: (slugKey(label) === 'link' ? 'link' : 'text') as any,
-            }));
-            onAdd({
-              key: uniqueKey(slugKey(heading || 'bang')),
-              heading_vi: heading || 'Bảng mới', columns, rows: [{}],
-            });
-            setTableOpen(false); setHeading(''); setCols('');
-          }}>
-            <Plus className="w-3.5 h-3.5 mr-1" /> Tạo bảng
-          </Button>
+            className="px-2 py-1.5 bg-white border border-[var(--border-color)] rounded text-sm w-64" />
+          {/* cột chọn từ BỘ CHUẨN — bấm để bật/tắt, giữ thứ tự bấm */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-[11px] text-[var(--text-secondary)]">Chọn cột:</span>
+            {COLUMN_PRESETS.map((p) => {
+              const on = picked.includes(p.key);
+              return (
+                <button key={p.key} type="button"
+                  onClick={() => setPicked((s) => on ? s.filter((k) => k !== p.key) : [...s, p.key])}
+                  className={cn('px-2 py-1 rounded border text-xs',
+                    on ? 'bg-[var(--primary-gold)]/15 border-[var(--primary-gold)]/60 text-[var(--primary-gold-dark)] font-medium'
+                       : 'bg-white border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--primary-gold)]/40')}>
+                  {p.label_vi}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex justify-end">
+            <Button disabled={picked.length === 0} onClick={() => {
+              const columns = picked
+                .map((k) => COLUMN_PRESETS.find((p) => p.key === k)!)
+                .map((p) => ({ ...p }));
+              onAdd({
+                key: uniqueKey(slugKey(heading || 'bang')),
+                heading_vi: heading || 'Bảng mới', columns, rows: [{}],
+              });
+              setTableOpen(false); setHeading(''); setPicked([]);
+            }}>
+              <Plus className="w-3.5 h-3.5 mr-1" /> Tạo bảng ({picked.length} cột)
+            </Button>
+          </div>
         </div>
       )}
     </div>

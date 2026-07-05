@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FileText, Upload, Loader2, Pencil, History, Download, Sparkles, X,
   ChevronDown, ChevronRight, Table2, List, Paperclip, RotateCcw, Tag,
+  FilePlus2, NotebookPen,
 } from 'lucide-react';
 import {
   Button, Badge, ErrorBanner, cn, api, API_BASE, type ProblemDetails,
@@ -16,6 +17,7 @@ import { Markdown } from './md';
 import { MetadataForm, CompletenessBadge, StatusLozenge } from './metadata-form';
 import { IndexView } from './index-view';
 import { InsightPanel } from './insight-panel';
+import { AuthoredDocPage } from './authored-doc';
 import {
   DocRow, FolderPageData, PageVersion, TemplateDef, FieldDef,
 } from './types';
@@ -225,13 +227,94 @@ function VersionHistory({ folderId, currentVersion, onClose, onRestored }: {
   );
 }
 
+// ─── create authored document (soạn trong Kaori / AI soạn nháp) ─────────
+function CreateDocPanel({ folderId, templateName, onClose, onCreated }: {
+  folderId: string; templateName: string | null;
+  onClose: () => void; onCreated: (docId: string) => void;
+}) {
+  const [name, setName] = useState('');
+  const [prompt, setPrompt] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ProblemDetails | null>(null);
+
+  async function create(withAI: boolean) {
+    if (!name.trim()) { setProblem({ title: 'Nhập tên tài liệu trước' } as ProblemDetails); return; }
+    if (withAI && !prompt.trim()) { setProblem({ title: 'Nhập mô tả/yêu cầu để AI soạn' } as ProblemDetails); return; }
+    setBusy(true);
+    setProblem(null);
+    try {
+      const r = await api<{ doc_id: string }>('/api/v1/document-repository/authored', {
+        method: 'POST',
+        body: JSON.stringify({
+          folder_id: folderId, name_vi: name.trim(),
+          generate_prompt: withAI ? prompt.trim() : undefined,
+        }),
+      });
+      onCreated(r.doc_id);
+    } catch (e: any) { setProblem(e); } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="bg-[var(--bg-card)] border border-[var(--primary-gold)]/40 rounded-lg-custom p-4 space-y-3">
+      <div className="flex items-center gap-2">
+        <NotebookPen className="w-4 h-4 text-[var(--primary-gold-dark)]" />
+        <h3 className="text-sm font-semibold flex-1">Tạo tài liệu trong Kaori{templateName ? ` — theo mẫu ${templateName}` : ''}</h3>
+        <button onClick={onClose} className="text-[var(--text-secondary)] hover:text-[var(--state-error)]"><X className="w-4 h-4" /></button>
+      </div>
+      {problem && <ErrorBanner problem={problem} />}
+      <input value={name} onChange={(e) => setName(e.target.value)}
+        placeholder="Tên tài liệu (vd Message Definition — App bán hàng)"
+        className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+      <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4}
+        placeholder={'Mô tả tài liệu + yêu cầu để AI soạn nháp theo bộ khung của mẫu (tuỳ chọn).\nVD: "Chuẩn hoá thông báo lỗi cho app bán hàng Đồng Xanh: lỗi mạng, lỗi đăng nhập sai, thiếu trường bắt buộc khi tạo đơn, trùng mã khách hàng…"\nAI chỉ dùng thông tin trong mô tả này — không bịa.'}
+        className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={() => create(false)} disabled={busy}>
+          <FilePlus2 className="w-3.5 h-3.5 mr-1.5" /> Tạo trống
+        </Button>
+        <Button onClick={() => create(true)} disabled={busy}>
+          {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Sparkles className="w-4 h-4 mr-1.5" />}
+          Tạo bằng AI
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+
 // ─── doc row + metadata drawer ──────────────────────────────────────────
-function DocItem({ d, schema, statusField, onChanged }: {
+function DocItem({ d, schema, statusField, onChanged, onOpenAuthored }: {
   d: DocRow; schema: FieldDef[]; statusField: FieldDef | null;
   onChanged: () => void;
+  onOpenAuthored: (docId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const statusVal = statusField ? (d.metadata as any)?.[statusField.key] : null;
+
+  if (d.doc_kind === 'authored') {
+    // tài liệu soạn trong Kaori → mở như một trang, không phải drawer/file
+    return (
+      <div className="border-b border-[var(--border-color)]/50 last:border-b-0">
+        <div className="flex items-center gap-2 px-3 py-2.5">
+          <span className="w-3.5 shrink-0" />
+          <NotebookPen className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0" />
+          <button onClick={() => onOpenAuthored(d.doc_id)}
+            className="text-sm flex-1 truncate text-left font-medium hover:text-[var(--primary-gold-dark)]">
+            {d.name_vi}
+          </button>
+          {d.status === 'generating' && (
+            <Badge variant="default" className="text-[10px] inline-flex items-center gap-1">
+              <Sparkles className="w-3 h-3" /> AI đang soạn
+            </Badge>
+          )}
+          {statusVal && statusField && <StatusLozenge value={String(statusVal)} options={statusField.options || []} />}
+          <CompletenessBadge value={d.completeness} />
+          {d.version > 1 && <span className="text-[10px] font-mono text-[var(--text-secondary)]">v{d.version}</span>}
+          <Badge variant="default" className="text-[10px]">tài liệu Kaori</Badge>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="border-b border-[var(--border-color)]/50 last:border-b-0">
@@ -292,6 +375,8 @@ export function FolderPage({ folderId, onUploaded }: {
   const [showVersions, setShowVersions] = useState(false);
   const [insightScope, setInsightScope] = useState<{ scope_kind: 'group' | 'folder'; scope: Record<string, unknown>; title: string } | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [openDoc, setOpenDoc] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -308,6 +393,7 @@ export function FolderPage({ folderId, onUploaded }: {
 
   useEffect(() => {
     setMode('view'); setShowVersions(false); setInsightScope(null);
+    setOpenDoc(null); setShowCreate(false);
     load();
   }, [load]);
 
@@ -351,6 +437,13 @@ export function FolderPage({ folderId, onUploaded }: {
 
   if (problem && !page) return <ErrorBanner problem={problem} />;
   if (!page) return <div className="py-10 text-center"><Loader2 className="w-5 h-5 animate-spin inline text-[var(--text-secondary)]" /></div>;
+
+  // tài liệu soạn đang mở → chiếm toàn vùng nội dung như một trang riêng
+  if (openDoc) {
+    return <AuthoredDocPage docId={openDoc}
+      onBack={() => { setOpenDoc(null); load(); }}
+      onSaved={(newId) => setOpenDoc(newId)} />;
+  }
 
   const tpl = page.effective_template;
   const schema = tpl?.metadata_schema || [];
@@ -483,6 +576,9 @@ export function FolderPage({ folderId, onUploaded }: {
             </button>
           </div>
         )}
+        <Button variant="secondary" onClick={() => setShowCreate(!showCreate)}>
+          <NotebookPen className="w-3.5 h-3.5 mr-1.5" /> Tạo tài liệu
+        </Button>
         <input ref={fileRef} type="file" hidden onChange={onUpload}
           accept=".pdf,.docx,.doc,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.tiff,.webp,.pptx,.md,.json,.sql,.zip,.txt" />
         <Button onClick={() => fileRef.current?.click()} disabled={uploading}>
@@ -490,6 +586,12 @@ export function FolderPage({ folderId, onUploaded }: {
           Tải lên
         </Button>
       </div>
+
+      {showCreate && (
+        <CreateDocPanel folderId={folderId} templateName={tpl?.name_vi || null}
+          onClose={() => setShowCreate(false)}
+          onCreated={(docId) => { setShowCreate(false); setOpenDoc(docId); }} />
+      )}
       <p className="text-[11px] text-[var(--text-secondary)] -mt-2">
         Tải file <b>trùng tên</b> sẽ tự chồng thành phiên bản mới của tài liệu cũ (v1 → v2), không tạo bản sao.
       </p>
@@ -508,7 +610,8 @@ export function FolderPage({ folderId, onUploaded }: {
       ) : (
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom">
           {docs.map((d) => (
-            <DocItem key={d.doc_id} d={d} schema={schema} statusField={statusField} onChanged={load} />
+            <DocItem key={d.doc_id} d={d} schema={schema} statusField={statusField}
+              onChanged={load} onOpenAuthored={setOpenDoc} />
           ))}
         </div>
       )}

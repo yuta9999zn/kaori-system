@@ -10,7 +10,7 @@ function inline(text: string, keyPrefix: string): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
   let rest = text;
   let i = 0;
-  const re = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/;
+  const re = /(\*\*[^*]+\*\*|==[^=]+==|\*[^*]+\*|`[^`]+`)/;
   while (rest) {
     const m = rest.match(re);
     if (!m || m.index === undefined) { parts.push(rest); break; }
@@ -18,6 +18,9 @@ function inline(text: string, keyPrefix: string): React.ReactNode[] {
     const tok = m[0];
     const key = `${keyPrefix}-${i++}`;
     if (tok.startsWith('**')) parts.push(<strong key={key}>{tok.slice(2, -2)}</strong>);
+    else if (tok.startsWith('==')) parts.push(
+      // ==highlight== — đánh dấu quan trọng (màu hệ Kaori, không hardcode hex)
+      <mark key={key} className="bg-[var(--primary-gold)]/25 text-[var(--text-primary)] px-0.5 rounded">{tok.slice(2, -2)}</mark>);
     else if (tok.startsWith('`')) parts.push(
       <code key={key} className="px-1 py-0.5 bg-[var(--bg-app)] rounded text-[0.85em] font-mono">{tok.slice(1, -1)}</code>);
     else parts.push(<em key={key}>{tok.slice(1, -1)}</em>);

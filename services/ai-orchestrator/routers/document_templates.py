@@ -26,8 +26,9 @@ from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Path, Que
 from pydantic import BaseModel, Field
 
 from ..reasoning.collection_insight import run_collection_insight
+from ..reasoning.document_author import run_document_generation
 from ..shared.db import acquire_for_tenant
-from ..shared.doc_metadata import validate_metadata
+from ..shared.doc_metadata import validate_content, validate_metadata
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -596,6 +597,260 @@ async def documents_index(
         } for r in items],
         "next_cursor": next_cursor,
     }
+
+
+# ───────────── authored documents (ADR-0042 P2, mig 140) ────────────────
+class AuthoredCreate(BaseModel):
+    folder_id: UUID
+    name_vi: str = Field(..., min_length=1, max_length=300)
+    template_id: Optional[UUID] = None
+    content: Optional[dict] = None
+    generate_prompt: Optional[str] = Field(None, max_length=8000,
+                                           description="Mô tả tài liệu + yêu cầu — AI soạn nháp")
+
+
+class ContentPatch(BaseModel):
+    content: dict
+    change_note: Optional[str] = Field(None, max_length=500)
+
+
+async def _resolve_doc_template(conn, folder_id: UUID, template_id: Optional[UUID]):
+    """(template_id, outline, provider_page_version) — own value or folder chain."""
+    provider_version = None
+    if template_id is None:
+        eff = await _effective_template(conn, folder_id)
+        if eff and eff["template_id"]:
+            template_id = eff["template_id"]
+            provider_version = eff["provider_page_version"]
+    outline: list = []
+    if template_id is not None:
+        trow = await conn.fetchrow(
+            "SELECT section_outline FROM document_type_template WHERE template_id = $1",
+            template_id)
+        if trow is None:
+            raise HTTPException(status_code=404, detail="template not found")
+        outline = _j(trow["section_outline"], [])
+    return template_id, outline, provider_version
+
+
+@router.post("/document-repository/authored", status_code=201)
+async def create_authored_document(
+    body: AuthoredCreate,
+    background_tasks: BackgroundTasks,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_department_id: Optional[UUID] = Header(None, alias="X-Department-ID"),
+    x_user_id: Optional[UUID] = Header(None, alias="X-User-ID"),
+):
+    """Tạo tài liệu soạn-trong-Kaori theo bộ khung mẫu. Với `generate_prompt`,
+    AI (Qwen local) soạn nháp per-section off the request path — poll GET
+    …/content tới khi status='active'."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        folder = await conn.fetchrow(
+            """SELECT folder_id, department_id FROM document_folder
+               WHERE folder_id = $1 AND deleted_at IS NULL""", body.folder_id)
+        if folder is None:
+            raise HTTPException(status_code=404, detail="folder not found")
+        dup = await conn.fetchval(
+            """SELECT 1 FROM document_repository_file
+               WHERE folder_id = $1 AND name_vi = $2 AND is_current AND deleted_at IS NULL""",
+            body.folder_id, body.name_vi)
+        if dup:
+            raise HTTPException(status_code=409,
+                                detail="Đã có tài liệu cùng tên trong thư mục — mở tài liệu đó để sửa")
+
+        template_id, outline, provider_version = await _resolve_doc_template(
+            conn, body.folder_id, body.template_id)
+        eff = await _effective_template(conn, body.folder_id)
+        labels = eff["chain_labels"] if eff else []
+        if template_id is not None:
+            trow = await conn.fetchrow(
+                "SELECT default_labels FROM document_type_template WHERE template_id = $1",
+                template_id)
+            for lb in ((trow["default_labels"] if trow else None) or []):
+                if lb not in labels:
+                    labels.append(lb)
+
+        result = validate_content(outline, body.content or {"sections": []})
+        status = "generating" if body.generate_prompt else "active"
+        r = await conn.fetchrow(
+            """INSERT INTO document_repository_file
+                  (enterprise_id, department_id, folder_id, name_vi, doc_kind,
+                   doc_type, content, template_id, labels, validated_page_version,
+                   status, uploaded_by)
+               VALUES ($1, $2, $3, $4, 'authored', 'kaori_doc', $5::jsonb,
+                       $6, $7, $8, $9, $10)
+               RETURNING doc_id, external_ref""",
+            x_enterprise_id, x_department_id or folder["department_id"],
+            body.folder_id, body.name_vi,
+            json.dumps(result.normalized, ensure_ascii=False, default=str),
+            template_id, labels, provider_version, status, x_user_id)
+
+    if body.generate_prompt:
+        background_tasks.add_task(
+            run_document_generation, r["doc_id"], x_enterprise_id, body.generate_prompt)
+    return {"doc_id": str(r["doc_id"]), "external_ref": r["external_ref"],
+            "status": status, "warnings": result.warnings}
+
+
+class RegeneratePrompt(BaseModel):
+    generate_prompt: str = Field(..., min_length=1, max_length=8000)
+
+
+@router.post("/document-repository/{doc_id}/regenerate", status_code=202)
+async def regenerate_document(
+    body: RegeneratePrompt,
+    background_tasks: BackgroundTasks,
+    doc_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Chạy lại AI soạn nháp cho một tài liệu authored (vd lần đầu LLM quá
+    tải). Ghi đè content hiện tại của CHÍNH phiên bản này — muốn giữ bản cũ
+    thì Lưu (stack version) trước."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        d = await conn.fetchrow(
+            """SELECT doc_kind, is_current FROM document_repository_file
+               WHERE doc_id = $1 AND deleted_at IS NULL""", doc_id)
+        if d is None:
+            raise HTTPException(status_code=404, detail="document not found")
+        if d["doc_kind"] != "authored" or not d["is_current"]:
+            raise HTTPException(status_code=409,
+                                detail="Chỉ tài liệu soạn trong Kaori (bản hiện tại) mới AI soạn lại được")
+        await conn.execute(
+            "UPDATE document_repository_file SET status = 'generating' WHERE doc_id = $1",
+            doc_id)
+    background_tasks.add_task(run_document_generation, doc_id, x_enterprise_id,
+                              body.generate_prompt)
+    return {"doc_id": str(doc_id), "status": "generating"}
+
+
+_DOC_CONTENT_COLS = """d.doc_id, d.name_vi, d.doc_kind, d.status, d.version,
+                       d.is_current, d.superseded_by, d.content, d.template_id,
+                       d.labels, d.metadata, d.metadata_completeness, d.folder_id,
+                       d.change_reason, d.uploaded_at"""
+
+
+@router.get("/document-repository/{doc_id}/content")
+async def get_document_content(
+    doc_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Nội dung tài liệu soạn (bất kỳ phiên bản nào) + outline của mẫu để
+    FE render/sửa đúng cột."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        d = await conn.fetchrow(
+            f"""SELECT {_DOC_CONTENT_COLS}, t.section_outline, t.metadata_schema,
+                       t.name_vi AS tpl_name, t.icon AS tpl_icon
+                FROM document_repository_file d
+                LEFT JOIN document_type_template t ON t.template_id = d.template_id
+                WHERE d.doc_id = $1 AND d.deleted_at IS NULL""", doc_id)
+    if d is None:
+        raise HTTPException(status_code=404, detail="document not found")
+    return {
+        "doc_id": str(d["doc_id"]), "name_vi": d["name_vi"],
+        "doc_kind": d["doc_kind"], "status": d["status"],
+        "version": d["version"], "is_current": d["is_current"],
+        "content": _j(d["content"], {"sections": []}),
+        "template_id": str(d["template_id"]) if d["template_id"] else None,
+        "template_name": d["tpl_name"], "template_icon": d["tpl_icon"],
+        "section_outline": _j(d["section_outline"], []),
+        "metadata_schema": _j(d["metadata_schema"], []),
+        "labels": list(d["labels"] or []),
+        "metadata": _j(d["metadata"], {}),
+        "completeness": float(d["metadata_completeness"]) if d["metadata_completeness"] is not None else None,
+        "folder_id": str(d["folder_id"]),
+        "change_reason": d["change_reason"],
+        "uploaded_at": d["uploaded_at"].isoformat() if d["uploaded_at"] else None,
+    }
+
+
+@router.patch("/document-repository/{doc_id}/content")
+async def patch_document_content(
+    body: ContentPatch,
+    doc_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id: Optional[UUID] = Header(None, alias="X-User-ID"),
+):
+    """Lưu tài liệu soạn = TẠO PHIÊN BẢN MỚI (Confluence page semantics) —
+    History Changes tự sinh từ chuỗi, không ghi đè lịch sử."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        d = await conn.fetchrow(
+            """SELECT doc_id, folder_id, name_vi, doc_kind, template_id, metadata,
+                      metadata_completeness, validated_page_version, labels,
+                      doc_date, period_kind, version, is_current, superseded_by,
+                      department_id
+               FROM document_repository_file
+               WHERE doc_id = $1 AND deleted_at IS NULL""", doc_id)
+        if d is None:
+            raise HTTPException(status_code=404, detail="document not found")
+        hops = 0
+        while d is not None and not d["is_current"] and d["superseded_by"] and hops < 50:
+            d = await conn.fetchrow(
+                """SELECT doc_id, folder_id, name_vi, doc_kind, template_id, metadata,
+                          metadata_completeness, validated_page_version, labels,
+                          doc_date, period_kind, version, is_current, superseded_by,
+                          department_id
+                   FROM document_repository_file
+                   WHERE doc_id = $1 AND deleted_at IS NULL""", d["superseded_by"])
+            hops += 1
+        if d is None:
+            raise HTTPException(status_code=404, detail="document not found")
+        if d["doc_kind"] != "authored":
+            raise HTTPException(status_code=409,
+                                detail="Tài liệu file upload không sửa nội dung trực tiếp được")
+
+        _, outline, _ = await _resolve_doc_template(conn, d["folder_id"], d["template_id"])
+        result = validate_content(outline, body.content)
+
+        new_id = await conn.fetchval(
+            """INSERT INTO document_repository_file
+                  (enterprise_id, department_id, folder_id, name_vi, doc_kind,
+                   doc_type, content, template_id, metadata, metadata_completeness,
+                   labels, validated_page_version, doc_date, period_kind,
+                   version, supersedes, change_reason, uploaded_by)
+               VALUES ($1, $2, $3, $4, 'authored', 'kaori_doc', $5::jsonb,
+                       $6, COALESCE($7, '{}')::jsonb, $8, $9, $10, $11, $12,
+                       $13, $14, $15, $16)
+               RETURNING doc_id""",
+            x_enterprise_id, d["department_id"], d["folder_id"], d["name_vi"],
+            json.dumps(result.normalized, ensure_ascii=False, default=str),
+            d["template_id"], d["metadata"], d["metadata_completeness"],
+            list(d["labels"] or []), d["validated_page_version"],
+            d["doc_date"], d["period_kind"],
+            d["version"] + 1, d["doc_id"],
+            body.change_note or "Cập nhật nội dung", x_user_id)
+        await conn.execute(
+            """UPDATE document_repository_file
+               SET is_current = FALSE, superseded_by = $2 WHERE doc_id = $1""",
+            d["doc_id"], new_id)
+    return {"doc_id": str(new_id), "version": d["version"] + 1,
+            "status": "saved", "warnings": result.warnings}
+
+
+@router.get("/document-repository/{doc_id}/history")
+async def get_document_history(
+    doc_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """History Changes — TỰ SINH từ chuỗi phiên bản (không ai gõ tay):
+    mọi phiên bản cùng (folder, name) của tài liệu này."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        d = await conn.fetchrow(
+            """SELECT folder_id, name_vi FROM document_repository_file
+               WHERE doc_id = $1 AND deleted_at IS NULL""", doc_id)
+        if d is None:
+            raise HTTPException(status_code=404, detail="document not found")
+        rows = await conn.fetch(
+            """SELECT doc_id, version, is_current, change_reason, uploaded_by, uploaded_at
+               FROM document_repository_file
+               WHERE folder_id = $1 AND name_vi = $2 AND deleted_at IS NULL
+               ORDER BY version DESC""",
+            d["folder_id"], d["name_vi"])
+    return {"items": [{
+        "doc_id": str(r["doc_id"]), "version": r["version"],
+        "is_current": r["is_current"], "change_reason": r["change_reason"],
+        "uploaded_by": str(r["uploaded_by"]) if r["uploaded_by"] else None,
+        "uploaded_at": r["uploaded_at"].isoformat() if r["uploaded_at"] else None,
+    } for r in rows]}
 
 
 # ─────────────────────────── insights (async) ───────────────────────────

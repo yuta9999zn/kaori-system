@@ -206,7 +206,7 @@ async def list_files(
             """SELECT doc_id, external_ref, name_vi, doc_type, status, version,
                       storage_tier, valid_until, sha256, uploaded_at,
                       doc_date, period_kind, file_id, template_id, labels,
-                      metadata_completeness, metadata
+                      metadata_completeness, metadata, doc_kind
                FROM document_repository_file
                WHERE folder_id = $1 AND is_current AND deleted_at IS NULL
                  AND ($2::uuid IS NULL OR
@@ -252,6 +252,8 @@ def _file_out(r) -> dict:
             except (ValueError, TypeError):
                 m = {}
         out["metadata"] = m or {}
+    if "doc_kind" in keys:
+        out["doc_kind"] = r["doc_kind"]
     return out
 
 

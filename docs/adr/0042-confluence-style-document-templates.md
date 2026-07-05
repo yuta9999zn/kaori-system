@@ -125,6 +125,35 @@ The FE wizard's five steps (`frontend/app/(app)/pipeline/new/page.tsx`) map 1-to
 
 **"Pipeline theo 5 bước bất cứ khi nào"** — the payoff of typed metadata is that the pipeline stops being an upload-time-only event. Any query slice the new indexes can express — *một folder, một label (`quy-trinh:mua-hang`), một template, một khoảng `doc_date`* — becomes a re-runnable batch: re-enter at Bước 3 (re-validate after a template edit) or Bước 4 (re-analyze with a newer model/knowledge base) over that slice. Department + process management falls out of the same three axes: **phòng ban** = ABAC `department_id` (already RESTRICTIVE, mig 126/132) · **quy trình nghiệp vụ** = labels + `requires_approval`/chains · **loại nghiệp vụ** = template.
 
+## Phase 2 — Authored documents (mig 140, shipped 2026-07-05)
+
+Reference: **Message Definition.pdf** (chuẩn BA của anh, Downloads) — a document is a
+*skeleton*: metadata header + numbered sections, each an intro paragraph + a
+fixed-column bilingual table (+ link attachments). Kaori now authors such
+documents natively:
+
+- **`document_repository_file.content JSONB` + `doc_kind ∈ {file, authored}`** —
+  authored docs have no bytes; content = `{"sections": [{key, body_md, rows[], links[]}]}`.
+  `body_md` supports headings/sub-headings/bold/lists/checklist/**`==highlight==`**.
+- **Table sections declare columns**: `section_outline[].columns = [{key, label_vi,
+  label_en?, kind}]` — kind reuses the metadata vocabulary **+ `link`**
+  (`{text, url}`, http(s) only — scheme-checked in `validate_content`).
+- **Ngôn ngữ (5 locales)**: every label/heading supports `label_<locale>` /
+  `heading_<locale>`; FE resolves `locale → en → vi` (`pickLabel`). Screen chrome
+  uses the existing 5-locale dictionary.
+- **Editing = version stacking** (PATCH …/content creates v+1, supersedes) —
+  the PDF's *History Changes* table is **auto-rendered from the version chain**,
+  never hand-written.
+- **AI generation** (`reasoning/document_author.py`): user prompt (mô tả + yêu cầu)
+  → Qwen drafts **per-section** against the skeleton (small bounded prompts,
+  Tenet 13 per-section degrade), JSON forced to the section's columns then
+  passed through `validate_content`; **links are grounded** — any URL not present
+  verbatim in the user prompt is stripped. Runs as a background job
+  (`status='generating'` → `active`); knobs `KAORI_DOCGEN_MAX_ROWS/MAX_TOKENS`.
+- Global seed **`message_definition`** (bilingual vi/en) mirrors the PDF:
+  glossary + link-attachments + system/user/business-logic error tables + other
+  messages.
+
 ## Consequences
 
 - **+** Documents become structured objects: per-type predictable shape, machine-readable metadata, controlled status, cross-cutting labels, self-maintaining indexes — the Confluence properties that make dept/process management possible.

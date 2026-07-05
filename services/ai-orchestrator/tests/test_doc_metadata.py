@@ -136,3 +136,57 @@ def test_text_truncated_to_knob_with_warning(monkeypatch):
 def test_empty_string_treated_as_missing():
     r = validate_metadata(SCHEMA, {"muc_tieu": "   "})
     assert "muc_tieu" in r.missing_required
+
+
+# ─── validate_content (ADR-0042 P2 — authored documents) ─────────────
+
+from ai_orchestrator.shared.doc_metadata import validate_content
+
+OUTLINE = [
+    {"key": "glossary", "heading_vi": "Thuật ngữ", "body_kind": "table",
+     "columns": [
+         {"key": "acronym", "label_vi": "Viết tắt", "kind": "text"},
+         {"key": "link", "label_vi": "Link", "kind": "link"},
+     ]},
+    {"key": "intro", "heading_vi": "Giới thiệu", "body_kind": "prose"},
+]
+
+
+def test_content_valid_rows_and_prose():
+    r = validate_content(OUTLINE, {"sections": [
+        {"key": "glossary", "rows": [{"acronym": "KPI", "link": {"text": "Tài liệu", "url": "https://x.vn/a"}}]},
+        {"key": "intro", "body_md": "# Mở đầu\n==quan trọng=="},
+    ]})
+    assert r.warnings == []
+    sec = r.normalized["sections"][0]
+    assert sec["rows"][0]["acronym"] == "KPI"
+    assert sec["rows"][0]["link"]["url"] == "https://x.vn/a"
+
+
+def test_content_bad_link_scheme_dropped():
+    r = validate_content(OUTLINE, {"sections": [
+        {"key": "glossary", "rows": [{"acronym": "A", "link": {"text": "x", "url": "javascript:alert(1)"}}]},
+    ]})
+    row = r.normalized["sections"][0]["rows"][0]
+    assert "link" not in row
+    assert any(w["code"] == "wrong_type" for w in r.warnings)
+
+
+def test_content_unknown_row_keys_dropped_with_warning():
+    r = validate_content(OUTLINE, {"sections": [
+        {"key": "glossary", "rows": [{"acronym": "A", "hacker": "x"}]},
+    ]})
+    assert "hacker" not in r.normalized["sections"][0]["rows"][0]
+    assert any(w["code"] == "unknown_column" for w in r.warnings)
+
+
+def test_content_custom_section_allowed_prose_only():
+    r = validate_content(OUTLINE, {"sections": [
+        {"key": "custom_note", "heading_vi": "Ghi chú riêng", "body_md": "text tự do"},
+    ]})
+    assert r.normalized["sections"][0]["heading_vi"] == "Ghi chú riêng"
+
+
+def test_content_none_and_garbage_safe():
+    assert validate_content(OUTLINE, None).normalized == {"sections": []}
+    assert validate_content(None, {"sections": "not-a-list"}).normalized == {"sections": []}

@@ -445,6 +445,64 @@
         "title": "AtRiskListResponse",
         "type": "object"
       },
+      "AuthoredCreate": {
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "folder_id": {
+            "format": "uuid",
+            "title": "Folder Id",
+            "type": "string"
+          },
+          "generate_prompt": {
+            "anyOf": [
+              {
+                "maxLength": 8000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mô tả tài liệu + yêu cầu — AI soạn nháp",
+            "title": "Generate Prompt"
+          },
+          "name_vi": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name Vi",
+            "type": "string"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          }
+        },
+        "required": [
+          "folder_id",
+          "name_vi"
+        ],
+        "title": "AuthoredCreate",
+        "type": "object"
+      },
       "BillingLineOut": {
         "properties": {
           "actioned_revenue_at_risk_vnd": {
@@ -1765,6 +1823,32 @@
           "granted"
         ],
         "title": "ConsentRequest",
+        "type": "object"
+      },
+      "ContentPatch": {
+        "properties": {
+          "change_note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Note"
+          },
+          "content": {
+            "additionalProperties": true,
+            "title": "Content",
+            "type": "object"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "ContentPatch",
         "type": "object"
       },
       "ContractIn": {
@@ -9591,6 +9675,21 @@
           "history_depth"
         ],
         "title": "ReencryptStatusOut",
+        "type": "object"
+      },
+      "RegeneratePrompt": {
+        "properties": {
+          "generate_prompt": {
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Generate Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generate_prompt"
+        ],
+        "title": "RegeneratePrompt",
         "type": "object"
       },
       "RejectIn": {
@@ -20487,6 +20586,92 @@
         ]
       }
     },
+    "/document-repository/authored": {
+      "post": {
+        "description": "Tạo tài liệu soạn-trong-Kaori theo bộ khung mẫu. Với `generate_prompt`,\nAI (Qwen local) soạn nháp per-section off the request path — poll GET\n…/content tới khi status='active'.",
+        "operationId": "create_authored_document_document_repository_authored_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Department-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Department-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthoredCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Authored Document",
+        "tags": [
+          "Document Templates & Pages (ADR-0042)"
+        ]
+      }
+    },
     "/document-repository/files/{file_id}/download": {
       "get": {
         "description": "Serve bytes by bronze file_id — used for a folder page's file mẫu\n(document_folder.sample_file_id, ADR-0042).",
@@ -21224,6 +21409,135 @@
         ]
       }
     },
+    "/document-repository/{doc_id}/content": {
+      "get": {
+        "description": "Nội dung tài liệu soạn (bất kỳ phiên bản nào) + outline của mẫu để\nFE render/sửa đúng cột.",
+        "operationId": "get_document_content_document_repository__doc_id__content_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Document Content",
+        "tags": [
+          "Document Templates & Pages (ADR-0042)"
+        ]
+      },
+      "patch": {
+        "description": "Lưu tài liệu soạn = TẠO PHIÊN BẢN MỚI (Confluence page semantics) —\nHistory Changes tự sinh từ chuỗi, không ghi đè lịch sử.",
+        "operationId": "patch_document_content_document_repository__doc_id__content_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Document Content",
+        "tags": [
+          "Document Templates & Pages (ADR-0042)"
+        ]
+      }
+    },
     "/document-repository/{doc_id}/download": {
       "get": {
         "description": "Serve a filed document's bytes from the sha256-keyed blob store (K-8).",
@@ -21273,6 +21587,58 @@
         "summary": "Download Repo Document",
         "tags": [
           "Document Repository / DMS (ADR-0039)"
+        ]
+      }
+    },
+    "/document-repository/{doc_id}/history": {
+      "get": {
+        "description": "History Changes — TỰ SINH từ chuỗi phiên bản (không ai gõ tay):\nmọi phiên bản cùng (folder, name) của tài liệu này.",
+        "operationId": "get_document_history_document_repository__doc_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Document History",
+        "tags": [
+          "Document Templates & Pages (ADR-0042)"
         ]
       }
     },
@@ -21333,6 +21699,68 @@
           }
         },
         "summary": "Patch Doc Metadata",
+        "tags": [
+          "Document Templates & Pages (ADR-0042)"
+        ]
+      }
+    },
+    "/document-repository/{doc_id}/regenerate": {
+      "post": {
+        "description": "Chạy lại AI soạn nháp cho một tài liệu authored (vd lần đầu LLM quá\ntải). Ghi đè content hiện tại của CHÍNH phiên bản này — muốn giữ bản cũ\nthì Lưu (stack version) trước.",
+        "operationId": "regenerate_document_document_repository__doc_id__regenerate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegeneratePrompt"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Regenerate Document",
         "tags": [
           "Document Templates & Pages (ADR-0042)"
         ]

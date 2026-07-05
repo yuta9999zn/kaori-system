@@ -6,7 +6,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, FileText, Sparkles } from 'lucide-react';
 import { Button, ErrorBanner, cn, api, type ProblemDetails } from '@/components/p2/foundation';
-import { FieldDef, IndexRow, TemplateDef, statusLabel } from './types';
+import { useLocale } from '@/lib/i18n/provider';
+import { FieldDef, IndexRow, TemplateDef, pickLabel, statusLabel } from './types';
 import { StatusLozenge, CompletenessBadge } from './metadata-form';
 
 function cellValue(f: FieldDef, row: IndexRow, users: Record<string, string>): React.ReactNode {
@@ -25,6 +26,7 @@ export function IndexView({ template, folderId, onAnalyzeGroup, onOpenDoc }: {
   onAnalyzeGroup: (docIds: string[]) => void;
   onOpenDoc: (docId: string, folderId: string) => void;
 }) {
+  const { locale } = useLocale();
   const [rows, setRows] = useState<IndexRow[] | null>(null);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -85,7 +87,7 @@ export function IndexView({ template, folderId, onAnalyzeGroup, onOpenDoc }: {
               </th>
               <th className="px-3 py-2 text-xs font-semibold">Tài liệu</th>
               {schema.map((f) => (
-                <th key={f.key} className="px-3 py-2 text-xs font-semibold whitespace-nowrap">{f.label_vi}</th>
+                <th key={f.key} className="px-3 py-2 text-xs font-semibold whitespace-nowrap">{pickLabel(f, locale)}</th>
               ))}
               <th className="px-3 py-2 text-xs font-semibold whitespace-nowrap">Thông tin</th>
             </tr>

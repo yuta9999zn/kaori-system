@@ -1601,6 +1601,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/document-repository/authored": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Authored Document
+         * @description Tạo tài liệu soạn-trong-Kaori theo bộ khung mẫu. Với `generate_prompt`,
+         *     AI (Qwen local) soạn nháp per-section off the request path — poll GET
+         *     …/content tới khi status='active'.
+         */
+        post: operations["create_authored_document_document_repository_authored_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/document-repository/files/{file_id}/download": {
         parameters: {
             query?: never;
@@ -1747,6 +1769,32 @@ export interface paths {
         patch: operations["patch_file_metadata_document_repository__doc_id__patch"];
         trace?: never;
     };
+    "/document-repository/{doc_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Document Content
+         * @description Nội dung tài liệu soạn (bất kỳ phiên bản nào) + outline của mẫu để
+         *     FE render/sửa đúng cột.
+         */
+        get: operations["get_document_content_document_repository__doc_id__content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Document Content
+         * @description Lưu tài liệu soạn = TẠO PHIÊN BẢN MỚI (Confluence page semantics) —
+         *     History Changes tự sinh từ chuỗi, không ghi đè lịch sử.
+         */
+        patch: operations["patch_document_content_document_repository__doc_id__content_patch"];
+        trace?: never;
+    };
     "/document-repository/{doc_id}/download": {
         parameters: {
             query?: never;
@@ -1759,6 +1807,27 @@ export interface paths {
          * @description Serve a filed document's bytes from the sha256-keyed blob store (K-8).
          */
         get: operations["download_repo_document_document_repository__doc_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/document-repository/{doc_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Document History
+         * @description History Changes — TỰ SINH từ chuỗi phiên bản (không ai gõ tay):
+         *     mọi phiên bản cùng (folder, name) của tài liệu này.
+         */
+        get: operations["get_document_history_document_repository__doc_id__history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1786,6 +1855,28 @@ export interface paths {
          *     warnings + completeness, never a hard block (Tenet 13).
          */
         patch: operations["patch_doc_metadata_document_repository__doc_id__metadata_patch"];
+        trace?: never;
+    };
+    "/document-repository/{doc_id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate Document
+         * @description Chạy lại AI soạn nháp cho một tài liệu authored (vd lần đầu LLM quá
+         *     tải). Ghi đè content hiện tại của CHÍNH phiên bản này — muốn giữ bản cũ
+         *     thì Lưu (stack version) trước.
+         */
+        post: operations["regenerate_document_document_repository__doc_id__regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/document-templates": {
@@ -5054,6 +5145,27 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** AuthoredCreate */
+        AuthoredCreate: {
+            /** Content */
+            content?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Folder Id
+             * Format: uuid
+             */
+            folder_id: string;
+            /**
+             * Generate Prompt
+             * @description Mô tả tài liệu + yêu cầu — AI soạn nháp
+             */
+            generate_prompt?: string | null;
+            /** Name Vi */
+            name_vi: string;
+            /** Template Id */
+            template_id?: string | null;
+        };
         /** BillingLineOut */
         BillingLineOut: {
             /** Actioned Revenue At Risk Vnd */
@@ -5539,6 +5651,15 @@ export interface components {
             granted: boolean;
             /** Notes */
             notes?: string | null;
+        };
+        /** ContentPatch */
+        ContentPatch: {
+            /** Change Note */
+            change_note?: string | null;
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
         };
         /** ContractIn */
         ContractIn: {
@@ -8445,6 +8566,11 @@ export interface components {
             reencrypt_started_at: string | null;
             /** Reencrypt Status */
             reencrypt_status: string;
+        };
+        /** RegeneratePrompt */
+        RegeneratePrompt: {
+            /** Generate Prompt */
+            generate_prompt: string;
         };
         /** RejectIn */
         RejectIn: {
@@ -13382,6 +13508,43 @@ export interface operations {
             };
         };
     };
+    create_authored_document_document_repository_authored_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-Department-ID"?: string | null;
+                "X-User-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthoredCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     download_repo_file_document_repository_files__file_id__download_get: {
         parameters: {
             query?: never;
@@ -13675,7 +13838,111 @@ export interface operations {
             };
         };
     };
+    get_document_content_document_repository__doc_id__content_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_document_content_document_repository__doc_id__content_patch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+            };
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     download_repo_document_document_repository__doc_id__download_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_document_history_document_repository__doc_id__history_get: {
         parameters: {
             query?: never;
             header: {
@@ -13727,6 +13994,43 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerate_document_document_repository__doc_id__regenerate_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegeneratePrompt"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1943,6 +1943,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/document-templates/from-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Template From File
+         * @description Dựng BẢN NHÁP mẫu từ một file đã upload (run_id của /api/v1/upload):
+         *     AI nhận diện cấu trúc (mục/bảng/cột) → bản nháp is_active=FALSE — người
+         *     dùng duyệt/sửa trong trình sửa Mẫu rồi kích hoạt. Poll GET template tới
+         *     khi description hết marker '⏳'.
+         */
+        post: operations["create_template_from_file_document_templates_from_file_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/document-templates/{template_id}": {
         parameters: {
             query?: never;
@@ -9383,6 +9406,18 @@ export interface components {
             /** Type Key */
             type_key: string;
         };
+        /** TemplateFromFile */
+        TemplateFromFile: {
+            /** Name Vi */
+            name_vi: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Type Key */
+            type_key?: string | null;
+        };
         /** TemplatePatch */
         TemplatePatch: {
             /** Approval Chain Id */
@@ -14250,6 +14285,43 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_template_from_file_document_templates_from_file_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-Department-ID"?: string | null;
+                "X-User-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateFromFile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -11669,6 +11669,41 @@
         "title": "TemplateCreate",
         "type": "object"
       },
+      "TemplateFromFile": {
+        "properties": {
+          "name_vi": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name Vi",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "type_key": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "pattern": "^[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Key"
+          }
+        },
+        "required": [
+          "run_id",
+          "name_vi"
+        ],
+        "title": "TemplateFromFile",
+        "type": "object"
+      },
       "TemplatePatch": {
         "properties": {
           "approval_chain_id": {
@@ -22101,6 +22136,92 @@
           }
         },
         "summary": "Create Template",
+        "tags": [
+          "Document Templates & Pages (ADR-0042)"
+        ]
+      }
+    },
+    "/document-templates/from-file": {
+      "post": {
+        "description": "Dựng BẢN NHÁP mẫu từ một file đã upload (run_id của /api/v1/upload):\nAI nhận diện cấu trúc (mục/bảng/cột) → bản nháp is_active=FALSE — người\ndùng duyệt/sửa trong trình sửa Mẫu rồi kích hoạt. Poll GET template tới\nkhi description hết marker '⏳'.",
+        "operationId": "create_template_from_file_document_templates_from_file_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Department-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Department-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateFromFile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Template From File",
         "tags": [
           "Document Templates & Pages (ADR-0042)"
         ]

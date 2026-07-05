@@ -190,3 +190,20 @@ def test_content_custom_section_allowed_prose_only():
 def test_content_none_and_garbage_safe():
     assert validate_content(OUTLINE, None).normalized == {"sections": []}
     assert validate_content(None, {"sections": "not-a-list"}).normalized == {"sections": []}
+
+
+def test_content_adhoc_table_with_inline_columns():
+    """Tài liệu không mẫu: mục mang cột riêng trong content — bảng tự do."""
+    r = validate_content([], {"sections": [
+        {"key": "bang_rieng", "heading_vi": "Bảng tự tạo",
+         "columns": [
+             {"key": "ten", "label_vi": "Tên", "kind": "text"},
+             {"key": "lk", "label_vi": "Link", "kind": "link"},
+             {"key": "hacked", "label_vi": "X", "kind": "drop_table"},  # kind lạ → text
+         ],
+         "rows": [{"ten": "A", "lk": {"text": "tài liệu", "url": "https://x.vn"}}]},
+    ]})
+    sec = r.normalized["sections"][0]
+    assert sec["columns"][2]["kind"] == "text"
+    assert sec["rows"][0]["ten"] == "A"
+    assert sec["rows"][0]["lk"]["url"] == "https://x.vn"

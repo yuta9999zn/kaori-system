@@ -3,12 +3,12 @@
 // chỉ đọc — Nhân bản để tuỳ chỉnh). Schema builder: mỗi dòng = 1 thuộc tính.
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Loader2, Plus, Copy, Pencil, Save, X, Trash2, GripVertical,
+  Loader2, Plus, Copy, Pencil, Save, X, Trash2, GripVertical, FileUp, Sparkles,
 } from 'lucide-react';
 import {
-  Button, Badge, ErrorBanner, cn, api, type ProblemDetails,
+  Button, Badge, ErrorBanner, cn, api, API_BASE, type ProblemDetails,
 } from '@/components/p2/foundation';
 import { PageHeader } from '@/components/p2/shell';
 import { FieldDef, FieldKind, SectionDef, TemplateDef, WIDTH_PRESETS, statusLabel } from './types';
@@ -55,6 +55,8 @@ function TemplateEditor({ tpl, onClose, onSaved }: {
           metadata_schema: fields.filter((f) => f.key && f.label_vi),
           section_outline: sections.filter((s) => s.heading_vi),
           default_labels: labels.split(',').map((s) => s.trim()).filter(Boolean),
+          // bản nháp AI (is_active=false) → Lưu là duyệt + kích hoạt
+          ...(tpl.is_active ? {} : { is_active: true }),
         }),
       });
       onSaved();
@@ -252,11 +254,15 @@ function TemplateEditor({ tpl, onClose, onSaved }: {
 }
 
 // ─── list page ──────────────────────────────────────────────────────────
+const TOKEN_KEY = 'kaori.access_token';
+
 export default function TemplateManagerPage() {
   const [templates, setTemplates] = useState<TemplateDef[] | null>(null);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
   const [editing, setEditing] = useState<TemplateDef | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -265,6 +271,47 @@ export default function TemplateManagerPage() {
     } catch (e: any) { setProblem(e); }
   }, []);
   useEffect(() => { load(); }, [load]);
+
+  // đang có bản nháp AI phân tích ('⏳') → poll danh sách tới khi xong
+  const analyzing = (templates || []).some((t) => (t.description || '').startsWith('⏳'));
+  useEffect(() => {
+    if (!analyzing) return;
+    const timer = setInterval(load, 4000);
+    return () => clearInterval(timer);
+  }, [analyzing, load]);
+
+  async function onUploadTemplateFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setUploading(true);
+    setProblem(null);
+    try {
+      const fd = new FormData();
+      fd.append('file', f);
+      const res = await fetch(`${API_BASE}/api/v1/upload`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${window.localStorage.getItem(TOKEN_KEY) ?? ''}`,
+          'Idempotency-Key': crypto.randomUUID(),
+          'X-Template-Analysis': 'true',
+        },
+        body: fd,
+      });
+      const j = await res.json();
+      if (!res.ok || !j.run_id) throw { title: j.title || j.detail || `HTTP ${res.status}` } as ProblemDetails;
+      const name = f.name.replace(/\.[^.]+$/, '');
+      await api('/api/v1/document-templates/from-file', {
+        method: 'POST',
+        body: JSON.stringify({ run_id: j.run_id, name_vi: name }),
+      });
+      await load(); // bản nháp '⏳' xuất hiện → poll tự chạy
+    } catch (err: any) {
+      setProblem(err.title ? err : { title: err?.message || 'Tải file mẫu thất bại' });
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function clone(src: TemplateDef) {
     const name = window.prompt('Tên mẫu mới (nhân bản từ ' + src.name_vi + '):', src.name_vi + ' — tuỳ chỉnh');
@@ -300,6 +347,8 @@ export default function TemplateManagerPage() {
   const globals = (templates || []).filter((t) => t.is_global);
 
   function row(t: TemplateDef) {
+    const isAnalyzing = (t.description || '').startsWith('⏳');
+    const isFailed = (t.description || '').startsWith('⚠️');
     return (
       <div key={t.template_id}
         className="flex items-center gap-2.5 px-3 py-2.5 border-b border-[var(--border-color)]/50 last:border-b-0 hover:bg-[var(--bg-app)]/40">
@@ -307,7 +356,16 @@ export default function TemplateManagerPage() {
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium truncate">
             {t.name_vi}
-            {!t.is_active && <Badge variant="default" className="ml-1.5 text-[9px]">tắt</Badge>}
+            {isAnalyzing && (
+              <Badge variant="default" className="ml-1.5 text-[9px] inline-flex items-center gap-1">
+                <Loader2 className="w-2.5 h-2.5 animate-spin" /> AI đang phân tích
+              </Badge>
+            )}
+            {!t.is_active && !isAnalyzing && (
+              <Badge variant="default" className="ml-1.5 text-[9px]">
+                {isFailed ? 'nháp — AI lỗi' : 'nháp — chờ duyệt'}
+              </Badge>
+            )}
           </p>
           <p className="text-[11px] text-[var(--text-secondary)] truncate">
             {t.metadata_schema.length} thuộc tính · {t.section_outline.length} mục
@@ -323,10 +381,10 @@ export default function TemplateManagerPage() {
           {busy === t.template_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Copy className="w-3.5 h-3.5" />}
           Nhân bản
         </button>
-        {!t.is_global && (
+        {!t.is_global && !isAnalyzing && (
           <button onClick={() => setEditing(t)}
             className="inline-flex items-center gap-1 text-xs text-[var(--primary-gold-dark)] hover:underline shrink-0">
-            <Pencil className="w-3.5 h-3.5" /> Sửa
+            <Pencil className="w-3.5 h-3.5" /> {t.is_active ? 'Sửa' : 'Duyệt & sửa'}
           </button>
         )}
       </div>
@@ -339,7 +397,15 @@ export default function TemplateManagerPage() {
         title="Mẫu tài liệu"
         description="Định nghĩa loại tài liệu: thuộc tính cần khai (bảng Page Properties) + các mục nội dung cần có. Gắn mẫu vào trang thư mục để tài liệu tải lên tự thừa hưởng."
         actions={
-          <Button onClick={createBlank}><Plus className="w-4 h-4 mr-1.5" /> Tạo mẫu mới</Button>
+          <div className="flex items-center gap-2">
+            <input ref={fileRef} type="file" hidden onChange={onUploadTemplateFile}
+              accept=".pdf,.docx,.doc,.md,.txt" />
+            <Button variant="secondary" onClick={() => fileRef.current?.click()} disabled={uploading}>
+              {uploading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <FileUp className="w-4 h-4 mr-1.5" />}
+              Tạo mẫu từ file
+            </Button>
+            <Button onClick={createBlank}><Plus className="w-4 h-4 mr-1.5" /> Tạo mẫu mới</Button>
+          </div>
         }
       />
       {problem && <ErrorBanner problem={problem} />}

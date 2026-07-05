@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 
 from ..reasoning.collection_insight import run_collection_insight
 from ..reasoning.document_author import run_document_generation
+from ..reasoning.template_author import ANALYZING_MARKER, run_template_analysis
 from ..shared.db import acquire_for_tenant
 from ..shared.doc_metadata import validate_content, validate_metadata
 
@@ -235,6 +236,52 @@ async def patch_template(
                 WHERE template_id = ${len(args)}
                 RETURNING {_TPL_COLS}""", *args)
     return _tpl_out(r)
+
+
+class TemplateFromFile(BaseModel):
+    run_id: UUID
+    name_vi: str = Field(..., min_length=1, max_length=200)
+    type_key: Optional[str] = Field(None, min_length=1, max_length=40, pattern=r"^[a-z0-9_]+$")
+
+
+@router.post("/document-templates/from-file", status_code=202)
+async def create_template_from_file(
+    body: TemplateFromFile,
+    background_tasks: BackgroundTasks,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_department_id: Optional[UUID] = Header(None, alias="X-Department-ID"),
+    x_user_id: Optional[UUID] = Header(None, alias="X-User-ID"),
+):
+    """Dựng BẢN NHÁP mẫu từ một file đã upload (run_id của /api/v1/upload):
+    AI nhận diện cấu trúc (mục/bảng/cột) → bản nháp is_active=FALSE — người
+    dùng duyệt/sửa trong trình sửa Mẫu rồi kích hoạt. Poll GET template tới
+    khi description hết marker '⏳'."""
+    import re as _re
+    type_key = body.type_key or (_re.sub(r"[^a-z0-9]+", "_",
+                                          body.name_vi.lower().replace("đ", "d"))
+                                  .strip("_")[:40] or "mau_tu_file")
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        run_ok = await conn.fetchval(
+            "SELECT 1 FROM pipeline_runs WHERE run_id = $1", body.run_id)
+        if not run_ok:
+            raise HTTPException(status_code=404, detail="upload run not found")
+        try:
+            r = await conn.fetchrow(
+                f"""INSERT INTO document_type_template
+                       (enterprise_id, department_id, type_key, name_vi, icon,
+                        description, is_active, created_by)
+                   VALUES ($1, $2, $3, $4, '📄', $5, FALSE, $6)
+                   RETURNING {_TPL_COLS}""",
+                x_enterprise_id, x_department_id, type_key, body.name_vi,
+                ANALYZING_MARKER, x_user_id)
+        except Exception as e:
+            if "uq_doctpl_scope_key" in str(e):
+                raise HTTPException(status_code=409,
+                                    detail=f"Đã có mẫu với mã '{type_key}'")
+            raise
+    background_tasks.add_task(run_template_analysis, r["template_id"],
+                              x_enterprise_id, body.run_id)
+    return {"template_id": str(r["template_id"]), "status": "analyzing"}
 
 
 # ─────────────────────── folder-as-page (nghiệp vụ page) ─────────────────

@@ -207,3 +207,37 @@ def test_content_adhoc_table_with_inline_columns():
     assert sec["columns"][2]["kind"] == "text"
     assert sec["rows"][0]["ten"] == "A"
     assert sec["rows"][0]["lk"]["url"] == "https://x.vn"
+
+
+# ─── sanitize_template_draft (AI dựng mẫu từ file — ADR-0042 P3) ──────
+
+from ai_orchestrator.shared.doc_metadata import sanitize_template_draft
+
+
+def test_template_draft_sanitized():
+    clean = sanitize_template_draft({
+        "icon": "💬", "description": "Chuẩn thông báo",
+        "metadata_schema": [
+            {"key": "owner", "label_vi": "Người thực hiện", "kind": "user", "required": True},
+            {"key": "bad", "label_vi": "Kiểu lạ", "kind": "sql_injection"},
+        ],
+        "section_outline": [
+            {"key": "loi", "heading_vi": "Bảng lỗi", "body_kind": "table",
+             "columns": [{"key": "ma", "label_vi": "Mã", "kind": "text", "width": 100},
+                          {"key": "lk", "label_vi": "Link", "kind": "link", "width": 5000}]},
+            {"key": "loi", "heading_vi": "Trùng key — bỏ"},
+            {"heading_vi": "Mô tả tự do"},
+        ],
+    })
+    assert clean["metadata_schema"][1]["kind"] == "text"          # kind lạ → text
+    cols = clean["section_outline"][0]["columns"]
+    assert cols[0]["width"] == 90                                  # snap 100 → 90
+    assert cols[1]["width"] == 420                                 # kẹp 5000 → 420
+    keys = [s["key"] for s in clean["section_outline"]]
+    assert keys.count("loi") == 1                                  # trùng key bỏ
+    assert clean["section_outline"][1]["body_kind"] == "prose"
+
+
+def test_template_draft_garbage_safe():
+    clean = sanitize_template_draft(None)
+    assert clean["metadata_schema"] == [] and clean["section_outline"] == []

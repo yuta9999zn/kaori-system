@@ -201,6 +201,85 @@ def validate_metadata(
     )
 
 
+# ─── template draft sanitizer (AI dựng mẫu từ file — ADR-0042 P3) ──────
+_WIDTH_PRESETS = (90, 160, 280, 420)
+
+
+def _clean_columns(cols: Any, limit: int = 12) -> list[dict]:
+    out: list[dict] = []
+    if not isinstance(cols, list):
+        return out
+    for c in cols[:limit]:
+        if not isinstance(c, dict) or not (c.get("key") or c.get("label_vi")):
+            continue
+        kind = str(c.get("kind", "text"))
+        width = c.get("width")
+        if isinstance(width, (int, float)) and not isinstance(width, bool):
+            width = min(_WIDTH_PRESETS, key=lambda p: abs(p - int(width)))
+        else:
+            width = None
+        out.append({
+            "key": str(c.get("key") or c["label_vi"])[:40],
+            "label_vi": str(c.get("label_vi") or c["key"])[:120],
+            **({"label_en": str(c["label_en"])[:120]} if c.get("label_en") else {}),
+            "kind": kind if kind in KINDS else "text",
+            **({"options": [str(o)[:60] for o in c["options"][:20]]}
+               if isinstance(c.get("options"), list) and c["options"] else {}),
+            **({"width": width} if width else {}),
+        })
+    return out
+
+
+def sanitize_template_draft(draft: Any) -> dict:
+    """Ép bản nháp template do AI sinh về đúng khuôn: kind trong whitelist,
+    width snap về mức chuẩn, giới hạn số field/mục/cột. AI đề xuất — hệ
+    thống ép khuôn — người duyệt."""
+    draft = draft if isinstance(draft, dict) else {}
+    fields: list[dict] = []
+    for f in (draft.get("metadata_schema") or [])[:10]:
+        if not isinstance(f, dict) or not (f.get("key") or f.get("label_vi")):
+            continue
+        kind = str(f.get("kind", "text"))
+        fields.append({
+            "key": str(f.get("key") or f["label_vi"])[:40],
+            "label_vi": str(f.get("label_vi") or f["key"])[:120],
+            **({"label_en": str(f["label_en"])[:120]} if f.get("label_en") else {}),
+            "kind": kind if kind in KINDS else "text",
+            "required": bool(f.get("required", False)),
+            **({"options": [str(o)[:60] for o in f["options"][:20]]}
+               if isinstance(f.get("options"), list) and f["options"] else {}),
+            **({"default": str(f["default"])[:60]} if f.get("default") else {}),
+        })
+
+    sections: list[dict] = []
+    seen_keys: set[str] = set()
+    for s in (draft.get("section_outline") or [])[:10]:
+        if not isinstance(s, dict) or not (s.get("key") or s.get("heading_vi")):
+            continue
+        key = str(s.get("key") or s["heading_vi"])[:40]
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+        body_kind = str(s.get("body_kind", "prose"))
+        columns = _clean_columns(s.get("columns"))
+        sections.append({
+            "key": key,
+            "heading_vi": str(s.get("heading_vi") or key)[:300],
+            **({"heading_en": str(s["heading_en"])[:300]} if s.get("heading_en") else {}),
+            **({"icon": str(s["icon"])[:16]} if s.get("icon") else {}),
+            **({"hint_vi": str(s["hint_vi"])[:500]} if s.get("hint_vi") else {}),
+            "body_kind": body_kind if body_kind in ("prose", "table", "checklist") else "prose",
+            **({"columns": columns} if columns and body_kind == "table" else {}),
+        })
+
+    return {
+        "icon": str(draft.get("icon") or "📄")[:16],
+        "description": str(draft.get("description") or "")[:600],
+        "metadata_schema": fields,
+        "section_outline": sections,
+    }
+
+
 # ─── authored-document content (ADR-0042 Phase 2, mig 140) ─────────────
 _LINK_SCHEMES = ("http://", "https://")
 

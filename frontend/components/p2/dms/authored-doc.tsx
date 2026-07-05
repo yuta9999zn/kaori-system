@@ -14,6 +14,7 @@ import { Button, Badge, ErrorBanner, cn, api, type ProblemDetails } from '@/comp
 import { useLocale } from '@/lib/i18n/provider';
 import { Markdown } from './md';
 import { MdToolbar } from './md-toolbar';
+import { NotesPanel } from './notes-panel';
 import { MetadataForm, StatusLozenge, CompletenessBadge } from './metadata-form';
 import {
   AuthoredDoc, DocHistoryRow, FieldDef, LinkVal, SectionContent, SectionDef,
@@ -68,7 +69,9 @@ function SectionView({ sec, odef, locale, index }: {
               <tr className="bg-[var(--bg-app)]/60 text-left">
                 <th className="px-2 py-1.5 text-xs font-semibold w-10">#</th>
                 {columns.map((c) => (
-                  <th key={c.key} className="px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap">
+                  <th key={c.key}
+                    style={c.width ? { width: c.width, minWidth: c.width, maxWidth: c.width } : undefined}
+                    className="px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap">
                     {pickLabel(c, locale)}
                   </th>
                 ))}
@@ -79,7 +82,9 @@ function SectionView({ sec, odef, locale, index }: {
                 <tr key={i} className="border-t border-[var(--border-color)]/50 align-top">
                   <td className="px-2 py-1.5 text-xs text-[var(--text-secondary)] tabular-nums">{i + 1}</td>
                   {columns.map((c) => (
-                    <td key={c.key} className="px-2.5 py-1.5 max-w-[280px]">
+                    <td key={c.key}
+                      style={c.width ? { width: c.width, minWidth: c.width, maxWidth: c.width } : undefined}
+                      className={cn('px-2.5 py-1.5', !c.width && 'max-w-[280px]')}>
                       <CellView col={c} value={row[c.key]} />
                     </td>
                   ))}
@@ -208,9 +213,22 @@ function SectionEdit({ sec, odef, locale, onChange, onRemove }: {
           <table className="w-full">
             <thead>
               <tr className="text-left">
-                {columns.map((c) => (
-                  <th key={c.key} className="px-1.5 py-1 text-[10px] font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                {columns.map((c, ci) => (
+                  <th key={c.key} className="px-1.5 py-1 text-[10px] font-semibold text-[var(--text-secondary)] whitespace-nowrap align-bottom">
                     {pickLabel(c, locale)}
+                    {isCustom && (
+                      // chỉnh độ rộng cột (px) cho bảng tự do
+                      <input type="number" min={40} max={1200} step={10}
+                        value={c.width ?? ''} placeholder="px" title="Độ rộng cột (px)"
+                        onChange={(e) => {
+                          const w = e.target.value === '' ? undefined : Math.max(40, Math.min(1200, Number(e.target.value)));
+                          onChange({
+                            ...sec,
+                            columns: (sec.columns || []).map((x, j) => j === ci ? { ...x, width: w } : x),
+                          });
+                        }}
+                        className="ml-1 w-14 px-1 py-0 text-[10px] font-normal bg-white border border-[var(--border-color)]/60 rounded" />
+                    )}
                   </th>
                 ))}
                 <th className="w-8" />
@@ -501,6 +519,9 @@ export function AuthoredDocPage({ docId, onBack, onSaved }: {
             onAdd={(sec) => setDraft((d) => [...d, sec])} />
         </div>
       )}
+
+      {/* Ghi chú (Confluence page comments) */}
+      {mode === 'view' && doc.status !== 'generating' && <NotesPanel docId={doc.doc_id} />}
 
       {/* History Changes — tự sinh từ chuỗi phiên bản */}
       {history && history.length > 0 && mode === 'view' && (

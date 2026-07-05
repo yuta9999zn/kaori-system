@@ -853,6 +853,77 @@ async def get_document_history(
     } for r in rows]}
 
 
+# ───────────── ghi chú tài liệu (mig 141 — Confluence page comments) ────
+class NoteCreate(BaseModel):
+    body_md: str = Field(..., min_length=1, max_length=8000)
+
+
+@router.get("/document-repository/{doc_id}/notes")
+async def list_notes(
+    doc_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Ghi chú theo TÀI LIỆU (mọi phiên bản cùng folder+name) — lưu nội dung
+    tạo version mới không được làm 'mất' ghi chú của bản trước."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        d = await conn.fetchrow(
+            """SELECT folder_id, name_vi FROM document_repository_file
+               WHERE doc_id = $1 AND deleted_at IS NULL""", doc_id)
+        if d is None:
+            raise HTTPException(status_code=404, detail="document not found")
+        rows = await conn.fetch(
+            """SELECT n.note_id, n.body_md, n.author_id, n.created_at
+               FROM document_note n
+               JOIN document_repository_file f ON f.doc_id = n.doc_id  -- tenant-filter-lint: allow
+               WHERE f.folder_id = $1 AND f.name_vi = $2
+                 AND n.deleted_at IS NULL
+               ORDER BY n.created_at""",
+            d["folder_id"], d["name_vi"])
+    return {"items": [{
+        "note_id": str(r["note_id"]), "body_md": r["body_md"],
+        "author_id": str(r["author_id"]) if r["author_id"] else None,
+        "created_at": r["created_at"].isoformat() if r["created_at"] else None,
+    } for r in rows]}
+
+
+@router.post("/document-repository/{doc_id}/notes", status_code=201)
+async def create_note(
+    body: NoteCreate,
+    doc_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    x_user_id: Optional[UUID] = Header(None, alias="X-User-ID"),
+):
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        ok = await conn.fetchval(
+            """SELECT 1 FROM document_repository_file
+               WHERE doc_id = $1 AND deleted_at IS NULL""", doc_id)
+        if not ok:
+            raise HTTPException(status_code=404, detail="document not found")
+        r = await conn.fetchrow(
+            """INSERT INTO document_note (enterprise_id, doc_id, body_md, author_id)
+               VALUES ($1, $2, $3, $4)
+               RETURNING note_id, created_at""",
+            x_enterprise_id, doc_id, body.body_md.strip(), x_user_id)
+    return {"note_id": str(r["note_id"]),
+            "created_at": r["created_at"].isoformat() if r["created_at"] else None}
+
+
+@router.delete("/document-repository/{doc_id}/notes/{note_id}")
+async def delete_note(
+    doc_id: UUID = Path(...),
+    note_id: UUID = Path(...),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await conn.fetchrow(
+            """UPDATE document_note SET deleted_at = NOW()
+               WHERE note_id = $1 AND doc_id = $2 AND deleted_at IS NULL
+               RETURNING note_id""", note_id, doc_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="note not found")
+    return {"status": "deleted"}
+
+
 # ─────────────────────────── insights (async) ───────────────────────────
 @router.post("/document-repository/insights", status_code=202)
 async def create_insight(

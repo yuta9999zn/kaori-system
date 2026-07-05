@@ -19,6 +19,7 @@ import { MetadataForm, CompletenessBadge, StatusLozenge } from './metadata-form'
 import { IndexView } from './index-view';
 import { InsightPanel } from './insight-panel';
 import { AuthoredDocPage } from './authored-doc';
+import { NotesPanel } from './notes-panel';
 import {
   DocRow, FolderPageData, PageVersion, TemplateDef, FieldDef,
 } from './types';
@@ -359,8 +360,9 @@ function DocItem({ d, schema, statusField, onChanged, onOpenAuthored }: {
         </a>
       </div>
       {open && (
-        <div className="px-10 pb-3">
+        <div className="px-10 pb-3 space-y-3">
           <MetadataForm doc={d} schema={schema} onSaved={() => onChanged()} />
+          <NotesPanel docId={d.doc_id} />
         </div>
       )}
     </div>

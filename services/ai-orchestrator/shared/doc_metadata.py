@@ -274,6 +274,7 @@ def validate_content(outline: Any, content: Any) -> MetadataValidation:
                 if not isinstance(c, dict) or not c.get("key"):
                     continue
                 kind = str(c.get("kind", "text"))
+                width = c.get("width")
                 clean_cols.append({
                     "key": str(c["key"])[:40],
                     "label_vi": str(c.get("label_vi") or c["key"])[:120],
@@ -281,6 +282,9 @@ def validate_content(outline: Any, content: Any) -> MetadataValidation:
                     "kind": kind if kind in KINDS else "text",
                     **({"options": [str(o)[:60] for o in c["options"][:20]]}
                        if isinstance(c.get("options"), list) else {}),
+                    # độ rộng cột theo px — kẹp 40..1200
+                    **({"width": max(40, min(1200, int(width)))}
+                       if isinstance(width, (int, float)) and not isinstance(width, bool) else {}),
                 })
             if clean_cols:
                 norm_sec["columns"] = clean_cols

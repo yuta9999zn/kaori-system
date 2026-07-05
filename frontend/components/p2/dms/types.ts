@@ -11,8 +11,16 @@ export interface FieldDef {
   required?: boolean;
   options?: string[];
   default?: string;
+  width?: number; // độ rộng cột (px) khi là cột bảng
   // 5-locale labels: label_en / label_ja / label_ko / label_zh (optional).
   [extra: string]: unknown;
+}
+
+export interface DocNote {
+  note_id: string;
+  body_md: string;
+  author_id: string | null;
+  created_at: string | null;
 }
 
 export interface SectionDef {

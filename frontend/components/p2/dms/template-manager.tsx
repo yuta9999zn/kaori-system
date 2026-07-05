@@ -155,19 +155,90 @@ function TemplateEditor({ tpl, onClose, onSaved }: {
         </div>
         <div className="space-y-1.5">
           {sections.map((s, i) => (
-            <div key={i} className="flex items-center gap-1.5 bg-[var(--bg-app)]/40 border border-[var(--border-color)]/60 rounded px-2 py-1.5">
-              <input value={s.icon || ''} placeholder="🎯" onChange={(e) => setSection(i, { icon: e.target.value })}
-                className={cn(inputCls, 'w-12 text-center')} />
-              <input value={s.heading_vi} placeholder="Tiêu đề mục (vd Phạm vi)"
-                onChange={(e) => setSection(i, { heading_vi: e.target.value })}
-                className={cn(inputCls, 'w-44')} />
-              <input value={s.hint_vi || ''} placeholder="Gợi ý nội dung mục này…"
-                onChange={(e) => setSection(i, { hint_vi: e.target.value })}
-                className={cn(inputCls, 'flex-1')} />
-              <button onClick={() => setSections((ss) => ss.filter((_, j) => j !== i))}
-                className="text-[var(--text-secondary)] hover:text-[var(--state-error)] shrink-0">
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+            <div key={i} className="bg-[var(--bg-app)]/40 border border-[var(--border-color)]/60 rounded px-2 py-1.5 space-y-1.5">
+              <div className="flex items-center gap-1.5">
+                <input value={s.icon || ''} placeholder="🎯" onChange={(e) => setSection(i, { icon: e.target.value })}
+                  className={cn(inputCls, 'w-12 text-center')} />
+                <input value={s.heading_vi} placeholder="Tiêu đề mục (vd Phạm vi)"
+                  onChange={(e) => setSection(i, { heading_vi: e.target.value, key: (s as any).key || slugKey(e.target.value) })}
+                  className={cn(inputCls, 'w-40')} />
+                <input value={(s as any).heading_en || ''} placeholder="EN heading"
+                  onChange={(e) => setSection(i, { heading_en: e.target.value || undefined } as any)}
+                  className={cn(inputCls, 'w-32')} />
+                <input value={s.hint_vi || ''} placeholder="Gợi ý nội dung mục này…"
+                  onChange={(e) => setSection(i, { hint_vi: e.target.value })}
+                  className={cn(inputCls, 'flex-1')} />
+                <select value={s.body_kind || 'prose'}
+                  onChange={(e) => setSection(i, {
+                    body_kind: e.target.value as any,
+                    columns: e.target.value === 'table' ? (s.columns || []) : undefined,
+                  })}
+                  className={cn(inputCls, 'w-24')}>
+                  <option value="prose">Văn bản</option>
+                  <option value="table">Bảng</option>
+                  <option value="checklist">Checklist</option>
+                </select>
+                <button onClick={() => setSections((ss) => ss.filter((_, j) => j !== i))}
+                  className="text-[var(--text-secondary)] hover:text-[var(--state-error)] shrink-0">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* cột của mục dạng Bảng — nhãn VI/EN + kiểu + độ rộng px */}
+              {s.body_kind === 'table' && (
+                <div className="pl-4 space-y-1">
+                  {(s.columns || []).map((c, ci) => (
+                    <div key={ci} className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[10px] text-[var(--text-secondary)] w-4 text-right">{ci + 1}.</span>
+                      <input value={c.label_vi} placeholder="Nhãn cột (vd Mã lỗi)"
+                        onChange={(e) => setSection(i, {
+                          columns: (s.columns || []).map((x, j) => j === ci
+                            ? { ...x, label_vi: e.target.value, key: x.key || slugKey(e.target.value) } : x),
+                        })}
+                        className={cn(inputCls, 'w-36')} />
+                      <input value={(c as any).label_en || ''} placeholder="EN"
+                        onChange={(e) => setSection(i, {
+                          columns: (s.columns || []).map((x, j) => j === ci
+                            ? { ...x, label_en: e.target.value || undefined } : x) as any,
+                        })}
+                        className={cn(inputCls, 'w-28')} />
+                      <select value={c.kind}
+                        onChange={(e) => setSection(i, {
+                          columns: (s.columns || []).map((x, j) => j === ci
+                            ? { ...x, kind: e.target.value as FieldKind } : x),
+                        })}
+                        className={cn(inputCls, 'w-24')}>
+                        {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                      </select>
+                      <input type="number" min={40} max={1200} step={10} value={c.width ?? ''}
+                        placeholder="px" title="Độ rộng cột (px)"
+                        onChange={(e) => setSection(i, {
+                          columns: (s.columns || []).map((x, j) => j === ci
+                            ? { ...x, width: e.target.value === '' ? undefined : Math.max(40, Math.min(1200, Number(e.target.value))) } : x),
+                        })}
+                        className={cn(inputCls, 'w-16')} />
+                      {(c.kind === 'select' || c.kind === 'status') && (
+                        <input value={(c.options || []).join(', ')} placeholder="lựa chọn, phẩy"
+                          onChange={(e) => setSection(i, {
+                            columns: (s.columns || []).map((x, j) => j === ci
+                              ? { ...x, options: e.target.value.split(',').map((o) => o.trim()).filter(Boolean) } : x),
+                          })}
+                          className={cn(inputCls, 'flex-1 min-w-[140px]')} />
+                      )}
+                      <button onClick={() => setSection(i, { columns: (s.columns || []).filter((_, j) => j !== ci) })}
+                        className="text-[var(--text-secondary)] hover:text-[var(--state-error)]">
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                  <button onClick={() => setSection(i, {
+                    columns: [...(s.columns || []), { key: '', label_vi: '', kind: 'text' as FieldKind }],
+                  })}
+                    className="text-xs text-[var(--primary-gold-dark)] hover:underline inline-flex items-center gap-1">
+                    <Plus className="w-3 h-3" /> Thêm cột
+                  </button>
+                </div>
+              )}
             </div>
           ))}
           {sections.length === 0 && <p className="text-xs text-[var(--text-secondary)] italic">Chưa có mục nào.</p>}

@@ -11,7 +11,7 @@ import {
   Button, Badge, ErrorBanner, cn, api, type ProblemDetails,
 } from '@/components/p2/foundation';
 import { PageHeader } from '@/components/p2/shell';
-import { FieldDef, FieldKind, SectionDef, TemplateDef, statusLabel } from './types';
+import { FieldDef, FieldKind, SectionDef, TemplateDef, WIDTH_PRESETS, statusLabel } from './types';
 
 const KIND_LABEL: Record<FieldKind, string> = {
   text: 'Chữ ngắn', long_text: 'Đoạn văn', number: 'Số', money: 'Tiền (VNĐ)',
@@ -210,13 +210,16 @@ function TemplateEditor({ tpl, onClose, onSaved }: {
                         className={cn(inputCls, 'w-24')}>
                         {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                       </select>
-                      <input type="number" min={40} max={1200} step={10} value={c.width ?? ''}
-                        placeholder="px" title="Độ rộng cột (px)"
+                      <select value={c.width ?? ''} title="Độ rộng cột"
                         onChange={(e) => setSection(i, {
                           columns: (s.columns || []).map((x, j) => j === ci
-                            ? { ...x, width: e.target.value === '' ? undefined : Math.max(40, Math.min(1200, Number(e.target.value))) } : x),
+                            ? { ...x, width: e.target.value === '' ? undefined : Number(e.target.value) } : x),
                         })}
-                        className={cn(inputCls, 'w-16')} />
+                        className={cn(inputCls, 'w-24')}>
+                        {WIDTH_PRESETS.map((p) => (
+                          <option key={p.label} value={p.value ?? ''}>{p.label}</option>
+                        ))}
+                      </select>
                       {(c.kind === 'select' || c.kind === 'status') && (
                         <input value={(c.options || []).join(', ')} placeholder="lựa chọn, phẩy"
                           onChange={(e) => setSection(i, {

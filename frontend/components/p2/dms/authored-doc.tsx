@@ -8,11 +8,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Loader2, Pencil, Save, X, Plus, Trash2, History, ExternalLink, Sparkles,
-  AlertTriangle, ArrowLeft,
+  AlertTriangle, ArrowLeft, Link2, Table2, Type,
 } from 'lucide-react';
 import { Button, Badge, ErrorBanner, cn, api, type ProblemDetails } from '@/components/p2/foundation';
 import { useLocale } from '@/lib/i18n/provider';
 import { Markdown } from './md';
+import { MdToolbar } from './md-toolbar';
 import { MetadataForm, StatusLozenge, CompletenessBadge } from './metadata-form';
 import {
   AuthoredDoc, DocHistoryRow, FieldDef, LinkVal, SectionContent, SectionDef,
@@ -53,7 +54,7 @@ function SectionView({ sec, odef, locale, index }: {
 }) {
   const heading = (odef && pickLabel(odef, locale, 'heading'))
     || pickLabel(sec as any, locale, 'heading') || sec.key;
-  const columns = odef?.columns || [];
+  const columns = odef?.columns || sec.columns || [];
   return (
     <section>
       <h2 className="text-base font-semibold mb-1.5">
@@ -148,21 +149,60 @@ function CellInput({ col, value, onChange }: {
     onChange={(e) => onChange(e.target.value || undefined)} />;
 }
 
-function SectionEdit({ sec, odef, locale, onChange }: {
+function SectionEdit({ sec, odef, locale, onChange, onRemove }: {
   sec: SectionContent; odef: SectionDef | undefined; locale: string;
   onChange: (s: SectionContent) => void;
+  onRemove?: () => void;
 }) {
-  const columns = odef?.columns || [];
-  const heading = (odef && pickLabel(odef, locale, 'heading')) || sec.key;
+  const columns = odef?.columns || sec.columns || [];
+  const heading = (odef && pickLabel(odef, locale, 'heading')) || sec.heading_vi || sec.key;
+  const taRef = useRef<HTMLTextAreaElement>(null);
+  const isCustom = !odef; // mục ngoài mẫu → sửa được tiêu đề, xoá được
   return (
     <section className="border border-[var(--border-color)]/70 rounded-md-custom p-3 space-y-2">
-      <p className="text-sm font-semibold">{odef?.icon} {heading}
-        {odef?.hint_vi && <span className="ml-2 text-[11px] font-normal text-[var(--text-secondary)]">{odef.hint_vi}</span>}
-      </p>
-      <textarea rows={3} value={sec.body_md || ''}
-        placeholder={'Đoạn mô tả (Markdown): ## tiêu đề phụ · **đậm** · ==đánh dấu== · - gạch đầu dòng'}
-        onChange={(e) => onChange({ ...sec, body_md: e.target.value })}
-        className="w-full px-2 py-1.5 bg-white border border-[var(--border-color)] rounded text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+      <div className="flex items-center gap-2">
+        {isCustom ? (
+          <input value={sec.heading_vi || ''} placeholder="Tiêu đề mục…"
+            onChange={(e) => onChange({ ...sec, heading_vi: e.target.value })}
+            className="text-sm font-semibold flex-1 px-2 py-1 bg-white border border-[var(--border-color)] rounded focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+        ) : (
+          <p className="text-sm font-semibold flex-1">{odef?.icon} {heading}
+            {odef?.hint_vi && <span className="ml-2 text-[11px] font-normal text-[var(--text-secondary)]">{odef.hint_vi}</span>}
+          </p>
+        )}
+        {isCustom && onRemove && (
+          <button onClick={onRemove} title="Xoá mục"
+            className="text-[var(--text-secondary)] hover:text-[var(--state-error)] shrink-0">
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+      <div>
+        <MdToolbar target={taRef} onChange={(v) => onChange({ ...sec, body_md: v })} />
+        <textarea ref={taRef} rows={3} value={sec.body_md || ''}
+          placeholder={'Đoạn văn bản — dùng thanh công cụ phía trên hoặc gõ Markdown: ## tiêu đề · **đậm** · ==đánh dấu== · [tên](https://link) · #hashtag'}
+          onChange={(e) => onChange({ ...sec, body_md: e.target.value })}
+          className="w-full px-2 py-1.5 bg-white border border-[var(--border-color)] rounded-b rounded-t-none text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+      </div>
+
+      {/* links đính kèm của mục */}
+      {(sec.links || []).map((l, i) => (
+        <div key={i} className="flex items-center gap-1.5">
+          <Link2 className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
+          <input value={l.text} placeholder="Tên hiển thị"
+            onChange={(e) => onChange({ ...sec, links: (sec.links || []).map((x, j) => j === i ? { ...x, text: e.target.value } : x) })}
+            className="px-2 py-1 bg-white border border-[var(--border-color)] rounded text-xs w-48" />
+          <input value={l.url} placeholder="https://…"
+            onChange={(e) => onChange({ ...sec, links: (sec.links || []).map((x, j) => j === i ? { ...x, url: e.target.value } : x) })}
+            className="px-2 py-1 bg-white border border-[var(--border-color)] rounded text-xs flex-1" />
+          <button onClick={() => onChange({ ...sec, links: (sec.links || []).filter((_, j) => j !== i) })}
+            className="text-[var(--text-secondary)] hover:text-[var(--state-error)]"><Trash2 className="w-3.5 h-3.5" /></button>
+        </div>
+      ))}
+      <button onClick={() => onChange({ ...sec, links: [...(sec.links || []), { text: '', url: '' }] })}
+        className="inline-flex items-center gap-1 text-xs text-[var(--primary-gold-dark)] hover:underline">
+        <Link2 className="w-3 h-3" /> Đính link
+      </button>
       {columns.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -208,6 +248,68 @@ function SectionEdit({ sec, odef, locale, onChange }: {
     </section>
   );
 }
+
+// ─── thêm mục tự do (văn bản / bảng) — tài liệu không mẫu vẫn soạn đủ ───
+function slugKey(s: string): string {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'muc';
+}
+
+function AddSectionBar({ existingKeys, onAdd }: {
+  existingKeys: string[];
+  onAdd: (sec: SectionContent) => void;
+}) {
+  const [tableOpen, setTableOpen] = useState(false);
+  const [heading, setHeading] = useState('');
+  const [cols, setCols] = useState('');
+
+  function uniqueKey(base: string): string {
+    let k = base, i = 2;
+    while (existingKeys.includes(k)) k = `${base}_${i++}`;
+    return k;
+  }
+
+  return (
+    <div className="border border-dashed border-[var(--border-color)] rounded-md-custom p-3 space-y-2">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-xs text-[var(--text-secondary)]">Thêm mục:</span>
+        <Button variant="secondary" onClick={() => onAdd({
+          key: uniqueKey('muc_van_ban'), heading_vi: 'Mục mới', body_md: '',
+        })}>
+          <Type className="w-3.5 h-3.5 mr-1.5" /> Văn bản
+        </Button>
+        <Button variant="secondary" onClick={() => setTableOpen(!tableOpen)}>
+          <Table2 className="w-3.5 h-3.5 mr-1.5" /> Bảng
+        </Button>
+      </div>
+      {tableOpen && (
+        <div className="flex items-center gap-2 flex-wrap">
+          <input value={heading} onChange={(e) => setHeading(e.target.value)}
+            placeholder="Tiêu đề bảng (vd Danh sách lỗi)"
+            className="px-2 py-1.5 bg-white border border-[var(--border-color)] rounded text-sm w-56" />
+          <input value={cols} onChange={(e) => setCols(e.target.value)}
+            placeholder="Tên cột, cách nhau dấu phẩy (vd Mã lỗi, Mô tả, Link)"
+            className="px-2 py-1.5 bg-white border border-[var(--border-color)] rounded text-sm flex-1 min-w-[240px]" />
+          <Button disabled={!cols.trim()} onClick={() => {
+            const columns = cols.split(',').map((c) => c.trim()).filter(Boolean).map((label) => ({
+              key: slugKey(label), label_vi: label,
+              // cột tên "link" tự nhận kiểu link ({tên, url})
+              kind: (slugKey(label) === 'link' ? 'link' : 'text') as any,
+            }));
+            onAdd({
+              key: uniqueKey(slugKey(heading || 'bang')),
+              heading_vi: heading || 'Bảng mới', columns, rows: [{}],
+            });
+            setTableOpen(false); setHeading(''); setCols('');
+          }}>
+            <Plus className="w-3.5 h-3.5 mr-1" /> Tạo bảng
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 
 // ─── the authored document page ─────────────────────────────────────────
 export function AuthoredDocPage({ docId, onBack, onSaved }: {
@@ -392,8 +494,11 @@ export function AuthoredDocPage({ docId, onBack, onSaved }: {
         <div className="space-y-3">
           {draft.map((sec, i) => (
             <SectionEdit key={sec.key} sec={sec} odef={outlineByKey[sec.key]} locale={locale}
-              onChange={(s) => setDraft((d) => d.map((x, j) => (j === i ? s : x)))} />
+              onChange={(s) => setDraft((d) => d.map((x, j) => (j === i ? s : x)))}
+              onRemove={() => setDraft((d) => d.filter((_, j) => j !== i))} />
           ))}
+          <AddSectionBar existingKeys={draft.map((s) => s.key)}
+            onAdd={(sec) => setDraft((d) => [...d, sec])} />
         </div>
       )}
 

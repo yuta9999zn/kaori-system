@@ -52,6 +52,8 @@ export interface SectionContent {
   body_md?: string;
   rows?: Record<string, unknown>[];
   links?: LinkVal[];
+  // bảng tự do (tài liệu không mẫu): cột khai ngay trong content
+  columns?: FieldDef[];
 }
 
 export interface AuthoredDoc {

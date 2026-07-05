@@ -24,7 +24,7 @@ from typing import Any, Optional
 from uuid import UUID
 
 KINDS = ("text", "long_text", "number", "money", "date",
-         "user", "department", "select", "status")
+         "user", "department", "select", "status", "link")
 
 _Q4 = Decimal("0.0001")
 
@@ -115,6 +115,13 @@ def _coerce(kind: str, value: Any, fdef: dict, warnings: list[dict],
                   f"'{label}' phải là một trong: {', '.join(map(str, options))}")
             return False, None
         return True, value
+
+    if kind == "link":
+        link = _coerce_link(value)
+        if link is None:
+            _warn(warnings, key, "wrong_type", f"'{label}' phải là link http(s)")
+            return False, None
+        return True, link
 
     # unknown kind in the schema — keep the raw value, flag the template
     _warn(warnings, key, "unknown_kind", f"Kiểu '{kind}' của '{label}' không được hỗ trợ")
@@ -258,9 +265,29 @@ def validate_content(outline: Any, content: Any) -> MetadataValidation:
             if good:
                 norm_sec["links"] = good
 
+        # Bảng tự do: mục KHÔNG có trong outline (hoặc outline không khai cột)
+        # được phép mang cột riêng trong content — sanitize kind về whitelist.
+        inline_cols = sec.get("columns")
+        if isinstance(inline_cols, list) and inline_cols:
+            clean_cols = []
+            for c in inline_cols[:20]:
+                if not isinstance(c, dict) or not c.get("key"):
+                    continue
+                kind = str(c.get("kind", "text"))
+                clean_cols.append({
+                    "key": str(c["key"])[:40],
+                    "label_vi": str(c.get("label_vi") or c["key"])[:120],
+                    **({"label_en": str(c["label_en"])[:120]} if c.get("label_en") else {}),
+                    "kind": kind if kind in KINDS else "text",
+                    **({"options": [str(o)[:60] for o in c["options"][:20]]}
+                       if isinstance(c.get("options"), list) else {}),
+                })
+            if clean_cols:
+                norm_sec["columns"] = clean_cols
+
         rows = sec.get("rows")
         if isinstance(rows, list) and rows:
-            columns = (odef or {}).get("columns") or []
+            columns = ((odef or {}).get("columns") or norm_sec.get("columns") or [])
             coldefs = {c["key"]: c for c in columns
                        if isinstance(c, dict) and c.get("key")}
             if not coldefs:

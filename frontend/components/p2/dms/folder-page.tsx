@@ -14,6 +14,7 @@ import {
   Button, Badge, ErrorBanner, cn, api, API_BASE, type ProblemDetails,
 } from '@/components/p2/foundation';
 import { Markdown } from './md';
+import { MdToolbar } from './md-toolbar';
 import { MetadataForm, CompletenessBadge, StatusLozenge } from './metadata-form';
 import { IndexView } from './index-view';
 import { InsightPanel } from './insight-panel';
@@ -46,6 +47,7 @@ function PageEditor({ page, docs, onClose, onSaved }: {
   const [templates, setTemplates] = useState<TemplateDef[]>([]);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     api<{ items: TemplateDef[] }>('/api/v1/document-templates')
@@ -102,10 +104,13 @@ function PageEditor({ page, docs, onClose, onSaved }: {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-4">
         {/* body — mô tả nghiệp vụ */}
         <div>
-          <label className="text-xs font-semibold text-[var(--text-secondary)]">Mô tả nghiệp vụ (Markdown)</label>
-          <textarea value={bodyMd} onChange={(e) => setBodyMd(e.target.value)} rows={14}
-            placeholder={'# Nghiệp vụ này là gì\n\nTài liệu nào thuộc về đây, chu kỳ nộp, quy ước đặt tên…\n\n- Gạch đầu dòng\n- [ ] Checklist'}
-            className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+          <label className="text-xs font-semibold text-[var(--text-secondary)]">Mô tả nghiệp vụ</label>
+          <div className="mt-1">
+            <MdToolbar target={bodyRef} onChange={setBodyMd} />
+            <textarea ref={bodyRef} value={bodyMd} onChange={(e) => setBodyMd(e.target.value)} rows={14}
+              placeholder={'# Nghiệp vụ này là gì\n\nTài liệu nào thuộc về đây, chu kỳ nộp, quy ước đặt tên…\n\n- Gạch đầu dòng\n- [ ] Checklist\n[tên link](https://…) · #hashtag · ==đánh dấu=='}
+              className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-b-md text-sm font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+          </div>
         </div>
 
         {/* side panel: mẫu + file mẫu + nhãn — kiểu panel phải Confluence */}

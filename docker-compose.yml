@@ -226,7 +226,11 @@ services:
           cpus: "1.0"
 
   data-pipeline:
-    build: ./services/data-pipeline
+    # A1 — repo-root context so the image bakes config/etl/utils/kafka-schemas
+    # (self-contained for cloud). Mounts below still override for dev hot-reload.
+    build:
+      context: .
+      dockerfile: services/data-pipeline/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
@@ -275,7 +279,11 @@ services:
       interval: 30s
 
   ai-orchestrator:
-    build: ./services/ai-orchestrator
+    # A1 — repo-root context so the image bakes config/etl/utils/kafka-schemas
+    # (self-contained for cloud). Mounts below still override for dev hot-reload.
+    build:
+      context: .
+      dockerfile: services/ai-orchestrator/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy

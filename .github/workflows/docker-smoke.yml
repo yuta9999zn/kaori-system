@@ -85,7 +85,11 @@ jobs:
       - name: Build image (no push, cached)
         uses: docker/build-push-action@v7
         with:
-          context: ${{ matrix.service }}
+          # A1 (1a55dd3) made the Python services self-contained: their
+          # Dockerfiles COPY /config /etl /utils /infrastructure/kafka/schemas
+          # from the repo root, so they need root build context (matching
+          # docker-compose.yml). The others keep their per-service context.
+          context: ${{ (matrix.service == 'services/data-pipeline' || matrix.service == 'services/ai-orchestrator') && '.' || matrix.service }}
           file: ${{ matrix.service }}/Dockerfile
           push: false
           load: false

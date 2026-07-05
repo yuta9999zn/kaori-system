@@ -1,0 +1,298 @@
+// Quản lý Mẫu tài liệu (ADR-0042) — bố cục theo Confluence "Manage templates":
+// «Mẫu của doanh nghiệp» (user-created, sửa được) + «Mẫu hệ thống» (blueprint,
+// chỉ đọc — Nhân bản để tuỳ chỉnh). Schema builder: mỗi dòng = 1 thuộc tính.
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Loader2, Plus, Copy, Pencil, Save, X, Trash2, GripVertical,
+} from 'lucide-react';
+import {
+  Button, Badge, ErrorBanner, cn, api, type ProblemDetails,
+} from '@/components/p2/foundation';
+import { PageHeader } from '@/components/p2/shell';
+import { FieldDef, FieldKind, SectionDef, TemplateDef, statusLabel } from './types';
+
+const KIND_LABEL: Record<FieldKind, string> = {
+  text: 'Chữ ngắn', long_text: 'Đoạn văn', number: 'Số', money: 'Tiền (VNĐ)',
+  date: 'Ngày', user: 'Người', department: 'Phòng ban', select: 'Chọn 1', status: 'Trạng thái',
+};
+
+function slugKey(s: string): string {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'truong';
+}
+
+// ─── editor drawer ──────────────────────────────────────────────────────
+function TemplateEditor({ tpl, onClose, onSaved }: {
+  tpl: TemplateDef; onClose: () => void; onSaved: () => void;
+}) {
+  const [name, setName] = useState(tpl.name_vi);
+  const [icon, setIcon] = useState(tpl.icon || '');
+  const [desc, setDesc] = useState(tpl.description || '');
+  const [labels, setLabels] = useState(tpl.default_labels.join(', '));
+  const [fields, setFields] = useState<FieldDef[]>(tpl.metadata_schema || []);
+  const [sections, setSections] = useState<SectionDef[]>(tpl.section_outline || []);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<ProblemDetails | null>(null);
+
+  function setField(i: number, patch: Partial<FieldDef>) {
+    setFields((fs) => fs.map((f, j) => (j === i ? { ...f, ...patch } : f)));
+  }
+  function setSection(i: number, patch: Partial<SectionDef>) {
+    setSections((ss) => ss.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  }
+
+  async function save() {
+    setSaving(true);
+    setProblem(null);
+    try {
+      await api(`/api/v1/document-templates/${tpl.template_id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name_vi: name, icon: icon || undefined, description: desc || undefined,
+          metadata_schema: fields.filter((f) => f.key && f.label_vi),
+          section_outline: sections.filter((s) => s.heading_vi),
+          default_labels: labels.split(',').map((s) => s.trim()).filter(Boolean),
+        }),
+      });
+      onSaved();
+    } catch (e: any) { setProblem(e); } finally { setSaving(false); }
+  }
+
+  const inputCls = 'px-2 py-1.5 bg-white border border-[var(--border-color)] rounded text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30';
+
+  return (
+    <div className="bg-[var(--bg-card)] border border-[var(--primary-gold)]/40 rounded-lg-custom p-4 space-y-4">
+      <div className="flex items-center gap-2">
+        <h3 className="text-sm font-semibold flex-1">Sửa mẫu: {tpl.name_vi}</h3>
+        <Button variant="secondary" onClick={onClose}><X className="w-3.5 h-3.5 mr-1" /> Đóng</Button>
+        <Button onClick={save} disabled={saving}>
+          {saving ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
+          Lưu mẫu
+        </Button>
+      </div>
+      {problem && <ErrorBanner problem={problem} />}
+
+      <div className="grid grid-cols-1 sm:grid-cols-[64px_1fr_1fr] gap-2">
+        <div>
+          <label className="text-xs font-semibold text-[var(--text-secondary)]">Icon</label>
+          <input value={icon} onChange={(e) => setIcon(e.target.value)} className={cn(inputCls, 'w-full mt-1 text-center')} placeholder="📄" />
+        </div>
+        <div>
+          <label className="text-xs font-semibold text-[var(--text-secondary)]">Tên mẫu</label>
+          <input value={name} onChange={(e) => setName(e.target.value)} className={cn(inputCls, 'w-full mt-1')} />
+        </div>
+        <div>
+          <label className="text-xs font-semibold text-[var(--text-secondary)]">Nhãn tự gắn</label>
+          <input value={labels} onChange={(e) => setLabels(e.target.value)} className={cn(inputCls, 'w-full mt-1')} placeholder="loai:hop-dong" />
+        </div>
+      </div>
+      <div>
+        <label className="text-xs font-semibold text-[var(--text-secondary)]">Mô tả</label>
+        <input value={desc} onChange={(e) => setDesc(e.target.value)} className={cn(inputCls, 'w-full mt-1')} />
+      </div>
+
+      {/* thuộc tính — bảng Page Properties của mẫu */}
+      <div>
+        <div className="flex items-center gap-2 mb-1.5">
+          <label className="text-xs font-semibold text-[var(--text-secondary)] flex-1">
+            Thuộc tính tài liệu ({fields.length}) — tài liệu theo mẫu này cần khai gì
+          </label>
+          <button onClick={() => setFields((fs) => [...fs, { key: '', label_vi: '', kind: 'text', required: false }])}
+            className="text-xs text-[var(--primary-gold-dark)] hover:underline inline-flex items-center gap-1">
+            <Plus className="w-3 h-3" /> Thêm thuộc tính
+          </button>
+        </div>
+        <div className="space-y-1.5">
+          {fields.map((f, i) => (
+            <div key={i} className="flex items-center gap-1.5 flex-wrap bg-[var(--bg-app)]/40 border border-[var(--border-color)]/60 rounded px-2 py-1.5">
+              <GripVertical className="w-3.5 h-3.5 text-[var(--text-secondary)]/50 shrink-0" />
+              <input value={f.label_vi} placeholder="Nhãn (vd Hạn chót)"
+                onChange={(e) => setField(i, { label_vi: e.target.value, key: f.key || slugKey(e.target.value) })}
+                className={cn(inputCls, 'w-40')} />
+              <input value={f.key} placeholder="key" title="Khoá kỹ thuật (tự sinh từ nhãn)"
+                onChange={(e) => setField(i, { key: slugKey(e.target.value) })}
+                className={cn(inputCls, 'w-32 font-mono text-xs')} />
+              <select value={f.kind} onChange={(e) => setField(i, { kind: e.target.value as FieldKind })}
+                className={cn(inputCls, 'w-28')}>
+                {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+              {(f.kind === 'select' || f.kind === 'status') && (
+                <input value={(f.options || []).join(', ')} placeholder="lựa chọn, cách nhau dấu phẩy"
+                  onChange={(e) => setField(i, { options: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })}
+                  className={cn(inputCls, 'flex-1 min-w-[180px]')} />
+              )}
+              <label className="text-xs flex items-center gap-1 shrink-0">
+                <input type="checkbox" checked={!!f.required} onChange={(e) => setField(i, { required: e.target.checked })}
+                  className="accent-[var(--primary-gold-dark)]" />
+                bắt buộc
+              </label>
+              <button onClick={() => setFields((fs) => fs.filter((_, j) => j !== i))}
+                className="text-[var(--text-secondary)] hover:text-[var(--state-error)] shrink-0">
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+          {fields.length === 0 && <p className="text-xs text-[var(--text-secondary)] italic">Chưa có thuộc tính nào.</p>}
+        </div>
+      </div>
+
+      {/* dàn bài — các mục tài liệu cần có */}
+      <div>
+        <div className="flex items-center gap-2 mb-1.5">
+          <label className="text-xs font-semibold text-[var(--text-secondary)] flex-1">
+            Các mục nội dung ({sections.length}) — tài liệu cần có những phần gì
+          </label>
+          <button onClick={() => setSections((ss) => [...ss, { heading_vi: '', icon: '', hint_vi: '' }])}
+            className="text-xs text-[var(--primary-gold-dark)] hover:underline inline-flex items-center gap-1">
+            <Plus className="w-3 h-3" /> Thêm mục
+          </button>
+        </div>
+        <div className="space-y-1.5">
+          {sections.map((s, i) => (
+            <div key={i} className="flex items-center gap-1.5 bg-[var(--bg-app)]/40 border border-[var(--border-color)]/60 rounded px-2 py-1.5">
+              <input value={s.icon || ''} placeholder="🎯" onChange={(e) => setSection(i, { icon: e.target.value })}
+                className={cn(inputCls, 'w-12 text-center')} />
+              <input value={s.heading_vi} placeholder="Tiêu đề mục (vd Phạm vi)"
+                onChange={(e) => setSection(i, { heading_vi: e.target.value })}
+                className={cn(inputCls, 'w-44')} />
+              <input value={s.hint_vi || ''} placeholder="Gợi ý nội dung mục này…"
+                onChange={(e) => setSection(i, { hint_vi: e.target.value })}
+                className={cn(inputCls, 'flex-1')} />
+              <button onClick={() => setSections((ss) => ss.filter((_, j) => j !== i))}
+                className="text-[var(--text-secondary)] hover:text-[var(--state-error)] shrink-0">
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+          {sections.length === 0 && <p className="text-xs text-[var(--text-secondary)] italic">Chưa có mục nào.</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── list page ──────────────────────────────────────────────────────────
+export default function TemplateManagerPage() {
+  const [templates, setTemplates] = useState<TemplateDef[] | null>(null);
+  const [problem, setProblem] = useState<ProblemDetails | null>(null);
+  const [editing, setEditing] = useState<TemplateDef | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const r = await api<{ items: TemplateDef[] }>('/api/v1/document-templates?include_inactive=true');
+      setTemplates(r.items || []);
+    } catch (e: any) { setProblem(e); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  async function clone(src: TemplateDef) {
+    const name = window.prompt('Tên mẫu mới (nhân bản từ ' + src.name_vi + '):', src.name_vi + ' — tuỳ chỉnh');
+    if (!name?.trim()) return;
+    setBusy(src.template_id);
+    try {
+      const created = await api<TemplateDef>('/api/v1/document-templates', {
+        method: 'POST',
+        body: JSON.stringify({
+          type_key: slugKey(name), name_vi: name.trim(), icon: src.icon || undefined,
+          description: src.description || undefined, clone_of: src.template_id,
+        }),
+      });
+      await load();
+      setEditing(created);
+    } catch (e: any) { setProblem(e); } finally { setBusy(null); }
+  }
+
+  async function createBlank() {
+    const name = window.prompt('Tên mẫu tài liệu mới (vd "Đơn đề nghị thanh toán"):');
+    if (!name?.trim()) return;
+    try {
+      const created = await api<TemplateDef>('/api/v1/document-templates', {
+        method: 'POST',
+        body: JSON.stringify({ type_key: slugKey(name), name_vi: name.trim() }),
+      });
+      await load();
+      setEditing(created);
+    } catch (e: any) { setProblem(e); }
+  }
+
+  const mine = (templates || []).filter((t) => !t.is_global);
+  const globals = (templates || []).filter((t) => t.is_global);
+
+  function row(t: TemplateDef) {
+    return (
+      <div key={t.template_id}
+        className="flex items-center gap-2.5 px-3 py-2.5 border-b border-[var(--border-color)]/50 last:border-b-0 hover:bg-[var(--bg-app)]/40">
+        <span className="text-lg w-7 text-center shrink-0">{t.icon || '📄'}</span>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium truncate">
+            {t.name_vi}
+            {!t.is_active && <Badge variant="default" className="ml-1.5 text-[9px]">tắt</Badge>}
+          </p>
+          <p className="text-[11px] text-[var(--text-secondary)] truncate">
+            {t.metadata_schema.length} thuộc tính · {t.section_outline.length} mục
+            {t.description ? ` — ${t.description}` : ''}
+          </p>
+        </div>
+        {(t.default_labels || []).slice(0, 2).map((lb) => (
+          <span key={lb} className="hidden sm:inline px-1.5 py-0.5 text-[10px] font-mono rounded bg-[var(--bg-app)]/80 border border-[var(--border-color)] text-[var(--text-secondary)]">{lb}</span>
+        ))}
+        <button onClick={() => clone(t)} disabled={busy === t.template_id}
+          title="Nhân bản để tuỳ chỉnh"
+          className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--primary-gold-dark)] shrink-0">
+          {busy === t.template_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Copy className="w-3.5 h-3.5" />}
+          Nhân bản
+        </button>
+        {!t.is_global && (
+          <button onClick={() => setEditing(t)}
+            className="inline-flex items-center gap-1 text-xs text-[var(--primary-gold-dark)] hover:underline shrink-0">
+            <Pencil className="w-3.5 h-3.5" /> Sửa
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Mẫu tài liệu"
+        description="Định nghĩa loại tài liệu: thuộc tính cần khai (bảng Page Properties) + các mục nội dung cần có. Gắn mẫu vào trang thư mục để tài liệu tải lên tự thừa hưởng."
+        actions={
+          <Button onClick={createBlank}><Plus className="w-4 h-4 mr-1.5" /> Tạo mẫu mới</Button>
+        }
+      />
+      {problem && <ErrorBanner problem={problem} />}
+
+      {editing && (
+        <TemplateEditor tpl={editing} onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); load(); }} />
+      )}
+
+      {templates === null ? (
+        <div className="py-10 text-center"><Loader2 className="w-5 h-5 animate-spin inline text-[var(--text-secondary)]" /></div>
+      ) : (
+        <>
+          <section>
+            <h2 className="text-sm font-semibold mb-2">Mẫu của doanh nghiệp ({mine.length})</h2>
+            <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom">
+              {mine.length === 0 ? (
+                <p className="px-3 py-6 text-center text-sm text-[var(--text-secondary)]">
+                  Chưa có mẫu riêng — tạo mới hoặc nhân bản một mẫu hệ thống bên dưới.
+                </p>
+              ) : mine.map(row)}
+            </div>
+          </section>
+          <section>
+            <h2 className="text-sm font-semibold mb-2">Mẫu hệ thống ({globals.length}) <span className="text-[11px] font-normal text-[var(--text-secondary)]">— chỉ đọc, nhân bản để tuỳ chỉnh</span></h2>
+            <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom">
+              {globals.map(row)}
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

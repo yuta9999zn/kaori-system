@@ -172,7 +172,7 @@ async def _run_single_template(
                 INSERT INTO analysis_results
                     (analysis_run_id, enterprise_id, template_id, status, results_payload)
                 VALUES ($1::uuid, $2::uuid, $3::text, 'done', $4::jsonb)
-            """, analysis_run_id, enterprise_id, template_id, json.dumps(result))
+            """, analysis_run_id, enterprise_id, template_id, _dump_result_json(result))
         log.info("orchestrator.template.done",
                  template=template_id, elapsed_s=elapsed)
         # K-6 audit: one row per template execution. Best-effort.
@@ -407,6 +407,30 @@ def _coerce_numeric(df: pd.DataFrame) -> pd.DataFrame:
             continue  # at least one value isn't numeric → leave as text
         df[col] = pd.to_numeric(s, errors="coerce")
     return df
+
+
+def _json_safe(obj):
+    """Recursively replace non-finite floats (NaN/±Inf) with None.
+
+    Engines hand back pandas ``.to_dict("records")`` payloads where e.g.
+    ``pct_change()`` yields NaN on the first row; ``json.dumps`` emits a
+    bare ``NaN`` token that Postgres JSONB rejects, flipping a successful
+    template run to status='error' (incident 2026-07-10, run b067818e).
+    numpy scalars subclass float so they're covered by the same check.
+    """
+    if isinstance(obj, float):
+        import math
+        return None if not math.isfinite(obj) else obj
+    if isinstance(obj, dict):
+        return {k: _json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_json_safe(v) for v in obj]
+    return obj
+
+
+def _dump_result_json(result) -> str:
+    """json.dumps for analysis_results.results_payload — strict-JSON safe."""
+    return json.dumps(_json_safe(result), ensure_ascii=False, default=str)
 
 
 # ISO-8601 date, optionally with a time part ("2026-01-04", "2026-01-04T09:30",

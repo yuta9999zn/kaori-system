@@ -31,6 +31,11 @@
 - Tab **BPMN**: sơ đồ chuẩn bpmn-js 3 lane; có nút "Tải .bpmn" (chuẩn công nghiệp, mang sang tool khác đọc được).
 
 ### Chặng 4 — Tài liệu theo bước (Cây tài liệu)
+- **Bộ file import đánh số theo bước: `Downloads\Kaori_Test_DongXanh\tai_lieu_theo_buoc_workflow\`** (xem README trong folder — tên file ghi rõ Bước + ĐẦU-VÀO/ĐẦU-RA/THAM-CHIẾU).
+- **Beat "Kiểm tra sạch (AI)"** — file BẢNG (csv/xlsx) nộp vào cây tài liệu có nút **Kiểm tra sạch** (cạnh nút Phân tích):
+  - Nộp `Buoc10_DAU-VAO_ket_qua_kiem_QA_15lo_DIRTY.csv` → bấm → panel vàng "CHƯA SẠCH" liệt kê lỗi (ngày lẫn format, `2tr7`, âm, trống) + CTA **"Chạy 5 bước làm sạch →"** (mở wizard).
+  - Nộp `Buoc10_DAU-RA_ton_kho_sau_nhap_SACH.csv` → panel xanh "SẠCH" + CTA **"Phân tích ngay"**.
+  - Verdict là heuristics tất định (mirror quy tắc Bước 3); Qwen chỉ viết nhận xét — model lạnh thì nhận xét tự ẩn, verdict vẫn về ngay.
 - Tab **Cây tài liệu**: 5 mục đã cấu hình:
   | Bước | Loại | Tài liệu | File trong Downloads |
   |---|---|---|---|
@@ -62,7 +67,8 @@
 - Nối: "chính node 'Đối chiếu QĐ-01' trong workflow gọi đúng engine này."
 
 ### Chặng 8 — Phân tích khung (6W2H, SWOT, xương cá)
-- **Khung phân tích** (sidebar): chọn khung → đối tượng "bài toán hao hụt rau tươi / khách 5S churn" → chạy → xem kết quả từng ô của khung.
+- **Phân tích → Tổng quan** (`/p2/analysis` — trang MỚI 10/07): mọi phân tích từ trước đến giờ theo 3 nhóm (pipeline template / theo tầng / khung) + 4 card mở tầng. Đây là beat "xem lại lịch sử".
+- **Trung cấp** (`/p2/analysis/intermediate`): chọn 2 nguồn Silver + 1 khung (SWOT/6W/2H/Fishbone) + câu hỏi → chạy. **Nâng cao** (`/p2/analysis/advanced`): cohort + consent AI ngoài (chỉ show màn, đừng chạy live — Qwen mất ~5 phút/khung, mở kết quả SWOT đã chạy sẵn từ Tổng quan).
 - Kết: "Từ dữ liệu thô → quy trình có kiểm soát → quyết định có căn cứ + có vết — và tri thức ở lại công ty."
 
 ---

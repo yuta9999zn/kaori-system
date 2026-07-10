@@ -132,7 +132,16 @@ async def _call_anthropic(model: str, prompt: str, max_tokens: int) -> str:
             },
         )
         resp.raise_for_status()
-        return resp.json()["content"][0]["text"]
+        data = resp.json()
+        # Opus 4.7+ safety classifiers có thể trả HTTP 200 với
+        # stop_reason='refusal' và content rỗng — nổ lỗi rõ ràng để router
+        # xử lý (thay vì IndexError vô danh).
+        text_blocks = [b for b in data.get("content", []) if b.get("type") == "text"]
+        if not text_blocks:
+            raise RuntimeError(
+                f"anthropic returned no text (stop_reason={data.get('stop_reason')})"
+            )
+        return text_blocks[0]["text"]
 
 
 async def _call_openai(model: str, prompt: str, max_tokens: int) -> str:

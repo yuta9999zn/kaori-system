@@ -1,5 +1,5 @@
 -- =====================================================================
--- 140_llm_routing_narrative_tasks.sql — route pipeline narrative tasks
+-- 142_llm_routing_narrative_tasks.sql — route pipeline narrative tasks
 --
 -- Demo AABW 11/07: user bật "AI bên ngoài" ở Bước 4 nhưng "tóm tắt phân
 -- tích" Bước 5 vẫn là Qwen — vì llm_task_routing THIẾU rule cho

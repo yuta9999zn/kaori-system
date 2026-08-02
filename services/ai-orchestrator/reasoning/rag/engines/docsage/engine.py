@@ -159,7 +159,7 @@ class DocSageEngine(RAGEngine):
         """
         if self.db_pool is None:
             return [], {}
-        from ...shared.db import acquire_for_tenant  # noqa: E402
+        from ai_orchestrator.shared.db import acquire_for_tenant  # noqa: E402
         async with acquire_for_tenant(tenant_uuid) as conn:
             rows = await conn.fetch(
                 """SELECT file_id::text AS file_id, metadata
@@ -193,7 +193,7 @@ class DocSageEngine(RAGEngine):
         question_class). The Discovery step wrote the row; this just
         reads it back as a UUID we can pass to Extraction's cache."""
         from .schema_discovery import corpus_hash_of
-        from ...shared.db import acquire_for_tenant  # noqa: E402
+        from ai_orchestrator.shared.db import acquire_for_tenant  # noqa: E402
         ch = corpus_hash_of([d for d, _ in corpus_excerpts])
         async with acquire_for_tenant(tenant_uuid) as conn:
             row = await conn.fetchrow(

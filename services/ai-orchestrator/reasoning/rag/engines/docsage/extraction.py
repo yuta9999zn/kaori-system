@@ -292,7 +292,7 @@ class StructuredExtraction:
     ) -> Optional[ExtractionResult]:
         if self.db_pool is None:
             return None
-        from ...shared.db import acquire_for_tenant  # noqa: E402
+        from ai_orchestrator.shared.db import acquire_for_tenant  # noqa: E402
         async with acquire_for_tenant(enterprise_id) as conn:
             row = await conn.fetchrow(
                 """SELECT rows_json, extraction_status, error_message, token_count
@@ -324,7 +324,7 @@ class StructuredExtraction:
     ) -> None:
         if self.db_pool is None:
             return
-        from ...shared.db import acquire_for_tenant  # noqa: E402
+        from ai_orchestrator.shared.db import acquire_for_tenant  # noqa: E402
         llm_model   = getattr(self.llm_router, "last_model", None) or "qwen2.5:14b"
         llm_version = getattr(self.llm_router, "last_version", None) or PROMPT_VERSION
 

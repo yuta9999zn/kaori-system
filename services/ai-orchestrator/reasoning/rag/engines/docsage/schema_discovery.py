@@ -214,7 +214,7 @@ class SchemaDiscovery:
         # lookup we accept "any question_class on this corpus" — the
         # next caller hitting the same hash + class wins the cache;
         # different class = miss + LLM call. This matches spec §4.5.
-        from ...shared.db import acquire_for_tenant  # type: ignore  # noqa: E402
+        from ai_orchestrator.shared.db import acquire_for_tenant  # type: ignore  # noqa: E402
         async with acquire_for_tenant(enterprise_id) as conn:
             row = await conn.fetchrow(
                 """SELECT schema_json
@@ -238,7 +238,7 @@ class SchemaDiscovery:
     ) -> None:
         if self.db_pool is None:
             return
-        from ...shared.db import acquire_for_tenant  # type: ignore  # noqa: E402
+        from ai_orchestrator.shared.db import acquire_for_tenant  # type: ignore  # noqa: E402
 
         # K-20 — record the model + version that produced this row.
         # _DEV_MODEL fallback when LLMRouter exposes neither (tests).

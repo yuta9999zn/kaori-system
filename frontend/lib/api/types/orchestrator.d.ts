@@ -5643,6 +5643,19 @@ export interface components {
              */
             role: "user" | "assistant";
         };
+        /**
+         * ClarificationOut
+         * @description What the assistant asks back when the query is under-specified.
+         *     `options` render as quick-pick chips; `missing` is machine-readable.
+         */
+        ClarificationOut: {
+            /** Missing */
+            missing: string[];
+            /** Options */
+            options: string[];
+            /** Question */
+            question: string;
+        };
         /** ClassifyIn */
         ClassifyIn: {
             /** Annex Iii Category */
@@ -8531,6 +8544,12 @@ export interface components {
             max_citations: number;
             /** Query Text */
             query_text: string;
+            /**
+             * Skip Clarify
+             * @description Bypass the ambiguity pre-check. Set by the FE when re-asking after the user already answered a clarifying question.
+             * @default false
+             */
+            skip_clarify: boolean;
         };
         /**
          * RAGAnswerResponse
@@ -8542,12 +8561,18 @@ export interface components {
             answer: string;
             /** Citations */
             citations: components["schemas"]["RAGCitationOut"][];
+            clarification?: components["schemas"]["ClarificationOut"] | null;
             /** Cost Usd */
             cost_usd?: number | null;
             /** Engine Name */
             engine_name: string;
             /** Latency Ms */
             latency_ms?: number | null;
+            /**
+             * Needs Clarification
+             * @default false
+             */
+            needs_clarification: boolean;
         };
         /**
          * RAGCitationOut
@@ -8571,6 +8596,8 @@ export interface components {
             source_id: string;
             /** Sql Query */
             sql_query?: string | null;
+            /** Time Mismatch */
+            time_mismatch?: boolean | null;
         };
         /** RecentActionItem */
         RecentActionItem: {

@@ -22,9 +22,11 @@ from fastapi import APIRouter, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from ..reasoning.rag.cdfl_reranker import CDFLRagReranker, rerank_to_answer
+from ..reasoning.rag.clarify import detect_time_ambiguity
 from ..reasoning.rag.engines import RAGEngineUnavailable, RAGQuery
 from ..reasoning.rag.pageindex import StubPageIndexTreeBuilder
 from ..reasoning.rag.router import RAGRouter
+from ..reasoning.rag.timegrounding import annotate_time_mismatch, parse_period
 
 log = structlog.get_logger()
 
@@ -34,6 +36,39 @@ router = APIRouter()
 _ROUTER_SINGLETON: Optional[RAGRouter] = None
 _RERANKER_SINGLETON: Optional[CDFLRagReranker] = None
 _TREE_BUILDER_SINGLETON: Optional[StubPageIndexTreeBuilder] = None
+
+
+def _make_docsage_sql_executor(get_pool_fn):
+    """Temp-table executor for DocSage SQL reasoning.
+
+    Contract (sql_reasoning.py): async (ddls, inserts, query) → list[dict].
+    Everything runs on ONE connection — temp tables are session-scoped —
+    and the tables are dropped in a finally so the pooled connection is
+    clean for its next borrower. Rows carry extracted (already
+    tenant-scoped) values only; no persistent tables are touched.
+    """
+
+    async def _executor(ddls, inserts, query):
+        pool = get_pool_fn()
+        async with pool.acquire() as conn:
+            created: list[str] = []
+            try:
+                for ddl in ddls:
+                    await conn.execute(ddl)
+                    created.append(ddl.split("CREATE TEMPORARY TABLE", 1)[1]
+                                   .strip().split(" ", 1)[0].split("(", 1)[0])
+                for sql, values in inserts:
+                    await conn.execute(sql, *values)
+                rows = await conn.fetch(query)
+                return [dict(r) for r in rows]
+            finally:
+                for tbl in created:
+                    try:
+                        await conn.execute(f"DROP TABLE IF EXISTS {tbl}")
+                    except Exception:  # noqa: BLE001 — cleanup is best-effort
+                        log.warning("rag.docsage.temp_table_drop_failed", table=tbl)
+
+    return _executor
 
 
 def _get_router() -> RAGRouter:
@@ -70,7 +105,34 @@ def _get_router() -> RAGRouter:
         except Exception:
             log.exception("rag.pgvector_real.register_failed")
             pgvector_engine = None
-        _ROUTER_SINGLETON = RAGRouter(pgvector=pgvector_engine, trace_recall=trace_recall_engine)
+        # Wire the REAL DocSage engine (Schema Discovery → Extraction → SQL
+        # reasoning). The pool may not exist yet when the singleton is built
+        # under tests — the engine tolerates db_pool=None (empty corpus) and
+        # the executor resolves the pool lazily per call.
+        docsage_engine = None
+        try:
+            from ..engine.llm_router import llm_router as _llm_router
+            from ..reasoning.rag.engines.docsage import DocSageEngine
+            from ..shared import db as _shared_db
+            try:
+                _pool = _shared_db.get_pool()
+            except Exception:
+                log.warning("rag.docsage.pool_unavailable_at_build")
+                _pool = None
+            docsage_engine = DocSageEngine(
+                llm_router=_llm_router,
+                db_pool=_pool,
+                sql_executor=_make_docsage_sql_executor(
+                    lambda: _shared_db.get_pool()),
+            )
+            log.info("rag.docsage_real.registered")
+        except Exception:
+            log.exception("rag.docsage_real.register_failed")
+        _ROUTER_SINGLETON = RAGRouter(
+            pgvector=pgvector_engine,
+            docsage=docsage_engine,
+            trace_recall=trace_recall_engine,
+        )
     return _ROUTER_SINGLETON
 
 
@@ -110,6 +172,9 @@ class RAGCitationOut(BaseModel):
     page_range: Optional[str] = None
     sql_query: Optional[str] = None
     rows_returned: Optional[int] = None
+    # Additive: True when the query asked an explicit period but every
+    # date in this citation's snippet falls outside it (time-grounding).
+    time_mismatch: Optional[bool] = None
 
 
 class RAGAnswerRequest(BaseModel):
@@ -127,6 +192,22 @@ class RAGAnswerRequest(BaseModel):
             "narrowing override (intersection)."
         ),
     )
+    skip_clarify: bool = Field(
+        default=False,
+        description=(
+            "Bypass the ambiguity pre-check. Set by the FE when re-asking "
+            "after the user already answered a clarifying question."
+        ),
+    )
+
+
+class ClarificationOut(BaseModel):
+    """What the assistant asks back when the query is under-specified.
+    `options` render as quick-pick chips; `missing` is machine-readable."""
+
+    question: str
+    options: list[str]
+    missing: list[str]
 
 
 class RAGAnswerResponse(BaseModel):
@@ -138,6 +219,10 @@ class RAGAnswerResponse(BaseModel):
     citations: list[RAGCitationOut]
     latency_ms: Optional[int] = None
     cost_usd: Optional[float] = None
+    # Additive (event-contract tenet): when True the query was NOT
+    # answered — `answer` holds the clarifying question to show the user.
+    needs_clarification: bool = False
+    clarification: Optional[ClarificationOut] = None
 
 
 # ---------------------------------------------------------------------------
@@ -178,6 +263,28 @@ async def answer_query(
     """
     enterprise_id = _parse_enterprise_id(x_enterprise_id)
 
+    # Clarify pre-check — an under-specified period (e.g. "Q1" with no
+    # year) is asked back, not guessed. Runs before any engine/LLM cost.
+    if not body.skip_clarify:
+        ambiguity = detect_time_ambiguity(body.query_text, locale=body.locale)
+        if ambiguity is not None:
+            log.info(
+                "rag.answer.needs_clarification",
+                tenant_id=str(enterprise_id),
+                missing=ambiguity.missing,
+            )
+            return RAGAnswerResponse(
+                engine_name="clarify",
+                answer=ambiguity.question,
+                citations=[],
+                needs_clarification=True,
+                clarification=ClarificationOut(
+                    question=ambiguity.question,
+                    options=ambiguity.options,
+                    missing=ambiguity.missing,
+                ),
+            )
+
     query = RAGQuery(
         tenant_id=str(enterprise_id),
         query_text=body.query_text,
@@ -208,10 +315,35 @@ async def answer_query(
             },
         )
 
+    # Time-grounding post-check: dated evidence entirely outside the
+    # asked period gets flagged + a visible note, so a Q1 question is
+    # never silently "explained" by a Q3 document.
+    period = parse_period(body.query_text)
+    mismatch_flags = annotate_time_mismatch(period, result.citations)
+    citations_out = [
+        _citation_to_wire(c, time_mismatch=flag or None)
+        for c, flag in zip(result.citations, mismatch_flags)
+    ]
+    answer_text = result.answer
+    n_mismatch = sum(mismatch_flags)
+    if n_mismatch:
+        log.info(
+            "rag.answer.time_mismatch",
+            tenant_id=str(enterprise_id),
+            period=period.label,
+            flagged=n_mismatch,
+            total=len(mismatch_flags),
+        )
+        answer_text += (
+            f"\n\n⚠️ Lưu ý: {n_mismatch}/{len(mismatch_flags)} tài liệu trích dẫn "
+            f"có mốc thời gian nằm ngoài kỳ được hỏi ({period.label}) — "
+            "kết quả có thể không phản ánh đúng kỳ."
+        )
+
     return RAGAnswerResponse(
         engine_name=result.engine_name,
-        answer=result.answer,
-        citations=[_citation_to_wire(c) for c in result.citations],
+        answer=answer_text,
+        citations=citations_out,
         latency_ms=result.latency_ms,
         cost_usd=result.cost_usd,
     )
@@ -301,7 +433,7 @@ def _parse_enterprise_id(header_value: str) -> UUID:
         )
 
 
-def _citation_to_wire(c) -> RAGCitationOut:
+def _citation_to_wire(c, *, time_mismatch: Optional[bool] = None) -> RAGCitationOut:
     return RAGCitationOut(
         engine_name=c.engine_name,
         source_id=c.source_id,
@@ -311,4 +443,5 @@ def _citation_to_wire(c) -> RAGCitationOut:
         page_range=c.page_range,
         sql_query=c.sql_query,
         rows_returned=c.rows_returned,
+        time_mismatch=time_mismatch,
     )

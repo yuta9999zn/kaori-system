@@ -1374,6 +1374,36 @@
         "title": "ChatTurn",
         "type": "object"
       },
+      "ClarificationOut": {
+        "description": "What the assistant asks back when the query is under-specified.\n`options` render as quick-pick chips; `missing` is machine-readable.",
+        "properties": {
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "options",
+          "missing"
+        ],
+        "title": "ClarificationOut",
+        "type": "object"
+      },
       "ClassifyIn": {
         "properties": {
           "annex_iii_category": {
@@ -9204,6 +9234,12 @@
             "minLength": 1,
             "title": "Query Text",
             "type": "string"
+          },
+          "skip_clarify": {
+            "default": false,
+            "description": "Bypass the ambiguity pre-check. Set by the FE when re-asking after the user already answered a clarifying question.",
+            "title": "Skip Clarify",
+            "type": "boolean"
           }
         },
         "required": [
@@ -9225,6 +9261,16 @@
             },
             "title": "Citations",
             "type": "array"
+          },
+          "clarification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClarificationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "cost_usd": {
             "anyOf": [
@@ -9251,6 +9297,11 @@
               }
             ],
             "title": "Latency Ms"
+          },
+          "needs_clarification": {
+            "default": false,
+            "title": "Needs Clarification",
+            "type": "boolean"
           }
         },
         "required": [
@@ -9340,6 +9391,17 @@
               }
             ],
             "title": "Sql Query"
+          },
+          "time_mismatch": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Mismatch"
           }
         },
         "required": [

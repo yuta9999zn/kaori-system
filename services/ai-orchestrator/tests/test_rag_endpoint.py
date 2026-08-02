@@ -56,15 +56,32 @@ def test_doc_citation_query_routes_to_pageindex(client):
     assert resp.json()["engine_name"] == "pageindex"
 
 
-def test_tenant_whitelist_excludes_unavailable_engine_503(client):
-    """Whitelist = ['docsage'] only; DocSage is stub → 503 instead of
-    silently falling back to pgvector (R1 fix at HTTP level)."""
+def test_docsage_whitelist_now_answers_200(client):
+    """Whitelist = ['docsage']: the REAL DocSage engine is wired (no
+    longer the 503-ing stub). Without a DB pool the corpus is empty, so
+    it answers 200 with the friendly no-corpus message."""
     resp = client.post(
         "/rag/answer",
         headers=HEADERS,
         json={
             "query_text": "tóm tắt",
             "engines_whitelist": ["docsage"],
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["engine_name"] == "docsage"
+
+
+def test_tenant_whitelist_excludes_unavailable_engine_503(client):
+    """Whitelist naming only an UNREGISTERED engine (trace_recall is
+    env-gated off by default) → 503 instead of silently bypassing the
+    tenant policy (R1 fix at HTTP level)."""
+    resp = client.post(
+        "/rag/answer",
+        headers=HEADERS,
+        json={
+            "query_text": "tóm tắt",
+            "engines_whitelist": ["trace_recall"],
         },
     )
     assert resp.status_code == 503

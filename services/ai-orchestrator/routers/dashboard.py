@@ -10,12 +10,20 @@ import os
 from typing import Annotated
 
 import structlog
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, BackgroundTasks, Header
 
 from ..engine.llm_router import llm_router
 from ..reasoning.grounding import collect_facts, disclaimer_for, ground_claims
-from ..shared import ai_config
+from ..shared import ai_config, cache
 from ..shared.db import acquire_for_tenant
+
+# Cache insight: giữ 24 giờ. Khoá mang analysis_run_id nên phân tích mới tự
+# làm cache cũ hết hiệu lực — TTL chỉ để dọn rác cho tenant ngừng dùng.
+_INSIGHTS_TTL_S = int(os.getenv("KAORI_INSIGHTS_CACHE_TTL_S", "86400"))
+# Khoá chống giẫm chân khi sinh nền. Đặt dài hơn một lần sinh chậm nhất để
+# hai người mở trang cách nhau vài giây không cùng gọi mô hình; nhưng không
+# quá dài, vì sinh hỏng mà chưa nhả khoá thì phải chờ hết hạn mới thử lại.
+_INSIGHTS_LOCK_TTL_S = int(os.getenv("KAORI_INSIGHTS_LOCK_TTL_S", "300"))
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -139,13 +147,75 @@ async def dashboard_state(
 
 @router.get("/insights/feed")
 async def insights_feed(
+    background: BackgroundTasks,
     x_enterprise_id: Annotated[str, Header()],
     limit: int = 10,
 ):
+    """Insight của lần phân tích gần nhất — ĐỌC CACHE, không gọi LLM tại đây.
+
+    Trước 2026-08-04 hàm này gọi LLM thẳng trong request path và chỉ tự bảo
+    vệ bằng một cái trần thời gian. Cách đó sai ở gốc: người dùng ngồi chờ
+    mô hình, và trần đặt bao nhiêu cũng chỉ là băng dán — máy chậm hơn là
+    lại thủng, mà nới trần quá tay thì gateway cắt ngang và trả nguyên chuỗi
+    lỗi Java ra màn hình (đã dính đúng lỗi đó).
+
+    Nay: request path chỉ đọc Redis. Chưa có thì trả `generating=true` ngay
+    lập tức và đẩy việc sinh sang chạy nền. Khoá cache mang theo
+    ``analysis_run_id`` nên phân tích mới là cache cũ tự hết hiệu lực, không
+    cần xoá tay.
     """
-    Return AI-generated insight cards from latest analysis results.
-    Each card: {id, title, body, category, run_id}
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        latest = await conn.fetchrow(
+            """SELECT id FROM analysis_runs
+                WHERE enterprise_id = $1 AND status = 'done'
+                ORDER BY completed_at DESC LIMIT 1""",
+            x_enterprise_id)
+
+    if latest is None:
+        return {"insights": [], "note": "Chạy phân tích để xem insights."}
+
+    run_id = str(latest["id"])
+    key = f"insights:v1:{x_enterprise_id}:{run_id}:{limit}"
+
+    cached = await cache.get_json(key)
+    if cached is not None:
+        return {"insights": cached, "analysis_run_id": run_id, "cached": True}
+
+    # Chưa có cache → sinh nền. Khoá NX để mười người mở trang chủ cùng lúc
+    # chỉ tốn MỘT lần gọi mô hình, không phải mười.
+    if await cache.acquire_lock(f"{key}:lock", ttl_seconds=_INSIGHTS_LOCK_TTL_S):
+        background.add_task(_generate_insights_into_cache,
+                            x_enterprise_id, limit, run_id, key)
+
+    return {
+        "insights": [],
+        "generating": True,
+        "analysis_run_id": run_id,
+        "note": "Đang tạo insight từ lần phân tích gần nhất — hiện ngay khi xong.",
+    }
+
+
+async def _generate_insights_into_cache(
+    x_enterprise_id: str, limit: int, run_id: str, key: str,
+) -> None:
+    """Chạy NGOÀI request path: gọi LLM, chấm grounding, ghi cache.
+
+    Không bao giờ ném ra ngoài — hỏng thì nhả khoá để lần mở trang sau thử
+    lại, chứ không để ô trên màn hình kẹt ở "đang tạo" vĩnh viễn.
     """
+    try:
+        insights = await _build_insights(x_enterprise_id, limit)
+        if insights:
+            await cache.set_json(key, insights, ttl_seconds=_INSIGHTS_TTL_S)
+    except Exception as e:  # pragma: no cover - guard nền
+        log.warning("insights_feed.background_failed",
+                    enterprise_id=x_enterprise_id, run_id=run_id, error=str(e))
+    finally:
+        await cache.release_lock(f"{key}:lock")
+
+
+async def _build_insights(x_enterprise_id: str, limit: int) -> list[dict]:
+    """Toàn bộ phần nặng: đọc kết quả phân tích → prompt → LLM → chấm số."""
     async with acquire_for_tenant(x_enterprise_id) as conn:
         analysis = await conn.fetchrow("""
             SELECT ar.id, ar.templates, ar.overview,
@@ -160,7 +230,7 @@ async def insights_feed(
         """, x_enterprise_id)
 
     if not analysis:
-        return {"insights": [], "note": "Chạy phân tích để xem insights."}
+        return []
 
     # asyncpg returns JSONB as a str unless a codec is registered — guard both
     # columns (same pattern the results loop below already uses) so .get()/iter
@@ -213,13 +283,11 @@ async def insights_feed(
         "không thêm lời dẫn. Bằng tiếng Việt."
     )
 
-    # K — LLM in the request path MUST be bounded. The dashboard insight tile
-    # calls this synchronously behind a 30s gateway timeout; on the pilot's
-    # local Qwen 7B a cold generation can exceed it, and the gateway then
-    # returns a raw "Response took longer than timeout: PT30S" to the user.
-    # Cap the LLM well under the gateway deadline and degrade to a friendly
-    # empty state instead (env-configurable, no hardcode).
-    llm_deadline_s = float(os.getenv("KAORI_INSIGHTS_LLM_DEADLINE_S", "22"))
+    # Hàm này chạy NGOÀI request path (xem insights_feed), nên trần dưới đây
+    # không còn phải nhỏ hơn trần gateway nữa — nó chỉ để một lần sinh hỏng
+    # không giữ khoá mãi. Vẫn để env chỉnh được: box pilot chạy Qwen 7B chậm
+    # hơn máy production nhiều lần.
+    llm_deadline_s = float(os.getenv("KAORI_INSIGHTS_LLM_DEADLINE_S", "180"))
     try:
         answer = await asyncio.wait_for(
             llm_router.complete(
@@ -235,10 +303,7 @@ async def insights_feed(
             enterprise_id=x_enterprise_id,
             deadline_s=llm_deadline_s,
         )
-        return {
-            "insights": [],
-            "note": "Insight đang được tạo (mô hình đang bận) — tải lại sau ít phút.",
-        }
+        return []
 
     # CR-0019 — grounding strictness is a platform-admin knob (falls back to
     # the CR-0018 default when unset / DB unavailable).
@@ -282,7 +347,7 @@ async def insights_feed(
                     run_id=str(analysis["id"]), flagged=flagged_total,
                     insights=len(insights))
 
-    return {"insights": insights}
+    return insights
 
 
 # ── GET /api/v1/billing/summary ───────────────────────────────────────────────

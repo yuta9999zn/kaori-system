@@ -60,6 +60,10 @@ export interface InsightsFeed {
     disclaimer?: string | null;
   }>;
   note?: string;
+  /** BE đang sinh insight ở chạy nền — client nên hỏi lại sau vài giây. */
+  generating?: boolean;
+  /** Kết quả lấy từ cache (không tốn lần gọi mô hình nào). */
+  cached?: boolean;
 }
 
 export const useDashboardState = () =>
@@ -71,5 +75,21 @@ export const useNorthStar = () =>
 export const useBillingSummary = () =>
   useApiQuery<BillingSummary>(['dashboard', 'billing'], '/api/v1/billing/summary');
 
+/**
+ * Insight của trang chủ. BE không gọi LLM trong request path nữa: lần đầu nó
+ * trả `generating=true` rồi sinh ở chạy nền, nên client phải HỎI LẠI cho tới
+ * khi có kết quả — nếu không người dùng phải tự bấm F5, và như thế thì việc
+ * chuyển sang chạy nền chẳng giải quyết được gì cho họ.
+ *
+ * Hỏi lại mỗi 6 giây và DỪNG ngay khi có insight (hoặc khi BE bảo chưa có
+ * phân tích nào) — không để một tab mở quên đó gõ cửa mãi.
+ */
 export const useInsightsFeed = (limit = 5) =>
-  useApiQuery<InsightsFeed>(['dashboard', 'insights', limit], `/api/v1/insights/feed?limit=${limit}`);
+  useApiQuery<InsightsFeed>(
+    ['dashboard', 'insights', limit],
+    `/api/v1/insights/feed?limit=${limit}`,
+    {
+      refetchInterval: (query) =>
+        query.state.data?.generating ? 6000 : false,
+    },
+  );

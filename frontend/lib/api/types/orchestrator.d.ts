@@ -2925,8 +2925,18 @@ export interface paths {
         };
         /**
          * Insights Feed
-         * @description Return AI-generated insight cards from latest analysis results.
-         *     Each card: {id, title, body, category, run_id}
+         * @description Insight của lần phân tích gần nhất — ĐỌC CACHE, không gọi LLM tại đây.
+         *
+         *     Trước 2026-08-04 hàm này gọi LLM thẳng trong request path và chỉ tự bảo
+         *     vệ bằng một cái trần thời gian. Cách đó sai ở gốc: người dùng ngồi chờ
+         *     mô hình, và trần đặt bao nhiêu cũng chỉ là băng dán — máy chậm hơn là
+         *     lại thủng, mà nới trần quá tay thì gateway cắt ngang và trả nguyên chuỗi
+         *     lỗi Java ra màn hình (đã dính đúng lỗi đó).
+         *
+         *     Nay: request path chỉ đọc Redis. Chưa có thì trả `generating=true` ngay
+         *     lập tức và đẩy việc sinh sang chạy nền. Khoá cache mang theo
+         *     ``analysis_run_id`` nên phân tích mới là cache cũ tự hết hiệu lực, không
+         *     cần xoá tay.
          */
         get: operations["insights_feed_insights_feed_get"];
         put?: never;

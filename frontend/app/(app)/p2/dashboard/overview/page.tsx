@@ -393,7 +393,12 @@ export default function DashboardOverviewPage() {
           ) : insightsQ.isError ? (
             <PanelEmpty>{t('overviewPage.insightsErrorPrefix')} {insightsQ.error.message}</PanelEmpty>
           ) : (insightsQ.data?.insights.length ?? 0) === 0 ? (
-            <PanelEmpty>{insightsQ.data?.note ?? t('overviewPage.insightsEmptyDefault')}</PanelEmpty>
+            <PanelEmpty>
+              {insightsQ.data?.generating && (
+                <span className="inline-block w-3 h-3 mr-2 align-middle rounded-full border-2 border-brand-500 border-t-transparent animate-spin" />
+              )}
+              {insightsQ.data?.note ?? t('overviewPage.insightsEmptyDefault')}
+            </PanelEmpty>
           ) : (
             <ul className="divide-y divide-[var(--border-color)]">
               {insightsQ.data!.insights.map((ins) => (

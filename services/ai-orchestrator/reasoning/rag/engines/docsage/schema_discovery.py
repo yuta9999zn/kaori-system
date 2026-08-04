@@ -64,9 +64,14 @@ def _schema_definition_json_schema() -> dict:
                                 "properties": {
                                     "name":      {"type": "string", "maxLength": 32,
                                                    "pattern": "^[a-z][a-z0-9_]*$"},
-                                    "sql_type":  {"type": "string",
-                                                   "enum": ["TEXT", "INTEGER", "NUMERIC",
-                                                            "DATE", "TIMESTAMP", "BOOLEAN"]},
+                                    # CỐ Ý không enum ở đây: gateway validate
+                                    # trước, mà model nhỏ hay trả đồng nghĩa
+                                    # (VARCHAR/INT/DECIMAL) → 502 dù ý đúng.
+                                    # Whitelist thật nằm ở Column.sql_type
+                                    # (types.py) — nó quy đổi đồng nghĩa rồi
+                                    # mới ép về đúng 6 kiểu, nên ranh giới an
+                                    # toàn của CREATE TEMP TABLE không đổi.
+                                    "sql_type":  {"type": "string", "maxLength": 32},
                                     "nullable":  {"type": "boolean"},
                                     "role":      {"type": "string",
                                                    "enum": ["key", "attribute", "measure", "fk"]},
@@ -134,6 +139,7 @@ class SchemaDiscovery:
         question: str,
         corpus_excerpts: list[tuple[str, str]],
         consent_external: bool = False,
+        corpus_ids: list[str] | None = None,
     ) -> SchemaDefinition:
         """Return a `SchemaDefinition` for the question + corpus.
 
@@ -151,7 +157,13 @@ class SchemaDiscovery:
             On miss the LLM is called, the result validated, then
             written back to docsage_schemas.
         """
-        doc_ids = [d_id for d_id, _ in corpus_excerpts]
+        # Lớp 0: engine chỉ đưa vào đây vài tài liệu liên quan nhất, nhưng
+        # KHOÁ CACHE phải băm trên TOÀN BỘ corpus của tenant (corpus_ids).
+        # Băm theo tập con thì mỗi câu hỏi chọn ra một tập khác → hash khác →
+        # discovery gọi LLM lại + sinh schema_id mới, kéo theo cache trích
+        # xuất (schema_id, doc_id) trượt sạch. Prefilter mà làm chậm đi thì
+        # phản tác dụng, nên khoá cache phải độc lập với việc chọn.
+        doc_ids = corpus_ids if corpus_ids is not None else [d_id for d_id, _ in corpus_excerpts]
         ch = corpus_hash_of(doc_ids)
 
         cached = await self._cache_lookup_or_none(enterprise_id, ch)

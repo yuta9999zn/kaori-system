@@ -18,6 +18,7 @@ SQL compose + SQL format).
 from __future__ import annotations
 
 import json
+import os
 import time
 from typing import Optional
 from uuid import UUID
@@ -37,6 +38,9 @@ log = structlog.get_logger()
 # beyond this, the cost guard in plan §6 risk #1 says abort with a
 # friendly error rather than burn the tenant's token budget.
 MAX_CORPUS_DOCS = 20
+
+_LLM_GATEWAY_URL = os.getenv("LLM_GATEWAY_URL", "http://llm-gateway:8095")
+_EMBED_TIMEOUT_S = float(os.getenv("KAORI_RAG_EMBED_TIMEOUT_S", "120.0"))
 
 
 class DocSageEngine(RAGEngine):
@@ -77,13 +81,25 @@ class DocSageEngine(RAGEngine):
                 latency_ms=int((time.monotonic() - t0) * 1000),
             )
 
+        # 1b — Lớp 0: chọn tài liệu liên quan trước khi trả tiền LLM.
+        # Trích xuất là chi phí theo SỐ TÀI LIỆU (mỗi doc ≥1 lần gọi LLM), nên
+        # cắt từ 20 xuống top-K là đòn giảm chi phí lớn nhất mà không đụng LLM.
+        all_doc_ids = [d_id for d_id, _ in corpus_excerpts]
+        selected_ids, select_method = await self._select_corpus(
+            tenant_uuid, query.query_text, corpus_excerpts)
+        selected = set(selected_ids)
+        picked_excerpts = [(d, x) for d, x in corpus_excerpts if d in selected]
+        log.info("docsage.corpus_select", method=select_method,
+                 candidates=len(corpus_excerpts), picked=len(picked_excerpts))
+
         # 2 — Schema Discovery.
         try:
             schema = await self.schema_discovery.discover(
                 enterprise_id=tenant_uuid,
                 question=query.query_text,
-                corpus_excerpts=corpus_excerpts,
+                corpus_excerpts=picked_excerpts,
                 consent_external=False,   # K-4 default; router elevates if tenant opted in
+                corpus_ids=all_doc_ids,   # khoá cache theo toàn corpus, xem discover()
             )
         except Exception as e:
             log.warning("docsage.engine.schema_discovery_failed", error=str(e))
@@ -96,12 +112,12 @@ class DocSageEngine(RAGEngine):
 
         # 3 — find or create the cached schema_id (so extractions cache).
         schema_id = await self._resolve_schema_id(
-            tenant_uuid, corpus_excerpts, schema.question_class,
+            tenant_uuid, all_doc_ids, schema.question_class,
         )
 
-        # 4 — per-doc Extraction.
+        # 4 — per-doc Extraction, CHỈ trên tài liệu đã chọn.
         rows_by_doc: dict[str, list[Row]] = {}
-        for doc_id, _excerpt in corpus_excerpts:
+        for doc_id, _excerpt in picked_excerpts:
             full_text = doc_meta[doc_id]["text"]
             pages     = doc_meta[doc_id]["page_count"]
             res = await self.extraction.extract(
@@ -185,8 +201,38 @@ class DocSageEngine(RAGEngine):
             meta[r["file_id"]] = {"text": text, "page_count": pages}
         return excerpts, meta
 
+    async def _select_corpus(
+        self, tenant_uuid: UUID, question: str,
+        corpus_excerpts: list[tuple[str, str]],
+    ) -> tuple[list[str], str]:
+        """Lớp 0 — vector nếu có embedding sẵn, không thì lexical thuần."""
+        from .corpus_select import select_corpus
+        if self.db_pool is None:
+            return await select_corpus(question=question, docs=corpus_excerpts)
+        from ai_orchestrator.shared.db import acquire_for_tenant  # noqa: E402
+        async with acquire_for_tenant(tenant_uuid) as conn:
+            return await select_corpus(
+                question=question, docs=corpus_excerpts,
+                conn=conn, tenant_uuid=tenant_uuid, embed=self._embed_question)
+
+    async def _embed_question(self, text: str) -> list[float]:
+        """Embed câu hỏi qua llm-gateway (bge-m3).
+
+        Gọi thẳng /v1/embed như pgvector engine thay vì đi qua llm_router:
+        router shim chỉ có complete(). K-4 an toàn tuyệt đối ở đây — endpoint
+        embed KHÔNG có tham số consent_external, luôn local.
+        """
+        import httpx
+        async with httpx.AsyncClient(timeout=_EMBED_TIMEOUT_S) as client:
+            resp = await client.post(
+                f"{_LLM_GATEWAY_URL}/v1/embed",
+                json={"text": text[:2000], "enterprise_id": None},
+            )
+            resp.raise_for_status()
+            return resp.json().get("vector") or []
+
     async def _resolve_schema_id(
-        self, tenant_uuid: UUID, corpus_excerpts: list[tuple[str, str]],
+        self, tenant_uuid: UUID, corpus_ids: list[str],
         question_class: str,
     ) -> UUID:
         """Look up the cached schema_id for (tenant, corpus_hash,
@@ -194,7 +240,7 @@ class DocSageEngine(RAGEngine):
         reads it back as a UUID we can pass to Extraction's cache."""
         from .schema_discovery import corpus_hash_of
         from ai_orchestrator.shared.db import acquire_for_tenant  # noqa: E402
-        ch = corpus_hash_of([d for d, _ in corpus_excerpts])
+        ch = corpus_hash_of(corpus_ids)
         async with acquire_for_tenant(tenant_uuid) as conn:
             row = await conn.fetchrow(
                 """SELECT schema_id FROM docsage_schemas

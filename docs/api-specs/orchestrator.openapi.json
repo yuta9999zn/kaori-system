@@ -27773,6 +27773,48 @@
         ]
       }
     },
+    "/rag/warm": {
+      "post": {
+        "description": "Lớp 1 — trích xuất sẵn cho các cặp (schema đã biết × tài liệu chưa trích).\n\nGọi sau khi upload xong: người hỏi đầu tiên không phải trả giá trích xuất\nnữa, câu hỏi chỉ còn 2 lần gọi LLM (sinh SQL + diễn giải). Trả 202 ngay,\nchạy nền, có trần ``KAORI_DOCSAGE_WARM_MAX`` mỗi nhịp.",
+        "operationId": "warm_corpus_rag_warm_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Warm Corpus",
+        "tags": [
+          "RAG",
+          "RAG"
+        ]
+      }
+    },
     "/reports": {
       "get": {
         "description": "Cursor-paginated list of reports for the calling tenant.\nCursor format: ``<created_at_iso>|<report_id>`` so the next page\ncan resume after the last row deterministically.",

@@ -106,12 +106,17 @@ class TestJsonSchema:
             "comparison", "aggregation", "relationship", "ranking",
         }
 
-    def test_column_sql_type_enum_matches_pydantic_vocab(self):
+    def test_column_sql_type_is_deliberately_not_enumerated(self):
+        """2026-08-03: enum ở tầng gateway làm qwen2.5:7b 502 vì trả 'VARCHAR'.
+
+        Whitelist chuyển xuống Column.sql_type (types.py) — nó quy đổi đồng
+        nghĩa rồi mới ép về 6 kiểu, nên ranh giới an toàn của CREATE TEMP TABLE
+        vẫn y nguyên. Chi tiết + test whitelist: test_docsage_sql_type_aliases.
+        """
         s = _schema_definition_json_schema()
         col_schema = s["properties"]["tables"]["items"]["properties"]["columns"]["items"]
-        assert set(col_schema["properties"]["sql_type"]["enum"]) == {
-            "TEXT", "INTEGER", "NUMERIC", "DATE", "TIMESTAMP", "BOOLEAN",
-        }
+        assert "enum" not in col_schema["properties"]["sql_type"]
+        assert col_schema["properties"]["sql_type"]["type"] == "string"
 
     def test_column_role_enum_matches_pydantic_vocab(self):
         s = _schema_definition_json_schema()

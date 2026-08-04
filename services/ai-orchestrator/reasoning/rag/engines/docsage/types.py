@@ -17,6 +17,23 @@ from pydantic import BaseModel, Field, field_validator
 
 # ─── Schema (output of D3) ──────────────────────────────────────────
 
+#: 6 kiểu D5 được phép dựng TEMP TABLE. Đây là ranh giới an toàn, không nới.
+_SQL_TYPES = {"TEXT", "INTEGER", "NUMERIC", "DATE", "TIMESTAMP", "BOOLEAN"}
+
+#: Đồng nghĩa quan sát được từ LLM → kiểu chuẩn. Quy đổi, không phải nới lỏng.
+_SQL_TYPE_ALIASES = {
+    "VARCHAR": "TEXT", "CHAR": "TEXT", "STRING": "TEXT", "NVARCHAR": "TEXT",
+    "CHARACTER VARYING": "TEXT", "CLOB": "TEXT",
+    "INT": "INTEGER", "BIGINT": "INTEGER", "SMALLINT": "INTEGER",
+    "SERIAL": "INTEGER", "LONG": "INTEGER",
+    "DECIMAL": "NUMERIC", "FLOAT": "NUMERIC", "DOUBLE": "NUMERIC",
+    "DOUBLE PRECISION": "NUMERIC", "REAL": "NUMERIC", "MONEY": "NUMERIC",
+    "NUMBER": "NUMERIC",
+    "DATETIME": "TIMESTAMP", "TIMESTAMPTZ": "TIMESTAMP",
+    "TIMESTAMP WITHOUT TIME ZONE": "TIMESTAMP",
+    "BOOL": "BOOLEAN",
+}
+
 
 class Column(BaseModel):
     """One column inside a `Table`. Bounded vocab on `sql_type` so D5
@@ -30,10 +47,16 @@ class Column(BaseModel):
     @field_validator("sql_type")
     @classmethod
     def _sql_type_in_vocab(cls, v: str) -> str:
-        allowed = {"TEXT", "INTEGER", "NUMERIC", "DATE", "TIMESTAMP", "BOOLEAN"}
-        if v.upper() not in allowed:
-            raise ValueError(f"sql_type must be one of {sorted(allowed)}; got {v!r}")
-        return v.upper()
+        # Model nhỏ hay trả tên kiểu SQL đồng nghĩa (VARCHAR thay TEXT, INT
+        # thay INTEGER…). Dạy prompt không chữa hết được — không gian đồng
+        # nghĩa quá rộng — nên quy đổi tất định ở đây. Whitelist KHÔNG bị nới:
+        # sau khi quy đổi vẫn phải nằm trong 6 kiểu, vì D5 nội suy giá trị này
+        # thẳng vào CREATE TEMP TABLE.
+        raw = (v or "").strip().upper()
+        canonical = _SQL_TYPE_ALIASES.get(raw, raw)
+        if canonical not in _SQL_TYPES:
+            raise ValueError(f"sql_type must be one of {sorted(_SQL_TYPES)}; got {v!r}")
+        return canonical
 
     @field_validator("role")
     @classmethod

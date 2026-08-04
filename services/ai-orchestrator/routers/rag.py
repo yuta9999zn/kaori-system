@@ -18,7 +18,7 @@ from typing import Annotated, Literal, Optional
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from ..reasoning.rag.cdfl_reranker import CDFLRagReranker, rerank_to_answer
@@ -431,6 +431,37 @@ def _parse_enterprise_id(header_value: str) -> UUID:
                 "errcode": "USR-ERR4",
             },
         )
+
+
+@router.post("/rag/warm", status_code=202, tags=["RAG"])
+async def warm_corpus(
+    background: BackgroundTasks,
+    x_enterprise_id: Annotated[str, Header()],
+):
+    """Lớp 1 — trích xuất sẵn cho các cặp (schema đã biết × tài liệu chưa trích).
+
+    Gọi sau khi upload xong: người hỏi đầu tiên không phải trả giá trích xuất
+    nữa, câu hỏi chỉ còn 2 lần gọi LLM (sinh SQL + diễn giải). Trả 202 ngay,
+    chạy nền, có trần ``KAORI_DOCSAGE_WARM_MAX`` mỗi nhịp.
+    """
+    enterprise_id = _parse_enterprise_id(x_enterprise_id)
+    background.add_task(_warm_tenant_bg, enterprise_id)
+    return {"status": "warming", "enterprise_id": str(enterprise_id)}
+
+
+async def _warm_tenant_bg(enterprise_id: UUID) -> None:
+    """Chạy nền — nuốt lỗi, làm ấm hỏng không được ảnh hưởng đường hỏi đáp."""
+    try:
+        from ..engine.llm_router import llm_router
+        from ..reasoning.rag.engines.docsage.extraction import StructuredExtraction
+        from ..reasoning.rag.engines.docsage.warm import warm_tenant
+        from ..shared.db import acquire_for_tenant, get_pool
+
+        extraction = StructuredExtraction(llm_router=llm_router, db_pool=get_pool())
+        await warm_tenant(tenant_uuid=enterprise_id, extraction=extraction,
+                          db_acquire=acquire_for_tenant)
+    except Exception as e:  # pragma: no cover - background guard
+        log.warning("rag.warm.failed", tenant_id=str(enterprise_id), error=str(e))
 
 
 def _citation_to_wire(c, *, time_mismatch: Optional[bool] = None) -> RAGCitationOut:

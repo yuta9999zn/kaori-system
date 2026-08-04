@@ -3745,6 +3745,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rag/warm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Warm Corpus
+         * @description Lớp 1 — trích xuất sẵn cho các cặp (schema đã biết × tài liệu chưa trích).
+         *
+         *     Gọi sau khi upload xong: người hỏi đầu tiên không phải trả giá trích xuất
+         *     nữa, câu hỏi chỉ còn 2 lần gọi LLM (sinh SQL + diễn giải). Trả 202 ngay,
+         *     chạy nền, có trần ``KAORI_DOCSAGE_WARM_MAX`` mỗi nhịp.
+         */
+        post: operations["warm_corpus_rag_warm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports": {
         parameters: {
             query?: never;
@@ -17421,6 +17445,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RAGAnswerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    warm_corpus_rag_warm_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

@@ -143,16 +143,34 @@ def test_date_claim_does_not_compare_as_token_set():
     assert ct.cross_document(claims)[0]["type"] == "contradiction"
 
 
-def test_vn_magnitude_without_currency_word_implies_vnd():
-    """"8,5 tỷ" không kèm chữ "đồng" vẫn là VND.
+def test_vn_magnitude_implies_vnd_only_for_money_claims():
+    """"8,5 tỷ" không kèm chữ "đồng" vẫn là tiền đồng — nhưng CHỈ với khoá tiền.
 
-    Nếu để đơn vị rỗng thì lớp đối chiếu coi nó CÙNG đơn vị với "USD 500,000"
-    và báo lệch ~99,99% — mâu thuẫn giả kinh điển. Phải ra 'chưa đủ căn cứ'.
+    Để đơn vị rỗng thì lớp đối chiếu coi nó CÙNG đơn vị với "USD 500,000" và
+    báo lệch ~99,99% — mâu thuẫn giả kinh điển.
+
+    Suy ở tầng normalise chứ không ở parse_vn_number: parser không biết claim
+    thuộc loại gì, nên "1,2 nghìn khách hàng" cũng dính bội số tiếng Việt và
+    bị gắn VND — nhãn sai đó chảy thẳng ra bảng số liệu người dùng đọc.
     """
-    assert parse_vn_number("8,5 tỷ") == (8_500_000_000, "VND")
-    assert parse_vn_number("900 triệu") == (900_000_000, "VND")
+    # Parser giữ nguyên tính thô: không có ký hiệu tiền thì không tự thêm.
+    assert parse_vn_number("8,5 tỷ") == (8_500_000_000, "")
+    assert parse_vn_number("500 triệu đồng") == (500_000_000, "VND")
+
+    money = normalise([{"key": "charter_capital", "value": "2 tỷ"}],
+                      doc_id="d1", doc_kind="charter_license")
+    assert money[0].unit == "VND"
+
+    # Khoá đếm cũng dùng bội số tiếng Việt — KHÔNG được gắn đơn vị tiền.
+    count = normalise([{"key": "customer_count", "value": "1,2 nghìn"}],
+                      doc_id="d1", doc_kind="pitch_deck")
+    assert count[0].value_num == 1200
+    assert count[0].unit == ""
+
     # Bội số tiếng Anh KHÔNG suy ra VND — tài liệu tiếng Anh có thể là USD.
-    assert parse_vn_number("2 million")[1] == ""
+    en = normalise([{"key": "funding_ask", "value": "2 million"}],
+                   doc_id="d1", doc_kind="pitch_deck")
+    assert en[0].unit == ""
 
     claims = [
         _claim("charter_capital", "charter_license", 2e9, "2 tỷ", "VND"),

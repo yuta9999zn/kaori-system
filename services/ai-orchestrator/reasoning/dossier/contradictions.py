@@ -74,12 +74,24 @@ _LEGAL_FORM_ALIASES: tuple[tuple[str, str], ...] = (
 
 
 def _norm_text(s: str) -> str:
+    """Bỏ dấu + gộp ký tự lạ. Giữ NGUYÊN thứ tự chữ — dùng cho claim kiểu ngày."""
     s = unicodedata.normalize("NFKD", str(s or "").casefold())
     s = "".join(c for c in s if not unicodedata.combining(c))
-    s = re.sub(r"[^a-z0-9]+", " ", s).strip()
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def _norm_entity(s: str) -> frozenset[str]:
+    """Chuẩn hoá tên pháp nhân → TẬP từ, để so bằng nhau bất kể thứ tự.
+
+    Cần tập chứ không phải chuỗi vì tiếng Việt đặt loại hình trước tên
+    ("Công ty TNHH Đồng Xanh") còn tiếng Anh đặt sau ("Đồng Xanh Co., Ltd").
+    Chỉ dùng cho claim kiểu ``text``; claim kiểu ``date`` KHÔNG được so kiểu
+    này vì "05/07/2026" và "07/05/2026" cùng tập số nhưng là hai ngày.
+    """
+    s = _norm_text(s)
     for pattern, repl in _LEGAL_FORM_ALIASES:
         s = re.sub(pattern, repl, s)
-    return re.sub(r"\s+", " ", s).strip()
+    return frozenset(s.split())
 
 
 def _fmt(value: float, unit: str) -> str:
@@ -154,14 +166,10 @@ def _compare_pair(spec, a, b) -> dict | None:
                             f"{_fmt(a.value_num, a.unit)}, còn {_kind_label(b.doc_kind)} ghi "
                             f"{_fmt(b.value_num, b.unit)} — lệch {round(rel * 100, 1)}%.")}
 
-    # text — so theo TẬP từ, vì tiếng Việt đặt loại hình trước tên ("Công ty
-    # TNHH Đồng Xanh") còn tiếng Anh đặt sau ("Đồng Xanh Co., Ltd"): cùng một
-    # pháp nhân, chỉ khác chỗ đứng của chữ.
-    #
-    # Date thì KHÔNG so theo tập: "05/07/2026" và "07/05/2026" có cùng tập số
-    # nhưng là hai ngày khác nhau, mà lẫn ngày/tháng đúng là thứ phải bắt.
+    # text = tên pháp nhân → so theo tập từ đã quy đổi loại hình.
+    # date  = so nguyên thứ tự, khác là khác (xem _norm_entity).
     if spec.kind == "text":
-        if set(_norm_text(a.value_text).split()) == set(_norm_text(b.value_text).split()):
+        if _norm_entity(a.value_text) == _norm_entity(b.value_text):
             return None
     elif _norm_text(a.value_text) == _norm_text(b.value_text):
         return None

@@ -82,9 +82,20 @@ def _digits_to_float(raw: str) -> float | None:
 
 
 def parse_vn_number(raw: str) -> tuple[float | None, str]:
-    """``"1,2 tỷ đồng"`` → ``(1_200_000_000.0, "VND")``. Trả ``(None, "")`` nếu không đọc được."""
+    """``"1,2 tỷ đồng"`` → ``(1_200_000_000.0, "VND")``. Trả ``(None, "")`` nếu không đọc được.
+
+    Chỉ đọc thứ CÓ TRONG chuỗi: không có ký hiệu tiền thì đơn vị rỗng. Suy ra
+    tiền đồng từ bội số tiếng Việt là việc của :func:`normalise`, nơi biết
+    claim này thuộc loại nào (xem giải thích ở đó).
+    """
+    value, unit, _ = _parse(raw)
+    return value, unit
+
+
+def _parse(raw: str) -> tuple[float | None, str, str]:
+    """Như :func:`parse_vn_number` nhưng trả thêm bội số đã khớp."""
     if not raw:
-        return None, ""
+        return None, "", ""
     low = str(raw).strip().lower()
 
     unit = ""
@@ -97,10 +108,10 @@ def parse_vn_number(raw: str) -> tuple[float | None, str]:
 
     m = re.search(r"-?\d[\d.,]*", low)
     if not m:
-        return None, unit
+        return None, unit, ""
     value = _digits_to_float(m.group(0))
     if value is None:
-        return None, unit
+        return None, unit, ""
 
     # Bội số chỉ tính ở phần đứng SAU con số ("1,2 tỷ"), tránh nuốt nhầm chữ
     # trong phần đứng trước ("triệu USD đã gọi được: 1,2").
@@ -111,15 +122,7 @@ def parse_vn_number(raw: str) -> tuple[float | None, str]:
             value *= mult
             matched_token = token
             break
-
-    # "8,5 tỷ" không ghi đơn vị tiền, nhưng bội số là TỪ TIẾNG VIỆT nên trong
-    # hồ sơ tiếng Việt nó là đồng. Suy ra VND ở đây là bắt buộc, không phải
-    # tiện tay: để unit rỗng thì lớp đối chiếu coi "8,5 tỷ" và "500.000 USD"
-    # là cùng đơn vị rồi báo lệch 99,99% — đúng kiểu mâu thuẫn giả mà cả
-    # module này sinh ra để tránh. Chỉ suy khi KHÔNG có ký hiệu tiền nào.
-    if not unit and matched_token in _VN_MAGNITUDE_WORDS:
-        unit = "VND"
-    return value, unit
+    return value, unit, matched_token
 
 
 # --------------------------------------------------------------------------
@@ -193,12 +196,24 @@ def normalise(rows: list, *, doc_id: str, doc_kind: str) -> list[Claim]:
 
         value_num, unit = (None, "")
         if spec.kind in ("money", "number", "percent"):
-            value_num, unit = parse_vn_number(value_text)
+            value_num, unit, magnitude = _parse(value_text)
             if value_num is None:
                 # Số rác thì bỏ hẳn — đối chiếu trên nó chỉ sinh mâu thuẫn giả.
                 continue
             if spec.kind == "percent":
                 unit = "%"
+            elif spec.kind == "money" and not unit and magnitude in _VN_MAGNITUDE_WORDS:
+                # "8,5 tỷ" không ghi chữ "đồng", nhưng bội số là TỪ TIẾNG VIỆT
+                # nên trong hồ sơ tiếng Việt nó là đồng. Suy ở đây chứ không
+                # suy trong parse_vn_number, vì chỗ này mới biết claim thuộc
+                # loại nào: "1,2 nghìn khách hàng" cũng có bội số tiếng Việt
+                # mà gắn VND vào là sai nhãn, và nhãn sai chảy thẳng ra bảng
+                # số liệu người dùng đọc.
+                #
+                # Để đơn vị rỗng thì lớp đối chiếu coi "8,5 tỷ" cùng đơn vị
+                # với "USD 500,000" rồi báo lệch 99,99% — mâu thuẫn giả, đúng
+                # thứ cả module này sinh ra để tránh.
+                unit = "VND"
 
         seen.add(key)
         out.append(Claim(

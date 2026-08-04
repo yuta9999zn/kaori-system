@@ -423,7 +423,7 @@ function ConfirmUpgradeModal({
         </div>
 
         {!isUpgrade && (
-          <div className="mt-3 flex items-start gap-2 p-3 rounded-md-custom bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/30 text-xs text-[#9E814D]">
+          <div className="mt-3 flex items-start gap-2 p-3 rounded-md-custom bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/30 text-xs text-[var(--color-warning-700)]">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <p>
               {t('templates34SubscriptionUpgrade.downgradeWarning')}

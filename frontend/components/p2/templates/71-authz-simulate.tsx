@@ -149,7 +149,7 @@ export default function AbacSimulatePage() {
               <select
                 value={req.action}
                 onChange={(e) => setReq({ ...req, action: e.target.value as SimulateRequest['action'] })}
-                className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+                className="mt-1 w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
               >
                 <option value="read">read</option>
                 <option value="write">write</option>
@@ -181,7 +181,7 @@ export default function AbacSimulatePage() {
               <div className="flex items-center gap-3 mb-3">
                 {decision.allow ? <CheckCircle2 className="w-6 h-6 text-[var(--state-success)]" /> : <Ban className="w-6 h-6 text-[var(--state-error)]" />}
                 <div>
-                  <h3 className={cn('font-serif text-lg', decision.allow ? 'text-[#5C856A]' : 'text-[#9B5050]')}>
+                  <h3 className={cn('font-serif text-lg', decision.allow ? 'text-[var(--color-success-700)]' : 'text-[var(--color-danger-700)]')}>
                     {decision.allow ? 'ALLOW' : 'DENY'}
                   </h3>
                   <p className="text-xs text-[var(--text-secondary)]">{t('templates71AuthzSimulate.pdpDecisionLabel')}</p>
@@ -198,7 +198,7 @@ export default function AbacSimulatePage() {
                   <p className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)] mb-1">{t('templates71AuthzSimulate.missingPermsLabel')}</p>
                   <div className="flex flex-wrap gap-1">
                     {decision.missing_perms.map((p) => (
-                      <span key={p} className="font-mono text-[10px] px-2 py-0.5 rounded-sm-custom bg-[var(--state-error)]/10 text-[#9B5050] border border-[var(--state-error)]/30">{p}</span>
+                      <span key={p} className="font-mono text-[10px] px-2 py-0.5 rounded-sm-custom bg-[var(--state-error)]/10 text-[var(--color-danger-700)] border border-[var(--state-error)]/30">{p}</span>
                     ))}
                   </div>
                 </div>
@@ -262,7 +262,7 @@ function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+        className="mt-1 w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
       />
     </div>
   );

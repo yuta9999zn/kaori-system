@@ -477,7 +477,7 @@ function ActionedToggle({
       className={cn(
         'inline-flex items-center gap-2 px-2.5 py-1 rounded-md-custom border text-xs font-medium transition-colors',
         d.is_actioned
-          ? 'border-[var(--state-success)]/40 bg-[var(--state-success)]/10 text-[#5C856A] hover:bg-[var(--state-success)]/15'
+          ? 'border-[var(--state-success)]/40 bg-[var(--state-success)]/10 text-[var(--color-success-700)] hover:bg-[var(--state-success)]/15'
           : 'border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--primary-gold)]/40',
         pending && 'opacity-60 cursor-not-allowed',
       )}

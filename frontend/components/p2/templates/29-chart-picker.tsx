@@ -225,7 +225,7 @@ export default function ChartPickerPage() {
                 <select
                   value={sourceId}
                   onChange={(e) => setSourceId(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
+                  className="w-full pl-9 pr-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
                 >
                   {sources.length === 0 && <option value="">{t('templates29ChartPicker.optNoGoldFeature')}</option>}
                   {sources.map((s) => (
@@ -241,7 +241,7 @@ export default function ChartPickerPage() {
                 value={xField}
                 onChange={(e) => setXField(e.target.value)}
                 disabled={!sample}
-                className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-50"
+                className="mt-1 w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-50"
               >
                 <option value="">{t('templates29ChartPicker.optSelectColumn')}</option>
                 {(sample?.fields ?? []).map((f) => (
@@ -256,7 +256,7 @@ export default function ChartPickerPage() {
                 value={yField}
                 onChange={(e) => setYField(e.target.value)}
                 disabled={!sample || def.needs_y === 0}
-                className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-50"
+                className="mt-1 w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-50"
               >
                 <option value="">{t('templates29ChartPicker.optSelectColumn')}</option>
                 {(sample?.fields ?? []).filter((f) => f.type === 'number').map((f) => (

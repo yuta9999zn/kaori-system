@@ -90,7 +90,7 @@ function ConfigRow({ cfg, onSaved }: { cfg: AIConfig; onSaved: () => void }) {
           <code className="text-sm font-mono text-[var(--text-primary)]">{cfg.config_key}</code>
           <span className={`text-[10px] px-2 py-0.5 rounded-full ${
             cfg.applied
-              ? 'bg-[var(--state-success)]/15 text-[#5C856A]'
+              ? 'bg-[var(--state-success)]/15 text-[var(--color-success-700)]'
               : 'bg-[var(--bg-app)] text-[var(--text-secondary)]'
           }`}>
             {cfg.applied ? t('llmConfigPage.statusApplied') : t('llmConfigPage.statusNotApplied')}
@@ -118,7 +118,7 @@ function ConfigRow({ cfg, onSaved }: { cfg: AIConfig; onSaved: () => void }) {
       {cfg.description && (
         <p className="text-xs text-[var(--text-secondary)] mt-2">{cfg.description}</p>
       )}
-      {err && <p className="text-xs text-[#9B5050] mt-1.5">{err}</p>}
+      {err && <p className="text-xs text-[var(--color-danger-700)] mt-1.5">{err}</p>}
     </div>
   );
 }

@@ -245,7 +245,7 @@ export default function DecisionsPage() {
       key: "created_at",
       header: t("decisionsPage.colCreatedAt"),
       render: (row) => (
-        <span className="text-tiny text-[#B0A698] tabular-nums">{fmtDateTime(row.created_at)}</span>
+        <span className="text-tiny text-[var(--color-ink-muted)] tabular-nums">{fmtDateTime(row.created_at)}</span>
       ),
     },
   ];
@@ -325,7 +325,7 @@ export default function DecisionsPage() {
 
       {/* Search */}
       <div className="relative max-w-md">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#B0A698]" />
+        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-ink-muted)]" />
         <input
           type="text"
           value={searchInput}

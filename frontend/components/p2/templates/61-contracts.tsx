@@ -80,7 +80,7 @@ export default function ContractsLibrary() {
         {expiringSoon > 0 && (
           <div className="rounded-md-custom bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/35 p-3 flex items-center gap-2.5">
             <Clock className="w-4 h-4 text-[var(--state-warning)] shrink-0" />
-            <span className="text-sm text-[#9E814D]"><b>{expiringSoon}</b> {t('templates61Contracts.expiringSoonSuffix')}</span>
+            <span className="text-sm text-[var(--color-warning-700)]"><b>{expiringSoon}</b> {t('templates61Contracts.expiringSoonSuffix')}</span>
           </div>
         )}
 
@@ -300,7 +300,7 @@ function CreateContractModal({ onClose, onCreated }: { onClose: () => void; onCr
   );
 }
 
-const inputCls = 'w-full h-9 rounded-md-custom border border-[var(--border-color)] bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30';
+const inputCls = 'w-full h-9 rounded-md-custom border border-[var(--border-color)] bg-surface px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30';
 function Field({ label, children }: any) {
   return <div><label className="text-[11px] text-[var(--text-secondary)] block mb-1">{label}</label>{children}</div>;
 }

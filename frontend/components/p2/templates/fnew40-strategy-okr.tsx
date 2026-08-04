@@ -512,7 +512,7 @@ function ObjectiveModal({
                 <select
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  className="w-full h-10 pl-3 pr-9 appearance-none bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
+                  className="w-full h-10 pl-3 pr-9 appearance-none bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
                 >
                   {quarters.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
                 </select>

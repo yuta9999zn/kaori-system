@@ -72,7 +72,7 @@ export function SearchableSelect({
       <button type="button" disabled={disabled}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          'w-full flex items-center gap-1.5 px-2.5 py-2 bg-white border border-[var(--border-color)]',
+          'w-full flex items-center gap-1.5 px-2.5 py-2 bg-surface border border-[var(--border-color)]',
           'rounded-md-custom text-sm text-left disabled:opacity-50',
           open && 'ring-2 ring-[var(--primary-gold)]/30',
         )}>
@@ -83,7 +83,7 @@ export function SearchableSelect({
       </button>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-full min-w-[220px] bg-white border border-[var(--border-color)] rounded-md-custom shadow-lg overflow-hidden">
+        <div className="absolute z-50 mt-1 w-full min-w-[220px] bg-surface border border-[var(--border-color)] rounded-md-custom shadow-lg overflow-hidden">
           <div className="relative border-b border-[var(--border-color)]/70">
             <Search className="w-3.5 h-3.5 text-[var(--text-secondary)] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)}

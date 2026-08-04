@@ -175,7 +175,7 @@ export default function WorkspaceKeysPage({
                         <button
                           type="button"
                           onClick={() => setRevokeTarget(k)}
-                          className="p-1.5 text-[var(--text-secondary)] hover:text-[#9B5050] hover:bg-[var(--state-error)]/8 rounded-md-custom transition-colors"
+                          className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--color-danger-700)] hover:bg-[var(--state-error)]/8 rounded-md-custom transition-colors"
                           aria-label={t('keysPage.ariaRevoke')}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -217,7 +217,7 @@ export default function WorkspaceKeysPage({
 
           {revealedKey ? (
             <div className="space-y-4">
-              <div className="flex items-start gap-2 text-xs text-[#9E814D] bg-[var(--state-warning)]/12 border border-[var(--state-warning)]/30 rounded-md-custom px-3 py-2">
+              <div className="flex items-start gap-2 text-xs text-[var(--color-warning-700)] bg-[var(--state-warning)]/12 border border-[var(--state-warning)]/30 rounded-md-custom px-3 py-2">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
                   {t('keysPage.warnOneTime')}
@@ -263,7 +263,7 @@ export default function WorkspaceKeysPage({
               </div>
 
               <div className="flex items-start gap-2 text-xs text-[var(--text-secondary)] bg-[var(--state-info)]/10 border border-[var(--state-info)]/30 rounded-md-custom px-3 py-2">
-                <ShieldCheck className="w-4 h-4 text-[#52647D] shrink-0 mt-0.5" />
+                <ShieldCheck className="w-4 h-4 text-[var(--color-info-700)] shrink-0 mt-0.5" />
                 <span>
                   {t('keysPage.keyGenInfoPre')}{' '}
                   <code className="font-mono">KAORI-XXXXXXXX-…</code>{t('keysPage.keyGenInfoPost')}

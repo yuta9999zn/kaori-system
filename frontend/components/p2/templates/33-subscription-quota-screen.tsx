@@ -139,7 +139,7 @@ export default function SubscriptionPage() {
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-[var(--state-error)] shrink-0 mt-0.5" />
               <div className="flex-1">
-                <p className="font-serif text-base text-[#9B5050]">{t('templates33SubscriptionQuotaScreen.criticalTitle', { pct: pct(quota) })}</p>
+                <p className="font-serif text-base text-[var(--color-danger-700)]">{t('templates33SubscriptionQuotaScreen.criticalTitle', { pct: pct(quota) })}</p>
                 <p className="text-sm text-[var(--text-primary)] mt-1">
                   {t('templates33SubscriptionQuotaScreen.criticalBody', {
                     current: quota.current_unique_customers.toLocaleString('vi-VN'),
@@ -158,7 +158,7 @@ export default function SubscriptionPage() {
         {quota && quota.alert_level === 'warning' && (
           <div className="bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/30 rounded-md-custom p-3 flex items-start gap-3">
             <AlertTriangle className="w-4 h-4 text-[var(--state-warning)] shrink-0 mt-0.5" />
-            <p className="text-sm text-[#9E814D]">
+            <p className="text-sm text-[var(--color-warning-700)]">
               {t('templates33SubscriptionQuotaScreen.warningBody', { pct: pct(quota) })}
             </p>
           </div>

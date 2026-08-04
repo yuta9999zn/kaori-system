@@ -204,10 +204,10 @@ export default function PipelineStep3Clean() {
           <div className="rounded-md-custom bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/30 p-3 flex items-start gap-3">
             <AlertCircle className="w-4 h-4 text-[var(--state-warning)] shrink-0 mt-0.5" />
             <div className="flex-1 text-sm">
-              <p className="font-medium text-[#9E814D]">
+              <p className="font-medium text-[var(--color-warning-700)]">
                 {t('templates22DataPipelineStep3CleanData.destructiveWarning', { count: destructiveSelected.length })}
               </p>
-              <p className="text-xs text-[#9E814D]/90 mt-0.5">
+              <p className="text-xs text-[var(--color-warning-700)]/90 mt-0.5">
                 {t('templates22DataPipelineStep3CleanData.destructiveNote')}
               </p>
             </div>

@@ -24,7 +24,7 @@ export function TabNav({ tabs, className }: { tabs: TabItem[]; className?: strin
                 'px-4 py-2.5 text-small border-b-2 transition-colors',
                 active
                   ? 'border-brand-500 text-brand-700 font-medium'
-                  : 'border-transparent text-[#7A7266] hover:text-[#2E2A24] hover:border-[#E9E2D5]',
+                  : 'border-transparent text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-subtle)]',
               )}
             >
               {t.label}

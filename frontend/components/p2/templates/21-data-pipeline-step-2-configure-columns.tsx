@@ -331,7 +331,7 @@ export default function PipelineStep2Columns() {
         {Object.keys(conflicts).length > 0 && (
           <div className="rounded-md-custom bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/35 p-3 flex items-start gap-3">
             <AlertTriangle className="w-4 h-4 text-[var(--state-warning)] shrink-0 mt-0.5" />
-            <div className="text-sm text-[#9E814D]">
+            <div className="text-sm text-[var(--color-warning-700)]">
               <b>{t('templates21DataPipelineStep2ConfigureColumns.conflictHeading')}</b>{' '}
               {Object.entries(conflicts).map(([c, cols]) => (
                 <span key={c} className="block text-xs mt-1">
@@ -427,7 +427,7 @@ function TierGroup({ tier, rows, isOpen, onToggle, fields, onPick, onUpdate, onC
         {tier === 'empty' && (
           <span role="button" tabIndex={0}
             onClick={(e) => { e.stopPropagation(); onSkipAll(); }}
-            className="text-xs px-3 py-1.5 rounded-md-custom border border-[var(--border-color)] bg-white hover:bg-[var(--bg-app)] text-[var(--text-secondary)] inline-flex items-center gap-1.5 shrink-0">
+            className="text-xs px-3 py-1.5 rounded-md-custom border border-[var(--border-color)] bg-surface hover:bg-[var(--bg-app)] text-[var(--text-secondary)] inline-flex items-center gap-1.5 shrink-0">
             <Trash2 className="w-3 h-3" /> {t('templates21DataPipelineStep2ConfigureColumns.skipAll')}
           </span>
         )}
@@ -472,7 +472,7 @@ function ColumnCard({ m, fields, onPick, onUpdate, onConfirm, onSkip, onUnskip, 
             </span>
             {m.is_pii && <Badge variant="current" className="text-[10px]"><Lock className="w-2.5 h-2.5 mr-0.5 inline" /> {t('templates21DataPipelineStep2ConfigureColumns.sensitive')}</Badge>}
             {m.null_pct >= 5 && (
-              <span className={cn('text-[11px]', m.null_pct >= 25 ? 'text-[var(--state-error)]' : 'text-[#9E814D]')}>
+              <span className={cn('text-[11px]', m.null_pct >= 25 ? 'text-[var(--state-error)]' : 'text-[var(--color-warning-700)]')}>
                 {t('templates21DataPipelineStep2ConfigureColumns.nullPct', { pct: m.null_pct.toFixed(0) })}
               </span>
             )}
@@ -499,7 +499,7 @@ function ColumnCard({ m, fields, onPick, onUpdate, onConfirm, onSkip, onUnskip, 
           disabled={m.skipped}
           onChange={(e) => onPick(m.detected_name, e.target.value)}
           className={cn(
-            'w-full h-9 rounded-md-custom border bg-white px-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30',
+            'w-full h-9 rounded-md-custom border bg-surface px-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30',
             !selectValue && !m.custom ? 'border-[var(--state-error)]/50 text-[var(--state-error)]' : 'border-[var(--border-color)]',
           )}
         >
@@ -516,7 +516,7 @@ function ColumnCard({ m, fields, onPick, onUpdate, onConfirm, onSkip, onUnskip, 
             placeholder={t('templates21DataPipelineStep2ConfigureColumns.customFieldPlaceholder')}
             disabled={m.skipped}
             onChange={(e) => onUpdate(m.detected_name, { canonical_name: e.target.value, confirmed: !!e.target.value })}
-            className="w-full h-9 mt-2 rounded-md-custom border border-[var(--border-color)] bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+            className="w-full h-9 mt-2 rounded-md-custom border border-[var(--border-color)] bg-surface px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
           />
         )}
       </div>

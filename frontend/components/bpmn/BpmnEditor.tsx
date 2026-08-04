@@ -255,7 +255,7 @@ export default function BpmnEditor({ initialXml, onChange }: BpmnEditorProps) {
     !!bpmnType && (bpmnType.endsWith('Task') || bpmnType === 'bpmn:CallActivity');
 
   return (
-    <div className="flex h-[640px] flex-col rounded-md-custom border border-[var(--border-color)] overflow-hidden bg-white">
+    <div className="flex h-[640px] flex-col rounded-md-custom border border-[var(--border-color)] overflow-hidden bg-surface">
       {/* Editor toolbar */}
       <div className="flex items-center gap-2 border-b border-[var(--border-color)] px-2 py-1.5 text-xs">
         <button
@@ -324,7 +324,7 @@ export default function BpmnEditor({ initialXml, onChange }: BpmnEditorProps) {
                   <select
                     value={currentKey ?? ''}
                     onChange={(e) => setAction(e.target.value)}
-                    className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-white"
+                    className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-surface"
                   >
                     <option value="">{t('bpmnBpmneditor.actionUnassignedOption')}</option>
                     {Object.entries(grouped).map(([group, items]) => (

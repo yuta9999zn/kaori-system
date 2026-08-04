@@ -432,7 +432,7 @@ export function KaoriLockup({
 }: { tagline?: string; iconOnly?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-white shadow-soft-sm border border-[var(--border-color)] shrink-0">
+      <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-surface shadow-soft-sm border border-[var(--border-color)] shrink-0">
         <KaoriLogo size={20} />
       </div>
       {!iconOnly && (
@@ -470,7 +470,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       primary:     'bg-[var(--primary-gold)] text-[var(--text-primary)] hover:bg-[var(--primary-gold-dark)] active:scale-[0.98] shadow-soft-sm border border-transparent',
       secondary:   'border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-app)] active:scale-[0.98] shadow-sm',
       tertiary:    'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-color)]/30 active:scale-[0.98]',
-      destructive: 'bg-[var(--state-error)] text-white hover:bg-[#C26B6B] active:scale-[0.98] shadow-soft-sm border border-transparent',
+      destructive: 'bg-[var(--state-error)] text-white hover:bg-[var(--color-danger-600)] active:scale-[0.98] shadow-soft-sm border border-transparent',
     };
     const sizes: Record<ButtonSize, string> = {
       sm:   'h-8 px-3 text-xs rounded-sm-custom',
@@ -527,7 +527,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           className={cn(
-            'flex h-10 w-full rounded-md-custom border bg-white px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 transition-all duration-200',
+            'flex h-10 w-full rounded-md-custom border bg-surface px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 transition-all duration-200',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-gold)]/40 focus-visible:border-[var(--primary-gold)]',
             error
               ? 'border-[var(--state-error)] focus-visible:ring-[var(--state-error)]/30 focus-visible:border-[var(--state-error)]'
@@ -567,7 +567,7 @@ export function PasswordField({
         <input
           type={show ? 'text' : 'password'}
           className={cn(
-            'flex h-10 w-full rounded-md-custom border bg-white pl-3 pr-11 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 transition-all',
+            'flex h-10 w-full rounded-md-custom border bg-surface pl-3 pr-11 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 transition-all',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-gold)]/40 focus-visible:border-[var(--primary-gold)]',
             error
               ? 'border-[var(--state-error)] focus-visible:ring-[var(--state-error)]/30'
@@ -610,7 +610,7 @@ export function Checkbox({
           checked={checked}
           onChange={onChange}
           disabled={disabled}
-          className="peer appearance-none w-4 h-4 border border-[var(--border-color)] rounded-sm-custom bg-white checked:bg-[var(--primary-gold)] checked:border-[var(--primary-gold)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:ring-offset-1 transition-colors disabled:opacity-50"
+          className="peer appearance-none w-4 h-4 border border-[var(--border-color)] rounded-sm-custom bg-surface checked:bg-[var(--primary-gold)] checked:border-[var(--primary-gold)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:ring-offset-1 transition-colors disabled:opacity-50"
         />
         <svg
           className="absolute w-3 h-3 text-white pointer-events-none opacity-0 peer-checked:opacity-100 transition-opacity"
@@ -642,13 +642,13 @@ export function Badge({
 }: { variant?: BadgeVariant; children: React.ReactNode; className?: string }) {
   const variants: Record<BadgeVariant, string> = {
     default:     'bg-[var(--bg-app)] text-[var(--text-secondary)] border-[var(--border-color)]',
-    success:     'bg-[var(--state-success)]/10 text-[#5C856A] border-[var(--state-success)]/30',
-    warning:     'bg-[var(--state-warning)]/10 text-[#9E814D] border-[var(--state-warning)]/30',
-    error:       'bg-[var(--state-error)]/10 text-[#9B5050] border-[var(--state-error)]/30',
-    info:        'bg-[var(--state-info)]/10 text-[#52647D] border-[var(--state-info)]/30',
-    current:     'bg-[var(--primary-gold)]/10 text-[#9E814D] border-[var(--primary-gold)]/30',
-    operational: 'bg-[#F3F9F5] text-[#427A5B] border-[#8FBFA0]/40',
-    degraded:    'bg-[#FDF9F0] text-[#9E814D] border-[#E6C07B]/40',
+    success:     'bg-[var(--state-success)]/10 text-[var(--color-success-700)] border-[var(--state-success)]/30',
+    warning:     'bg-[var(--state-warning)]/10 text-[var(--color-warning-700)] border-[var(--state-warning)]/30',
+    error:       'bg-[var(--state-error)]/10 text-[var(--color-danger-700)] border-[var(--state-error)]/30',
+    info:        'bg-[var(--state-info)]/10 text-[var(--color-info-700)] border-[var(--state-info)]/30',
+    current:     'bg-[var(--primary-gold)]/10 text-[var(--color-warning-700)] border-[var(--primary-gold)]/30',
+    operational: 'bg-[var(--color-success-50)] text-[var(--color-success-700)] border-[var(--color-success-500)]/40',
+    degraded:    'bg-[var(--color-warning-50)] text-[var(--color-warning-700)] border-[var(--color-warning-500)]/40',
   };
   return (
     <span
@@ -681,7 +681,7 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className="flex items-start space-x-3 p-3 rounded-md-custom bg-[var(--state-error)]/10 border border-[var(--state-error)]/30 text-[#9B5050] animate-slide-up-fade"
+      className="flex items-start space-x-3 p-3 rounded-md-custom bg-[var(--state-error)]/10 border border-[var(--state-error)]/30 text-[var(--color-danger-700)] animate-slide-up-fade"
     >
       <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-[var(--state-error)]" />
       <div className="flex-1 min-w-0">
@@ -699,7 +699,7 @@ export function ErrorBanner({
 
 export function SuccessBanner({ message }: { message: string }) {
   return (
-    <div className="flex items-start space-x-3 p-4 rounded-md-custom bg-[var(--state-success)]/10 border border-[var(--state-success)]/30 text-[#5C856A] animate-slide-up-fade">
+    <div className="flex items-start space-x-3 p-4 rounded-md-custom bg-[var(--state-success)]/10 border border-[var(--state-success)]/30 text-[var(--color-success-700)] animate-slide-up-fade">
       <CheckCircle2 className="h-5 w-5 shrink-0 mt-0.5 text-[var(--state-success)]" />
       <span className="text-sm font-medium">{message}</span>
     </div>
@@ -740,12 +740,12 @@ export function QuotaBar({
         />
       </div>
       {pct >= 80 && pct < 95 && (
-        <p className="text-xs text-[#9E814D]">
+        <p className="text-xs text-[var(--color-warning-700)]">
           {t('foundation.quotaWarning', { pct })}
         </p>
       )}
       {pct >= 95 && (
-        <p className="text-xs text-[#9B5050]">
+        <p className="text-xs text-[var(--color-danger-700)]">
           {t('foundation.quotaCritical', { pct })}
         </p>
       )}

@@ -316,7 +316,7 @@ export default function AlertDetailPage() {
                 onChange={(e) => setComment(e.target.value)}
                 rows={3}
                 placeholder={t('templates63AlertDetail.commentPlaceholder')}
-                className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm placeholder:text-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all resize-none"
+                className="w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm placeholder:text-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all resize-none"
               />
               <div className="mt-3 flex justify-end">
                 <Button variant="primary" size="sm" onClick={onComment} disabled={!comment.trim() || submitting}>

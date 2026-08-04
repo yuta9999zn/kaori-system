@@ -173,7 +173,7 @@ export default function UserManager() {
 
       <div className="px-6 lg:px-8 py-6 max-w-[1400px] mx-auto space-y-4">
         {managerCount === 1 && (
-          <div className="rounded-md-custom bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/30 p-3 flex items-start gap-3 text-sm text-[#9E814D]">
+          <div className="rounded-md-custom bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/30 p-3 flex items-start gap-3 text-sm text-[var(--color-warning-700)]">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-[var(--state-warning)]" />
             <div>
               <p className="font-medium">{t('templates11UserManager.lastManagerWarningTitle')}</p>
@@ -251,7 +251,7 @@ export default function UserManager() {
                       <Td>
                         <Badge variant={meta.variant}>{meta.label}</Badge>
                         {lastMgr && (
-                          <p className="text-[10px] text-[#9E814D] mt-1">{t('templates11UserManager.soleManager')}</p>
+                          <p className="text-[10px] text-[var(--color-warning-700)] mt-1">{t('templates11UserManager.soleManager')}</p>
                         )}
                       </Td>
                       <Td><Badge variant={statusMeta.variant}>{statusMeta.label}</Badge></Td>
@@ -291,7 +291,7 @@ export default function UserManager() {
                               <button
                                 onClick={() => handleSuspend(u)}
                                 disabled={lastMgr && u.status === 'active'}
-                                className="w-full flex items-center px-3 py-2 text-sm hover:bg-[var(--bg-app)] disabled:opacity-40 disabled:cursor-not-allowed text-[#9E814D]"
+                                className="w-full flex items-center px-3 py-2 text-sm hover:bg-[var(--bg-app)] disabled:opacity-40 disabled:cursor-not-allowed text-[var(--color-warning-700)]"
                               >
                                 <Ban className="w-4 h-4 mr-2" />
                                 {u.status === 'suspended' ? t('templates11UserManager.unsuspend') : t('templates11UserManager.suspendAccount')}

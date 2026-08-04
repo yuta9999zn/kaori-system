@@ -121,7 +121,7 @@ export default function MoMYoYPage() {
               <label className="text-sm font-medium text-[var(--text-primary)]">{t('templates45FrameworksMomYoyAnalysis.metricLabel')}</label>
               <div className="relative mt-1">
                 <Database className="w-4 h-4 text-[var(--text-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
-                <select value={metricId} onChange={(e) => setMetricId(e.target.value)} className="w-full pl-9 pr-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30">
+                <select value={metricId} onChange={(e) => setMetricId(e.target.value)} className="w-full pl-9 pr-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30">
                   {metrics.length === 0 && <option value="">{t('templates45FrameworksMomYoyAnalysis.noMetricOption')}</option>}
                   {metrics.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
                 </select>
@@ -172,7 +172,7 @@ export default function MoMYoYPage() {
                     <p className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">{t('templates45FrameworksMomYoyAnalysis.deltaLabel')}</p>
                     <p className={cn(
                       'font-serif text-xl mt-1 inline-flex items-center gap-1',
-                      trendUp ? 'text-[#5C856A]' : 'text-[#9B5050]',
+                      trendUp ? 'text-[var(--color-success-700)]' : 'text-[var(--color-danger-700)]',
                     )}>
                       {React.createElement(trendIcon, { className: 'w-4 h-4' })}
                       {result.delta_pct >= 0 ? '+' : ''}{result.delta_pct.toFixed(1)}%

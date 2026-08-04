@@ -304,8 +304,8 @@ function LayerCard({
   tone, title, subtitle, icon: Icon, href, stats, alert, meta,
 }: LayerCardProps) {
   const accent = ({
-    bronze: 'border-l-[#BFA88C]',
-    silver: 'border-l-[#A5B4CB]',
+    bronze: 'border-l-[var(--color-brand-600)]',
+    silver: 'border-l-[var(--color-info-500)]',
     gold:   'border-l-[var(--primary-gold)]',
   } as const)[tone];
 
@@ -340,9 +340,9 @@ function LayerCard({
       {alert && (
         <div className={cn(
           'mt-3 px-3 py-2 rounded-sm-custom text-xs',
-          alert.tone === 'error'   && 'bg-[var(--state-error)]/10 text-[#9B5050]',
-          alert.tone === 'warning' && 'bg-[var(--state-warning)]/10 text-[#9E814D]',
-          alert.tone === 'info'    && 'bg-[var(--state-info)]/10 text-[#52647D]',
+          alert.tone === 'error'   && 'bg-[var(--state-error)]/10 text-[var(--color-danger-700)]',
+          alert.tone === 'warning' && 'bg-[var(--state-warning)]/10 text-[var(--color-warning-700)]',
+          alert.tone === 'info'    && 'bg-[var(--state-info)]/10 text-[var(--color-info-700)]',
         )}>
           {alert.text}
         </div>

@@ -199,7 +199,7 @@ export default function DossierHubPage() {
               <select
                 value={stage}
                 onChange={(e) => setStage(e.target.value)}
-                className="flex h-10 w-full rounded-md-custom border border-[var(--border-color)] bg-white px-3 py-2 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-gold)]/40"
+                className="flex h-10 w-full rounded-md-custom border border-[var(--border-color)] bg-surface px-3 py-2 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-gold)]/40"
               >
                 {stages.map((s) => (
                   <option key={s} value={s}>{t(stageKey(s))}</option>
@@ -214,7 +214,7 @@ export default function DossierHubPage() {
                 rows={2}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder={t('templatesFnewDossierHub.formNotePlaceholder')}
-                className="flex w-full rounded-md-custom border border-[var(--border-color)] bg-white px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-gold)]/40"
+                className="flex w-full rounded-md-custom border border-[var(--border-color)] bg-surface px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-gold)]/40"
               />
             </div>
 

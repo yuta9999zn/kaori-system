@@ -205,7 +205,7 @@ export default function PipelineManager() {
         <div className={cn(
           'flex items-center gap-2 text-xs px-3 py-1.5 rounded-sm-custom w-fit',
           sseConnected
-            ? 'bg-[var(--state-success)]/10 text-[#5C856A]'
+            ? 'bg-[var(--state-success)]/10 text-[var(--color-success-700)]'
             : 'bg-[var(--bg-app)] text-[var(--text-secondary)]',
         )}>
           <Radio className={cn('w-3 h-3', sseConnected && 'animate-pulse')} />

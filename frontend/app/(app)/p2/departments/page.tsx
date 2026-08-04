@@ -221,7 +221,7 @@ export default function DepartmentsPage() {
               <select
                 value={deptType}
                 onChange={(e) => setDeptType(e.target.value as DeptType)}
-                className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+                className="w-full h-10 px-3 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
               >
                 {(Object.keys(DEPT_LABEL_KEY) as DeptType[]).map((k) => (
                   <option key={k} value={k}>{t(DEPT_LABEL_KEY[k])}</option>
@@ -236,7 +236,7 @@ export default function DepartmentsPage() {
               <select
                 value={pii}
                 onChange={(e) => setPii(e.target.value as PiiLevel)}
-                className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+                className="w-full h-10 px-3 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
               >
                 {(Object.keys(PII_LABEL_KEY) as PiiLevel[]).map((k) => (
                   <option key={k} value={k}>{t(PII_LABEL_KEY[k])}</option>

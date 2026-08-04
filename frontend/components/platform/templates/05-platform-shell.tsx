@@ -30,21 +30,21 @@ const GlobalStyles = () => (
 
     :root {
       /* Colors */
-      --primary-gold: #D4B88A;
+      --primary-gold: var(--color-brand-500);
       
-      --bg-app: #FAF7F2;
-      --bg-sidebar: #F5F1EA;
+      --bg-app: var(--color-canvas);
+      --bg-sidebar: var(--color-sidebar);
       --bg-card: #FFFFFF;
       
-      --border-color: #E9E7E2;
+      --border-color: var(--color-subtle);
       
-      --text-primary: #2F2F2F;
-      --text-secondary: #8C8173;
+      --text-primary: var(--color-ink);
+      --text-secondary: var(--color-ink-muted);
       
       /* State Colors */
-      --state-success: #8FBFA0;
-      --state-warning: #E6C07B;
-      --state-error: #D97C7C;
+      --state-success: var(--color-success-500);
+      --state-warning: var(--color-warning-500);
+      --state-error: var(--color-danger-500);
 
       /* Shadows */
       --shadow-soft-sm: 0 2px 8px -2px rgba(47, 47, 47, 0.04), 0 1px 3px -1px rgba(47, 47, 47, 0.02);
@@ -79,8 +79,8 @@ const GlobalStyles = () => (
     /* Scrollbar styling for a cleaner look */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #E9E7E2; border-radius: 10px; }
-    ::-webkit-scrollbar-thumb:hover { background: #D4B88A; }
+    ::-webkit-scrollbar-thumb { background: var(--color-subtle); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--color-brand-500); }
   `}</style>
 );
 
@@ -99,9 +99,9 @@ const NAVIGATION = [
 const Badge = ({  variant = 'default', children  }: any) => {
   const variants = {
     default: "bg-[var(--bg-app)] text-[var(--text-secondary)] border-[var(--border-color)]",
-    success: "bg-[var(--state-success)]/10 text-[#5C856A] border-[var(--state-success)]/30",
-    warning: "bg-[var(--state-warning)]/10 text-[#9E814D] border-[var(--state-warning)]/30",
-    error: "bg-[var(--state-error)]/10 text-[#9B5050] border-[var(--state-error)]/30",
+    success: "bg-[var(--state-success)]/10 text-[var(--color-success-700)] border-[var(--state-success)]/30",
+    warning: "bg-[var(--state-warning)]/10 text-[var(--color-warning-700)] border-[var(--state-warning)]/30",
+    error: "bg-[var(--state-error)]/10 text-[var(--color-danger-700)] border-[var(--state-error)]/30",
   };
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded-sm-custom text-[11px] font-medium border ${variants[variant]}`}>
@@ -122,7 +122,7 @@ export default function KaoriPlatformShell() {
     `}>
       {/* Brand Header */}
       <div className="flex items-center gap-3 px-6 h-16 shrink-0">
-        <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-white shadow-soft-sm border border-[var(--border-color)]">
+        <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-surface shadow-soft-sm border border-[var(--border-color)]">
           <svg className="w-5 h-5 text-[var(--primary-gold)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M12 22C12 22 10 16 4 16C4 16 8 13 12 14C16 13 20 16 20 16C14 16 12 22 12 22Z" fill="currentColor" fillOpacity="0.1"/>
             <path d="M12 14C12 14 10 8 12 2C14 8 12 14 12 14Z" fill="currentColor" fillOpacity="0.1"/>
@@ -146,7 +146,7 @@ export default function KaoriPlatformShell() {
               className={`
                 w-full flex items-center gap-3 px-3 py-2.5 rounded-md-custom text-sm font-medium transition-all duration-200
                 ${isActive 
-                  ? 'bg-white text-[var(--text-primary)] shadow-soft-sm border border-[var(--border-color)]/50' 
+                  ? 'bg-surface text-[var(--text-primary)] shadow-soft-sm border border-[var(--border-color)]/50' 
                   : 'text-[var(--text-secondary)] hover:bg-[var(--bg-app)] hover:text-[var(--text-primary)] border border-transparent'}
               `}
             >
@@ -164,7 +164,7 @@ export default function KaoriPlatformShell() {
       {/* User Profile Footer */}
       <div className="p-4 shrink-0 border-t border-[var(--border-color)]">
         <button className="w-full flex items-center gap-3 p-2 rounded-md-custom hover:bg-[var(--bg-app)] transition-colors text-left border border-transparent hover:border-[var(--border-color)]/50">
-          <div className="w-9 h-9 rounded-md-custom bg-white flex items-center justify-center font-medium text-[var(--primary-gold)] shadow-soft-sm border border-[var(--border-color)]">
+          <div className="w-9 h-9 rounded-md-custom bg-surface flex items-center justify-center font-medium text-[var(--primary-gold)] shadow-soft-sm border border-[var(--border-color)]">
             A
           </div>
           <div className="flex-1 min-w-0">
@@ -234,7 +234,7 @@ export default function KaoriPlatformShell() {
                 <input 
                   type="text" 
                   placeholder="Search resources..." 
-                  className="h-9 w-64 pl-9 pr-12 rounded-md-custom bg-white border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-sm"
+                  className="h-9 w-64 pl-9 pr-12 rounded-md-custom bg-surface border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-sm"
                 />
                 <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
                   <kbd className="hidden sm:inline-flex items-center justify-center h-5 px-1.5 text-[10px] font-medium text-[var(--text-secondary)] bg-[var(--bg-app)] border border-[var(--border-color)] rounded">⌘K</kbd>
@@ -242,7 +242,7 @@ export default function KaoriPlatformShell() {
               </div>
 
               {/* Notifications */}
-              <button className="relative p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-full hover:bg-white transition-colors border border-transparent hover:border-[var(--border-color)]">
+              <button className="relative p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-full hover:bg-surface transition-colors border border-transparent hover:border-[var(--border-color)]">
                 <Bell className="w-5 h-5" />
                 <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--primary-gold)] border-2 border-[var(--bg-app)]"></span>
               </button>
@@ -265,12 +265,12 @@ export default function KaoriPlatformShell() {
                 </div>
                 {activeRoute === 'overview' && (
                    <div className="flex items-center gap-3">
-                     <select className="h-9 px-3 rounded-md-custom bg-white border border-[var(--border-color)] text-sm text-[var(--text-primary)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30">
+                     <select className="h-9 px-3 rounded-md-custom bg-surface border border-[var(--border-color)] text-sm text-[var(--text-primary)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30">
                        <option>Last 7 days</option>
                        <option>Last 30 days</option>
                        <option>This year</option>
                      </select>
-                     <button className="h-9 px-4 rounded-md-custom bg-[var(--primary-gold)] text-[var(--text-primary)] text-sm font-medium hover:bg-[#BFA88C] transition-colors shadow-soft-sm active:scale-[0.98]">
+                     <button className="h-9 px-4 rounded-md-custom bg-[var(--primary-gold)] text-[var(--text-primary)] text-sm font-medium hover:bg-[var(--color-brand-600)] transition-colors shadow-soft-sm active:scale-[0.98]">
                        Export Report
                      </button>
                    </div>
@@ -305,7 +305,7 @@ export default function KaoriPlatformShell() {
 
                   {/* Data Table Area */}
                   <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] shadow-soft-md overflow-hidden">
-                    <div className="px-6 py-5 border-b border-[var(--border-color)] flex justify-between items-center bg-[#FCFBF9]">
+                    <div className="px-6 py-5 border-b border-[var(--border-color)] flex justify-between items-center bg-[var(--color-surface)]">
                       <h3 className="font-medium text-[var(--text-primary)]">Recent Operations</h3>
                       <button className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--primary-gold)] transition-colors">View all</button>
                     </div>

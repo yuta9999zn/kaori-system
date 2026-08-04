@@ -101,7 +101,7 @@ export default function VendorsPage() {
           <Link href={`/vendors/${r.vendor_id}`} className="text-body-strong text-ink hover:text-brand-500 truncate block">
             {r.vendor_name}
           </Link>
-          <p className="text-tiny text-[#B0A698] truncate">
+          <p className="text-tiny text-[var(--color-ink-muted)] truncate">
             {r.contact_person ?? "—"}{r.email ? ` · ${r.email}` : ""}
           </p>
         </div>
@@ -127,14 +127,14 @@ export default function VendorsPage() {
       header: t("vendorsPage.colCredit"),
       render: (r) => r.credit_rating
         ? <Badge tone={r.credit_rating.startsWith("A") ? "success" : r.credit_rating.startsWith("B") ? "warning" : "neutral"}>{r.credit_rating}</Badge>
-        : <span className="text-tiny text-[#B0A698]">—</span>,
+        : <span className="text-tiny text-[var(--color-ink-muted)]">—</span>,
     },
     {
       key: "reliability_tier",
       header: t("vendorsPage.colTier"),
       render: (r) => r.reliability_tier
         ? <Badge tone={TIER_TONE[r.reliability_tier]}>{r.reliability_tier}</Badge>
-        : <span className="text-tiny text-[#B0A698]">—</span>,
+        : <span className="text-tiny text-[var(--color-ink-muted)]">—</span>,
     },
     {
       key: "managed_by",

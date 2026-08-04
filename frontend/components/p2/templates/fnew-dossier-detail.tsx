@@ -143,9 +143,9 @@ function stageKey(stage: string): string {
 
 /** Ngưỡng màu điểm sẵn sàng — chỉ để đọc nhanh, con số vẫn hiện nguyên. */
 function readinessTone(pct: number): string {
-  if (pct >= 80) return 'text-[#427A5B]';
-  if (pct >= 50) return 'text-[#9E814D]';
-  return 'text-[#9B5050]';
+  if (pct >= 80) return 'text-[var(--color-success-700)]';
+  if (pct >= 50) return 'text-[var(--color-warning-700)]';
+  return 'text-[var(--color-danger-700)]';
 }
 
 function Section({
@@ -448,7 +448,7 @@ export default function DossierDetailPage() {
               return (
                 <li key={k.doc_kind} className="flex items-start gap-3 px-4 py-3">
                   {m
-                    ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#427A5B] shrink-0" />
+                    ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-[var(--color-success-700)] shrink-0" />
                     : <Circle className="w-4 h-4 mt-0.5 text-[var(--text-secondary)]/50 shrink-0" />}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
@@ -508,7 +508,7 @@ export default function DossierDetailPage() {
                 {report.degraded && (
                   <>
                     {' '}
-                    <span className="text-[#9E814D]">
+                    <span className="text-[var(--color-warning-700)]">
                       {t('templatesFnewDossierDetail.degradedNote')}
                     </span>
                   </>

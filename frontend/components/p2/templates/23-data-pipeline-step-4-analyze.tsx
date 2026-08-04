@@ -187,7 +187,7 @@ export default function PipelineStep4Analyze() {
               <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
                 {consentExt ? (
                   <>
-                    <span className="text-[#9E814D] font-medium">{t('templates23DataPipelineStep4Analyze.consentBannerExternalLabel')}</span>{' '}
+                    <span className="text-[var(--color-warning-700)] font-medium">{t('templates23DataPipelineStep4Analyze.consentBannerExternalLabel')}</span>{' '}
                     {t('templates23DataPipelineStep4Analyze.consentBannerExternalBody')}{' '}
                     <a href="/p2/decisions" className="underline">{t('templates23DataPipelineStep4Analyze.decisionAuditLogLinkText')}</a> {t('templates23DataPipelineStep4Analyze.consentBannerFlagPrefix')} <span className="font-mono">consent_external=true</span>.
                   </>
@@ -205,7 +205,7 @@ export default function PipelineStep4Analyze() {
         {blockedSelections.length > 0 && (
           <div className="rounded-md-custom bg-[var(--state-error)]/10 border border-[var(--state-error)]/30 p-3 flex items-start gap-3">
             <AlertTriangle className="w-4 h-4 text-[var(--state-error)] shrink-0 mt-0.5" />
-            <p className="text-sm text-[#9B5050]">
+            <p className="text-sm text-[var(--color-danger-700)]">
               {t('templates23DataPipelineStep4Analyze.blockedSelectionsWarning', { count: blockedSelections.length })}
             </p>
           </div>
@@ -310,13 +310,13 @@ function TemplateCard({ template: tpl, selected, blocked, onToggle }: any) {
         {tpl.min_rows > 0 && <span>{t('templates23DataPipelineStep4Analyze.minRowsRequired', { rows: tpl.min_rows.toLocaleString('vi-VN') })}</span>}
       </div>
       {!tpl.eligible && !blocked && (
-        <p className="text-[11px] text-[#9E814D] mt-2 flex items-center gap-1">
+        <p className="text-[11px] text-[var(--color-warning-700)] mt-2 flex items-center gap-1">
           <AlertTriangle className="w-3 h-3" />
           {t('templates23DataPipelineStep4Analyze.notEligibleHint')}
         </p>
       )}
       {blocked && (
-        <p className="text-[11px] text-[#9B5050] mt-2 flex items-center gap-1">
+        <p className="text-[11px] text-[var(--color-danger-700)] mt-2 flex items-center gap-1">
           <AlertTriangle className="w-3 h-3" />
           {t('templates23DataPipelineStep4Analyze.blockedHint')}
         </p>
@@ -371,7 +371,7 @@ function ConsentModal({ onCancel, onConfirm }: any) {
           <Checkbox
             checked={acked}
             onChange={(e) => setAcked(e.target.checked)}
-            label={<span className="text-[#9E814D]">{t('templates23DataPipelineStep4Analyze.consentModalAckLabel')}</span>}
+            label={<span className="text-[var(--color-warning-700)]">{t('templates23DataPipelineStep4Analyze.consentModalAckLabel')}</span>}
           />
         </div>
 

@@ -36,12 +36,12 @@ export function LocalePicker({ compact = false }: { compact?: boolean }) {
           <span className="text-base leading-none" aria-hidden>{current.flag}</span>
         ) : (
           <>
-            <Globe className="w-4 h-4 text-[#7A7266]" />
+            <Globe className="w-4 h-4 text-[var(--color-ink-muted)]" />
             <span className="text-base leading-none" aria-hidden>{current.flag}</span>
-            <span className="text-[#2E2A24]">{current.native}</span>
+            <span className="text-[var(--color-ink)]">{current.native}</span>
           </>
         )}
-        <ChevronDown className={cn('w-3.5 h-3.5 text-[#7A7266] transition-transform', open && 'rotate-180')} />
+        <ChevronDown className={cn('w-3.5 h-3.5 text-[var(--color-ink-muted)] transition-transform', open && 'rotate-180')} />
       </button>
 
       {open && (
@@ -55,7 +55,7 @@ export function LocalePicker({ compact = false }: { compact?: boolean }) {
                 onClick={() => { setLocale(l); setOpen(false); }}
                 className={cn(
                   'w-full flex items-center gap-3 px-3 py-2.5 text-small transition-colors',
-                  active ? 'bg-brand-50 text-brand-700 font-medium' : 'text-[#2E2A24] hover:bg-muted',
+                  active ? 'bg-brand-50 text-brand-700 font-medium' : 'text-[var(--color-ink)] hover:bg-muted',
                 )}
               >
                 <span className="text-lg leading-none" aria-hidden>{meta.flag}</span>

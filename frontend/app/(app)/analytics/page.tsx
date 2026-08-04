@@ -124,7 +124,7 @@ function TemplateCard({
             {run && <Badge tone={tone}>{badgeLabel}</Badge>}
           </div>
           {run ? (
-            <p className="text-tiny text-[#B0A698] mt-1">
+            <p className="text-tiny text-[var(--color-ink-muted)] mt-1">
               {run.status === "running" ? t("analyticsPage.runningEllipsis") : fmtDateTime(run.created_at)}
             </p>
           ) : (

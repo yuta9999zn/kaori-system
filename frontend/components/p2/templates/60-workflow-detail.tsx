@@ -688,12 +688,12 @@ export default function WorkflowDetailPage({ workflowId }: { workflowId: string 
             <PlayCircle className="h-5 w-5 shrink-0 text-[var(--state-success)]" />
             <div className="flex-1 min-w-0 text-sm">
               <span className="font-medium">{t('templates60WorkflowDetail.runInProgressLabel')}</span>{' '}
-              <code className="text-xs bg-white/70 px-2 py-0.5 rounded">{lastRunId}</code>{' '}
+              <code className="text-xs bg-surface/70 px-2 py-0.5 rounded">{lastRunId}</code>{' '}
               · {t('templates60WorkflowDetail.runStatusUpdateHint')}
             </div>
             <button
               onClick={() => setLastRunId(null)}
-              className="text-xs px-2 py-1 hover:bg-white/60 rounded"
+              className="text-xs px-2 py-1 hover:bg-surface/60 rounded"
               aria-label={t('templates60WorkflowDetail.ariaClose')}
             >
               <X className="h-4 w-4" />
@@ -933,12 +933,12 @@ function WorkflowTimelineBar({ wf, onSaved }: { wf: any; onSaved: () => void }) 
           <label className="text-[11px] text-[var(--text-secondary)]">
             {t('templates60WorkflowDetail.timelineDaysLabel')}
             <input type="number" min={1} max={730} value={days} onChange={(e) => setDays(e.target.value)}
-              className="block mt-0.5 w-28 rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-white" />
+              className="block mt-0.5 w-28 rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-surface" />
           </label>
           <label className="text-[11px] text-[var(--text-secondary)]">
             {t('templates60WorkflowDetail.timelineStartLabel')}
             <input type="date" value={start} onChange={(e) => setStart(e.target.value)}
-              className="block mt-0.5 rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-white" />
+              className="block mt-0.5 rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-surface" />
           </label>
           <Button size="sm" onClick={save} disabled={saving || !days || !start}>
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t('templates60WorkflowDetail.timelineSaveBtn')}
@@ -1045,7 +1045,7 @@ function BuilderView({
           )}
 
           {cards.length > 0 && <Connector from={cards[cards.length - 1]} edges={edges} nodes={cards} />}
-          <div className="w-32 h-12 rounded-full bg-gray-100 border-2 border-gray-300 flex items-center justify-center text-sm font-medium text-gray-700">
+          <div className="w-32 h-12 rounded-full bg-muted border-2 border-subtle flex items-center justify-center text-sm font-medium text-ink">
             {t('templates60WorkflowDetail.endNode')}
           </div>
         </div>
@@ -1106,8 +1106,8 @@ const NODE_TYPE_STYLES: Record<string, {
     accent: '',
     iconBg: 'bg-[var(--primary-gold)]/15',
     iconText: 'text-[var(--primary-gold-dark)]',
-    badgeBg: 'bg-slate-50',
-    badgeText: 'text-slate-600',
+    badgeBg: 'bg-muted',
+    badgeText: 'text-ink-muted',
   },
   wait_event: {
     icon: Clock,
@@ -1149,10 +1149,10 @@ const NODE_TYPE_STYLES: Record<string, {
     icon: Boxes,
     labelKey: 'templates60WorkflowDetail.ntlSubworkflow',
     accent: 'border-l-4 border-l-slate-500',
-    iconBg: 'bg-slate-100',
-    iconText: 'text-slate-700',
-    badgeBg: 'bg-slate-50',
-    badgeText: 'text-slate-700',
+    iconBg: 'bg-muted',
+    iconText: 'text-ink',
+    badgeBg: 'bg-muted',
+    badgeText: 'text-ink',
   },
   notification: {
     icon: Bell,
@@ -1413,7 +1413,7 @@ function Connector({ from, edges = [], nodes = [] }: { from?: CardNode; edges?: 
                     className={cn(
                       'inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border',
                       isIf      ? 'bg-amber-500/15 text-amber-900 border-amber-300' :
-                      isElse    ? 'bg-slate-100 text-slate-700 border-slate-300' :
+                      isElse    ? 'bg-muted text-ink border-subtle' :
                                   'bg-amber-100 text-amber-800 border-amber-200',
                     )}>
                 <span className="font-bold">{tag}</span>
@@ -1456,7 +1456,7 @@ function Connector({ from, edges = [], nodes = [] }: { from?: CardNode; edges?: 
               </span>
             ))}
             {def && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-300">
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-ink bg-muted px-1.5 py-0.5 rounded border border-subtle">
                 <span className="font-bold">DEFAULT</span>
                 <span className="truncate max-w-[120px]">{String(def?.label || t('templates60WorkflowDetail.defaultBranchLabel'))}</span>
               </span>
@@ -1549,11 +1549,11 @@ function Connector({ from, edges = [], nodes = [] }: { from?: CardNode; edges?: 
     const tgt = from.decision_config?.target_workflow_name || t('templates60WorkflowDetail.subworkflowFallback');
     return (
       <div className="flex flex-col items-center my-1.5 gap-0.5">
-        <span className="inline-flex items-center text-[10px] font-medium text-slate-700 bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded">
+        <span className="inline-flex items-center text-[10px] font-medium text-ink bg-muted border border-subtle px-1.5 py-0.5 rounded">
           {t('templates60WorkflowDetail.connSubworkflowAfter', { tgt: String(tgt).slice(0, 30) })}
         </span>
         <div className="w-px h-4 bg-slate-300 border-l-2 border-dashed border-slate-400" />
-        <ArrowDown className="w-3 h-3 text-slate-500" />
+        <ArrowDown className="w-3 h-3 text-ink-muted" />
       </div>
     );
   }
@@ -1708,7 +1708,7 @@ function CardEditor({
         <select
           value={card.node_type}
           onChange={(e) => onUpdate(card.node_id, { node_type: e.target.value as any })}
-          className="w-full h-9 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+          className="w-full h-9 px-3 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
         >
           <optgroup label={t('templates60WorkflowDetail.ogBasic')}>
             <option value="step">{t('templates60WorkflowDetail.optStep')}</option>
@@ -1987,7 +1987,7 @@ function BranchTargetSelect({
       <select
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value || null)}
-        className="flex-1 h-7 px-2 bg-white border border-[var(--border-color)] rounded text-[11px] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+        className="flex-1 h-7 px-2 bg-surface border border-[var(--border-color)] rounded text-[11px] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
       >
         <option value="">{t('templates60WorkflowDetail.optNoTargetSelected')}</option>
         {candidates.map((n) => (
@@ -2090,13 +2090,13 @@ function IfElseBranchesEditor({
       </div>
 
       {branches.map((b, i) => (
-        <div key={b.id} className="bg-white border border-amber-200 rounded-md p-2 space-y-1.5">
+        <div key={b.id} className="bg-surface border border-amber-200 rounded-md p-2 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className={cn(
               'inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded',
               b.kind === 'if'      ? 'bg-amber-500 text-white' :
               b.kind === 'else_if' ? 'bg-amber-200 text-amber-900' :
-                                     'bg-slate-200 text-slate-800',
+                                     'bg-[var(--color-subtle)] text-ink',
             )}>
               {b.kind === 'if' ? 'IF' : b.kind === 'else_if' ? `ELSE IF ${i}` : 'ELSE'}
             </span>
@@ -2127,7 +2127,7 @@ function IfElseBranchesEditor({
               b.kind === 'else_if' ? t('templates60WorkflowDetail.phLabelElseIf') :
                                      t('templates60WorkflowDetail.phLabelElse')
             }
-            className="w-full h-8 px-2 bg-white border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
+            className="w-full h-8 px-2 bg-surface border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
           />
           <BranchTargetSelect
             sourceId={nodeId}
@@ -2147,7 +2147,7 @@ function IfElseBranchesEditor({
         {!hasElse && (
           <button
             onClick={addElse}
-            className="text-[11px] font-medium text-slate-700 hover:bg-slate-100 px-2 py-1 rounded">
+            className="text-[11px] font-medium text-ink hover:bg-muted px-2 py-1 rounded">
             {t('templates60WorkflowDetail.addElseBtn')}
           </button>
         )}
@@ -2291,7 +2291,7 @@ function SwitchCasesEditor({
           value={state.expression}
           onChange={(e) => updateExpr(e.target.value)}
           placeholder={t('templates60WorkflowDetail.phExprExample')}
-          className="w-full h-8 px-2 bg-white border border-violet-200 rounded text-xs font-mono focus:outline-none focus:ring-2 focus:ring-violet-300"
+          className="w-full h-8 px-2 bg-surface border border-violet-200 rounded text-xs font-mono focus:outline-none focus:ring-2 focus:ring-violet-300"
         />
       </div>
 
@@ -2300,7 +2300,7 @@ function SwitchCasesEditor({
           <p className="text-[11px] italic text-violet-700/70">{t('templates60WorkflowDetail.noCaseHint')}</p>
         )}
         {state.cases.map((c, i) => (
-          <div key={c.id} className="bg-white border border-violet-200 rounded-md p-2 space-y-1.5">
+          <div key={c.id} className="bg-surface border border-violet-200 rounded-md p-2 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-500 text-white">
                 CASE {i + 1}
@@ -2323,7 +2323,7 @@ function SwitchCasesEditor({
               value={c.label ?? ''}
               onChange={(e) => updateCase(i, { label: e.target.value })}
               placeholder={t('templates60WorkflowDetail.phCaseLabel')}
-              className="w-full h-8 px-2 bg-white border border-violet-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-violet-300"
+              className="w-full h-8 px-2 bg-surface border border-violet-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-violet-300"
             />
             <BranchTargetSelect
               sourceId={nodeId}
@@ -2334,7 +2334,7 @@ function SwitchCasesEditor({
           </div>
         ))}
         {state.default && (
-          <div className="bg-white border border-slate-300 rounded-md p-2 space-y-1.5">
+          <div className="bg-surface border border-subtle rounded-md p-2 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-500 text-white">
                 DEFAULT
@@ -2350,7 +2350,7 @@ function SwitchCasesEditor({
               value={state.default.label ?? ''}
               onChange={(e) => updateDefault(e.target.value)}
               placeholder={t('templates60WorkflowDetail.phDefaultLabel')}
-              className="w-full h-8 px-2 bg-white border border-slate-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-300"
+              className="w-full h-8 px-2 bg-surface border border-subtle rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-300"
             />
             <BranchTargetSelect
               sourceId={nodeId}
@@ -2369,7 +2369,7 @@ function SwitchCasesEditor({
         </button>
         {!state.default && (
           <button onClick={addDefault}
-                  className="text-[11px] font-medium text-slate-700 hover:bg-slate-100 px-2 py-1 rounded">
+                  className="text-[11px] font-medium text-ink hover:bg-muted px-2 py-1 rounded">
             {t('templates60WorkflowDetail.addDefaultBtn')}
           </button>
         )}
@@ -2428,7 +2428,7 @@ function ApprovalGateEditor({
         <select
           value={chainId}
           onChange={(e) => onChange({ ...config, approval_chain_id: e.target.value || undefined })}
-          className="w-full h-9 px-2 bg-white border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
+          className="w-full h-9 px-2 bg-surface border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
         >
           <option value="">{t('templates60WorkflowDetail.optNoChainUseRole')}</option>
           {chains.map((c) => (
@@ -2453,7 +2453,7 @@ function ApprovalGateEditor({
           <select
             value={role ?? ''}
             onChange={(e) => onChange({ ...config, approver_role: e.target.value || undefined })}
-            className="w-full h-9 px-2 bg-white border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
+            className="w-full h-9 px-2 bg-surface border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
           >
             <option value="">{t('templates60WorkflowDetail.optChooseRole')}</option>
             <option value="MANAGER">MANAGER ({t('templates60WorkflowDetail.optRoleManager')})</option>
@@ -2470,7 +2470,7 @@ function ApprovalGateEditor({
         <select
           value={config.timeout_action ?? 'escalate'}
           onChange={(e) => onChange({ ...config, timeout_action: e.target.value })}
-          className="w-full h-8 px-2 bg-white border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
+          className="w-full h-8 px-2 bg-surface border border-amber-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
         >
           <option value="escalate">{t('templates60WorkflowDetail.optEscalate')}</option>
           <option value="approve">{t('templates60WorkflowDetail.optAutoApprove')}</option>
@@ -2497,7 +2497,7 @@ function WaitEventEditor({
       <select
         value={config.event_type ?? 'customer_signed'}
         onChange={(e) => onChange({ ...config, event_type: e.target.value })}
-        className="w-full h-9 px-2 bg-white border border-blue-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-300"
+        className="w-full h-9 px-2 bg-surface border border-blue-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-300"
       >
         <option value="customer_signed">{t('templates60WorkflowDetail.optCustSigned')}</option>
         <option value="payment_received">{t('templates60WorkflowDetail.optCustPaid')}</option>
@@ -2512,7 +2512,7 @@ function WaitEventEditor({
           value={config.event_name ?? ''}
           onChange={(e) => onChange({ ...config, event_name: e.target.value })}
           placeholder={t('templates60WorkflowDetail.phEventName')}
-          className="w-full h-8 px-2 bg-white border border-blue-200 rounded text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-300"
+          className="w-full h-8 px-2 bg-surface border border-blue-200 rounded text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-300"
         />
       )}
       <div className="grid grid-cols-2 gap-2">
@@ -2524,7 +2524,7 @@ function WaitEventEditor({
             value={config.timeout_minutes ?? ''}
             onChange={(e) => onChange({ ...config, timeout_minutes: e.target.value ? Number(e.target.value) : null })}
             placeholder={t('templates60WorkflowDetail.phExpireExample')}
-            className="w-full h-8 px-2 bg-white border border-blue-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-300"
+            className="w-full h-8 px-2 bg-surface border border-blue-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-300"
           />
         </div>
         <div>
@@ -2532,7 +2532,7 @@ function WaitEventEditor({
           <select
             value={config.on_timeout ?? 'continue'}
             onChange={(e) => onChange({ ...config, on_timeout: e.target.value })}
-            className="w-full h-8 px-2 bg-white border border-blue-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-300"
+            className="w-full h-8 px-2 bg-surface border border-blue-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-300"
           >
             <option value="continue">{t('templates60WorkflowDetail.optContinueWorkflow')}</option>
             <option value="abort">{t('templates60WorkflowDetail.optCancelWorkflow')}</option>
@@ -2568,7 +2568,7 @@ function SlaTimerEditor({
             value={config.deadline_minutes ?? ''}
             onChange={(e) => onChange({ ...config, deadline_minutes: e.target.value ? Number(e.target.value) : null })}
             placeholder={t('templates60WorkflowDetail.phDeadlineExample')}
-            className="w-full h-8 px-2 bg-white border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
+            className="w-full h-8 px-2 bg-surface border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
           />
         </div>
         <div>
@@ -2579,7 +2579,7 @@ function SlaTimerEditor({
             value={config.warn_before_minutes ?? ''}
             onChange={(e) => onChange({ ...config, warn_before_minutes: e.target.value ? Number(e.target.value) : null })}
             placeholder={t('templates60WorkflowDetail.phWarnExample')}
-            className="w-full h-8 px-2 bg-white border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
+            className="w-full h-8 px-2 bg-surface border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
           />
         </div>
       </div>
@@ -2588,7 +2588,7 @@ function SlaTimerEditor({
         <select
           value={config.on_timeout_action ?? 'notify'}
           onChange={(e) => onChange({ ...config, on_timeout_action: e.target.value })}
-          className="w-full h-8 px-2 bg-white border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
+          className="w-full h-8 px-2 bg-surface border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
         >
           <option value="notify">{t('templates60WorkflowDetail.optNotifyLight')}</option>
           <option value="escalate">{t('templates60WorkflowDetail.optEscalateSuperior')}</option>
@@ -2601,7 +2601,7 @@ function SlaTimerEditor({
         value={config.escalate_to ?? ''}
         onChange={(e) => onChange({ ...config, escalate_to: e.target.value })}
         placeholder={t('templates60WorkflowDetail.phEscalateTo')}
-        className="w-full h-8 px-2 bg-white border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
+        className="w-full h-8 px-2 bg-surface border border-rose-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-rose-300"
       />
       <p className="text-[10px] text-rose-700/80">
         {t('templates60WorkflowDetail.slaPhaseHint')}
@@ -2659,7 +2659,7 @@ function ParallelSplitEditor({
             value={b.label}
             onChange={(e) => update(i, e.target.value)}
             placeholder={t('templates60WorkflowDetail.phBranchName', { n: i + 1 })}
-            className="flex-1 h-8 px-2 bg-white border border-indigo-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            className="flex-1 h-8 px-2 bg-surface border border-indigo-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
           />
           {branches.length > 2 && (
             <button onClick={() => remove(i)} className="p-0.5 text-rose-600 hover:bg-rose-50 rounded">
@@ -2693,7 +2693,7 @@ function ParallelJoinEditor({
         <select
           value={config.join_mode ?? 'all'}
           onChange={(e) => onChange({ ...config, join_mode: e.target.value })}
-          className="w-full h-8 px-2 bg-white border border-indigo-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
+          className="w-full h-8 px-2 bg-surface border border-indigo-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
         >
           <option value="all">{t('templates60WorkflowDetail.optJoinAll')}</option>
           <option value="any">{t('templates60WorkflowDetail.optJoinAny')}</option>
@@ -2709,7 +2709,7 @@ function ParallelJoinEditor({
             value={config.n_required ?? ''}
             onChange={(e) => onChange({ ...config, n_required: e.target.value ? Number(e.target.value) : null })}
             placeholder={t('templates60WorkflowDetail.phNRequiredExample')}
-            className="w-full h-8 px-2 bg-white border border-indigo-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            className="w-full h-8 px-2 bg-surface border border-indigo-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
           />
         </div>
       )}
@@ -2742,11 +2742,11 @@ function SubworkflowEditor({
   }, []);
 
   return (
-    <div className="space-y-2 border-l-4 border-slate-500 pl-3 bg-slate-50/40 py-2 rounded-r-md">
-      <label className="text-sm font-medium text-slate-900 flex items-center">
+    <div className="space-y-2 border-l-4 border-slate-500 pl-3 bg-muted/40 py-2 rounded-r-md">
+      <label className="text-sm font-medium text-ink flex items-center">
         <Boxes className="w-3.5 h-3.5 inline mr-1" /> {t('templates60WorkflowDetail.labelSubworkflow')}
       </label>
-      <p className="text-[10px] text-slate-700">
+      <p className="text-[10px] text-ink">
         {t('templates60WorkflowDetail.subworkflowExampleHint')}
       </p>
       <select
@@ -2759,7 +2759,7 @@ function SubworkflowEditor({
             target_workflow_name: wf ? (wf.name_vi || wf.name) : null,
           });
         }}
-        className="w-full h-9 px-2 bg-white border border-slate-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-300"
+        className="w-full h-9 px-2 bg-surface border border-subtle rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-300"
       >
         <option value="">{t('templates60WorkflowDetail.optChooseSubworkflow')}</option>
         {workflows.map((w) => (
@@ -2769,11 +2769,11 @@ function SubworkflowEditor({
         ))}
       </select>
       <div>
-        <label className="text-[11px] text-slate-700">{t('templates60WorkflowDetail.labelRunMode')}</label>
+        <label className="text-[11px] text-ink">{t('templates60WorkflowDetail.labelRunMode')}</label>
         <select
           value={config.run_mode ?? 'sync'}
           onChange={(e) => onChange({ ...config, run_mode: e.target.value })}
-          className="w-full h-8 px-2 bg-white border border-slate-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-300"
+          className="w-full h-8 px-2 bg-surface border border-subtle rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-300"
         >
           <option value="sync">{t('templates60WorkflowDetail.optSyncMode')}</option>
           <option value="async">{t('templates60WorkflowDetail.optAsyncMode')}</option>
@@ -2812,7 +2812,7 @@ function NotificationEditor({
         <select
           value={config.channel ?? 'email'}
           onChange={(e) => onChange({ ...config, channel: e.target.value })}
-          className="w-full h-8 px-2 bg-white border border-sky-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-sky-300"
+          className="w-full h-8 px-2 bg-surface border border-sky-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-sky-300"
         >
           <option value="email">Email</option>
           <option value="zalo">Zalo</option>
@@ -2839,7 +2839,7 @@ function NotificationEditor({
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addRecipient(); } }}
             placeholder={t('templates60WorkflowDetail.phRecipientExample')}
-            className="flex-1 h-8 px-2 bg-white border border-sky-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-sky-300"
+            className="flex-1 h-8 px-2 bg-surface border border-sky-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-sky-300"
           />
           <button onClick={addRecipient} className="px-3 py-1 text-xs font-medium text-sky-800 hover:bg-sky-100 rounded">{t('templates60WorkflowDetail.addBtn')}</button>
         </div>
@@ -2851,7 +2851,7 @@ function NotificationEditor({
           onChange={(e) => onChange({ ...config, template: e.target.value })}
           rows={2}
           placeholder={t('templates60WorkflowDetail.phTemplateExample')}
-          className="w-full px-2 py-1.5 bg-white border border-sky-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-sky-300"
+          className="w-full px-2 py-1.5 bg-surface border border-sky-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-sky-300"
         />
       </div>
     </div>
@@ -2901,7 +2901,7 @@ const DOC_STATUS_META: Record<string, { labelKey: string; variant: any }> = {
 };
 const DOC_CLASS_META: Record<string, { labelKey: string; ring: string; tint: string }> = {
   input:     { labelKey: 'templates60WorkflowDetail.docClassInput',     ring: 'border-[#6B8CAE]/40', tint: 'text-[#5470A0]' },
-  output:    { labelKey: 'templates60WorkflowDetail.docClassOutput',    ring: 'border-[#5C856A]/40', tint: 'text-[#5C856A]' },
+  output:    { labelKey: 'templates60WorkflowDetail.docClassOutput',    ring: 'border-[var(--color-success-700)]/40', tint: 'text-[var(--color-success-700)]' },
   reference: { labelKey: 'templates60WorkflowDetail.docClassReference', ring: 'border-[var(--border-color)]', tint: 'text-[var(--text-secondary)]' },
 };
 
@@ -2968,7 +2968,7 @@ function TreeView({ workflowId, cards }: { workflowId: string; cards: CardNode[]
             <h3 className="font-serif text-base text-[var(--text-primary)]">{t('templates60WorkflowDetail.treeTitle')}</h3>
             <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
               {t('templates60WorkflowDetail.treeHintText1')} <span className="text-[#5470A0]">{t('templates60WorkflowDetail.treeHintInput')}</span> {t('templates60WorkflowDetail.treeHintText2')}{' '}
-              <span className="text-[#5C856A]">{t('templates60WorkflowDetail.treeHintOutput')}</span> {t('templates60WorkflowDetail.treeHintText3')} <span>{t('templates60WorkflowDetail.treeHintReference')}</span> {t('templates60WorkflowDetail.treeHintText4')}
+              <span className="text-[var(--color-success-700)]">{t('templates60WorkflowDetail.treeHintOutput')}</span> {t('templates60WorkflowDetail.treeHintText3')} <span>{t('templates60WorkflowDetail.treeHintReference')}</span> {t('templates60WorkflowDetail.treeHintText4')}
             </p>
           </div>
           <Badge variant="default">{t('templates60WorkflowDetail.totalDocsBadge', { n: totalDocs })}</Badge>
@@ -3136,13 +3136,13 @@ function RequirementConfigModal({ workflowId, nodeId, title, onClose, onMutated 
         )}
         <div className="flex items-end gap-2 pt-2 border-t border-[var(--border-color)]">
           <div className="w-28"><label className="text-[11px] text-[var(--text-secondary)] block mb-1">{t('templates60WorkflowDetail.labelKind')}</label>
-            <select value={cls} onChange={(e) => setCls(e.target.value)} className="w-full h-9 rounded-md-custom border border-[var(--border-color)] bg-white px-2 text-sm">
+            <select value={cls} onChange={(e) => setCls(e.target.value)} className="w-full h-9 rounded-md-custom border border-[var(--border-color)] bg-surface px-2 text-sm">
               {CLASS_OPT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </div>
           <div className="flex-1"><label className="text-[11px] text-[var(--text-secondary)] block mb-1">{t('templates60WorkflowDetail.labelDocName')}</label>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('templates60WorkflowDetail.phDocNameExample')}
-              className="w-full h-9 rounded-md-custom border border-[var(--border-color)] bg-white px-3 text-sm" />
+              className="w-full h-9 rounded-md-custom border border-[var(--border-color)] bg-surface px-3 text-sm" />
           </div>
           <label className="flex items-center gap-1 text-xs text-[var(--text-secondary)] h-9"><input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} /> {t('templates60WorkflowDetail.requiredLabelCap')}</label>
           <Button onClick={add} disabled={!name}><Plus className="w-4 h-4" /></Button>
@@ -3433,7 +3433,7 @@ function DocSlotRow({ slot, workflowId, nodeId, onMutated }: {
           {Array.isArray(analysis.key_fields) && analysis.key_fields.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {analysis.key_fields.map((f: any, i: number) => (
-                <span key={i} className="text-[10px] bg-white border border-purple-200 rounded px-1.5 py-0.5">
+                <span key={i} className="text-[10px] bg-surface border border-purple-200 rounded px-1.5 py-0.5">
                   <span className="text-[var(--text-secondary)]">{f.label}:</span> <span className="font-medium">{f.value}</span>
                 </span>
               ))}
@@ -3772,7 +3772,7 @@ function ReportsTab({ workflowId }: { workflowId: string }) {
 const ADVISOR_SEV = {
   high:   { labelKey: 'templates60WorkflowDetail.advisorSevHigh',   cls: 'bg-rose-50 text-rose-700 border-rose-200' },
   medium: { labelKey: 'templates60WorkflowDetail.advisorSevMedium', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  low:    { labelKey: 'templates60WorkflowDetail.advisorSevLow',    cls: 'bg-slate-50 text-slate-600 border-slate-200' },
+  low:    { labelKey: 'templates60WorkflowDetail.advisorSevLow',    cls: 'bg-muted text-ink-muted border-subtle' },
 } as const;
 
 interface AdvisorFinding {
@@ -3888,7 +3888,7 @@ function AdvisorCard({ workflowId }: { workflowId: string }) {
                 return (
                   <div key={i} className={cn('rounded-md-custom border p-3', meta.cls)}>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/60">{t(meta.labelKey)}</span>
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-surface/60">{t(meta.labelKey)}</span>
                       <span className="text-sm font-medium">{f.title}</span>
                     </div>
                     <p className="text-xs opacity-90">{f.detail}</p>

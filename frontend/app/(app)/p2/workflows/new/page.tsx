@@ -221,7 +221,7 @@ function NewWorkflowPageInner() {
                 value={deptId}
                 onChange={(e) => setDeptId(e.target.value)}
                 disabled={!!preDeptId}
-                className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:bg-[var(--bg-app)] disabled:cursor-not-allowed"
+                className="w-full h-10 px-3 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:bg-[var(--bg-app)] disabled:cursor-not-allowed"
               >
                 {departments.map((d) => (
                   <option key={d.department_id} value={d.department_id}>

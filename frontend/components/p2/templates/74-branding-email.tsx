@@ -218,7 +218,7 @@ export default function BrandingEmailPage() {
                   onChange={(e) => update({ body_md: e.target.value })}
                   rows={14}
                   disabled={tmpl.phase === 2}
-                  className="mt-1 w-full px-3 py-2 font-mono text-xs bg-white border border-[var(--border-color)] rounded-md-custom focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="mt-1 w-full px-3 py-2 font-mono text-xs bg-surface border border-[var(--border-color)] rounded-md-custom focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-60 disabled:cursor-not-allowed"
                 />
                 <p className="text-[11px] text-[var(--text-secondary)] mt-1">
                   {t('templates74BrandingEmail.markdownHint')}
@@ -269,7 +269,7 @@ export default function BrandingEmailPage() {
         {/* Phase 1 status */}
         <div className="bg-[var(--state-success)]/8 border border-[var(--state-success)]/30 rounded-md-custom p-3 flex items-start gap-2">
           <CheckCircle2 className="w-4 h-4 text-[var(--state-success)] shrink-0 mt-0.5" />
-          <p className="text-xs text-[#5C856A]">
+          <p className="text-xs text-[var(--color-success-700)]">
             <span className="font-medium">{t('templates74BrandingEmail.phase1WireLabel')}</span> {t('templates74BrandingEmail.phase1WireTemplate')} <span className="font-mono">invite</span> + <span className="font-mono">password_reset</span> {t('templates74BrandingEmail.phase1WireUsing')}
             <span className="font-mono"> notification-service/templates/</span> {t('templates74BrandingEmail.phase1WireSuffix')}
           </p>

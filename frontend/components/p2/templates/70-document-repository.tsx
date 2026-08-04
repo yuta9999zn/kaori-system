@@ -98,7 +98,7 @@ export default function DocumentRepositoryPage() {
         description={t('templates70DocumentRepository.pageDescription')}
         actions={
           <a href="/p2/document-templates"
-            className="inline-flex items-center gap-1.5 text-sm px-3 py-2 rounded-md-custom border border-[var(--border-color)] bg-white hover:border-[var(--primary-gold)]/60 text-[var(--text-primary)]">
+            className="inline-flex items-center gap-1.5 text-sm px-3 py-2 rounded-md-custom border border-[var(--border-color)] bg-surface hover:border-[var(--primary-gold)]/60 text-[var(--text-primary)]">
             <LayoutTemplate className="w-4 h-4 text-[var(--primary-gold-dark)]" /> {t('templates70DocumentRepository.templatesLink')}
           </a>
         }
@@ -113,16 +113,16 @@ export default function DocumentRepositoryPage() {
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && runSearch()}
             placeholder={t('templates70DocumentRepository.searchPlaceholder')}
-            className="w-full pl-9 pr-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+            className="w-full pl-9 pr-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
           />
         </div>
         <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
           title={t('templates70DocumentRepository.dateFromTitle')}
-          className="px-2 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm text-[var(--text-secondary)]" />
+          className="px-2 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm text-[var(--text-secondary)]" />
         <span className="text-xs text-[var(--text-secondary)]">→</span>
         <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)}
           title={t('templates70DocumentRepository.dateToTitle')}
-          className="px-2 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm text-[var(--text-secondary)]" />
+          className="px-2 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm text-[var(--text-secondary)]" />
         <SearchableSelect value={periodKind} onChange={setPeriodKind}
           placeholder={t('templates70DocumentRepository.periodAll')}
           className="w-40"
@@ -148,12 +148,12 @@ export default function DocumentRepositoryPage() {
         <div className="ml-auto flex items-center rounded-md-custom border border-[var(--border-color)] overflow-hidden">
           <button onClick={() => setView('page')}
             className={cn('px-2.5 py-2 text-xs flex items-center gap-1.5',
-              view === 'page' ? 'bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)] font-medium' : 'bg-white text-[var(--text-secondary)]')}>
+              view === 'page' ? 'bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)] font-medium' : 'bg-surface text-[var(--text-secondary)]')}>
             <ListTree className="w-3.5 h-3.5" /> {t('templates70DocumentRepository.viewTree')}
           </button>
           <button onClick={() => setView('time')}
             className={cn('px-2.5 py-2 text-xs flex items-center gap-1.5',
-              view === 'time' ? 'bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)] font-medium' : 'bg-white text-[var(--text-secondary)]')}>
+              view === 'time' ? 'bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)] font-medium' : 'bg-surface text-[var(--text-secondary)]')}>
             <CalendarDays className="w-3.5 h-3.5" /> {t('templates70DocumentRepository.viewTime')}
           </button>
         </div>

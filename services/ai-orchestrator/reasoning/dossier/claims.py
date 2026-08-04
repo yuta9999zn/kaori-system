@@ -48,6 +48,11 @@ _MULTIPLIERS: tuple[tuple[str, float], ...] = (
     ("nghìn", 1e3), ("nghin", 1e3), ("ngàn", 1e3), ("ngan", 1e3), ("k", 1e3),
 )
 
+# Bội số viết bằng tiếng Việt → tài liệu đang nói tiền đồng (xem parse_vn_number).
+# "billion"/"million"/"k" KHÔNG nằm đây: tài liệu viết tiếng Anh có thể là USD.
+_VN_MAGNITUDE_WORDS: frozenset[str] = frozenset(
+    {"tỷ", "tỉ", " ty", "triệu", "trieu", "nghìn", "nghin", "ngàn", "ngan"})
+
 _CURRENCIES: tuple[tuple[str, str], ...] = (
     ("vnd", "VND"), ("đ", "VND"), ("₫", "VND"), ("vnđ", "VND"),
     ("usd", "USD"), ("$", "USD"),
@@ -100,10 +105,20 @@ def parse_vn_number(raw: str) -> tuple[float | None, str]:
     # Bội số chỉ tính ở phần đứng SAU con số ("1,2 tỷ"), tránh nuốt nhầm chữ
     # trong phần đứng trước ("triệu USD đã gọi được: 1,2").
     tail = low[m.end():]
+    matched_token = ""
     for token, mult in _MULTIPLIERS:
         if token in tail:
             value *= mult
+            matched_token = token
             break
+
+    # "8,5 tỷ" không ghi đơn vị tiền, nhưng bội số là TỪ TIẾNG VIỆT nên trong
+    # hồ sơ tiếng Việt nó là đồng. Suy ra VND ở đây là bắt buộc, không phải
+    # tiện tay: để unit rỗng thì lớp đối chiếu coi "8,5 tỷ" và "500.000 USD"
+    # là cùng đơn vị rồi báo lệch 99,99% — đúng kiểu mâu thuẫn giả mà cả
+    # module này sinh ra để tránh. Chỉ suy khi KHÔNG có ký hiệu tiền nào.
+    if not unit and matched_token in _VN_MAGNITUDE_WORDS:
+        unit = "VND"
     return value, unit
 
 

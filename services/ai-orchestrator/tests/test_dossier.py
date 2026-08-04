@@ -104,6 +104,64 @@ def test_text_claim_mismatch_ignores_case_and_accents():
     assert ct.cross_document(diff)[0]["type"] == "contradiction"
 
 
+def test_legal_form_abbreviation_is_not_a_contradiction():
+    """Điều lệ ghi "Cổ phần", deck ghi "CP" — vẫn một pháp nhân.
+
+    Báo mâu thuẫn ở đây là mâu thuẫn GIẢ, thứ đắt hơn bỏ sót: founder đọc
+    một lần thấy sai là không tin phần còn lại của báo cáo nữa.
+    """
+    for a, b in (
+        ("Công ty Cổ phần Đồng Xanh", "Công ty CP Đồng Xanh"),
+        ("Công ty TNHH Đồng Xanh", "Đồng Xanh Co., Ltd"),
+        ("Công ty Cổ phần Đồng Xanh", "Đồng Xanh JSC"),
+    ):
+        claims = [
+            _claim("company_name", "charter_license", value_text=a),
+            _claim("company_name", "pitch_deck", value_text=b),
+        ]
+        assert ct.cross_document(claims) == [], f"{a!r} vs {b!r} không phải mâu thuẫn"
+
+    # Tên riêng khác thật thì vẫn phải bắt — chuẩn hoá loại hình không được
+    # nuốt luôn phần phân biệt.
+    real_diff = [
+        _claim("company_name", "charter_license", value_text="Công ty CP Đồng Xanh"),
+        _claim("company_name", "cap_table", value_text="Công ty CP Đồng Xanh Holdings"),
+    ]
+    assert ct.cross_document(real_diff)[0]["type"] == "contradiction"
+
+
+def test_date_claim_does_not_compare_as_token_set():
+    """Ngày so theo THỨ TỰ, không theo tập — 05/07 và 07/05 phải khác nhau.
+
+    Chốt lại ranh giới của nới lỏng ở test trên: tên công ty so theo tập từ,
+    nhưng lẫn ngày/tháng đúng là thứ bộ hồ sơ hay sai và phải bắt được.
+    """
+    claims = [
+        _claim("founded_date", "charter_license", value_text="05/07/2020"),
+        _claim("founded_date", "pitch_deck", value_text="07/05/2020"),
+    ]
+    assert ct.cross_document(claims)[0]["type"] == "contradiction"
+
+
+def test_vn_magnitude_without_currency_word_implies_vnd():
+    """"8,5 tỷ" không kèm chữ "đồng" vẫn là VND.
+
+    Nếu để đơn vị rỗng thì lớp đối chiếu coi nó CÙNG đơn vị với "USD 500,000"
+    và báo lệch ~99,99% — mâu thuẫn giả kinh điển. Phải ra 'chưa đủ căn cứ'.
+    """
+    assert parse_vn_number("8,5 tỷ") == (8_500_000_000, "VND")
+    assert parse_vn_number("900 triệu") == (900_000_000, "VND")
+    # Bội số tiếng Anh KHÔNG suy ra VND — tài liệu tiếng Anh có thể là USD.
+    assert parse_vn_number("2 million")[1] == ""
+
+    claims = [
+        _claim("charter_capital", "charter_license", 2e9, "2 tỷ", "VND"),
+        _claim("charter_capital", "cap_table", 500_000, "USD 500,000", "USD"),
+    ]
+    found = ct.cross_document(claims)
+    assert found and found[0]["type"] == "unverifiable"
+
+
 # ─────────────────────────── số học nội bộ ──────────────────────────────
 def test_derived_equity_math_mismatch():
     claims = [

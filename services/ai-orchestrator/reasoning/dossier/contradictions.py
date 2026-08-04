@@ -54,10 +54,32 @@ def _severity(rel: float) -> str:
     return "low"
 
 
+# Loại hình doanh nghiệp viết được nhiều kiểu mà vẫn là MỘT pháp nhân:
+# "Công ty CP Đồng Xanh" và "Công ty Cổ phần Đồng Xanh" khác nhau từng chữ
+# nhưng giống nhau về nghĩa. So thô là báo mâu thuẫn — mâu thuẫn giả kiểu này
+# đắt hơn bỏ sót, vì founder mất niềm tin ngay lần đọc đầu. Quy về một dạng
+# rồi mới so; tên riêng phía sau khác thật thì vẫn bắt được.
+_LEGAL_FORM_ALIASES: tuple[tuple[str, str], ...] = (
+    (r"\bcong ty co phan\b", "cp"), (r"\bcty co phan\b", "cp"),
+    (r"\bco phan\b", "cp"), (r"\bjsc\b", "cp"),
+    (r"\bjoint stock company\b", "cp"),
+    (r"\bcong ty tnhh\b", "tnhh"), (r"\bcty tnhh\b", "tnhh"),
+    (r"\btrach nhiem huu han\b", "tnhh"), (r"\bco ltd\b", "tnhh"),
+    (r"\bltd\b", "tnhh"), (r"\bllc\b", "tnhh"),
+    (r"\bmot thanh vien\b", "mtv"),
+    # Chữ chung không mang thông tin phân biệt — bỏ hẳn.
+    (r"\bcong ty\b", ""), (r"\bcty\b", ""), (r"\bcompany\b", ""),
+    (r"\bcorporation\b", ""), (r"\bcorp\b", ""), (r"\binc\b", ""),
+)
+
+
 def _norm_text(s: str) -> str:
     s = unicodedata.normalize("NFKD", str(s or "").casefold())
     s = "".join(c for c in s if not unicodedata.combining(c))
-    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+    s = re.sub(r"[^a-z0-9]+", " ", s).strip()
+    for pattern, repl in _LEGAL_FORM_ALIASES:
+        s = re.sub(pattern, repl, s)
+    return re.sub(r"\s+", " ", s).strip()
 
 
 def _fmt(value: float, unit: str) -> str:
@@ -132,8 +154,16 @@ def _compare_pair(spec, a, b) -> dict | None:
                             f"{_fmt(a.value_num, a.unit)}, còn {_kind_label(b.doc_kind)} ghi "
                             f"{_fmt(b.value_num, b.unit)} — lệch {round(rel * 100, 1)}%.")}
 
-    # date / text — so sau khi chuẩn hoá, khác là khác.
-    if _norm_text(a.value_text) == _norm_text(b.value_text):
+    # text — so theo TẬP từ, vì tiếng Việt đặt loại hình trước tên ("Công ty
+    # TNHH Đồng Xanh") còn tiếng Anh đặt sau ("Đồng Xanh Co., Ltd"): cùng một
+    # pháp nhân, chỉ khác chỗ đứng của chữ.
+    #
+    # Date thì KHÔNG so theo tập: "05/07/2026" và "07/05/2026" có cùng tập số
+    # nhưng là hai ngày khác nhau, mà lẫn ngày/tháng đúng là thứ phải bắt.
+    if spec.kind == "text":
+        if set(_norm_text(a.value_text).split()) == set(_norm_text(b.value_text).split()):
+            return None
+    elif _norm_text(a.value_text) == _norm_text(b.value_text):
         return None
     return {**base, "type": "contradiction", "kind": "cross_document",
             "severity": "medium" if spec.kind == "date" else "low",

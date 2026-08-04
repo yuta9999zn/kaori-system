@@ -258,36 +258,89 @@ export const GlobalStyles = () => (
   <style>{`
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 
+    /* ====================================================================
+       NEXUS design tokens — nguồn: template design/nexus-figma-plugin
+       (src/lib.js bảng màu gốc · src/theme-light.js bảng ánh xạ nền sáng)
+       --------------------------------------------------------------------
+       Mặc định là TỐI vì thiết kế gốc là tối; nền sáng bật bằng cách đặt
+       data-theme="light" trên <html> (hoặc máy người dùng đang để chế độ
+       sáng và chưa chọn gì).
+
+       Tên biến giữ nguyên như bộ kem/vàng cũ để ~180 component đang dùng
+       var(--bg-card), var(--primary-gold)… đổi theo mà không phải sửa từng
+       chỗ. --primary-gold giờ trỏ vào --accent: tên đó thành sai nghĩa,
+       nhưng đổi tên biến là sửa hơn 600 chỗ trong một lần — để lại thành
+       alias và thay dần theo màn.
+       ==================================================================== */
     :root {
-      /* Brand colors */
-      --primary-gold:      #D4B88A;
-      --primary-gold-dark: #BFA88C;
+      /* Accent thương hiệu */
+      --accent:            #3B82F6;
+      --accent-strong:     #2563EB;
+      --accent-soft:       #7FB0F5;
+      --primary-gold:      var(--accent);        /* alias tương thích ngược */
+      --primary-gold-dark: var(--accent-strong);
 
-      /* Backgrounds */
-      --bg-app:     #FAF7F2;
-      --bg-sidebar: #F5F1EA;
-      --bg-card:    #FFFFFF;
+      /* Nền */
+      --bg-app:     #000718;
+      --bg-sidebar: #000516;
+      --bg-topbar:  #00040F;
+      --bg-card:    #030F21;
+      --bg-card-top:#061631;
+      --bg-inner:   #04122A;
 
-      /* Borders + text */
-      --border-color:    #E9E7E2;
-      --text-primary:    #2F2F2F;
-      --text-secondary:  #8C8173;
+      /* Viền + chữ */
+      --border-color:    #101E38;
+      --border-strong:   #16243F;
+      --divider:         #0C1730;
+      --text-primary:    #F2F5FA;
+      --text-secondary:  #8A94AC;
+      --text-nav:        #A3AEBF;
+      --text-muted:      #78839A;
+      --text-faint:      #5D6B87;
+      --text-section:    #52648A;
 
-      /* State colors (pastel) */
-      --state-success: #8FBFA0;
-      --state-warning: #E6C07B;
-      --state-error:   #D97C7C;
-      --state-info:    #A5B4CB;
+      /* Màu trạng thái */
+      --state-success: #10B981;
+      --state-warning: #F59E0B;
+      --state-error:   #EF4444;
+      --state-info:    #22B8F0;
 
-      /* Shadows */
-      --shadow-soft-sm: 0 2px 8px -2px rgba(47,47,47,0.04), 0 1px 3px -1px rgba(47,47,47,0.02);
-      --shadow-soft-md: 0 6px 16px -4px rgba(47,47,47,0.06), 0 4px 8px -2px rgba(47,47,47,0.03);
-      --shadow-soft-lg: 0 12px 24px -4px rgba(47,47,47,0.08), 0 8px 12px -4px rgba(47,47,47,0.04);
+      /* Dải màu phụ cho biểu đồ + ô icon */
+      --chart-1: #3B82F6; --chart-2: #8B5CF6; --chart-3: #22D3EE;
+      --chart-4: #2DD4BF; --chart-5: #F59E0B; --chart-6: #A855F7;
 
-      /* Radii */
+      /* Đổ bóng — nền tối dùng quầng sáng thay bóng xám */
+      --shadow-soft-sm: 0 1px 2px rgba(0,0,0,0.45);
+      --shadow-soft-md: 0 8px 24px -8px rgba(0,0,0,0.6);
+      --shadow-soft-lg: 0 20px 48px -12px rgba(0,0,0,0.7);
+      --glow-accent:    0 0 24px -4px rgba(59,130,246,0.45);
+
+      /* Bo góc */
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 16px;
+
+      color-scheme: dark;
+    }
+
+    /* Nền sáng — chỉ bật khi người dùng chọn (data-theme="light"), không
+       theo cài đặt máy: bản thiết kế lấy nền tối làm bản chính. */
+    :root[data-theme='light'] {
+      --accent: #2563EB; --accent-strong: #1D4ED8; --accent-soft: #6E93E4;
+      --bg-app: #F6F8FC; --bg-sidebar: #EDF1F8; --bg-topbar: #FFFFFF;
+      --bg-card: #FFFFFF; --bg-card-top: #FFFFFF; --bg-inner: #F6F9FD;
+      --border-color: #E4EAF3; --border-strong: #DDE4EE; --divider: #E7ECF4;
+      --text-primary: #0F1B2E; --text-secondary: #64748B; --text-nav: #475569;
+      --text-muted: #64748B; --text-faint: #94A3B8; --text-section: #94A3B8;
+      --state-success: #0E9E7A; --state-warning: #D97706;
+      --state-error: #DC2626; --state-info: #0284C7;
+      --chart-1: #2563EB; --chart-2: #7C3AED; --chart-3: #0BA5C4;
+      --chart-4: #0D9488; --chart-5: #D97706; --chart-6: #9333EA;
+      --shadow-soft-sm: 0 2px 8px -2px rgba(15,27,46,0.06);
+      --shadow-soft-md: 0 6px 16px -4px rgba(15,27,46,0.08);
+      --shadow-soft-lg: 0 12px 24px -4px rgba(15,27,46,0.10);
+      --glow-accent: 0 0 20px -6px rgba(37,99,235,0.28);
+      color-scheme: light;
     }
 
     body {
@@ -308,8 +361,17 @@ export const GlobalStyles = () => (
 
     ::-webkit-scrollbar           { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track     { background: transparent; }
-    ::-webkit-scrollbar-thumb     { background: #E9E7E2; border-radius: 10px; }
-    ::-webkit-scrollbar-thumb:hover { background: #D4B88A; }
+    ::-webkit-scrollbar-thumb     { background: var(--border-strong); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    /* Quầng sáng quanh viền — dấu hiệu nhận dạng của bộ thiết kế NEXUS.
+       Nền sáng tự hạ cường độ vì --glow-accent đổi theo theme. */
+    .glow-accent   { box-shadow: var(--glow-accent); }
+    .nx-panel {
+      background: linear-gradient(180deg, var(--bg-card-top) 0%, var(--bg-card) 100%);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+    }
 
     @keyframes slideUpFade {
       from { opacity: 0; transform: translateY(8px); }

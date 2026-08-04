@@ -1,29 +1,39 @@
 ﻿@import "tailwindcss";
 
 /**
- * Kaori — Warm Boutique Design System
+ * Kaori — NEXUS Design System
  *
- * Source of truth: D:\Kaori Document\frontend template\platform tenant\
- * (anh's reference templates — see feedback_design_templates memory).
+ * Nguồn: `template design/nexus-figma-plugin/` (anh gửi 2026-08-04) —
+ * `src/lib.js` giữ bảng màu tối gốc, `src/theme-light.js` giữ bảng ánh xạ
+ * sang nền sáng. Đây là bản chuyển hai bảng đó thành design token.
  *
- * Palette is intentionally LIGHT + AIRY: muted gold accent on a warm-cream
- * canvas. Sidebar is a slightly darker cream than the page (NEVER dark
- * slate — that was the v0 mistake corrected in chore/platform-ui-redesign).
+ * MẶC ĐỊNH LÀ TỐI: navy sâu + accent xanh + quầng sáng. Nền sáng bật bằng
+ * `data-theme="light"` trên <html>, hoặc tự theo máy nếu người dùng chưa chọn.
+ *
+ * Thay cho bộ "Warm Boutique" kem/vàng trước đó. Tên biến giữ nguyên hết
+ * (--brand-*, --color-canvas, --color-ink…) nên mọi component đang dùng
+ * token sẽ đổi theo mà không phải sửa. Component nào viết cứng mã màu thì
+ * KHÔNG đổi theo — còn ~2.000 chỗ như vậy, quét dần theo từng màn.
+ *
+ * Quy ước thang màu giữ NGUYÊN NGHĨA chứ không đảo số: -50/-100 luôn là
+ * nền pha nhạt để đặt sau chữ, -500 là màu thuần, -600/-700 là màu chữ đọc
+ * được trên nền pha đó. Hai đầu -50/-100 đổi theo theme (nền tối thì pha
+ * tối), các bậc còn lại giữ cố định vì đã chọn theo độ tương phản.
  */
 
 /* ── Runtime-overridable brand variables (ThemeProvider writes here) ── */
 :root {
-  /* Brand: muted gold (template's #D4B88A as -500) */
-  --brand-50:  #FBF5EA;
-  --brand-100: #F4E5C8;
-  --brand-200: #ECD3A4;
-  --brand-300: #DEC089;
-  --brand-400: #D4B88A;
-  --brand-500: #D4B88A;   /* template --primary-gold */
-  --brand-600: #BFA88C;   /* template --primary-gold-dark (hover) */
-  --brand-700: #9E814D;   /* darker text on gold tint */
-  --brand-800: #7A6438;
-  --brand-900: #4F4126;
+  /* Brand: accent xanh NEXUS (#3B82F6 làm -500) */
+  --brand-50:  #0F2249;
+  --brand-100: #16325F;
+  --brand-200: #1E3A6B;
+  --brand-300: #2F63EE;
+  --brand-400: #3B82F6;
+  --brand-500: #3B82F6;   /* accent chính */
+  --brand-600: #2563EB;   /* hover / nền nút, chữ trắng nằm trên */
+  --brand-700: #1D4ED8;   /* nền nút đậm hơn */
+  --brand-800: #93B4F8;   /* chữ xanh đọc trên nền tối */
+  --brand-900: #DCE9FF;
 
   /* ── Template token aliases ─────────────────────────────────────────
    * components/platform/foundation re-exports use these `--primary-gold` /
@@ -31,26 +41,82 @@
    * platform-tenant templates). p2/foundation's <GlobalStyles> injects
    * the same set, but that runs only inside <AppShell>. Defining them
    * at :root here makes every page (including the public /login + the
-   * platform login screen) render in cream/gold without depending on
-   * GlobalStyles being mounted. */
+   * platform login screen) render in the NEXUS palette without depending
+   * on GlobalStyles being mounted.
+   *
+   * Tên "gold" giờ sai nghĩa (nó là xanh) — giữ làm alias vì đổi tên là
+   * sửa hơn 600 chỗ trong một lần; thay dần theo màn. */
   --primary-gold:      var(--brand-500);
   --primary-gold-dark: var(--brand-600);
 
-  --bg-app:     #FAF7F2;
-  --bg-sidebar: #F5F1EA;
-  --bg-card:    #FFFFFF;
+  --bg-app:     #000718;
+  --bg-sidebar: #000516;
+  --bg-card:    #030F21;
 
-  --border-color:   #E9E7E2;
-  --text-primary:   #2F2F2F;
-  /* Darkened from #8C8173 (WCAG AA fail: 3.57 on cream) to #736A5E (4.97 on
-   * cream / 5.31 on white) so secondary text + ghost-button labels are legible.
-   * Same warm-taupe hue, just a touch deeper — keeps the boutique feel. */
-  --text-secondary: #736A5E;
+  --border-color:   #101E38;
+  --text-primary:   #F2F5FA;
+  --text-secondary: #8A94AC;   /* 5.6:1 trên #030F21 — đạt AA cho chữ thường */
 
-  --state-success: #8FBFA0;
-  --state-warning: #E6C07B;
-  --state-error:   #D97C7C;
-  --state-info:    #A5B4CB;
+  --state-success: #10B981;
+  --state-warning: #F59E0B;
+  --state-error:   #EF4444;
+  --state-info:    #22B8F0;
+
+  /* Bề mặt + chữ (đích của @theme inline bên dưới) */
+  --surface-canvas:  #000718;
+  --surface-card:    #030F21;
+  --surface-sidebar: #000516;
+  --surface-muted:   #04122A;
+  --surface-sand:    #061631;
+  --surface-subtle:  #101E38;
+  --ink:             #F2F5FA;
+  --ink-muted:       #8A94AC;
+
+  /* Hai đầu pha nhạt của thang trạng thái — đổi theo theme */
+  --tint-success-50:  #08281F;  --tint-success-100: #12503C;
+  --tint-warning-50:  #331F08;  --tint-warning-100: #78350F;
+  --tint-danger-50:   #2B0F14;  --tint-danger-100:  #5A1D22;
+  --tint-info-50:     #0E2039;  --tint-info-100:    #16325F;
+
+  /* Chữ trạng thái đọc trên nền pha */
+  --on-success: #34D399; --on-warning: #FBBF24;
+  --on-danger:  #F87171; --on-info:    #7DD3FC;
+
+  --focus-ring: #3B82F6;
+
+  color-scheme: dark;
+}
+
+/* Nền sáng — bảng ánh xạ từ theme-light.js của bộ thiết kế.
+   CỐ Ý KHÔNG bật theo `prefers-color-scheme`: bản thiết kế lấy nền tối làm
+   bản chính, nên máy người dùng đang để sáng cũng vẫn vào bản tối trước.
+   Nền sáng chỉ bật khi NGƯỜI DÙNG chọn (ghi data-theme="light" lên <html>). */
+:root[data-theme='light'] {
+  --brand-50:  #EEF3FC; --brand-100: #E8F0FE; --brand-200: #C6DAFB;
+  --brand-300: #7BA3EF; --brand-400: #3B82F6; --brand-500: #2563EB;
+  --brand-600: #1D4ED8; --brand-700: #1E40AF; --brand-800: #1E3A8A;
+  --brand-900: #172554;
+
+  --bg-app: #F6F8FC; --bg-sidebar: #EDF1F8; --bg-card: #FFFFFF;
+  --border-color: #E4EAF3; --text-primary: #0F1B2E; --text-secondary: #64748B;
+  --state-success: #0E9E7A; --state-warning: #D97706;
+  --state-error: #DC2626; --state-info: #0284C7;
+
+  --surface-canvas: #F6F8FC; --surface-card: #FFFFFF;
+  --surface-sidebar: #EDF1F8; --surface-muted: #F1F5FA;
+  --surface-sand: #E9EEF6; --surface-subtle: #E4EAF3;
+  --ink: #0F1B2E; --ink-muted: #64748B;
+
+  --tint-success-50: #E4F8F0; --tint-success-100: #A6E4CE;
+  --tint-warning-50: #FEF3E2; --tint-warning-100: #F5CB94;
+  --tint-danger-50:  #FDECEC; --tint-danger-100:  #F5C4C0;
+  --tint-info-50:    #E8F0FE; --tint-info-100:    #C6DAFB;
+
+  --on-success: #0E9E7A; --on-warning: #B45309;
+  --on-danger:  #B91C1C; --on-info:    #0369A1;
+
+  --focus-ring: #2563EB;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -66,64 +132,64 @@
   --color-brand-800: var(--brand-800);
   --color-brand-900: var(--brand-900);
 
-  /* ── Semantic surface tokens (template exact hex) ── */
-  --color-canvas:  #FAF7F2;   /* page bg */
-  --color-app:     #FAF7F2;   /* alias */
-  --color-surface: #FFFFFF;   /* card bg */
-  --color-sidebar: #F5F1EA;   /* sidebar bg — NOT dark */
-  --color-muted:   #FAF7F2;
-  --color-sand:    #F4EFE6;
-  --color-subtle:  #E9E7E2;   /* template --border-color */
+  /* ── Semantic surface tokens (đổi theo theme qua :root vars) ── */
+  --color-canvas:  var(--surface-canvas);   /* page bg */
+  --color-app:     var(--surface-canvas);   /* alias */
+  --color-surface: var(--surface-card);     /* card bg */
+  --color-sidebar: var(--surface-sidebar);
+  --color-muted:   var(--surface-muted);
+  --color-sand:    var(--surface-sand);
+  --color-subtle:  var(--surface-subtle);   /* = --border-color */
 
   /* Text tokens */
-  --color-ink:        #2F2F2F;  /* template --text-primary */
-  --color-ink-muted:  #736A5E;  /* WCAG-AA secondary (was #8C8173, 3.57 fail) */
+  --color-ink:        var(--ink);
+  --color-ink-muted:  var(--ink-muted);
 
-  /* ── Status — success (template #8FBFA0) ── */
-  --color-success-50:  #ECF5EF;
-  --color-success-100: #D4E8DA;
-  --color-success-500: #8FBFA0;
-  --color-success-600: #5C856A;   /* deeper text */
-  --color-success-700: #427A5B;
+  /* ── Status — success (#10B981) ── */
+  --color-success-50:  var(--tint-success-50);
+  --color-success-100: var(--tint-success-100);
+  --color-success-500: #10B981;
+  --color-success-600: #0E9E7A;   /* nền nút, chữ trắng nằm trên */
+  --color-success-700: var(--on-success);   /* chữ trên nền pha */
 
-  /* ── Status — warning (template #E6C07B) ── */
-  --color-warning-50:  #FDF6E5;
-  --color-warning-100: #F8E6BB;
-  --color-warning-500: #E6C07B;
-  --color-warning-600: #9E814D;   /* deeper text */
-  --color-warning-700: #7A6231;
+  /* ── Status — warning (#F59E0B) ── */
+  --color-warning-50:  var(--tint-warning-50);
+  --color-warning-100: var(--tint-warning-100);
+  --color-warning-500: #F59E0B;
+  --color-warning-600: #D97706;
+  --color-warning-700: var(--on-warning);
 
-  /* ── Status — danger (template #D97C7C) ── */
-  --color-danger-50:  #FBE9E9;
-  --color-danger-100: #F2C8C8;
-  --color-danger-500: #D97C7C;
-  --color-danger-600: #C26B6B;
-  --color-danger-700: #9B5050;   /* white text passes AA here (5.74) */
-  --color-danger-800: #864545;   /* destructive-button hover (white 7.12) */
+  /* ── Status — danger (#EF4444) ── */
+  --color-danger-50:  var(--tint-danger-50);
+  --color-danger-100: var(--tint-danger-100);
+  --color-danger-500: #EF4444;
+  --color-danger-600: #DC2626;
+  --color-danger-700: var(--on-danger);
+  --color-danger-800: #B91C1C;    /* destructive-button hover */
 
-  /* ── Status — info (template #A5B4CB) ── */
-  --color-info-50:  #EEF1F6;
-  --color-info-100: #D7DEEA;
-  --color-info-500: #A5B4CB;
-  --color-info-600: #6F7E97;
-  --color-info-700: #515E73;
+  /* ── Status — info (#22B8F0) ── */
+  --color-info-50:  var(--tint-info-50);
+  --color-info-100: var(--tint-info-100);
+  --color-info-500: #22B8F0;
+  --color-info-600: #0284C7;
+  --color-info-700: var(--on-info);
 
-  /* ── Chart palette (kept Kise spectrum — neutral re: branding) ── */
-  --color-chart-1: #D4B88A;
-  --color-chart-2: #D7B5A8;
-  --color-chart-3: #8FBFA0;
-  --color-chart-4: #3B3631;
-  --color-chart-5: #E8DCC3;
-  --color-chart-6: #D97C7C;
+  /* ── Chart palette (dải NEXUS) ── */
+  --color-chart-1: #3B82F6;
+  --color-chart-2: #8B5CF6;
+  --color-chart-3: #22D3EE;
+  --color-chart-4: #2DD4BF;
+  --color-chart-5: #F59E0B;
+  --color-chart-6: #A855F7;
 
-  /* ── Shadows (template's soft tier) ── */
-  --shadow-xs:        0 1px 2px rgba(47,47,47,0.04);
-  --shadow-sm:        0 2px 4px rgba(47,47,47,0.04);
-  --shadow-soft-sm:   0 2px 8px -2px rgba(47,47,47,0.04), 0 1px 3px -1px rgba(47,47,47,0.02);
-  --shadow-soft-md:   0 6px 16px -4px rgba(47,47,47,0.06), 0 4px 8px -2px rgba(47,47,47,0.03);
-  --shadow-soft-lg:   0 12px 24px -4px rgba(47,47,47,0.08), 0 8px 12px -4px rgba(47,47,47,0.04);
-  --shadow-card:      0 2px 8px -2px rgba(47,47,47,0.04), 0 1px 3px -1px rgba(47,47,47,0.02);
-  --shadow-lg:        0 12px 24px -4px rgba(47,47,47,0.10);
+  /* ── Shadows — nền tối dùng bóng sâu + quầng sáng thay bóng xám ── */
+  --shadow-xs:        0 1px 2px rgba(0,0,0,0.4);
+  --shadow-sm:        0 2px 4px rgba(0,0,0,0.45);
+  --shadow-soft-sm:   0 1px 2px rgba(0,0,0,0.45);
+  --shadow-soft-md:   0 8px 24px -8px rgba(0,0,0,0.6);
+  --shadow-soft-lg:   0 20px 48px -12px rgba(0,0,0,0.7);
+  --shadow-card:      0 1px 2px rgba(0,0,0,0.45);
+  --shadow-lg:        0 20px 48px -12px rgba(0,0,0,0.7);
 
   /* ── Radii (template) ── */
   --radius-sm: 8px;
@@ -133,8 +199,8 @@
 
 /* ── Base styles ── */
 html, body {
-  background: #FAF7F2;
-  color: #2F2F2F;
+  background: var(--surface-canvas);
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-size: 14px;
@@ -221,23 +287,32 @@ html, body {
 
 /* Decorative dot pattern (login page brand panel) */
 .bg-pattern {
-  background-image: radial-gradient(#D4B88A 0.5px, transparent 0.5px);
+  background-image: radial-gradient(var(--brand-500) 0.5px, transparent 0.5px);
   background-size: 24px 24px;
   opacity: 0.15;
 }
 
+/* Panel kiểu NEXUS: nền dốc nhẹ từ trên xuống + viền mảnh (bám bản gốc,
+   nơi mỗi card là gradient cardTop → cardBot). */
+.nx-panel {
+  background: linear-gradient(180deg, var(--surface-sand) 0%, var(--surface-card) 100%);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+.glow-accent { box-shadow: 0 0 24px -4px color-mix(in srgb, var(--brand-500) 45%, transparent); }
+
 /* ── Focus ring ── */
 :focus-visible {
-  outline: 2px solid #D4B88A;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: 6px;
 }
 
 /* ── Selection ── */
-::selection { background: rgba(212, 184, 138, 0.3); color: #2F2F2F; }
+::selection { background: color-mix(in srgb, var(--brand-500) 35%, transparent); color: var(--ink); }
 
 /* ── Scrollbar ── */
 ::-webkit-scrollbar          { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track    { background: transparent; }
-::-webkit-scrollbar-thumb    { background: #E9E7E2; border-radius: 8px; border: 2px solid #FAF7F2; }
-::-webkit-scrollbar-thumb:hover { background: #D4B88A; }
+::-webkit-scrollbar-thumb    { background: var(--surface-subtle); border-radius: 8px; border: 2px solid var(--surface-canvas); }
+::-webkit-scrollbar-thumb:hover { background: var(--brand-500); }

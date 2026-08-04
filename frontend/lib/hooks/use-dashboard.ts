@@ -47,7 +47,18 @@ export interface BillingSummary {
 }
 
 export interface InsightsFeed {
-  insights: Array<{ id: string; title: string; body: string; category: string }>;
+  insights: Array<{
+    id: string;
+    title: string;
+    body: string;
+    category: string;
+    /** CR-0018 — điểm khớp giữa số trong câu và số đo được (0 = không khớp gì). */
+    grounding_score?: number;
+    /** Các số trong câu KHÔNG tìm thấy trong dữ liệu đo được. */
+    flagged_claims?: string[];
+    /** Câu cảnh báo do BE soạn sẵn khi có số chưa kiểm chứng. */
+    disclaimer?: string | null;
+  }>;
   note?: string;
 }
 

@@ -19406,6 +19406,47 @@
         ]
       }
     },
+    "/dashboard/widgets": {
+      "get": {
+        "description": "Mọi khối trang chủ chưa có endpoint riêng, trong một lần gọi.",
+        "operationId": "dashboard_widgets_dashboard_widgets_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dashboard Widgets",
+        "tags": [
+          "Dashboard widgets (NEXUS 2026-08-04)"
+        ]
+      }
+    },
     "/decisions": {
       "get": {
         "description": "List decision audit rows for the calling tenant, newest first.",

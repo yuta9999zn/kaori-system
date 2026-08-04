@@ -320,6 +320,12 @@ services:
       # global RETRY_MAX_ATTEMPTS). Pilot .env sets 1 so a busy Ollama
       # fails an AI node in minutes, not 3 x LLM_TIMEOUT_S of silence.
       KAORI_LLM_RETRY_MAX_ATTEMPTS: ${KAORI_LLM_RETRY_MAX_ATTEMPTS:-}
+      # Trần cho lần gọi LLM sinh insight của trang chủ. Đây là LLM nằm
+      # TRONG request path nên bắt buộc có trần (PR #258); quá hạn thì trả
+      # ô trống kèm lời nhắn chứ không treo người dùng. Mặc định 22s hợp với
+      # máy production; box pilot chạy Qwen 7B (~6,7 tok/s) cần lâu hơn nên
+      # .env của pilot nới lên — đổi số ở .env, không sửa mặc định ở đây.
+      KAORI_INSIGHTS_LLM_DEADLINE_S: ${KAORI_INSIGHTS_LLM_DEADLINE_S:-22}
       # Bounded DB pool acquire (default 30s) — pool exhaustion surfaces
       # as TimeoutError instead of parking runner coroutines forever.
       KAORI_DB_ACQUIRE_TIMEOUT_S: ${KAORI_DB_ACQUIRE_TIMEOUT_S:-30}

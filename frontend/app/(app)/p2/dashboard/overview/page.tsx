@@ -44,6 +44,11 @@ import { fmtVNDShort } from '@/lib/format';
 import {
   Panel, KpiTile, IconTile, ProgressBar, GaugeRing, Row, PanelEmpty, Delta,
 } from '@/components/p2/nexus/primitives';
+import {
+  GlobalOverviewPanel, AiMonitorPanel, AlertsPanel, EventsPanel,
+  ProjectsPanel, ResourcesPanel, RevenueBreakdown, type WidgetsResponse,
+} from '@/components/p2/nexus/widgets';
+import { AssistantRail } from '@/components/p2/nexus/assistant-rail';
 
 // ── Kiểu dữ liệu của các endpoint chưa có hook riêng ────────────────────────
 interface NovMonth {
@@ -148,6 +153,9 @@ export default function DashboardOverviewPage() {
   const novQ       = useApiQuery<{ months: NovMonth[] }>(['economics', 'nov-trend'], '/api/v1/economics/nov/trend');
   const dossiersQ  = useApiQuery<{ items: DossierRow[] }>(['dossiers', 'recent'], '/api/v1/dossiers?limit=5');
   const runsQ      = useApiQuery<{ items: AnalysisRun[] }>(['analysis', 'recent'], '/api/v1/analysis/runs?limit=6');
+  // Sáu khối còn lại của bản thiết kế gom vào một lần gọi — trang chủ đã có
+  // 7 query, thêm sáu nữa là 13 request mỗi lần mở màn.
+  const widgetsQ   = useApiQuery<WidgetsResponse>(['dashboard', 'widgets'], '/api/v1/dashboard/widgets');
 
   if (stateQ.isLoading) {
     return (
@@ -213,7 +221,11 @@ export default function DashboardOverviewPage() {
   })();
 
   return (
-    <div className="space-y-4">
+    // Bố cục hai cột như bản thiết kế: nội dung bên trái, trợ lý AI bám bên
+    // phải suốt chiều dài trang. Dưới màn hình rộng (xl) mới tách cột — máy
+    // nhỏ thì trợ lý xuống dưới cùng thay vì bóp nội dung chính còn 60%.
+    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-3 items-start">
+      <div className="space-y-4 min-w-0">
       {/* ── Hàng KPI ────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <KpiTile
@@ -268,10 +280,62 @@ export default function DashboardOverviewPage() {
         </div>
       )}
 
-      {/* ── Hàng chính: biểu đồ lớn + hoạt động ─────────────────────────── */}
+      {/* ── Hàng 2: bản đồ khu vực · giám sát AI · hoạt động + cảnh báo ─── */}
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+        <div className="xl:col-span-2 grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <GlobalOverviewPanel regions={widgetsQ.data?.regions ?? []}
+                               loading={widgetsQ.isLoading} />
+          <AiMonitorPanel monitor={widgetsQ.data?.ai_monitor}
+                          loading={widgetsQ.isLoading} />
+        </div>
+
+        <div className="space-y-3">
+          <Panel
+            title={t('overviewPage.activityTitle')}
+            subtitle={t('overviewPage.activitySubtitle')}
+            bodyClassName="p-0"
+            action={
+              <Link href="/p2/analysis" className="text-[11px] text-ink-muted hover:text-ink">
+                {t('overviewPage.viewAll')}
+              </Link>
+            }
+          >
+            {runsQ.isLoading ? (
+              <div className="p-4 space-y-2">
+                <Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" />
+              </div>
+            ) : runs.length === 0 ? (
+              <PanelEmpty>{t('overviewPage.activityEmpty')}</PanelEmpty>
+            ) : (
+              <ul className="divide-y divide-[var(--border-color)]">
+                {runs.map((r) => (
+                  <li key={r.id}>
+                    <Row
+                      href={`/p2/analysis/runs/${r.id}`}
+                      leading={<IconTile icon={Activity} hue="brand" size="sm" />}
+                      title={r.question || r.framework || r.tier}
+                      subtitle={fmtTime(r.completed_at ?? r.started_at)}
+                      trailing={
+                        <>
+                          <Badge tone={RUN_TONE[r.status] ?? 'neutral'}>{r.status}</Badge>
+                          <ChevronRight className="w-4 h-4 text-ink-muted" />
+                        </>
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
+          <AlertsPanel alerts={widgetsQ.data?.alerts ?? []} loading={widgetsQ.isLoading} />
+          <EventsPanel events={widgetsQ.data?.events ?? []} loading={widgetsQ.isLoading} />
+        </div>
+      </div>
+
+      {/* ── Hàng 3: doanh thu · dự án · mức dùng ────────────────────────── */}
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
         <Panel
-          className="xl:col-span-2"
           title={
             <span className="inline-flex items-center gap-2">
               <LineChartIcon className="w-4 h-4 text-brand-500" />
@@ -297,135 +361,22 @@ export default function DashboardOverviewPage() {
                 </div>
               </div>
               <NovAreaChart months={months} />
+              {/* Ba nguồn doanh thu — đúng dải số phụ dưới biểu đồ ở bản gốc */}
+              <RevenueBreakdown slices={widgetsQ.data?.revenue_breakdown ?? []} />
             </>
           )}
         </Panel>
 
-        <Panel
-          title={t('overviewPage.activityTitle')}
-          subtitle={t('overviewPage.activitySubtitle')}
-          bodyClassName="p-0"
-          action={
-            <Link href="/p2/analysis" className="text-[11px] text-ink-muted hover:text-ink">
-              {t('overviewPage.viewAll')}
-            </Link>
-          }
-        >
-          {runsQ.isLoading ? (
-            <div className="p-4 space-y-2">
-              <Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" />
-            </div>
-          ) : runs.length === 0 ? (
-            <PanelEmpty>{t('overviewPage.activityEmpty')}</PanelEmpty>
-          ) : (
-            <ul className="divide-y divide-[var(--border-color)]">
-              {runs.map((r) => (
-                <li key={r.id}>
-                  <Row
-                    href={`/p2/analysis/runs/${r.id}`}
-                    leading={<IconTile icon={Activity} hue="brand" size="sm" />}
-                    title={r.question || r.framework || r.tier}
-                    subtitle={fmtTime(r.completed_at ?? r.started_at)}
-                    trailing={
-                      <>
-                        <Badge tone={RUN_TONE[r.status] ?? 'neutral'}>{r.status}</Badge>
-                        <ChevronRight className="w-4 h-4 text-ink-muted" />
-                      </>
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
+        <ProjectsPanel projects={widgetsQ.data?.projects ?? []} loading={widgetsQ.isLoading} />
+
+        <ResourcesPanel resources={widgetsQ.data?.resources ?? []}
+                        quotaPct={billing?.usage_pct}
+                        planCode={billing?.plan_code}
+                        loading={widgetsQ.isLoading} />
       </div>
 
-      {/* ── Hàng dưới: hồ sơ · hạn mức · nhận định AI ───────────────────── */}
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
-        <Panel
-          title={t('overviewPage.dossiersTitle')}
-          subtitle={t('overviewPage.dossiersSubtitle')}
-          bodyClassName="p-0"
-          action={
-            <Link href="/p2/dossiers" className="text-[11px] text-ink-muted hover:text-ink">
-              {t('overviewPage.viewAll')}
-            </Link>
-          }
-        >
-          {dossiersQ.isLoading ? (
-            <div className="p-4 space-y-2">
-              <Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" />
-            </div>
-          ) : dossiers.length === 0 ? (
-            <div className="px-4 py-6 text-center">
-              <p className="text-[13px] text-ink-muted">{t('overviewPage.dossiersEmpty')}</p>
-              <Link href="/p2/dossiers"
-                    className="mt-3 inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-[13px] font-medium text-white hover:bg-brand-700">
-                {t('overviewPage.dossiersCta')} <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          ) : (
-            <ul className="divide-y divide-[var(--border-color)]">
-              {dossiers.map((d) => {
-                const pct = d.readiness === null ? null : Math.round(d.readiness * 100);
-                return (
-                  <li key={d.dossier_id} className="px-4 py-2.5">
-                    <Link href={`/p2/dossiers/${d.dossier_id}`} className="block">
-                      <div className="flex items-center gap-2">
-                        <IconTile icon={FolderKanban} hue="violet" size="sm" />
-                        <span className="text-[13px] text-ink truncate flex-1">{d.name_vi}</span>
-                        <span className="text-[11px] text-ink-muted tabular-nums">
-                          {pct === null ? t('overviewPage.notAnalyzed') : `${pct}%`}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 pl-9">
-                        <ProgressBar
-                          pct={pct ?? 0}
-                          hue={pct === null ? 'brand' : pct >= 80 ? 'success' : pct >= 50 ? 'warning' : 'danger'}
-                        />
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Panel>
-
-        <Panel
-          title={
-            <span className="inline-flex items-center gap-2">
-              <Gauge className="w-4 h-4 text-brand-500" />{t('overviewPage.quotaTitle')}
-            </span>
-          }
-          subtitle={t('overviewPage.quotaSubtitle')}
-        >
-          {billingQ.isLoading ? (
-            <Skeleton className="h-[148px] w-full" />
-          ) : !billing ? (
-            <PanelEmpty>{t('overviewPage.quotaEmpty')}</PanelEmpty>
-          ) : (
-            <div className="flex items-center gap-4">
-              <GaugeRing pct={billing.usage_pct ?? 0}
-                         label={t('overviewPage.quotaRingLabel')}
-                         sublabel={billing.plan_code} />
-              <dl className="text-[12px] space-y-1.5 min-w-0">
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-muted">{t('overviewPage.quotaUsed')}</dt>
-                  <dd className="text-ink tabular-nums">{billing.unique_customers}</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-muted">{t('overviewPage.quotaLimit')}</dt>
-                  <dd className="text-ink tabular-nums">{billing.monthly_quota ?? '—'}</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-muted">{t('overviewPage.quotaMonth')}</dt>
-                  <dd className="text-ink">{billing.month ?? '—'}</dd>
-                </div>
-              </dl>
-            </div>
-          )}
-        </Panel>
+      {/* ── Hàng cuối: nhận định AI ─────────────────────────────────────── */}
+      <div className="grid grid-cols-1 gap-3">
 
         <Panel
           title={
@@ -452,6 +403,16 @@ export default function DashboardOverviewPage() {
                     <span className="text-[13px] font-medium text-ink truncate">{ins.title}</span>
                   </div>
                   <p className="text-[12px] text-ink-muted">{ins.body}</p>
+                  {/* CR-0018 — BE đối chiếu từng con số trong câu với dữ liệu đo
+                      được và soạn sẵn câu cảnh báo. Không hiện nó ra là trình
+                      bày số LLM bịa y như số đã kiểm chứng, tức là biến một
+                      lớp bảo vệ đã chạy đúng thành vô dụng (K-3). */}
+                  {ins.disclaimer && (
+                    <p className="mt-1.5 text-[11px] text-warning-700 flex items-start gap-1.5">
+                      <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
+                      <span>{ins.disclaimer}</span>
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>
@@ -468,6 +429,12 @@ export default function DashboardOverviewPage() {
         </span>
         {billing?.month && <span>{t('overviewPage.footerBillingMonth')}: {billing.month}</span>}
         {state.run_id && <span>{t('overviewPage.footerRun')}: {state.run_id.slice(0, 8)}</span>}
+      </div>
+      </div>
+
+      {/* Cột trợ lý — bám dính khi cuộn, đúng như bản thiết kế */}
+      <div className="xl:sticky xl:top-4">
+        <AssistantRail status={widgetsQ.data?.system_status} />
       </div>
     </div>
   );

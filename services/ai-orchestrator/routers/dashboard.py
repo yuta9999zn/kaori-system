@@ -200,12 +200,17 @@ async def insights_feed(
         f"Từ kết quả phân tích ({', '.join(templates)}):\n{narrative}\n\n"
         + (f"DỮ LIỆU ĐO ĐƯỢC (CHỈ dùng số có trong đây, TUYỆT ĐỐI không bịa số mới):\n"
            f"{facts_block}\n\n" if facts_block else "")
-        + f"Hãy tạo {min(limit, 5)} insight ngắn gọn, mỗi insight gồm:\n"
-        "- title: 5-8 từ\n"
-        "- body: 1-2 câu cụ thể\n"
-        "- category: trend|anomaly|opportunity|risk\n"
-        "Format: title|||body|||category (một dòng mỗi insight)\n"
-        "Bằng tiếng Việt."
+        + f"Hãy tạo {min(limit, 5)} insight ngắn gọn, mỗi insight một dòng, "
+        "ba phần ngăn nhau bằng ||| theo thứ tự: tiêu đề 5-8 từ ||| "
+        "1-2 câu cụ thể ||| một trong bốn nhãn trend / anomaly / opportunity / risk.\n"
+        # Ví dụ phải là câu THẬT chứ không phải tên trường: bản trước ghi
+        # "title|||body|||category" và Qwen 7B chép nguyên dòng đó ra làm câu
+        # trả lời, người dùng nhìn thấy đúng chữ "title" trên trang chủ.
+        "Ví dụ một dòng đúng:\n"
+        "Doanh thu quý 1 tăng mạnh|||Ba tháng đầu năm đạt 486 triệu, "
+        "cao hơn quý trước 18%.|||trend\n"
+        "Trả về ĐÚNG các dòng insight, không chép lại dòng ví dụ, "
+        "không thêm lời dẫn. Bằng tiếng Việt."
     )
 
     # K — LLM in the request path MUST be bounded. The dashboard insight tile
@@ -239,9 +244,22 @@ async def insights_feed(
     # the CR-0018 default when unset / DB unavailable).
     tol = await ai_config.get_float("grounding_tolerance", 0.02)
 
+    # Chặn model chép lại dòng mẫu. Prompt có thể chỉnh đi chỉnh lại, nhưng
+    # cái chặn ở đây thì không trôi: dòng nào có tiêu đề/nội dung đúng bằng
+    # tên trường (hoặc rỗng) là model đang lặp lại đề bài chứ không phải đang
+    # trả lời — thà bỏ dòng đó còn hơn hiện chữ "title" lên trang chủ.
+    _ECHOED = {"title", "body", "category", "tiêu đề", "nội dung", "nhãn"}
+
     insights = []
     for i, line in enumerate(answer.strip().split("\n")):
         parts = [p.strip() for p in line.split("|||")]
+        if len(parts) == 3 and (
+            not parts[0] or not parts[1]
+            or parts[0].casefold() in _ECHOED or parts[1].casefold() in _ECHOED
+        ):
+            log.warning("insights_feed.echoed_template_line",
+                        run_id=str(analysis["id"]), line=line[:120])
+            continue
         if len(parts) == 3:
             # CR-0018 — grounding self-verify on the body (|OR| number-overlap).
             g = ground_claims(parts[1], facts, tol=tol)

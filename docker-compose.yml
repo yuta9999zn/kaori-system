@@ -133,6 +133,10 @@ services:
       SPRING_R2DBC_PASSWORD: ${KAORI_APP_PASSWORD:-kaori_app_password}
       SPRING_REDIS_HOST: redis
       REDIS_HOST: redis
+      # Trần đọc của gateway. PHẢI luôn lớn hơn mọi trần LLM trong request
+      # path phía sau (KAORI_INSIGHTS_LLM_DEADLINE_S…) — xem ghi chú trong
+      # api-gateway/src/main/resources/application.yml.
+      GATEWAY_RESPONSE_TIMEOUT: ${GATEWAY_RESPONSE_TIMEOUT:-30s}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
       CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:3000}
       AUTH_SERVICE_URL: http://auth-service:8091

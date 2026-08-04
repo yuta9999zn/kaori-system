@@ -18,6 +18,7 @@ import { cn } from '@/components/p2/foundation';
 import { fmtVNDShort } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
 import { Panel, PanelEmpty, ProgressBar, GaugeRing, Delta, IconTile } from './primitives';
+import { WorldDotMap } from './world-map';
 
 // ── kiểu dữ liệu (khớp routers/dashboard_widgets.py) ───────────────────────
 export interface Region {
@@ -67,13 +68,13 @@ export interface WidgetsResponse {
 /** Đường sóng lưu lượng gọi AI 24 giờ — vẽ thuần SVG, không thêm thư viện. */
 function CallsWave({ series }: { series: CallBucket[] }) {
   if (series.length < 2) return null;
-  const W = 320, H = 72;
+  const W = 320, H = 128;
   const max = Math.max(...series.map((s) => s.calls), 1);
   const x = (i: number) => (i * W) / (series.length - 1);
   const y = (v: number) => H - 4 - (v / max) * (H - 12);
   const line = series.map((s, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(s.calls).toFixed(1)}`).join(' ');
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[72px]" role="img"
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[128px]" role="img"
          aria-label="Lưu lượng gọi AI 24 giờ qua">
       <defs>
         <linearGradient id="callsFill" x1="0" y1="0" x2="0" y2="1">
@@ -119,24 +120,17 @@ export function GlobalOverviewPanel({ regions, loading }: { regions: Region[]; l
         <PanelEmpty>Chưa có số liệu người dùng theo khu vực.</PanelEmpty>
       ) : (
         <>
-          <div className="relative">
-            {/* Ảnh nền lấy từ chính bộ thiết kế; bản sáng/tối đổi theo theme.
-                Chấm định vị bằng phần trăm nên đổi ảnh không phải sửa toạ độ. */}
-            <picture>
-              <source srcSet="/nexus/map-light.png" media="(prefers-color-scheme: light)" />
-              <img src="/nexus/map-dark.png" alt=""
-                   className="w-full h-[248px] object-cover opacity-90" />
-            </picture>
-            {regions.map((r) => (
-              r.x_pct === null || r.y_pct === null ? null : (
-                <span key={r.slug}
-                      title={`${r.label_vi}: ${fmtNum(r.active_users)}`}
-                      className="absolute -translate-x-1/2 -translate-y-1/2"
-                      style={{ left: `${r.x_pct}%`, top: `${r.y_pct}%` }}>
-                  <span className="block w-2.5 h-2.5 rounded-full bg-brand-500 shadow-[0_0_12px_2px_var(--brand-500)]" />
-                </span>
-              )
-            ))}
+          <div className="px-3 pt-2">
+            <WorldDotMap
+              markers={regions
+                .filter((r) => r.x_pct !== null && r.y_pct !== null)
+                .map((r) => ({
+                  slug: r.slug,
+                  label: `${r.label_vi}: ${fmtNum(r.active_users)}`,
+                  x_pct: r.x_pct as number,
+                  y_pct: r.y_pct as number,
+                }))}
+            />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-5 divide-x divide-y sm:divide-y-0 divide-[var(--border-color)] border-t border-[var(--border-color)]">
             {regions.map((r) => (

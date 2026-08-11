@@ -237,9 +237,16 @@ async function _apiOnce<T = any>(
         headers: { ...headers, Authorization: `Bearer ${fresh}` },
       }, false);
     }
-    // Refresh failed → the session is truly gone; bounce to the right login.
+    // Refresh failed → the session is truly gone. Dọn token thối TRƯỚC rồi
+    // mới bounce — và đừng bounce khi đã ở trang login (finding 11/08:
+    // vòng reload vô hạn ở /login vì token cũ sót lại).
     const isAdmin = window.localStorage.getItem('kaori.token_kind') === 'platform';
-    window.location.href = isAdmin ? '/platform/login' : '/login';
+    ['kaori.access_token', 'kaori.refresh_token', 'kaori.token_kind']
+      .forEach((k) => window.localStorage.removeItem(k));
+    const loginPath = isAdmin ? '/platform/login' : '/login';
+    if (!window.location.pathname.startsWith(loginPath)) {
+      window.location.href = loginPath;
+    }
   }
 
   if (!res.ok) {

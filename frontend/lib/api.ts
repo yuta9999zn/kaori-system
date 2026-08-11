@@ -109,8 +109,17 @@ async function _apiOnce<T>(
       if (idem) h2.set('Idempotency-Key', idem);
       return _apiOnce<T>(path, { ...init, headers: h2 }, false);
     }
+    // Refresh chết → token thối phải bị DỌN ngay, và không điều hướng khi
+    // đã đứng ở trang login. Finding 11/08: token cũ sót lại + redirect vô
+    // điều kiện = vòng reload vô hạn ở /login (provider thấy token → gọi
+    // settings → 401 → refresh 401 → về /login → lặp).
     const isAdmin = localStorage.getItem('kaori.token_kind') === 'platform';
-    window.location.href = isAdmin ? '/platform/login' : '/login';
+    ['kaori.access_token', 'kaori.refresh_token', 'kaori.token_kind']
+      .forEach((k) => localStorage.removeItem(k));
+    const loginPath = isAdmin ? '/platform/login' : '/login';
+    if (!window.location.pathname.startsWith(loginPath)) {
+      window.location.href = loginPath;
+    }
   }
 
   const text = await res.text();

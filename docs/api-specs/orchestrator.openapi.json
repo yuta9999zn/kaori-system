@@ -4521,6 +4521,38 @@
         "title": "DocumentOut",
         "type": "object"
       },
+      "DossierCreate": {
+        "properties": {
+          "name_vi": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name Vi",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "stage": {
+            "default": "pre_seed",
+            "pattern": "^(pre_seed|seed|series_a|khac)$",
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name_vi"
+        ],
+        "title": "DossierCreate",
+        "type": "object"
+      },
       "DryRunOut": {
         "properties": {
           "taken_edge_ids": {
@@ -6894,6 +6926,26 @@
           "code"
         ],
         "title": "MFAVerifyRequest",
+        "type": "object"
+      },
+      "MemberAdd": {
+        "properties": {
+          "doc_id": {
+            "format": "uuid",
+            "title": "Doc Id",
+            "type": "string"
+          },
+          "doc_kind": {
+            "description": "1 trong 6 loại đã khoá",
+            "title": "Doc Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "doc_id",
+          "doc_kind"
+        ],
+        "title": "MemberAdd",
         "type": "object"
       },
       "MineRequest": {
@@ -19354,6 +19406,47 @@
         ]
       }
     },
+    "/dashboard/widgets": {
+      "get": {
+        "description": "Mọi khối trang chủ chưa có endpoint riêng, trong một lần gọi.",
+        "operationId": "dashboard_widgets_dashboard_widgets_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dashboard Widgets",
+        "tags": [
+          "Dashboard widgets (NEXUS 2026-08-04)"
+        ]
+      }
+    },
     "/decisions": {
       "get": {
         "description": "List decision audit rows for the calling tenant, newest first.",
@@ -22689,6 +22782,417 @@
         ]
       }
     },
+    "/dossier-kinds": {
+      "get": {
+        "description": "Hợp đồng đầu vào đã khoá — FE dựng bước chọn loại tài liệu từ đây,\nkhông hardcode 6 loại ở phía FE.",
+        "operationId": "list_kinds_dossier_kinds_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Kinds",
+        "tags": [
+          "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+        ]
+      }
+    },
+    "/dossiers": {
+      "get": {
+        "operationId": "list_dossiers_dossiers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Dossiers",
+        "tags": [
+          "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+        ]
+      },
+      "post": {
+        "operationId": "create_dossier_dossiers_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DossierCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Dossier",
+        "tags": [
+          "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+        ]
+      }
+    },
+    "/dossiers/{dossier_id}": {
+      "get": {
+        "operationId": "get_dossier_dossiers__dossier_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dossier_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dossier Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Dossier",
+        "tags": [
+          "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+        ]
+      }
+    },
+    "/dossiers/{dossier_id}/analyze": {
+      "post": {
+        "description": "Kích hoạt phân tích. Trả 202 ngay; báo cáo lấy ở GET /report.",
+        "operationId": "analyze_dossier_dossiers__dossier_id__analyze_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dossier_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dossier Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Analyze Dossier",
+        "tags": [
+          "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+        ]
+      }
+    },
+    "/dossiers/{dossier_id}/members": {
+      "post": {
+        "description": "Gắn một tài liệu của Kho vào bộ hồ sơ.\n\nMỗi loại giữ đúng một bản hiện hành: nộp bản mới cho loại đã có thì THAY\nbản cũ (đúng quy tắc tài liệu tĩnh — không dựng lịch sử ở đây, versioning\nđã nằm ở document_repository_file).",
+        "operationId": "add_member_dossiers__dossier_id__members_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dossier_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dossier Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Member",
+        "tags": [
+          "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+        ]
+      }
+    },
+    "/dossiers/{dossier_id}/members/{doc_kind}": {
+      "delete": {
+        "operationId": "remove_member_dossiers__dossier_id__members__doc_kind__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dossier_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dossier Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "doc_kind",
+            "required": true,
+            "schema": {
+              "title": "Doc Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Member",
+        "tags": [
+          "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+        ]
+      }
+    },
+    "/dossiers/{dossier_id}/report": {
+      "get": {
+        "description": "Báo cáo A-F mới nhất. Chưa phân tích lần nào → 404 kèm gợi ý.",
+        "operationId": "get_report_dossiers__dossier_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dossier_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dossier Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Report",
+        "tags": [
+          "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+        ]
+      }
+    },
     "/economics/cost/compute": {
       "post": {
         "description": "NOV-CST-012 — straight-line amortization of one-time setup cost.\n\nBody returns the full schedule (monthly allocation + cumulative +\nremaining) so the CFO digest can render the table without a second\ncall. Pure function — no DB access; tenant header parsed for audit.",
@@ -24546,7 +25050,7 @@
     },
     "/insights/feed": {
       "get": {
-        "description": "Return AI-generated insight cards from latest analysis results.\nEach card: {id, title, body, category, run_id}",
+        "description": "Insight của lần phân tích gần nhất — ĐỌC CACHE, không gọi LLM tại đây.\n\nTrước 2026-08-04 hàm này gọi LLM thẳng trong request path và chỉ tự bảo\nvệ bằng một cái trần thời gian. Cách đó sai ở gốc: người dùng ngồi chờ\nmô hình, và trần đặt bao nhiêu cũng chỉ là băng dán — máy chậm hơn là\nlại thủng, mà nới trần quá tay thì gateway cắt ngang và trả nguyên chuỗi\nlỗi Java ra màn hình (đã dính đúng lỗi đó).\n\nNay: request path chỉ đọc Redis. Chưa có thì trả `generating=true` ngay\nlập tức và đẩy việc sinh sang chạy nền. Khoá cache mang theo\n``analysis_run_id`` nên phân tích mới là cache cũ tự hết hiệu lực, không\ncần xoá tay.",
         "operationId": "insights_feed_insights_feed_get",
         "parameters": [
           {

@@ -63,8 +63,8 @@ export default function EnterpriseBillingDetailPage({
   const s        = query.data.data;
   const usagePct = s.quota > 0 ? (s.unique_customers * 100) / s.quota : 0;
   const barColor =
-    s.status === 'overage'  ? 'bg-[#C26B6B]' :
-    s.status === 'critical' ? 'bg-[#D97C7C]' :
+    s.status === 'overage'  ? 'bg-[var(--color-danger-600)]' :
+    s.status === 'critical' ? 'bg-[var(--color-danger-500)]' :
     s.status === 'warn'     ? 'bg-[var(--state-warning)]' :
                               'bg-[var(--state-success)]';
 
@@ -117,7 +117,7 @@ export default function EnterpriseBillingDetailPage({
         </div>
 
         {s.overage_units > 0 && (
-          <div className="flex items-start gap-2 text-xs text-[#9B5050] bg-[var(--state-error)]/12 border border-[var(--state-error)]/30 rounded-md-custom px-3 py-2">
+          <div className="flex items-start gap-2 text-xs text-[var(--color-danger-700)] bg-[var(--state-error)]/12 border border-[var(--state-error)]/30 rounded-md-custom px-3 py-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               {t('idPage6.overagePrefix')} <strong>{fmtInt(s.overage_units)}</strong> {t('idPage6.overageSuffix')}

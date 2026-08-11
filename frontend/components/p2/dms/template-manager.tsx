@@ -71,7 +71,7 @@ function TemplateEditor({ tpl, onClose, onSaved }: {
     } catch (e: any) { setProblem(e); } finally { setSaving(false); }
   }
 
-  const inputCls = 'px-2 py-1.5 bg-white border border-[var(--border-color)] rounded text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30';
+  const inputCls = 'px-2 py-1.5 bg-surface border border-[var(--border-color)] rounded text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30';
 
   return (
     <div className="bg-[var(--bg-card)] border border-[var(--primary-gold)]/40 rounded-lg-custom p-4 space-y-4">

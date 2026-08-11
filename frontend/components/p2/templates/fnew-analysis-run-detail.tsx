@@ -224,7 +224,7 @@ export default function AnalysisRunDetailPage() {
                 <p className="font-serif text-sm text-[var(--text-primary)] mb-2">
                   {t('templatesFnewAnalysisRunDetail.pendingApprovalTitle')}
                 </p>
-                <p className="text-xs text-[#9E814D] mb-3 leading-relaxed">
+                <p className="text-xs text-[var(--color-warning-700)] mb-3 leading-relaxed">
                   {t('templatesFnewAnalysisRunDetail.pendingApprovalDescPre')} <span className="font-mono">consent_external_ai</span> {t('templatesFnewAnalysisRunDetail.pendingApprovalDescPost')}
                 </p>
                 <Button onClick={handleApprove} disabled={approving} isLoading={approving} variant="primary">
@@ -326,7 +326,7 @@ export default function AnalysisRunDetailPage() {
             )}
 
             {run.status === 'error' && (
-              <div className="bg-[var(--state-error)]/10 rounded-lg-custom border border-[var(--state-error)]/30 p-5 text-sm text-[#9B5050]">
+              <div className="bg-[var(--state-error)]/10 rounded-lg-custom border border-[var(--state-error)]/30 p-5 text-sm text-[var(--color-danger-700)]">
                 <p className="font-medium mb-1">{t('templatesFnewAnalysisRunDetail.analysisFailedTitle')}</p>
                 {typeof run.overview?.error === 'string' ? (
                   <p className="text-xs leading-relaxed">{run.overview.error}</p>

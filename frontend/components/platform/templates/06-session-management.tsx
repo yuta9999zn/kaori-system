@@ -41,21 +41,21 @@ const GlobalStyles = () => (
 
     :root {
       /* Colors */
-      --primary-gold: #D4B88A;
+      --primary-gold: var(--color-brand-500);
       
-      --bg-app: #FAF7F2;
-      --bg-sidebar: #F5F1EA;
+      --bg-app: var(--color-canvas);
+      --bg-sidebar: var(--color-sidebar);
       --bg-card: #FFFFFF;
       
-      --border-color: #E9E7E2;
+      --border-color: var(--color-subtle);
       
-      --text-primary: #2F2F2F;
-      --text-secondary: #8C8173;
+      --text-primary: var(--color-ink);
+      --text-secondary: var(--color-ink-muted);
       
       /* State Colors */
-      --state-success: #8FBFA0;
-      --state-warning: #E6C07B;
-      --state-error: #D97C7C;
+      --state-success: var(--color-success-500);
+      --state-warning: var(--color-warning-500);
+      --state-error: var(--color-danger-500);
 
       /* Shadows */
       --shadow-soft-sm: 0 2px 8px -2px rgba(47, 47, 47, 0.04), 0 1px 3px -1px rgba(47, 47, 47, 0.02);
@@ -90,8 +90,8 @@ const GlobalStyles = () => (
     /* Scrollbar styling for a cleaner look */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #E9E7E2; border-radius: 10px; }
-    ::-webkit-scrollbar-thumb:hover { background: #D4B88A; }
+    ::-webkit-scrollbar-thumb { background: var(--color-subtle); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--color-brand-500); }
 
     @keyframes slideUpFade {
       from { opacity: 0; transform: translateY(8px); }
@@ -118,10 +118,10 @@ const NAVIGATION = [
 const Badge = ({  variant = 'default', children  }: any) => {
   const variants = {
     default: "bg-[var(--bg-app)] text-[var(--text-secondary)] border-[var(--border-color)]",
-    success: "bg-[var(--state-success)]/10 text-[#5C856A] border-[var(--state-success)]/30",
-    warning: "bg-[var(--state-warning)]/10 text-[#9E814D] border-[var(--state-warning)]/30",
-    error: "bg-[var(--state-error)]/10 text-[#9B5050] border-[var(--state-error)]/30",
-    current: "bg-[var(--primary-gold)]/10 text-[#9E814D] border-[var(--primary-gold)]/30",
+    success: "bg-[var(--state-success)]/10 text-[var(--color-success-700)] border-[var(--state-success)]/30",
+    warning: "bg-[var(--state-warning)]/10 text-[var(--color-warning-700)] border-[var(--state-warning)]/30",
+    error: "bg-[var(--state-error)]/10 text-[var(--color-danger-700)] border-[var(--state-error)]/30",
+    current: "bg-[var(--primary-gold)]/10 text-[var(--color-warning-700)] border-[var(--primary-gold)]/30",
   };
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded-sm-custom text-[11px] font-medium border ${variants[variant]}`}>
@@ -132,11 +132,11 @@ const Badge = ({  variant = 'default', children  }: any) => {
 
 const Button = React.forwardRef<any, any>(({ className, variant = "default", size = "default", isLoading, children, ...props }, ref) => {
   const variants = {
-    default: "bg-[var(--primary-gold)] text-[var(--text-primary)] hover:bg-[#BFA88C] active:scale-[0.98] shadow-soft-sm",
+    default: "bg-[var(--primary-gold)] text-[var(--text-primary)] hover:bg-[var(--color-brand-600)] active:scale-[0.98] shadow-soft-sm",
     outline: "border border-[var(--border-color)] bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-app)] active:scale-[0.98]",
     ghost: "bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-app)] active:scale-[0.98]",
-    "destructive-soft": "border border-[var(--border-color)] bg-transparent text-[var(--text-primary)] hover:border-[var(--state-error)]/40 hover:bg-[var(--state-error)]/10 hover:text-[#9B5050] active:scale-[0.98]",
-    destructive: "bg-[var(--state-error)] text-white hover:bg-[#C26B6B] active:scale-[0.98] shadow-soft-sm border border-transparent",
+    "destructive-soft": "border border-[var(--border-color)] bg-transparent text-[var(--text-primary)] hover:border-[var(--state-error)]/40 hover:bg-[var(--state-error)]/10 hover:text-[var(--color-danger-700)] active:scale-[0.98]",
+    destructive: "bg-[var(--state-error)] text-white hover:bg-[var(--color-danger-600)] active:scale-[0.98] shadow-soft-sm border border-transparent",
   };
   
   const sizes = {
@@ -208,16 +208,16 @@ const SessionCard = ({  session, onSignOut  }: any) => {
   return (
   <div className={`
     p-5 rounded-md-custom bg-[var(--bg-card)] border flex flex-col sm:flex-row items-start gap-4 transition-all duration-200 hover:shadow-soft-sm
-    ${session.isCurrent ? 'border-[var(--primary-gold)]/40 bg-[#FAF7F2]/30' : 'border-[var(--border-color)]'}
+    ${session.isCurrent ? 'border-[var(--primary-gold)]/40 bg-[var(--color-canvas)]/30' : 'border-[var(--border-color)]'}
     ${session.isSuspicious ? 'border-[var(--state-error)]/30 bg-[var(--state-error)]/5' : ''}
   `}>
     <div className={`w-10 h-10 rounded-md-custom flex items-center justify-center shrink-0 border
-      ${session.isSuspicious ? 'bg-white border-[var(--state-error)]/30' : 'bg-[var(--bg-app)] border-[var(--border-color)]'}
+      ${session.isSuspicious ? 'bg-surface border-[var(--state-error)]/30' : 'bg-[var(--bg-app)] border-[var(--border-color)]'}
     `}>
       {session.deviceType === 'desktop' ? (
-        <Laptop className={`w-5 h-5 ${session.isSuspicious ? 'text-[#9B5050]' : 'text-[var(--text-secondary)]'}`} />
+        <Laptop className={`w-5 h-5 ${session.isSuspicious ? 'text-[var(--color-danger-700)]' : 'text-[var(--text-secondary)]'}`} />
       ) : (
-        <Smartphone className={`w-5 h-5 ${session.isSuspicious ? 'text-[#9B5050]' : 'text-[var(--text-secondary)]'}`} />
+        <Smartphone className={`w-5 h-5 ${session.isSuspicious ? 'text-[var(--color-danger-700)]' : 'text-[var(--text-secondary)]'}`} />
       )}
     </div>
 
@@ -285,7 +285,7 @@ const LogoutModal = ({  isOpen, onClose, onConfirm, title, description, isLoadin
       <div className="relative bg-[var(--bg-card)] rounded-lg-custom shadow-soft-md border border-[var(--border-color)] w-full max-w-[400px] overflow-hidden animate-slide-up-fade">
         <div className="p-6">
           <div className="w-10 h-10 rounded-full bg-[var(--state-error)]/10 flex items-center justify-center mb-4 border border-[var(--state-error)]/20">
-            <LogOut className="w-5 h-5 text-[#9B5050]" />
+            <LogOut className="w-5 h-5 text-[var(--color-danger-700)]" />
           </div>
           <h3 className="font-serif text-xl font-semibold text-[var(--text-primary)] mb-2">
             {title}
@@ -295,7 +295,7 @@ const LogoutModal = ({  isOpen, onClose, onConfirm, title, description, isLoadin
           </p>
         </div>
         <div className="p-4 bg-[var(--bg-app)] border-t border-[var(--border-color)] flex flex-col-reverse sm:flex-row justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={isLoading} autoFocus className="w-full sm:w-auto bg-white">
+          <Button variant="outline" onClick={onClose} disabled={isLoading} autoFocus className="w-full sm:w-auto bg-surface">
             {t('templates06SessionManagement.cancelButton')}
           </Button>
           <Button variant="destructive" onClick={onConfirm} isLoading={isLoading} className="w-full sm:w-auto">
@@ -375,15 +375,15 @@ const SessionsPage = () => {
 
       {error && (
         <div className="p-4 rounded-md-custom bg-[var(--state-error)]/10 border border-[var(--state-error)]/30 flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-[#9B5050] shrink-0" />
-          <p className="text-sm font-medium text-[#9B5050]">{error}</p>
+          <AlertCircle className="w-5 h-5 text-[var(--color-danger-700)] shrink-0" />
+          <p className="text-sm font-medium text-[var(--color-danger-700)]">{error}</p>
         </div>
       )}
 
       {isLoading ? (
         <div className="space-y-4">
           {[1, 2, 3].map(i => (
-            <div key={i} className="h-[120px] bg-white rounded-md-custom border border-[var(--border-color)] p-5 flex gap-4 animate-pulse">
+            <div key={i} className="h-[120px] bg-surface rounded-md-custom border border-[var(--border-color)] p-5 flex gap-4 animate-pulse">
               <div className="w-10 h-10 bg-[var(--bg-app)] rounded-md-custom shrink-0" />
               <div className="flex-1 space-y-3 pt-1">
                 <div className="h-4 bg-[var(--bg-app)] rounded w-1/4" />
@@ -423,7 +423,7 @@ const SessionsPage = () => {
               </div>
             ) : (
               <div className="p-8 rounded-md-custom border border-dashed border-[var(--border-color)] bg-[var(--bg-app)]/50 text-center flex flex-col items-center">
-                <div className="w-10 h-10 bg-white rounded-full border border-[var(--border-color)] flex items-center justify-center mb-3 shadow-soft-sm">
+                <div className="w-10 h-10 bg-surface rounded-full border border-[var(--border-color)] flex items-center justify-center mb-3 shadow-soft-sm">
                   <Shield className="w-5 h-5 text-[var(--primary-gold)]" />
                 </div>
                 <h3 className="text-sm font-medium text-[var(--text-primary)] mb-1">
@@ -470,7 +470,7 @@ export default function KaoriPlatformShell() {
     `}>
       {/* Brand Header */}
       <div className="flex items-center gap-3 px-6 h-16 shrink-0 border-b border-transparent">
-        <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-white shadow-soft-sm border border-[var(--border-color)]">
+        <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-surface shadow-soft-sm border border-[var(--border-color)]">
           <svg className="w-5 h-5 text-[var(--primary-gold)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M12 22C12 22 10 16 4 16C4 16 8 13 12 14C16 13 20 16 20 16C14 16 12 22 12 22Z" fill="currentColor" fillOpacity="0.1"/>
             <path d="M12 14C12 14 10 8 12 2C14 8 12 14 12 14Z" fill="currentColor" fillOpacity="0.1"/>
@@ -494,7 +494,7 @@ export default function KaoriPlatformShell() {
               className={`
                 w-full flex items-center gap-3 px-3 py-2.5 rounded-md-custom text-sm font-medium transition-all duration-200
                 ${isActive 
-                  ? 'bg-white text-[var(--text-primary)] shadow-soft-sm border border-[var(--border-color)]/50' 
+                  ? 'bg-surface text-[var(--text-primary)] shadow-soft-sm border border-[var(--border-color)]/50' 
                   : 'text-[var(--text-secondary)] hover:bg-[var(--bg-app)] hover:text-[var(--text-primary)] border border-transparent'}
               `}
             >
@@ -520,7 +520,7 @@ export default function KaoriPlatformShell() {
           className={`
             w-full flex items-center gap-3 px-3 py-2.5 rounded-md-custom text-sm font-medium transition-all duration-200
             ${activeRoute === 'sessions' 
-              ? 'bg-white text-[var(--text-primary)] shadow-soft-sm border border-[var(--border-color)]/50' 
+              ? 'bg-surface text-[var(--text-primary)] shadow-soft-sm border border-[var(--border-color)]/50' 
               : 'text-[var(--text-secondary)] hover:bg-[var(--bg-app)] hover:text-[var(--text-primary)] border border-transparent'}
           `}
         >
@@ -533,7 +533,7 @@ export default function KaoriPlatformShell() {
       {/* User Profile Footer */}
       <div className="p-4 shrink-0 border-t border-[var(--border-color)]">
         <button className="w-full flex items-center gap-3 p-2 rounded-md-custom hover:bg-[var(--bg-app)] transition-colors text-left border border-transparent hover:border-[var(--border-color)]/50">
-          <div className="w-9 h-9 rounded-md-custom bg-white flex items-center justify-center font-medium text-[var(--primary-gold)] shadow-soft-sm border border-[var(--border-color)]">
+          <div className="w-9 h-9 rounded-md-custom bg-surface flex items-center justify-center font-medium text-[var(--primary-gold)] shadow-soft-sm border border-[var(--border-color)]">
             A
           </div>
           <div className="flex-1 min-w-0">
@@ -603,7 +603,7 @@ export default function KaoriPlatformShell() {
                 <input
                   type="text"
                   placeholder={t('templates06SessionManagement.searchPlaceholder')}
-                  className="h-9 w-64 pl-9 pr-12 rounded-md-custom bg-white border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-soft-sm"
+                  className="h-9 w-64 pl-9 pr-12 rounded-md-custom bg-surface border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-soft-sm"
                 />
                 <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
                   <kbd className="hidden sm:inline-flex items-center justify-center h-5 px-1.5 text-[10px] font-medium text-[var(--text-secondary)] bg-[var(--bg-app)] border border-[var(--border-color)] rounded">⌘K</kbd>
@@ -611,7 +611,7 @@ export default function KaoriPlatformShell() {
               </div>
 
               {/* Notifications */}
-              <button className="relative p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-full hover:bg-white transition-colors border border-transparent hover:border-[var(--border-color)]">
+              <button className="relative p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-full hover:bg-surface transition-colors border border-transparent hover:border-[var(--border-color)]">
                 <Bell className="w-5 h-5" />
                 <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--primary-gold)] border-2 border-[var(--bg-app)]"></span>
               </button>
@@ -636,7 +636,7 @@ export default function KaoriPlatformShell() {
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <select className="h-9 px-3 rounded-md-custom bg-white border border-[var(--border-color)] text-sm text-[var(--text-primary)] shadow-soft-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30">
+                    <select className="h-9 px-3 rounded-md-custom bg-surface border border-[var(--border-color)] text-sm text-[var(--text-primary)] shadow-soft-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30">
                       <option>{t('templates06SessionManagement.selectLast7Days')}</option>
                       <option>{t('templates06SessionManagement.selectLast30Days')}</option>
                       <option>{t('templates06SessionManagement.selectThisYear')}</option>
@@ -670,7 +670,7 @@ export default function KaoriPlatformShell() {
 
                 {/* Data Table Area */}
                 <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] shadow-soft-md overflow-hidden">
-                  <div className="px-6 py-5 border-b border-[var(--border-color)] flex justify-between items-center bg-[#FCFBF9]">
+                  <div className="px-6 py-5 border-b border-[var(--border-color)] flex justify-between items-center bg-[var(--color-surface)]">
                     <h3 className="font-medium text-[var(--text-primary)]">{t('templates06SessionManagement.recentOperations')}</h3>
                     <button className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--primary-gold)] transition-colors">{t('templates06SessionManagement.viewAll')}</button>
                   </div>

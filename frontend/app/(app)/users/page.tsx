@@ -122,7 +122,7 @@ export default function UsersPage() {
       render: (row) => (
         <div className="min-w-0">
           <p className="text-body-strong text-ink truncate">{row.full_name ?? "—"}</p>
-          <p className="text-tiny text-[#B0A698] truncate">{row.email}</p>
+          <p className="text-tiny text-[var(--color-ink-muted)] truncate">{row.email}</p>
         </div>
       ),
     },
@@ -133,7 +133,7 @@ export default function UsersPage() {
         const Icon = ROLE_ICON[row.role];
         return (
           <div className="flex items-center gap-2">
-            <Icon className="w-3.5 h-3.5 text-[#B0A698]" />
+            <Icon className="w-3.5 h-3.5 text-[var(--color-ink-muted)]" />
             <select
               value={row.role}
               onChange={(e) =>
@@ -163,7 +163,7 @@ export default function UsersPage() {
       key: "created_at",
       header: t("usersPage.colCreatedAt"),
       render: (row) => (
-        <span className="text-tiny text-[#B0A698] tabular-nums">{fmtDateTime(row.created_at)}</span>
+        <span className="text-tiny text-[var(--color-ink-muted)] tabular-nums">{fmtDateTime(row.created_at)}</span>
       ),
     },
     {
@@ -448,7 +448,7 @@ function TemplateRoleModal({
                   ? t("usersPage.keptSameRole")
                   : t("usersPage.roleChanged", { from: applied.previous, to: applied.role })}
               </p>
-              <p className="text-tiny text-[#B0A698] mt-1 font-mono">audit_event_id: {applied.audit_event_id}</p>
+              <p className="text-tiny text-[var(--color-ink-muted)] mt-1 font-mono">audit_event_id: {applied.audit_event_id}</p>
             </div>
           </div>
         </div>
@@ -470,7 +470,7 @@ function TemplateRoleModal({
               ))}
             </select>
             {depts.length === 0 && (
-              <span className="text-tiny text-[#B0A698]">
+              <span className="text-tiny text-[var(--color-ink-muted)]">
                 {t("usersPage.loadingDepts")}
               </span>
             )}
@@ -492,7 +492,7 @@ function TemplateRoleModal({
 
           <div className="rounded-xl border border-subtle bg-surface p-3 min-h-[64px]">
             {!deptId || !seniority ? (
-              <p className="text-tiny text-[#B0A698]">
+              <p className="text-tiny text-[var(--color-ink-muted)]">
                 {t("usersPage.selectBothHint")}
               </p>
             ) : previewError ? (
@@ -516,7 +516,7 @@ function TemplateRoleModal({
                 )}
               </div>
             ) : (
-              <Loader2 className="w-4 h-4 animate-spin text-[#B0A698]" />
+              <Loader2 className="w-4 h-4 animate-spin text-[var(--color-ink-muted)]" />
             )}
           </div>
 

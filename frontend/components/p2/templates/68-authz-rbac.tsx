@@ -265,7 +265,7 @@ export default function RbacPage() {
         {managerCount === 1 && (
           <div className="bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/30 rounded-md-custom p-3 flex items-start gap-3">
             <AlertTriangle className="w-4 h-4 text-[var(--state-warning)] shrink-0 mt-0.5" />
-            <p className="text-sm text-[#9E814D]">
+            <p className="text-sm text-[var(--color-warning-700)]">
               <span className="font-medium text-[var(--text-primary)]">{t('templates68AuthzRbac.warnMin1ManagerLabel')}</span> {t('templates68AuthzRbac.warnMin1ManagerText')}
             </p>
           </div>
@@ -439,7 +439,7 @@ function MemberRow({
             value={m.role}
             onChange={(e) => onChangeRole(e.target.value as Role)}
             disabled={isLastManager && m.role === 'MANAGER'}
-            className="px-2 py-1.5 bg-white border border-[var(--border-color)] rounded-sm-custom text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="px-2 py-1.5 bg-surface border border-[var(--border-color)] rounded-sm-custom text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-60 disabled:cursor-not-allowed"
             title={isLastManager && m.role === 'MANAGER' ? t('templates68AuthzRbac.tooltipCannotDemoteLastManager') : ''}
           >
             {(Object.keys(ROLE_META) as Role[]).map((r) => (
@@ -565,7 +565,7 @@ function InviteModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t('templates68AuthzRbac.placeholderEmailExample')}
-                className="w-full pl-9 pr-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+                className="w-full pl-9 pr-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
               />
             </div>
           </div>

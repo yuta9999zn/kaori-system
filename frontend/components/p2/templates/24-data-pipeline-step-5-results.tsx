@@ -250,7 +250,7 @@ export default function PipelineStep5Results() {
         {staleFinalizer && (
           <div className="rounded-md-custom bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/30 p-3 flex items-start gap-3">
             <AlertCircle className="w-4 h-4 text-[var(--state-warning)] shrink-0 mt-0.5" />
-            <p className="text-sm text-[#9E814D]">
+            <p className="text-sm text-[var(--color-warning-700)]">
               {t('templates24DataPipelineStep5Results.staleFinalizerNotice')}
             </p>
           </div>
@@ -360,7 +360,7 @@ function StatusStrip({ run }: { run: AnalysisRun }) {
           {run.templates.length > 0 && (
             <span className="text-xs text-[var(--text-secondary)]">
               {t('templates24DataPipelineStep5Results.doneCountOf', { done: doneCount, total: run.templates.length })}
-              {failCount > 0 && <span className="text-[#9B5050]"> · {t('templates24DataPipelineStep5Results.failCountNeedReview', { count: failCount })}</span>}
+              {failCount > 0 && <span className="text-[var(--color-danger-700)]"> · {t('templates24DataPipelineStep5Results.failCountNeedReview', { count: failCount })}</span>}
             </span>
           )}
         </div>
@@ -509,7 +509,7 @@ function KpiBar({ blocks }: { blocks: ChartBlock[] }) {
           <p className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)] truncate" title={k.name}>{k.name}</p>
           <p className={cn(
             'font-serif text-xl mt-1',
-            k.good === true ? 'text-[#5C856A]' : k.good === false ? 'text-[#9B5050]' : 'text-[var(--text-primary)]',
+            k.good === true ? 'text-[var(--color-success-700)]' : k.good === false ? 'text-[var(--color-danger-700)]' : 'text-[var(--text-primary)]',
           )}>{k.value}</p>
         </div>
       ))}
@@ -655,7 +655,7 @@ function StatsBlock({ block: b }: { block: ChartBlock }) {
             {k.trend_pct != null && (
               <p className={cn(
                 'text-xs mt-1',
-                (k.trend_is_good ?? k.trend_pct >= 0) ? 'text-[#5C856A]' : 'text-[#9B5050]',
+                (k.trend_is_good ?? k.trend_pct >= 0) ? 'text-[var(--color-success-700)]' : 'text-[var(--color-danger-700)]',
               )}>
                 {k.trend_pct >= 0 ? '+' : ''}{k.trend_pct.toFixed(1)}%
               </p>

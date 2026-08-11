@@ -196,7 +196,7 @@ export function statusTone(value: string, options: string[] = []): 'gray' | 'amb
 }
 
 export const TONE_CLS: Record<'gray' | 'amber' | 'green', string> = {
-  gray: 'bg-slate-100 text-slate-600 border-slate-200',
+  gray: 'bg-muted text-ink-muted border-subtle',
   amber: 'bg-amber-50 text-amber-700 border-amber-200',
   green: 'bg-emerald-50 text-emerald-700 border-emerald-200',
 };

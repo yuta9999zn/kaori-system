@@ -51,10 +51,10 @@ interface Initiative {
 }
 
 const STATUS_META: Record<MilestoneStatus, { labelKey: string; icon: any; bg: string; border: string; text: string }> = {
-  completed:   { labelKey: 'templates54StrategyTimeline.statusCompleted',  icon: CheckCircle2, bg: 'bg-[var(--state-success)]/15', border: 'border-[var(--state-success)]/40', text: 'text-[#5C856A]' },
+  completed:   { labelKey: 'templates54StrategyTimeline.statusCompleted',  icon: CheckCircle2, bg: 'bg-[var(--state-success)]/15', border: 'border-[var(--state-success)]/40', text: 'text-[var(--color-success-700)]' },
   in_progress: { labelKey: 'templates54StrategyTimeline.statusInProgress', icon: Loader2,      bg: 'bg-[var(--primary-gold)]/15',  border: 'border-[var(--primary-gold)]/40',  text: 'text-[var(--primary-gold-dark)]' },
-  scheduled:   { labelKey: 'templates54StrategyTimeline.statusScheduled',  icon: Clock,        bg: 'bg-[var(--state-info)]/15',    border: 'border-[var(--state-info)]/40',    text: 'text-[#52647D]' },
-  at_risk:     { labelKey: 'templates54StrategyTimeline.statusAtRisk',     icon: AlertTriangle, bg: 'bg-[var(--state-error)]/15',   border: 'border-[var(--state-error)]/40',   text: 'text-[#9B5050]' },
+  scheduled:   { labelKey: 'templates54StrategyTimeline.statusScheduled',  icon: Clock,        bg: 'bg-[var(--state-info)]/15',    border: 'border-[var(--state-info)]/40',    text: 'text-[var(--color-info-700)]' },
+  at_risk:     { labelKey: 'templates54StrategyTimeline.statusAtRisk',     icon: AlertTriangle, bg: 'bg-[var(--state-error)]/15',   border: 'border-[var(--state-error)]/40',   text: 'text-[var(--color-danger-700)]' },
 };
 
 // View period: Q2/2026 = April 1 → June 30 (90 days)

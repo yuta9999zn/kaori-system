@@ -1,0 +1,542 @@
+{
+  "templatesFnewDossierHub.title": {
+    "vi": "Bộ hồ sơ gọi vốn",
+    "en": "Fundraising dossier",
+    "ja": "資金調達資料一式",
+    "ko": "투자 유치 서류철",
+    "zh": "融资材料集"
+  },
+  "templatesFnewDossierHub.description": {
+    "vi": "Nộp đủ bộ tài liệu, hệ thống đọc CẢ BỘ và chỉ ra chỗ các con số đá nhau giữa các tài liệu — kèm trích dẫn nguồn.",
+    "en": "Submit the whole set of documents; the system reads them TOGETHER and points out where the numbers contradict each other — with source quotes.",
+    "ja": "資料一式を提出すると、システムが全体をまとめて読み、書類間で数値が食い違う箇所を出典引用つきで指摘します。",
+    "ko": "서류 일체를 제출하면 시스템이 전체를 함께 읽고 문서 간 숫자가 어긋나는 지점을 출처 인용과 함께 짚어 줍니다.",
+    "zh": "提交整套材料，系统会通读全部文件，指出各文件之间数字互相矛盾之处，并附上出处引用。"
+  },
+  "templatesFnewDossierHub.newDossier": {
+    "vi": "Tạo bộ hồ sơ",
+    "en": "New dossier",
+    "ja": "資料一式を作成",
+    "ko": "서류철 만들기",
+    "zh": "新建材料集"
+  },
+  "templatesFnewDossierHub.stepIndex": {
+    "vi": "Bước {n}",
+    "en": "Step {n}",
+    "ja": "ステップ {n}",
+    "ko": "{n}단계",
+    "zh": "第 {n} 步"
+  },
+  "templatesFnewDossierHub.step1": {
+    "vi": "Tạo một bộ hồ sơ rồi gắn từng loại tài liệu lấy từ Kho tài liệu.",
+    "en": "Create a dossier, then attach each document type from the Document Store.",
+    "ja": "資料一式を作成し、文書庫から各種類の書類を紐づけます。",
+    "ko": "서류철을 만들고 문서 저장소에서 각 종류의 문서를 연결합니다.",
+    "zh": "先建立材料集，再从文档库中逐类挂接文件。"
+  },
+  "templatesFnewDossierHub.step2": {
+    "vi": "Hệ thống đọc cả bộ và đối chiếu số liệu giữa các tài liệu.",
+    "en": "The system reads the whole set and cross-checks the figures across documents.",
+    "ja": "システムが一式をまとめて読み、書類間で数値を突き合わせます。",
+    "ko": "시스템이 전체를 읽고 문서 간 수치를 대조합니다.",
+    "zh": "系统通读整套材料，交叉核对各文件中的数字。"
+  },
+  "templatesFnewDossierHub.step3": {
+    "vi": "Nhận báo cáo: mâu thuẫn, rủi ro và việc nên làm trước khi gặp nhà đầu tư.",
+    "en": "Get a report: contradictions, risks, and what to fix before meeting investors.",
+    "ja": "矛盾・リスク・投資家と会う前にやるべきことをまとめたレポートを受け取ります。",
+    "ko": "모순, 위험 요소, 투자자를 만나기 전에 해야 할 일을 담은 보고서를 받습니다.",
+    "zh": "获得报告：矛盾之处、风险点，以及见投资人前该先处理的事项。"
+  },
+  "templatesFnewDossierHub.formTitle": {
+    "vi": "Bộ hồ sơ mới",
+    "en": "New dossier",
+    "ja": "新しい資料一式",
+    "ko": "새 서류철",
+    "zh": "新的材料集"
+  },
+  "templatesFnewDossierHub.formName": {
+    "vi": "Tên bộ hồ sơ",
+    "en": "Dossier name",
+    "ja": "資料一式の名称",
+    "ko": "서류철 이름",
+    "zh": "材料集名称"
+  },
+  "templatesFnewDossierHub.formNamePlaceholder": {
+    "vi": "Ví dụ: Hồ sơ gọi vốn vòng hạt giống 2026",
+    "en": "e.g. Seed round dossier 2026",
+    "ja": "例：2026年シードラウンド資料",
+    "ko": "예: 2026 시드 라운드 서류철",
+    "zh": "例如：2026 种子轮融资材料"
+  },
+  "templatesFnewDossierHub.formStage": {
+    "vi": "Giai đoạn gọi vốn",
+    "en": "Fundraising stage",
+    "ja": "調達ステージ",
+    "ko": "투자 단계",
+    "zh": "融资阶段"
+  },
+  "templatesFnewDossierHub.formNote": {
+    "vi": "Ghi chú",
+    "en": "Note",
+    "ja": "メモ",
+    "ko": "메모",
+    "zh": "备注"
+  },
+  "templatesFnewDossierHub.formNotePlaceholder": {
+    "vi": "Tuỳ chọn — ghi lại bối cảnh cho lần xem sau",
+    "en": "Optional — context for when you come back to this",
+    "ja": "任意 — 後で見返すときのための補足",
+    "ko": "선택 사항 — 나중에 다시 볼 때를 위한 메모",
+    "zh": "可选 —— 记录背景，方便日后回顾"
+  },
+  "templatesFnewDossierHub.create": {
+    "vi": "Tạo bộ hồ sơ",
+    "en": "Create dossier",
+    "ja": "作成する",
+    "ko": "서류철 생성",
+    "zh": "创建材料集"
+  },
+  "templatesFnewDossierHub.stagePreSeed": {
+    "vi": "Pre-seed",
+    "en": "Pre-seed",
+    "ja": "プレシード",
+    "ko": "프리시드",
+    "zh": "种子前轮"
+  },
+  "templatesFnewDossierHub.stageSeed": {
+    "vi": "Seed",
+    "en": "Seed",
+    "ja": "シード",
+    "ko": "시드",
+    "zh": "种子轮"
+  },
+  "templatesFnewDossierHub.stageSeriesA": {
+    "vi": "Series A",
+    "en": "Series A",
+    "ja": "シリーズA",
+    "ko": "시리즈 A",
+    "zh": "A 轮"
+  },
+  "templatesFnewDossierHub.stageOther": {
+    "vi": "Khác",
+    "en": "Other",
+    "ja": "その他",
+    "ko": "기타",
+    "zh": "其他"
+  },
+  "templatesFnewDossierHub.status_draft": {
+    "vi": "Nháp",
+    "en": "Draft",
+    "ja": "下書き",
+    "ko": "초안",
+    "zh": "草稿"
+  },
+  "templatesFnewDossierHub.status_analyzing": {
+    "vi": "Đang phân tích",
+    "en": "Analyzing",
+    "ja": "分析中",
+    "ko": "분석 중",
+    "zh": "分析中"
+  },
+  "templatesFnewDossierHub.status_ready": {
+    "vi": "Đã có báo cáo",
+    "en": "Report ready",
+    "ja": "レポートあり",
+    "ko": "보고서 준비됨",
+    "zh": "报告已生成"
+  },
+  "templatesFnewDossierHub.status_failed": {
+    "vi": "Phân tích lỗi",
+    "en": "Analysis failed",
+    "ja": "分析に失敗",
+    "ko": "분석 실패",
+    "zh": "分析失败"
+  },
+  "templatesFnewDossierHub.listTitle": {
+    "vi": "Các bộ hồ sơ",
+    "en": "Dossiers",
+    "ja": "資料一式の一覧",
+    "ko": "서류철 목록",
+    "zh": "材料集列表"
+  },
+  "templatesFnewDossierHub.emptyTitle": {
+    "vi": "Chưa có bộ hồ sơ nào",
+    "en": "No dossiers yet",
+    "ja": "資料一式がまだありません",
+    "ko": "아직 서류철이 없습니다",
+    "zh": "还没有材料集"
+  },
+  "templatesFnewDossierHub.emptyBody": {
+    "vi": "Tạo bộ đầu tiên rồi gắn tài liệu từ Kho — hệ thống chỉ đối chiếu chéo được khi có từ hai tài liệu trở lên.",
+    "en": "Create your first one and attach documents from the store — cross-checking needs at least two documents.",
+    "ja": "最初の一式を作成し、文書庫から書類を紐づけてください。突き合わせには2件以上の書類が必要です。",
+    "ko": "첫 서류철을 만들고 저장소에서 문서를 연결하세요. 교차 대조에는 문서가 두 건 이상 필요합니다.",
+    "zh": "先创建第一个材料集并从文档库挂接文件——交叉核对至少需要两份文件。"
+  },
+  "templatesFnewDossierHub.memberCount": {
+    "vi": "{n}/{total} tài liệu",
+    "en": "{n}/{total} documents",
+    "ja": "{n}/{total} 件",
+    "ko": "{n}/{total}건",
+    "zh": "{n}/{total} 份"
+  },
+  "templatesFnewDossierHub.readiness": {
+    "vi": "Sẵn sàng {pct}%",
+    "en": "Ready {pct}%",
+    "ja": "準備度 {pct}%",
+    "ko": "준비도 {pct}%",
+    "zh": "就绪度 {pct}%"
+  },
+  "templatesFnewDossierHub.notAnalyzed": {
+    "vi": "Chưa phân tích",
+    "en": "Not analyzed",
+    "ja": "未分析",
+    "ko": "미분석",
+    "zh": "尚未分析"
+  },
+
+  "templatesFnewDossierDetail.title": {
+    "vi": "Bộ hồ sơ",
+    "en": "Dossier",
+    "ja": "資料一式",
+    "ko": "서류철",
+    "zh": "材料集"
+  },
+  "templatesFnewDossierDetail.analyze": {
+    "vi": "Phân tích cả bộ",
+    "en": "Analyze the whole set",
+    "ja": "一式をまとめて分析",
+    "ko": "전체 분석",
+    "zh": "分析整套材料"
+  },
+  "templatesFnewDossierDetail.analyzing": {
+    "vi": "Đang phân tích…",
+    "en": "Analyzing…",
+    "ja": "分析中…",
+    "ko": "분석 중…",
+    "zh": "分析中…"
+  },
+  "templatesFnewDossierDetail.analyzingHint": {
+    "vi": "Máy đọc từng tài liệu bằng AI chạy nội bộ, một bộ đầy đủ có thể mất vài phút.",
+    "en": "Each document is read by the in-house AI; a full set can take several minutes.",
+    "ja": "各書類を社内で動くAIが読み込みます。一式そろっている場合は数分かかることがあります。",
+    "ko": "각 문서를 내부에서 실행되는 AI가 읽습니다. 전체 서류철은 몇 분이 걸릴 수 있습니다.",
+    "zh": "系统用本地运行的 AI 逐份阅读文件；完整一套可能需要几分钟。"
+  },
+  "templatesFnewDossierDetail.elapsed": {
+    "vi": "Đã chạy {s} giây",
+    "en": "Running for {s}s",
+    "ja": "経過 {s} 秒",
+    "ko": "{s}초 경과",
+    "zh": "已运行 {s} 秒"
+  },
+  "templatesFnewDossierDetail.failedHint": {
+    "vi": "Lần phân tích trước bị lỗi — bấm Phân tích cả bộ để chạy lại.",
+    "en": "The last analysis failed — press Analyze the whole set to run it again.",
+    "ja": "前回の分析は失敗しました。「一式をまとめて分析」で再実行してください。",
+    "ko": "지난 분석이 실패했습니다. '전체 분석'을 눌러 다시 실행하세요.",
+    "zh": "上次分析失败——点击「分析整套材料」重新运行。"
+  },
+  "templatesFnewDossierDetail.coverageTitle": {
+    "vi": "Bản đồ hồ sơ",
+    "en": "Dossier map",
+    "ja": "書類マップ",
+    "ko": "서류 구성도",
+    "zh": "材料清单"
+  },
+  "templatesFnewDossierDetail.coverageHint": {
+    "vi": "Đã nộp {n}/{total} loại. Mỗi loại giữ đúng một bản hiện hành — gắn bản mới là thay bản cũ.",
+    "en": "{n}/{total} types submitted. Each type keeps exactly one current version — attaching a new one replaces the old.",
+    "ja": "{total} 種類のうち {n} 種類が提出済み。各種類は最新の1版のみ保持し、新しい版を紐づけると旧版と置き換わります。",
+    "ko": "{total}종 중 {n}종 제출됨. 각 종류는 최신 1건만 유지하며, 새 문서를 연결하면 기존 문서를 대체합니다.",
+    "zh": "已提交 {n}/{total} 类。每类只保留一份现行版本——挂接新版即替换旧版。"
+  },
+  "templatesFnewDossierDetail.required": {
+    "vi": "Bắt buộc",
+    "en": "Required",
+    "ja": "必須",
+    "ko": "필수",
+    "zh": "必需"
+  },
+  "templatesFnewDossierDetail.optional": {
+    "vi": "Không bắt buộc",
+    "en": "Optional",
+    "ja": "任意",
+    "ko": "선택",
+    "zh": "可选"
+  },
+  "templatesFnewDossierDetail.attach": {
+    "vi": "Gắn tài liệu",
+    "en": "Attach",
+    "ja": "紐づける",
+    "ko": "연결",
+    "zh": "挂接文件"
+  },
+  "templatesFnewDossierDetail.replace": {
+    "vi": "Thay bản khác",
+    "en": "Replace",
+    "ja": "差し替え",
+    "ko": "교체",
+    "zh": "更换"
+  },
+  "templatesFnewDossierDetail.remove": {
+    "vi": "Bỏ khỏi bộ",
+    "en": "Remove from dossier",
+    "ja": "一式から外す",
+    "ko": "서류철에서 제거",
+    "zh": "从材料集移除"
+  },
+  "templatesFnewDossierDetail.pickerTitle": {
+    "vi": "Chọn tài liệu cho: {kind}",
+    "en": "Pick a document for: {kind}",
+    "ja": "{kind} に使う書類を選択",
+    "ko": "{kind}에 사용할 문서 선택",
+    "zh": "为「{kind}」选择文件"
+  },
+  "templatesFnewDossierDetail.pickerSearch": {
+    "vi": "Tìm theo tên tài liệu…",
+    "en": "Search by document name…",
+    "ja": "書類名で検索…",
+    "ko": "문서 이름으로 검색…",
+    "zh": "按文件名搜索…"
+  },
+  "templatesFnewDossierDetail.pickerEmpty": {
+    "vi": "Không tìm thấy tài liệu nào.",
+    "en": "No documents found.",
+    "ja": "該当する書類がありません。",
+    "ko": "문서를 찾을 수 없습니다.",
+    "zh": "未找到文件。"
+  },
+  "templatesFnewDossierDetail.pickerHint": {
+    "vi": "Tài liệu lấy từ Kho tài liệu — chưa có thì tải lên ở đó trước.",
+    "en": "Documents come from the Document Store — upload there first if it is missing.",
+    "ja": "書類は文書庫から選びます。まだない場合は先に文書庫へアップロードしてください。",
+    "ko": "문서는 문서 저장소에서 가져옵니다. 없으면 먼저 그곳에 업로드하세요.",
+    "zh": "文件来自文档库——若还没有，请先在那里上传。"
+  },
+  "templatesFnewDossierDetail.pickerRepoLink": {
+    "vi": "Mở Kho tài liệu",
+    "en": "Open Document Store",
+    "ja": "文書庫を開く",
+    "ko": "문서 저장소 열기",
+    "zh": "打开文档库"
+  },
+  "templatesFnewDossierDetail.noReportTitle": {
+    "vi": "Chưa có báo cáo",
+    "en": "No report yet",
+    "ja": "レポートはまだありません",
+    "ko": "아직 보고서가 없습니다",
+    "zh": "尚无报告"
+  },
+  "templatesFnewDossierDetail.noReportBody": {
+    "vi": "Gắn tài liệu rồi bấm Phân tích cả bộ. Càng nhiều loại tài liệu, càng bắt được nhiều mâu thuẫn.",
+    "en": "Attach documents, then press Analyze the whole set. The more types you attach, the more contradictions can be caught.",
+    "ja": "書類を紐づけてから「一式をまとめて分析」を押してください。種類が多いほど矛盾を多く検出できます。",
+    "ko": "문서를 연결한 뒤 '전체 분석'을 누르세요. 종류가 많을수록 더 많은 모순을 잡아냅니다.",
+    "zh": "挂接文件后点击「分析整套材料」。挂接的种类越多，能发现的矛盾越多。"
+  },
+  "templatesFnewDossierDetail.readinessLabel": {
+    "vi": "Điểm sẵn sàng",
+    "en": "Readiness score",
+    "ja": "準備度スコア",
+    "ko": "준비도 점수",
+    "zh": "就绪度评分"
+  },
+  "templatesFnewDossierDetail.readinessHint": {
+    "vi": "Trừ điểm theo tài liệu còn thiếu, mâu thuẫn tìm được và rủi ro trong văn bản.",
+    "en": "Points are deducted for missing documents, contradictions found, and risky wording.",
+    "ja": "不足している書類、検出された矛盾、文言上のリスクに応じて減点されます。",
+    "ko": "누락된 문서, 발견된 모순, 문구상의 위험에 따라 점수가 차감됩니다.",
+    "zh": "按缺失文件、发现的矛盾以及文本中的风险条款扣分。"
+  },
+  "templatesFnewDossierDetail.degradedNote": {
+    "vi": "Lần chạy này thiếu phần diễn giải AI — số liệu và đối chiếu vẫn tính đủ.",
+    "en": "This run is missing the AI commentary — the figures and cross-checks are still complete.",
+    "ja": "今回はAIによる考察が欠けています。数値と突き合わせは完全に算出されています。",
+    "ko": "이번 실행에는 AI 해설이 빠졌습니다. 수치와 대조 결과는 그대로 계산되었습니다.",
+    "zh": "本次运行缺少 AI 解读——数字与交叉核对结果仍然完整。"
+  },
+  "templatesFnewDossierDetail.contradictionsTitle": {
+    "vi": "Mâu thuẫn chéo ({n})",
+    "en": "Cross-document contradictions ({n})",
+    "ja": "書類間の矛盾（{n}件）",
+    "ko": "문서 간 모순 ({n}건)",
+    "zh": "跨文件矛盾（{n} 处）"
+  },
+  "templatesFnewDossierDetail.contradictionsHint": {
+    "vi": "Chỗ hai tài liệu nói hai đằng, hoặc các con số trong bộ không khớp nhau về mặt số học.",
+    "en": "Where two documents say different things, or the figures in the set do not add up.",
+    "ja": "2つの書類で記述が食い違う箇所、または一式内の数値が計算上合わない箇所です。",
+    "ko": "두 문서의 내용이 다르거나, 서류철 안의 수치가 산술적으로 맞지 않는 지점입니다.",
+    "zh": "两份文件说法不一致，或整套材料中的数字在算术上对不上的地方。"
+  },
+  "templatesFnewDossierDetail.contradictionsEmpty": {
+    "vi": "Chưa thấy mâu thuẫn nào giữa các số liệu đọc được.",
+    "en": "No contradictions found among the figures that could be read.",
+    "ja": "読み取れた数値の範囲では矛盾は見つかりませんでした。",
+    "ko": "읽어낸 수치 범위에서는 모순이 발견되지 않았습니다.",
+    "zh": "在可读取的数字范围内未发现矛盾。"
+  },
+  "templatesFnewDossierDetail.severity_high": {
+    "vi": "Nặng",
+    "en": "High",
+    "ja": "重大",
+    "ko": "높음",
+    "zh": "严重"
+  },
+  "templatesFnewDossierDetail.severity_medium": {
+    "vi": "Vừa",
+    "en": "Medium",
+    "ja": "中",
+    "ko": "보통",
+    "zh": "中等"
+  },
+  "templatesFnewDossierDetail.severity_low": {
+    "vi": "Nhẹ",
+    "en": "Low",
+    "ja": "軽微",
+    "ko": "낮음",
+    "zh": "轻微"
+  },
+  "templatesFnewDossierDetail.findingKind_cross_document": {
+    "vi": "giữa hai tài liệu",
+    "en": "between two documents",
+    "ja": "書類間",
+    "ko": "문서 간",
+    "zh": "文件之间"
+  },
+  "templatesFnewDossierDetail.findingKind_derived": {
+    "vi": "số học trong bộ",
+    "en": "arithmetic within the set",
+    "ja": "一式内の計算",
+    "ko": "서류철 내 계산",
+    "zh": "材料集内算术"
+  },
+  "templatesFnewDossierDetail.nextStepsTitle": {
+    "vi": "Việc nên làm tiếp",
+    "en": "What to do next",
+    "ja": "次にやるべきこと",
+    "ko": "다음에 할 일",
+    "zh": "接下来该做的事"
+  },
+  "templatesFnewDossierDetail.nextStepsHint": {
+    "vi": "Xếp theo thứ tự nhà đầu tư hay soi trước.",
+    "en": "Ordered by what investors tend to check first.",
+    "ja": "投資家が先に確認しがちな順に並べています。",
+    "ko": "투자자가 먼저 확인하는 순서대로 정렬했습니다.",
+    "zh": "按投资人通常最先核查的顺序排列。"
+  },
+  "templatesFnewDossierDetail.swotTitle": {
+    "vi": "SWOT",
+    "en": "SWOT",
+    "ja": "SWOT",
+    "ko": "SWOT",
+    "zh": "SWOT"
+  },
+  "templatesFnewDossierDetail.swotHint": {
+    "vi": "Diễn giải trên dữ kiện đã kiểm chứng ở trên, không đọc lại tài liệu thô.",
+    "en": "Interpreted from the verified facts above, not re-read from the raw files.",
+    "ja": "上記の検証済みの事実にもとづく考察であり、元ファイルを読み直したものではありません。",
+    "ko": "위의 검증된 사실을 바탕으로 해석한 것이며, 원본 파일을 다시 읽은 것이 아닙니다.",
+    "zh": "基于上方已核实的事实进行解读，并非重新读取原始文件。"
+  },
+  "templatesFnewDossierDetail.swot_strengths": {
+    "vi": "Điểm mạnh",
+    "en": "Strengths",
+    "ja": "強み",
+    "ko": "강점",
+    "zh": "优势"
+  },
+  "templatesFnewDossierDetail.swot_weaknesses": {
+    "vi": "Điểm yếu",
+    "en": "Weaknesses",
+    "ja": "弱み",
+    "ko": "약점",
+    "zh": "劣势"
+  },
+  "templatesFnewDossierDetail.swot_opportunities": {
+    "vi": "Cơ hội",
+    "en": "Opportunities",
+    "ja": "機会",
+    "ko": "기회",
+    "zh": "机会"
+  },
+  "templatesFnewDossierDetail.swot_threats": {
+    "vi": "Thách thức",
+    "en": "Threats",
+    "ja": "脅威",
+    "ko": "위협",
+    "zh": "威胁"
+  },
+  "templatesFnewDossierDetail.swotEmptyQuadrant": {
+    "vi": "Chưa đủ dữ kiện.",
+    "en": "Not enough evidence.",
+    "ja": "根拠が足りません。",
+    "ko": "근거가 충분하지 않습니다.",
+    "zh": "依据不足。"
+  },
+  "templatesFnewDossierDetail.risksTitle": {
+    "vi": "Rủi ro trong câu chữ ({n})",
+    "en": "Risky wording ({n})",
+    "ja": "文言上のリスク（{n}件）",
+    "ko": "문구상의 위험 ({n}건)",
+    "zh": "文本风险（{n} 处）"
+  },
+  "templatesFnewDossierDetail.risksHint": {
+    "vi": "Các cụm từ trong tài liệu thường kéo theo ràng buộc pháp lý.",
+    "en": "Phrases in the documents that usually carry legal obligations.",
+    "ja": "法的な拘束を伴いやすい表現です。",
+    "ko": "법적 구속을 동반하기 쉬운 표현입니다.",
+    "zh": "文件中通常带有法律约束的措辞。"
+  },
+  "templatesFnewDossierDetail.gapsTitle": {
+    "vi": "Chưa đủ căn cứ",
+    "en": "Not enough evidence",
+    "ja": "根拠が不十分な点",
+    "ko": "근거가 부족한 부분",
+    "zh": "依据不足之处"
+  },
+  "templatesFnewDossierDetail.gapsHint": {
+    "vi": "Những chỗ hệ thống không kết luận, thay vì đoán.",
+    "en": "Where the system declines to conclude rather than guess.",
+    "ja": "推測せずに結論を出さないことを選んだ箇所です。",
+    "ko": "추측하지 않고 결론을 내리지 않은 부분입니다.",
+    "zh": "系统选择不下结论、而非猜测的部分。"
+  },
+  "templatesFnewDossierDetail.claimsTitle": {
+    "vi": "Số liệu đã trích ({n})",
+    "en": "Extracted figures ({n})",
+    "ja": "抽出した数値（{n}件）",
+    "ko": "추출된 수치 ({n}건)",
+    "zh": "已提取的数据（{n} 项）"
+  },
+  "templatesFnewDossierDetail.claimKey": {
+    "vi": "Chỉ số",
+    "en": "Figure",
+    "ja": "指標",
+    "ko": "항목",
+    "zh": "指标"
+  },
+  "templatesFnewDossierDetail.claimValue": {
+    "vi": "Giá trị",
+    "en": "Value",
+    "ja": "値",
+    "ko": "값",
+    "zh": "数值"
+  },
+  "templatesFnewDossierDetail.claimSource": {
+    "vi": "Nguồn",
+    "en": "Source",
+    "ja": "出典",
+    "ko": "출처",
+    "zh": "来源"
+  },
+  "templatesFnewDossierDetail.claimQuote": {
+    "vi": "Trích nguyên văn",
+    "en": "Verbatim quote",
+    "ja": "原文引用",
+    "ko": "원문 인용",
+    "zh": "原文引用"
+  }
+}

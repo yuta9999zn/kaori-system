@@ -183,7 +183,7 @@ export default function WorkflowTestPage() {
                   <select
                     value={forceFailStep}
                     onChange={(e) => setForceFailStep(e.target.value)}
-                    className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
+                    className="w-full h-10 px-3 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
                   >
                     <option value="">{t('templates61WorkflowIdTest.forceFailNone')}</option>
                     {steps.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

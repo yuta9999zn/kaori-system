@@ -198,7 +198,7 @@ export default function BootstrapPreviewPage() {
 
         {/* Caution banner */}
         <div className="flex gap-3 rounded-lg-custom border border-[var(--state-warning)]/30 bg-[var(--state-warning)]/10 p-4 text-sm">
-          <AlertTriangle className="w-5 h-5 shrink-0 text-[#9E814D]" />
+          <AlertTriangle className="w-5 h-5 shrink-0 text-[var(--color-warning-700)]" />
           <div>
             <div className="font-medium text-[var(--text-primary)]">{t('templates76BootstrapPreview.cautionTitle')}</div>
             <div className="text-[var(--text-secondary)]">

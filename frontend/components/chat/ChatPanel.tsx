@@ -101,7 +101,7 @@ export function ChatPanel({ scope, buttonLabel }: Props) {
         aria-hidden={!open}
         className={cn(
           "fixed top-0 right-0 z-40 h-screen w-[400px] max-w-[100vw]",
-          "bg-white border-l border-[var(--color-subtle)] shadow-soft-md",
+          "bg-surface border-l border-[var(--color-subtle)] shadow-soft-md",
           "flex flex-col",
           "transition-transform duration-200",
           open ? "translate-x-0" : "translate-x-full pointer-events-none",
@@ -161,7 +161,7 @@ export function ChatPanel({ scope, buttonLabel }: Props) {
         {/* Composer ───────────────────────────────────────────── */}
         <form
           onSubmit={handleSubmit}
-          className="border-t border-[var(--color-subtle)] px-3 py-3 shrink-0 flex items-end gap-2 bg-white"
+          className="border-t border-[var(--color-subtle)] px-3 py-3 shrink-0 flex items-end gap-2 bg-surface"
         >
           <textarea
             value={draft}

@@ -70,7 +70,7 @@ const DEPT_META: Record<DeptType, { labelKey: string; color: string }> = {
   warehouse:        { labelKey: 'templates59WorkflowHub.deptWarehouse',      color: 'text-green-700 bg-green-50' },
   hr:               { labelKey: 'templates59WorkflowHub.deptHr',             color: 'text-amber-700 bg-amber-50' },
   finance:          { labelKey: 'templates59WorkflowHub.deptFinance',        color: 'text-teal-700 bg-teal-50' },
-  custom:           { labelKey: 'templates59WorkflowHub.deptCustom',         color: 'text-gray-700 bg-gray-50' },
+  custom:           { labelKey: 'templates59WorkflowHub.deptCustom',         color: 'text-ink bg-muted' },
 };
 
 const STATE_META: Record<WorkflowState, { labelKey: string; variant: 'default' | 'success' | 'warning' | 'destructive' }> = {
@@ -311,7 +311,7 @@ function Toolbar({
                 className={cn(
                   'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded transition-colors',
                   viewMode === 'by_dept'
-                    ? 'bg-white text-[var(--primary-gold-dark)] shadow-soft-sm'
+                    ? 'bg-surface text-[var(--primary-gold-dark)] shadow-soft-sm'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                 )}>
           <Layers className="w-3.5 h-3.5" /> {t('templates59WorkflowHub.viewByDept')}
@@ -320,7 +320,7 @@ function Toolbar({
                 className={cn(
                   'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded transition-colors',
                   viewMode === 'grid'
-                    ? 'bg-white text-[var(--primary-gold-dark)] shadow-soft-sm'
+                    ? 'bg-surface text-[var(--primary-gold-dark)] shadow-soft-sm'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                 )}>
           <LayoutGrid className="w-3.5 h-3.5" /> {t('templates59WorkflowHub.viewAll')}

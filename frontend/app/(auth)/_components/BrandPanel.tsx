@@ -25,13 +25,13 @@ export function AuthBrandPanel({
   const italicTailText = italicTail  ?? t("componentsBrandpanel.italicTail");
   const subheadText    = subhead     ?? t("componentsBrandpanel.subhead");
   return (
-    <div className="relative hidden lg:flex w-1/2 flex-col justify-between p-12 overflow-hidden bg-gradient-to-br from-[#FAF7F2] via-[#F4EFE6] to-[#E9E7E2]">
+    <div className="relative hidden lg:flex w-1/2 flex-col justify-between p-12 overflow-hidden bg-gradient-to-br from-[var(--surface-sand)] via-[var(--surface-muted)] to-[var(--surface-canvas)]">
       <div className="absolute inset-0 bg-pattern z-0" />
-      <div className="absolute -top-32 -left-32 w-96 h-96 bg-[#D9C6C6] rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" />
-      <div className="absolute bottom-10 -right-20 w-[30rem] h-[30rem] bg-[#AFC3B1] rounded-full mix-blend-multiply filter blur-[100px] opacity-20" />
+      <div className="absolute -top-32 -left-32 w-96 h-96 bg-[var(--color-brand-500)] rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-pulse" />
+      <div className="absolute bottom-10 -right-20 w-[30rem] h-[30rem] bg-[var(--color-chart-2)] rounded-full mix-blend-screen filter blur-[100px] opacity-20" />
 
       <div className="relative z-10 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm border border-[var(--color-subtle)]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface shadow-sm border border-[var(--color-subtle)]">
           <KaoriLogo size={24} detailed className="text-[var(--color-brand-500)]" />
         </div>
         <span className="font-serif text-xl font-semibold text-[var(--color-ink)] tracking-wide">
@@ -63,7 +63,7 @@ export function AuthBrandPanel({
 export function MobileLogo() {
   return (
     <div className="absolute top-8 left-8 flex items-center gap-2 lg:hidden">
-      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm border border-[var(--color-subtle)]">
+      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface shadow-sm border border-[var(--color-subtle)]">
         <KaoriLogo size={20} />
       </div>
       <span className="font-serif text-lg font-medium text-[var(--color-ink)]">Kaori</span>

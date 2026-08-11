@@ -304,7 +304,7 @@ function HeaderCard({
             className={cn(
               'mt-2 w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md-custom border text-sm font-medium transition-colors',
               d.is_actioned
-                ? 'border-[var(--state-success)]/40 bg-[var(--state-success)]/10 text-[#5C856A] hover:bg-[var(--state-success)]/15'
+                ? 'border-[var(--state-success)]/40 bg-[var(--state-success)]/10 text-[var(--color-success-700)] hover:bg-[var(--state-success)]/15'
                 : 'border-[var(--primary-gold)]/40 bg-[var(--primary-gold)]/10 text-[var(--primary-gold-dark)] hover:bg-[var(--primary-gold)]/15',
               pendingAction && 'opacity-60 cursor-not-allowed',
             )}

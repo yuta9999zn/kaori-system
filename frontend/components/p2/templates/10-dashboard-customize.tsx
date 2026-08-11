@@ -137,7 +137,7 @@ export default function DashboardCustomize() {
 
       <div className="px-6 lg:px-8 py-6 max-w-[1400px] mx-auto space-y-6">
         {savedAt && (
-          <div className="rounded-md-custom bg-[var(--state-success)]/10 border border-[var(--state-success)]/30 p-3 text-sm text-[#5C856A]">
+          <div className="rounded-md-custom bg-[var(--state-success)]/10 border border-[var(--state-success)]/30 p-3 text-sm text-[var(--color-success-700)]">
             {t('templates10DashboardCustomize.savedAt', { time: savedAt })}
           </div>
         )}
@@ -267,7 +267,7 @@ function WidgetRow({
         size="sm"
         onClick={onRemove}
         title={t('templates10DashboardCustomize.removeFromDashboard')}
-        className="text-[var(--state-error)] hover:text-[#9B5050]"
+        className="text-[var(--state-error)] hover:text-[var(--color-danger-700)]"
       >
         <Trash2 className="w-4 h-4" />
       </Button>

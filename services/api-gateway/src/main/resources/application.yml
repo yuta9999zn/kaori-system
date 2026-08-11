@@ -32,7 +32,14 @@ spring:
       # failure to retry on rather than a hanging spinner.
       httpclient:
         connect-timeout: 5000             # ms
-        response-timeout: 30s
+        # BẤT BIẾN: mọi trần LLM nằm trong request path (ví dụ
+        # KAORI_INSIGHTS_LLM_DEADLINE_S của ai-orchestrator) phải THẤP HƠN
+        # con số này. Trần trong cao hơn trần ngoài thì gateway cắt trước,
+        # và người dùng nhận nguyên chuỗi "Response took longer than
+        # timeout: PT30S" thay vì lời nhắn degrade tử tế — đã dính đúng lỗi
+        # này ngày 2026-08-04 khi nới trần insight lên 75s mà quên gateway.
+        # Box pilot chạy Qwen 7B chậm nên .env nới cả hai; production giữ 30s.
+        response-timeout: ${GATEWAY_RESPONSE_TIMEOUT:30s}
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
       globalcors:

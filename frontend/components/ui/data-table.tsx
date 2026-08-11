@@ -45,7 +45,7 @@ export function DataTable<T extends Record<string, any>>({
       <div className="overflow-x-auto">
         <table className="w-full text-body">
           <thead className="bg-muted/40">
-            <tr className="text-left text-small text-[#7A7266] uppercase tracking-wide border-b border-subtle">
+            <tr className="text-left text-small text-[var(--color-ink-muted)] uppercase tracking-wide border-b border-subtle">
               {columns.map((c, i) => (
                 <th key={i} className={cn('py-3 px-4 font-medium', c.className)}>{c.header}</th>
               ))}
@@ -54,7 +54,7 @@ export function DataTable<T extends Record<string, any>>({
           <tbody className="divide-y divide-[#F1EADF]">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="py-10 text-center text-[#7A7266]">{emptyMessage ?? t('uiDataTable.empty')}</td>
+                <td colSpan={columns.length} className="py-10 text-center text-[var(--color-ink-muted)]">{emptyMessage ?? t('uiDataTable.empty')}</td>
               </tr>
             ) : (
               rows.map((row, ri) => {
@@ -67,9 +67,9 @@ export function DataTable<T extends Record<string, any>>({
                     className={cn('hover:bg-muted/60', clickable && 'cursor-pointer')}
                   >
                     {columns.map((c, ci) => (
-                      <td key={ci} className={cn('py-3 px-4 text-[#2E2A24]', c.className)}>
+                      <td key={ci} className={cn('py-3 px-4 text-[var(--color-ink)]', c.className)}>
                         {href ? (
-                          <Link href={href} className="block text-[#2E2A24]">
+                          <Link href={href} className="block text-[var(--color-ink)]">
                             {c.render ? c.render(row) : (row as any)[c.key as any]}
                           </Link>
                         ) : (
@@ -85,7 +85,7 @@ export function DataTable<T extends Record<string, any>>({
         </table>
       </div>
       {total > _size && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-subtle text-small text-[#7A7266]">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-subtle text-small text-[var(--color-ink-muted)]">
           <span>{t('uiDataTable.pageInfo', { page, totalPages, total: total.toLocaleString('vi-VN') })}</span>
           <div className="flex gap-2">
             <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => onPageChange?.(page - 1)}>←</Button>

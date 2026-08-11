@@ -79,7 +79,7 @@ export default function CsTicketDetailPage({ ticketId }: { ticketId: string }) {
   const [composerDraft, setComposerDraft] = useState('');
   const [aiDraftLoading, setAiDraftLoading] = useState(false);
 
-  if (isLoading) return <div className="h-screen animate-pulse rounded bg-gray-100" />;
+  if (isLoading) return <div className="h-screen animate-pulse rounded bg-muted" />;
   if (error) return <ErrorBanner message={error.detail ?? t('templates78CsTicketDetail.errLoadFailed')} />;
   if (!ticket) return <div className="rounded border border-dashed p-12 text-center">{t('templates78CsTicketDetail.errNotFound')}</div>;
 
@@ -121,7 +121,7 @@ export default function CsTicketDetailPage({ ticketId }: { ticketId: string }) {
 
         {/* Conversation thread */}
         <div className="col-span-6 space-y-4">
-          <div className="rounded-lg border bg-white">
+          <div className="rounded-lg border bg-surface">
             <div className="border-b px-4 py-3 font-medium">{t('templates78CsTicketDetail.conversation')}</div>
             <div className="space-y-3 px-4 py-3">
               {ticket.conversation.length === 0 ? (
@@ -133,7 +133,7 @@ export default function CsTicketDetailPage({ ticketId }: { ticketId: string }) {
           </div>
 
           {/* Reply composer */}
-          <div className="rounded-lg border bg-white p-4">
+          <div className="rounded-lg border bg-surface p-4">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium">{t('templates78CsTicketDetail.reply')}</span>
               <div className="flex items-center gap-2">
@@ -174,7 +174,7 @@ export default function CsTicketDetailPage({ ticketId }: { ticketId: string }) {
       </div>
 
       {/* Footer actions */}
-      <div className="sticky bottom-0 -mx-6 flex justify-end gap-2 border-t bg-white px-6 py-3">
+      <div className="sticky bottom-0 -mx-6 flex justify-end gap-2 border-t bg-surface px-6 py-3">
         <Button variant="ghost">{t('templates78CsTicketDetail.snooze')}</Button>
         <Button variant="ghost">{t('templates78CsTicketDetail.reassign')}</Button>
         <Button variant="ghost">{t('templates78CsTicketDetail.merge')}</Button>
@@ -189,7 +189,7 @@ export default function CsTicketDetailPage({ ticketId }: { ticketId: string }) {
 
 function CustomerSidebarPanel({ customer }: { customer: CustomerSidebar | null }) {
   const t = useT();
-  if (!customer) return <div className="rounded-lg border bg-white p-4 text-sm text-muted-foreground">{t('templates78CsTicketDetail.loading')}</div>;
+  if (!customer) return <div className="rounded-lg border bg-surface p-4 text-sm text-muted-foreground">{t('templates78CsTicketDetail.loading')}</div>;
   const riskColor = {
     LOW: 'bg-green-100 text-green-700',
     MEDIUM: 'bg-yellow-100 text-yellow-700',
@@ -198,7 +198,7 @@ function CustomerSidebarPanel({ customer }: { customer: CustomerSidebar | null }
   }[customer.churn_risk];
   const churnHigh = customer.churn_risk === 'HIGH' || customer.churn_risk === 'CRITICAL';
   return (
-    <div className="space-y-3 rounded-lg border bg-white p-4">
+    <div className="space-y-3 rounded-lg border bg-surface p-4">
       <div>
         <div className="text-xs uppercase text-muted-foreground">{t('templates78CsTicketDetail.customer')}</div>
         <div className="font-medium">{customer.name}</div>
@@ -231,7 +231,7 @@ function MessageBubble({ message }: { message: ConversationMessage }) {
   const isAgent = message.author_type === 'agent';
   const isAi = message.author_type === 'ai-summary';
   return (
-    <div className={cn('rounded-lg p-3', isAi ? 'border bg-purple-50' : isAgent ? 'ml-8 bg-primary-gold/5' : 'mr-8 bg-gray-50')}>
+    <div className={cn('rounded-lg p-3', isAi ? 'border bg-purple-50' : isAgent ? 'ml-8 bg-primary-gold/5' : 'mr-8 bg-muted')}>
       <div className="text-xs text-muted-foreground">
         {message.author_name} · {message.channel} · {new Date(message.created_at).toLocaleString('vi-VN')}
       </div>
@@ -242,7 +242,7 @@ function MessageBubble({ message }: { message: ConversationMessage }) {
 
 function RailPanel({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-lg border bg-white p-3">
+    <div className="rounded-lg border bg-surface p-3">
       <div className="text-xs uppercase text-muted-foreground">{title}</div>
       <div className="mt-1 text-sm">{body}</div>
     </div>

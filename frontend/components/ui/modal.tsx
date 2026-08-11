@@ -54,15 +54,15 @@ export function Modal({
       >
         <div className="px-6 pt-6 pb-3 flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="text-h2 font-serif text-[#2E2A24]">{title}</h2>
+            <h2 className="text-h2 font-serif text-[var(--color-ink)]">{title}</h2>
             {description && (
-              <p className="text-small text-[#7A7266] mt-1">{description}</p>
+              <p className="text-small text-[var(--color-ink-muted)] mt-1">{description}</p>
             )}
           </div>
           <button
             onClick={onClose}
             aria-label={t('uiModal.close')}
-            className="rounded-lg p-1.5 text-[#A89F90] hover:bg-muted hover:text-[#2E2A24] shrink-0"
+            className="rounded-lg p-1.5 text-[var(--color-ink-muted)] hover:bg-muted hover:text-[var(--color-ink)] shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

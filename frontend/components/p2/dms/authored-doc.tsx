@@ -119,7 +119,7 @@ function CellInput({ col, value, onChange }: {
   col: FieldDef; value: unknown; onChange: (v: unknown) => void;
 }) {
   const t = useT();
-  const cls = 'w-full px-1.5 py-1 bg-white border border-[var(--border-color)]/70 rounded text-xs focus:outline-none focus:ring-1 focus:ring-[var(--primary-gold)]/40';
+  const cls = 'w-full px-1.5 py-1 bg-surface border border-[var(--border-color)]/70 rounded text-xs focus:outline-none focus:ring-1 focus:ring-[var(--primary-gold)]/40';
   if (col.kind === 'link') {
     const lv = isLink(value) ? value : { text: '', url: '' };
     return (
@@ -172,7 +172,7 @@ function SectionEdit({ sec, odef, locale, onChange, onRemove }: {
         {isCustom ? (
           <input value={sec.heading_vi || ''} placeholder={t('dmsAuthoredDoc.placeholderSectionTitle')}
             onChange={(e) => onChange({ ...sec, heading_vi: e.target.value })}
-            className="text-sm font-semibold flex-1 px-2 py-1 bg-white border border-[var(--border-color)] rounded focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+            className="text-sm font-semibold flex-1 px-2 py-1 bg-surface border border-[var(--border-color)] rounded focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
         ) : (
           <p className="text-sm font-semibold flex-1">{odef?.icon} {heading}
             {odef?.hint_vi && <span className="ml-2 text-[11px] font-normal text-[var(--text-secondary)]">{odef.hint_vi}</span>}
@@ -190,7 +190,7 @@ function SectionEdit({ sec, odef, locale, onChange, onRemove }: {
         <textarea ref={taRef} rows={3} value={sec.body_md || ''}
           placeholder={t('dmsAuthoredDoc.bodyMdPlaceholder')}
           onChange={(e) => onChange({ ...sec, body_md: e.target.value })}
-          className="w-full px-2 py-1.5 bg-white border border-[var(--border-color)] rounded-b rounded-t-none text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+          className="w-full px-2 py-1.5 bg-surface border border-[var(--border-color)] rounded-b rounded-t-none text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
       </div>
 
       {/* links đính kèm của mục */}
@@ -199,10 +199,10 @@ function SectionEdit({ sec, odef, locale, onChange, onRemove }: {
           <Link2 className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
           <input value={l.text} placeholder={t('dmsAuthoredDoc.placeholderDisplayName')}
             onChange={(e) => onChange({ ...sec, links: (sec.links || []).map((x, j) => j === i ? { ...x, text: e.target.value } : x) })}
-            className="px-2 py-1 bg-white border border-[var(--border-color)] rounded text-xs w-48" />
+            className="px-2 py-1 bg-surface border border-[var(--border-color)] rounded text-xs w-48" />
           <input value={l.url} placeholder="https://…"
             onChange={(e) => onChange({ ...sec, links: (sec.links || []).map((x, j) => j === i ? { ...x, url: e.target.value } : x) })}
-            className="px-2 py-1 bg-white border border-[var(--border-color)] rounded text-xs flex-1" />
+            className="px-2 py-1 bg-surface border border-[var(--border-color)] rounded text-xs flex-1" />
           <button onClick={() => onChange({ ...sec, links: (sec.links || []).filter((_, j) => j !== i) })}
             className="text-[var(--text-secondary)] hover:text-[var(--state-error)]"><Trash2 className="w-3.5 h-3.5" /></button>
         </div>
@@ -229,7 +229,7 @@ function SectionEdit({ sec, odef, locale, onChange, onRemove }: {
                             columns: (sec.columns || []).map((x, j) => j === ci ? { ...x, width: w } : x),
                           });
                         }}
-                        className="ml-1 px-1 py-0 text-[10px] font-normal bg-white border border-[var(--border-color)]/60 rounded">
+                        className="ml-1 px-1 py-0 text-[10px] font-normal bg-surface border border-[var(--border-color)]/60 rounded">
                         {WIDTH_PRESETS.map((p) => (
                           <option key={p.label} value={p.value ?? ''}>{p.label}</option>
                         ))}
@@ -311,7 +311,7 @@ function AddSectionBar({ existingKeys, onAdd }: {
         <div className="space-y-2">
           <input value={heading} onChange={(e) => setHeading(e.target.value)}
             placeholder={t('dmsAuthoredDoc.tableTitlePlaceholder')}
-            className="px-2 py-1.5 bg-white border border-[var(--border-color)] rounded text-sm w-64" />
+            className="px-2 py-1.5 bg-surface border border-[var(--border-color)] rounded text-sm w-64" />
           {/* cột chọn từ BỘ CHUẨN — bấm để bật/tắt, giữ thứ tự bấm */}
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-[11px] text-[var(--text-secondary)]">{t('dmsAuthoredDoc.pickColumnsLabel')}</span>
@@ -322,7 +322,7 @@ function AddSectionBar({ existingKeys, onAdd }: {
                   onClick={() => setPicked((s) => on ? s.filter((k) => k !== p.key) : [...s, p.key])}
                   className={cn('px-2 py-1 rounded border text-xs',
                     on ? 'bg-[var(--primary-gold)]/15 border-[var(--primary-gold)]/60 text-[var(--primary-gold-dark)] font-medium'
-                       : 'bg-white border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--primary-gold)]/40')}>
+                       : 'bg-surface border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--primary-gold)]/40')}>
                   {p.label_vi}
                 </button>
               );
@@ -459,7 +459,7 @@ export function AuthoredDocPage({ docId, onBack, onSaved }: {
           <div className="flex items-center gap-2">
             <input value={changeNote} onChange={(e) => setChangeNote(e.target.value)}
               placeholder={t('dmsAuthoredDoc.changeNotePlaceholder')}
-              className="px-2 py-1.5 text-xs bg-white border border-[var(--border-color)] rounded w-48" />
+              className="px-2 py-1.5 text-xs bg-surface border border-[var(--border-color)] rounded w-48" />
             <Button variant="secondary" onClick={() => setMode('view')}><X className="w-3.5 h-3.5 mr-1" /> {t('dmsAuthoredDoc.cancel')}</Button>
             <Button onClick={save} disabled={saving}>
               {saving ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
@@ -482,7 +482,7 @@ export function AuthoredDocPage({ docId, onBack, onSaved }: {
             {t('dmsAuthoredDoc.regenDesc')}
           </p>
           <textarea value={regenPrompt} onChange={(e) => setRegenPrompt(e.target.value)} rows={3}
-            className="w-full px-2 py-1.5 bg-white border border-[var(--border-color)] rounded text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+            className="w-full px-2 py-1.5 bg-surface border border-[var(--border-color)] rounded text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
           <div className="flex justify-end">
             <Button disabled={!regenPrompt.trim()} onClick={async () => {
               try {

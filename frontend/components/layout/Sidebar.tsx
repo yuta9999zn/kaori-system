@@ -104,7 +104,7 @@ export default function Sidebar() {
 
   // Sprint 7 PR C — visual closeness with the platform redesign:
   //  * Sidebar bg flipped from `bg-surface` (white) to `var(--color-sidebar)`
-  //    (cream #F5F1EA) so /login → /dashboard is one continuous brand surface
+  //    (cream var(--color-sidebar)) so /login → /dashboard is one continuous brand surface
   //    instead of a sudden cream→white cut.
   //  * Wordmark replaced with <KaoriLockup tagline="Workspace"> for parity
   //    with the platform shell's Lockup.

@@ -91,7 +91,7 @@ export default function SchemaReview({
     <div className="flex items-center justify-center py-24">
       <div className="text-center space-y-3">
         <Loader2 className="w-9 h-9 text-brand-400 animate-spin mx-auto" />
-        <p className="text-small text-[#7A7266]">{t("pipelineSchemareview.analyzing")}</p>
+        <p className="text-small text-[var(--color-ink-muted)]">{t("pipelineSchemareview.analyzing")}</p>
       </div>
     </div>
   );
@@ -118,8 +118,8 @@ export default function SchemaReview({
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-h2 font-serif text-[#2E2A24]">{t("pipelineSchemareview.title")}</h2>
-          <p className="text-small text-[#7A7266] mt-1">
+          <h2 className="text-h2 font-serif text-[var(--color-ink)]">{t("pipelineSchemareview.title")}</h2>
+          <p className="text-small text-[var(--color-ink-muted)] mt-1">
             {t("pipelineSchemareview.desc")}
           </p>
         </div>
@@ -145,7 +145,7 @@ export default function SchemaReview({
               <thead>
                 <tr className="border-b border-subtle">
                   {tableHeaders.map((h) => (
-                    <th key={h} className="px-3 py-2.5 text-left text-label text-[#A89F90] font-medium">{h}</th>
+                    <th key={h} className="px-3 py-2.5 text-left text-label text-[var(--color-ink-muted)] font-medium">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -159,7 +159,7 @@ export default function SchemaReview({
 
                   return (
                     <tr key={mi} className={hasWarning ? "bg-warning-50/30" : ""}>
-                      <td className="px-3 py-3 font-mono text-tiny text-[#7A7266]">{m.source_column}</td>
+                      <td className="px-3 py-3 font-mono text-tiny text-[var(--color-ink-muted)]">{m.source_column}</td>
                       <td className="px-3 py-3">
                         <input
                           value={displayCanon}
@@ -167,7 +167,7 @@ export default function SchemaReview({
                           className="border border-subtle rounded-lg px-2 py-1 text-small w-full focus:outline-none focus:ring-2 focus:ring-brand-300 bg-surface"
                         />
                         {canonHint[displayCanon] && (
-                          <p className="text-tiny text-[#A89F90] mt-1">{canonHint[displayCanon]}</p>
+                          <p className="text-tiny text-[var(--color-ink-muted)] mt-1">{canonHint[displayCanon]}</p>
                         )}
                       </td>
                       <td className="px-3 py-3">
@@ -189,7 +189,7 @@ export default function SchemaReview({
                               style={{ width: `${confidencePct}%` }}
                             />
                           </div>
-                          <span className="text-tiny text-[#A89F90] tabular-nums">{confidencePct}%</span>
+                          <span className="text-tiny text-[var(--color-ink-muted)] tabular-nums">{confidencePct}%</span>
                         </div>
                       </td>
                       <td className="px-3 py-3">

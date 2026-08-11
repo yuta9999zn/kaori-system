@@ -93,8 +93,8 @@ export default function FileUploader({ onComplete }: { onComplete: (runId: strin
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-h2 font-serif text-[#2E2A24]">{t("pipelineFileuploader.title")}</h2>
-        <p className="text-small text-[#7A7266] mt-1">
+        <h2 className="text-h2 font-serif text-[var(--color-ink)]">{t("pipelineFileuploader.title")}</h2>
+        <p className="text-small text-[var(--color-ink-muted)] mt-1">
           {t("pipelineFileuploader.subtitle")}
         </p>
       </div>
@@ -110,10 +110,10 @@ export default function FileUploader({ onComplete }: { onComplete: (runId: strin
       >
         <input {...getInputProps()} />
         <Upload className={`w-9 h-9 mx-auto mb-4 ${isDragActive ? "text-brand-500" : "text-[#C0B8A8]"}`} strokeWidth={1.5} />
-        <p className="text-body-strong text-[#2E2A24]">
+        <p className="text-body-strong text-[var(--color-ink)]">
           {isDragActive ? t("pipelineFileuploader.dropActive") : t("pipelineFileuploader.dropIdle")}
         </p>
-        <p className="text-small text-[#A89F90] mt-1.5">
+        <p className="text-small text-[var(--color-ink-muted)] mt-1.5">
           {t("pipelineFileuploader.dropHint")}
         </p>
       </div>
@@ -147,7 +147,7 @@ export default function FileUploader({ onComplete }: { onComplete: (runId: strin
 
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-body-strong text-[#2E2A24] truncate">{u.file.name}</p>
+                      <p className="text-body-strong text-[var(--color-ink)] truncate">{u.file.name}</p>
                       <Badge tone={
                         u.status === "done"       ? "success" :
                         u.status === "error"      ? "danger"  :
@@ -161,7 +161,7 @@ export default function FileUploader({ onComplete }: { onComplete: (runId: strin
                       </Badge>
                     </div>
 
-                    <p className="text-tiny text-[#A89F90]">
+                    <p className="text-tiny text-[var(--color-ink-muted)]">
                       {(u.file.size / 1024 / 1024).toFixed(1)} MB
                     </p>
 

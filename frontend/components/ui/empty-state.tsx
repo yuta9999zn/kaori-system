@@ -34,11 +34,11 @@ export function EmptyState({
       >
         <Icon className={compact ? 'w-6 h-6' : 'w-8 h-8'} strokeWidth={1.5} />
       </div>
-      <h3 className={cn(compact ? 'text-h3' : 'text-h2', 'font-serif text-[#2E2A24]')}>
+      <h3 className={cn(compact ? 'text-h3' : 'text-h2', 'font-serif text-[var(--color-ink)]')}>
         {title}
       </h3>
-      <p className="text-body text-[#7A7266] mt-2 max-w-md">{description}</p>
-      {children && <div className="mt-4 text-small text-[#7A7266] max-w-md">{children}</div>}
+      <p className="text-body text-[var(--color-ink-muted)] mt-2 max-w-md">{description}</p>
+      {children && <div className="mt-4 text-small text-[var(--color-ink-muted)] max-w-md">{children}</div>}
       {(action || secondary) && (
         <div className="mt-6 flex items-center gap-2 flex-wrap justify-center">
           {action && (

@@ -110,7 +110,7 @@ export default function InviteAdminPage() {
           </div>
 
           <div className="flex items-start gap-2.5 text-sm text-[var(--text-primary)] bg-[var(--state-info)]/10 border border-[var(--state-info)]/30 rounded-md-custom px-3 py-2.5">
-            <RoleIcon className="w-4 h-4 text-[#52647D] shrink-0 mt-0.5" />
+            <RoleIcon className="w-4 h-4 text-[var(--color-info-700)] shrink-0 mt-0.5" />
             <span>{t(ROLE_DESCRIPTIONS[role].descriptionKey)}</span>
           </div>
 

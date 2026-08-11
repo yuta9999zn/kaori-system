@@ -345,7 +345,7 @@ function CompletedState({ snap }: { snap: DashboardSnapshot }) {
                     {i.revenue_at_risk_vnd != null && (
                       <p className="text-xs text-[var(--text-secondary)] mt-1">
                         {t('templates09DashboardOverview.revenueAtRiskLabel')}{' '}
-                        <span className="font-medium text-[#9B5050]">{formatVND(i.revenue_at_risk_vnd)}</span>
+                        <span className="font-medium text-[var(--color-danger-700)]">{formatVND(i.revenue_at_risk_vnd)}</span>
                       </p>
                     )}
                   </div>

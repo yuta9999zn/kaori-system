@@ -194,7 +194,7 @@ export default function PlatformMfaVerifyPage() {
         <MobileLogo />
 
         <div
-          className={`w-full max-w-[420px] rounded-md-custom bg-white p-8 shadow-soft-md border border-[var(--border-color)]/60 transition-all duration-300 ${
+          className={`w-full max-w-[420px] rounded-md-custom bg-surface p-8 shadow-soft-md border border-[var(--border-color)]/60 transition-all duration-300 ${
             shake ? 'animate-shake border-[var(--state-error)]/30' : 'animate-fade-in'
           }`}
         >
@@ -236,9 +236,9 @@ export default function PlatformMfaVerifyPage() {
                   onPaste={handlePaste}
                   disabled={loading}
                   aria-label={t('mfaPage.digitAriaLabel', { n: index + 1 })}
-                  className={`w-12 h-14 sm:w-14 sm:h-16 text-center text-2xl font-medium rounded-md-custom border bg-white transition-all duration-200 outline-none tabular-nums focus:scale-105 focus:-translate-y-1 focus:shadow-sm disabled:opacity-50 disabled:cursor-not-allowed ${
+                  className={`w-12 h-14 sm:w-14 sm:h-16 text-center text-2xl font-medium rounded-md-custom border bg-surface transition-all duration-200 outline-none tabular-nums focus:scale-105 focus:-translate-y-1 focus:shadow-sm disabled:opacity-50 disabled:cursor-not-allowed ${
                     error
-                      ? 'border-[var(--state-error)]/40 text-[#9B5050] bg-[var(--state-error)]/8 focus:border-[var(--state-error)] focus:ring-2 focus:ring-[var(--state-error)]/20'
+                      ? 'border-[var(--state-error)]/40 text-[var(--color-danger-700)] bg-[var(--state-error)]/8 focus:border-[var(--state-error)] focus:ring-2 focus:ring-[var(--state-error)]/20'
                       : 'border-[var(--border-color)] text-[var(--text-primary)] focus:border-[var(--primary-gold)] focus:ring-2 focus:ring-[var(--primary-gold)]/40'
                   }`}
                 />
@@ -247,7 +247,7 @@ export default function PlatformMfaVerifyPage() {
 
             <div className="h-5 flex items-center justify-center text-sm">
               {error ? (
-                <span className="text-[#9B5050] font-medium">{error}</span>
+                <span className="text-[var(--color-danger-700)] font-medium">{error}</span>
               ) : challengeRemaining > 0 ? (
                 <span className="text-[var(--text-secondary)]">
                   {t('mfaPage.codeRefreshesIn')}{' '}

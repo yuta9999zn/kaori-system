@@ -111,7 +111,7 @@ export default function PlatformBillingExportPage() {
         </div>
 
         {!monthValid && (
-          <div className="flex items-start gap-2 text-xs text-[#9E814D] bg-[var(--state-warning)]/12 border border-[var(--state-warning)]/30 rounded-md-custom px-3 py-2">
+          <div className="flex items-start gap-2 text-xs text-[var(--color-warning-700)] bg-[var(--state-warning)]/12 border border-[var(--state-warning)]/30 rounded-md-custom px-3 py-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             {t('exportPage.errFormatPrefix')} <code className="font-mono">YYYY-MM</code>{t('exportPage.errFormatExample')}{' '}
             <code className="font-mono">2026-04</code>.
@@ -121,7 +121,7 @@ export default function PlatformBillingExportPage() {
         {exportError && <ErrorBanner problem={exportError} />}
 
         {lastDownload && !exportMut.isPending && !exportMut.isError && (
-          <div className="flex items-start gap-2 text-xs text-[#5C856A] bg-[var(--state-success)]/12 border border-[var(--state-success)]/30 rounded-md-custom px-3 py-2">
+          <div className="flex items-start gap-2 text-xs text-[var(--color-success-700)] bg-[var(--state-success)]/12 border border-[var(--state-success)]/30 rounded-md-custom px-3 py-2">
             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
             {t('exportPage.downloadedPrefix')} <code className="font-mono">{lastDownload}</code>.
           </div>

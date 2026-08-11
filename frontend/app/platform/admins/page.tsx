@@ -37,7 +37,7 @@ const ROLE_META: Record<PlatformRole, RoleMeta> = {
     variant:  'error',
     labelKey: 'adminsPage.roleSuperAdmin',
     icon:     ShieldCheck,
-    tile:     'bg-[var(--state-error)]/15 text-[#9B5050]',
+    tile:     'bg-[var(--state-error)]/15 text-[var(--color-danger-700)]',
   },
   ADMIN: {
     variant:  'current',
@@ -49,7 +49,7 @@ const ROLE_META: Record<PlatformRole, RoleMeta> = {
     variant:  'info',
     labelKey: 'adminsPage.roleSupport',
     icon:     Headphones,
-    tile:     'bg-[var(--state-info)]/15 text-[#52647D]',
+    tile:     'bg-[var(--state-info)]/15 text-[var(--color-info-700)]',
   },
 };
 

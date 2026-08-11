@@ -64,7 +64,7 @@ export default function PipelineNewPage() {
                       "w-7 h-7 rounded-full flex items-center justify-center text-small font-semibold shrink-0 transition-colors",
                       done   && "bg-brand-500 text-white",
                       active && "bg-brand-500 text-white ring-4 ring-brand-100",
-                      !done && !active && "bg-muted text-[#B0A698] border border-subtle",
+                      !done && !active && "bg-muted text-[var(--color-ink-muted)] border border-subtle",
                     )}
                     aria-current={active ? "step" : undefined}
                   >
@@ -75,7 +75,7 @@ export default function PipelineNewPage() {
                       "text-small font-medium hidden sm:block truncate",
                       active && "text-brand-700",
                       done   && "text-ink-muted",
-                      !done && !active && "text-[#B0A698]",
+                      !done && !active && "text-[var(--color-ink-muted)]",
                     )}
                   >
                     {s.label}

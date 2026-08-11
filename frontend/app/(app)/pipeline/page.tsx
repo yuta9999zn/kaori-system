@@ -154,7 +154,7 @@ export default function PipelineListPage() {
       key: "created_at",
       header: t("pipelinePage.colCreatedAt"),
       render: (row) => (
-        <span className="text-tiny text-[#B0A698] tabular-nums">{fmtDateTime(row.created_at)}</span>
+        <span className="text-tiny text-[var(--color-ink-muted)] tabular-nums">{fmtDateTime(row.created_at)}</span>
       ),
     },
   ];

@@ -1,0 +1,184 @@
+{
+  "overviewPage.kpiDossiers": {
+    "vi": "Bộ hồ sơ gọi vốn",
+    "en": "Fundraising dossiers",
+    "ja": "資金調達資料一式",
+    "ko": "투자 유치 서류철",
+    "zh": "融资材料集"
+  },
+  "overviewPage.kpiDossiersHint": {
+    "vi": "đang theo dõi",
+    "en": "being tracked",
+    "ja": "追跡中",
+    "ko": "추적 중",
+    "zh": "跟踪中"
+  },
+  "overviewPage.novTitle": {
+    "vi": "Giá trị ròng AI mang lại",
+    "en": "Net value delivered by AI",
+    "ja": "AIがもたらした正味価値",
+    "ko": "AI가 창출한 순가치",
+    "zh": "AI 带来的净价值"
+  },
+  "overviewPage.novSubtitle": {
+    "vi": "Doanh thu tạo ra trừ chi phí vận hành, theo từng tháng",
+    "en": "Revenue generated minus running cost, month by month",
+    "ja": "創出した売上から運用コストを差し引いた月次推移",
+    "ko": "창출 매출에서 운영 비용을 뺀 월별 추이",
+    "zh": "按月计算的创收减去运营成本"
+  },
+  "overviewPage.novEmpty": {
+    "vi": "Chưa có tháng nào được chốt số — cần ít nhất một chu kỳ vận hành.",
+    "en": "No month has been closed yet — at least one operating cycle is needed.",
+    "ja": "確定した月がまだありません。少なくとも1サイクルの運用が必要です。",
+    "ko": "아직 마감된 달이 없습니다. 최소 한 번의 운영 주기가 필요합니다.",
+    "zh": "尚无月度结算数据——至少需要完成一个运营周期。"
+  },
+  "overviewPage.novLatestMonth": {
+    "vi": "Tháng {month}",
+    "en": "Month {month}",
+    "ja": "{month} 月度",
+    "ko": "{month} 월",
+    "zh": "{month} 月"
+  },
+  "overviewPage.vsLastMonth": {
+    "vi": "so với tháng trước",
+    "en": "vs last month",
+    "ja": "前月比",
+    "ko": "전월 대비",
+    "zh": "较上月"
+  },
+  "overviewPage.activityTitle": {
+    "vi": "Hoạt động gần đây",
+    "en": "Recent activity",
+    "ja": "最近のアクティビティ",
+    "ko": "최근 활동",
+    "zh": "近期活动"
+  },
+  "overviewPage.activitySubtitle": {
+    "vi": "Các lần phân tích đã chạy",
+    "en": "Analyses that have run",
+    "ja": "実行済みの分析",
+    "ko": "실행된 분석",
+    "zh": "已运行的分析"
+  },
+  "overviewPage.activityEmpty": {
+    "vi": "Chưa chạy phân tích nào.",
+    "en": "No analysis has run yet.",
+    "ja": "分析はまだ実行されていません。",
+    "ko": "아직 실행된 분석이 없습니다.",
+    "zh": "还没有运行过分析。"
+  },
+  "overviewPage.viewAll": {
+    "vi": "Xem tất cả",
+    "en": "View all",
+    "ja": "すべて表示",
+    "ko": "전체 보기",
+    "zh": "查看全部"
+  },
+  "overviewPage.dossiersTitle": {
+    "vi": "Bộ hồ sơ gọi vốn",
+    "en": "Fundraising dossiers",
+    "ja": "資金調達資料一式",
+    "ko": "투자 유치 서류철",
+    "zh": "融资材料集"
+  },
+  "overviewPage.dossiersSubtitle": {
+    "vi": "Điểm sẵn sàng theo lần phân tích gần nhất",
+    "en": "Readiness score from the latest analysis",
+    "ja": "直近の分析にもとづく準備度",
+    "ko": "최근 분석 기준 준비도",
+    "zh": "依据最近一次分析的就绪度"
+  },
+  "overviewPage.dossiersEmpty": {
+    "vi": "Chưa có bộ hồ sơ nào.",
+    "en": "No dossiers yet.",
+    "ja": "資料一式がまだありません。",
+    "ko": "아직 서류철이 없습니다.",
+    "zh": "还没有材料集。"
+  },
+  "overviewPage.dossiersCta": {
+    "vi": "Tạo bộ hồ sơ đầu tiên",
+    "en": "Create the first dossier",
+    "ja": "最初の資料一式を作成",
+    "ko": "첫 서류철 만들기",
+    "zh": "创建第一个材料集"
+  },
+  "overviewPage.notAnalyzed": {
+    "vi": "Chưa phân tích",
+    "en": "Not analyzed",
+    "ja": "未分析",
+    "ko": "미분석",
+    "zh": "尚未分析"
+  },
+  "overviewPage.quotaTitle": {
+    "vi": "Hạn mức đang dùng",
+    "en": "Quota in use",
+    "ja": "使用中の上限",
+    "ko": "사용 중인 한도",
+    "zh": "配额使用情况"
+  },
+  "overviewPage.quotaSubtitle": {
+    "vi": "Số khách hàng riêng biệt trong tháng",
+    "en": "Distinct customers this month",
+    "ja": "今月のユニーク顧客数",
+    "ko": "이번 달 고유 고객 수",
+    "zh": "本月去重客户数"
+  },
+  "overviewPage.quotaEmpty": {
+    "vi": "Chưa có dữ liệu hạn mức cho tháng này.",
+    "en": "No quota data for this month yet.",
+    "ja": "今月の上限データはまだありません。",
+    "ko": "이번 달 한도 데이터가 아직 없습니다.",
+    "zh": "本月尚无配额数据。"
+  },
+  "overviewPage.quotaRingLabel": {
+    "vi": "đã dùng",
+    "en": "used",
+    "ja": "使用済み",
+    "ko": "사용됨",
+    "zh": "已使用"
+  },
+  "overviewPage.quotaUsed": {
+    "vi": "Khách đã tính",
+    "en": "Customers counted",
+    "ja": "計上した顧客",
+    "ko": "집계된 고객",
+    "zh": "已计客户"
+  },
+  "overviewPage.quotaLimit": {
+    "vi": "Giới hạn gói",
+    "en": "Plan limit",
+    "ja": "プラン上限",
+    "ko": "요금제 한도",
+    "zh": "套餐上限"
+  },
+  "overviewPage.quotaMonth": {
+    "vi": "Kỳ tính",
+    "en": "Billing month",
+    "ja": "計上月",
+    "ko": "청구 월",
+    "zh": "计费月份"
+  },
+  "overviewPage.footerState": {
+    "vi": "Trạng thái hệ thống",
+    "en": "System status",
+    "ja": "システム状態",
+    "ko": "시스템 상태",
+    "zh": "系统状态"
+  },
+  "overviewPage.footerBillingMonth": {
+    "vi": "Kỳ tính",
+    "en": "Billing month",
+    "ja": "計上月",
+    "ko": "청구 월",
+    "zh": "计费月份"
+  },
+  "overviewPage.footerRun": {
+    "vi": "Lần chạy",
+    "en": "Run",
+    "ja": "実行",
+    "ko": "실행",
+    "zh": "运行"
+  }
+}

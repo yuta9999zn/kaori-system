@@ -109,7 +109,7 @@ export default function InsightsPage() {
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               placeholder={t("insights.ask.placeholder")}
-              className="flex-1 h-10 rounded-xl border border-subtle bg-muted px-3 text-body text-ink placeholder:text-[#B0A698] focus:outline-none focus:ring-2 focus:ring-brand-300"
+              className="flex-1 h-10 rounded-xl border border-subtle bg-muted px-3 text-body text-ink placeholder:text-[var(--color-ink-muted)] focus:outline-none focus:ring-2 focus:ring-brand-300"
             />
             <Button type="submit" loading={asking}>
               {asking ? (
@@ -216,7 +216,7 @@ function FrameworkResult({ result }: { result: StrategyResult }) {
                   <ul className="space-y-1.5">
                     {(result.quadrants![q] ?? []).map((item, i) => (
                       <li key={i} className="text-small text-ink flex gap-2">
-                        <span className="text-[#B0A698] mt-0.5">·</span>{item}
+                        <span className="text-[var(--color-ink-muted)] mt-0.5">·</span>{item}
                       </li>
                     ))}
                   </ul>
@@ -238,7 +238,7 @@ function FrameworkResult({ result }: { result: StrategyResult }) {
                 <ul className="space-y-1.5">
                   {items.map((item, i) => (
                     <li key={i} className="text-small text-ink flex gap-2">
-                      <span className="text-[#B0A698] mt-0.5">·</span>{item}
+                      <span className="text-[var(--color-ink-muted)] mt-0.5">·</span>{item}
                     </li>
                   ))}
                 </ul>
@@ -257,7 +257,7 @@ function FrameworkResult({ result }: { result: StrategyResult }) {
               <div key={i} className="flex items-center justify-between py-2 border-b border-subtle last:border-0">
                 <span className="text-small text-ink-muted">{m.name}</span>
                 <div className="flex items-center gap-3 tabular-nums">
-                  <span className="text-small text-[#B0A698]">{m.before}</span>
+                  <span className="text-small text-[var(--color-ink-muted)]">{m.before}</span>
                   <span className="text-small text-[#C0B8A8]">→</span>
                   <span className="text-body-strong text-ink">{m.after}</span>
                   <Badge tone={m.delta >= 0 ? "success" : "danger"}>

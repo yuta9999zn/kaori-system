@@ -173,7 +173,7 @@ export default function DashboardPage() {
               <span className="text-small text-ink-muted">{t('dashboardPage.quotaUsedPct', { pct: quotaPct })}</span>
             </div>
             <Progress value={quotaPct} tone={quotaPct > 80 ? "warning" : "brand"} />
-            <div className="flex items-center justify-between text-tiny text-[#B0A698]">
+            <div className="flex items-center justify-between text-tiny text-[var(--color-ink-muted)]">
               <span>{t('dashboardPage.quotaUsedTotal', { used: fmtInt(quota.used), total: fmtInt(quota.total) })}</span>
               <Link href="/subscription" className="text-brand-600 hover:text-brand-700">
                 {t('dashboard.quota.upgrade')}
@@ -314,7 +314,7 @@ function ResultsReadyState({
             return (
               <Card key={i}>
                 <CardContent className="pt-5">
-                  <p className="text-label text-[#B0A698] mb-3">
+                  <p className="text-label text-[var(--color-ink-muted)] mb-3">
                     {t(TEMPLATE_LABEL_KEYS[kpi.template] ?? kpi.template)} · {kpi.title}
                   </p>
                   <div className="space-y-2">

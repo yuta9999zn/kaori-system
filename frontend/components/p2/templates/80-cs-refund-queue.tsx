@@ -82,7 +82,7 @@ export default function RefundQueuePage() {
 
       {/* Queue table */}
       {isLoading && (
-        <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-16 animate-pulse rounded bg-gray-100" />)}</div>
+        <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-16 animate-pulse rounded bg-muted" />)}</div>
       )}
       {!isLoading && refunds.length === 0 && (
         <div className="rounded-lg border border-dashed p-12 text-center text-muted-foreground">
@@ -91,9 +91,9 @@ export default function RefundQueuePage() {
         </div>
       )}
       {!isLoading && refunds.length > 0 && (
-        <div className="rounded-lg border bg-white">
+        <div className="rounded-lg border bg-surface">
           <table className="w-full text-sm">
-            <thead className="border-b bg-gray-50 text-left text-xs uppercase text-muted-foreground">
+            <thead className="border-b bg-muted text-left text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-2"><input type="checkbox" /></th>
                 <th className="px-4 py-2">{t('templates80CsRefundQueue.colAmount')}</th>
@@ -113,14 +113,14 @@ export default function RefundQueuePage() {
       )}
 
       {/* Policy config drawer placeholder */}
-      <div className="rounded-lg border bg-white p-4">
+      <div className="rounded-lg border bg-surface p-4">
         {/* TODO P2-36-PERM: MANAGER+ for policy config */}
         <div className="font-medium">{t('templates80CsRefundQueue.refundPolicyHeading')}</div>
         <div className="mt-2 text-sm text-muted-foreground">{t('templates80CsRefundQueue.featureInProgress')}</div>
       </div>
 
       {/* Audit panel placeholder */}
-      <div className="rounded-lg border bg-white p-4">
+      <div className="rounded-lg border bg-surface p-4">
         {/* TODO P2-36-PERM: claim view_audit_log */}
         <div className="flex items-center gap-2 font-medium">
           <ScrollText className="size-4" /> {t('templates80CsRefundQueue.auditHeading')}
@@ -137,7 +137,7 @@ function RefundRow({ refund }: { refund: RefundRequest }) {
   const t = useT();
   const isPolicyViolation = refund.policy_match === 'POLICY_VIOLATION';
   return (
-    <tr className={cn('border-b hover:bg-gray-50', isPolicyViolation && 'bg-red-50')}>
+    <tr className={cn('border-b hover:bg-muted', isPolicyViolation && 'bg-red-50')}>
       <td className="px-4 py-2"><input type="checkbox" /></td>
       <td className="px-4 py-2 font-medium">
         {refund.amount_vnd.toLocaleString('vi-VN')}₫

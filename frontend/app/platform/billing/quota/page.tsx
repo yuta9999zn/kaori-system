@@ -158,8 +158,8 @@ export default function PlatformBillingQuotaPage() {
                       <div className="mt-1 h-1.5 w-32 rounded-full bg-[var(--bg-app)] overflow-hidden">
                         <div
                           className={
-                            r.status === 'overage'  ? 'bg-[#C26B6B] h-full' :
-                            r.status === 'critical' ? 'bg-[#D97C7C] h-full' :
+                            r.status === 'overage'  ? 'bg-[var(--color-danger-600)] h-full' :
+                            r.status === 'critical' ? 'bg-[var(--color-danger-500)] h-full' :
                             r.status === 'warn'     ? 'bg-[var(--state-warning)] h-full' :
                                                       'bg-[var(--state-success)] h-full'
                           }
@@ -172,7 +172,7 @@ export default function PlatformBillingQuotaPage() {
                     </td>
                     <td className="px-4 py-3">
                       {r.overage_units > 0 ? (
-                        <span className="text-sm text-[#9B5050] tabular-nums">+{fmtInt(r.overage_units)}</span>
+                        <span className="text-sm text-[var(--color-danger-700)] tabular-nums">+{fmtInt(r.overage_units)}</span>
                       ) : (
                         <span className="text-xs text-[var(--text-secondary)]">—</span>
                       )}

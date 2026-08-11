@@ -39,9 +39,9 @@ function SsoCallbackFallback() {
   const t = useT();
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-canvas p-6">
-      <div className="w-full max-w-[420px] rounded-2xl bg-white p-8 shadow-soft-md border border-[var(--color-subtle)]/60">
+      <div className="w-full max-w-[420px] rounded-2xl bg-surface p-8 shadow-soft-md border border-[var(--color-subtle)]/60">
         <div className="flex items-center gap-3 mb-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm border border-[var(--color-subtle)]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface shadow-sm border border-[var(--color-subtle)]">
             <KaoriLogo size={24} detailed className="text-[var(--color-brand-500)]" />
           </div>
           <span className="font-serif text-xl font-semibold text-[var(--color-ink)]">Kaori</span>
@@ -116,9 +116,9 @@ function SsoCallbackInner() {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-canvas p-6">
-      <div className="w-full max-w-[420px] rounded-2xl bg-white p-8 shadow-soft-md border border-[var(--color-subtle)]/60">
+      <div className="w-full max-w-[420px] rounded-2xl bg-surface p-8 shadow-soft-md border border-[var(--color-subtle)]/60">
         <div className="flex items-center gap-3 mb-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm border border-[var(--color-subtle)]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface shadow-sm border border-[var(--color-subtle)]">
             <KaoriLogo size={24} detailed className="text-[var(--color-brand-500)]" />
           </div>
           <span className="font-serif text-xl font-semibold text-[var(--color-ink)]">Kaori</span>

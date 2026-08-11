@@ -299,8 +299,8 @@ function Card({
   children?: React.ReactNode;
 }) {
   const accent = ({
-    bronze: 'border-l-[#BFA88C]',
-    silver: 'border-l-[#A5B4CB]',
+    bronze: 'border-l-[var(--color-brand-600)]',
+    silver: 'border-l-[var(--color-info-500)]',
     gold:   'border-l-[var(--primary-gold)]',
   } as const)[tone];
 

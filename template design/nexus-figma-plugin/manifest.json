@@ -1,0 +1,8 @@
+{
+  "name": "NEXUS Dashboard Builder",
+  "id": "nexus-dashboard-builder-1672x941",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "networkAccess": { "allowedDomains": ["none"] }
+}

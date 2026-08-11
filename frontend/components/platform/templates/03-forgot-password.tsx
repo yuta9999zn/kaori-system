@@ -15,14 +15,14 @@ const GlobalStyles = () => (
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 
     :root {
-      --primary-gold: #D4B88A;
-      --primary-taupe: #BFA88C;
-      --bg-neutral: #FAF7F2;
+      --primary-gold: var(--color-brand-500);
+      --primary-taupe: var(--color-brand-600);
+      --bg-neutral: var(--color-canvas);
       --card-bg: #FFFFFF;
-      --border-color: #E9E7E2;
-      --text-main: #2F2F2F;
-      --text-muted: #8C8173;
-      --accent-sage: #AFC3B1;
+      --border-color: var(--color-subtle);
+      --text-main: var(--color-ink);
+      --text-muted: var(--color-ink-muted);
+      --accent-sage: var(--color-success-500);
     }
 
     body {
@@ -47,7 +47,7 @@ const GlobalStyles = () => (
 
     /* Subtle animated pattern for the left panel */
     .bg-pattern {
-      background-image: radial-gradient(#D4B88A 0.5px, transparent 0.5px);
+      background-image: radial-gradient(var(--color-brand-500) 0.5px, transparent 0.5px);
       background-size: 24px 24px;
       opacity: 0.15;
     }
@@ -60,7 +60,7 @@ const Input = React.forwardRef<any, any>(({ className, type, ...props }, ref) =>
   return (
     <input
       type={type}
-      className={`flex h-11 w-full rounded-xl border border-[#E9E7E2] bg-white px-3 py-2 text-sm text-[#2F2F2F] placeholder:text-[#8C8173]/60 transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B88A]/40 focus-visible:border-[#D4B88A] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`flex h-11 w-full rounded-xl border border-[var(--color-subtle)] bg-surface px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)]/60 transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-500)]/40 focus-visible:border-[var(--color-brand-500)] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       ref={ref}
       {...props}
     />
@@ -70,9 +70,9 @@ Input.displayName = "Input";
 
 const Button = React.forwardRef<any, any>(({ className, variant = "default", size = "default", isLoading, children, ...props }, ref) => {
   const variants = {
-    default: "bg-[#D4B88A] text-[#2F2F2F] hover:bg-[#BFA88C] active:scale-[0.98] shadow-sm",
-    outline: "border border-[#E9E7E2] bg-transparent text-[#2F2F2F] hover:bg-[#FAF7F2] active:scale-[0.98]",
-    ghost: "bg-transparent text-[#8C8173] hover:text-[#2F2F2F] hover:bg-[#FAF7F2] active:scale-[0.98]",
+    default: "bg-[var(--color-brand-500)] text-[var(--color-ink)] hover:bg-[var(--color-brand-600)] active:scale-[0.98] shadow-sm",
+    outline: "border border-[var(--color-subtle)] bg-transparent text-[var(--color-ink)] hover:bg-[var(--color-canvas)] active:scale-[0.98]",
+    ghost: "bg-transparent text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-canvas)] active:scale-[0.98]",
   };
   
   const sizes = {
@@ -83,7 +83,7 @@ const Button = React.forwardRef<any, any>(({ className, variant = "default", siz
 
   return (
     <button
-      className={`inline-flex items-center justify-center rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B88A] disabled:opacity-50 disabled:pointer-events-none ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-500)] disabled:opacity-50 disabled:pointer-events-none ${variants[variant]} ${sizes[size]} ${className}`}
       ref={ref}
       disabled={isLoading || props.disabled}
       {...props}
@@ -98,7 +98,7 @@ Button.displayName = "Button";
 const Label = React.forwardRef<any, any>(({ className, ...props }, ref) => (
   <label
     ref={ref}
-    className={`text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-[#2F2F2F] ${className}`}
+    className={`text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-[var(--color-ink)] ${className}`}
     {...props}
   />
 ));
@@ -151,44 +151,44 @@ export default function KaoriForgotPassword() {
   return (
     <>
       <GlobalStyles />
-      <div className="min-h-screen w-full flex bg-[#FAF7F2] overflow-hidden selection:bg-[#D4B88A]/30">
+      <div className="min-h-screen w-full flex bg-[var(--color-canvas)] overflow-hidden selection:bg-[var(--color-brand-500)]/30">
         
         {/* LEFT SIDE: Brand Panel (Consistent with Auth Flow) */}
-        <div className="relative hidden lg:flex w-1/2 flex-col justify-between p-12 overflow-hidden bg-gradient-to-br from-[#FAF7F2] via-[#F4EFE6] to-[#E9E7E2]">
+        <div className="relative hidden lg:flex w-1/2 flex-col justify-between p-12 overflow-hidden bg-gradient-to-br from-[var(--color-canvas)] via-[var(--color-sand)] to-[var(--color-subtle)]">
           
           <div className="absolute inset-0 bg-pattern z-0" />
-          <div className="absolute -top-32 -left-32 w-96 h-96 bg-[#D9C6C6] rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" />
-          <div className="absolute bottom-10 -right-20 w-[30rem] h-[30rem] bg-[#AFC3B1] rounded-full mix-blend-multiply filter blur-[100px] opacity-20" />
+          <div className="absolute -top-32 -left-32 w-96 h-96 bg-[var(--color-danger-500)] rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-pulse" />
+          <div className="absolute bottom-10 -right-20 w-[30rem] h-[30rem] bg-[var(--color-success-500)] rounded-full mix-blend-screen filter blur-[100px] opacity-20" />
 
           {/* Logo */}
           <div className="relative z-10 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm border border-[#E9E7E2]">
-              <svg className="w-6 h-6 text-[#D4B88A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface shadow-sm border border-[var(--color-subtle)]">
+              <svg className="w-6 h-6 text-[var(--color-brand-500)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <path d="M12 22C12 22 10 16 4 16C4 16 8 13 12 14C16 13 20 16 20 16C14 16 12 22 12 22Z" fill="currentColor" fillOpacity="0.1"/>
                 <path d="M12 14C12 14 10 8 12 2C14 8 12 14 12 14Z" fill="currentColor" fillOpacity="0.1"/>
                 <path d="M4 16C4 16 1 12 5 8C6.5 11 9.5 13 12 14" strokeLinecap="round"/>
                 <path d="M20 16C20 16 23 12 19 8C17.5 11 14.5 13 12 14" strokeLinecap="round"/>
               </svg>
             </div>
-            <span className="font-serif text-xl font-semibold text-[#2F2F2F] tracking-wide">Kaori</span>
+            <span className="font-serif text-xl font-semibold text-[var(--color-ink)] tracking-wide">Kaori</span>
           </div>
 
           {/* Copy */}
           <div className="relative z-10 flex flex-col max-w-lg mb-20 animate-fade-in">
-            <h1 className="font-serif text-5xl leading-[1.15] text-[#2F2F2F] font-medium mb-6">
+            <h1 className="font-serif text-5xl leading-[1.15] text-[var(--color-ink)] font-medium mb-6">
               {t('templates03ForgotPassword.heroTitleLine1')}<br/>
-              <span className="text-[#8C8173] italic">{t('templates03ForgotPassword.heroTitleLine2')}</span>
+              <span className="text-[var(--color-ink-muted)] italic">{t('templates03ForgotPassword.heroTitleLine2')}</span>
             </h1>
-            <p className="text-[#8C8173] text-lg leading-relaxed">
+            <p className="text-[var(--color-ink-muted)] text-lg leading-relaxed">
               {t('templates03ForgotPassword.heroDesc')}
             </p>
           </div>
           
           {/* Footer */}
-          <div className="relative z-10 flex items-center gap-4 text-sm text-[#8C8173]">
+          <div className="relative z-10 flex items-center gap-4 text-sm text-[var(--color-ink-muted)]">
             <span>{t('templates03ForgotPassword.footerCopyright')}</span>
-            <span className="w-1 h-1 rounded-full bg-[#D4B88A]" />
-            <a href="#" className="hover:text-[#2F2F2F] transition-colors">{t('templates03ForgotPassword.privacyPolicy')}</a>
+            <span className="w-1 h-1 rounded-full bg-[var(--color-brand-500)]" />
+            <a href="#" className="hover:text-[var(--color-ink)] transition-colors">{t('templates03ForgotPassword.privacyPolicy')}</a>
           </div>
         </div>
 
@@ -197,26 +197,26 @@ export default function KaoriForgotPassword() {
           
           {/* Mobile Logo */}
           <div className="absolute top-8 left-8 flex items-center gap-2 lg:hidden">
-             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm border border-[#E9E7E2]">
-              <svg className="w-5 h-5 text-[#D4B88A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface shadow-sm border border-[var(--color-subtle)]">
+              <svg className="w-5 h-5 text-[var(--color-brand-500)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <path d="M12 22C12 22 10 16 4 16C4 16 8 13 12 14C16 13 20 16 20 16C14 16 12 22 12 22Z" fill="currentColor" fillOpacity="0.1"/>
                 <path d="M12 14C12 14 10 8 12 2C14 8 12 14 12 14Z" fill="currentColor" fillOpacity="0.1"/>
               </svg>
             </div>
-            <span className="font-serif text-lg font-medium text-[#2F2F2F]">Kaori</span>
+            <span className="font-serif text-lg font-medium text-[var(--color-ink)]">Kaori</span>
           </div>
 
           {/* Form Card */}
-          <div className="w-full max-w-[420px] rounded-2xl bg-white p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-[#E9E7E2]/50 backdrop-blur-sm relative overflow-hidden min-h-[380px] flex flex-col justify-center">
+          <div className="w-full max-w-[420px] rounded-2xl bg-surface p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-[var(--color-subtle)]/50 backdrop-blur-sm relative overflow-hidden min-h-[380px] flex flex-col justify-center">
             
             {status !== 'success' ? (
               // IDLE / LOADING STATE
               <div className="animate-fade-in w-full h-full flex flex-col justify-center">
                 <div className="flex flex-col space-y-2 mb-8">
-                  <h2 className="font-serif text-3xl font-semibold tracking-tight text-[#2F2F2F]">
+                  <h2 className="font-serif text-3xl font-semibold tracking-tight text-[var(--color-ink)]">
                     {t('templates03ForgotPassword.title')}
                   </h2>
-                  <p className="text-sm text-[#8C8173] leading-relaxed pr-4">
+                  <p className="text-sm text-[var(--color-ink-muted)] leading-relaxed pr-4">
                     {t('templates03ForgotPassword.subtitle')}
                   </p>
                 </div>
@@ -226,7 +226,7 @@ export default function KaoriForgotPassword() {
                   <div className="space-y-2">
                     <Label htmlFor="email">{t('templates03ForgotPassword.emailLabel')}</Label>
                     <div className="relative">
-                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#8C8173]" />
+                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[var(--color-ink-muted)]" />
                       <Input
                         id="email"
                         type="email"
@@ -260,21 +260,21 @@ export default function KaoriForgotPassword() {
               // SUCCESS STATE
               <div className="animate-fade-in w-full h-full flex flex-col justify-center text-center">
                 <div className="flex justify-center mb-6">
-                  <div className="w-16 h-16 rounded-2xl bg-[#AFC3B1]/10 flex items-center justify-center">
-                    <CheckCircle2 className="w-8 h-8 text-[#AFC3B1]" />
+                  <div className="w-16 h-16 rounded-2xl bg-[var(--color-success-500)]/10 flex items-center justify-center">
+                    <CheckCircle2 className="w-8 h-8 text-[var(--color-success-500)]" />
                   </div>
                 </div>
                 
-                <h2 className="font-serif text-2xl font-semibold tracking-tight text-[#2F2F2F] mb-3">
+                <h2 className="font-serif text-2xl font-semibold tracking-tight text-[var(--color-ink)] mb-3">
                   {t('templates03ForgotPassword.successTitle')}
                 </h2>
 
-                <p className="text-sm text-[#8C8173] leading-relaxed mb-8">
-                  {t('templates03ForgotPassword.successDescPrefix')} <span className="font-medium text-[#2F2F2F]">{email}</span>{t('templates03ForgotPassword.successDescSuffix')}
+                <p className="text-sm text-[var(--color-ink-muted)] leading-relaxed mb-8">
+                  {t('templates03ForgotPassword.successDescPrefix')} <span className="font-medium text-[var(--color-ink)]">{email}</span>{t('templates03ForgotPassword.successDescSuffix')}
                 </p>
 
                 <div className="flex flex-col items-center gap-3">
-                  <p className="text-sm text-[#8C8173]">
+                  <p className="text-sm text-[var(--color-ink-muted)]">
                     {t('templates03ForgotPassword.notReceived')}
                   </p>
                   <Button
@@ -294,7 +294,7 @@ export default function KaoriForgotPassword() {
           <div className="mt-8 animate-fade-in">
             <a 
               href="#login" 
-              className="inline-flex items-center text-sm font-medium text-[#8C8173] hover:text-[#2F2F2F] transition-colors group"
+              className="inline-flex items-center text-sm font-medium text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] transition-colors group"
             >
               <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
               {t('templates03ForgotPassword.backToLogin')}

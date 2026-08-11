@@ -374,7 +374,7 @@ function StepQuestion({
             onChange={(e) => onQuestionChange(e.target.value)}
             placeholder={t('templates27InsightsGenerate.questionPlaceholder')}
             rows={3}
-            className="w-full px-3 py-2 text-sm bg-white border border-[var(--border-color)] rounded-md-custom focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
+            className="w-full px-3 py-2 text-sm bg-surface border border-[var(--border-color)] rounded-md-custom focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
           />
           <p className="text-xs text-[var(--text-secondary)]">
             {t('templates27InsightsGenerate.questionHint')}

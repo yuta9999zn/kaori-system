@@ -284,7 +284,7 @@ export default function AnalystAdvancedPage() {
               }
             />
             {consent && (
-              <p className="text-xs text-[#9E814D] mt-2 ml-6">
+              <p className="text-xs text-[var(--color-warning-700)] mt-2 ml-6">
                 {t('templates38AnalystAdvance.consentNote')}
               </p>
             )}
@@ -318,11 +318,11 @@ export default function AnalystAdvancedPage() {
               onChange={(e) => setQuestion(e.target.value)}
               rows={3}
               placeholder={t('templates38AnalystAdvance.questionPlaceholder')}
-              className="mt-1 w-full px-3 py-2 text-sm bg-white border border-[var(--border-color)] rounded-md-custom focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+              className="mt-1 w-full px-3 py-2 text-sm bg-surface border border-[var(--border-color)] rounded-md-custom focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
             />
           </div>
 
-          <div className="flex items-start gap-2 p-3 rounded-md-custom bg-[var(--state-info)]/10 border border-[var(--state-info)]/30 text-xs text-[#52647D]">
+          <div className="flex items-start gap-2 p-3 rounded-md-custom bg-[var(--state-info)]/10 border border-[var(--state-info)]/30 text-xs text-[var(--color-info-700)]">
             <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
             <p>
               {t('templates38AnalystAdvance.noticePart1')} <span className="font-medium">{t('templates38AnalystAdvance.noticeChuaBat')}</span> {t('templates38AnalystAdvance.noticePart2')} <span className="font-mono">awaiting_approval</span> {t('templates38AnalystAdvance.noticePart3')} <span className="font-mono">/runs/{'{id}'}/approve</span>{t('templates38AnalystAdvance.noticePart4')}

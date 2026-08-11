@@ -97,7 +97,7 @@ export default function CsTicketInboxPage() {
             onClick={() => { setActiveView(v.view_id); setFilters(v.filters); }}
             className={cn(
               'rounded-full border px-3 py-1 text-sm whitespace-nowrap',
-              activeView === v.view_id ? 'bg-primary-gold/10 border-primary-gold' : 'bg-white'
+              activeView === v.view_id ? 'bg-primary-gold/10 border-primary-gold' : 'bg-surface'
             )}
           >
             {v.name}
@@ -106,7 +106,7 @@ export default function CsTicketInboxPage() {
       </div>
 
       {/* Filter bar */}
-      <div className="flex items-center gap-3 rounded-lg border bg-white px-4 py-3">
+      <div className="flex items-center gap-3 rounded-lg border bg-surface px-4 py-3">
         <Filter className="size-4 text-muted-foreground" />
         <select className="bg-transparent text-sm outline-none">
           <option value="">{t('templates77CsTicketInbox.statusAll')}</option>
@@ -148,7 +148,7 @@ export default function CsTicketInboxPage() {
       {isLoading && (
         <div className="space-y-2">
           {Array.from({ length: 10 }).map((_, i) => (
-            <div key={i} className="h-12 animate-pulse rounded bg-gray-100" />
+            <div key={i} className="h-12 animate-pulse rounded bg-muted" />
           ))}
         </div>
       )}
@@ -160,9 +160,9 @@ export default function CsTicketInboxPage() {
         </div>
       )}
       {!isLoading && tickets.length > 0 && (
-        <div className="rounded-lg border bg-white">
+        <div className="rounded-lg border bg-surface">
           <table className="w-full text-sm">
-            <thead className="border-b bg-gray-50 text-left text-xs uppercase text-muted-foreground">
+            <thead className="border-b bg-muted text-left text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-2"><input type="checkbox" /></th>
                 <th className="px-4 py-2">{t('templates77CsTicketInbox.thChannel')}</th>
@@ -193,7 +193,7 @@ function TicketRow({ ticket }: { ticket: Ticket }) {
 
   const ChannelIcon = { email: Mail, zalo: MessageSquare, web: Globe, phone: Phone }[ticket.channel];
   return (
-    <tr className={cn('border-b hover:bg-gray-50', slaBreachImminent && 'bg-red-50 hover:bg-red-100')}>
+    <tr className={cn('border-b hover:bg-muted', slaBreachImminent && 'bg-red-50 hover:bg-red-100')}>
       <td className="px-4 py-2"><input type="checkbox" /></td>
       <td className="px-4 py-2"><ChannelIcon className="size-4" /></td>
       <td className="px-4 py-2"><PriorityChip priority={ticket.priority} /></td>
@@ -213,7 +213,7 @@ function PriorityChip({ priority }: { priority: TicketPriority }) {
   const map: Record<TicketPriority, { label: string; cls: string }> = {
     urgent: { label: t('templates77CsTicketInbox.priorityUrgent'), cls: 'bg-red-100 text-red-700' },
     high:   { label: t('templates77CsTicketInbox.priorityHigh'),   cls: 'bg-orange-100 text-orange-700' },
-    normal: { label: t('templates77CsTicketInbox.priorityNormal'), cls: 'bg-gray-100 text-gray-700' },
+    normal: { label: t('templates77CsTicketInbox.priorityNormal'), cls: 'bg-muted text-ink' },
     low:    { label: t('templates77CsTicketInbox.priorityLow'),    cls: 'bg-blue-50 text-blue-600' },
   };
   return <span className={cn('rounded-full px-2 py-0.5 text-xs', map[priority].cls)}>{map[priority].label}</span>;

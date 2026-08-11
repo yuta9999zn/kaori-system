@@ -95,7 +95,7 @@ export default function NewWorkspacePage() {
                   className={cn(
                     'flex items-center gap-2 px-3 py-1.5 rounded-full text-sm border whitespace-nowrap',
                     active && 'bg-[var(--primary-gold)]/15 border-[var(--primary-gold)]/40 text-[var(--text-primary)] font-medium',
-                    done   && 'bg-[var(--state-success)]/15 border-[var(--state-success)]/40 text-[#5C856A]',
+                    done   && 'bg-[var(--state-success)]/15 border-[var(--state-success)]/40 text-[var(--color-success-700)]',
                     !active && !done && 'bg-[var(--bg-app)] border-[var(--border-color)] text-[var(--text-secondary)]',
                   )}
                 >
@@ -178,7 +178,7 @@ export default function NewWorkspacePage() {
           )}
 
           {error && (
-            <div className="bg-[var(--state-error)]/10 border border-[var(--state-error)]/30 rounded-md-custom px-3 py-2 text-sm text-[#9B5050]">
+            <div className="bg-[var(--state-error)]/10 border border-[var(--state-error)]/30 rounded-md-custom px-3 py-2 text-sm text-[var(--color-danger-700)]">
               {error}
             </div>
           )}

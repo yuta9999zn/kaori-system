@@ -6,6 +6,7 @@ import asyncio
 import json
 import os
 import time
+from datetime import datetime, timezone
 
 import pandas as pd
 import structlog
@@ -19,6 +20,7 @@ from ...shared.db import acquire_for_tenant, get_pool
 from ...shared.kafka_producer import emit
 from ..knowledge.store import KnowledgeStore
 from ..knowledge.inject import ground_analysis, reinforce_cited
+from ..knowledge import from_analysis
 
 log = structlog.get_logger()
 
@@ -101,6 +103,16 @@ async def run_analysis_for_run(
         errors = [str(r) for r in results if isinstance(r, Exception)]
         final_status = "error" if len(errors) == len(templates) else "done"
 
+        # GĐ1d — số liệu chốt của các template CHẠY ĐƯỢC, để nạp vào kho
+        # tri thức sau khi run chốt trạng thái.
+        ok_results: dict[str, list[dict]] = {}
+        for template_id, res in zip(templates, results):
+            if isinstance(res, Exception) or not isinstance(res, dict):
+                continue
+            blocks = res.get("blocks")
+            if blocks:
+                ok_results[template_id] = blocks
+
         # Cross-template overview narrative is best-effort enrichment — a
         # gateway/model outage (Ollama 500 → gateway 502) must NOT strand the
         # run in 'running'. Same guard as the per-template narrative (tenet 13).
@@ -165,6 +177,23 @@ async def run_analysis_for_run(
             log.warning("orchestrator.kafka.emit_failed",
                         analysis_run_id=analysis_run_id,
                         error=str(exc) or type(exc).__name__)
+
+        # GĐ1d — nạp số liệu chốt vào kho tri thức để chat/RAG trích dẫn
+        # được. Enrichment thuần: hỏng chỉ log, KHÔNG lật ngược 'done'
+        # (cùng kỷ luật với Kafka emit ở trên).
+        if final_status == "done" and ok_results:
+            try:
+                await from_analysis.record_analysis_findings(
+                    enterprise_id=enterprise_id,
+                    analysis_run_id=analysis_run_id,
+                    run_id=run_id,
+                    results=ok_results,
+                    completed_at=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                )
+            except Exception as exc:  # noqa: BLE001
+                log.warning("orchestrator.knowledge.record_failed",
+                            analysis_run_id=analysis_run_id,
+                            error=str(exc) or type(exc).__name__)
         log.info("orchestrator.run.finished",
                  analysis_run_id=analysis_run_id, status=final_status)
     except asyncio.CancelledError:
@@ -205,7 +234,8 @@ async def _run_single_template(
     config: dict,
     pool,
     consent_external: bool = False,
-) -> None:
+) -> dict:
+    """Trả về payload blocks để caller nạp số liệu vào kho tri thức (GĐ1d)."""
     start = time.monotonic()
     try:
         result = await _execute_template(template_id, silver_df, config, enterprise_id,
@@ -230,6 +260,7 @@ async def _run_single_template(
             method="orchestrator",
             reasoning=f"elapsed_s={elapsed}",
         )
+        return result
     except Exception as exc:
         log.error("orchestrator.template.error", template=template_id, error=str(exc))
         async with acquire_for_tenant(enterprise_id) as conn:

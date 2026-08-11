@@ -91,11 +91,13 @@ def test_default_registry_exposes_v0_tools():
     enterprise_names = {type(t).name for t in reg.list_for_scope("enterprise")}
     platform_names = {type(t).name for t in reg.list_for_scope("platform")}
 
-    # v0 spec: 3 + 3. Names listed in chat/tools/__init__.py
+    # v0 spec 3 + 3; GĐ1d thêm search_business_knowledge cho enterprise
+    # (cây cầu tới kho tri thức). Names listed in chat/tools/__init__.py
     assert enterprise_names == {
         "summarize_recent_decisions",
         "get_top_at_risk_customers",
         "get_billing_quota_status",
+        "search_business_knowledge",
     }
     assert platform_names == {
         "get_platform_summary",

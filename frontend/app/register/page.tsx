@@ -104,13 +104,13 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen w-full flex bg-canvas overflow-hidden selection:bg-[var(--color-brand-500)]/30">
       {/* ── LEFT — brand panel (lg only) ─────────────────────────────── */}
-      <div className="relative hidden lg:flex w-1/2 flex-col justify-between p-12 overflow-hidden bg-gradient-to-br from-[#FAF7F2] via-[#F4EFE6] to-[#E9E7E2]">
+      <div className="relative hidden lg:flex w-1/2 flex-col justify-between p-12 overflow-hidden bg-gradient-to-br from-[var(--surface-sand)] via-[var(--surface-muted)] to-[var(--surface-canvas)]">
         <div className="absolute inset-0 bg-pattern z-0" />
-        <div className="absolute -top-32 -left-32 w-96 h-96 bg-[#D9C6C6] rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" />
-        <div className="absolute bottom-10 -right-20 w-[30rem] h-[30rem] bg-[#AFC3B1] rounded-full mix-blend-multiply filter blur-[100px] opacity-20" />
+        <div className="absolute -top-32 -left-32 w-96 h-96 bg-[var(--color-brand-500)] rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-pulse" />
+        <div className="absolute bottom-10 -right-20 w-[30rem] h-[30rem] bg-[var(--color-chart-2)] rounded-full mix-blend-screen filter blur-[100px] opacity-20" />
 
         <div className="relative z-10 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm border border-[var(--color-subtle)]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface shadow-sm border border-[var(--color-subtle)]">
             <KaoriLogo size={24} detailed className="text-[var(--color-brand-500)]" />
           </div>
           <span className="font-serif text-xl font-semibold text-[var(--color-ink)] tracking-wide">Kaori</span>
@@ -139,13 +139,13 @@ export default function RegisterPage() {
       <div className="relative flex w-full lg:w-1/2 flex-col items-center justify-center p-6 sm:p-12">
         {/* Mobile logo */}
         <div className="absolute top-8 left-8 flex items-center gap-2 lg:hidden">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm border border-[var(--color-subtle)]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface shadow-sm border border-[var(--color-subtle)]">
             <KaoriLogo size={20} />
           </div>
           <span className="font-serif text-lg font-medium text-[var(--color-ink)]">Kaori</span>
         </div>
 
-        <div className="w-full max-w-[460px] rounded-2xl bg-white p-8 shadow-soft-md border border-[var(--color-subtle)]/60 animate-fade-in">
+        <div className="w-full max-w-[460px] rounded-2xl bg-surface p-8 shadow-soft-md border border-[var(--color-subtle)]/60 animate-fade-in">
           {/* Step indicator */}
           <div className="flex items-center gap-3 mb-6">
             <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${

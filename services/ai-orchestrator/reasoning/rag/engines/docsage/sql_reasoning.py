@@ -19,11 +19,14 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Optional
 from uuid import UUID
 
 import structlog
 
+from .answer_guard import guard_answer, render_facts
 from .prompts import (
     SQL_COMPOSER_SYSTEM,
     SQL_FORMATTER_SYSTEM,
@@ -113,6 +116,111 @@ def _sql_composer_output_schema() -> dict:
 # ─── DDL helpers ────────────────────────────────────────────────────
 
 
+# ─── Lớp A: alias cho biểu thức tổng hợp ────────────────────────────
+#
+# `SELECT SUM(quantity_kg)` trả về cột tên đúng nghĩa đen là "sum" — đơn vị
+# "kg" bốc hơi ngay tại đây, và bước diễn giải buộc phải đoán. Prompt đã dạy
+# đặt alias (quy tắc 6), nhưng dạy prompt là xác suất; đây là chốt chặn tất
+# định. Tự đặt alias RẺ HƠN bắt LLM sinh lại: không tốn thêm lần gọi nào.
+
+_AGG_PREFIX = {"sum": "tong", "avg": "tb", "min": "min", "max": "max",
+               "count": "so_luong"}
+_AGG_CALL_RE = re.compile(
+    r"^(sum|avg|min|max|count)\s*\(\s*(distinct\s+)?([a-z_][a-z0-9_]*|\*)\s*\)$",
+    re.IGNORECASE)
+
+
+def _split_top_level(text: str, sep: str = ",") -> list[str]:
+    """Tách theo dấu phân cách ở ĐỘ SÂU NGOẶC 0 — không cắt nhầm trong f(a, b)."""
+    parts, depth, buf = [], 0, []
+    for ch in text:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == sep and depth == 0:
+            parts.append("".join(buf))
+            buf = []
+        else:
+            buf.append(ch)
+    parts.append("".join(buf))
+    return parts
+
+
+def _select_list_span(sql: str) -> tuple[int, int] | None:
+    """Vị trí (đầu, cuối) của danh sách SELECT — tới FROM ở độ sâu ngoặc 0."""
+    m = re.match(r"(?is)\s*select\s+(distinct\s+)?", sql)
+    if not m:
+        return None
+    start = m.end()
+    depth = 0
+    for i in range(start, len(sql)):
+        ch = sql[i]
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        elif depth == 0 and re.match(r"(?i)\bfrom\b", sql[i:i + 4]) and \
+                (i == 0 or not sql[i - 1].isalnum()):
+            return start, i
+    return start, len(sql)
+
+
+def alias_bare_aggregates(sql: str) -> tuple[str, list[str]]:
+    """Thêm alias giữ đơn vị cho các hàm tổng hợp CHƯA có alias.
+
+    Chỉ đụng vào danh sách SELECT. Trong HAVING/ORDER BY mà chèn ``AS`` là
+    SQL sai cú pháp, nên tuyệt đối không chạm tới.
+    """
+    span = _select_list_span(sql)
+    if span is None:
+        return sql, []
+    start, end = span
+    items = _split_top_level(sql[start:end])
+
+    added: list[str] = []
+    out_items: list[str] = []
+    for item in items:
+        stripped = item.strip()
+        if re.search(r"(?is)\s+as\s+[a-z_\"]", stripped):
+            out_items.append(item)
+            continue
+        m = _AGG_CALL_RE.match(stripped)
+        if not m:
+            out_items.append(item)
+            continue
+        func, _distinct, col = m.group(1).lower(), m.group(2), m.group(3)
+        alias = "so_dong" if col == "*" else f"{_AGG_PREFIX[func]}_{col.lower()}"
+        added.append(alias)
+        out_items.append(f"{item.rstrip()} AS {alias}")
+
+    if not added:
+        return sql, []
+    return sql[:start] + ",".join(out_items) + sql[end:], added
+
+
+def _citation_suffix(citations: list) -> str:
+    """`" [trang 3-4, 7]"` — dựng từ source_segment thật, không phải LLM viết."""
+    spans: list[str] = []
+    for c in citations:
+        seg = getattr(c, "source_segment", None)
+        if not seg:
+            continue
+        a, b = seg
+        label = f"{a}" if a == b else f"{a}-{b}"
+        if label not in spans:
+            spans.append(label)
+    return f" [trang {', '.join(spans[:5])}]" if spans else ""
+
+
+def anonymous_columns(rowset: list[dict]) -> list[str]:
+    """Cột vô danh còn sót trong rowset — đơn vị đã mất, chỉ để cảnh báo."""
+    if not rowset:
+        return []
+    bad = {"sum", "avg", "min", "max", "count", "?column?", "coalesce"}
+    return [k for k in (rowset[0] or {}) if str(k).lower() in bad]
+
+
 def build_temp_table_ddl(schema: SchemaDefinition) -> list[str]:
     """Produce CREATE TEMPORARY TABLE statements for every table in
     `schema`. SQL identifiers are validated by the Pydantic model so
@@ -128,6 +236,82 @@ def build_temp_table_ddl(schema: SchemaDefinition) -> list[str]:
     return out
 
 
+def coerce_value(value, sql_type: str):
+    """Ép giá trị LLM trích ra về đúng kiểu Python mà asyncpg cần.
+
+    Trích xuất trả về CHUỖI cho mọi thứ ("2026-07-05", "12000"), còn asyncpg
+    bind theo kiểu cột: DATE đòi ``datetime.date``, NUMERIC đòi ``Decimal``.
+    Không ép thì INSERT ném ``'str' object has no attribute 'toordinal'`` và
+    cả câu hỏi chết ở bước cuối — sau khi đã trả tiền cho toàn bộ LLM phía
+    trước, tức là kiểu hỏng đắt nhất.
+
+    Ép không được thì trả None: mất một ô còn hơn mất cả câu trả lời (Tenet
+    13). K-9 giữ nguyên — tiền/tỷ lệ về Decimal, không bao giờ float.
+    """
+    if value is None:
+        return None
+    t = (sql_type or "TEXT").upper()
+
+    if t == "TEXT":
+        return str(value)
+
+    if isinstance(value, str):
+        value = value.strip()
+        if not value:
+            return None
+
+    try:
+        if t == "INTEGER":
+            return int(str(value).replace(",", "").replace(".", "").strip()
+                       if isinstance(value, str) else value)
+        if t == "NUMERIC":
+            if isinstance(value, Decimal):
+                return value
+            return Decimal(_normalise_number_text(str(value)))
+        if t == "DATE":
+            return _parse_date(value)
+        if t == "TIMESTAMP":
+            if isinstance(value, datetime):
+                return value
+            d = _parse_date(value)
+            return datetime(d.year, d.month, d.day) if d else None
+        if t == "BOOLEAN":
+            if isinstance(value, bool):
+                return value
+            return str(value).strip().lower() in {"true", "1", "yes", "có", "co", "x"}
+    except (ValueError, TypeError, ArithmeticError):
+        log.info("docsage.sql_reasoning.coerce_failed", sql_type=t, value=str(value)[:40])
+        return None
+    return value
+
+
+def _normalise_number_text(s: str) -> str:
+    """``"1.200.000,50"`` / ``"1,200,000.50"`` → ``"1200000.50"``."""
+    s = s.strip().replace(" ", "")
+    last_dot, last_comma = s.rfind("."), s.rfind(",")
+    dec = max(last_dot, last_comma)
+    if dec >= 0 and len(s) - dec - 1 in (1, 2) and last_dot != last_comma:
+        return s[:dec].replace(".", "").replace(",", "") + "." + s[dec + 1:]
+    return s.replace(".", "").replace(",", "")
+
+
+_DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d", "%d.%m.%Y")
+
+
+def _parse_date(value):
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    text = str(value).strip()[:10]
+    for fmt in _DATE_FORMATS:
+        try:
+            return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
 def build_insert_statements(
     schema: SchemaDefinition, rows: list[Row],
 ) -> list[tuple[str, list]]:
@@ -135,6 +319,8 @@ def build_insert_statements(
     inserts. Values flow through asyncpg's parameter binding — no
     interpolation, no injection."""
     cols_by_table = {t.name: [c.name for c in t.columns] for t in schema.tables}
+    types_by_table = {t.name: {c.name: c.sql_type for c in t.columns}
+                      for t in schema.tables}
     grouped: dict[str, list[Row]] = {}
     for r in rows:
         grouped.setdefault(r.table, []).append(r)
@@ -144,10 +330,11 @@ def build_insert_statements(
         if tbl not in cols_by_table:
             continue
         cols = cols_by_table[tbl]
+        types = types_by_table[tbl]
         placeholders = ", ".join(f"${i + 1}" for i in range(len(cols)))
         sql = f"INSERT INTO {tbl} ({', '.join(cols)}) VALUES ({placeholders})"
         for r in tbl_rows:
-            values = [r.values.get(c) for c in cols]
+            values = [coerce_value(r.values.get(c), types[c]) for c in cols]
             out.append((sql, values))
     return out
 
@@ -214,6 +401,12 @@ class SQLReasoning:
         )
         sql = (composer_out.get("sql") or "").strip().rstrip(";").strip()
 
+        # Lớp A — vá alias TRƯỚC khi kiểm an toàn, để kiểm chạy trên đúng
+        # câu SQL sẽ được thực thi (không bao giờ kiểm một câu rồi chạy câu khác).
+        sql, aliased = alias_bare_aggregates(sql)
+        if aliased:
+            log.info("docsage.sql_reasoning.aliased_aggregates", added=aliased)
+
         ok, reason = is_sql_safe(sql, allowed_tables=allowed_tables)
         if not ok:
             log.warning("docsage.sql_reasoning.rejected",
@@ -254,12 +447,19 @@ class SQLReasoning:
                 table_names=sorted(allowed_tables),
             )
 
-        # Step 3 — LLM formats the rowset as Vietnamese prose.
+        # Step 3 — LLM formats the result as Vietnamese prose.
+        # Đưa BẢNG DỮ KIỆN đã gắn nhãn + đơn vị, KHÔNG đưa rowset trần: rowset
+        # trần có cột tên "sum" thì model buộc phải đoán đơn vị, và nó đoán sai.
+        leftover = anonymous_columns(rowset)
+        if leftover:
+            log.warning("docsage.sql_reasoning.anonymous_columns", columns=leftover)
+
+        facts = render_facts(rowset)
         formatter_prompt = (
             f"{SQL_FORMATTER_SYSTEM}\n\n---\n\n"
             f"Câu hỏi: {question}\n\n"
-            f"Kết quả truy vấn (rowset):\n{rowset}\n\n"
-            "Trả lời 1-3 câu tiếng Việt, có inline citation."
+            f"Bảng dữ kiện:\n{facts}\n\n"
+            "Trả lời 1-3 câu tiếng Việt."
         )
         text = await self.llm_router.complete(
             prompt=formatter_prompt,
@@ -269,7 +469,9 @@ class SQLReasoning:
             max_tokens=400,
         )
 
-        # Build citations from rows' source_segments.
+        # Build citations from rows' source_segments — dựng TRƯỚC cổng kiểm để
+        # code tự gắn số trang thật vào câu trả lời (cả câu của LLM lẫn câu dự
+        # phòng). Model từng chép nguyên chữ mẫu "[trang X-Y]" ra màn hình.
         citations: list[Citation] = []
         for doc_id, doc_rows in rows_by_doc.items():
             for r in doc_rows:
@@ -280,6 +482,14 @@ class SQLReasoning:
                         sql_query=sql,
                         table_names=sorted(allowed_tables),
                     ))
+
+        # Step 3b — Lớp D: cổng kiểm. Số phải có thật trong rowset, đơn vị phải
+        # khớp cột nguồn. Không qua thì thay bằng bản render tất định.
+        text, guard = guard_answer(text or "", rowset, question=question,
+                                   citation_suffix=_citation_suffix(citations))
+        if not guard.ok:
+            log.warning("docsage.sql_reasoning.answer_guarded",
+                        violations=guard.violations, sql=sql[:120])
 
         return SQLAnswer(
             text=text.strip(),

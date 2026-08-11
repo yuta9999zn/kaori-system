@@ -62,9 +62,12 @@ export interface ChartMeta {
 
 // ── Colors ────────────────────────────────────────────────────────────────────
 
+/** Dải màu biểu đồ — lấy từ token NEXUS nên đổi theme là đổi theo.
+ *  Recharts nhận chuỗi màu CSS nên `var(--…)` dùng thẳng được. */
 export const CHART_COLORS = [
-  "#C26B63", "#E8A87C", "#D4956A",
-  "#7A9E9F", "#6B8CAE", "#A8C5A0", "#9B89AC",
+  "var(--color-chart-1)", "var(--color-chart-2)", "var(--color-chart-3)",
+  "var(--color-chart-4)", "var(--color-chart-5)", "var(--color-chart-6)",
+  "var(--color-info-500)",
 ];
 
 // ── Registry metadata ─────────────────────────────────────────────────────────
@@ -155,7 +158,7 @@ function RBar({ data, stacked }: { data: Record<string, unknown>[]; stacked?: bo
   return (
     <ResponsiveContainer width="100%" height={H}>
       <BarChart data={data}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-subtle)" />
         <XAxis dataKey={labelKey} tick={{ fontSize: 11 }} />
         <YAxis tick={{ fontSize: 11 }}
           scale={useLog ? "log" : "auto"}
@@ -178,7 +181,7 @@ function RHorizontalBar({ data }: { data: Record<string, unknown>[] }) {
   return (
     <ResponsiveContainer width="100%" height={dynH}>
       <BarChart data={data} layout="vertical">
-        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-subtle)" />
         <XAxis type="number" tick={{ fontSize: 11 }}
           scale={useLog ? "log" : "auto"}
           domain={useLog ? ["auto", "auto"] : undefined}
@@ -198,7 +201,7 @@ function RLine({ data }: { data: Record<string, unknown>[] }) {
   return (
     <ResponsiveContainer width="100%" height={H}>
       <LineChart data={data}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-subtle)" />
         <XAxis dataKey={xKey} tick={{ fontSize: 11 }} />
         <YAxis tick={{ fontSize: 11 }} />
         <Tooltip />
@@ -215,7 +218,7 @@ function RArea({ data }: { data: Record<string, unknown>[] }) {
   return (
     <ResponsiveContainer width="100%" height={H}>
       <AreaChart data={data}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-subtle)" />
         <XAxis dataKey={xKey} tick={{ fontSize: 11 }} />
         <YAxis tick={{ fontSize: 11 }} />
         <Tooltip />
@@ -283,7 +286,7 @@ function RScatter({ data }: { data: Record<string, unknown>[] }) {
     return (
       <ResponsiveContainer width="100%" height={H}>
         <ScatterChart>
-          <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-subtle)" />
           <XAxis type="number" dataKey="x" name="x" tick={{ fontSize: 11 }} />
           <YAxis type="number" dataKey="y" name="y" tick={{ fontSize: 11 }} />
           <Tooltip cursor={{ strokeDasharray: "3 3" }} />
@@ -304,7 +307,7 @@ function RScatter({ data }: { data: Record<string, unknown>[] }) {
   return (
     <ResponsiveContainer width="100%" height={H}>
       <ScatterChart>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-subtle)" />
         <XAxis type="number" dataKey="x" tick={{ fontSize: 11 }} />
         <YAxis type="number" dataKey="y" tick={{ fontSize: 11 }} />
         <Tooltip cursor={{ strokeDasharray: "3 3" }} />
@@ -322,7 +325,7 @@ function RBubble({ data }: { data: Record<string, unknown>[] }) {
   return (
     <ResponsiveContainer width="100%" height={H}>
       <ScatterChart>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-subtle)" />
         <XAxis type="number" dataKey="x" tick={{ fontSize: 11 }} />
         <YAxis type="number" dataKey="y" tick={{ fontSize: 11 }} />
         <Tooltip />
@@ -374,9 +377,9 @@ function RHeatmap({
       <table className="text-xs border-collapse">
         <thead>
           <tr>
-            <th className="p-1.5 text-left text-gray-500 font-medium">{rowKey}</th>
+            <th className="p-1.5 text-left text-ink-muted font-medium">{rowKey}</th>
             {cols.map((c) => (
-              <th key={c} className="p-1.5 text-center text-gray-500 font-medium min-w-[48px]">
+              <th key={c} className="p-1.5 text-center text-ink-muted font-medium min-w-[48px]">
                 M{c}
               </th>
             ))}
@@ -385,7 +388,7 @@ function RHeatmap({
         <tbody>
           {rows.map((row) => (
             <tr key={row}>
-              <td className="p-1.5 font-medium text-gray-600 whitespace-nowrap">{row}</td>
+              <td className="p-1.5 font-medium text-ink-muted whitespace-nowrap">{row}</td>
               {cols.map((col) => {
                 const v = lookup[`${row}__${col}`] ?? 0;
                 return (
@@ -502,10 +505,10 @@ function RFunnel({ data }: { data: Record<string, unknown>[] }) {
         const pct = max > 0 ? val / max : 0;
         return (
           <div key={i} className="flex items-center gap-3">
-            <span className="text-xs text-gray-500 w-36 truncate text-right">
+            <span className="text-xs text-ink-muted w-36 truncate text-right">
               {String(row[nameKey])}
             </span>
-            <div className="flex-1 bg-gray-100 rounded-full h-6 overflow-hidden">
+            <div className="flex-1 bg-muted rounded-full h-6 overflow-hidden">
               <div
                 className="h-6 rounded-full flex items-center justify-end pr-2 transition-all"
                 style={{
@@ -541,11 +544,11 @@ function RGauge({ data }: { data: Record<string, unknown>[] }) {
 
   return (
     <div className="flex flex-col items-center justify-center py-8 gap-4">
-      <div className="text-3xl font-bold text-gray-800">
+      <div className="text-3xl font-bold text-ink">
         {val.toLocaleString()}
       </div>
-      <div className="text-sm text-gray-500">{label}</div>
-      <div className="w-48 bg-gray-100 rounded-full h-3">
+      <div className="text-sm text-ink-muted">{label}</div>
+      <div className="w-48 bg-muted rounded-full h-3">
         <div
           className="h-3 rounded-full"
           style={{
@@ -554,7 +557,7 @@ function RGauge({ data }: { data: Record<string, unknown>[] }) {
           }}
         />
       </div>
-      <div className="text-xs text-gray-400">{(pct * 100).toFixed(0)}% of {max.toLocaleString()}</div>
+      <div className="text-xs text-ink-muted">{(pct * 100).toFixed(0)}% of {max.toLocaleString()}</div>
     </div>
   );
 }
@@ -562,7 +565,7 @@ function RGauge({ data }: { data: Record<string, unknown>[] }) {
 function Empty() {
   const t = useT();
   return (
-    <div className="flex items-center justify-center h-32 text-gray-400 text-sm">
+    <div className="flex items-center justify-center h-32 text-ink-muted text-sm">
       {t('chartsChartRegistry.noData')}
     </div>
   );

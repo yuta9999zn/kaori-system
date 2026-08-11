@@ -314,7 +314,7 @@ function RolesTab() {
   );
 }
 
-const inputCls = 'w-full h-9 rounded-md-custom border border-[var(--border-color)] bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30';
+const inputCls = 'w-full h-9 rounded-md-custom border border-[var(--border-color)] bg-surface px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30';
 function Field({ label, children }: any) { return <div className="min-w-[140px] flex-1"><label className="text-[11px] text-[var(--text-secondary)] block mb-1">{label}</label>{children}</div>; }
 function Spinner() { return <div className="flex justify-center py-8 text-[var(--text-secondary)]"><Loader2 className="w-5 h-5 animate-spin" /></div>; }
 function Empty({ text }: { text: string }) { return <p className="text-sm text-[var(--text-secondary)] py-6 text-center bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)]">{text}</p>; }

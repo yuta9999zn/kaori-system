@@ -168,8 +168,8 @@ function LayerCard({
   tone, title, subtitle, icon: Icon, href, stats, alert, meta,
 }: any) {
   const accent = {
-    bronze: 'border-l-[#BFA88C]', // gold-dark cho Bronze
-    silver: 'border-l-[#A5B4CB]', // info cho Silver
+    bronze: 'border-l-[var(--color-brand-600)]', // gold-dark cho Bronze
+    silver: 'border-l-[var(--color-info-500)]', // info cho Silver
     gold:   'border-l-[var(--primary-gold)]',
   }[tone];
   return (
@@ -203,9 +203,9 @@ function LayerCard({
       {alert && (
         <div className={cn(
           'mt-3 px-3 py-2 rounded-sm-custom text-xs',
-          alert.tone === 'error'   ? 'bg-[var(--state-error)]/10 text-[#9B5050]'
-          : alert.tone === 'warning' ? 'bg-[var(--state-warning)]/10 text-[#9E814D]'
-          : 'bg-[var(--state-info)]/10 text-[#52647D]',
+          alert.tone === 'error'   ? 'bg-[var(--state-error)]/10 text-[var(--color-danger-700)]'
+          : alert.tone === 'warning' ? 'bg-[var(--state-warning)]/10 text-[var(--color-warning-700)]'
+          : 'bg-[var(--state-info)]/10 text-[var(--color-info-700)]',
         )}>
           {alert.text}
         </div>

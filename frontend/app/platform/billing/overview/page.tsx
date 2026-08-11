@@ -16,8 +16,8 @@ import { useT } from '@/lib/i18n/provider';
 const STATUS_COLOR: Record<BillingStatus, string> = {
   normal:   'bg-[var(--state-success)]',
   warn:     'bg-[var(--state-warning)]',
-  critical: 'bg-[#D97C7C]',
-  overage:  'bg-[#C26B6B]',
+  critical: 'bg-[var(--color-danger-500)]',
+  overage:  'bg-[var(--color-danger-600)]',
 };
 const STATUS_LABEL_KEY: Record<BillingStatus, string> = {
   normal:   'overviewPage2.statusNormal',
@@ -183,7 +183,7 @@ export default function PlatformBillingOverviewPage() {
           <div>
             <dt className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">{t('overviewPage2.dtTrend')}</dt>
             <dd className="font-medium text-sm text-[var(--text-primary)] flex items-center gap-1.5 mt-1">
-              <TrendingUp className="w-4 h-4 text-[#5C856A]" /> {t('overviewPage2.trendUpdatedDaily')}
+              <TrendingUp className="w-4 h-4 text-[var(--color-success-700)]" /> {t('overviewPage2.trendUpdatedDaily')}
             </dd>
           </div>
         </dl>
@@ -202,9 +202,9 @@ function Kpi({
   tone:  'gold' | 'info' | 'warning' | 'success';
 }) {
   const halo =
-    tone === 'warning' ? 'bg-[var(--state-warning)]/15 text-[#9E814D]'
-    : tone === 'success' ? 'bg-[var(--state-success)]/15 text-[#5C856A]'
-    : tone === 'info'    ? 'bg-[var(--state-info)]/15 text-[#52647D]'
+    tone === 'warning' ? 'bg-[var(--state-warning)]/15 text-[var(--color-warning-700)]'
+    : tone === 'success' ? 'bg-[var(--state-success)]/15 text-[var(--color-success-700)]'
+    : tone === 'info'    ? 'bg-[var(--state-info)]/15 text-[var(--color-info-700)]'
     :                      'bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)]';
   return (
     <div className="rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] p-5 shadow-soft-sm">
@@ -246,9 +246,9 @@ function CronHealthCard({
 
   const Icon = tier === 'ok' ? CheckCircle2 : tier === 'critical' ? XCircle : AlertTriangle;
   const tone =
-    tier === 'ok'   ? 'text-[#5C856A] bg-[var(--state-success)]/12 border-[var(--state-success)]/40'
-    : tier === 'warn' ? 'text-[#9E814D] bg-[var(--state-warning)]/12 border-[var(--state-warning)]/40'
-    :                 'text-[#9B5050] bg-[var(--state-error)]/12 border-[var(--state-error)]/40';
+    tier === 'ok'   ? 'text-[var(--color-success-700)] bg-[var(--state-success)]/12 border-[var(--state-success)]/40'
+    : tier === 'warn' ? 'text-[var(--color-warning-700)] bg-[var(--state-warning)]/12 border-[var(--state-warning)]/40'
+    :                 'text-[var(--color-danger-700)] bg-[var(--state-error)]/12 border-[var(--state-error)]/40';
 
   return (
     <section className="rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] shadow-soft-sm p-6 space-y-4">

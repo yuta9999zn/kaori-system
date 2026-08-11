@@ -143,7 +143,7 @@ export default function AbacBuilderPage() {
               value={policy.name}
               onChange={(e) => setPolicy({ ...policy, name: e.target.value })}
               placeholder={t('templates70AuthzAbacBuilder.namePlaceholder')}
-              className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+              className="mt-1 w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
             />
           </div>
           <div>
@@ -153,7 +153,7 @@ export default function AbacBuilderPage() {
               value={policy.description}
               onChange={(e) => setPolicy({ ...policy, description: e.target.value })}
               placeholder={t('templates70AuthzAbacBuilder.descPlaceholder')}
-              className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+              className="mt-1 w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
             />
           </div>
         </div>
@@ -178,7 +178,7 @@ export default function AbacBuilderPage() {
             <select
               value={policy.action}
               onChange={(e) => setPolicy({ ...policy, action: e.target.value as Action })}
-              className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+              className="w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
             >
               <option value="read">read</option>
               <option value="write">write</option>
@@ -243,8 +243,8 @@ function EffectButton({
         'inline-flex items-center px-4 py-2 rounded-md-custom border text-sm font-medium transition-colors',
         active
           ? variant === 'allow'
-            ? 'border-[var(--state-success)]/50 bg-[var(--state-success)]/10 text-[#5C856A]'
-            : 'border-[var(--state-error)]/50 bg-[var(--state-error)]/10 text-[#9B5050]'
+            ? 'border-[var(--state-success)]/50 bg-[var(--state-success)]/10 text-[var(--color-success-700)]'
+            : 'border-[var(--state-error)]/50 bg-[var(--state-error)]/10 text-[var(--color-danger-700)]'
           : 'border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
       )}
     >
@@ -285,7 +285,7 @@ function ConditionPanel({
             <select
               value={c.attribute}
               onChange={(e) => onUpdate(idx, { attribute: e.target.value })}
-              className="col-span-4 px-2 py-1.5 bg-white border border-[var(--border-color)] rounded-sm-custom text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+              className="col-span-4 px-2 py-1.5 bg-surface border border-[var(--border-color)] rounded-sm-custom text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
             >
               <option value="">{t('templates70AuthzAbacBuilder.attributePlaceholder')}</option>
               {attrs.map((a) => <option key={a.key} value={a.key}>{a.label}</option>)}
@@ -293,7 +293,7 @@ function ConditionPanel({
             <select
               value={c.operator}
               onChange={(e) => onUpdate(idx, { operator: e.target.value as Condition['operator'] })}
-              className="col-span-3 px-2 py-1.5 bg-white border border-[var(--border-color)] rounded-sm-custom text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+              className="col-span-3 px-2 py-1.5 bg-surface border border-[var(--border-color)] rounded-sm-custom text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
             >
               <option value="equals">=</option>
               <option value="not_equals">≠</option>
@@ -306,7 +306,7 @@ function ConditionPanel({
               value={c.value}
               onChange={(e) => onUpdate(idx, { value: e.target.value })}
               placeholder={t('templates70AuthzAbacBuilder.valuePlaceholder')}
-              className="col-span-4 px-2 py-1.5 bg-white border border-[var(--border-color)] rounded-sm-custom text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+              className="col-span-4 px-2 py-1.5 bg-surface border border-[var(--border-color)] rounded-sm-custom text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
             />
             <button
               type="button"

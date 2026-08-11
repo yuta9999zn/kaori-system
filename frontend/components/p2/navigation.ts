@@ -21,7 +21,7 @@ import {
   LayoutDashboard, Database, GitMerge, Lightbulb, BarChart2, Users,
   CheckSquare, FileText, Target, AlertTriangle, Bell, Workflow,
   Shield, Palette, CreditCard, Layers, BookOpen, FlaskConical, TrendingUp,
-  ShieldCheck,
+  ShieldCheck, FolderKanban,
 } from 'lucide-react';
 
 export interface NavChild {
@@ -40,7 +40,7 @@ export interface NavGroup {
 }
 
 /** Display order of the collapsible super-sections in the sidebar. */
-export const SECTION_ORDER: string[] = [
+const SECTION_ORDER_ALL: string[] = [
   'Dữ liệu & Pipeline',
   'Quy trình',
   'Phân tích & Rủi ro',
@@ -48,8 +48,34 @@ export const SECTION_ORDER: string[] = [
   'Hệ thống',
 ];
 
-export const NAV_TREE: NavGroup[] = [
+// ---------------------------------------------------------------------------
+// Nav-only feature hiding (2026-08-03 re-core)
+// ---------------------------------------------------------------------------
+// The product is being re-cored around "upload document -> analysis -> report",
+// so the whole "Quy trình" section is hidden from the sidebar. This is a UI
+// hide ONLY: routes, API routers and DB rows are untouched, so nothing that
+// still depends on those endpoints breaks — in particular the ai-orchestrator
+// `workflow_builder` router still serves /api/v1/departments, and the DMS keeps
+// its workflow-step document links. Empty this list to bring the section back.
+export const HIDDEN_NAV_GROUPS: string[] = [
+  'Workflow',   // builder + runs + hợp đồng + phòng ban + cơ cấu tổ chức
+  'Quyết định', // nhật ký quyết định
+  'Phân quyền', // RBAC
+];
+
+const NAV_TREE_ALL: NavGroup[] = [
   // ── Dữ liệu & Pipeline ───────────────────────────────────────────────
+  {
+    // Lõi sản phẩm sau re-core 2026-08-03 (mig 145): nộp cả bộ hồ sơ gọi vốn
+    // rồi đối chiếu chéo giữa các tài liệu. Đứng đầu sidebar vì đây là việc
+    // founder vào hệ thống để làm, không phải một tính năng phụ.
+    title: 'Bộ hồ sơ gọi vốn',
+    icon:  FolderKanban,
+    section: 'Dữ liệu & Pipeline',
+    children: [
+      { title: 'Bộ hồ sơ', path: '/p2/dossiers', phase: 2 },
+    ],
+  },
   {
     title: 'Tổng quan',
     icon:  LayoutDashboard,
@@ -87,6 +113,17 @@ export const NAV_TREE: NavGroup[] = [
       { title: 'Tất cả Insight', path: '/p2/insights',                phase: 1 },
       { title: 'Tạo Insight',     path: '/p2/insights/generate',       phase: 1 },
       { title: 'Knowledge Base (kho tri thức)',   path: '/p2/insights/knowledge-base', phase: 2 },
+    ],
+  },
+  {
+    // Lifted out of the (now hidden) "Workflow" group: the document repository
+    // is the entry point of the re-cored "upload -> analysis -> report" flow,
+    // so it has to survive the Quy trình section being hidden.
+    title: 'Kho tài liệu',
+    icon:  FileText,
+    section: 'Dữ liệu & Pipeline',
+    children: [
+      { title: 'Kho tài liệu', path: '/p2/documents', phase: 2 },
     ],
   },
   {
@@ -262,6 +299,19 @@ export const NAV_TREE: NavGroup[] = [
     ],
   },
 ];
+
+/**
+ * Sidebar tree with {@link HIDDEN_NAV_GROUPS} filtered out. Groups with no
+ * child are dropped too, so the shell never renders an empty accordion.
+ */
+export const NAV_TREE: NavGroup[] = NAV_TREE_ALL.filter(
+  (g) => !HIDDEN_NAV_GROUPS.includes(g.title) && g.children.length > 0,
+);
+
+/** Sections that still have at least one visible group (no orphan headers). */
+export const SECTION_ORDER: string[] = SECTION_ORDER_ALL.filter((s) =>
+  NAV_TREE.some((g) => g.section === s),
+);
 
 /** Helper: flatten all paths (handy for active-route detection). */
 export function allPaths(): string[] {

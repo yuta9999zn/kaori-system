@@ -96,14 +96,14 @@ export default function PlatformSessionsPage() {
       </div>
 
       {revokeAllSuccess && (
-        <div className="flex items-start gap-2 text-xs text-[#5C856A] bg-[var(--state-success)]/12 border border-[var(--state-success)]/30 rounded-md-custom px-3 py-2">
+        <div className="flex items-start gap-2 text-xs text-[var(--color-success-700)] bg-[var(--state-success)]/12 border border-[var(--state-success)]/30 rounded-md-custom px-3 py-2">
           <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{revokeAllSuccess}</span>
         </div>
       )}
 
       {postRevokeMessage && (
-        <div className="flex items-start gap-2 text-xs text-[#9E814D] bg-[var(--state-warning)]/12 border border-[var(--state-warning)]/30 rounded-md-custom px-3 py-2">
+        <div className="flex items-start gap-2 text-xs text-[var(--color-warning-700)] bg-[var(--state-warning)]/12 border border-[var(--state-warning)]/30 rounded-md-custom px-3 py-2">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{postRevokeMessage}</span>
         </div>
@@ -167,7 +167,7 @@ export default function PlatformSessionsPage() {
                 variant="tertiary"
                 size="sm"
                 onClick={() => setRevokeTarget(s)}
-                className="text-[#9B5050] hover:bg-[var(--state-error)]/8"
+                className="text-[var(--color-danger-700)] hover:bg-[var(--state-error)]/8"
               >
                 <Trash2 className="w-3.5 h-3.5 mr-1" />
                 {t('sessionsPage.revokeBtn')}

@@ -34,7 +34,11 @@ export default function PlatformMfaPage() {
       errorCorrectionLevel: 'M',
       width: 200,
       margin: 2,
-      color: { dark: '#2F2F2F', light: '#FFFFFF' },
+      // CỐ Ý viết cứng, KHÔNG dùng token: đây là màu vẽ vào <canvas> của thư
+      // viện qrcode, nó cần mã màu thật chứ không hiểu var(--…). Và mã QR phải
+      // luôn là ô sẫm trên nền sáng — máy quét dựa vào đúng chiều tương phản
+      // đó, nên nền tối cũng không được đảo.
+      color: { dark: '#111111', light: '#FFFFFF' },
     }).catch(() => { /* fallback to manual entry block */ });
   }, [enrol]);
 
@@ -77,7 +81,7 @@ export default function PlatformMfaPage() {
           <div
             className={
               step === 'verified'
-                ? 'w-10 h-10 rounded-md-custom bg-[var(--state-success)]/15 text-[#5C856A] flex items-center justify-center shrink-0'
+                ? 'w-10 h-10 rounded-md-custom bg-[var(--state-success)]/15 text-[var(--color-success-700)] flex items-center justify-center shrink-0'
                 : 'w-10 h-10 rounded-md-custom bg-[var(--bg-app)] text-[var(--text-secondary)] flex items-center justify-center shrink-0'
             }
           >
@@ -108,7 +112,7 @@ export default function PlatformMfaPage() {
 
       {step === 'pending' && enrol && (
         <section className="rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] shadow-soft-sm p-6 space-y-5">
-          <div className="flex items-start gap-2 text-xs text-[#9E814D] bg-[var(--state-warning)]/12 border border-[var(--state-warning)]/30 rounded-md-custom px-3 py-2">
+          <div className="flex items-start gap-2 text-xs text-[var(--color-warning-700)] bg-[var(--state-warning)]/12 border border-[var(--state-warning)]/30 rounded-md-custom px-3 py-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               {t('mfaPage2.secretWarning')}
@@ -124,7 +128,7 @@ export default function PlatformMfaPage() {
               <p className="text-sm text-[var(--text-secondary)] mt-1">
                 {t('mfaPage2.step1Desc')}
               </p>
-              <div className="mt-3 inline-block rounded-md-custom border border-[var(--border-color)] bg-white p-2">
+              <div className="mt-3 inline-block rounded-md-custom border border-[var(--border-color)] bg-surface p-2">
                 <canvas
                   ref={qrCanvasRef}
                   width={200}
@@ -219,10 +223,10 @@ export default function PlatformMfaPage() {
 
       {step === 'verified' && (
         <section className="rounded-md-custom border border-[var(--state-success)]/40 bg-[var(--state-success)]/8 shadow-soft-sm p-6 flex items-start gap-3">
-          <Check className="w-5 h-5 text-[#5C856A] shrink-0 mt-0.5" />
+          <Check className="w-5 h-5 text-[var(--color-success-700)] shrink-0 mt-0.5" />
           <div>
-            <p className="font-medium text-[#5C856A]">{t('mfaPage2.verifiedTitle')}</p>
-            <p className="text-sm text-[#5C856A]/80 mt-1">
+            <p className="font-medium text-[var(--color-success-700)]">{t('mfaPage2.verifiedTitle')}</p>
+            <p className="text-sm text-[var(--color-success-700)]/80 mt-1">
               {t('mfaPage2.verifiedDesc')}
             </p>
           </div>

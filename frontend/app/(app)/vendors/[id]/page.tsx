@@ -194,7 +194,7 @@ export default function VendorDetailPage() {
                 <FileSignature className="w-4 h-4 text-brand-500" /> {t("idPage4.contractsHeading", { count: data.contracts.length })}
               </h3>
               {data.contracts.length === 0 ? (
-                <p className="text-tiny text-[#B0A698]">{t("idPage4.noContracts")}</p>
+                <p className="text-tiny text-[var(--color-ink-muted)]">{t("idPage4.noContracts")}</p>
               ) : (
                 <div className="space-y-2">
                   {data.contracts.map((ct) => (
@@ -208,9 +208,9 @@ export default function VendorDetailPage() {
                           </div>
                           {ct.description && <p className="text-small text-ink mt-1">{ct.description}</p>}
                           <div className="grid grid-cols-3 gap-x-4 gap-y-1 mt-2 text-tiny text-ink-muted">
-                            <div><span className="text-[#B0A698]">{t("idPage4.contractValue")}</span> <span className="tabular-nums text-ink">{fmtVnd(ct.value_vnd, ct.currency)}</span></div>
-                            <div><span className="text-[#B0A698]">{t("idPage4.contractPayment")}</span> {ct.payment_schedule ?? "—"}{ct.payment_terms_days ? ` (${ct.payment_terms_days}d)` : ""}</div>
-                            <div><span className="text-[#B0A698]">{t("idPage4.contractValidity")}</span> {fmtDate(ct.start_at)} → {fmtDate(ct.end_at)}</div>
+                            <div><span className="text-[var(--color-ink-muted)]">{t("idPage4.contractValue")}</span> <span className="tabular-nums text-ink">{fmtVnd(ct.value_vnd, ct.currency)}</span></div>
+                            <div><span className="text-[var(--color-ink-muted)]">{t("idPage4.contractPayment")}</span> {ct.payment_schedule ?? "—"}{ct.payment_terms_days ? ` (${ct.payment_terms_days}d)` : ""}</div>
+                            <div><span className="text-[var(--color-ink-muted)]">{t("idPage4.contractValidity")}</span> {fmtDate(ct.start_at)} → {fmtDate(ct.end_at)}</div>
                           </div>
                         </div>
                       </div>
@@ -231,7 +231,7 @@ function Field({ label, value, mono, multiline }: {
 }) {
   return (
     <div className="space-y-0.5">
-      <p className="text-tiny text-[#B0A698] uppercase tracking-wider">{label}</p>
+      <p className="text-tiny text-[var(--color-ink-muted)] uppercase tracking-wider">{label}</p>
       <p className={`text-small text-ink ${mono ? "font-mono" : ""} ${multiline ? "whitespace-pre-line" : "truncate"}`}>
         {value || "—"}
       </p>

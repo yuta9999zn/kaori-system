@@ -8,7 +8,7 @@ export const Select = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      'flex h-10 w-full rounded-xl border border-subtle bg-surface px-3 text-body text-[#2E2A24]',
+      'flex h-10 w-full rounded-xl border border-subtle bg-surface px-3 text-body text-[var(--color-ink)]',
       'focus:outline-none focus:ring-2 focus:ring-brand-300 disabled:opacity-50',
       'appearance-none bg-no-repeat bg-right pr-9',
       className,

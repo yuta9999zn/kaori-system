@@ -204,7 +204,7 @@ export default function BpmnPanel({ workflowId }: { workflowId: string }) {
 
       {/* Design summary */}
       {summary && (
-        <div className="rounded-md-custom border border-[var(--border-color)] bg-white p-3 text-xs">
+        <div className="rounded-md-custom border border-[var(--border-color)] bg-surface p-3 text-xs">
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[var(--text-secondary)]">
             {/* "Phần tử" not "Bước": the BPMN diagram count includes synthetic
                 start/end events + gateways, so it legitimately exceeds the

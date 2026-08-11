@@ -80,23 +80,23 @@ const GlobalStyles = () => (
 
     :root {
       /* Colors */
-      --primary-gold: #D4B88A;
-      --primary-gold-dark: #BFA88C;
+      --primary-gold: var(--color-brand-500);
+      --primary-gold-dark: var(--color-brand-600);
       
-      --bg-app: #FAF7F2;
-      --bg-sidebar: #F5F1EA;
+      --bg-app: var(--color-canvas);
+      --bg-sidebar: var(--color-sidebar);
       --bg-card: #FFFFFF;
       
-      --border-color: #E9E7E2;
+      --border-color: var(--color-subtle);
       
-      --text-primary: #2F2F2F;
-      --text-secondary: #8C8173;
+      --text-primary: var(--color-ink);
+      --text-secondary: var(--color-ink-muted);
       
       /* State Colors */
-      --state-success: #8FBFA0;
-      --state-warning: #E6C07B;
-      --state-error: #D97C7C;
-      --state-info: #A5B4CB;
+      --state-success: var(--color-success-500);
+      --state-warning: var(--color-warning-500);
+      --state-error: var(--color-danger-500);
+      --state-info: var(--color-info-500);
 
       /* Shadows */
       --shadow-soft-sm: 0 2px 8px -2px rgba(47, 47, 47, 0.04), 0 1px 3px -1px rgba(47, 47, 47, 0.02);
@@ -131,8 +131,8 @@ const GlobalStyles = () => (
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #E9E7E2; border-radius: 10px; }
-    ::-webkit-scrollbar-thumb:hover { background: #D4B88A; }
+    ::-webkit-scrollbar-thumb { background: var(--color-subtle); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--color-brand-500); }
 
     @keyframes slideUpFade {
       from { opacity: 0; transform: translateY(8px); }
@@ -171,12 +171,12 @@ const GlobalStyles = () => (
 const Badge = ({  variant = 'default', children, className  }: any) => {
   const variants = {
     default: "bg-[var(--bg-app)] text-[var(--text-secondary)] border-[var(--border-color)]",
-    success: "bg-[var(--state-success)]/10 text-[#5C856A] border-[var(--state-success)]/30",
-    warning: "bg-[var(--state-warning)]/10 text-[#9E814D] border-[var(--state-warning)]/30",
-    error: "bg-[var(--state-error)]/10 text-[#9B5050] border-[var(--state-error)]/30",
-    current: "bg-[var(--primary-gold)]/10 text-[#9E814D] border-[var(--primary-gold)]/30",
-    operational: "bg-[#F3F9F5] text-[#427A5B] border-[#8FBFA0]/40",
-    degraded: "bg-[#FDF9F0] text-[#9E814D] border-[#E6C07B]/40",
+    success: "bg-[var(--state-success)]/10 text-[var(--color-success-700)] border-[var(--state-success)]/30",
+    warning: "bg-[var(--state-warning)]/10 text-[var(--color-warning-700)] border-[var(--state-warning)]/30",
+    error: "bg-[var(--state-error)]/10 text-[var(--color-danger-700)] border-[var(--state-error)]/30",
+    current: "bg-[var(--primary-gold)]/10 text-[var(--color-warning-700)] border-[var(--primary-gold)]/30",
+    operational: "bg-[var(--color-success-50)] text-[var(--color-success-700)] border-[var(--color-success-500)]/40",
+    degraded: "bg-[var(--color-warning-50)] text-[var(--color-warning-700)] border-[var(--color-warning-500)]/40",
   };
   return (
     <span className={cn(`inline-flex items-center px-2 py-0.5 rounded-sm-custom text-[11px] font-medium border`, variants[variant], className)}>
@@ -191,8 +191,8 @@ const Button = React.forwardRef<any, any>(({ className, variant = "primary", siz
     primary: "bg-[var(--primary-gold)] text-[var(--text-primary)] hover:bg-[var(--primary-gold-dark)] active:scale-[0.98] shadow-soft-sm border border-transparent",
     secondary: "border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-app)] active:scale-[0.98] shadow-sm",
     tertiary: "bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-color)]/30 active:scale-[0.98]",
-    destructive: "bg-[var(--state-error)] text-white hover:bg-[#C26B6B] active:scale-[0.98] shadow-soft-sm border border-transparent",
-    "destructive-soft": "border border-[var(--border-color)] bg-transparent text-[var(--text-primary)] hover:border-[var(--state-error)]/40 hover:bg-[var(--state-error)]/10 hover:text-[#9B5050] active:scale-[0.98]",
+    destructive: "bg-[var(--state-error)] text-white hover:bg-[var(--color-danger-600)] active:scale-[0.98] shadow-soft-sm border border-transparent",
+    "destructive-soft": "border border-[var(--border-color)] bg-transparent text-[var(--text-primary)] hover:border-[var(--state-error)]/40 hover:bg-[var(--state-error)]/10 hover:text-[var(--color-danger-700)] active:scale-[0.98]",
   };
   const sizes = {
     sm: "h-8 px-3 text-xs rounded-sm-custom",
@@ -234,7 +234,7 @@ const Input = React.forwardRef<any, any>(({ className, label, error, helperText,
         <textarea
           ref={ref}
           className={cn(
-            "flex min-h-[80px] w-full rounded-md-custom border bg-white px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 transition-all duration-200 resize-y",
+            "flex min-h-[80px] w-full rounded-md-custom border bg-surface px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 transition-all duration-200 resize-y",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-gold)]/30 focus-visible:border-[var(--primary-gold)]",
             "disabled:cursor-not-allowed disabled:opacity-50 shadow-soft-sm disabled:bg-[var(--bg-app)]",
             error ? "border-[var(--state-error)] focus-visible:ring-[var(--state-error)]/30 focus-visible:border-[var(--state-error)]" : "border-[var(--border-color)]",
@@ -246,7 +246,7 @@ const Input = React.forwardRef<any, any>(({ className, label, error, helperText,
         <input
           ref={ref}
           className={cn(
-            "flex h-10 w-full rounded-md-custom border bg-white px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 transition-all duration-200",
+            "flex h-10 w-full rounded-md-custom border bg-surface px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 transition-all duration-200",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-gold)]/30 focus-visible:border-[var(--primary-gold)]",
             "disabled:cursor-not-allowed disabled:opacity-50 shadow-soft-sm disabled:bg-[var(--bg-app)]",
             error ? "border-[var(--state-error)] focus-visible:ring-[var(--state-error)]/30 focus-visible:border-[var(--state-error)]" : "border-[var(--border-color)]",
@@ -287,7 +287,7 @@ const Select = ({  label, placeholder, options = [], value, onChange, error, dis
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "flex h-10 w-full items-center justify-between rounded-md-custom border bg-white px-3 py-2 text-sm shadow-soft-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-50 disabled:bg-[var(--bg-app)] disabled:cursor-not-allowed",
+          "flex h-10 w-full items-center justify-between rounded-md-custom border bg-surface px-3 py-2 text-sm shadow-soft-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-50 disabled:bg-[var(--bg-app)] disabled:cursor-not-allowed",
           error ? "border-[var(--state-error)]" : "border-[var(--border-color)] hover:border-[var(--primary-gold)]/50",
           !selectedOption ? "text-[var(--text-secondary)]/60" : "text-[var(--text-primary)]"
         )}
@@ -296,7 +296,7 @@ const Select = ({  label, placeholder, options = [], value, onChange, error, dis
         <ChevronDown className="h-4 w-4 opacity-50" />
       </button>
       {isOpen && !disabled && (
-        <div className="absolute top-full left-0 z-50 w-full mt-1 bg-white rounded-md-custom border border-[var(--border-color)] shadow-soft-md animate-in fade-in zoom-in-95 duration-150 overflow-hidden py-1">
+        <div className="absolute top-full left-0 z-50 w-full mt-1 bg-surface rounded-md-custom border border-[var(--border-color)] shadow-soft-md animate-in fade-in zoom-in-95 duration-150 overflow-hidden py-1">
           {options.map((opt) => (
             <div
               key={opt.value}
@@ -334,7 +334,7 @@ const DatePicker = ({  label, placeholder = "Pick a date", date, setDate  }: any
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "flex h-10 w-full items-center justify-start text-left rounded-md-custom border border-[var(--border-color)] bg-white px-3 py-2 text-sm shadow-soft-sm transition-all duration-200 hover:border-[var(--primary-gold)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30",
+          "flex h-10 w-full items-center justify-start text-left rounded-md-custom border border-[var(--border-color)] bg-surface px-3 py-2 text-sm shadow-soft-sm transition-all duration-200 hover:border-[var(--primary-gold)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30",
           !date ? "text-[var(--text-secondary)]/60" : "text-[var(--text-primary)]"
         )}
       >
@@ -342,7 +342,7 @@ const DatePicker = ({  label, placeholder = "Pick a date", date, setDate  }: any
         {date ? date : placeholder}
       </button>
       {isOpen && (
-        <div className="absolute top-full left-0 z-50 mt-1 p-3 bg-white rounded-md-custom border border-[var(--border-color)] shadow-soft-md animate-in fade-in zoom-in-95 duration-150 w-[280px]">
+        <div className="absolute top-full left-0 z-50 mt-1 p-3 bg-surface rounded-md-custom border border-[var(--border-color)] shadow-soft-md animate-in fade-in zoom-in-95 duration-150 w-[280px]">
            <div className="flex justify-between items-center mb-4">
               <span className="text-sm font-semibold text-[var(--text-primary)]">October 2026</span>
               <div className="flex gap-1">
@@ -378,7 +378,7 @@ const Card = ({  className, ...props  }: any) => (
 const MetricCard = ({  title, value, trend, isUp, inverseGood = false, className  }: any) => {
   const t = useT();
   const isPositive = (isUp && !inverseGood) || (!isUp && inverseGood);
-  const trendColor = trend === '0%' ? 'text-[var(--text-secondary)]' : isPositive ? 'text-[#5C856A]' : 'text-[#9B5050]';
+  const trendColor = trend === '0%' ? 'text-[var(--text-secondary)]' : isPositive ? 'text-[var(--color-success-700)]' : 'text-[var(--color-danger-700)]';
   return (
     <Card className={cn("transition-shadow hover:shadow-soft-md p-5 flex flex-col justify-between", className)}>
       <div className="text-sm font-medium text-[var(--text-secondary)] mb-3">{title}</div>
@@ -451,7 +451,7 @@ const DataTable = ({  columns, data, loading, pagination = true  }: any) => {
         </TableBody>
       </Table>
       {pagination && data.length > 0 && (
-        <div className="border-t border-[var(--border-color)] px-4 py-3 flex items-center justify-between bg-[#FCFBF9]">
+        <div className="border-t border-[var(--border-color)] px-4 py-3 flex items-center justify-between bg-[var(--color-surface)]">
           <span className="text-xs text-[var(--text-secondary)]">{t('templates22PlatformAdminInvite.tableShowingResults', { count: data.length })}</span>
           <div className="flex gap-2">
               <Button variant="outline" size="sm" disabled>{t('templates22PlatformAdminInvite.tablePrevious')}</Button>
@@ -495,7 +495,7 @@ const Drawer = ({  isOpen, onClose, title, children, footer, widthClass = "max-w
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-6">{children}</div>
-        {footer && <div className="p-6 border-t border-[var(--border-color)] bg-[#FCFBF9]">{footer}</div>}
+        {footer && <div className="p-6 border-t border-[var(--border-color)] bg-[var(--color-surface)]">{footer}</div>}
       </div>
     </div>
   );
@@ -504,10 +504,10 @@ const Drawer = ({  isOpen, onClose, title, children, footer, widthClass = "max-w
 // --- ALERT & TOAST ---
 const Alert = ({  variant = "info", title, children, className  }: any) => {
   const variants = {
-    info: "bg-[#F4F7FB] border-[#A5B4CB]/40 text-[#4A648A] [&>svg]:text-[#4A648A]",
-    success: "bg-[#F3F9F5] border-[#8FBFA0]/40 text-[#427A5B] [&>svg]:text-[#427A5B]",
-    warning: "bg-[#FDF9F0] border-[#E6C07B]/40 text-[#9E814D] [&>svg]:text-[#9E814D]",
-    error: "bg-[#FDF8F8] border-[#D97C7C]/40 text-[#9B5050] [&>svg]:text-[#9B5050]",
+    info: "bg-[var(--color-info-50)] border-[var(--color-info-500)]/40 text-[var(--color-info-700)] [&>svg]:text-[var(--color-info-700)]",
+    success: "bg-[var(--color-success-50)] border-[var(--color-success-500)]/40 text-[var(--color-success-700)] [&>svg]:text-[var(--color-success-700)]",
+    warning: "bg-[var(--color-warning-50)] border-[var(--color-warning-500)]/40 text-[var(--color-warning-700)] [&>svg]:text-[var(--color-warning-700)]",
+    error: "bg-[var(--color-danger-50)] border-[var(--color-danger-500)]/40 text-[var(--color-danger-700)] [&>svg]:text-[var(--color-danger-700)]",
   };
   const icons = { info: Info, success: CheckCircle2, warning: AlertCircle, error: ShieldAlert, danger: AlertTriangle };
   const Icon = icons[variant] || Info;
@@ -565,7 +565,7 @@ const CopyButton = ({  text, className  }: any) => {
       className={cn("p-1 hover:bg-[var(--bg-app)] rounded transition-colors text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/50", className)}
       aria-label={t('templates22PlatformAdminInvite.copyToClipboardLabel')}
     >
-      {copied ? <Check className="w-3.5 h-3.5 text-[#5C856A]" /> : <Copy className="w-3.5 h-3.5" />}
+      {copied ? <Check className="w-3.5 h-3.5 text-[var(--color-success-700)]" /> : <Copy className="w-3.5 h-3.5" />}
     </button>
   );
 }
@@ -669,8 +669,8 @@ const NAV_LABEL_KEYS: Record<string, string> = {
 // --- HEADER SUB-COMPONENTS ---
 const EnvBadge = ({  env = 'production'  }: any) => {
   const config = {
-    production: "bg-[var(--primary-gold)]/15 text-[#9E814D] border-[var(--primary-gold)]/30",
-    staging: "bg-white text-[var(--text-secondary)] border-[var(--border-color)]",
+    production: "bg-[var(--primary-gold)]/15 text-[var(--color-warning-700)] border-[var(--primary-gold)]/30",
+    staging: "bg-surface text-[var(--text-secondary)] border-[var(--border-color)]",
     development: "bg-[var(--bg-app)] text-[var(--text-secondary)] border-[var(--border-color)]"
   };
   return (
@@ -701,12 +701,12 @@ const NotificationDropdown = () => {
       </button>
       {isOpen && (
         <div className="absolute right-0 mt-2 w-[320px] bg-[var(--bg-card)] rounded-lg-custom shadow-soft-md border border-[var(--border-color)] overflow-hidden animate-in fade-in zoom-in-95 duration-200 z-50">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-color)] bg-[#FCFBF9]">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-color)] bg-[var(--color-surface)]">
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">{t('templates22PlatformAdminInvite.notificationsHeading')}</h3>
           </div>
           <div className="max-h-[300px] overflow-y-auto">
             {notifications.map((n) => (
-              <div key={n.id} className="px-4 py-3 border-b border-[var(--border-color)]/50 last:border-0 hover:bg-[var(--bg-app)]/50 transition-colors cursor-pointer flex gap-3 bg-[#FAF7F2]/30">
+              <div key={n.id} className="px-4 py-3 border-b border-[var(--border-color)]/50 last:border-0 hover:bg-[var(--bg-app)]/50 transition-colors cursor-pointer flex gap-3 bg-[var(--color-canvas)]/30">
                 <div className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 bg-[var(--primary-gold)]" />
                 <div>
                   <p className="text-sm font-medium text-[var(--text-primary)]">{n.title}</p>
@@ -739,7 +739,7 @@ const HeaderUserMenu = ({  setActiveRoute  }: any) => {
       </button>
       {isOpen && (
         <div className="absolute right-0 mt-2 w-[240px] bg-[var(--bg-card)] rounded-lg-custom shadow-soft-md border border-[var(--border-color)] overflow-hidden animate-in fade-in zoom-in-95 duration-200 z-50">
-          <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[#FCFBF9]">
+          <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--color-surface)]">
             <p className="text-sm font-semibold text-[var(--text-primary)] truncate">Admin User</p>
             <p className="text-xs text-[var(--text-secondary)] truncate">admin@kaori.io</p>
           </div>
@@ -750,7 +750,7 @@ const HeaderUserMenu = ({  setActiveRoute  }: any) => {
           </div>
           <div className="h-[1px] bg-[var(--border-color)]/50 mx-1.5" />
           <div className="p-1.5">
-            <button className="w-full text-left px-2 py-1.5 rounded-md-custom text-sm text-[var(--state-error)] hover:bg-[#FDF8F8] transition-colors flex items-center gap-2 font-medium">
+            <button className="w-full text-left px-2 py-1.5 rounded-md-custom text-sm text-[var(--state-error)] hover:bg-[var(--color-danger-50)] transition-colors flex items-center gap-2 font-medium">
               <LogOut className="w-4 h-4" /> {t('templates22PlatformAdminInvite.signOut')}
             </button>
           </div>
@@ -778,7 +778,7 @@ const GlobalHeader = ({  activeRoute, setActiveRoute, setIsMobileMenuOpen  }: an
   return (
     <header className="h-16 shrink-0 border-b border-[var(--border-color)] bg-[var(--bg-app)]/90 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-6 transition-all duration-300">
       <div className="flex items-center gap-4">
-        <button className="md:hidden p-2 -ml-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white rounded-md-custom transition-colors border border-transparent hover:border-[var(--border-color)]" onClick={() => setIsMobileMenuOpen(true)}>
+        <button className="md:hidden p-2 -ml-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-surface rounded-md-custom transition-colors border border-transparent hover:border-[var(--border-color)]" onClick={() => setIsMobileMenuOpen(true)}>
           <Menu className="w-5 h-5" />
         </button>
         <div className="hidden sm:flex items-center text-sm font-medium">
@@ -793,7 +793,7 @@ const GlobalHeader = ({  activeRoute, setActiveRoute, setIsMobileMenuOpen  }: an
         <div className="hidden sm:flex items-center gap-2">
            <div className="relative group hidden lg:block">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-[14px] h-[14px] text-[var(--text-secondary)] group-focus-within:text-[var(--primary-gold)] transition-colors" />
-              <input type="text" placeholder={t('templates22PlatformAdminInvite.headerSearchPlaceholder')} className="h-8 w-48 pl-8 pr-10 rounded-md-custom bg-white border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-sm" />
+              <input type="text" placeholder={t('templates22PlatformAdminInvite.headerSearchPlaceholder')} className="h-8 w-48 pl-8 pr-10 rounded-md-custom bg-surface border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-sm" />
             </div>
             <Button variant="outline" size="sm" onClick={() => setActiveRoute('workspace-new')} className="hidden md:flex"><Plus className="w-3.5 h-3.5 mr-1.5" /> {t('templates22PlatformAdminInvite.newWorkspaceButton')}</Button>
         </div>
@@ -830,7 +830,7 @@ const GlobalSidebar = ({  isMobile, activeRoute, setActiveRoute, isCollapsed, se
   return (
     <aside className={cn("relative flex flex-col h-full bg-[var(--bg-sidebar)] border-r border-[var(--border-color)] sidebar-transition z-30", isMobile ? 'w-[280px]' : collapsed ? 'w-[72px]' : 'w-[240px]')}>
       <div className={`flex items-center h-16 shrink-0 border-b border-[var(--border-color)]/50 sidebar-transition ${collapsed ? 'px-0 justify-center' : 'px-5 gap-3'}`}>
-        <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-white shadow-soft-sm border border-[var(--border-color)] shrink-0">
+        <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-surface shadow-soft-sm border border-[var(--border-color)] shrink-0">
           <svg className="w-5 h-5 text-[var(--primary-gold)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M12 22C12 22 10 16 4 16C4 16 8 13 12 14C16 13 20 16 20 16C14 16 12 22 12 22Z" fill="currentColor" fillOpacity="0.1"/>
             <path d="M12 14C12 14 10 8 12 2C14 8 12 14 12 14Z" fill="currentColor" fillOpacity="0.1"/>
@@ -977,7 +977,7 @@ const PlatformAdminInvitePage = ({  setActiveRoute  }: any) => {
                 <div className="mt-2 text-xs text-[var(--text-secondary)] bg-[var(--bg-app)] p-3 rounded-md-custom border border-[var(--border-color)]">
                   {formData.role === 'Super Admin' && (
                     <div className="flex flex-col gap-2">
-                      <span className="text-[#9B5050] font-medium flex items-center gap-1.5">
+                      <span className="text-[var(--color-danger-700)] font-medium flex items-center gap-1.5">
                         <AlertTriangle className="w-3.5 h-3.5" /> {t('templates22PlatformAdminInvite.roleDescSuperAdminBadge')}
                       </span>
                       <span>{t('templates22PlatformAdminInvite.roleDescSuperAdminBody')}</span>
@@ -1010,8 +1010,8 @@ const PlatformAdminInvitePage = ({  setActiveRoute  }: any) => {
         <div className="animate-in fade-in zoom-in-[0.98] duration-500">
            <PageHeader title={t('templates22PlatformAdminInvite.invitationSentTitle')} />
            <Card className="p-8 mt-8 shadow-soft-md flex flex-col items-center text-center">
-             <div className="w-16 h-16 rounded-full bg-[#F3F9F5] border border-[#8FBFA0]/40 flex items-center justify-center mb-6">
-               <CheckCircle2 className="w-8 h-8 text-[#5C856A]" />
+             <div className="w-16 h-16 rounded-full bg-[var(--color-success-50)] border border-[var(--color-success-500)]/40 flex items-center justify-center mb-6">
+               <CheckCircle2 className="w-8 h-8 text-[var(--color-success-700)]" />
              </div>
              <h2 className="text-xl font-semibold text-[var(--text-primary)] mb-2">{t('templates22PlatformAdminInvite.invitationSentHeading')}</h2>
              <p className="text-sm text-[var(--text-secondary)] mb-8 max-w-sm">
@@ -1059,7 +1059,7 @@ const AdminActionsDropdown = ({  admin, onRemove, onSuspend, onActivate, onReset
         <MoreVertical className="w-4 h-4"/>
       </button>
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-[var(--border-color)] shadow-soft-md rounded-lg-custom z-50 py-1.5 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute right-0 top-full mt-1 w-48 bg-surface border border-[var(--border-color)] shadow-soft-md rounded-lg-custom z-50 py-1.5 animate-in fade-in zoom-in-95 duration-100">
           
           <button className="w-full text-left px-3 py-1.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-app)] flex items-center gap-2 transition-colors">
             <Shield className="w-4 h-4 text-[var(--text-secondary)]"/> {t('templates22PlatformAdminInvite.changeRole')}
@@ -1077,14 +1077,14 @@ const AdminActionsDropdown = ({  admin, onRemove, onSuspend, onActivate, onReset
           {admin.status === 'Active' || admin.status === 'Invited' ? (
             <button
               onClick={() => { onSuspend(admin); setIsOpen(false); }}
-              className="w-full text-left px-3 py-1.5 text-sm text-[var(--state-warning)] hover:bg-[#FDF9F0] flex items-center gap-2 transition-colors font-medium"
+              className="w-full text-left px-3 py-1.5 text-sm text-[var(--state-warning)] hover:bg-[var(--color-warning-50)] flex items-center gap-2 transition-colors font-medium"
             >
               <Ban className="w-4 h-4 opacity-80"/> {t('templates22PlatformAdminInvite.suspendAccess')}
             </button>
           ) : (
             <button
               onClick={() => { onActivate(admin); setIsOpen(false); }}
-              className="w-full text-left px-3 py-1.5 text-sm text-[#5C856A] hover:bg-[#F3F9F5] flex items-center gap-2 transition-colors font-medium"
+              className="w-full text-left px-3 py-1.5 text-sm text-[var(--color-success-700)] hover:bg-[var(--color-success-50)] flex items-center gap-2 transition-colors font-medium"
             >
               <Unlock className="w-4 h-4 opacity-80"/> {t('templates22PlatformAdminInvite.restoreAccess')}
             </button>
@@ -1092,7 +1092,7 @@ const AdminActionsDropdown = ({  admin, onRemove, onSuspend, onActivate, onReset
 
           <button
             onClick={() => { onRemove(admin); setIsOpen(false); }}
-            className="w-full text-left px-3 py-1.5 text-sm text-[var(--state-error)] hover:bg-[#FDF8F8] flex items-center gap-2 transition-colors font-medium"
+            className="w-full text-left px-3 py-1.5 text-sm text-[var(--state-error)] hover:bg-[var(--color-danger-50)] flex items-center gap-2 transition-colors font-medium"
           >
             <Trash2 className="w-4 h-4 opacity-80"/> {t('templates22PlatformAdminInvite.removeAdmin')}
           </button>
@@ -1209,7 +1209,7 @@ const PlatformAdminsPage = ({  setActiveRoute  }: any) => {
           <div className="relative w-full sm:w-72 shrink-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)]" />
             <input
-              className="h-10 w-full pl-9 pr-3 rounded-md-custom border border-[var(--border-color)] bg-white text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-soft-sm"
+              className="h-10 w-full pl-9 pr-3 rounded-md-custom border border-[var(--border-color)] bg-surface text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-soft-sm"
               placeholder={t('templates22PlatformAdminInvite.searchAdminsPlaceholder')}
               value={search}
               onChange={(e: any) => setSearch(e.target.value)}
@@ -1345,7 +1345,7 @@ const ApiKeyDetailPage = ({  setActiveRoute  }: any) => {
       {/* Success Toast */}
       {showSavedToast && (
         <div className="absolute top-0 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-top-4 duration-300">
-          <div className="bg-[#F3F9F5] border border-[#8FBFA0] text-[#427A5B] px-4 py-2 rounded-full shadow-soft-md flex items-center gap-2 text-sm font-medium">
+          <div className="bg-[var(--color-success-50)] border border-[var(--color-success-500)] text-[var(--color-success-700)] px-4 py-2 rounded-full shadow-soft-md flex items-center gap-2 text-sm font-medium">
             <CheckCircle2 className="w-4 h-4" /> {t('templates22PlatformAdminInvite.keySettingsUpdated')}
           </div>
         </div>
@@ -1536,7 +1536,7 @@ const ApiKeyDetailPage = ({  setActiveRoute  }: any) => {
               <span className="font-mono text-sm text-[var(--text-primary)] flex-1 overflow-x-auto whitespace-nowrap scrollbar-hide select-all">
                 {generatedKey}
               </span>
-              <CopyButton text={generatedKey} className="shrink-0 bg-white border border-[var(--border-color)] shadow-sm" />
+              <CopyButton text={generatedKey} className="shrink-0 bg-surface border border-[var(--border-color)] shadow-sm" />
             </div>
           </div>
         )}
@@ -1602,7 +1602,7 @@ const KeyActionsDropdown = ({  apiKey, onRevoke, onRotate, onViewDetails  }: any
 
               <button
                 onClick={() => { onRevoke(apiKey); setIsOpen(false); }}
-                className="w-full text-left px-3 py-1.5 text-sm text-[var(--state-warning)] hover:bg-[#FDF9F0] flex items-center gap-2 transition-colors font-medium"
+                className="w-full text-left px-3 py-1.5 text-sm text-[var(--state-warning)] hover:bg-[var(--color-warning-50)] flex items-center gap-2 transition-colors font-medium"
               >
                 <Ban className="w-4 h-4 opacity-80" /> {t('templates22PlatformAdminInvite.revokeKeyConfirm')}
               </button>
@@ -1610,7 +1610,7 @@ const KeyActionsDropdown = ({  apiKey, onRevoke, onRotate, onViewDetails  }: any
           )}
 
           {apiKey.status === 'Revoked' && (
-            <button className="w-full text-left px-3 py-1.5 text-sm text-[var(--state-error)] hover:bg-[#FDF8F8] flex items-center gap-2 transition-colors font-medium mt-1">
+            <button className="w-full text-left px-3 py-1.5 text-sm text-[var(--state-error)] hover:bg-[var(--color-danger-50)] flex items-center gap-2 transition-colors font-medium mt-1">
               <Trash2 className="w-4 h-4 opacity-80" /> {t('templates22PlatformAdminInvite.deleteAction')}
             </button>
           )}
@@ -1711,7 +1711,7 @@ const ApiKeysPage = ({  setActiveRoute  }: any) => {
           <div className="relative w-full sm:w-72 shrink-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)]" />
             <input
-              className="h-10 w-full pl-9 pr-3 rounded-md-custom border border-[var(--border-color)] bg-white text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-soft-sm"
+              className="h-10 w-full pl-9 pr-3 rounded-md-custom border border-[var(--border-color)] bg-surface text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-soft-sm"
               placeholder={t('templates22PlatformAdminInvite.searchKeysPlaceholder')}
               value={search}
               onChange={(e: any) => setSearch(e.target.value)}
@@ -1789,7 +1789,7 @@ const ApiKeysPage = ({  setActiveRoute  }: any) => {
               <span className="font-mono text-sm text-[var(--text-primary)] flex-1 overflow-x-auto whitespace-nowrap scrollbar-hide select-all">
                 {generatedKey}
               </span>
-              <CopyButton text={generatedKey} className="shrink-0 bg-white border border-[var(--border-color)] shadow-sm" />
+              <CopyButton text={generatedKey} className="shrink-0 bg-surface border border-[var(--border-color)] shadow-sm" />
             </div>
           </div>
         )}
@@ -1871,11 +1871,11 @@ const ApiKeyNewPage = ({  setActiveRoute  }: any) => {
              subtitle={t('templates22PlatformAdminInvite.apiKeyCreatedSubtitle')}
            />
            <Card className="p-6 sm:p-8 mt-8 shadow-soft-md border-[var(--primary-gold)]/30">
-             <Alert variant="warning" className="mb-6 bg-[#FDF9F0] border-[#E6C07B]/40">
+             <Alert variant="warning" className="mb-6 bg-[var(--color-warning-50)] border-[var(--color-warning-500)]/40">
                <div className="flex items-start gap-2">
                  <div>
-                   <h4 className="text-sm font-semibold text-[#9E814D] mb-1">{t('templates22PlatformAdminInvite.copyKeyNowTitle')}</h4>
-                   <p className="text-xs text-[#9E814D]/90">{t('templates22PlatformAdminInvite.copyKeyNowBody')}</p>
+                   <h4 className="text-sm font-semibold text-[var(--color-warning-700)] mb-1">{t('templates22PlatformAdminInvite.copyKeyNowTitle')}</h4>
+                   <p className="text-xs text-[var(--color-warning-700)]/90">{t('templates22PlatformAdminInvite.copyKeyNowBody')}</p>
                  </div>
                </div>
              </Alert>
@@ -1886,7 +1886,7 @@ const ApiKeyNewPage = ({  setActiveRoute  }: any) => {
                  <span className="font-mono text-sm sm:text-base text-[var(--text-primary)] flex-1 overflow-x-auto whitespace-nowrap scrollbar-hide select-all">
                    {generatedKey}
                  </span>
-                 <CopyButton text={generatedKey} className="shrink-0 bg-white border border-[var(--border-color)] shadow-sm w-8 h-8 flex items-center justify-center" />
+                 <CopyButton text={generatedKey} className="shrink-0 bg-surface border border-[var(--border-color)] shadow-sm w-8 h-8 flex items-center justify-center" />
                </div>
              </div>
 

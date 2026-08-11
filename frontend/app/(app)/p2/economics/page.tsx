@@ -189,7 +189,7 @@ function NovCurrentCard({ entry }: { entry: NovMonthEntry }) {
             </div>
             <div>
               <div className="text-ink-muted">{t('economicsPage.costLabel')}</div>
-              <div className="font-semibold text-[#2E2A24]">−{fmtVNDShort(cost)}</div>
+              <div className="font-semibold text-[var(--color-ink)]">−{fmtVNDShort(cost)}</div>
             </div>
           </div>
         </div>
@@ -199,7 +199,7 @@ function NovCurrentCard({ entry }: { entry: NovMonthEntry }) {
           {costs.map(([label, val]) => (
             <div key={label} className="rounded-lg border border-subtle/60 px-3 py-2">
               <div className="text-xs text-ink-muted">{label}</div>
-              <div className="text-sm font-medium text-[#2E2A24]">{fmtVNDShort(val)}</div>
+              <div className="text-sm font-medium text-[var(--color-ink)]">{fmtVNDShort(val)}</div>
             </div>
           ))}
         </div>
@@ -246,15 +246,15 @@ function RoiSubscriptionView({
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         {optedIn ? (
-          <><BadgeCheck className="h-5 w-5 text-emerald-700" /><span className="font-medium text-[#2E2A24]">{t('economicsPage.roiEnabledLabel')}</span></>
+          <><BadgeCheck className="h-5 w-5 text-emerald-700" /><span className="font-medium text-[var(--color-ink)]">{t('economicsPage.roiEnabledLabel')}</span></>
         ) : (
-          <><Hourglass className="h-5 w-5 text-ink-muted" /><span className="font-medium text-[#2E2A24]">{t('economicsPage.roiDisabledLabel')}</span></>
+          <><Hourglass className="h-5 w-5 text-ink-muted" /><span className="font-medium text-[var(--color-ink)]">{t('economicsPage.roiDisabledLabel')}</span></>
         )}
       </div>
       <div className="flex flex-wrap gap-6 text-sm">
         <div>
           <div className="text-ink-muted">{t('economicsPage.roiDataAccumulated')}</div>
-          <div className="font-medium text-[#2E2A24]">{t('economicsPage.monthsProgress', { months, min: ROI_MIN_MONTHS })}</div>
+          <div className="font-medium text-[var(--color-ink)]">{t('economicsPage.monthsProgress', { months, min: ROI_MIN_MONTHS })}</div>
         </div>
         <div>
           <div className="text-ink-muted">{t('economicsPage.eligibleHeading')}</div>

@@ -47,6 +47,8 @@ const CHROME: Record<string, Tr> = {
   'Hợp đồng': { en: 'Contracts', ja: '契約', ko: '계약', zh: '合同' },
   'Duyệt & Phân quyền': { en: 'Approvals & Access', ja: '承認＆権限', ko: '승인 & 권한', zh: '审批与权限' },
   'Kho tài liệu': { en: 'Document Store', ja: '文書庫', ko: '문서 저장소', zh: '文档库' },
+  'Bộ hồ sơ gọi vốn': { en: 'Fundraising Dossier', ja: '資金調達資料一式', ko: '투자 유치 서류철', zh: '融资材料集' },
+  'Bộ hồ sơ': { en: 'Dossiers', ja: '資料一式', ko: '서류철', zh: '材料集' },
   'Quyết định': { en: 'Decisions', ja: '意思決定', ko: '의사결정', zh: '决策' },
   'Nhật ký quyết định': { en: 'Decision Log', ja: '意思決定ログ', ko: '의사결정 로그', zh: '决策日志' },
   'Phân quyền': { en: 'Access Control', ja: 'アクセス権限', ko: '접근 권한', zh: '权限管理' },

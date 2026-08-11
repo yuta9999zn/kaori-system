@@ -81,7 +81,7 @@ export default function TwoHPage() {
               <label className="text-sm font-medium text-[var(--text-primary)]">Nguồn</label>
               <div className="relative mt-1">
                 <Database className="w-4 h-4 text-[var(--text-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
-                <select value={sourceId} onChange={(e) => setSourceId(e.target.value)} className="w-full pl-9 pr-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30">
+                <select value={sourceId} onChange={(e) => setSourceId(e.target.value)} className="w-full pl-9 pr-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30">
                   {sources.length === 0 && <option value="">— Chưa có Gold feature —</option>}
                   {sources.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
                 </select>
@@ -89,7 +89,7 @@ export default function TwoHPage() {
             </div>
             <div>
               <label className="text-sm font-medium text-[var(--text-primary)]">Câu hỏi (K-10)</label>
-              <input type="text" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ví dụ: Bao nhiêu doanh thu mất do giao hàng trễ Q2?" className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+              <input type="text" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ví dụ: Bao nhiêu doanh thu mất do giao hàng trễ Q2?" className="mt-1 w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
             </div>
           </div>
 

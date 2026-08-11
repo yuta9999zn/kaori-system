@@ -128,7 +128,7 @@ export function FolderTree({ selected, onSelect, refreshKey, onProblem }: {
         <Search className="w-3.5 h-3.5 text-[var(--text-secondary)] absolute left-2.5 top-1/2 -translate-y-1/2" />
         <input value={filter} onChange={(e) => setFilter(e.target.value)}
           placeholder={t('dmsTree.placeholderFilter')}
-          className="w-full pl-8 pr-2 py-1.5 bg-white border border-[var(--border-color)] rounded text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+          className="w-full pl-8 pr-2 py-1.5 bg-surface border border-[var(--border-color)] rounded text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
       </div>
       {roots === null ? (
         <div className="py-6 text-center"><Loader2 className="w-4 h-4 animate-spin inline text-[var(--text-secondary)]" /></div>

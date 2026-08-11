@@ -168,7 +168,7 @@ export default function WorkspaceMembersPage({
                       <button
                         type="button"
                         onClick={() => setRemoveTarget(m)}
-                        className="p-1.5 text-[var(--text-secondary)] hover:text-[#9B5050] hover:bg-[var(--state-error)]/8 rounded-md-custom transition-colors"
+                        className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--color-danger-700)] hover:bg-[var(--state-error)]/8 rounded-md-custom transition-colors"
                         aria-label={t('membersPage.removeMember')}
                       >
                         <Trash2 className="w-4 h-4" />
@@ -229,7 +229,7 @@ export default function WorkspaceMembersPage({
             </div>
 
             <div className="flex items-start gap-2 text-xs text-[var(--text-secondary)] bg-[var(--state-info)]/10 border border-[var(--state-info)]/30 rounded-md-custom px-3 py-2">
-              <ShieldCheck className="w-4 h-4 text-[#52647D] shrink-0 mt-0.5" />
+              <ShieldCheck className="w-4 h-4 text-[var(--color-info-700)] shrink-0 mt-0.5" />
               <span>{t('membersPage.managerRequiredNote')}</span>
             </div>
 

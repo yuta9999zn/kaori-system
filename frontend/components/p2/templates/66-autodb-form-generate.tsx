@@ -274,7 +274,7 @@ function FormPreview({
   const visibleCols = schema.columns.filter((c) => columnFlags[c.name]?.include);
 
   return (
-    <div className="bg-white border border-[var(--border-color)] rounded-lg-custom shadow-soft-sm overflow-hidden">
+    <div className="bg-surface border border-[var(--border-color)] rounded-lg-custom shadow-soft-sm overflow-hidden">
       <div className="border-b border-[var(--border-color)] px-4 py-2 flex items-center justify-between bg-[var(--bg-app)]">
         <div className="flex items-center gap-2">
           <Eye className="w-4 h-4 text-[var(--primary-gold-dark)]" />
@@ -293,7 +293,7 @@ function FormPreview({
                 </label>
                 <input
                   type={c.type === 'date' ? 'date' : c.type === 'integer' || c.type === 'numeric' ? 'number' : 'text'}
-                  className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
+                  className="w-full h-10 px-3 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
                   placeholder={t('templates66AutodbFormGenerate.inputPlaceholder', { label: c.vi_label.toLowerCase() })}
                   readOnly
                 />

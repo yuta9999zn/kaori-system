@@ -82,7 +82,7 @@ export default function CleaningReview({
     <div className="flex items-center justify-center py-24">
       <div className="text-center space-y-3">
         <Loader2 className="w-9 h-9 text-brand-400 animate-spin mx-auto" />
-        <p className="text-small text-[#7A7266]">{t("pipelineCleaningreview.loadingAnalyzing")}</p>
+        <p className="text-small text-[var(--color-ink-muted)]">{t("pipelineCleaningreview.loadingAnalyzing")}</p>
       </div>
     </div>
   );
@@ -90,8 +90,8 @@ export default function CleaningReview({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-h2 font-serif text-[#2E2A24]">{t("pipelineCleaningreview.title")}</h2>
-        <p className="text-small text-[#7A7266] mt-1">
+        <h2 className="text-h2 font-serif text-[var(--color-ink)]">{t("pipelineCleaningreview.title")}</h2>
+        <p className="text-small text-[var(--color-ink-muted)] mt-1">
           {t("pipelineCleaningreview.subtitle")}
         </p>
       </div>
@@ -115,19 +115,19 @@ export default function CleaningReview({
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-body-strong text-[#2E2A24]">{rule.name}</span>
+                    <span className="text-body-strong text-[var(--color-ink)]">{rule.name}</span>
                     <Badge tone={rule.safe ? "success" : "warning"}>
                       {rule.safe ? t("pipelineCleaningreview.badgeSafe") : t("pipelineCleaningreview.badgeNeedsConfirm")}
                     </Badge>
                     {rule.suggested === true && <Badge tone="info">{t("pipelineCleaningreview.badgeSuggested")}</Badge>}
                   </div>
-                  <p className="text-small text-[#7A7266] mt-0.5">{rule.description}</p>
+                  <p className="text-small text-[var(--color-ink-muted)] mt-0.5">{rule.description}</p>
                   {/* CR-0016 — measured evidence behind the line-total suggestion */}
                   {rule.rationale && (
                     <div className="mt-2 rounded-lg bg-brand-50/60 border border-brand-100 px-3 py-2">
-                      <p className="text-small text-[#2E2A24]">{rule.rationale}</p>
+                      <p className="text-small text-[var(--color-ink)]">{rule.rationale}</p>
                       {rule.amount_signals && (
-                        <div className="text-tiny text-[#7A7266] mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
+                        <div className="text-tiny text-[var(--color-ink-muted)] mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
                           {rule.amount_signals.unit_price_median != null && (
                             <span>{t("pipelineCleaningreview.signalUnitPrice", { value: rule.amount_signals.unit_price_median })}</span>
                           )}
@@ -146,7 +146,7 @@ export default function CleaningReview({
                     </div>
                   )}
                   {rule.target_columns && rule.target_columns.length > 0 && (
-                    <p className="text-tiny text-[#A89F90] mt-1 font-mono">
+                    <p className="text-tiny text-[var(--color-ink-muted)] mt-1 font-mono">
                       → {rule.target_columns.join(", ")}
                     </p>
                   )}
@@ -165,7 +165,7 @@ export default function CleaningReview({
       )}
 
       <div className="flex items-center justify-between">
-        <p className="text-small text-[#7A7266]">{t("pipelineCleaningreview.selectedCount", { selected: selected.size, total: rules.length })}</p>
+        <p className="text-small text-[var(--color-ink-muted)]">{t("pipelineCleaningreview.selectedCount", { selected: selected.size, total: rules.length })}</p>
         <Button onClick={handleApply} loading={applying} disabled={selected.size === 0}>
           {applying ? t("pipelineCleaningreview.applying") : t("pipelineCleaningreview.applyAndContinue")}
         </Button>

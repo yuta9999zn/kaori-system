@@ -271,6 +271,10 @@ public class RouteConfig {
                       // ADR-0042 doc-type templates (Confluence-style blueprints)
                       "/api/v1/document-templates",
                       "/api/v1/document-templates/**",
+                      // Bộ hồ sơ gọi vốn (mig 145) — đọc cả bộ, bắt mâu thuẫn chéo
+                      "/api/v1/dossier-kinds",
+                      "/api/v1/dossiers",
+                      "/api/v1/dossiers/**",
                       // ADR-0026 Industry Template bootstrap (mig 101-103).
                       // industry_bootstrap.py lists industries + dry-run/apply
                       // bootstrap. Served by ai-orchestrator WITHOUT /api/v1

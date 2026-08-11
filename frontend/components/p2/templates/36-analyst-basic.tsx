@@ -181,7 +181,7 @@ export default function AnalystBasicPage() {
               <select
                 value={pipelineId}
                 onChange={(e) => setPipelineId(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+                className="w-full pl-9 pr-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
               >
                 {pipelines.length === 0 && <option value="">{t('templates36AnalystBasic.noPipeline')}</option>}
                 {pipelines.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
@@ -229,7 +229,7 @@ export default function AnalystBasicPage() {
               onChange={(e) => setQuestion(e.target.value)}
               rows={3}
               placeholder={t('templates36AnalystBasic.questionPlaceholder')}
-              className="mt-1 w-full px-3 py-2 text-sm bg-white border border-[var(--border-color)] rounded-md-custom focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+              className="mt-1 w-full px-3 py-2 text-sm bg-surface border border-[var(--border-color)] rounded-md-custom focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
             />
           </div>
 

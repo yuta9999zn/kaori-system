@@ -72,13 +72,13 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen w-full flex bg-canvas overflow-hidden selection:bg-[var(--color-brand-500)]/30">
       {/* ── LEFT — brand panel (lg only) ─────────────────────────────── */}
-      <div className="relative hidden lg:flex w-1/2 flex-col justify-between p-12 overflow-hidden bg-gradient-to-br from-[#FAF7F2] via-[#F4EFE6] to-[#E9E7E2]">
+      <div className="relative hidden lg:flex w-1/2 flex-col justify-between p-12 overflow-hidden bg-gradient-to-br from-[var(--surface-sand)] via-[var(--surface-muted)] to-[var(--surface-canvas)]">
         <div className="absolute inset-0 bg-pattern z-0" />
-        <div className="absolute -top-32 -left-32 w-96 h-96 bg-[#D9C6C6] rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" />
-        <div className="absolute bottom-10 -right-20 w-[30rem] h-[30rem] bg-[#AFC3B1] rounded-full mix-blend-multiply filter blur-[100px] opacity-20" />
+        <div className="absolute -top-32 -left-32 w-96 h-96 bg-[var(--color-brand-500)] rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-pulse" />
+        <div className="absolute bottom-10 -right-20 w-[30rem] h-[30rem] bg-[var(--color-chart-2)] rounded-full mix-blend-screen filter blur-[100px] opacity-20" />
 
         <div className="relative z-10 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm border border-[var(--color-subtle)]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface shadow-sm border border-[var(--color-subtle)]">
             <KaoriLogo size={24} detailed className="text-[var(--color-brand-500)]" />
           </div>
           <span className="font-serif text-xl font-semibold text-[var(--color-ink)] tracking-wide">Kaori</span>
@@ -109,13 +109,13 @@ export default function LoginPage() {
         </div>
         {/* Mobile logo */}
         <div className="absolute top-8 left-8 flex items-center gap-2 lg:hidden">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm border border-[var(--color-subtle)]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface shadow-sm border border-[var(--color-subtle)]">
             <KaoriLogo size={20} />
           </div>
           <span className="font-serif text-lg font-medium text-[var(--color-ink)]">Kaori</span>
         </div>
 
-        <div className="w-full max-w-[420px] rounded-2xl bg-white p-8 shadow-soft-md border border-[var(--color-subtle)]/60 animate-fade-in">
+        <div className="w-full max-w-[420px] rounded-2xl bg-surface p-8 shadow-soft-md border border-[var(--color-subtle)]/60 animate-fade-in">
           <div className="flex flex-col space-y-2 mb-8">
             <h2 className="font-serif text-3xl font-semibold tracking-tight text-[var(--color-ink)]">
               {t("loginPage.welcomeBack")}
@@ -244,7 +244,7 @@ export default function LoginPage() {
                     setSsoLoading(null);
                   }
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-md-custom border border-[var(--color-subtle)] bg-white px-4 py-2.5 text-sm font-medium text-[var(--color-ink)] hover:bg-canvas hover:border-[var(--color-brand-500)]/40 transition-colors disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-md-custom border border-[var(--color-subtle)] bg-surface px-4 py-2.5 text-sm font-medium text-[var(--color-ink)] hover:bg-canvas hover:border-[var(--color-brand-500)]/40 transition-colors disabled:opacity-50"
               >
                 {ssoLoading === provider.id ? (
                   <span className="h-4 w-4 inline-block animate-spin rounded-full border-2 border-[var(--color-ink-muted)] border-t-transparent" />
@@ -282,7 +282,7 @@ export default function LoginPage() {
             </p>
             <Link
               href="/register"
-              className="block w-full text-center px-4 py-2.5 rounded-md-custom border border-[var(--color-subtle)] text-sm font-medium text-[var(--color-ink)] bg-white hover:bg-canvas hover:border-[var(--color-brand-500)]/40 transition-colors"
+              className="block w-full text-center px-4 py-2.5 rounded-md-custom border border-[var(--color-subtle)] text-sm font-medium text-[var(--color-ink)] bg-surface hover:bg-canvas hover:border-[var(--color-brand-500)]/40 transition-colors"
             >
               {t("loginPage.registerLink")}
             </Link>

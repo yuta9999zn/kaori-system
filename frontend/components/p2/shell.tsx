@@ -4,7 +4,7 @@
 // ============================================================================
 // Kaori AI — User Enterprise (P2) — Shared App Shell
 // ----------------------------------------------------------------------------
-// Cream sidebar (#F5F1EA) + KaoriLockup + gold accent + Header. Used by every
+// Cream sidebar (var(--color-sidebar)) + KaoriLockup + gold accent + Header. Used by every
 // signed-in screen (file 9 onwards). Mirrors `frontend/components/layout/
 // Sidebar.tsx` and `frontend/app/(app)/layout.tsx` patterns from the real
 // codebase but lives standalone so templates have no app-router deps.

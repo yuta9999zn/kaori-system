@@ -128,9 +128,9 @@ export default function UserInvite() {
             {results.map((r) => (
               <div key={r.email} className="flex items-center justify-between p-3 rounded-md-custom bg-[var(--bg-app)]/50">
                 <span className="text-sm text-[var(--text-primary)]">{r.email}</span>
-                {r.status === 'sent'      && <span className="text-xs text-[#5C856A] flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> {t('templates12UserInvite.statusSent')}</span>}
-                {r.status === 'duplicate' && <span className="text-xs text-[#9E814D]">{t('templates12UserInvite.statusDuplicate')}</span>}
-                {r.status === 'failed'    && <span className="text-xs text-[#9B5050]">{r.message ?? t('templates12UserInvite.statusFailed')}</span>}
+                {r.status === 'sent'      && <span className="text-xs text-[var(--color-success-700)] flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> {t('templates12UserInvite.statusSent')}</span>}
+                {r.status === 'duplicate' && <span className="text-xs text-[var(--color-warning-700)]">{t('templates12UserInvite.statusDuplicate')}</span>}
+                {r.status === 'failed'    && <span className="text-xs text-[var(--color-danger-700)]">{r.message ?? t('templates12UserInvite.statusFailed')}</span>}
               </div>
             ))}
           </div>
@@ -145,7 +145,7 @@ export default function UserInvite() {
               onChange={(e) => setEmailsRaw(e.target.value)}
               placeholder={'nguyen.an@congty.vn\ntran.binh@congty.vn'}
               rows={4}
-              className="mt-2 w-full rounded-md-custom border border-[var(--border-color)] bg-white px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/40 focus:border-[var(--primary-gold)]"
+              className="mt-2 w-full rounded-md-custom border border-[var(--border-color)] bg-surface px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/40 focus:border-[var(--primary-gold)]"
               disabled={isSending}
             />
             <p className="text-xs text-[var(--text-secondary)] mt-2">
@@ -175,7 +175,7 @@ export default function UserInvite() {
                     'w-5 h-5 rounded-full border flex items-center justify-center mt-0.5 shrink-0',
                     role === r.id ? 'border-[var(--primary-gold)] bg-[var(--primary-gold)]' : 'border-[var(--border-color)]',
                   )}>
-                    {role === r.id && <span className="w-2 h-2 rounded-full bg-white" />}
+                    {role === r.id && <span className="w-2 h-2 rounded-full bg-surface" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-[var(--text-primary)]">{r.title}</p>
@@ -185,7 +185,7 @@ export default function UserInvite() {
               ))}
             </div>
             {role === 'MANAGER' && (
-              <div className="mt-3 flex items-start gap-2 p-3 rounded-md-custom bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/30 text-xs text-[#9E814D]">
+              <div className="mt-3 flex items-start gap-2 p-3 rounded-md-custom bg-[var(--state-warning)]/10 border border-[var(--state-warning)]/30 text-xs text-[var(--color-warning-700)]">
                 <Info className="w-4 h-4 shrink-0 mt-0.5 text-[var(--state-warning)]" />
                 <p>
                   {t('templates12UserInvite.managerWarning')}
@@ -202,7 +202,7 @@ export default function UserInvite() {
               placeholder={t('templates12UserInvite.messagePlaceholder')}
               rows={3}
               maxLength={500}
-              className="mt-2 w-full rounded-md-custom border border-[var(--border-color)] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/40 focus:border-[var(--primary-gold)]"
+              className="mt-2 w-full rounded-md-custom border border-[var(--border-color)] bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/40 focus:border-[var(--primary-gold)]"
               disabled={isSending}
             />
             <p className="text-xs text-[var(--text-secondary)] mt-1">{t('templates12UserInvite.msgCharCount', { count: message.length })}</p>

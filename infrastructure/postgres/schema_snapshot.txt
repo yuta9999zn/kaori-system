@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (176 rows)
+## TABLES (179 rows)
 admin_sessions|TABLE|False|False
 adoption_health_snapshots|TABLE|True|False
 agent_sessions|TABLE|True|False
@@ -55,6 +55,9 @@ document_folder|TABLE|True|False
 document_note|TABLE|True|False
 document_repository_file|TABLE|True|False
 document_type_template|TABLE|True|False
+dossier_member|TABLE|True|False
+dossier_report|TABLE|True|False
+dossier|TABLE|True|False
 enterprise_industry_bootstrap|TABLE|True|False
 enterprise_monthly_billing|TABLE|True|True
 enterprise_roi_billing_lines|TABLE|False|False
@@ -180,7 +183,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (2196 rows)
+## COLUMNS (2227 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -841,6 +844,37 @@ document_type_template|section_outline|10|jsonb||||NO|'[]'::jsonb
 document_type_template|template_id|1|uuid||||NO|gen_uuid_v7()
 document_type_template|type_key|5|character varying|40|||NO|
 document_type_template|updated_at|17|timestamp with time zone||||NO|now()
+dossier_member|added_at|6|timestamp with time zone||||NO|now()
+dossier_member|doc_id|4|uuid||||NO|
+dossier_member|doc_kind|5|character varying|32|||NO|
+dossier_member|dossier_id|2|uuid||||NO|
+dossier_member|enterprise_id|3|uuid||||NO|
+dossier_member|member_id|1|uuid||||NO|gen_uuid_v7()
+dossier_report|claims|6|jsonb||||NO|'[]'::jsonb
+dossier_report|contradictions|7|jsonb||||NO|'[]'::jsonb
+dossier_report|coverage|5|jsonb||||NO|'{}'::jsonb
+dossier_report|created_at|14|timestamp with time zone||||NO|now()
+dossier_report|degraded|13|boolean||||NO|false
+dossier_report|dossier_id|2|uuid||||NO|
+dossier_report|enterprise_id|3|uuid||||NO|
+dossier_report|framework|9|jsonb||||NO|'{}'::jsonb
+dossier_report|gaps|11|jsonb||||NO|'[]'::jsonb
+dossier_report|model|12|character varying|40|||NO|'rules-only'::character varying
+dossier_report|next_steps|10|jsonb||||NO|'[]'::jsonb
+dossier_report|readiness|4|numeric||5|4|NO|0
+dossier_report|report_id|1|uuid||||NO|gen_uuid_v7()
+dossier_report|risks|8|jsonb||||NO|'[]'::jsonb
+dossier|created_at|9|timestamp with time zone||||NO|now()
+dossier|created_by|8|uuid||||YES|
+dossier|deleted_at|11|timestamp with time zone||||YES|
+dossier|dossier_id|1|uuid||||NO|gen_uuid_v7()
+dossier|enterprise_id|3|uuid||||NO|
+dossier|external_ref|2|text||||NO|gen_ulid()
+dossier|name_vi|4|character varying|300|||NO|
+dossier|note|7|text||||YES|
+dossier|stage|5|character varying|24|||NO|'pre_seed'::character varying
+dossier|status|6|character varying|16|||NO|'draft'::character varying
+dossier|updated_at|10|timestamp with time zone||||NO|now()
 enterprise_industry_bootstrap|bootstrap_id|1|uuid||||NO|gen_random_uuid()
 enterprise_industry_bootstrap|bootstrapped_at|10|timestamp with time zone||||NO|now()
 enterprise_industry_bootstrap|bootstrapped_by|9|uuid||||YES|
@@ -2378,7 +2412,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (585 rows)
+## INDEXES (593 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -2560,6 +2594,14 @@ document_type_template|document_type_template_pkey|CREATE UNIQUE INDEX document_
 document_type_template|idx_doctpl_enterprise|CREATE INDEX idx_doctpl_enterprise ON public.document_type_template USING btree (enterprise_id, is_active)
 document_type_template|uq_doctpl_external|CREATE UNIQUE INDEX uq_doctpl_external ON public.document_type_template USING btree (external_ref)
 document_type_template|uq_doctpl_scope_key|CREATE UNIQUE INDEX uq_doctpl_scope_key ON public.document_type_template USING btree (COALESCE(enterprise_id, '00000000-0000-0000-0000-000000000000'::uuid), type_key)
+dossier_member|dossier_member_pkey|CREATE UNIQUE INDEX dossier_member_pkey ON public.dossier_member USING btree (member_id)
+dossier_member|idx_dossier_member_doc|CREATE INDEX idx_dossier_member_doc ON public.dossier_member USING btree (enterprise_id, doc_id)
+dossier_member|uq_dossier_member_kind|CREATE UNIQUE INDEX uq_dossier_member_kind ON public.dossier_member USING btree (dossier_id, doc_kind)
+dossier_report|dossier_report_pkey|CREATE UNIQUE INDEX dossier_report_pkey ON public.dossier_report USING btree (report_id)
+dossier_report|idx_dossier_report_latest|CREATE INDEX idx_dossier_report_latest ON public.dossier_report USING btree (enterprise_id, dossier_id, created_at DESC)
+dossier|dossier_pkey|CREATE UNIQUE INDEX dossier_pkey ON public.dossier USING btree (dossier_id)
+dossier|idx_dossier_ent|CREATE INDEX idx_dossier_ent ON public.dossier USING btree (enterprise_id, created_at DESC)
+dossier|uq_dossier_external_ref|CREATE UNIQUE INDEX uq_dossier_external_ref ON public.dossier USING btree (external_ref)
 enterprise_industry_bootstrap|enterprise_industry_bootstrap_enterprise_id_key|CREATE UNIQUE INDEX enterprise_industry_bootstrap_enterprise_id_key ON public.enterprise_industry_bootstrap USING btree (enterprise_id)
 enterprise_industry_bootstrap|enterprise_industry_bootstrap_pkey|CREATE UNIQUE INDEX enterprise_industry_bootstrap_pkey ON public.enterprise_industry_bootstrap USING btree (bootstrap_id)
 enterprise_industry_bootstrap|idx_eib_industry|CREATE INDEX idx_eib_industry ON public.enterprise_industry_bootstrap USING btree (industry_id)
@@ -2965,7 +3007,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (760 rows)
+## CONSTRAINTS (772 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 adoption_health_snapshots_classification_check|adoption_health_snapshots|c|CHECK (((classification)::text = ANY ((ARRAY['healthy'::character varying, 'stable'::character varying, 'stretched'::character varying, 'at_risk'::character varying, 'churn_imminent'::character varying, 'unknown'::character varying])::text[])))
@@ -3084,6 +3126,8 @@ chk_div_status|business_divisions|c|CHECK (((status)::text = ANY ((ARRAY['active
 chk_docrepo_period_kind|document_repository_file|c|CHECK (((period_kind IS NULL) OR ((period_kind)::text = ANY ((ARRAY['day'::character varying, 'week'::character varying, 'month'::character varying, 'quarter'::character varying, 'year'::character varying])::text[]))))
 chk_docsage_extract_status|docsage_extractions|c|CHECK (((extraction_status)::text = ANY ((ARRAY['ok'::character varying, 'partial'::character varying, 'failed'::character varying])::text[])))
 chk_docsage_question_class|docsage_schemas|c|CHECK (((question_class)::text = ANY ((ARRAY['comparison'::character varying, 'aggregation'::character varying, 'relationship'::character varying, 'ranking'::character varying])::text[])))
+chk_dossier_member_kind|dossier_member|c|CHECK (((doc_kind)::text = ANY ((ARRAY['pitch_deck'::character varying, 'business_plan'::character varying, 'financial_model'::character varying, 'charter_license'::character varying, 'cap_table'::character varying, 'term_sheet'::character varying])::text[])))
+chk_dossier_status|dossier|c|CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'analyzing'::character varying, 'ready'::character varying, 'failed'::character varying])::text[])))
 chk_drf_doc_kind|document_repository_file|c|CHECK (((doc_kind)::text = ANY ((ARRAY['file'::character varying, 'authored'::character varying])::text[])))
 chk_drf_tier|document_repository_file|c|CHECK (((storage_tier)::text = ANY ((ARRAY['hot'::character varying, 'warm'::character varying, 'cold'::character varying])::text[])))
 chk_drt_dept_type|department_role_templates|c|CHECK (((dept_type)::text = ANY ((ARRAY['marketing'::character varying, 'sales'::character varying, 'customer_service'::character varying, 'warehouse'::character varying, 'hr'::character varying, 'finance'::character varying, 'custom'::character varying])::text[])))
@@ -3273,6 +3317,15 @@ document_repository_file_supersedes_fkey|document_repository_file|f|FOREIGN KEY 
 document_repository_file_template_id_fkey|document_repository_file|f|FOREIGN KEY (template_id) REFERENCES document_type_template(template_id) ON DELETE SET NULL
 document_type_template_approval_chain_id_fkey|document_type_template|f|FOREIGN KEY (approval_chain_id) REFERENCES approval_chains(chain_id) ON DELETE SET NULL
 document_type_template_pkey|document_type_template|p|PRIMARY KEY (template_id)
+dossier_enterprise_id_fkey|dossier|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+dossier_member_doc_id_fkey|dossier_member|f|FOREIGN KEY (doc_id) REFERENCES document_repository_file(doc_id) ON DELETE CASCADE
+dossier_member_dossier_id_fkey|dossier_member|f|FOREIGN KEY (dossier_id) REFERENCES dossier(dossier_id) ON DELETE CASCADE
+dossier_member_enterprise_id_fkey|dossier_member|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+dossier_member_pkey|dossier_member|p|PRIMARY KEY (member_id)
+dossier_pkey|dossier|p|PRIMARY KEY (dossier_id)
+dossier_report_dossier_id_fkey|dossier_report|f|FOREIGN KEY (dossier_id) REFERENCES dossier(dossier_id) ON DELETE CASCADE
+dossier_report_enterprise_id_fkey|dossier_report|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+dossier_report_pkey|dossier_report|p|PRIMARY KEY (report_id)
 enterprise_industry_bootstrap_enterprise_id_fkey|enterprise_industry_bootstrap|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
 enterprise_industry_bootstrap_enterprise_id_key|enterprise_industry_bootstrap|u|UNIQUE (enterprise_id)
 enterprise_industry_bootstrap_industry_id_fkey|enterprise_industry_bootstrap|f|FOREIGN KEY (industry_id) REFERENCES industry_templates(industry_id) ON DELETE RESTRICT
@@ -3534,6 +3587,7 @@ uq_dfv_folder_version|document_folder_version|u|UNIQUE (folder_id, version_no)
 uq_div_name_per_group|business_divisions|u|UNIQUE (corporate_group_id, name)
 uq_docsage_extractions_cache|docsage_extractions|u|UNIQUE (enterprise_id, schema_id, doc_id)
 uq_docsage_schemas_cache|docsage_schemas|u|UNIQUE (enterprise_id, corpus_hash, question_class)
+uq_dossier_member_kind|dossier_member|u|UNIQUE (dossier_id, doc_kind)
 uq_edge_pair|workflow_edges|u|UNIQUE (workflow_id, source_node_id, target_node_id)
 uq_incident_public|ai_incident|u|UNIQUE (public_ref)
 uq_industry_dept_key|industry_department_templates|u|UNIQUE (industry_id, dept_key)
@@ -3727,7 +3781,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (173 rows)
+## POLICIES (179 rows)
 adoption_health_snapshots|adoption_health_snapshots_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.enterprise_id'::text, true))|
 agent_sessions|admin_bypass_agent_sessions|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 agent_sessions|tenant_agent_sessions|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
@@ -3805,6 +3859,12 @@ document_repository_file|abac_dept_document_repository_file|RESTRICTIVE|['public
 document_repository_file|isolation_document_repository_file|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 document_type_template|admin_bypass_document_type_template|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|(current_setting('app.is_admin'::text, true) = 'true'::text)
 document_type_template|tenant_document_type_template|PERMISSIVE|['public']|ALL|((enterprise_id IS NULL) OR ((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true)))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+dossier_member|admin_bypass_dossier_member|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|(current_setting('app.is_admin'::text, true) = 'true'::text)
+dossier_member|isolation_dossier_member|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+dossier_report|admin_bypass_dossier_report|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|(current_setting('app.is_admin'::text, true) = 'true'::text)
+dossier_report|isolation_dossier_report|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
+dossier|admin_bypass_dossier|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|(current_setting('app.is_admin'::text, true) = 'true'::text)
+dossier|isolation_dossier|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 enterprise_industry_bootstrap|rls_eib_tenant|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)
 enterprise_monthly_billing|admin_bypass_enterprise_monthly_billing|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 enterprise_monthly_billing|tenant_billing|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|

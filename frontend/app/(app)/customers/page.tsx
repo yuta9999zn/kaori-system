@@ -113,7 +113,7 @@ export default function CustomersPage() {
           <Link href={`/customers/${r.customer_id}`} className="text-body-strong text-ink hover:text-brand-500 truncate block">
             {r.customer_name}
           </Link>
-          <p className="text-tiny text-[#B0A698] truncate">
+          <p className="text-tiny text-[var(--color-ink-muted)] truncate">
             {r.contact_person ?? "—"}{r.email ? ` · ${r.email}` : ""}
           </p>
         </div>
@@ -139,14 +139,14 @@ export default function CustomersPage() {
       header: t("customersPage.colCredit"),
       render: (r) => r.credit_rating
         ? <Badge tone={r.credit_rating.startsWith("A") ? "success" : r.credit_rating.startsWith("B") ? "warning" : "neutral"}>{r.credit_rating}</Badge>
-        : <span className="text-tiny text-[#B0A698]">—</span>,
+        : <span className="text-tiny text-[var(--color-ink-muted)]">—</span>,
     },
     {
       key: "relationship_tier",
       header: t("customersPage.colTier"),
       render: (r) => r.relationship_tier
         ? <Badge tone={TIER_TONE[r.relationship_tier]}>{t(TIER_LABEL_KEY[r.relationship_tier])}</Badge>
-        : <span className="text-tiny text-[#B0A698]">—</span>,
+        : <span className="text-tiny text-[var(--color-ink-muted)]">—</span>,
     },
     {
       key: "assigned_account_manager",

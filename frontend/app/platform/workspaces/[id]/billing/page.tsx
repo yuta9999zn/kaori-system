@@ -141,9 +141,9 @@ function BillingKpi({
 }) {
   const haloClass =
     tone === 'error'
-      ? 'bg-[var(--state-error)]/15 text-[#9B5050]'
+      ? 'bg-[var(--state-error)]/15 text-[var(--color-danger-700)]'
       : tone === 'warning'
-        ? 'bg-[var(--state-warning)]/15 text-[#9E814D]'
+        ? 'bg-[var(--state-warning)]/15 text-[var(--color-warning-700)]'
         : 'bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)]';
   return (
     <div className="rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] p-5 shadow-soft-sm">

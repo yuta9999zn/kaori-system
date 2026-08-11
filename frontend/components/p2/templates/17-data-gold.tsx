@@ -217,7 +217,7 @@ function GoldCard({ feature: f, onOpen }: any) {
           <Clock className="w-3 h-3" />
           {f.last_aggregated_at}
         </span>
-        {f.is_stale && <span className="text-[#9E814D] font-medium">Chờ tổng hợp</span>}
+        {f.is_stale && <span className="text-[var(--color-warning-700)] font-medium">Chờ tổng hợp</span>}
       </div>
     </button>
   );
@@ -259,7 +259,7 @@ function GoldDrawer({ feature: f, onClose }: any) {
           {f.error && (
             <div className="rounded-md-custom bg-[var(--state-error)]/10 border border-[var(--state-error)]/30 p-3 flex items-start gap-3">
               <AlertCircle className="w-4 h-4 text-[var(--state-error)] shrink-0 mt-0.5" />
-              <p className="text-sm text-[#9B5050]">{f.error}</p>
+              <p className="text-sm text-[var(--color-danger-700)]">{f.error}</p>
             </div>
           )}
 
@@ -311,10 +311,10 @@ function TrendChip({ pct, isGood }: { pct: number; isGood?: boolean }) {
   // Color logic: positive trend on a "good-up" KPI (revenue) → success.
   // Positive trend on a "good-down" KPI (churn) → error.
   const positive = isGood == null ? up : isGood === up;
-  const cls = positive ? 'text-[#5C856A]' : '#9B5050';
+  const cls = positive ? 'text-[var(--color-success-700)]' : 'var(--color-danger-700)';
   const Icon = up ? TrendingUp : TrendingDown;
   return (
-    <span className="inline-flex items-center gap-0.5 text-[11px] font-medium" style={{ color: positive ? '#5C856A' : '#9B5050' }}>
+    <span className="inline-flex items-center gap-0.5 text-[11px] font-medium" style={{ color: positive ? 'var(--color-success-700)' : 'var(--color-danger-700)' }}>
       <Icon className="w-3 h-3" />
       {Math.abs(pct).toFixed(1)}%
     </span>

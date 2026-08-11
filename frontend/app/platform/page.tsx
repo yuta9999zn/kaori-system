@@ -159,7 +159,7 @@ function KpiCard({
         <div
           className={
             accent === 'success'
-              ? 'shrink-0 w-10 h-10 rounded-md-custom bg-[var(--state-success)]/15 text-[#5C856A] flex items-center justify-center'
+              ? 'shrink-0 w-10 h-10 rounded-md-custom bg-[var(--state-success)]/15 text-[var(--color-success-700)] flex items-center justify-center'
               : 'shrink-0 w-10 h-10 rounded-md-custom bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)] flex items-center justify-center'
           }
         >
@@ -189,10 +189,10 @@ function InfraItem({
       <div
         className={
           status === 'ok'
-            ? 'p-2 rounded-md-custom bg-[var(--state-success)]/12 text-[#5C856A]'
+            ? 'p-2 rounded-md-custom bg-[var(--state-success)]/12 text-[var(--color-success-700)]'
             : status === 'warn'
-              ? 'p-2 rounded-md-custom bg-[var(--state-warning)]/12 text-[#9E814D]'
-              : 'p-2 rounded-md-custom bg-[var(--state-error)]/12 text-[#9B5050]'
+              ? 'p-2 rounded-md-custom bg-[var(--state-warning)]/12 text-[var(--color-warning-700)]'
+              : 'p-2 rounded-md-custom bg-[var(--state-error)]/12 text-[var(--color-danger-700)]'
         }
       >
         <Icon className="w-4 h-4" strokeWidth={1.75} />

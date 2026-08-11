@@ -100,7 +100,7 @@ const DEPT_META: Record<DeptType, { labelKey: string; color: string; icon: strin
   warehouse:        { labelKey: 'templatesFnewDepartmentWorkflows.deptWarehouse',        color: 'text-green-700 bg-green-50',   icon: '📦' },
   hr:               { labelKey: 'templatesFnewDepartmentWorkflows.deptHr',               color: 'text-amber-700 bg-amber-50',   icon: '👥' },
   finance:          { labelKey: 'templatesFnewDepartmentWorkflows.deptFinance',          color: 'text-teal-700 bg-teal-50',     icon: '💰' },
-  custom:           { labelKey: 'templatesFnewDepartmentWorkflows.deptCustom',           color: 'text-gray-700 bg-gray-50',     icon: '⚙️' },
+  custom:           { labelKey: 'templatesFnewDepartmentWorkflows.deptCustom',           color: 'text-ink bg-muted',     icon: '⚙️' },
 };
 
 const STATE_META: Record<WorkflowState, { labelKey: string; variant: 'default' | 'success' | 'warning' | 'destructive' }> = {
@@ -239,7 +239,7 @@ export default function DepartmentWorkflowsPage({ departmentId }: { departmentId
             <StatTile label={t('templatesFnewDepartmentWorkflows.statTotal')}     value={stats.total}     icon={WorkflowIcon} />
             <StatTile label={t('templatesFnewDepartmentWorkflows.statActive')}    value={stats.active}    icon={CheckCircle2} tone="text-emerald-700" />
             <StatTile label={t('templatesFnewDepartmentWorkflows.statTesting')}   value={stats.testing}   icon={AlertCircle}  tone="text-amber-700" />
-            <StatTile label={t('templatesFnewDepartmentWorkflows.statDrafts')}    value={stats.drafts}    icon={FileText}     tone="text-slate-700" />
+            <StatTile label={t('templatesFnewDepartmentWorkflows.statDrafts')}    value={stats.drafts}    icon={FileText}     tone="text-ink" />
             <StatTile label={t('templatesFnewDepartmentWorkflows.statCrossLink')} value={stats.crossLink} icon={GitBranch}    tone="text-violet-700" />
           </div>
         )}

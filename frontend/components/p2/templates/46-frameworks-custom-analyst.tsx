@@ -108,7 +108,7 @@ export default function CustomFrameworkPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t('templates46FrameworksCustomAnalyst.namePlaceholder')}
-              className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+              className="mt-1 w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
             />
           </div>
           <div>
@@ -118,7 +118,7 @@ export default function CustomFrameworkPage() {
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
               placeholder={t('templates46FrameworksCustomAnalyst.descPlaceholder')}
-              className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+              className="mt-1 w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
             />
           </div>
         </div>
@@ -149,12 +149,12 @@ export default function CustomFrameworkPage() {
                       value={s.title}
                       onChange={(e) => update(s.id, { title: e.target.value })}
                       placeholder={t('templates46FrameworksCustomAnalyst.sectionTitlePlaceholder')}
-                      className="flex-1 px-3 py-1.5 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+                      className="flex-1 px-3 py-1.5 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
                     />
                     <select
                       value={s.output}
                       onChange={(e) => update(s.id, { output: e.target.value as Section['output'] })}
-                      className="px-2 py-1.5 bg-white border border-[var(--border-color)] rounded-md-custom text-xs focus:outline-none"
+                      className="px-2 py-1.5 bg-surface border border-[var(--border-color)] rounded-md-custom text-xs focus:outline-none"
                     >
                       <option value="bullets">{t('templates46FrameworksCustomAnalyst.outputBullets')}</option>
                       <option value="narrative">{t('templates46FrameworksCustomAnalyst.outputNarrative')}</option>
@@ -166,7 +166,7 @@ export default function CustomFrameworkPage() {
                     onChange={(e) => update(s.id, { prompt: e.target.value })}
                     rows={2}
                     placeholder={t('templates46FrameworksCustomAnalyst.sectionPromptPlaceholder')}
-                    className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+                    className="w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
                   />
                 </div>
                 <button

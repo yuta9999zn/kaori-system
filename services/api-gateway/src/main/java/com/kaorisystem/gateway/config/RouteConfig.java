@@ -117,6 +117,13 @@ public class RouteConfig {
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))
 
+            // ---- Maturity assessment (GĐ1b — bản đồ sức khoẻ DN) ----
+            .route("maturity", r -> r
+                .path("/api/v1/maturity/**")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
             // ---- Customer at-risk list (F-060) ----
             // ai-orchestrator north_star.py serves /customers/at-risk (cursor
             // list of revenue_at_risk > 0 customers) and POST /customers/{id}/action

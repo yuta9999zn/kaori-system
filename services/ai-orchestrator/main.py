@@ -24,7 +24,7 @@ from .shared.outbox import OutboxPublisher
 from .shared.log_context import LogContextMiddleware
 from .shared.tracing import configure_structlog_with_trace, setup_tracing
 from .consumers.pipeline_consumer import start_pipeline_consumer, stop_pipeline_consumer
-from .routers import analytics, strategy, dashboard, dashboard_widgets, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, workflow_documents, workflow_advisor, document_repository, document_templates, dossier, approval_rbac, contracts, corporate_tree, role_templates, enterprise_users, customers_vendors, temporal_health, admin_reconcile, industry_bootstrap, industry_compare, compliance_risk, compliance_model_card, incidents
+from .routers import analytics, strategy, dashboard, dashboard_widgets, health, decisions, reports, frameworks, north_star, multi_tier, explainability, economics, rag, adoption, process_mining, cdfl, workflow_from_cdfl, workflow_builder, workflow_documents, workflow_advisor, document_repository, document_templates, dossier, approval_rbac, contracts, corporate_tree, role_templates, enterprise_users, customers_vendors, temporal_health, admin_reconcile, industry_bootstrap, industry_compare, compliance_risk, compliance_model_card, incidents, maturity
 from .chat import router as chat_router
 from .agents import router as agents_router
 from .workflow_runtime.worker import run_worker as run_temporal_worker
@@ -154,6 +154,7 @@ app.include_router(admin_reconcile.router, tags=["Admin"])
 app.include_router(analytics.router, prefix="/analytics", tags=["Analytics"])
 app.include_router(strategy.router,                       tags=["Strategy & AI"])
 app.include_router(dashboard.router,                      tags=["Dashboard & Insights"])
+app.include_router(maturity.router, prefix="/maturity",   tags=["Maturity (GĐ1b)"])
 app.include_router(dashboard_widgets.router,              tags=["Dashboard widgets (NEXUS 2026-08-04)"])
 app.include_router(industry_compare.router,               tags=["Industry Compare (RAG)"])
 # F-029 — AI Decision Log (read-only over decision_audit_log).

@@ -922,3 +922,13 @@ if not hmac.compare_digest(expected, header_signature.split("=")[1]):
 | `quota.exceeded` | Tenant 429 hit (consumer alerting) | Phase 2.7 |
 
 Per-tenant webhook config endpoint TBD (defer to Phase 3 with self-service UI). Phase 1-2: webhook URL + secret configured per tenant manually qua Platform Admin P1.
+
+---
+
+## Bổ sung 2026-08-11 — Maturity Assessment (GĐ1b, spec 2026-08-11)
+
+| Method | Path | Service | Notes |
+|---|---|---|---|
+| POST | `/api/v1/maturity/assess` | ai-orchestrator | 202 — tạo kỳ đánh giá sức khoẻ DN, chạy nền (spawn), K-13 |
+| GET | `/api/v1/maturity/latest` | ai-orchestrator | Kỳ mới nhất (404 khi chưa có); scores 5 trục + narrative + suggestions |
+| GET | `/api/v1/maturity/history?limit=` | ai-orchestrator | Chuỗi kỳ để vẽ tiến bộ (max 50) |

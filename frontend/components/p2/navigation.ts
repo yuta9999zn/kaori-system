@@ -21,7 +21,7 @@ import {
   LayoutDashboard, Database, GitMerge, Lightbulb, BarChart2, Users,
   CheckSquare, FileText, Target, AlertTriangle, Bell, Workflow,
   Shield, Palette, CreditCard, Layers, BookOpen, FlaskConical, TrendingUp,
-  ShieldCheck, FolderKanban,
+  ShieldCheck, FolderKanban, HeartPulse,
 } from 'lucide-react';
 
 export interface NavChild {
@@ -74,6 +74,16 @@ const NAV_TREE_ALL: NavGroup[] = [
     section: 'Dữ liệu & Pipeline',
     children: [
       { title: 'Bộ hồ sơ', path: '/p2/dossiers', phase: 2 },
+    ],
+  },
+  {
+    // GĐ1b — bản đồ sức khoẻ DN: trả lời "doanh nghiệp tôi đang ở đâu,
+    // nên đi hướng nào" từ chính dữ liệu đã có trong hệ thống.
+    title: 'Sức khoẻ DN',
+    icon:  HeartPulse,
+    section: 'Dữ liệu & Pipeline',
+    children: [
+      { title: 'Bản đồ sức khoẻ', path: '/p2/maturity', phase: 2 },
     ],
   },
   {

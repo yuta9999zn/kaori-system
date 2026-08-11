@@ -116,10 +116,19 @@ api.interceptors.response.use(
           return axios(err.config);
         } catch {
           localStorage.clear();
-          window.location.href = loginUrl;
+          // Không điều hướng khi đã ở trang login (finding 11/08 —
+          // redirect vô điều kiện góp phần tạo vòng reload vô hạn).
+          if (!window.location.pathname.startsWith(loginUrl)) {
+            window.location.href = loginUrl;
+          }
         }
       } else {
-        window.location.href = loginUrl;
+        // 401 mà không có refresh token → dọn token thối rồi mới bounce.
+        ["kaori.access_token", "kaori.token_kind"]
+          .forEach((k) => localStorage.removeItem(k));
+        if (!window.location.pathname.startsWith(loginUrl)) {
+          window.location.href = loginUrl;
+        }
       }
     }
     return Promise.reject(err);

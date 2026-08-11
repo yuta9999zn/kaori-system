@@ -4105,6 +4105,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/{report_id}/export.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Report Pdf
+         * @description Tải báo cáo dạng PDF (GĐ1e) — bản khách cầm đi họp.
+         *
+         *     Chỉ báo cáo 'ready' mới xuất được: bản đang chạy/lỗi không có nội
+         *     dung, xuất ra file rỗng chỉ làm khách hoang mang.
+         */
+        get: operations["export_report_pdf_reports__report_id__export_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/role-templates": {
         parameters: {
             query?: never;
@@ -18279,6 +18302,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DistributionListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_report_pdf_reports__report_id__export_pdf_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-enterprise-id": string;
+            };
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

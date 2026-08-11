@@ -80,3 +80,7 @@ neo4j==5.25.0
 # library; TOTP is implemented in shared/totp.py without pyotp to
 # minimise dependency surface.
 cryptography==48.0.0
+
+# GĐ1e — xuất báo cáo PDF (thuần Python, không cần system libs;
+# font tiếng Việt lấy từ fonts-dejavu-core cài trong Dockerfile).
+reportlab==4.2.5

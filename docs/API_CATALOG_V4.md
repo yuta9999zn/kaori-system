@@ -932,3 +932,9 @@ Per-tenant webhook config endpoint TBD (defer to Phase 3 with self-service UI). 
 | POST | `/api/v1/maturity/assess` | ai-orchestrator | 202 — tạo kỳ đánh giá sức khoẻ DN, chạy nền (spawn), K-13 |
 | GET | `/api/v1/maturity/latest` | ai-orchestrator | Kỳ mới nhất (404 khi chưa có); scores 5 trục + narrative + suggestions |
 | GET | `/api/v1/maturity/history?limit=` | ai-orchestrator | Chuỗi kỳ để vẽ tiến bộ (max 50) |
+
+## Bổ sung 2026-08-11 — Xuất báo cáo PDF (GĐ1e)
+
+| Method | Path | Service | Notes |
+|---|---|---|---|
+| GET | `/api/v1/reports/{report_id}/export.pdf` | ai-orchestrator | Tải báo cáo dạng PDF (A4, tiếng Việt có dấu, biểu đồ cột, disclosure K-24); 409 nếu báo cáo chưa `ready` |

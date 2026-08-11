@@ -22,6 +22,7 @@ from .enterprise import (
     GetTopAtRiskCustomersTool,
     SummarizeRecentDecisionsTool,
 )
+from .knowledge import SearchBusinessKnowledgeTool
 from .platform import (
     CountRecentSignupsTool,
     FindWorkspacesInAlertTool,
@@ -32,6 +33,9 @@ ENTERPRISE_TOOLS: list[type[BaseTool]] = [
     SummarizeRecentDecisionsTool,
     GetTopAtRiskCustomersTool,
     GetBillingQuotaStatusTool,
+    # GĐ1d — cây cầu tới kho tri thức: không có tool này thì kết quả
+    # phân tích ghi vào KB cũng không tới được câu trả lời của chat.
+    SearchBusinessKnowledgeTool,
 ]
 
 PLATFORM_TOOLS: list[type[BaseTool]] = [

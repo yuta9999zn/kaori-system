@@ -93,6 +93,9 @@ class RouteConfigTest {
             "pipeline-heavy",
             "pipeline",
             "analytics",
+            // GĐ1b — maturity assessment (bản đồ sức khoẻ DN) at
+            // /api/v1/maturity/** on ai-orchestrator.
+            "maturity",
             // F-060 — customer at-risk list/action endpoints on
             // ai-orchestrator north_star.py. Mounted at /api/v1/customers/**
             // so /p2/customers/at-risk has a BE to talk to.
@@ -304,6 +307,8 @@ class RouteConfigTest {
         assertResolvesTo("/api/v1/analytics/templates",    ORCH_URL);
         assertResolvesTo("/api/v1/analytics/runs",         ORCH_URL);
         assertResolvesTo("/api/v1/analytics/runs/abc",     ORCH_URL);
+        assertResolvesTo("/api/v1/maturity/latest",        ORCH_URL);
+        assertResolvesTo("/api/v1/maturity/assess",        ORCH_URL);
     }
 
     @Test

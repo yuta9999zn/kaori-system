@@ -97,4 +97,83 @@ analysis run; không nhân bản KB khi re-run (idempotent theo run_id).
 đồ tĩnh) qua đường Stage 10; lên lịch gửi email qua notification-service.
 
 ---
-*(Entry GĐ1 sẽ ghi khi giai đoạn khép.)*
+
+## GĐ1 — Khép kín giá trị cho khách (11/08/2026, 1 ngày)
+
+### 1. Nhật ký
+
+**Đã ship (PR #431 → #436):**
+- **GĐ1a** — scorecard chấm đủ 7 chiều (vocab align + purpose fallback +
+  `DIM_NOT_APPLICABLE` nói lý do); `summary_stats` loại cột định danh.
+  *Đính chính: "mojibake" trong báo cáo 8-finding là **báo động giả** —
+  DB lưu UTF-8 chuẩn, lỗi ở console cp1252 lúc soi.*
+- **GĐ1b** — module **Nhận định tình trạng doanh nghiệp** (mig 146):
+  Python chấm 5 trục từ dữ liệu thật, LLM chỉ viết nhận định, gợi ý do
+  Python sinh; API + màn `/p2/maturity` + lịch sử kỳ. Verify sống Đồng
+  Xanh: stage *tăng trưởng*, revenue 90.8 · customer 44.8 ·
+  data_quality 88.9 · knowledge 20 · operations 30.8.
+- **GĐ1c** — churn ML + **backtest theo thời gian** (train T1 = max−2H,
+  test T2 = max−H); chỉ thay RFM khi thắng ≥ `KAORI_CHURN_ML_MIN_EDGE`.
+- **GĐ1d** — kết quả phân tích chảy vào KB (tier-4, id ổn định theo
+  tenant × template nên re-run **cập nhật** chứ không nhân bản) + chat
+  tool `search_business_knowledge` trả về trích dẫn.
+- **GĐ1e** — xuất **PDF tiếng Việt** (số + nhận định + biểu đồ +
+  disclosure K-24), endpoint `/reports/{id}/export.pdf`.
+
+**Phát hiện lớn nhất — không phải bug kỹ thuật mà là vấn đề sản phẩm:**
+backtest trên dữ liệu thật cho **AUC 0.51 cho cả RFM lẫn ML** — ngang
+tung đồng xu. Nghĩa là nhãn *"219 khách nguy cơ CAO"* hệ thống vẫn khoe
+**không có sức dự báo**; khách tin vào đó là hành động sai. Vá theo
+|OR| + K-3: cờ `trustworthy` + `trust_note` tiếng người gắn ngay khối
+tóm tắt, banner cảnh báo trên 2 màn, và cảnh báo đó **đi trọn đường**
+sang KB rồi tới câu trả lời của chat. Đây là loại lỗi "đúng kết quả,
+sai tầng" — chỉ lộ khi chạy dữ liệu thật, không test nào bắt được.
+
+**Bài học / bẫy:**
+1. **Nhìn tận mắt sản phẩm cuối.** PDF có 2 lỗi (dict Python thô, tiêu
+   đề tiếng Anh) mà 12 test xanh không bắt; mở file trên trình duyệt
+   mới thấy. Cùng loại với 3 lỗi dashboard 04/08.
+2. **Vòng reload vô hạn ở `/login`**: token thối + redirect vô điều kiện
+   không dọn token, ở **cả 3 tầng API của FE** — sửa 1 tầng là thiếu.
+   Chẩn đoán bằng `performance.now()` (uptime luôn 0-1s) + network log;
+   console bị extension ví crypto spam che hết.
+3. **Ổ C đầy 1.2 GB** vì `docker_data.vhdx` 44 GB nằm nhầm ổ C. Dọn
+   `builder prune` + `image prune` + Temp + cache = 5.6 GB, nhưng vhdx
+   **không tự co** — cần compact (admin) hoặc dời sang D.
+4. **Build image phải TUẦN TỰ** — build 3 image song song làm Docker
+   Desktop OOM chết distro lần 2 trong ngày.
+5. Chat có KB nhưng **không có tool đọc KB** — ghi vào kho mà không có
+   đường lấy ra thì tính năng bằng không. Luôn kiểm cả hai đầu.
+
+### 2. Phương hướng GĐ2 — Production hoá (4–8 tuần)
+
+1. **Secrets thật**: Vault production mode (hiện dev-mode;
+   `POSTGRES_PASSWORD` còn placeholder, `KAORI_MFA_KEY` chưa set) — K-18.
+2. **Deploy cloud**: dùng deploy kit A1 (nhánh
+   `feat/a1-selfcontained-deploy-prep` chưa merge) → VM GPU hoặc EKS;
+   TLS + domain + CI/CD tự deploy.
+3. **Vận hành**: backup Postgres/MinIO + kịch bản khôi phục có diễn tập,
+   alert Prometheus (kể cả DLQ), Sentry, uptime monitor.
+4. **LLM đủ nhanh**: GPU cho Qwen 14B hoặc bật vendor qua consent;
+   pre-warm model lúc khởi động.
+5. **Nợ từ GĐ1e — lịch gửi báo cáo định kỳ**: cần scheduler nên xếp vào
+   nhóm hạ tầng GĐ2 thay vì làm nửa vời (bảng `report_schedules` +
+   worker loop kiểu `analysis watchdog`, hoặc Temporal đã có sẵn worker).
+6. **Kinh doanh**: onboarding tự phục vụ + billing thật theo quota.
+
+### 3. Tiêu chuẩn GĐ2 (acceptance criteria)
+
+- **Secrets**: production profile khởi động FAIL nếu thiếu Vault (không
+  im lặng rơi về env); rotate được ít nhất 1 khoá mà không downtime.
+- **Deploy**: một lệnh/pipeline dựng lại toàn stack trên máy trắng; có
+  runbook ghi rõ thời gian dựng + cách rollback.
+- **Backup**: khôi phục thử THÀNH CÔNG từ bản backup vào DB trắng, có
+  ghi lại RPO/RTO đo được — không chỉ "đã cấu hình backup".
+- **Alert**: mỗi cảnh báo có người nhận + ngưỡng + việc cần làm; thử
+  bắn 1 cảnh báo thật đến đích.
+- **LLM**: đo thời gian sinh nhận xét p50/p95 sau khi lên GPU/vendor;
+  bỏ được knob `NARRATIVE_TIMEOUT_S=180` của máy pilot.
+- **Lịch báo cáo**: đặt lịch → đến hạn tự sinh + gửi email kèm link PDF;
+  chạy lại không gửi trùng (idempotent theo kỳ).
+- **Chung**: giữ nguyên kỷ luật GĐ0/GĐ1 — TDD, gate local đầy đủ, drift
+  artefacts cùng PR, verify sống trên UI/file thật trước khi tuyên bố xong.

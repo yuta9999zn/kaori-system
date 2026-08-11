@@ -702,7 +702,8 @@ class TestChurn:
         """at_risk_customers block only contains rows with churn_risk='Cao'."""
         df = _make_customer_df(150)
         result = self.engine._churn(df, {})
-        at_risk_data = result[1]["data"]
+        at_risk_data = next(b for b in result
+                            if b["id"] == "at_risk_customers")["data"]
         for row in at_risk_data:
             assert row["churn_risk"] == "Cao"
 
@@ -710,10 +711,10 @@ class TestChurn:
         """When an amount column exists, RFM includes a monetary dimension."""
         df = _make_customer_df(150)  # has 'amount' column
         result = self.engine._churn(df, {})
-        summary = result[3]["data"]
         # The method kwarg unpacks monetary only when val_col is found
         # Confirm at_risk records include monetary column
-        at_risk_data = result[1]["data"]
+        at_risk_data = next(b for b in result
+                            if b["id"] == "at_risk_customers")["data"]
         if at_risk_data:
             assert "monetary" in at_risk_data[0]
 
@@ -732,18 +733,19 @@ class TestChurn:
         total = sum(r["count"] for r in risk_counts)
         assert total == 3  # 3 unique customers
 
-    def test_returns_four_blocks(self):
-        """_churn returns exactly 4 output blocks."""
+    def test_returns_five_blocks(self):
+        """_churn returns 5 blocks — GĐ1c thêm model_report (backtest)."""
         df = _make_customer_df(150)
         result = self.engine._churn(df, {})
-        assert len(result) == 4
+        assert len(result) == 5
 
     def test_block_ids(self):
-        """Block ids are risk_distribution, at_risk_customers, rfm_scatter, churn_summary."""
+        """Block ids gồm 4 block cũ (contract additive) + model_report GĐ1c."""
         df = _make_customer_df(150)
         result = self.engine._churn(df, {})
         ids = [b["id"] for b in result]
-        assert ids == ["risk_distribution", "at_risk_customers", "rfm_scatter", "churn_summary"]
+        assert ids == ["risk_distribution", "model_report", "at_risk_customers",
+                       "rfm_scatter", "churn_summary"]
 
 
 # ===========================================================================

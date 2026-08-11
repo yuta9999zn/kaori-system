@@ -8585,5 +8585,16 @@
   "maturityPage.axis_data_quality": "Chất lượng dữ liệu",
   "maturityPage.axis_knowledge": "Tri thức tích luỹ",
   "maturityPage.axis_operations": "Mức độ vận hành số",
-  "maturityPage.loading": "Đang tải…"
+  "maturityPage.loading": "Đang tải…",
+  "templates24DataPipelineStep5Results.statAucMl": "Độ chính xác — mô hình học máy",
+  "templates24DataPipelineStep5Results.statAucRfm": "Độ chính xác — cách chấm RFM",
+  "templates24DataPipelineStep5Results.statPrecision": "Trong nhóm bị cảnh báo, tỉ lệ đúng",
+  "templates24DataPipelineStep5Results.statRecall": "Trong số rời bỏ thật, tỉ lệ bắt được",
+  "templates24DataPipelineStep5Results.statNTrain": "Số khách dùng để học",
+  "templates24DataPipelineStep5Results.statNTest": "Số khách dùng để kiểm chứng",
+  "templates24DataPipelineStep5Results.statHorizonDays": "Cửa sổ dự báo (ngày)",
+  "templates24DataPipelineStep5Results.statMethodUsed": "Cách đang dùng để xếp nguy cơ",
+  "templates24DataPipelineStep5Results.statMethodReason": "Vì sao chọn cách này",
+  "templates24DataPipelineStep5Results.statMethodMl": "Mô hình học máy",
+  "templates24DataPipelineStep5Results.statMethodRfm": "Chấm điểm RFM"
 }

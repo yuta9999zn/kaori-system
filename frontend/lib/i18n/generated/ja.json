@@ -8585,5 +8585,16 @@
   "maturityPage.axis_data_quality": "データ品質",
   "maturityPage.axis_knowledge": "蓄積ナレッジ",
   "maturityPage.axis_operations": "デジタル運用度",
-  "maturityPage.loading": "読み込み中…"
+  "maturityPage.loading": "読み込み中…",
+  "templates24DataPipelineStep5Results.statAucMl": "精度 — 機械学習モデル",
+  "templates24DataPipelineStep5Results.statAucRfm": "精度 — RFM採点",
+  "templates24DataPipelineStep5Results.statPrecision": "警告した中で正解の割合",
+  "templates24DataPipelineStep5Results.statRecall": "実際に離脱した中で検知できた割合",
+  "templates24DataPipelineStep5Results.statNTrain": "学習に使った顧客数",
+  "templates24DataPipelineStep5Results.statNTest": "検証に使った顧客数",
+  "templates24DataPipelineStep5Results.statHorizonDays": "予測期間（日）",
+  "templates24DataPipelineStep5Results.statMethodUsed": "リスク判定に使用中の方式",
+  "templates24DataPipelineStep5Results.statMethodReason": "この方式を選んだ理由",
+  "templates24DataPipelineStep5Results.statMethodMl": "機械学習モデル",
+  "templates24DataPipelineStep5Results.statMethodRfm": "RFM採点"
 }

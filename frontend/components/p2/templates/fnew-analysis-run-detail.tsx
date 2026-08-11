@@ -24,7 +24,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import {
   ChevronLeft, FlaskConical, Lock, Globe, CheckCircle2, AlertCircle,
-  Activity, Clock, RefreshCw, Lightbulb, ShieldCheck,
+  Activity, Clock, RefreshCw, Lightbulb, ShieldCheck, AlertTriangle,
 } from 'lucide-react';
 
 import { Button, Badge, ErrorBanner, cn, api, type ProblemDetails } from '@/components/p2/foundation';
@@ -505,9 +505,31 @@ function BlocksView({ blocks, summary }: { blocks: any[]; summary?: string }) {
 }
 
 function StatsCard({ data }: { data: Record<string, unknown> }) {
-  const entries = Object.entries(data);
-  if (entries.length === 0) return null;
+  // GĐ1c — cặp trustworthy/trust_note KHÔNG phải số liệu: đó là lời cảnh
+  // báo về độ tin cậy của chính khối này (backtest churn). Render thành
+  // banner đọc được, đừng để rơi vào ô stat thành chữ "false" vô nghĩa.
+  const { trustworthy, trust_note: trustNote, ...rest } = data as {
+    trustworthy?: boolean | null; trust_note?: string;
+  } & Record<string, unknown>;
+  const entries = Object.entries(rest);
+  if (entries.length === 0 && !trustNote) return null;
   return (
+    <div className="space-y-3">
+      {trustNote && (
+        <div
+          className={cn(
+            'flex gap-2 p-3 rounded-md-custom border text-xs leading-relaxed',
+            trustworthy === true
+              ? 'border-[var(--state-success)]/40 bg-[var(--state-success)]/10 text-[var(--color-success-700)]'
+              : 'border-[var(--state-warning)]/40 bg-[var(--state-warning)]/10 text-[var(--color-warning-700)]',
+          )}
+        >
+          {trustworthy === true
+            ? <ShieldCheck className="h-4 w-4 shrink-0 mt-px" />
+            : <AlertTriangle className="h-4 w-4 shrink-0 mt-px" />}
+          <span>{String(trustNote)}</span>
+        </div>
+      )}
     <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">
       {entries.map(([k, v]) => (
         <div key={k} className="p-3 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)]/60">
@@ -516,6 +538,7 @@ function StatsCard({ data }: { data: Record<string, unknown> }) {
         </div>
       ))}
     </dl>
+    </div>
   );
 }
 

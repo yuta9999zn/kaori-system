@@ -152,12 +152,49 @@ class MLEngine:
             else ("Trung bình" if s <= max_score * 0.65 else "Thấp")
         )
 
+        # GĐ1c — thử model ML với backtest 2 cửa sổ thời gian; CHỈ thay
+        # RFM khi thắng có ý nghĩa (tiêu chuẩn PHASE_JOURNAL). ML là
+        # nâng cấp best-effort: lỗi/thiếu dữ liệu → giữ nguyên RFM.
+        from . import churn_ml
+        ml_out = None
+        try:
+            ml_out = churn_ml.backtest_and_score(
+                df2, date_col=date_col, cust_col=cust_col, val_col=val_col)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("churn_ml.failed", error=str(exc) or type(exc).__name__)
+        method_label = "RFM heuristic"
+        if ml_out and ml_out["report"]["method_used"] == "ml":
+            ml_probs = ml_out["probs"].rename(columns={"churn_risk": "ml_risk"})
+            rfm = rfm.merge(ml_probs, on=cust_col, how="left")
+            rfm["churn_risk"] = rfm["ml_risk"].fillna(rfm["churn_risk"])
+            method_label = "ML (logistic) — thắng backtest"
+
         risk_counts = rfm["churn_risk"].value_counts().rename("count").reset_index()
         risk_counts.columns = ["risk_level", "count"]
 
+        rank_col = ("churn_probability"
+                    if "churn_probability" in rfm.columns else "recency")
+        at_risk_cols = ([cust_col, "recency", "frequency"]
+                        + (["monetary"] if val_col else [])
+                        + (["churn_probability"]
+                           if "churn_probability" in rfm.columns else [])
+                        + ["churn_risk"])
         at_risk = rfm[rfm["churn_risk"] == "Cao"].nlargest(
-            20, "recency"
-        )[[cust_col, "recency", "frequency"] + (["monetary"] if val_col else []) + ["churn_risk"]]
+            20, rank_col
+        )[at_risk_cols]
+
+        # Block backtest cho SME: model nào đang dùng, thắng/thua bao nhiêu,
+        # và QUAN TRỌNG NHẤT — nhãn nguy cơ này có đáng tin không.
+        model_report = (ml_out["report"] if ml_out else {
+            "method_used": "rfm",
+            "trustworthy": None,
+            "trust_note": ("Chưa kiểm chứng được độ tin cậy vì lịch sử mua "
+                           "còn ngắn — nhóm nguy cơ dưới đây mới ở mức tham "
+                           "khảo. Có thêm dữ liệu dài hơn, hệ thống sẽ tự "
+                           "kiểm chứng và báo lại."),
+            "reason": ("Chưa đủ lịch sử để kiểm chứng model ML (cần dữ "
+                       "liệu dài ≥ 3× chu kỳ dự đoán) — dùng RFM heuristic."),
+        })
 
         return [
             {
@@ -167,6 +204,12 @@ class MLEngine:
                 "data_shape": "categorical_count",
                 "default_chart": "donut",
                 "data": risk_counts.to_dict("records"),
+            },
+            {
+                "id": "model_report",
+                "type": "stats_card",
+                "title": "Kiểm chứng model dự đoán (backtest)",
+                "data": model_report,
             },
             {
                 "id": "at_risk_customers",
@@ -197,7 +240,11 @@ class MLEngine:
                     "medium_risk": int((rfm["churn_risk"] == "Trung bình").sum()),
                     "low_risk": int((rfm["churn_risk"] == "Thấp").sum()),
                     "as_of_date": str(as_of.date()),
-                    "method": "RFM heuristic",
+                    "method": method_label,
+                    # Cờ tin cậy đi kèm ngay khối tóm tắt — đây là chỗ SME
+                    # đọc, không thể để họ chỉ thấy "219 khách nguy cơ CAO".
+                    "trustworthy": model_report.get("trustworthy"),
+                    "trust_note": model_report.get("trust_note"),
                 },
             },
         ]

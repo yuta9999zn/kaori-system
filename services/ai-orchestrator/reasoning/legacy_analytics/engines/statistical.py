@@ -11,6 +11,24 @@ import structlog
 
 log = structlog.get_logger()
 
+# Finding #8 — cột định danh không phải số đo. Tên canonical hay gặp
+# (khớp language_dictionary) + hậu tố mã.
+_ID_COLUMN_NAMES = frozenset({"ref", "postal_code", "phone"})
+_ID_COLUMN_SUFFIXES = ("_id", "_code", "_no", "_number")
+
+
+def _is_identifier_column(name: str, series: pd.Series) -> bool:
+    """Định danh: theo TÊN (ref/postal_code/…_id) hoặc theo GIÁ TRỊ —
+    cột integer mà mọi giá trị đều khác nhau là khoá dòng, không phải
+    đại lượng (doanh thu float all-unique vẫn là số đo, không dính)."""
+    lname = name.lower()
+    if lname in _ID_COLUMN_NAMES or lname.endswith(_ID_COLUMN_SUFFIXES):
+        return True
+    non_null = series.dropna()
+    if len(non_null) >= 10 and pd.api.types.is_integer_dtype(series):
+        return non_null.nunique() == len(non_null)
+    return False
+
 
 class StatisticalEngine:
     async def run(self, template_id: str, df: pd.DataFrame, config: dict) -> list[dict]:
@@ -31,8 +49,14 @@ class StatisticalEngine:
     # ── summary_stats ──────────────────────────────────────────────────────────
     def _summary_stats(self, df: pd.DataFrame, config: dict) -> list[dict]:
         num_cols = df.select_dtypes(include="number").columns.tolist()
+        # Finding #8 (11/08): "trung bình mã bưu điện" là noise — loại cột
+        # định danh khỏi thống kê, theo tên canonical + theo giá trị.
+        num_cols = [c for c in num_cols if not _is_identifier_column(c, df[c])]
         if not num_cols:
-            raise ValueError("Không tìm thấy cột số để thống kê.")
+            raise ValueError(
+                "Không tìm thấy cột số ĐO LƯỜNG để thống kê — các cột số "
+                "trong dữ liệu đều là mã/định danh (ref, mã đơn, mã bưu điện…)."
+            )
 
         desc = df[num_cols].describe().T.reset_index()
         desc.columns = ["column", "count", "mean", "std", "min",

@@ -65,22 +65,68 @@ DEFAULT_WEIGHTS = {
     "integrity":    0.05,
 }
 
+# 2026-08-11 GĐ1a (finding #7) — vocab alignment với language_dictionary:
+# Stage 2 emit dtype "numeric"/"text"/"date" (không phải "amount"), và
+# canonical thật là customer_external_id/date/revenue. Mỗi vị trí bắt
+# buộc giờ là NHÓM cột thay thế — schema cũ lẫn dictionary đều chấm được.
+_MONEY_DTYPES = ("amount", "amount_vnd", "currency")
+_MONEY_CANONICALS = frozenset({
+    "amount", "revenue", "cost", "profit", "unit_price",
+    "cash", "bank_transfer", "card",
+})
+_NUMERIC_DTYPES = ("numeric", "integer", "decimal") + _MONEY_DTYPES
+_CUSTOMER_ALTS = ("customer_id", "customer_external_id")
+_DATE_ALTS     = ("transaction_date", "date")
+_AMOUNT_ALTS   = ("amount", "revenue")
+
+
+def _is_money(col: str, dtype: str) -> bool:
+    """Cột tiền: theo dtype cũ HOẶC canonical name + dtype số."""
+    return dtype in _MONEY_DTYPES or (
+        col in _MONEY_CANONICALS and dtype in _NUMERIC_DTYPES
+    )
+
+
 # Canonical columns that count as REQUIRED for completeness, by sheet purpose.
 # Aligned with PIPELINE_UNIFIED.md Stage 2.2 "ESSENTIAL" matrix.
-_REQUIRED_BY_PURPOSE: dict[str, list[str]] = {
-    "transaction_list":      ["customer_id", "transaction_date", "amount"],
-    "customer_master":       ["customer_id"],
-    "product_master":        ["product_id"],
-    "order_list":            ["order_id", "customer_id", "amount", "transaction_date"],
-    "inventory_movement":    ["product_id", "quantity", "transaction_date"],
+_REQUIRED_BY_PURPOSE: dict[str, list[tuple[str, ...]]] = {
+    "transaction_list":      [_CUSTOMER_ALTS, _DATE_ALTS, _AMOUNT_ALTS],
+    "customer_master":       [_CUSTOMER_ALTS],
+    "product_master":        [("product_id", "product_code")],
+    "order_list":            [("order_id",), _CUSTOMER_ALTS, _AMOUNT_ALTS, _DATE_ALTS],
+    "inventory_movement":    [("product_id", "product_code"), ("quantity",), _DATE_ALTS],
 }
 
-# Primary-key column (uniqueness) per purpose.
-_PK_BY_PURPOSE: dict[str, str] = {
-    "transaction_list":   "transaction_id",
-    "customer_master":    "customer_id",
-    "product_master":     "product_id",
-    "order_list":         "order_id",
+# Primary-key alternates (uniqueness) per purpose — thứ tự ưu tiên:
+# khoá dòng (ref) trước khoá đơn (order_id lặp khi 1 đơn nhiều dòng).
+_PK_BY_PURPOSE: dict[str, tuple[str, ...]] = {
+    "transaction_list":   ("transaction_id", "ref", "order_id"),
+    "customer_master":    ("customer_id", "customer_external_id"),
+    "product_master":     ("product_id", "product_code"),
+    "order_list":         ("order_id",),
+}
+
+
+def _infer_purpose(df: pd.DataFrame, data_types: dict[str, str]) -> Optional[str]:
+    """Fallback khi Stage 2 không detect được purpose: ngày + tiền →
+    shape giao dịch (đúng heuristic template eligibility)."""
+    has_date  = any(t == "date" and c in df.columns for c, t in data_types.items())
+    has_money = any(_is_money(c, t) and c in df.columns for c, t in data_types.items())
+    if has_date and has_money:
+        return "transaction_list"
+    return None
+
+
+# Lý do hiển thị khi một chiều không chấm được — chuẩn GĐ1a: N/A phải
+# nói lý do, không im lặng null.
+_NA_REASONS: dict[str, str] = {
+    "completeness": "Không xác định được loại sheet nên chưa biết cột nào là bắt buộc.",
+    "validity":     "Không có cột nào có kiểu dữ liệu để kiểm pattern.",
+    "uniqueness":   "Không tìm thấy cột khoá (mã giao dịch / mã đơn / mã dòng) cho loại sheet này.",
+    "consistency":  "Không có cột nào khớp quy tắc chéo (tiền, số lượng, ngày từ–đến).",
+    "timeliness":   "Không có cột ngày để đo độ mới của dữ liệu.",
+    "accuracy":     "Không có cột nào có khoảng giá trị hợp lý để đối chiếu.",
+    "integrity":    "Chưa có danh sách khách hàng gốc (master) để đối chiếu mã khách.",
 }
 
 
@@ -123,6 +169,22 @@ def compute_scorecard(
     issues: list[dict] = []
     dims: dict[str, Optional[float]] = {}
 
+    # GĐ1a — purpose fallback: Stage 2 không detect được thì suy từ shape
+    # để completeness/uniqueness vẫn chấm được (finding #7).
+    if not purpose:
+        inferred = _infer_purpose(df, data_types)
+        if inferred:
+            purpose = inferred
+            issues.append({
+                "code":     "PURPOSE_INFERRED",
+                "dim":      None,
+                "severity": "low",
+                "message":  ("Loại sheet không được nhận diện ở Bước 2 — "
+                             "hệ thống tạm coi là danh sách giao dịch "
+                             "(có cột ngày + cột tiền) để chấm điểm."),
+                "count":    0,
+            })
+
     dims["completeness"] = _completeness(df, purpose, issues)
     dims["validity"]     = _validity(df, data_types, issues)
     dims["uniqueness"]   = _uniqueness(df, purpose, issues)
@@ -130,6 +192,17 @@ def compute_scorecard(
     dims["timeliness"]   = _timeliness(df, data_types, issues)
     dims["accuracy"]     = _accuracy(df, data_types, issues)
     dims["integrity"]    = _integrity(df, existing_customer_ids, issues)
+
+    # Chuẩn GĐ1a: chiều N/A phải nói lý do — không im lặng null.
+    for k, v in dims.items():
+        if v is None:
+            issues.append({
+                "code":     "DIM_NOT_APPLICABLE",
+                "dim":      k,
+                "severity": "low",
+                "message":  _NA_REASONS.get(k, "Chiều này chưa áp dụng được."),
+                "count":    0,
+            })
 
     overall = _weighted_overall(dims, DEFAULT_WEIGHTS)
     return {
@@ -160,9 +233,13 @@ def _weighted_overall(
 
 
 def _completeness(df: pd.DataFrame, purpose: Optional[str], issues: list) -> Optional[float]:
-    """% non-null on REQUIRED columns. N/A if no required cols defined."""
-    required = _REQUIRED_BY_PURPOSE.get(purpose or "", [])
-    cols = [c for c in required if c in df.columns]
+    """% non-null on REQUIRED columns. N/A if no required cols defined.
+
+    GĐ1a: mỗi vị trí bắt buộc là NHÓM cột thay thế — lấy cột đầu tiên
+    có mặt trong nhóm (customer_id ~ customer_external_id, ...)."""
+    groups = _REQUIRED_BY_PURPOSE.get(purpose or "", [])
+    cols = [next((c for c in alts if c in df.columns), None) for alts in groups]
+    cols = [c for c in cols if c is not None]
     if not cols:
         return None
     scores: list[float] = []
@@ -242,8 +319,9 @@ def _validity_for_type(series: pd.Series, dtype: str) -> tuple[Optional[float], 
 
 def _uniqueness(df: pd.DataFrame, purpose: Optional[str], issues: list) -> Optional[float]:
     """% unique on the primary-key column for the purpose."""
-    pk = _PK_BY_PURPOSE.get(purpose or "")
-    if not pk or pk not in df.columns:
+    pk_alts = _PK_BY_PURPOSE.get(purpose or "", ())
+    pk = next((c for c in pk_alts if c in df.columns), None)
+    if not pk:
         return None
     series = df[pk].dropna()
     if len(series) == 0:
@@ -267,9 +345,10 @@ def _consistency(df: pd.DataFrame, data_types: dict[str, str], issues: list) -> 
     """Cross-column rules: amount > 0, date_to > date_from, quantity ≥ 0."""
     rules_ran   = 0
     rules_passed = 0
-    # Rule 1: amount ≥ 0 on transactional columns
+    # Rule 1: amount ≥ 0 on transactional columns (GĐ1a: nhận cột tiền
+    # theo canonical name + dtype số, không chỉ dtype "amount" cũ)
     for col, dtype in data_types.items():
-        if dtype in ("amount", "amount_vnd") and col in df.columns:
+        if _is_money(col, dtype) and col in df.columns:
             series = pd.to_numeric(df[col], errors="coerce").dropna()
             if len(series) == 0:
                 continue
@@ -365,7 +444,7 @@ def _accuracy(df: pd.DataFrame, data_types: dict[str, str], issues: list) -> Opt
         series = pd.to_numeric(df[col], errors="coerce").dropna()
         if len(series) == 0:
             continue
-        if dtype in ("amount", "amount_vnd"):
+        if _is_money(col, dtype):
             rules_ran += 1
             total_rows += len(series)
             out = int(((series < _AMOUNT_VND_MIN) | (series > _AMOUNT_VND_MAX)).sum())
@@ -410,10 +489,11 @@ def _accuracy(df: pd.DataFrame, data_types: dict[str, str], issues: list) -> Opt
 
 
 def _integrity(df: pd.DataFrame, existing_ids: Optional[set[str]], issues: list) -> Optional[float]:
-    """% rows whose customer_id is in the master table. N/A if no master provided."""
-    if existing_ids is None or "customer_id" not in df.columns:
+    """% rows whose customer id is in the master table. N/A if no master provided."""
+    cust_col = next((c for c in _CUSTOMER_ALTS if c in df.columns), None)
+    if existing_ids is None or cust_col is None:
         return None
-    series = df["customer_id"].dropna().astype(str)
+    series = df[cust_col].dropna().astype(str)
     if len(series) == 0:
         return None
     matched = sum(1 for v in series if v in existing_ids)

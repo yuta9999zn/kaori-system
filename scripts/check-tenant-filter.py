@@ -133,6 +133,9 @@ PATH_ALLOWLIST = [
     "services/ai-orchestrator/chat/tools/platform.py",
     # Platform stats dashboard service — same shape as the chat platform tools.
     "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformStatsService.java",
+    # Analysis-run orphan watchdog — one cross-tenant UPDATE sweep via
+    # acquire_cross_tenant (admin_bypass policies); finding 2026-08-11.
+    "services/ai-orchestrator/reasoning/legacy_analytics/watchdog.py",
 ]
 
 

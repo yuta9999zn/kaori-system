@@ -7,60 +7,48 @@ on the write itself — a downed audit table or pool exhaustion must
 never break the primary LLM path. The reverse — silent audit gap — is
 recoverable; a 500 on the LLM path is not.
 
-These tests differ from ai-orchestrator/tests/test_audit.py in one
-important way: llm-gateway's ``log_decision`` takes the pool as an
-*explicit positional argument* (the gateway is system-wide, not
-tenant-scoped at the connection layer), so we don't patch ``get_pool``.
+2026-08-11 — write path đổi từ ``pool.execute`` thô sang conn +
+transaction + ``set_config('app.enterprise_id', …, true)`` vì
+``decision_audit_log`` FORCE RLS (xem test_audit_rls_guc.py). Mock ở
+đây theo shape mới: pool.acquire() → conn; INSERT là call THỨ HAI trên
+conn (call đầu là set_config).
 """
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID
 
 import pytest
 
 from llm_gateway import audit  # noqa: E402  registered in conftest.py
 
-
-# ─── Happy path ──────────────────────────────────────────────────────
-
-@pytest.mark.asyncio
-async def test_inserts_row_with_normalised_uuids():
-    pool = AsyncMock()
-    pool.execute = AsyncMock(return_value=None)
-
-    await audit.log_decision(
-        pool,
-        enterprise_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-        run_id="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
-        decision_type="llm_call",
-        subject="schema_mapping",
-        chosen_value="some completion",
-        method="internal",
-        llm_provider="qwen2.5:14b",
-        reasoning="prompt_chars=42 response_chars=137 latency_ms=210",
-    )
-
-    pool.execute.assert_awaited_once()
-    args = pool.execute.await_args.args
-    sql = args[0]
-    assert "INSERT INTO decision_audit_log" in sql
-    assert isinstance(args[1], UUID)        # enterprise_id
-    assert isinstance(args[2], UUID)        # run_id
-    assert args[3] == "llm_call"            # decision_type
-    assert args[4] == "schema_mapping"      # subject
-    assert args[5] == "some completion"     # chosen_value
-    assert args[7] == "internal"            # method (slot 7 because slot 6 is confidence=None)
-    assert args[10] == "qwen2.5:14b"        # llm_provider
-    assert "latency_ms=210" in args[11]     # reasoning
+ENT = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 
 
-@pytest.mark.asyncio
-async def test_run_id_is_optional_and_nulled():
-    pool = AsyncMock()
-    pool.execute = AsyncMock(return_value=None)
+def _mock_pool():
+    conn = AsyncMock()
+    conn.execute = AsyncMock(return_value=None)
 
-    await audit.log_decision(
-        pool,
-        enterprise_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    txn = MagicMock()
+    txn.__aenter__ = AsyncMock(return_value=txn)
+    txn.__aexit__ = AsyncMock(return_value=False)
+    conn.transaction = MagicMock(return_value=txn)
+
+    acquire_cm = MagicMock()
+    acquire_cm.__aenter__ = AsyncMock(return_value=conn)
+    acquire_cm.__aexit__ = AsyncMock(return_value=False)
+
+    pool = MagicMock()
+    pool.acquire = MagicMock(return_value=acquire_cm)
+    return pool, conn
+
+
+def _insert_args(conn):
+    """INSERT là call thứ 2 (sau set_config)."""
+    return conn.execute.await_args_list[1].args
+
+
+async def _call(pool, **overrides):
+    kwargs = dict(
+        enterprise_id=ENT,
         run_id=None,
         decision_type="llm_call",
         subject="x",
@@ -68,9 +56,42 @@ async def test_run_id_is_optional_and_nulled():
         method="internal",
         llm_provider="qwen2.5:14b",
     )
+    kwargs.update(overrides)
+    await audit.log_decision(pool, **kwargs)
 
-    args = pool.execute.await_args.args
-    assert args[2] is None  # run_id slot
+
+# ─── Happy path ──────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_inserts_row_with_normalised_uuids():
+    pool, conn = _mock_pool()
+
+    await _call(
+        pool,
+        run_id="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+        subject="schema_mapping",
+        chosen_value="some completion",
+        reasoning="prompt_chars=42 response_chars=137 latency_ms=210",
+    )
+
+    args = _insert_args(conn)
+    sql = args[0]
+    assert "INSERT INTO decision_audit_log" in sql
+    assert isinstance(args[1], UUID)        # enterprise_id
+    assert isinstance(args[2], UUID)        # run_id
+    assert args[3] == "llm_call"            # decision_type
+    assert args[4] == "schema_mapping"      # subject
+    assert args[5] == "some completion"     # chosen_value
+    assert args[7] == "internal"            # method (slot 6 là confidence=None)
+    assert args[10] == "qwen2.5:14b"        # llm_provider
+    assert "latency_ms=210" in args[11]     # reasoning
+
+
+@pytest.mark.asyncio
+async def test_run_id_is_optional_and_nulled():
+    pool, conn = _mock_pool()
+    await _call(pool, run_id=None)
+    assert _insert_args(conn)[2] is None  # run_id slot
 
 
 # ─── Skip cases ──────────────────────────────────────────────────────
@@ -79,40 +100,16 @@ async def test_run_id_is_optional_and_nulled():
 async def test_skips_when_enterprise_id_is_empty_string():
     """FK to enterprises is NOT NULL — drop the row instead of insert
     garbage. A debug log is emitted; no exception."""
-    pool = AsyncMock()
-    pool.execute = AsyncMock(return_value=None)
-
-    await audit.log_decision(
-        pool,
-        enterprise_id="",
-        run_id=None,
-        decision_type="llm_call",
-        subject="x",
-        chosen_value="y",
-        method="internal",
-        llm_provider="qwen2.5:14b",
-    )
-
-    pool.execute.assert_not_called()
+    pool, _conn = _mock_pool()
+    await _call(pool, enterprise_id="")
+    pool.acquire.assert_not_called()
 
 
 @pytest.mark.asyncio
 async def test_skips_when_enterprise_id_is_none():
-    pool = AsyncMock()
-    pool.execute = AsyncMock(return_value=None)
-
-    await audit.log_decision(
-        pool,
-        enterprise_id=None,
-        run_id=None,
-        decision_type="llm_call",
-        subject="x",
-        chosen_value="y",
-        method="internal",
-        llm_provider="qwen2.5:14b",
-    )
-
-    pool.execute.assert_not_called()
+    pool, _conn = _mock_pool()
+    await _call(pool, enterprise_id=None)
+    pool.acquire.assert_not_called()
 
 
 # ─── Best-effort guarantee ───────────────────────────────────────────
@@ -121,20 +118,11 @@ async def test_skips_when_enterprise_id_is_none():
 async def test_db_error_is_swallowed_so_primary_path_lives():
     """K-6 best-effort: a DB failure during audit MUST NOT raise — the
     LLM response should still reach the caller."""
-    pool = AsyncMock()
-    pool.execute = AsyncMock(side_effect=Exception("connection refused"))
+    pool, conn = _mock_pool()
+    conn.execute = AsyncMock(side_effect=Exception("connection refused"))
 
     # Reaching the line after the call without an exception = pass.
-    await audit.log_decision(
-        pool,
-        enterprise_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-        run_id=None,
-        decision_type="llm_call",
-        subject="x",
-        chosen_value="y",
-        method="internal",
-        llm_provider="qwen2.5:14b",
-    )
+    await _call(pool)
 
 
 @pytest.mark.asyncio
@@ -142,81 +130,35 @@ async def test_invalid_enterprise_uuid_raises_only_at_uuid_parse():
     """Non-UUID strings are caller bugs, not transient infra errors —
     we let UUID() raise so the violation surfaces during dev rather
     than getting silently dropped along with audit-table outages."""
-    pool = AsyncMock()
-    pool.execute = AsyncMock(return_value=None)
+    pool, _conn = _mock_pool()
 
     with pytest.raises(ValueError):
-        await audit.log_decision(
-            pool,
-            enterprise_id="not-a-uuid",
-            run_id=None,
-            decision_type="llm_call",
-            subject="x",
-            chosen_value="y",
-            method="internal",
-            llm_provider="qwen2.5:14b",
-        )
+        await _call(pool, enterprise_id="not-a-uuid")
 
-    pool.execute.assert_not_called()
+    pool.acquire.assert_not_called()
 
 
 # ─── Truncation ──────────────────────────────────────────────────────
 
 @pytest.mark.asyncio
 async def test_long_chosen_value_is_truncated_to_8000_plus_marker():
-    pool = AsyncMock()
-    pool.execute = AsyncMock(return_value=None)
-    big = "x" * 12_000
+    pool, conn = _mock_pool()
+    await _call(pool, subject="big", chosen_value="x" * 12_000)
 
-    await audit.log_decision(
-        pool,
-        enterprise_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-        run_id=None,
-        decision_type="llm_call",
-        subject="big",
-        chosen_value=big,
-        method="internal",
-        llm_provider="qwen2.5:14b",
-    )
-
-    chosen_value = pool.execute.await_args.args[5]
+    chosen_value = _insert_args(conn)[5]
     assert chosen_value.endswith("...[truncated]")
     assert len(chosen_value) == 8000 + len("...[truncated]")
 
 
 @pytest.mark.asyncio
 async def test_short_chosen_value_passes_through_untruncated():
-    pool = AsyncMock()
-    pool.execute = AsyncMock(return_value=None)
-
-    await audit.log_decision(
-        pool,
-        enterprise_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-        run_id=None,
-        decision_type="llm_call",
-        subject="small",
-        chosen_value="hello",
-        method="internal",
-        llm_provider="qwen2.5:14b",
-    )
-
-    assert pool.execute.await_args.args[5] == "hello"
+    pool, conn = _mock_pool()
+    await _call(pool, subject="small", chosen_value="hello")
+    assert _insert_args(conn)[5] == "hello"
 
 
 @pytest.mark.asyncio
 async def test_none_chosen_value_passes_through_as_none():
-    pool = AsyncMock()
-    pool.execute = AsyncMock(return_value=None)
-
-    await audit.log_decision(
-        pool,
-        enterprise_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-        run_id=None,
-        decision_type="llm_call",
-        subject="empty",
-        chosen_value=None,
-        method="internal",
-        llm_provider="qwen2.5:14b",
-    )
-
-    assert pool.execute.await_args.args[5] is None
+    pool, conn = _mock_pool()
+    await _call(pool, subject="empty", chosen_value=None)
+    assert _insert_args(conn)[5] is None

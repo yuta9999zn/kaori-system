@@ -167,6 +167,20 @@ async def run_analysis_for_run(
                         error=str(exc) or type(exc).__name__)
         log.info("orchestrator.run.finished",
                  analysis_run_id=analysis_run_id, status=final_status)
+    except asyncio.CancelledError:
+        # BaseException — lọt qua except Exception (bài học workflow run
+        # d3d2e493): shutdown giữa chừng phải release run về terminal
+        # state rồi mới propagate cancellation.
+        log.warning("orchestrator.run.cancelled",
+                    analysis_run_id=analysis_run_id)
+        try:
+            await _fail_run(analysis_run_id, enterprise_id,
+                            "Phân tích bị gián đoạn do worker dừng giữa chừng "
+                            "— chạy lại để có kết quả.", pool)
+        except Exception:  # noqa: BLE001 — pool có thể đang đóng
+            log.warning("orchestrator.run.cancel_release_failed",
+                        analysis_run_id=analysis_run_id)
+        raise
     except Exception as exc:  # noqa: BLE001 — finalizer guard
         # str(TimeoutError()) == "" → reason ghi vào DB sẽ trống; dùng
         # class name làm fallback để overview.error có ý nghĩa.

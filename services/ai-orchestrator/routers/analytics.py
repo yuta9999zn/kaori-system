@@ -91,9 +91,11 @@ async def create_analysis_run(
         """, x_enterprise_id, body.run_id,
             body.templates, json.dumps(body.config))
 
-    # Run immediately (not waiting for Kafka when calling directly)
-    import asyncio
-    asyncio.create_task(run_analysis_for_run(
+    # Run immediately (not waiting for Kafka when calling directly).
+    # spawn (not bare create_task): giữ strong ref — task GC giữa chừng
+    # là nguồn run mồ côi c9c00395 (finding 2026-08-11).
+    from ..shared.tasks import spawn
+    spawn(run_analysis_for_run(
         analysis_run_id=str(analysis_run_id),
         run_id=body.run_id,
         enterprise_id=x_enterprise_id,

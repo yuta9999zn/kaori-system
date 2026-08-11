@@ -10,6 +10,8 @@ separate API-versioning concern; the FE templates already point at
 from __future__ import annotations
 
 import asyncio
+
+from ..shared.tasks import spawn
 from datetime import datetime
 from typing import Annotated, Optional
 from uuid import UUID
@@ -118,7 +120,7 @@ async def generate(
     # whole point of returning 202 is that the user doesn't wait for
     # the LLM. The worker captures every exception internally so we
     # never lose a task to an unhandled raise.
-    asyncio.create_task(
+    spawn(
         service.run_report(enterprise_id=x_enterprise_id, report_id=report_id),
         name=f"reports-{report_id}",
     )

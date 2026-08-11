@@ -28761,6 +28761,57 @@
         ]
       }
     },
+    "/reports/{report_id}/export.pdf": {
+      "get": {
+        "description": "Tải báo cáo dạng PDF (GĐ1e) — bản khách cầm đi họp.\n\nChỉ báo cáo 'ready' mới xuất được: bản đang chạy/lỗi không có nội\ndung, xuất ra file rỗng chỉ làm khách hoang mang.",
+        "operationId": "export_report_pdf_reports__report_id__export_pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-enterprise-id",
+            "required": true,
+            "schema": {
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Report Pdf",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
     "/role-templates": {
       "get": {
         "description": "List role templates visible to the caller.\n\nDefault returns 35 global rows. When `include_overrides=true` and the\ncaller's enterprise has overrides, those shadow the globals in the\nresponse (only the override row is returned per `(dept_type,\nseniority)` pair). Set `include_overrides=false` to always read the\nraw global defaults (admin use case).",

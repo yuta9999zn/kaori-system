@@ -185,6 +185,39 @@ async def get_report(
     return ReportDetail(**row)
 
 
+@router.get("/reports/{report_id}/export.pdf")
+async def export_report_pdf(
+    report_id: UUID,
+    x_enterprise_id: Annotated[str, Header()],
+):
+    """Tải báo cáo dạng PDF (GĐ1e) — bản khách cầm đi họp.
+
+    Chỉ báo cáo 'ready' mới xuất được: bản đang chạy/lỗi không có nội
+    dung, xuất ra file rỗng chỉ làm khách hoang mang."""
+    from fastapi.responses import Response
+
+    from ..reports.pdf import render_report_pdf
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row = await repository.fetch_report(conn, report_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="report not found")
+    if row.get("status") != "ready":
+        raise HTTPException(
+            status_code=409,
+            detail=(f"Báo cáo đang ở trạng thái '{row.get('status')}' — "
+                    "chỉ tải được PDF khi báo cáo đã hoàn tất."),
+        )
+
+    pdf_bytes = render_report_pdf(dict(row))
+    safe_name = f"bao-cao-{report_id}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
+    )
+
+
 # ─── Distribution (F-038 follow-up — migration 029) ──────────────
 
 class DistributeRequest(BaseModel):

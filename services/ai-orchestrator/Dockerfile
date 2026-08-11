@@ -6,6 +6,11 @@ WORKDIR /app
 # This lets the image bake the formerly-mounted shared assets so it runs
 # self-contained on any host (EKS / EC2 / VPS), not only a machine that
 # has the repo checked out to volume-mount. See docs/runbooks/aws-eks-readiness.md.
+# GĐ1e — font có dấu tiếng Việt cho PDF báo cáo (reportlab nhúng TTF;
+# thiếu font thì chữ mất dấu). fonts-dejavu-core ~2 MB.
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY services/ai-orchestrator/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 

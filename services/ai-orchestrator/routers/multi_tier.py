@@ -19,6 +19,8 @@ gateway-side filter.
 from __future__ import annotations
 
 import asyncio
+
+from ..shared.tasks import spawn
 from datetime import datetime
 from typing import Annotated, Optional
 from uuid import UUID
@@ -299,7 +301,7 @@ async def approve_run_endpoint(
         raise HTTPException(status_code=404, detail="Run not found or already actioned")
 
     # Spawn dispatcher — approval flipped the gate.
-    asyncio.create_task(
+    spawn(
         service.run_advanced(enterprise_id=x_enterprise_id, run_id=run_id),
         name=f"multi-tier-advanced-approved-{run_id}",
     )
@@ -371,7 +373,7 @@ async def create_run(
             # the caller see a `running` flip if approval comes in
             # while the task is still pending.
             if not requires_approval:
-                asyncio.create_task(
+                spawn(
                     service.run_advanced(enterprise_id=x_enterprise_id, run_id=run_id),
                     name=f"multi-tier-advanced-{run_id}",
                 )
@@ -401,7 +403,7 @@ async def create_run(
                 consent_external=req.consent_external,
                 created_by_user=triggered_by,
             )
-            asyncio.create_task(
+            spawn(
                 service.run_basic(enterprise_id=x_enterprise_id, run_id=run_id),
                 name=f"multi-tier-basic-{run_id}",
             )
@@ -431,7 +433,7 @@ async def create_run(
             consent_external=req.consent_external,
             created_by_user=triggered_by,
         )
-        asyncio.create_task(
+        spawn(
             service.run_intermediate(enterprise_id=x_enterprise_id, run_id=run_id),
             name=f"multi-tier-intermediate-{run_id}",
         )

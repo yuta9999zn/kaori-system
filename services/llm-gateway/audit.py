@@ -48,9 +48,6 @@ async def log_decision(
     if run_id:
         run_uuid = run_id if isinstance(run_id, UUID) else UUID(str(run_id))
 
-    # F1 follow-up — when pool is None, use the retry helper. When the
-    # caller passed an explicit pool (transitional + tests), keep the
-    # legacy pool.execute() shape so existing test mocks stay valid.
     sql = """INSERT INTO decision_audit_log
                 (enterprise_id, run_id, decision_type, subject, chosen_value,
                  confidence, method, alternatives, uncertainty_flags,
@@ -62,12 +59,22 @@ async def log_decision(
         None, method, "[]", [], llm_provider, _truncate(reasoning),
     )
 
+    # Finding 2026-08-11 — decision_audit_log FORCE RLS: ghi qua
+    # pool.execute thô (không GUC) làm policy cast '' → "invalid input
+    # syntax for type uuid" → mất dòng audit K-6. Bắt buộc đi qua conn +
+    # transaction + set_config LOCAL, cùng pattern ai_governance.
     try:
         if pool is not None:
-            await pool.execute(sql, *args)
+            acquire_cm = pool.acquire()
         else:
             from .db import acquire_with_retry
-            async with acquire_with_retry() as conn:
+            acquire_cm = acquire_with_retry()
+        async with acquire_cm as conn:
+            async with conn.transaction():
+                await conn.execute(
+                    "SELECT set_config('app.enterprise_id', $1, true)",
+                    str(ent_uuid),
+                )
                 await conn.execute(sql, *args)
     except Exception as exc:
         log.error("audit.write_failed", subject=subject, error=str(exc))

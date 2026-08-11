@@ -14,6 +14,8 @@ Same routing convention as F-038 reports — flat /api/v1, JWT-trusted
 from __future__ import annotations
 
 import asyncio
+
+from ..shared.tasks import spawn
 from datetime import datetime
 from typing import Annotated, Optional
 from uuid import UUID
@@ -148,7 +150,7 @@ async def generate(
     except InvalidFrameworkInputError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    asyncio.create_task(
+    spawn(
         service.run_framework(enterprise_id=x_enterprise_id, run_id=run_id),
         name=f"frameworks-{run_id}",
     )

@@ -60,8 +60,22 @@ async def lifespan(app: FastAPI):
     # T-Cube distill → Memory L4 PROCEDURAL on a schedule (default 5min).
     _distiller_stop_event = asyncio.Event()
     distiller_task = asyncio.create_task(run_distiller_loop(_distiller_stop_event))
+    # Finding 2026-08-11 — watchdog cứu analysis run mồ côi: sweep lúc
+    # start (orphan từ crash trước) + định kỳ ANALYSIS_WATCHDOG_INTERVAL_S.
+    from .reasoning.legacy_analytics.watchdog import run_watchdog_loop
+    _analysis_watchdog_stop = asyncio.Event()
+    analysis_watchdog_task = asyncio.create_task(
+        run_watchdog_loop(_analysis_watchdog_stop))
     yield
     log.info("kaori.orchestrator.stopping")
+    _analysis_watchdog_stop.set()
+    try:
+        await asyncio.wait_for(analysis_watchdog_task, timeout=10.0)
+    except asyncio.TimeoutError:
+        log.warning("analysis_watchdog.shutdown_timeout")
+        analysis_watchdog_task.cancel()
+    except Exception:
+        log.exception("analysis_watchdog.shutdown_error")
     if _distiller_stop_event is not None:
         _distiller_stop_event.set()
     try:

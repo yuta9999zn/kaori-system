@@ -279,13 +279,36 @@ async def run_tool_loop(
                 }, ensure_ascii=False),
             })
     else:
-        # Loop fell through MAX_HOPS without a plain-text answer. Emit
-        # a friendly note rather than nothing — surprising-but-correct
-        # behaviour beats an empty bubble.
-        final_text = (
-            "Đã chạy đến giới hạn vòng lặp tool. Kết quả tool có ở "
-            "trên — bạn có thể hỏi thêm cụ thể hơn để mình tóm tắt."
-        )
+        # Loop fell through MAX_HOPS without a plain-text answer.
+        # Finding 2026-08-11: tool results đã có đủ số liệu mà user chỉ
+        # nhận message cứng. Chạy MỘT lượt tổng hợp cuối KHÔNG đưa tools
+        # (model buộc phải trả text từ context đã thu) — bounded, không
+        # thể lặp thêm; fail thì mới rơi về message cứng.
+        messages.append({
+            "role": "user",
+            "content": ("Tóm tắt câu trả lời cuối cùng cho câu hỏi ban đầu "
+                        "dựa trên toàn bộ kết quả tool ở trên. Không gọi "
+                        "thêm tool."),
+        })
+        try:
+            payload = await llm_router.chat(
+                messages=messages,
+                task=f"chat.{ctx.scope}",
+                tools=None,
+                consent_external=False,
+                enterprise_id=ctx.enterprise_id or "",
+                max_tokens=1500,
+            )
+            final_text = (payload.get("completion") or "").strip()
+        except Exception as exc:  # noqa: BLE001 — tổng hợp là best-effort
+            log.warning("chat.final_synthesis_failed",
+                        error=str(exc) or type(exc).__name__)
+            final_text = ""
+        if not final_text:
+            final_text = (
+                "Đã chạy đến giới hạn vòng lặp tool. Kết quả tool có ở "
+                "trên — bạn có thể hỏi thêm cụ thể hơn để mình tóm tắt."
+            )
 
     if not final_text:
         final_text = "Mình chưa có câu trả lời dứt khoát cho câu hỏi này."

@@ -1,4 +1,5 @@
 """Kafka producer for ai-orchestrator events."""
+import asyncio
 import json
 import os
 
@@ -8,6 +9,13 @@ from aiokafka import AIOKafkaProducer
 log = structlog.get_logger()
 
 KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
+
+# Finding 2026-08-11: sau khi broker restart, aiokafka retry
+# NotLeaderForPartitionError vô hạn → send_and_wait không bao giờ resolve
+# và task nghiệp vụ đang await bị treo theo (analysis run kẹt 'running').
+# emit là enrichment (DB row mới là source of truth) nên bị trần: quá
+# hạn thì bỏ event + log to, không giữ con tin đường nghiệp vụ.
+_EMIT_TIMEOUT_S = float(os.getenv("KAFKA_EMIT_TIMEOUT_S", "10"))
 
 _producer: AIOKafkaProducer | None = None
 
@@ -45,5 +53,13 @@ async def emit(topic: str, payload: dict) -> None:
 
     # headers=[] explicit — opentelemetry-instrumentation-aiokafka 0.49b2
     # otherwise raises "got multiple values for argument 'headers'".
-    await _producer.send_and_wait(topic, value=payload, headers=[])
+    try:
+        await asyncio.wait_for(
+            _producer.send_and_wait(topic, value=payload, headers=[]),
+            timeout=_EMIT_TIMEOUT_S,
+        )
+    except asyncio.TimeoutError:
+        log.warning("orchestrator.kafka.emit_timeout",
+                    topic=topic, timeout_s=_EMIT_TIMEOUT_S)
+        return
     log.debug("orchestrator.kafka.emitted", topic=topic)

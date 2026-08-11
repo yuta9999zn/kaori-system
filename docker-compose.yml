@@ -316,6 +316,16 @@ services:
       # 400 keeps production (14B/GPU) summaries longer. Must stay a valid int
       # (the :-400 fallback avoids an empty value → int('') crash).
       KAORI_NARRATIVE_MAX_TOKENS: ${KAORI_NARRATIVE_MAX_TOKENS:-400}
+      # Finding 2026-08-11 — trần chờ nhận xét AI. Default 35s hợp GPU/14B;
+      # máy pilot CPU 7B prefill chậm → .env đặt 180 (narrative có sinh xong
+      # ở gateway nhưng orchestrator vứt vì quá 35s).
+      NARRATIVE_TIMEOUT_S: ${NARRATIVE_TIMEOUT_S:-35}
+      # Trần chờ Kafka ack khi phát event (NotLeader retry vô hạn sau
+      # broker restart từng treo analysis run — emit giờ bỏ event + log).
+      KAFKA_EMIT_TIMEOUT_S: ${KAFKA_EMIT_TIMEOUT_S:-10}
+      # Watchdog run mồ côi: ngưỡng phút coi là kẹt + chu kỳ sweep.
+      ANALYSIS_RUN_STALE_MIN: ${ANALYSIS_RUN_STALE_MIN:-30}
+      ANALYSIS_WATCHDOG_INTERVAL_S: ${ANALYSIS_WATCHDOG_INTERVAL_S:-300}
       # ADR-0042 P2 — LLM client timeout + per-section token cap for the
       # document author. Pilot 7B box (~6.7 tok/s): .env sets 120s/300 tok
       # so one section (~45s) fits the timeout; production keeps defaults.

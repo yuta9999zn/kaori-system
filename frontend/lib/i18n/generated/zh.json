@@ -8596,5 +8596,22 @@
   "templates24DataPipelineStep5Results.statMethodUsed": "当前用于评估风险的方法",
   "templates24DataPipelineStep5Results.statMethodReason": "选择该方法的原因",
   "templates24DataPipelineStep5Results.statMethodMl": "机器学习模型",
-  "templates24DataPipelineStep5Results.statMethodRfm": "RFM 评分"
+  "templates24DataPipelineStep5Results.statMethodRfm": "RFM 评分",
+  "maturityPage.overallTitle": "整体健康度",
+  "maturityPage.vsPrevious": "较上期",
+  "maturityPage.noPrevious": "首期 — 暂无可比较数据",
+  "maturityPage.revenueChartTitle": "营收走势",
+  "maturityPage.customerSegmentsTitle": "客户分群",
+  "maturityPage.benchmarkTitle": "与同行业企业对比",
+  "maturityPage.benchmarkYou": "贵公司",
+  "maturityPage.benchmarkMedian": "行业中位数",
+  "maturityPage.benchmarkTop25": "领先者（前25%）",
+  "maturityPage.strengthTitle": "最大优势",
+  "maturityPage.riskTitle": "优先风险",
+  "maturityPage.suggestionsTitle": "优先建议",
+  "maturityPage.alertsTitle": "预警与风险",
+  "maturityPage.alertsEmpty": "暂无预警——各项指标处于正常范围。",
+  "maturityPage.impact_high": "影响大",
+  "maturityPage.impact_medium": "影响中等",
+  "maturityPage.impact_low": "影响小"
 }

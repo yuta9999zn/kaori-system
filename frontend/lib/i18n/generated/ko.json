@@ -8596,5 +8596,22 @@
   "templates24DataPipelineStep5Results.statMethodUsed": "위험도 산정에 사용 중인 방식",
   "templates24DataPipelineStep5Results.statMethodReason": "이 방식을 선택한 이유",
   "templates24DataPipelineStep5Results.statMethodMl": "머신러닝 모델",
-  "templates24DataPipelineStep5Results.statMethodRfm": "RFM 스코어링"
+  "templates24DataPipelineStep5Results.statMethodRfm": "RFM 스코어링",
+  "maturityPage.overallTitle": "종합 헬스",
+  "maturityPage.vsPrevious": "이전 주기 대비",
+  "maturityPage.noPrevious": "첫 주기 — 비교 대상 없음",
+  "maturityPage.revenueChartTitle": "기간별 매출",
+  "maturityPage.customerSegmentsTitle": "고객 세그먼트",
+  "maturityPage.benchmarkTitle": "동종업계 비교",
+  "maturityPage.benchmarkYou": "자사",
+  "maturityPage.benchmarkMedian": "업계 중앙값",
+  "maturityPage.benchmarkTop25": "상위 25%",
+  "maturityPage.strengthTitle": "가장 큰 강점",
+  "maturityPage.riskTitle": "우선 대응 리스크",
+  "maturityPage.suggestionsTitle": "우선 권장 사항",
+  "maturityPage.alertsTitle": "경고 및 리스크",
+  "maturityPage.alertsEmpty": "경고 없음 — 모든 지표가 정상 범위입니다.",
+  "maturityPage.impact_high": "영향 큼",
+  "maturityPage.impact_medium": "영향 보통",
+  "maturityPage.impact_low": "영향 작음"
 }

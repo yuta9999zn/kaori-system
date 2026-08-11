@@ -44,12 +44,26 @@ _LOW_SCORE_ADVICE = {
 }
 
 
+def _impact_for(score: Optional[float]) -> str:
+    """Mức tác động của khuyến nghị (thiết kế 11/08 hiện chip 'Tác động
+    cao/trung bình'): trục càng yếu, cải thiện càng đáng làm trước."""
+    if score is None:
+        return "high"          # thiếu hẳn dữ liệu — bổ sung là việc gấp
+    if score < 40:
+        return "high"
+    if score < 70:
+        return "medium"
+    return "low"
+
+
 def build_suggestions(axes: list[dict], limit: int = 3) -> list[dict]:
-    """Tối đa ``limit`` gợi ý: trục insufficient trước, rồi điểm thấp nhất."""
+    """Tối đa ``limit`` gợi ý: trục insufficient trước, rồi điểm thấp nhất.
+    Mỗi gợi ý mang ``impact`` để UI xếp thứ tự ưu tiên cho khách."""
     out: list[dict] = []
     for axis in axes:
         if axis.get("insufficient") and axis.get("how_to_fill"):
-            out.append({"axis": axis["axis"], "text": axis["how_to_fill"]})
+            out.append({"axis": axis["axis"], "text": axis["how_to_fill"],
+                        "impact": _impact_for(None)})
     scored = sorted(
         (a for a in axes if not a.get("insufficient") and a.get("score") is not None),
         key=lambda a: a["score"],
@@ -59,7 +73,8 @@ def build_suggestions(axes: list[dict], limit: int = 3) -> list[dict]:
             break
         advice = _LOW_SCORE_ADVICE.get(axis["axis"])
         if advice:
-            out.append({"axis": axis["axis"], "text": advice})
+            out.append({"axis": axis["axis"], "text": advice,
+                        "impact": _impact_for(axis["score"])})
     return out[:limit]
 
 

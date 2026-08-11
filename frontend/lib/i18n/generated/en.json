@@ -8596,5 +8596,22 @@
   "templates24DataPipelineStep5Results.statMethodUsed": "Method used to rank risk",
   "templates24DataPipelineStep5Results.statMethodReason": "Why this method",
   "templates24DataPipelineStep5Results.statMethodMl": "Machine-learning model",
-  "templates24DataPipelineStep5Results.statMethodRfm": "RFM scoring"
+  "templates24DataPipelineStep5Results.statMethodRfm": "RFM scoring",
+  "maturityPage.overallTitle": "Overall health",
+  "maturityPage.vsPrevious": "vs previous cycle",
+  "maturityPage.noPrevious": "First cycle — nothing to compare yet",
+  "maturityPage.revenueChartTitle": "Revenue over time",
+  "maturityPage.customerSegmentsTitle": "Customer segments",
+  "maturityPage.benchmarkTitle": "Compared with peers in your industry",
+  "maturityPage.benchmarkYou": "Your business",
+  "maturityPage.benchmarkMedian": "Industry median",
+  "maturityPage.benchmarkTop25": "Leaders (top 25%)",
+  "maturityPage.strengthTitle": "Biggest strength",
+  "maturityPage.riskTitle": "Priority risk",
+  "maturityPage.suggestionsTitle": "Priority recommendations",
+  "maturityPage.alertsTitle": "Alerts & risks",
+  "maturityPage.alertsEmpty": "No alerts — all indicators are within normal range.",
+  "maturityPage.impact_high": "High impact",
+  "maturityPage.impact_medium": "Medium impact",
+  "maturityPage.impact_low": "Low impact"
 }

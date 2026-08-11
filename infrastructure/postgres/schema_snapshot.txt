@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (180 rows)
+## TABLES (181 rows)
 admin_sessions|TABLE|False|False
 adoption_health_snapshots|TABLE|True|False
 agent_sessions|TABLE|True|False
@@ -72,6 +72,7 @@ gold_aggregates|TABLE|True|True
 gold_features|TABLE|True|True
 guardrail_violations|PARTITIONED_TABLE|False|False
 idempotency_records|TABLE|True|False
+industry_benchmark_snapshot|TABLE|False|False
 industry_benchmarks|TABLE|False|False
 industry_data_schema_templates|TABLE|False|False
 industry_department_templates|TABLE|False|False
@@ -184,7 +185,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (2237 rows)
+## COLUMNS (2245 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -1018,6 +1019,13 @@ idempotency_records|run_id|5|uuid||||NO|
 idempotency_records|side_effect_class|6|character varying|32|||NO|
 idempotency_records|tenant_id|2|uuid||||NO|
 idempotency_records|workflow_id|3|text||||NO|
+industry_benchmark_snapshot|axis|3|text||||NO|
+industry_benchmark_snapshot|computed_at|7|timestamp with time zone||||NO|now()
+industry_benchmark_snapshot|id|1|uuid||||NO|gen_uuid_v7()
+industry_benchmark_snapshot|industry|2|text||||NO|
+industry_benchmark_snapshot|median_score|5|numeric||5|2|YES|
+industry_benchmark_snapshot|p75_score|6|numeric||5|2|YES|
+industry_benchmark_snapshot|tenant_count|4|integer||32|0|NO|
 industry_benchmarks|benchmark_id|1|uuid||||NO|gen_random_uuid()
 industry_benchmarks|created_at|15|timestamp with time zone||||NO|now()
 industry_benchmarks|industry|2|character varying|40|||NO|
@@ -1282,6 +1290,7 @@ maturity_assessments|enterprise_id|2|uuid||||NO|
 maturity_assessments|error_message|8|text||||YES|
 maturity_assessments|id|1|uuid||||NO|gen_uuid_v7()
 maturity_assessments|narrative|6|text||||YES|
+maturity_assessments|overall_score|11|numeric||5|2|YES|
 maturity_assessments|scores|5|jsonb||||YES|
 maturity_assessments|stage|4|text||||YES|
 maturity_assessments|status|3|text||||NO|'running'::text
@@ -2423,7 +2432,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (595 rows)
+## INDEXES (598 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -2662,6 +2671,9 @@ idempotency_records|idempotency_records_pkey|CREATE UNIQUE INDEX idempotency_rec
 idempotency_records|idx_idem_expires_at|CREATE INDEX idx_idem_expires_at ON public.idempotency_records USING btree (expires_at)
 idempotency_records|idx_idem_run_id|CREATE INDEX idx_idem_run_id ON public.idempotency_records USING btree (tenant_id, run_id)
 idempotency_records|idx_idem_workflow_id|CREATE INDEX idx_idem_workflow_id ON public.idempotency_records USING btree (tenant_id, workflow_id)
+industry_benchmark_snapshot|idx_industry_benchmark_computed|CREATE INDEX idx_industry_benchmark_computed ON public.industry_benchmark_snapshot USING btree (computed_at DESC)
+industry_benchmark_snapshot|industry_benchmark_snapshot_pkey|CREATE UNIQUE INDEX industry_benchmark_snapshot_pkey ON public.industry_benchmark_snapshot USING btree (id)
+industry_benchmark_snapshot|uq_industry_benchmark_axis|CREATE UNIQUE INDEX uq_industry_benchmark_axis ON public.industry_benchmark_snapshot USING btree (industry, axis)
 industry_benchmarks|idx_industry_benchmarks_lookup|CREATE INDEX idx_industry_benchmarks_lookup ON public.industry_benchmarks USING btree (industry, kpi_code, region, period_year DESC) WHERE (is_active = true)
 industry_benchmarks|industry_benchmarks_pkey|CREATE UNIQUE INDEX industry_benchmarks_pkey ON public.industry_benchmarks USING btree (benchmark_id)
 industry_benchmarks|uq_benchmark|CREATE UNIQUE INDEX uq_benchmark ON public.industry_benchmarks USING btree (industry, kpi_code, region, period_year)
@@ -3020,7 +3032,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (774 rows)
+## CONSTRAINTS (775 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 adoption_health_snapshots_classification_check|adoption_health_snapshots|c|CHECK (((classification)::text = ANY ((ARRAY['healthy'::character varying, 'stable'::character varying, 'stretched'::character varying, 'at_risk'::character varying, 'churn_imminent'::character varying, 'unknown'::character varying])::text[])))
@@ -3377,6 +3389,7 @@ gold_features_enterprise_id_fkey|gold_features|f|FOREIGN KEY (enterprise_id) REF
 gold_features_pkey|gold_features|p|PRIMARY KEY (enterprise_id, customer_external_id)
 guardrail_violations_pkey|guardrail_violations|p|PRIMARY KEY (violation_id, created_at)
 idempotency_records_pkey|idempotency_records|p|PRIMARY KEY (idempotency_key, tenant_id)
+industry_benchmark_snapshot_pkey|industry_benchmark_snapshot|p|PRIMARY KEY (id)
 industry_benchmarks_pkey|industry_benchmarks|p|PRIMARY KEY (benchmark_id)
 industry_data_schema_templates_industry_dept_id_fkey|industry_data_schema_templates|f|FOREIGN KEY (industry_dept_id) REFERENCES industry_department_templates(template_id) ON DELETE CASCADE
 industry_data_schema_templates_industry_id_fkey|industry_data_schema_templates|f|FOREIGN KEY (industry_id) REFERENCES industry_templates(industry_id) ON DELETE CASCADE

@@ -7,6 +7,8 @@ import pytest
 
 from ai_orchestrator.reasoning.maturity import evidence
 
+ENT = "11111111-1111-1111-1111-111111111111"
+
 
 def _payload_time_series() -> str:
     return json.dumps({"blocks": [{"id": "trend_line", "data": [
@@ -32,7 +34,7 @@ async def test_bundle_reads_all_sources():
     conn.fetch = AsyncMock(return_value=[
         {"quality_score": 0.8}, {"quality_score": 0.6}])
     conn.fetchval = AsyncMock(side_effect=[5, 2, 9, 12, 4])
-    out = await evidence.build_evidence(conn)
+    out = await evidence.build_evidence(conn, ENT)
     assert out["revenue_monthly"] == [("2026-01-31", 100.0), ("2026-02-28", 120.0)]
     assert out["churn_counts"] == {"high": 3, "medium": 2, "low": 7}
     assert out["quality_scores"] == [0.8, 0.6]
@@ -48,7 +50,7 @@ async def test_broken_source_degrades_not_raises():
     conn.fetchrow = AsyncMock(side_effect=RuntimeError("bảng chưa có"))
     conn.fetch = AsyncMock(side_effect=RuntimeError("x"))
     conn.fetchval = AsyncMock(side_effect=RuntimeError("x"))
-    out = await evidence.build_evidence(conn)
+    out = await evidence.build_evidence(conn, ENT)
     assert out["revenue_monthly"] == []
     assert out["churn_counts"] == {"high": 0, "medium": 0, "low": 0}
     assert out["quality_scores"] == []

@@ -119,7 +119,7 @@ export default function PlatformLoginPage() {
       <div className="relative flex w-full lg:w-1/2 flex-col items-center justify-center p-6 sm:p-12">
         <MobileLogo />
 
-        <div className="w-full max-w-[420px] rounded-md-custom bg-white p-8 shadow-soft-md border border-[var(--border-color)]/60 animate-fade-in">
+        <div className="w-full max-w-[420px] rounded-md-custom bg-surface p-8 shadow-soft-md border border-[var(--border-color)]/60 animate-fade-in">
           <div className="flex flex-col space-y-2 mb-8">
             <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[var(--primary-gold)]/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--primary-gold-dark)]">
               <Shield className="h-3 w-3" /> {t('loginPage2.badgePlatformAdmin')}
@@ -174,7 +174,7 @@ export default function PlatformLoginPage() {
                 </button>
               </div>
               {lockout != null && (
-                <p className="text-xs text-[#9B5050]">{t('loginPage2.lockoutRemaining', { secs: String(lockout) })}</p>
+                <p className="text-xs text-[var(--color-danger-700)]">{t('loginPage2.lockoutRemaining', { secs: String(lockout) })}</p>
               )}
             </div>
 

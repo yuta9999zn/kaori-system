@@ -72,7 +72,7 @@ export default function AnalysisTemplatePage({
             {templateLabelKey ? t(templateLabelKey) : template}
           </h1>
           {run && (
-            <p className="text-tiny text-[#B0A698] mt-0.5">
+            <p className="text-tiny text-[var(--color-ink-muted)] mt-0.5">
               {t("templatePage.lastRun", { time: fmtDateTime(run.created_at) })}
             </p>
           )}
@@ -186,7 +186,7 @@ function ResultBlocks({ payload }: { payload: NonNullable<AnalysisResult["result
           return (
             <Card key={i}>
               <CardContent className="pt-5">
-                <p className="text-label text-[#B0A698]">{block.label}</p>
+                <p className="text-label text-[var(--color-ink-muted)]">{block.label}</p>
                 <p className="text-kpi font-serif text-ink tabular-nums mt-1">
                   {block.value ?? "—"}
                 </p>

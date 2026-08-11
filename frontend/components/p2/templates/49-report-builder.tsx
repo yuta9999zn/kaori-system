@@ -333,7 +333,7 @@ function Preview({
 }: { blocks: ReportBlock[]; selectedId: string | null; onSelect: (id: string) => void }) {
   const t = useT();
   return (
-    <div className="bg-white border border-[var(--border-color)] rounded-lg-custom shadow-soft-sm overflow-hidden">
+    <div className="bg-surface border border-[var(--border-color)] rounded-lg-custom shadow-soft-sm overflow-hidden">
       <div className="border-b border-[var(--border-color)] px-4 py-2 flex items-center justify-between bg-[var(--bg-app)]">
         <div className="flex items-center gap-2">
           <Eye className="w-4 h-4 text-[var(--primary-gold-dark)]" />
@@ -479,7 +479,7 @@ function Inspector({
             value={block.body ?? ''}
             onChange={(e) => onChange({ body: e.target.value })}
             rows={8}
-            className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all resize-none"
+            className="w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all resize-none"
           />
         </div>
       )}
@@ -491,7 +491,7 @@ function Inspector({
             <select
               value={block.chart_kind ?? 'bar'}
               onChange={(e) => onChange({ chart_kind: e.target.value })}
-              className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
+              className="w-full h-10 px-3 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
             >
               <option value="bar">{t('templates49ReportBuilder.chartBar')}</option>
               <option value="line">{t('templates49ReportBuilder.chartLine')}</option>

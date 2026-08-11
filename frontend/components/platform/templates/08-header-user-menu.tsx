@@ -51,21 +51,21 @@ const GlobalStyles = () => (
 
     :root {
       /* Colors */
-      --primary-gold: #D4B88A;
+      --primary-gold: var(--color-brand-500);
       
-      --bg-app: #FAF7F2;
-      --bg-sidebar: #F5F1EA;
+      --bg-app: var(--color-canvas);
+      --bg-sidebar: var(--color-sidebar);
       --bg-card: #FFFFFF;
       
-      --border-color: #E9E7E2;
+      --border-color: var(--color-subtle);
       
-      --text-primary: #2F2F2F;
-      --text-secondary: #8C8173;
+      --text-primary: var(--color-ink);
+      --text-secondary: var(--color-ink-muted);
       
       /* State Colors */
-      --state-success: #8FBFA0;
-      --state-warning: #E6C07B;
-      --state-error: #D97C7C;
+      --state-success: var(--color-success-500);
+      --state-warning: var(--color-warning-500);
+      --state-error: var(--color-danger-500);
 
       /* Shadows */
       --shadow-soft-sm: 0 2px 8px -2px rgba(47, 47, 47, 0.04), 0 1px 3px -1px rgba(47, 47, 47, 0.02);
@@ -98,8 +98,8 @@ const GlobalStyles = () => (
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #E9E7E2; border-radius: 10px; }
-    ::-webkit-scrollbar-thumb:hover { background: #D4B88A; }
+    ::-webkit-scrollbar-thumb { background: var(--color-subtle); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--color-brand-500); }
 
     @keyframes slideUpFade {
       from { opacity: 0; transform: translateY(8px); }
@@ -146,12 +146,12 @@ const NAVIGATION_CONFIG = [
 const Badge = ({  variant = 'default', children  }: any) => {
   const variants = {
     default: "bg-[var(--bg-app)] text-[var(--text-secondary)] border-[var(--border-color)]",
-    success: "bg-[var(--state-success)]/10 text-[#5C856A] border-[var(--state-success)]/30",
-    warning: "bg-[var(--state-warning)]/10 text-[#9E814D] border-[var(--state-warning)]/30",
-    error: "bg-[var(--state-error)]/10 text-[#9B5050] border-[var(--state-error)]/30",
-    current: "bg-[var(--primary-gold)]/10 text-[#9E814D] border-[var(--primary-gold)]/30",
-    operational: "bg-[#F3F9F5] text-[#427A5B] border-[#8FBFA0]/40",
-    degraded: "bg-[#FDF9F0] text-[#9E814D] border-[#E6C07B]/40",
+    success: "bg-[var(--state-success)]/10 text-[var(--color-success-700)] border-[var(--state-success)]/30",
+    warning: "bg-[var(--state-warning)]/10 text-[var(--color-warning-700)] border-[var(--state-warning)]/30",
+    error: "bg-[var(--state-error)]/10 text-[var(--color-danger-700)] border-[var(--state-error)]/30",
+    current: "bg-[var(--primary-gold)]/10 text-[var(--color-warning-700)] border-[var(--primary-gold)]/30",
+    operational: "bg-[var(--color-success-50)] text-[var(--color-success-700)] border-[var(--color-success-500)]/40",
+    degraded: "bg-[var(--color-warning-50)] text-[var(--color-warning-700)] border-[var(--color-warning-500)]/40",
   };
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded-sm-custom text-[11px] font-medium border ${variants[variant]}`}>
@@ -162,11 +162,11 @@ const Badge = ({  variant = 'default', children  }: any) => {
 
 const Button = React.forwardRef<any, any>(({ className, variant = "default", size = "default", isLoading, children, ...props }, ref) => {
   const variants = {
-    default: "bg-[var(--primary-gold)] text-[var(--text-primary)] hover:bg-[#BFA88C] active:scale-[0.98] shadow-soft-sm",
+    default: "bg-[var(--primary-gold)] text-[var(--text-primary)] hover:bg-[var(--color-brand-600)] active:scale-[0.98] shadow-soft-sm",
     outline: "border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-app)] active:scale-[0.98] shadow-sm",
     ghost: "bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-app)] active:scale-[0.98]",
-    "destructive-soft": "border border-[var(--border-color)] bg-transparent text-[var(--text-primary)] hover:border-[var(--state-error)]/40 hover:bg-[var(--state-error)]/10 hover:text-[#9B5050] active:scale-[0.98]",
-    destructive: "bg-[var(--state-error)] text-white hover:bg-[#C26B6B] active:scale-[0.98] shadow-soft-sm border border-transparent",
+    "destructive-soft": "border border-[var(--border-color)] bg-transparent text-[var(--text-primary)] hover:border-[var(--state-error)]/40 hover:bg-[var(--state-error)]/10 hover:text-[var(--color-danger-700)] active:scale-[0.98]",
+    destructive: "bg-[var(--state-error)] text-white hover:bg-[var(--color-danger-600)] active:scale-[0.98] shadow-soft-sm border border-transparent",
   };
   
   const sizes = {
@@ -193,8 +193,8 @@ Button.displayName = "Button";
 
 const EnvBadge = ({  env = 'production'  }: any) => {
   const config = {
-    production: "bg-[var(--primary-gold)]/15 text-[#9E814D] border-[var(--primary-gold)]/30",
-    staging: "bg-white text-[var(--text-secondary)] border-[var(--border-color)]",
+    production: "bg-[var(--primary-gold)]/15 text-[var(--color-warning-700)] border-[var(--primary-gold)]/30",
+    staging: "bg-surface text-[var(--text-secondary)] border-[var(--border-color)]",
     development: "bg-[var(--bg-app)] text-[var(--text-secondary)] border-[var(--border-color)]"
   };
   
@@ -238,7 +238,7 @@ const NotificationDropdown = () => {
       >
         <Bell className="w-[18px] h-[18px]" />
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#D97C7C] border-2 border-[var(--bg-app)] animate-pulse"></span>
+          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--color-danger-500)] border-2 border-[var(--bg-app)] animate-pulse"></span>
         )}
       </button>
 
@@ -248,15 +248,15 @@ const NotificationDropdown = () => {
           aria-label="Notifications Panel"
           className="absolute right-0 mt-2 w-[320px] bg-[var(--bg-card)] rounded-lg-custom shadow-soft-md border border-[var(--border-color)] overflow-hidden animate-in fade-in zoom-in-95 duration-200 z-50"
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-color)] bg-[#FCFBF9]">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-color)] bg-[var(--color-surface)]">
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">Notifications</h3>
-            <button className="text-[11px] font-medium text-[var(--primary-gold)] hover:text-[#BFA88C]">
+            <button className="text-[11px] font-medium text-[var(--primary-gold)] hover:text-[var(--color-brand-600)]">
               Mark all read
             </button>
           </div>
           <div className="max-h-[300px] overflow-y-auto">
             {notifications.map((n) => (
-              <div key={n.id} className={`px-4 py-3 border-b border-[var(--border-color)]/50 last:border-0 hover:bg-[var(--bg-app)]/50 transition-colors cursor-pointer flex gap-3 ${!n.read ? 'bg-[#FAF7F2]/30' : ''}`}>
+              <div key={n.id} className={`px-4 py-3 border-b border-[var(--border-color)]/50 last:border-0 hover:bg-[var(--bg-app)]/50 transition-colors cursor-pointer flex gap-3 ${!n.read ? 'bg-[var(--color-canvas)]/30' : ''}`}>
                 <div className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${!n.read ? 'bg-[var(--primary-gold)]' : 'bg-transparent'}`} />
                 <div>
                   <p className={`text-sm ${!n.read ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`}>
@@ -306,7 +306,7 @@ const HeaderUserMenu = ({  setActiveRoute  }: any) => {
           aria-label="User menu"
           className="absolute right-0 mt-2 w-[240px] bg-[var(--bg-card)] rounded-lg-custom shadow-soft-md border border-[var(--border-color)] overflow-hidden animate-in fade-in zoom-in-95 duration-200 z-50"
         >
-          <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[#FCFBF9]" role="none">
+          <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--color-surface)]" role="none">
             <p className="text-sm font-semibold text-[var(--text-primary)] truncate">Admin User</p>
             <p className="text-xs text-[var(--text-secondary)] truncate">admin@kaori.io</p>
             <div className="mt-2 text-[10px] text-[var(--text-secondary)]/80 flex items-center gap-1 font-mono">
@@ -344,8 +344,8 @@ const HeaderUserMenu = ({  setActiveRoute  }: any) => {
           <div className="h-[1px] bg-[var(--border-color)]/50 mx-1.5" role="none" />
 
           <div className="p-1.5" role="none">
-            <button role="menuitem" className="w-full text-left px-2 py-1.5 rounded-md-custom text-sm text-[#9B5050] hover:bg-[#FDF8F8] transition-colors flex items-center gap-2 font-medium">
-              <LogOut className="w-4 h-4 text-[#9B5050]/80" aria-hidden="true" /> Sign out
+            <button role="menuitem" className="w-full text-left px-2 py-1.5 rounded-md-custom text-sm text-[var(--color-danger-700)] hover:bg-[var(--color-danger-50)] transition-colors flex items-center gap-2 font-medium">
+              <LogOut className="w-4 h-4 text-[var(--color-danger-700)]/80" aria-hidden="true" /> Sign out
             </button>
           </div>
         </div>
@@ -364,7 +364,7 @@ const GlobalHeader = ({  activeRoute, setActiveRoute, setIsMobileMenuOpen  }: an
       <div className="flex items-center gap-4">
         <button 
           aria-label="Open Sidebar"
-          className="md:hidden p-2 -ml-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white rounded-md-custom transition-colors border border-transparent hover:border-[var(--border-color)]"
+          className="md:hidden p-2 -ml-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-surface rounded-md-custom transition-colors border border-transparent hover:border-[var(--border-color)]"
           onClick={() => setIsMobileMenuOpen(true)}
         >
           <Menu className="w-5 h-5" />
@@ -400,7 +400,7 @@ const GlobalHeader = ({  activeRoute, setActiveRoute, setIsMobileMenuOpen  }: an
               <input 
                 type="text" 
                 placeholder="Search..." 
-                className="h-8 w-48 pl-8 pr-10 rounded-md-custom bg-white border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-sm"
+                className="h-8 w-48 pl-8 pr-10 rounded-md-custom bg-surface border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-sm"
               />
               <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none">
                 <kbd className="hidden sm:inline-flex items-center justify-center h-5 px-1.5 text-[10px] font-medium text-[var(--text-secondary)] bg-[var(--bg-app)] border border-[var(--border-color)] rounded">⌘K</kbd>
@@ -448,7 +448,7 @@ const GlobalSidebar = ({  isMobile, activeRoute, setActiveRoute, isCollapsed, se
       
       {/* 1. LOGO SECTION */}
       <div className={`flex items-center h-16 shrink-0 border-b border-[var(--border-color)]/50 sidebar-transition ${collapsed ? 'px-0 justify-center' : 'px-5 gap-3'}`}>
-        <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-white shadow-soft-sm border border-[var(--border-color)] shrink-0">
+        <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-surface shadow-soft-sm border border-[var(--border-color)] shrink-0">
           <svg className="w-5 h-5 text-[var(--primary-gold)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M12 22C12 22 10 16 4 16C4 16 8 13 12 14C16 13 20 16 20 16C14 16 12 22 12 22Z" fill="currentColor" fillOpacity="0.1"/>
             <path d="M12 14C12 14 10 8 12 2C14 8 12 14 12 14Z" fill="currentColor" fillOpacity="0.1"/>
@@ -466,7 +466,7 @@ const GlobalSidebar = ({  isMobile, activeRoute, setActiveRoute, isCollapsed, se
       <div className={`p-3 shrink-0 ${collapsed ? 'px-2 flex justify-center' : ''}`}>
         <button aria-label="Switch Workspace" aria-haspopup="listbox" className={`flex items-center w-full h-10 rounded-md-custom bg-[var(--bg-app)] border border-[var(--border-color)] shadow-sm hover:border-[var(--primary-gold)]/50 transition-colors ${collapsed ? 'justify-center w-10' : 'px-3 justify-between'}`}>
           <div className="flex items-center gap-2 overflow-hidden">
-            <div className="w-5 h-5 rounded bg-[#E6C07B]/20 text-[#9E814D] flex items-center justify-center text-[10px] font-bold shrink-0">P</div>
+            <div className="w-5 h-5 rounded bg-[var(--color-warning-500)]/20 text-[var(--color-warning-700)] flex items-center justify-center text-[10px] font-bold shrink-0">P</div>
             {!collapsed && <span className="text-sm font-medium text-[var(--text-primary)] truncate">Production AI</span>}
           </div>
           {!collapsed && <ChevronsUpDown className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />}
@@ -562,7 +562,7 @@ const GlobalSidebar = ({  isMobile, activeRoute, setActiveRoute, isCollapsed, se
 
 const MetricCard = ({  title, value, trend, isUp, inverseGood = false  }: any) => {
   const isPositive = (isUp && !inverseGood) || (!isUp && inverseGood);
-  const trendColor = trend === '0%' ? 'text-[var(--text-secondary)]' : isPositive ? 'text-[#5C856A]' : 'text-[#9B5050]';
+  const trendColor = trend === '0%' ? 'text-[var(--text-secondary)]' : isPositive ? 'text-[var(--color-success-700)]' : 'text-[var(--color-danger-700)]';
   return (
     <div className="bg-[var(--bg-card)] rounded-md-custom p-5 border border-[var(--border-color)] shadow-soft-sm transition-shadow hover:shadow-soft-md">
       <div className="text-sm font-medium text-[var(--text-secondary)] mb-3">{title}</div>

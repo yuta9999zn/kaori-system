@@ -87,7 +87,7 @@ export default function NpsDashboardPage() {
             onClick={() => setTimeRange(r)}
             className={cn(
               'rounded-full border px-3 py-1 text-sm',
-              timeRange === r ? 'bg-primary-gold/10 border-primary-gold' : 'bg-white'
+              timeRange === r ? 'bg-primary-gold/10 border-primary-gold' : 'bg-surface'
             )}
           >{r}</button>
         ))}
@@ -95,7 +95,7 @@ export default function NpsDashboardPage() {
 
       {/* Scorecard */}
       {isLoading ? (
-        <div className="h-32 animate-pulse rounded bg-gray-100" />
+        <div className="h-32 animate-pulse rounded bg-muted" />
       ) : !scorecard ? (
         <div className="rounded-lg border border-dashed p-12 text-center text-muted-foreground">
           <MessageSquare className="mx-auto size-8" />
@@ -120,23 +120,23 @@ export default function NpsDashboardPage() {
       )}
 
       {/* Trend chart placeholder */}
-      <div className="rounded-lg border bg-white p-4">
+      <div className="rounded-lg border bg-surface p-4">
         <div className="flex items-center gap-2 text-sm font-medium">
           <TrendingUp className="size-4" /> {t('templates79CsNpsDashboard.trendHeading')}
         </div>
-        <div className="mt-4 h-40 rounded bg-gray-50 p-4 text-sm text-muted-foreground">
+        <div className="mt-4 h-40 rounded bg-muted p-4 text-sm text-muted-foreground">
           {t('templates79CsNpsDashboard.featureWip')}
         </div>
       </div>
 
       {/* Response table */}
-      <div className="rounded-lg border bg-white">
+      <div className="rounded-lg border bg-surface">
         <div className="border-b px-4 py-3 font-medium">{t('templates79CsNpsDashboard.responsesHeading')}</div>
         {responses.length === 0 ? (
           <div className="px-4 py-8 text-center text-sm text-muted-foreground">{t('templates79CsNpsDashboard.emptyResponses')}</div>
         ) : (
           <table className="w-full text-sm">
-            <thead className="border-b bg-gray-50 text-left text-xs uppercase text-muted-foreground">
+            <thead className="border-b bg-muted text-left text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-2">{t('templates79CsNpsDashboard.colCustomer')}</th>
                 <th className="px-4 py-2">{t('templates79CsNpsDashboard.colScore')}</th>
@@ -154,7 +154,7 @@ export default function NpsDashboardPage() {
       </div>
 
       {/* Followup rules editor */}
-      <div className="rounded-lg border bg-white">
+      <div className="rounded-lg border bg-surface">
         <div className="border-b px-4 py-3 flex items-center justify-between">
           <span className="font-medium">{t('templates79CsNpsDashboard.rulesHeading')}</span>
           {/* TODO P2-35-PERM: gate edit on MANAGER+ */}
@@ -165,7 +165,7 @@ export default function NpsDashboardPage() {
             <div className="text-sm text-muted-foreground">{t('templates79CsNpsDashboard.emptyRules', { btn: t('templates79CsNpsDashboard.addRuleBtn') })}</div>
           ) : (
             rules.map(r => (
-              <div key={r.rule_id} className="rounded border bg-gray-50 p-3 text-sm">
+              <div key={r.rule_id} className="rounded border bg-muted p-3 text-sm">
                 <strong>{r.trigger}</strong> → {r.action}
                 {r.condition && <span className="ml-2 text-muted-foreground">{t('templates79CsNpsDashboard.ifLabel')} {r.condition}</span>}
               </div>
@@ -175,7 +175,7 @@ export default function NpsDashboardPage() {
       </div>
 
       {/* Campaign manager placeholder */}
-      <div className="rounded-lg border bg-white p-4">
+      <div className="rounded-lg border bg-surface p-4">
         <div className="font-medium">{t('templates79CsNpsDashboard.campaignsHeading')}</div>
         <div className="mt-2 text-sm text-muted-foreground">{t('templates79CsNpsDashboard.featureWip')}</div>
       </div>
@@ -187,7 +187,7 @@ export default function NpsDashboardPage() {
 
 function ScorecardTile({ label, value, icon, accent = false }: { label: string; value: string; icon?: React.ReactNode; accent?: boolean }) {
   return (
-    <div className={cn('rounded-lg border p-4', accent ? 'bg-primary-gold/5 border-primary-gold' : 'bg-white')}>
+    <div className={cn('rounded-lg border p-4', accent ? 'bg-primary-gold/5 border-primary-gold' : 'bg-surface')}>
       <div className="flex items-center gap-2 text-xs uppercase text-muted-foreground">{icon}{label}</div>
       <div className="mt-2 text-2xl font-medium">{value}</div>
     </div>
@@ -198,7 +198,7 @@ function NpsResponseRow({ response }: { response: NpsResponse }) {
   const scoreColor = response.score >= 9 ? 'text-green-600' : response.score >= 7 ? 'text-yellow-600' : 'text-red-600';
   const sentimentIcon = response.sentiment === 'positive' ? <Smile className="size-4 text-green-600" />
     : response.sentiment === 'negative' ? <Frown className="size-4 text-red-600" />
-    : <Meh className="size-4 text-gray-500" />;
+    : <Meh className="size-4 text-ink-muted" />;
   return (
     <tr className="border-b">
       <td className="px-4 py-2">{response.customer_name}</td>

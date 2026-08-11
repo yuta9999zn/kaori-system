@@ -146,7 +146,7 @@ export default function WorkspaceEditPage({
       </section>
 
       <section className="rounded-md-custom border border-[var(--state-error)]/30 bg-[var(--bg-card)] shadow-soft-sm p-6 space-y-3">
-        <h2 className="font-serif text-lg text-[#9B5050] flex items-center gap-2">
+        <h2 className="font-serif text-lg text-[var(--color-danger-700)] flex items-center gap-2">
           <AlertTriangle className="w-5 h-5" />
           {t('editPage.dangerZone')}
         </h2>

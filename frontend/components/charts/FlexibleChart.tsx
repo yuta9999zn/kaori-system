@@ -30,9 +30,9 @@ export default function FlexibleChart({ block }: FlexibleChartProps) {
         <div className="flex justify-end mb-3 relative">
           <button
             onClick={() => setOpen((p) => !p)}
-            className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-800
-                       border border-gray-200 rounded-lg px-2.5 py-1.5 hover:border-gray-300
-                       transition-colors bg-white"
+            className="flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink
+                       border border-subtle rounded-lg px-2.5 py-1.5 hover:border-subtle
+                       transition-colors bg-surface"
           >
             <ChartIcon kind={selected} />
             {CHART_META[selected].label}
@@ -44,20 +44,20 @@ export default function FlexibleChart({ block }: FlexibleChartProps) {
           {open && (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-              <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-200
+              <div className="absolute right-0 top-full mt-1 z-20 bg-surface border border-subtle
                               rounded-xl shadow-lg min-w-[180px] py-1 overflow-hidden">
                 {options.map((kind) => (
                   <button
                     key={kind}
                     onClick={() => { setSelected(kind); setOpen(false); }}
                     className={`w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs
-                                hover:bg-gray-50 transition-colors
-                                ${selected === kind ? "bg-blue-50 text-blue-700 font-medium" : "text-gray-700"}`}
+                                hover:bg-muted transition-colors
+                                ${selected === kind ? "bg-blue-50 text-blue-700 font-medium" : "text-ink"}`}
                   >
                     <ChartIcon kind={kind} />
                     <div>
                       <div className="font-medium">{CHART_META[kind].label}</div>
-                      <div className="text-gray-400 text-[10px]">{CHART_META[kind].description}</div>
+                      <div className="text-ink-muted text-[10px]">{CHART_META[kind].description}</div>
                     </div>
                   </button>
                 ))}

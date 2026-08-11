@@ -243,7 +243,7 @@ function OverviewTab({
           value={risk.description}
           onChange={(e) => onPatch({ description: e.target.value })}
           rows={4}
-          className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all resize-none leading-relaxed"
+          className="w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all resize-none leading-relaxed"
         />
       </div>
 
@@ -254,7 +254,7 @@ function OverviewTab({
           <select
             value={risk.status}
             onChange={(e) => onPatch({ status: e.target.value as Status })}
-            className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
+            className="w-full h-10 px-3 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
           >
             <option value="open">Mở</option>
             <option value="mitigating">Đang xử lý</option>

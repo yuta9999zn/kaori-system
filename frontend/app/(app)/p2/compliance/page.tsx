@@ -197,7 +197,7 @@ function ClassifyForm({ onClassified }: { onClassified: () => void }) {
               {result.status === 'blocked'
                 ? <ShieldAlert className="h-4 w-4 text-danger-700" />
                 : <CheckCircle2 className="h-4 w-4 text-emerald-700" />}
-              <span className="font-medium text-[#2E2A24]">
+              <span className="font-medium text-[var(--color-ink)]">
                 {t('compliancePage.recordedPrefix', { ref: result.public_ref, tier: tierMeta[result.risk_tier]?.label ?? result.risk_tier })}
                 {result.status === 'blocked' ? t('compliancePage.blockedSuffix') : ''}
               </span>
@@ -244,7 +244,7 @@ function RegisterTable({ rows }: { rows: RiskUse[] }) {
           {rows.map((r) => (
             <tr key={r.ai_use_id} className="border-b border-subtle/50 align-top">
               <td className="px-3 py-2 font-mono text-xs text-ink-muted">{r.public_ref}</td>
-              <td className="px-3 py-2 text-[#2E2A24]">{r.use_name}</td>
+              <td className="px-3 py-2 text-[var(--color-ink)]">{r.use_name}</td>
               <td className="px-3 py-2">
                 <Badge tone={tierMeta[r.risk_tier]?.tone ?? 'neutral'}>
                   {tierMeta[r.risk_tier]?.label ?? r.risk_tier}

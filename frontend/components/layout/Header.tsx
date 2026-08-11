@@ -19,8 +19,8 @@ export function Header() {
 
   return (
     <header className="border-b border-subtle bg-surface px-6 py-3 flex items-center justify-between">
-      <div className="text-small text-[#7A7266]">
-        <Link href="/dashboard" className="hover:text-[#2E2A24]">
+      <div className="text-small text-[var(--color-ink-muted)]">
+        <Link href="/dashboard" className="hover:text-[var(--color-ink)]">
           {user?.enterprise_name ?? t('nav.workspace')}
         </Link>
       </div>

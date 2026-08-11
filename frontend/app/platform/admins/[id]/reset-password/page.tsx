@@ -77,7 +77,7 @@ export default function AdminResetPasswordPage({
       <div className="px-6 lg:px-8 py-6 max-w-2xl">
         {success ? (
           <section className="rounded-md-custom border border-[var(--state-success)]/40 bg-[var(--state-success)]/8 shadow-soft-sm p-6 space-y-3">
-            <div className="flex items-center gap-2 text-[#5C856A]">
+            <div className="flex items-center gap-2 text-[var(--color-success-700)]">
               <CheckCircle2 className="w-5 h-5" />
               <h2 className="font-serif text-lg">{t('resetPasswordPage2.emailSentTitle')}</h2>
             </div>
@@ -94,7 +94,7 @@ export default function AdminResetPasswordPage({
         ) : (
           <section className="rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-card)] shadow-soft-sm p-6 space-y-4">
             <div className="flex items-start gap-3 bg-[var(--state-warning)]/12 border border-[var(--state-warning)]/30 rounded-md-custom px-3 py-2.5">
-              <ShieldAlert className="w-5 h-5 text-[#9E814D] shrink-0 mt-0.5" />
+              <ShieldAlert className="w-5 h-5 text-[var(--color-warning-700)] shrink-0 mt-0.5" />
               <div className="text-sm text-[var(--text-primary)]">
                 <p className="font-medium">{t('resetPasswordPage2.actionHeading')}</p>
                 <ul className="list-disc list-inside text-[var(--text-secondary)] text-xs mt-1 space-y-0.5">

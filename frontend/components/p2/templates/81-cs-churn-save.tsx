@@ -79,7 +79,7 @@ export default function ChurnSavePage() {
       />
 
       {/* Portfolio filters */}
-      <div className="flex items-center gap-3 rounded-lg border bg-white px-4 py-3">
+      <div className="flex items-center gap-3 rounded-lg border bg-surface px-4 py-3">
         <select className="bg-transparent text-sm outline-none" value={planFilter} onChange={(e) => setPlanFilter(e.target.value)}>
           <option value="">{t('templates81CsChurnSave.optionAllPlans')}</option>
           <option value="PILOT">PILOT</option>
@@ -95,7 +95,7 @@ export default function ChurnSavePage() {
 
       {/* Kanban */}
       {isLoading ? (
-        <div className="h-96 animate-pulse rounded bg-gray-100" />
+        <div className="h-96 animate-pulse rounded bg-muted" />
       ) : customers.length === 0 ? (
         <div className="rounded-lg border border-dashed p-12 text-center text-muted-foreground">
           <UserCheck className="mx-auto size-8 text-green-500" />
@@ -111,7 +111,7 @@ export default function ChurnSavePage() {
       )}
 
       {/* Effectiveness summary */}
-      <div className="rounded-lg border bg-white p-4">
+      <div className="rounded-lg border bg-surface p-4">
         <div className="flex items-center gap-2 font-medium">
           <Activity className="size-4" /> {t('templates81CsChurnSave.effectivenessTitle')}
         </div>
@@ -161,7 +161,7 @@ function RiskColumn({ tier, customers, onSelect }: { tier: RiskTier; customers: 
             <button
               key={c.customer_id}
               onClick={() => onSelect(c)}
-              className="w-full rounded border bg-white p-3 text-left text-sm hover:border-primary-gold"
+              className="w-full rounded border bg-surface p-3 text-left text-sm hover:border-primary-gold"
             >
               <div className="flex items-center justify-between">
                 <span className="font-medium truncate">{c.name}</span>
@@ -193,13 +193,13 @@ function CustomerActionDrawer({ customer, playbooks, onClose, onOpenPlaybook }: 
   const t = useT();
   void playbooks;
   return (
-    <div className="fixed inset-y-0 right-0 w-full max-w-lg border-l bg-white shadow-lg overflow-y-auto">
+    <div className="fixed inset-y-0 right-0 w-full max-w-lg border-l bg-surface shadow-lg overflow-y-auto">
       <div className="flex items-center justify-between border-b px-6 py-4">
         <h2 className="text-lg font-medium">{customer.name}</h2>
         <Button variant="ghost" onClick={onClose}>{t('templates81CsChurnSave.close')}</Button>
       </div>
       <div className="space-y-4 px-6 py-4">
-        <div className="rounded border bg-gray-50 p-3 text-sm">
+        <div className="rounded border bg-muted p-3 text-sm">
           <div className="text-xs uppercase text-muted-foreground">{t('templates81CsChurnSave.riskFactorLabel')}</div>
           <div className="mt-1">{customer.primary_risk_factor}</div>
           <div className="mt-3 text-xs uppercase text-muted-foreground">{t('templates81CsChurnSave.novAtRisk')}</div>
@@ -207,13 +207,13 @@ function CustomerActionDrawer({ customer, playbooks, onClose, onOpenPlaybook }: 
         </div>
         <div>
           <div className="font-medium">{t('templates81CsChurnSave.adoptionSignalsLabel')}</div>
-          <div className="mt-2 rounded border bg-gray-50 p-3 text-sm text-muted-foreground">
+          <div className="mt-2 rounded border bg-muted p-3 text-sm text-muted-foreground">
             {t('templates81CsChurnSave.comingSoon')}
           </div>
         </div>
         <div>
           <div className="font-medium">{t('templates81CsChurnSave.interventionHistoryLabel')}</div>
-          <div className="mt-2 rounded border bg-gray-50 p-3 text-sm text-muted-foreground">
+          <div className="mt-2 rounded border bg-muted p-3 text-sm text-muted-foreground">
             {t('templates81CsChurnSave.comingSoon')}
           </div>
         </div>
@@ -231,7 +231,7 @@ function PlaybookDrawer({ playbooks, onClose }: { playbooks: Playbook[]; onClose
   const t = useT();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-lg">
+      <div className="w-full max-w-2xl rounded-lg bg-surface p-6 shadow-lg">
         <div className="flex items-center justify-between border-b pb-3">
           <h3 className="text-lg font-medium">{t('templates81CsChurnSave.selectPlaybookTitle')}</h3>
           <Button variant="ghost" onClick={onClose}>{t('templates81CsChurnSave.close')}</Button>

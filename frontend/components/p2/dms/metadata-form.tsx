@@ -50,7 +50,7 @@ function FieldInput({ f, value, users, onChange }: {
   onChange: (v: any) => void;
 }) {
   const t = useT();
-  const base = 'w-full px-2 py-1.5 bg-white border border-[var(--border-color)] rounded text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30';
+  const base = 'w-full px-2 py-1.5 bg-surface border border-[var(--border-color)] rounded text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30';
   switch (f.kind) {
     case 'long_text':
       return <textarea rows={3} className={base} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />;

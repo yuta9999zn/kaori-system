@@ -256,7 +256,7 @@ export default function RiskDetailPage({ riskId }: { riskId: string }) {
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
               placeholder={t('templatesF039RisksDetail.descriptionPlaceholder')}
-              className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all resize-none leading-relaxed"
+              className="w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all resize-none leading-relaxed"
             />
           </div>
 
@@ -266,7 +266,7 @@ export default function RiskDetailPage({ riskId }: { riskId: string }) {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as Category)}
-                className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
+                className="w-full h-10 px-3 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
               >
                 {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
               </select>
@@ -276,7 +276,7 @@ export default function RiskDetailPage({ riskId }: { riskId: string }) {
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as Status)}
-                className="w-full h-10 px-3 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
+                className="w-full h-10 px-3 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)]"
               >
                 <option value="open">{STATUS_META.open.label}</option>
                 <option value="mitigating">{STATUS_META.mitigating.label}</option>
@@ -312,7 +312,7 @@ export default function RiskDetailPage({ riskId }: { riskId: string }) {
               onChange={(e) => setMitigationPlan(e.target.value)}
               rows={3}
               placeholder={t('templatesF039RisksDetail.mitigationPlanPlaceholder')}
-              className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all resize-none leading-relaxed"
+              className="w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all resize-none leading-relaxed"
             />
           </div>
 

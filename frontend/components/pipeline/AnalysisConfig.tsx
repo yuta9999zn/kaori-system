@@ -55,8 +55,8 @@ export default function AnalysisConfig({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-h2 font-serif text-[#2E2A24]">{t("pipelineAnalysisconfig.title")}</h2>
-        <p className="text-small text-[#7A7266] mt-1">
+        <h2 className="text-h2 font-serif text-[var(--color-ink)]">{t("pipelineAnalysisconfig.title")}</h2>
+        <p className="text-small text-[var(--color-ink-muted)] mt-1">
           {t("pipelineAnalysisconfig.subtitle")}
         </p>
       </div>
@@ -83,10 +83,10 @@ export default function AnalysisConfig({
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-0.5">
-                  <Icon className={cn("w-4 h-4 shrink-0", active ? "text-brand-600" : "text-[#A89F90]")} strokeWidth={1.75} />
-                  <span className={cn("text-body-strong", active ? "text-brand-800" : "text-[#2E2A24]")}>{t(tpl.labelKey)}</span>
+                  <Icon className={cn("w-4 h-4 shrink-0", active ? "text-brand-600" : "text-[var(--color-ink-muted)]")} strokeWidth={1.75} />
+                  <span className={cn("text-body-strong", active ? "text-brand-800" : "text-[var(--color-ink)]")}>{t(tpl.labelKey)}</span>
                 </div>
-                <p className="text-small text-[#7A7266]">{t(tpl.descKey)}</p>
+                <p className="text-small text-[var(--color-ink-muted)]">{t(tpl.descKey)}</p>
               </div>
             </label>
           );
@@ -123,7 +123,7 @@ export default function AnalysisConfig({
       )}
 
       <div className="flex items-center justify-between">
-        <p className="text-small text-[#7A7266]">{t("pipelineAnalysisconfig.selectedCount", { count: selected.size })}</p>
+        <p className="text-small text-[var(--color-ink-muted)]">{t("pipelineAnalysisconfig.selectedCount", { count: selected.size })}</p>
         <Button onClick={handleStart} loading={triggering} disabled={selected.size === 0}>
           {triggering ? t("pipelineAnalysisconfig.starting") : t("pipelineAnalysisconfig.startCta")}
         </Button>

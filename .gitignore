@@ -101,6 +101,13 @@ docs/product/_extracted/
 data/kaggle/
 data/anphu/
 
+# Voice notes anh ghi lại yêu cầu (transcribe rồi chốt vào docs/ hoặc ADR).
+# Giữ ngoài git: file nặng, và bản chốt phải là văn bản đã review, không phải
+# bản ghi âm thô.
+*.m4a
+*.mp3
+*.wav
+
 # CodeGraph MCP index — local-per-machine knowledge graph (~55MB SQLite + WAL).
 # Rebuild via `codegraph init`. Never commit; the index lags writes and is
 # machine-specific. (.codegraph/ ships its own .gitignore for the .db files,

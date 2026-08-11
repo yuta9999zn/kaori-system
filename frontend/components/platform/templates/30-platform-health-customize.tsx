@@ -28,18 +28,18 @@ const GlobalStyles = () => (
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 
     :root {
-      --primary-gold: #D4B88A;
-      --primary-gold-dark: #BFA88C;
-      --bg-app: #FAF7F2;
-      --bg-sidebar: #F5F1EA;
+      --primary-gold: var(--color-brand-500);
+      --primary-gold-dark: var(--color-brand-600);
+      --bg-app: var(--color-canvas);
+      --bg-sidebar: var(--color-sidebar);
       --bg-card: #FFFFFF;
-      --border-color: #E9E7E2;
-      --text-primary: #2F2F2F;
-      --text-secondary: #8C8173;
-      --state-success: #8FBFA0;
-      --state-warning: #E6C07B;
-      --state-error: #D97C7C;
-      --state-info: #A5B4CB;
+      --border-color: var(--color-subtle);
+      --text-primary: var(--color-ink);
+      --text-secondary: var(--color-ink-muted);
+      --state-success: var(--color-success-500);
+      --state-warning: var(--color-warning-500);
+      --state-error: var(--color-danger-500);
+      --state-info: var(--color-info-500);
       --shadow-soft-sm: 0 2px 8px -2px rgba(47, 47, 47, 0.04), 0 1px 3px -1px rgba(47, 47, 47, 0.02);
       --shadow-soft-md: 0 6px 16px -4px rgba(47, 47, 47, 0.06), 0 4px 8px -2px rgba(47, 47, 47, 0.03);
       --shadow-soft-lg: 0 12px 24px -4px rgba(47, 47, 47, 0.08), 0 8px 12px -4px rgba(47, 47, 47, 0.04);
@@ -59,8 +59,8 @@ const GlobalStyles = () => (
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #E9E7E2; border-radius: 10px; }
-    ::-webkit-scrollbar-thumb:hover { background: #D4B88A; }
+    ::-webkit-scrollbar-thumb { background: var(--color-subtle); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--color-brand-500); }
 
     @keyframes slideUpFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     .animate-slide-up-fade { animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
@@ -77,12 +77,12 @@ const GlobalStyles = () => (
 const Badge = ({  variant = 'default', children, className  }: any) => {
   const variants = {
     default: "bg-[var(--bg-app)] text-[var(--text-secondary)] border-[var(--border-color)]",
-    success: "bg-[var(--state-success)]/10 text-[#5C856A] border-[var(--state-success)]/30",
-    warning: "bg-[var(--state-warning)]/10 text-[#9E814D] border-[var(--state-warning)]/30",
-    error: "bg-[var(--state-error)]/10 text-[#9B5050] border-[var(--state-error)]/30",
-    current: "bg-[var(--primary-gold)]/10 text-[#9E814D] border-[var(--primary-gold)]/30",
-    operational: "bg-[#F3F9F5] text-[#427A5B] border-[#8FBFA0]/40",
-    degraded: "bg-[#FDF9F0] text-[#9E814D] border-[#E6C07B]/40",
+    success: "bg-[var(--state-success)]/10 text-[var(--color-success-700)] border-[var(--state-success)]/30",
+    warning: "bg-[var(--state-warning)]/10 text-[var(--color-warning-700)] border-[var(--state-warning)]/30",
+    error: "bg-[var(--state-error)]/10 text-[var(--color-danger-700)] border-[var(--state-error)]/30",
+    current: "bg-[var(--primary-gold)]/10 text-[var(--color-warning-700)] border-[var(--primary-gold)]/30",
+    operational: "bg-[var(--color-success-50)] text-[var(--color-success-700)] border-[var(--color-success-500)]/40",
+    degraded: "bg-[var(--color-warning-50)] text-[var(--color-warning-700)] border-[var(--color-warning-500)]/40",
   };
   return <span className={cn(`inline-flex items-center px-2 py-0.5 rounded-sm-custom text-[11px] font-medium border`, variants[variant], className)}>{children}</span>;
 };
@@ -92,8 +92,8 @@ const Button = React.forwardRef<any, any>(({ className, variant = "primary", siz
     primary: "bg-[var(--primary-gold)] text-[var(--text-primary)] hover:bg-[var(--primary-gold-dark)] active:scale-[0.98] shadow-soft-sm border border-transparent",
     secondary: "border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-app)] active:scale-[0.98] shadow-sm",
     tertiary: "bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-color)]/30 active:scale-[0.98]",
-    destructive: "bg-[var(--state-error)] text-white hover:bg-[#C26B6B] active:scale-[0.98] shadow-soft-sm border border-transparent",
-    "destructive-soft": "border border-[var(--border-color)] bg-transparent text-[var(--text-primary)] hover:border-[var(--state-error)]/40 hover:bg-[var(--state-error)]/10 hover:text-[#9B5050] active:scale-[0.98]",
+    destructive: "bg-[var(--state-error)] text-white hover:bg-[var(--color-danger-600)] active:scale-[0.98] shadow-soft-sm border border-transparent",
+    "destructive-soft": "border border-[var(--border-color)] bg-transparent text-[var(--text-primary)] hover:border-[var(--state-error)]/40 hover:bg-[var(--state-error)]/10 hover:text-[var(--color-danger-700)] active:scale-[0.98]",
   };
   const sizes = { sm: "h-8 px-3 text-xs rounded-sm-custom", md: "h-10 px-4 py-2 text-sm rounded-md-custom", lg: "h-12 px-6 py-3 text-base rounded-md-custom", icon: "h-10 w-10 rounded-md-custom" };
   return (
@@ -114,11 +114,11 @@ const Switch = ({  checked, onChange, disabled  }: any) => (
     onClick={() => onChange(!checked)}
     className={cn(
       "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/50 disabled:opacity-50 disabled:cursor-not-allowed",
-      checked ? "bg-[#5C856A]" : "bg-[#E9E7E2]"
+      checked ? "bg-[var(--color-success-700)]" : "bg-[var(--color-subtle)]"
     )}
   >
     <span className={cn(
-      "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out",
+      "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface shadow ring-0 transition duration-200 ease-in-out",
       checked ? "translate-x-4" : "translate-x-0"
     )} />
   </button>
@@ -134,9 +134,9 @@ const Input = React.forwardRef<any, any>(({ className, label, error, helperText,
     <div className="space-y-2 w-full">
       {label && <Label>{label}</Label>}
       {multiline ? (
-        <textarea ref={ref} className={cn("flex min-h-[80px] w-full rounded-md-custom border bg-white px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 transition-all duration-200 resize-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-gold)]/30 focus-visible:border-[var(--primary-gold)] disabled:cursor-not-allowed disabled:opacity-50 shadow-soft-sm disabled:bg-[var(--bg-app)]", error ? "border-[var(--state-error)] focus-visible:ring-[var(--state-error)]/30 focus-visible:border-[var(--state-error)]" : "border-[var(--border-color)]", className)} {...props} />
+        <textarea ref={ref} className={cn("flex min-h-[80px] w-full rounded-md-custom border bg-surface px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 transition-all duration-200 resize-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-gold)]/30 focus-visible:border-[var(--primary-gold)] disabled:cursor-not-allowed disabled:opacity-50 shadow-soft-sm disabled:bg-[var(--bg-app)]", error ? "border-[var(--state-error)] focus-visible:ring-[var(--state-error)]/30 focus-visible:border-[var(--state-error)]" : "border-[var(--border-color)]", className)} {...props} />
       ) : (
-        <input ref={ref} className={cn("flex h-10 w-full rounded-md-custom border bg-white px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-gold)]/30 focus-visible:border-[var(--primary-gold)] disabled:cursor-not-allowed disabled:opacity-50 shadow-soft-sm disabled:bg-[var(--bg-app)]", error ? "border-[var(--state-error)] focus-visible:ring-[var(--state-error)]/30 focus-visible:border-[var(--state-error)]" : "border-[var(--border-color)]", className)} {...props} />
+        <input ref={ref} className={cn("flex h-10 w-full rounded-md-custom border bg-surface px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-gold)]/30 focus-visible:border-[var(--primary-gold)] disabled:cursor-not-allowed disabled:opacity-50 shadow-soft-sm disabled:bg-[var(--bg-app)]", error ? "border-[var(--state-error)] focus-visible:ring-[var(--state-error)]/30 focus-visible:border-[var(--state-error)]" : "border-[var(--border-color)]", className)} {...props} />
       )}
       {error && <p className="text-xs font-medium text-[var(--state-error)]">{error}</p>}
       {helperText && !error && <p className="text-xs text-[var(--text-secondary)]">{helperText}</p>}
@@ -159,12 +159,12 @@ const Select = ({  label, placeholder, options = [], value, onChange, error, dis
   return (
     <div className="space-y-2 w-full relative" ref={dropdownRef}>
       {label && <Label className={disabled ? "opacity-50" : ""}>{label}</Label>}
-      <button type="button" disabled={disabled} onClick={() => setIsOpen(!isOpen)} className={cn("flex h-10 w-full items-center justify-between rounded-md-custom border bg-white px-3 py-2 text-sm shadow-soft-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-50 disabled:bg-[var(--bg-app)] disabled:cursor-not-allowed", error ? "border-[var(--state-error)]" : "border-[var(--border-color)] hover:border-[var(--primary-gold)]/50", !selectedOption ? "text-[var(--text-secondary)]/60" : "text-[var(--text-primary)]")}>
+      <button type="button" disabled={disabled} onClick={() => setIsOpen(!isOpen)} className={cn("flex h-10 w-full items-center justify-between rounded-md-custom border bg-surface px-3 py-2 text-sm shadow-soft-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-50 disabled:bg-[var(--bg-app)] disabled:cursor-not-allowed", error ? "border-[var(--state-error)]" : "border-[var(--border-color)] hover:border-[var(--primary-gold)]/50", !selectedOption ? "text-[var(--text-secondary)]/60" : "text-[var(--text-primary)]")}>
         {selectedOption ? selectedOption.label : (placeholder || t('templates30PlatformHealthCustomize.selectDefaultPlaceholder'))}
         <ChevronDown className="h-4 w-4 opacity-50" />
       </button>
       {isOpen && !disabled && (
-        <div className="absolute top-full left-0 z-50 w-full mt-1 bg-white rounded-md-custom border border-[var(--border-color)] shadow-soft-md animate-in fade-in zoom-in-95 duration-150 overflow-hidden py-1">
+        <div className="absolute top-full left-0 z-50 w-full mt-1 bg-surface rounded-md-custom border border-[var(--border-color)] shadow-soft-md animate-in fade-in zoom-in-95 duration-150 overflow-hidden py-1">
           {options.map((opt) => (
             <div key={opt.value} onClick={() => { onChange(opt.value); setIsOpen(false); }} className={cn("relative flex w-full cursor-pointer select-none items-center rounded-sm py-2 pl-8 pr-2 text-sm outline-none hover:bg-[var(--bg-app)] hover:text-[var(--text-primary)] transition-colors", value === opt.value ? "bg-[var(--primary-gold)]/10 text-[var(--primary-gold-dark)] font-medium" : "text-[var(--text-primary)]")}>
               {value === opt.value && <Check className="absolute left-2 h-4 w-4" />}
@@ -190,12 +190,12 @@ const DatePicker = ({  label, placeholder, date, setDate  }: any) => {
   return (
     <div className="space-y-2 w-full relative" ref={ref}>
       {label && <Label>{label}</Label>}
-      <button type="button" onClick={() => setIsOpen(!isOpen)} className={cn("flex h-10 w-full items-center justify-start text-left rounded-md-custom border border-[var(--border-color)] bg-white px-3 py-2 text-sm shadow-soft-sm transition-all duration-200 hover:border-[var(--primary-gold)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30", !date ? "text-[var(--text-secondary)]/60" : "text-[var(--text-primary)]")}>
+      <button type="button" onClick={() => setIsOpen(!isOpen)} className={cn("flex h-10 w-full items-center justify-start text-left rounded-md-custom border border-[var(--border-color)] bg-surface px-3 py-2 text-sm shadow-soft-sm transition-all duration-200 hover:border-[var(--primary-gold)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30", !date ? "text-[var(--text-secondary)]/60" : "text-[var(--text-primary)]")}>
         <CalendarIcon className="mr-2 h-4 w-4 opacity-50" />
         {date ? date : (placeholder || t('templates30PlatformHealthCustomize.datePickerDefaultPlaceholder'))}
       </button>
       {isOpen && (
-        <div className="absolute top-full left-0 z-50 mt-1 p-3 bg-white rounded-md-custom border border-[var(--border-color)] shadow-soft-md animate-in fade-in zoom-in-95 duration-150 w-[280px]">
+        <div className="absolute top-full left-0 z-50 mt-1 p-3 bg-surface rounded-md-custom border border-[var(--border-color)] shadow-soft-md animate-in fade-in zoom-in-95 duration-150 w-[280px]">
            <div className="flex justify-between items-center mb-4">
               <span className="text-sm font-semibold text-[var(--text-primary)]">October 2026</span>
               <div className="flex gap-1">
@@ -224,7 +224,7 @@ const Card = ({  className, ...props  }: any) => (
 const MetricCard = ({  title, value, trend, isUp, inverseGood = false, className  }: any) => {
   const t = useT();
   const isPositive = (isUp && !inverseGood) || (!isUp && inverseGood);
-  const trendColor = trend === '0%' ? 'text-[var(--text-secondary)]' : isPositive ? 'text-[#5C856A]' : 'text-[#9B5050]';
+  const trendColor = trend === '0%' ? 'text-[var(--text-secondary)]' : isPositive ? 'text-[var(--color-success-700)]' : 'text-[var(--color-danger-700)]';
   return (
     <Card className={cn("transition-shadow hover:shadow-soft-md p-5 flex flex-col justify-between", className)}>
       <div className="text-sm font-medium text-[var(--text-secondary)] mb-3">{title}</div>
@@ -274,7 +274,7 @@ const DataTable = ({  columns, data, loading, pagination = true, onRowClick  }: 
             </TableRow>
           ) : (
             data.map((row, i) => (
-              <TableRow key={i} className={onRowClick ? "cursor-pointer hover:bg-[#FAF7F2]/50" : ""} onClick={() => onRowClick && onRowClick(row)}>
+              <TableRow key={i} className={onRowClick ? "cursor-pointer hover:bg-[var(--color-canvas)]/50" : ""} onClick={() => onRowClick && onRowClick(row)}>
                 {row.map((cell, j) => <TableCell key={j}>{cell}</TableCell>)}
               </TableRow>
             ))
@@ -282,7 +282,7 @@ const DataTable = ({  columns, data, loading, pagination = true, onRowClick  }: 
         </TableBody>
       </Table>
       {pagination && data.length > 0 && (
-        <div className="border-t border-[var(--border-color)] px-4 py-3 flex items-center justify-between bg-[#FCFBF9]">
+        <div className="border-t border-[var(--border-color)] px-4 py-3 flex items-center justify-between bg-[var(--color-surface)]">
           <span className="text-xs text-[var(--text-secondary)]">{t('templates30PlatformHealthCustomize.showingResults', { count: data.length })}</span>
           <div className="flex gap-2"><Button variant="outline" size="sm" disabled>{t('templates30PlatformHealthCustomize.previous')}</Button><Button variant="outline" size="sm">{t('templates30PlatformHealthCustomize.next')}</Button></div>
         </div>
@@ -319,7 +319,7 @@ const Drawer = ({  isOpen, onClose, title, children, footer, widthClass = "max-w
           <button onClick={onClose} className="p-2 -mr-2 rounded-md hover:bg-[var(--bg-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"><X className="w-5 h-5" /></button>
         </div>
         <div className="flex-1 overflow-y-auto p-6">{children}</div>
-        {footer && <div className="p-6 border-t border-[var(--border-color)] bg-[#FCFBF9]">{footer}</div>}
+        {footer && <div className="p-6 border-t border-[var(--border-color)] bg-[var(--color-surface)]">{footer}</div>}
       </div>
     </div>
   );
@@ -327,10 +327,10 @@ const Drawer = ({  isOpen, onClose, title, children, footer, widthClass = "max-w
 
 const Alert = ({  variant = "info", title, children, className  }: any) => {
   const variants = {
-    info: "bg-[#F4F7FB] border-[#A5B4CB]/40 text-[#4A648A] [&>svg]:text-[#4A648A]",
-    success: "bg-[#F3F9F5] border-[#8FBFA0]/40 text-[#427A5B] [&>svg]:text-[#427A5B]",
-    warning: "bg-[#FDF9F0] border-[#E6C07B]/40 text-[#9E814D] [&>svg]:text-[#9E814D]",
-    error: "bg-[#FDF8F8] border-[#D97C7C]/40 text-[#9B5050] [&>svg]:text-[#9B5050]",
+    info: "bg-[var(--color-info-50)] border-[var(--color-info-500)]/40 text-[var(--color-info-700)] [&>svg]:text-[var(--color-info-700)]",
+    success: "bg-[var(--color-success-50)] border-[var(--color-success-500)]/40 text-[var(--color-success-700)] [&>svg]:text-[var(--color-success-700)]",
+    warning: "bg-[var(--color-warning-50)] border-[var(--color-warning-500)]/40 text-[var(--color-warning-700)] [&>svg]:text-[var(--color-warning-700)]",
+    error: "bg-[var(--color-danger-50)] border-[var(--color-danger-500)]/40 text-[var(--color-danger-700)] [&>svg]:text-[var(--color-danger-700)]",
   };
   const icons = { info: Info, success: CheckCircle2, warning: AlertCircle, error: ShieldAlert, danger: AlertTriangle };
   const Icon = icons[variant] || Info;
@@ -371,7 +371,7 @@ const CopyButton = ({  text, className  }: any) => {
   };
   return (
     <button onClick={handleCopy} className={cn("p-1 hover:bg-[var(--bg-app)] rounded transition-colors text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/50", className)} aria-label={t('templates30PlatformHealthCustomize.copyToClipboard')}>
-      {copied ? <Check className="w-3.5 h-3.5 text-[#5C856A]" /> : <Copy className="w-3.5 h-3.5" />}
+      {copied ? <Check className="w-3.5 h-3.5 text-[var(--color-success-700)]" /> : <Copy className="w-3.5 h-3.5" />}
     </button>
   );
 }
@@ -418,7 +418,7 @@ const NAVIGATION_CONFIG = [
 ];
 
 const EnvBadge = ({  env = 'production'  }: any) => {
-  const config = { production: "bg-[var(--primary-gold)]/15 text-[#9E814D] border-[var(--primary-gold)]/30", staging: "bg-white text-[var(--text-secondary)] border-[var(--border-color)]", development: "bg-[var(--bg-app)] text-[var(--text-secondary)] border-[var(--border-color)]" };
+  const config = { production: "bg-[var(--primary-gold)]/15 text-[var(--color-warning-700)] border-[var(--primary-gold)]/30", staging: "bg-surface text-[var(--text-secondary)] border-[var(--border-color)]", development: "bg-[var(--bg-app)] text-[var(--text-secondary)] border-[var(--border-color)]" };
   return <span className={`hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${config[env]}`}>{env}</span>;
 };
 
@@ -439,10 +439,10 @@ const NotificationDropdown = () => {
       </button>
       {isOpen && (
         <div className="absolute right-0 mt-2 w-[320px] bg-[var(--bg-card)] rounded-lg-custom shadow-soft-md border border-[var(--border-color)] overflow-hidden animate-in fade-in zoom-in-95 duration-200 z-50">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-color)] bg-[#FCFBF9]"><h3 className="text-sm font-semibold text-[var(--text-primary)]">{t('templates30PlatformHealthCustomize.notifications')}</h3></div>
+          <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-color)] bg-[var(--color-surface)]"><h3 className="text-sm font-semibold text-[var(--text-primary)]">{t('templates30PlatformHealthCustomize.notifications')}</h3></div>
           <div className="max-h-[300px] overflow-y-auto">
             {notifications.map((n) => (
-              <div key={n.id} className="px-4 py-3 border-b border-[var(--border-color)]/50 last:border-0 hover:bg-[var(--bg-app)]/50 transition-colors cursor-pointer flex gap-3 bg-[#FAF7F2]/30">
+              <div key={n.id} className="px-4 py-3 border-b border-[var(--border-color)]/50 last:border-0 hover:bg-[var(--bg-app)]/50 transition-colors cursor-pointer flex gap-3 bg-[var(--color-canvas)]/30">
                 <div className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 bg-[var(--primary-gold)]" />
                 <div><p className="text-sm font-medium text-[var(--text-primary)]">{n.title}</p><p className="text-[11px] text-[var(--text-secondary)] mt-1">{n.time}</p></div>
               </div>
@@ -468,10 +468,10 @@ const HeaderUserMenu = ({  setActiveRoute  }: any) => {
       <button onClick={() => setIsOpen(!isOpen)} className="w-[34px] h-[34px] rounded-full bg-[var(--bg-app)] border border-[var(--border-color)] flex items-center justify-center transition-all hover:shadow-soft-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-gold)]/50"><span className="text-sm font-semibold text-[var(--text-secondary)]">A</span></button>
       {isOpen && (
         <div className="absolute right-0 mt-2 w-[240px] bg-[var(--bg-card)] rounded-lg-custom shadow-soft-md border border-[var(--border-color)] overflow-hidden animate-in fade-in zoom-in-95 duration-200 z-50">
-          <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[#FCFBF9]"><p className="text-sm font-semibold text-[var(--text-primary)] truncate">Admin User</p><p className="text-xs text-[var(--text-secondary)] truncate">admin@kaori.io</p></div>
+          <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--color-surface)]"><p className="text-sm font-semibold text-[var(--text-primary)] truncate">Admin User</p><p className="text-xs text-[var(--text-secondary)] truncate">admin@kaori.io</p></div>
           <div className="p-1.5"><button onClick={() => { setActiveRoute('sessions'); setIsOpen(false); }} className="w-full text-left px-2 py-1.5 rounded-md-custom text-sm text-[var(--text-primary)] hover:bg-[var(--bg-app)] transition-colors flex items-center gap-2"><Shield className="w-4 h-4 text-[var(--text-secondary)]" /> {t('templates30PlatformHealthCustomize.navSecuritySessions')}</button></div>
           <div className="h-[1px] bg-[var(--border-color)]/50 mx-1.5" />
-          <div className="p-1.5"><button className="w-full text-left px-2 py-1.5 rounded-md-custom text-sm text-[var(--state-error)] hover:bg-[#FDF8F8] transition-colors flex items-center gap-2 font-medium"><LogOut className="w-4 h-4" /> {t('templates30PlatformHealthCustomize.signOut')}</button></div>
+          <div className="p-1.5"><button className="w-full text-left px-2 py-1.5 rounded-md-custom text-sm text-[var(--state-error)] hover:bg-[var(--color-danger-50)] transition-colors flex items-center gap-2 font-medium"><LogOut className="w-4 h-4" /> {t('templates30PlatformHealthCustomize.signOut')}</button></div>
         </div>
       )}
     </div>
@@ -502,7 +502,7 @@ const GlobalHeader = ({  activeRoute, setActiveRoute, setIsMobileMenuOpen  }: an
   return (
     <header className="h-16 shrink-0 border-b border-[var(--border-color)] bg-[var(--bg-app)]/90 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-6 transition-all duration-300">
       <div className="flex items-center gap-4">
-        <button className="md:hidden p-2 -ml-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white rounded-md-custom transition-colors border border-transparent hover:border-[var(--border-color)]" onClick={() => setIsMobileMenuOpen(true)}><Menu className="w-5 h-5" /></button>
+        <button className="md:hidden p-2 -ml-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-surface rounded-md-custom transition-colors border border-transparent hover:border-[var(--border-color)]" onClick={() => setIsMobileMenuOpen(true)}><Menu className="w-5 h-5" /></button>
         <div className="hidden sm:flex items-center text-sm font-medium"><span className="text-[var(--text-secondary)]">{t('templates30PlatformHealthCustomize.breadcrumbPlatform')}</span><ChevronRight className="w-4 h-4 mx-2 text-[var(--border-color)] shrink-0 opacity-50" /><span className="text-[var(--text-primary)] capitalize">{routeLabel}</span></div>
       </div>
       <div className="flex items-center gap-3 sm:gap-4">
@@ -511,7 +511,7 @@ const GlobalHeader = ({  activeRoute, setActiveRoute, setIsMobileMenuOpen  }: an
         <div className="hidden sm:flex items-center gap-2">
            <div className="relative group hidden lg:block">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-[14px] h-[14px] text-[var(--text-secondary)] group-focus-within:text-[var(--primary-gold)] transition-colors" />
-              <input type="text" placeholder={t('templates30PlatformHealthCustomize.searchPlaceholder')} className="h-8 w-48 pl-8 pr-10 rounded-md-custom bg-white border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-sm" />
+              <input type="text" placeholder={t('templates30PlatformHealthCustomize.searchPlaceholder')} className="h-8 w-48 pl-8 pr-10 rounded-md-custom bg-surface border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 focus:border-[var(--primary-gold)] transition-all shadow-sm" />
             </div>
             <Button variant="outline" size="sm" onClick={() => setActiveRoute('workspace-new')} className="hidden md:flex"><Plus className="w-3.5 h-3.5 mr-1.5" /> {t('templates30PlatformHealthCustomize.quickCreateWorkspace')}</Button>
         </div>
@@ -549,7 +549,7 @@ const GlobalSidebar = ({  isMobile, activeRoute, setActiveRoute, isCollapsed, se
   return (
     <aside className={cn("relative flex flex-col h-full bg-[var(--bg-sidebar)] border-r border-[var(--border-color)] sidebar-transition z-30", isMobile ? 'w-[280px]' : collapsed ? 'w-[72px]' : 'w-[240px]')}>
       <div className={`flex items-center h-16 shrink-0 border-b border-[var(--border-color)]/50 sidebar-transition ${collapsed ? 'px-0 justify-center' : 'px-5 gap-3'}`}>
-        <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-white shadow-soft-sm border border-[var(--border-color)] shrink-0">
+        <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-surface shadow-soft-sm border border-[var(--border-color)] shrink-0">
           <svg className="w-5 h-5 text-[var(--primary-gold)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M12 22C12 22 10 16 4 16C4 16 8 13 12 14C16 13 20 16 20 16C14 16 12 22 12 22Z" fill="currentColor" fillOpacity="0.1"/><path d="M12 14C12 14 10 8 12 2C14 8 12 14 12 14Z" fill="currentColor" fillOpacity="0.1"/>
           </svg>
@@ -613,10 +613,10 @@ const EnterpriseUsageCard = ({  title, current, max, unit, icon: Icon  }: any) =
         <div className="w-10 h-10 rounded-md-custom bg-[var(--bg-app)] border border-[var(--border-color)] flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-[var(--text-secondary)]" /></div>
         <div><h3 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h3><p className="text-xs text-[var(--text-secondary)]">{current.toLocaleString()} / {max.toLocaleString()} {unit}</p></div>
       </div>
-      <div className="w-full bg-[var(--bg-app)] rounded-full h-2 border border-[var(--border-color)] overflow-hidden"><div className={cn("h-2 rounded-full transition-all duration-500", isWarning ? "bg-[#D97C7C]" : "bg-[#5C856A]")} style={{ width: `${percent}%` }}></div></div>
+      <div className="w-full bg-[var(--bg-app)] rounded-full h-2 border border-[var(--border-color)] overflow-hidden"><div className={cn("h-2 rounded-full transition-all duration-500", isWarning ? "bg-[var(--color-danger-500)]" : "bg-[var(--color-success-700)]")} style={{ width: `${percent}%` }}></div></div>
       <div className="flex items-center justify-between mt-2">
         <span className="text-[11px] font-medium text-[var(--text-secondary)]">{t('templates30PlatformHealthCustomize.usagePercentUsed', { percent: percent.toFixed(1) })}</span>
-        {isWarning && <span className="text-[11px] text-[#9B5050] font-medium flex items-center"><AlertCircle className="w-3 h-3 mr-1" /> {t('templates30PlatformHealthCustomize.approachingLimit')}</span>}
+        {isWarning && <span className="text-[11px] text-[var(--color-danger-700)] font-medium flex items-center"><AlertCircle className="w-3 h-3 mr-1" /> {t('templates30PlatformHealthCustomize.approachingLimit')}</span>}
       </div>
     </Card>
   );
@@ -706,7 +706,7 @@ const PlatformCustomizeDashboard = ({  setActiveRoute  }: any) => {
       {/* Toast */}
       {showToast && (
         <div className="absolute top-0 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-top-4 duration-300">
-          <div className="bg-[#F3F9F5] border border-[#8FBFA0] text-[#427A5B] px-4 py-2 rounded-full shadow-soft-md flex items-center gap-2 text-sm font-medium">
+          <div className="bg-[var(--color-success-50)] border border-[var(--color-success-500)] text-[var(--color-success-700)] px-4 py-2 rounded-full shadow-soft-md flex items-center gap-2 text-sm font-medium">
             <CheckCircle2 className="w-4 h-4" /> {t('templates30PlatformHealthCustomize.toastLayoutSaved')}
           </div>
         </div>
@@ -736,7 +736,7 @@ const PlatformCustomizeDashboard = ({  setActiveRoute  }: any) => {
             </div>
             <div className="space-y-4">
               {widgets.map(widget => (
-                <div key={widget.id} className="flex items-start justify-between gap-4 p-3 rounded-lg-custom border border-[#E9E7E2] hover:bg-[#FAF7F2] transition-colors">
+                <div key={widget.id} className="flex items-start justify-between gap-4 p-3 rounded-lg-custom border border-[var(--color-subtle)] hover:bg-[var(--color-canvas)] transition-colors">
                   <div className="flex flex-col gap-1">
                     <span className="text-sm font-medium text-[var(--text-primary)] leading-none">{widget.title}</span>
                     <span className="text-xs text-[var(--text-secondary)] leading-tight">{widget.desc}</span>
@@ -768,11 +768,11 @@ const PlatformCustomizeDashboard = ({  setActiveRoute  }: any) => {
                     onDragLeave={handleDragLeave}
                     onDrop={(e: any) => handleDrop(e, widget.id)}
                     className={cn(
-                      "drop-zone relative flex items-center gap-4 bg-white border border-[#E9E7E2] rounded-lg-custom p-4 shadow-sm cursor-grab active:cursor-grabbing transition-all duration-200",
+                      "drop-zone relative flex items-center gap-4 bg-surface border border-[var(--color-subtle)] rounded-lg-custom p-4 shadow-sm cursor-grab active:cursor-grabbing transition-all duration-200",
                       draggedId === widget.id ? "opacity-40 scale-[0.98]" : "hover:border-[var(--primary-gold)]/50 hover:shadow-soft-md"
                     )}
                   >
-                    <GripVertical className="w-5 h-5 text-[#E9E7E2] shrink-0" />
+                    <GripVertical className="w-5 h-5 text-[var(--color-subtle)] shrink-0" />
                     <div className="flex-1 flex flex-col">
                       <span className="text-sm font-semibold text-[var(--text-primary)]">{widget.title}</span>
                       <span className="text-xs text-[var(--text-secondary)] mt-1 opacity-70">
@@ -898,13 +898,13 @@ const PlatformOverview = ({  setActiveRoute  }: any) => {
         }
       />
       <Section>
-        <Card className="p-6 overflow-hidden relative border-[#8FBFA0]/40 bg-[#F3F9F5]">
-           <div className="absolute right-0 top-0 bottom-0 w-64 bg-gradient-to-l from-[#5C856A]/5 to-transparent pointer-events-none" />
+        <Card className="p-6 overflow-hidden relative border-[var(--color-success-500)]/40 bg-[var(--color-success-50)]">
+           <div className="absolute right-0 top-0 bottom-0 w-64 bg-gradient-to-l from-[var(--color-success-700)]/5 to-transparent pointer-events-none" />
            <div className="flex items-center gap-4 relative z-10">
-             <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-sm border border-[#8FBFA0]/30 shrink-0"><CheckCircle2 className="w-6 h-6 text-[#5C856A]" /></div>
+             <div className="w-12 h-12 rounded-full bg-surface flex items-center justify-center shadow-sm border border-[var(--color-success-500)]/30 shrink-0"><CheckCircle2 className="w-6 h-6 text-[var(--color-success-700)]" /></div>
              <div>
-               <h2 className="text-lg font-semibold text-[#2F2F2F]">{t('templates30PlatformHealthCustomize.allSystemsOperational')}</h2>
-               <p className="text-sm text-[#5C856A] mt-0.5 flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-[#5C856A] animate-pulse" /> {t('templates30PlatformHealthCustomize.updatedAt', { time: lastUpdated })}</p>
+               <h2 className="text-lg font-semibold text-[var(--color-ink)]">{t('templates30PlatformHealthCustomize.allSystemsOperational')}</h2>
+               <p className="text-sm text-[var(--color-success-700)] mt-0.5 flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-[var(--color-success-700)] animate-pulse" /> {t('templates30PlatformHealthCustomize.updatedAt', { time: lastUpdated })}</p>
              </div>
            </div>
         </Card>
@@ -959,7 +959,7 @@ const RowActionsDropdown = ({  workspaceId, onViewDetails, onEdit  }: any) => {
     <div className="relative flex justify-end" ref={ref}>
       <button onClick={() => setIsOpen(!isOpen)} className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-app)] rounded-md-custom transition-colors"><MoreVertical className="w-4 h-4"/></button>
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-[var(--border-color)] shadow-soft-md rounded-lg-custom z-50 py-1.5 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute right-0 top-full mt-1 w-48 bg-surface border border-[var(--border-color)] shadow-soft-md rounded-lg-custom z-50 py-1.5 animate-in fade-in zoom-in-95 duration-100">
           <button onClick={() => { onViewDetails(); setIsOpen(false); }} className="w-full text-left px-3 py-1.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-app)] flex items-center gap-2"><Eye className="w-4 h-4 text-[var(--text-secondary)]"/> {t('templates30PlatformHealthCustomize.actionViewDetails')}</button>
           <button onClick={() => { onEdit(); setIsOpen(false); }} className="w-full text-left px-3 py-1.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-app)] flex items-center gap-2"><Edit2 className="w-4 h-4 text-[var(--text-secondary)]"/> {t('templates30PlatformHealthCustomize.actionEditWorkspace')}</button>
         </div>

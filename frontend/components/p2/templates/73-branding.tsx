@@ -55,8 +55,8 @@ interface MeContext {
 
 const DEFAULT_BRANDING: Branding = {
   logo_url:          null,
-  primary_color:     '#D4B88A',
-  accent_color:      '#BFA88C',
+  primary_color:     'var(--color-brand-500)',
+  accent_color:      'var(--color-brand-600)',
   login_tagline:     'Biến dữ liệu kinh doanh thành quyết định',
   email_sender_name: 'Kaori Workspace',
   custom_subdomain:  null,
@@ -234,7 +234,7 @@ export default function BrandingPage() {
             <div className="flex items-start gap-3">
               <Lock className="w-5 h-5 text-[var(--state-warning)] shrink-0 mt-0.5" />
               <div>
-                <p className="font-serif text-base text-[#9E814D]">{t('templates73Branding.planGateTitle')}</p>
+                <p className="font-serif text-base text-[var(--color-warning-700)]">{t('templates73Branding.planGateTitle')}</p>
                 <p className="text-sm text-[var(--text-primary)] mt-1">
                   {t('templates73Branding.planGateDetail', { plan: me?.plan ?? '' })}
                 </p>
@@ -319,7 +319,7 @@ export default function BrandingPage() {
                   <h3 className="font-serif text-base text-[var(--text-primary)]">{t('templates73Branding.brandColors')}</h3>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] mb-4">
-                  {t('templates73Branding.colorsHintPrefix')} <span className="font-mono">#FAF7F2</span> {t('templates73Branding.colorsHintSuffix')}
+                  {t('templates73Branding.colorsHintPrefix')} <span className="font-mono">var(--color-canvas)</span> {t('templates73Branding.colorsHintSuffix')}
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -392,7 +392,7 @@ export default function BrandingPage() {
                 <p className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">{t('templates73Branding.livePreview')}</p>
 
                 {/* Login preview */}
-                <div className="rounded-lg-custom border border-[var(--border-color)] bg-[#FAF7F2] p-5 shadow-soft-sm">
+                <div className="rounded-lg-custom border border-[var(--border-color)] bg-[var(--color-canvas)] p-5 shadow-soft-sm">
                   <p className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-3">{t('templates73Branding.loginPage')}</p>
                   <div className="space-y-3">
                     <div className="flex items-center justify-center">
@@ -414,7 +414,7 @@ export default function BrandingPage() {
                 </div>
 
                 {/* Email preview */}
-                <div className="rounded-lg-custom border border-[var(--border-color)] bg-white p-4 shadow-soft-sm">
+                <div className="rounded-lg-custom border border-[var(--border-color)] bg-surface p-4 shadow-soft-sm">
                   <p className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-3">{t('templates73Branding.sampleEmail')}</p>
                   <div className="border-l-4 pl-3 space-y-1" style={{ borderColor: branding.primary_color }}>
                     <p className="text-xs text-[var(--text-secondary)]">From: <span className="font-medium text-[var(--text-primary)]">{branding.email_sender_name || 'Kaori Workspace'}</span></p>
@@ -494,8 +494,8 @@ function ColorField({
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
           maxLength={7}
-          className="flex-1 px-3 py-2 font-mono text-sm bg-white border border-[var(--border-color)] rounded-md-custom focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-50"
-          placeholder="#D4B88A"
+          className="flex-1 px-3 py-2 font-mono text-sm bg-surface border border-[var(--border-color)] rounded-md-custom focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30 disabled:opacity-50"
+          placeholder="var(--color-brand-500)"
         />
       </div>
     </div>

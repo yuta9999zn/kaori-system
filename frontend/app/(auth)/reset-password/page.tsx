@@ -53,7 +53,7 @@ function ResetPasswordForm() {
       <div className="relative flex w-full lg:w-1/2 flex-col items-center justify-center p-6 sm:p-12">
         <MobileLogo />
 
-        <div className="w-full max-w-[420px] rounded-2xl bg-white p-8 shadow-soft-md border border-[var(--color-subtle)]/60 animate-fade-in">
+        <div className="w-full max-w-[420px] rounded-2xl bg-surface p-8 shadow-soft-md border border-[var(--color-subtle)]/60 animate-fade-in">
           {!token ? (
             <div className="text-center space-y-4">
               <div className="flex justify-center">

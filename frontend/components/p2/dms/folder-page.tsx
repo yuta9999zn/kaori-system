@@ -103,7 +103,7 @@ function PageEditor({ page, docs, onClose, onSaved }: {
         </span>
         <input value={changeNote} onChange={(e) => setChangeNote(e.target.value)}
           placeholder={t('dmsFolderPage.changeNotePlaceholder')}
-          className="px-2 py-1.5 text-xs bg-white border border-[var(--border-color)] rounded w-56" />
+          className="px-2 py-1.5 text-xs bg-surface border border-[var(--border-color)] rounded w-56" />
         <Button variant="secondary" onClick={onClose}>{t('dmsFolderPage.cancel')}</Button>
         <Button onClick={save} disabled={saving}>
           {saving ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null}
@@ -121,7 +121,7 @@ function PageEditor({ page, docs, onClose, onSaved }: {
             <MdToolbar target={bodyRef} onChange={setBodyMd} />
             <textarea ref={bodyRef} value={bodyMd} onChange={(e) => setBodyMd(e.target.value)} rows={14}
               placeholder={t('dmsFolderPage.businessDescPlaceholder')}
-              className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-b-md text-sm font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+              className="w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-b-md text-sm font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
           </div>
         </div>
 
@@ -162,7 +162,7 @@ function PageEditor({ page, docs, onClose, onSaved }: {
             <label className="text-xs font-semibold text-[var(--text-secondary)]">{t('dmsFolderPage.labelsLabel')}</label>
             <input value={labels} onChange={(e) => setLabels(e.target.value)}
               placeholder={t('dmsFolderPage.labelsPlaceholder')}
-              className="mt-1 w-full px-2 py-2 bg-white border border-[var(--border-color)] rounded text-sm" />
+              className="mt-1 w-full px-2 py-2 bg-surface border border-[var(--border-color)] rounded text-sm" />
           </div>
         </div>
       </div>
@@ -284,10 +284,10 @@ function CreateDocPanel({ folderId, templateName, onClose, onCreated }: {
       {problem && <ErrorBanner problem={problem} />}
       <input value={name} onChange={(e) => setName(e.target.value)}
         placeholder={t('dmsFolderPage.docNamePlaceholder')}
-        className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+        className="w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
       <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4}
         placeholder={t('dmsFolderPage.aiPromptPlaceholder')}
-        className="w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+        className="w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={() => create(false)} disabled={busy}>
           <FilePlus2 className="w-3.5 h-3.5 mr-1.5" /> {t('dmsFolderPage.createEmpty')}
@@ -663,12 +663,12 @@ export function FolderPage({ folderId, onUploaded }: {
           <div className="flex items-center rounded-md-custom border border-[var(--border-color)] overflow-hidden">
             <button onClick={() => setDocView('list')}
               className={cn('px-2.5 py-1.5 text-xs flex items-center gap-1.5',
-                docView === 'list' ? 'bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)] font-medium' : 'bg-white text-[var(--text-secondary)]')}>
+                docView === 'list' ? 'bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)] font-medium' : 'bg-surface text-[var(--text-secondary)]')}>
               <List className="w-3.5 h-3.5" /> {t('dmsFolderPage.listView')}
             </button>
             <button onClick={() => setDocView('index')}
               className={cn('px-2.5 py-1.5 text-xs flex items-center gap-1.5',
-                docView === 'index' ? 'bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)] font-medium' : 'bg-white text-[var(--text-secondary)]')}>
+                docView === 'index' ? 'bg-[var(--primary-gold)]/15 text-[var(--primary-gold-dark)] font-medium' : 'bg-surface text-[var(--text-secondary)]')}>
               <Table2 className="w-3.5 h-3.5" /> {t('dmsFolderPage.indexView')}
             </button>
           </div>

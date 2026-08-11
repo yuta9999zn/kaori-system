@@ -163,7 +163,7 @@ export default function UserDetail() {
       <div className="px-6 lg:px-8 py-6 max-w-[1100px] mx-auto space-y-6">
         <ErrorBanner problem={problem} />
         {resetSent && (
-          <div className="rounded-md-custom bg-[var(--state-success)]/10 border border-[var(--state-success)]/30 p-3 text-sm text-[#5C856A]">
+          <div className="rounded-md-custom bg-[var(--state-success)]/10 border border-[var(--state-success)]/30 p-3 text-sm text-[var(--color-success-700)]">
             {t('templates13UserIdDetail.resetSentMsg', { email: user?.email ?? '' })}
           </div>
         )}
@@ -192,7 +192,7 @@ export default function UserDetail() {
                       <select
                         value={draft.role}
                         onChange={(e) => setDraft({ ...draft, role: e.target.value as Role })}
-                        className="h-10 w-full rounded-md-custom border border-[var(--border-color)] bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/40 focus:border-[var(--primary-gold)]"
+                        className="h-10 w-full rounded-md-custom border border-[var(--border-color)] bg-surface px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/40 focus:border-[var(--primary-gold)]"
                       >
                         {(['MANAGER','OPERATOR','ANALYST','VIEWER'] as Role[]).map((r) => <option key={r}>{r}</option>)}
                       </select>

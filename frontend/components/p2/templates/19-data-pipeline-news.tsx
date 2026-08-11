@@ -114,7 +114,7 @@ export default function PipelineNew() {
                     <p className="text-xs text-[var(--text-secondary)] mt-1">{opt.desc}</p>
                   </div>
                   {opt.recommended && !sel && (
-                    <span className="absolute top-3 right-4 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-sm-custom bg-[var(--primary-gold)]/15 text-[#9E814D]">
+                    <span className="absolute top-3 right-4 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-sm-custom bg-[var(--primary-gold)]/15 text-[var(--color-warning-700)]">
                       {t('templates19DataPipelineNews.recommendedBadge')}
                     </span>
                   )}
@@ -136,7 +136,7 @@ export default function PipelineNew() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t('templates19DataPipelineNews.pipelineNamePlaceholder')}
-              className="w-full h-10 rounded-md-custom border border-[var(--border-color)] bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/40 focus:border-[var(--primary-gold)]"
+              className="w-full h-10 rounded-md-custom border border-[var(--border-color)] bg-surface px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/40 focus:border-[var(--primary-gold)]"
             />
             <p className="text-xs text-[var(--text-secondary)] mt-1">{t('templates19DataPipelineNews.pipelineNameHint')}</p>
           </div>

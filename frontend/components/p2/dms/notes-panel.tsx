@@ -87,7 +87,7 @@ export function NotesPanel({ docId }: { docId: string }) {
         <MdToolbar target={taRef} onChange={setDraft} />
         <textarea ref={taRef} rows={2} value={draft} onChange={(e) => setDraft(e.target.value)}
           placeholder={t('dmsNotesPanel.draftPlaceholder')}
-          className="w-full px-2 py-1.5 bg-white border border-[var(--border-color)] rounded-b rounded-t-none text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
+          className="w-full px-2 py-1.5 bg-surface border border-[var(--border-color)] rounded-b rounded-t-none text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30" />
         <div className="flex justify-end mt-1.5">
           <Button onClick={add} disabled={busy || !draft.trim()}>
             {busy ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <MessageSquarePlus className="w-3.5 h-3.5 mr-1.5" />}

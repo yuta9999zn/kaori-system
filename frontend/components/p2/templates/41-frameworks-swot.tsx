@@ -94,7 +94,7 @@ export default function SwotPage() {
                 <select
                   value={sourceId}
                   onChange={(e) => setSourceId(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+                  className="w-full pl-9 pr-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
                 >
                   {sources.length === 0 && <option value="">— Chưa có Gold feature —</option>}
                   {sources.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
@@ -108,7 +108,7 @@ export default function SwotPage() {
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 placeholder="Ví dụ: Đánh giá vị thế cạnh tranh segment SMB Q2"
-                className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
+                className="mt-1 w-full px-3 py-2 bg-surface border border-[var(--border-color)] rounded-md-custom text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-gold)]/30"
               />
             </div>
           </div>
@@ -165,10 +165,10 @@ function Quadrant({
     error:   'bg-[var(--state-error)]/5 border-[var(--state-error)]/30',
   };
   const toneText: Record<string, string> = {
-    success: 'text-[#5C856A]',
-    warning: 'text-[#9E814D]',
-    info:    'text-[#52647D]',
-    error:   'text-[#9B5050]',
+    success: 'text-[var(--color-success-700)]',
+    warning: 'text-[var(--color-warning-700)]',
+    info:    'text-[var(--color-info-700)]',
+    error:   'text-[var(--color-danger-700)]',
   };
   return (
     <div className={cn('rounded-lg-custom border p-4 shadow-soft-sm', toneBg[tone])}>

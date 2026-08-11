@@ -229,7 +229,7 @@ function QuotaTab({ s }: { s: SubscriptionState }) {
               style={{ width: `${Math.min(100, s.usage_pct)}%` }}
             />
           </div>
-          <p className="text-tiny text-[#B0A698]">
+          <p className="text-tiny text-[var(--color-ink-muted)]">
             {t("subscriptionPage.cycleRemaining", {
               days: s.days_remaining,
               billingMonth: s.billing_month,
@@ -252,14 +252,14 @@ function QuotaTab({ s }: { s: SubscriptionState }) {
             </span>
             <span className="text-small text-ink-muted">{t("subscriptionPage.forecastUnit")}</span>
           </div>
-          <p className="text-tiny text-[#B0A698]">
+          <p className="text-tiny text-[var(--color-ink-muted)]">
             {t("subscriptionPage.forecastDesc", {
               usageCount: s.usage_count,
               days: s.days_in_billing_month - s.days_remaining,
             })}
           </p>
           {s.last_aggregated_at && (
-            <p className="text-tiny text-[#B0A698]">
+            <p className="text-tiny text-[var(--color-ink-muted)]">
               {t("subscriptionPage.lastUpdated", { date: fmtDateTime(s.last_aggregated_at) })}
             </p>
           )}
@@ -295,7 +295,7 @@ function PlanTab({ s }: { s: SubscriptionState }) {
         <div className="flex items-baseline justify-between">
           <div>
             <p className="text-h2 font-serif text-ink">{s.plan_display_name}</p>
-            <p className="text-tiny text-[#B0A698]">{t("subscriptionPage.planCode", { code: s.current_plan })}</p>
+            <p className="text-tiny text-[var(--color-ink-muted)]">{t("subscriptionPage.planCode", { code: s.current_plan })}</p>
           </div>
           <p className="text-h3 font-serif text-ink tabular-nums">{fmtVnd(s.plan_price_vnd)}</p>
         </div>
@@ -361,7 +361,7 @@ function UpgradeTab({ s, options, isPending, isError, errorMessage, onSubmit }: 
                 <p className="text-body-strong text-ink">{opt.label}</p>
                 {target === opt.code && <CheckCircle2 className="w-4 h-4 text-brand-500" />}
               </div>
-              <p className="text-tiny text-[#B0A698] mt-1">
+              <p className="text-tiny text-[var(--color-ink-muted)] mt-1">
                 {t("subscriptionPage.optionDetail", {
                   quota: opt.quota.toLocaleString("vi-VN"),
                   price: fmtVnd(opt.priceVnd),
@@ -378,7 +378,7 @@ function UpgradeTab({ s, options, isPending, isError, errorMessage, onSubmit }: 
             {t("subscriptionPage.submitButton")}
           </Button>
         </div>
-        <p className="text-tiny text-[#B0A698]">
+        <p className="text-tiny text-[var(--color-ink-muted)]">
           {t("subscriptionPage.pilotNote")}
         </p>
       </CardContent>

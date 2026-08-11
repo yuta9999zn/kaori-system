@@ -260,6 +260,11 @@ class RouteConfigTest {
         // Kho ↔ pipeline bridge — cleanliness check on repository files
         assertResolvesTo("/api/v1/document-repository/" +
                          "99999999-9999-9999-9999-999999999999/cleanliness",    ORCH_URL);
+        // Mig 145 — bộ hồ sơ gọi vốn (đọc cả bộ, bắt mâu thuẫn chéo)
+        assertResolvesTo("/api/v1/dossier-kinds",                               ORCH_URL);
+        assertResolvesTo("/api/v1/dossiers",                                    ORCH_URL);
+        assertResolvesTo("/api/v1/dossiers/" +
+                         "88888888-8888-8888-8888-888888888888/report",         ORCH_URL);
     }
 
     @Test

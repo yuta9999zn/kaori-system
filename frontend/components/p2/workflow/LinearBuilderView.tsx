@@ -296,7 +296,7 @@ export default function LinearBuilderView({
       if (!c) return null;
       if (rendered.has(id)) {
         return (
-          <div key={key} className="text-[11px] text-[var(--text-secondary)] rounded-full border border-dashed border-[var(--border-color)] px-3 py-1 bg-white">
+          <div key={key} className="text-[11px] text-[var(--text-secondary)] rounded-full border border-dashed border-[var(--border-color)] px-3 py-1 bg-surface">
             {t('workflowLinearbuilderview.mergedInto', { title: c.title_vi || c.title })}
           </div>
         );
@@ -374,7 +374,7 @@ export default function LinearBuilderView({
     const onPath = dryResult ? dryResult.visited.has(c.node_id) : null;
     return (
       <div id={nodeDomId(c.node_id)}
-        className={'w-[300px] bg-white border rounded-xl shadow-sm overflow-hidden transition scroll-mt-24 '
+        className={'w-[300px] bg-surface border rounded-xl shadow-sm overflow-hidden transition scroll-mt-24 '
           + (onPath === true ? 'ring-2 ring-emerald-500 border-emerald-400 '
              : onPath === false ? 'opacity-40 border-[var(--border-color)] '
              : open ? 'border-[var(--primary-gold)] ring-1 ring-[var(--primary-gold)]/30 '
@@ -444,7 +444,7 @@ export default function LinearBuilderView({
                   // flow forks + the runner routes; others map to a plain step.
                   upd(c.node_id, { node_type_catalog_key: key, node_type: CATALOG_TO_NODETYPE[key] ?? 'step' });
                 }}
-                className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-white">
+                className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-surface">
                 <option value="">{t('workflowLinearbuilderview.optionUnassignedDesignOnly')}</option>
                 {Object.entries(ACTION_GROUPS).map(([g, items]) => (
                   <optgroup key={g} label={ACTION_GROUP_LABEL[g as keyof typeof ACTION_GROUP_LABEL] ?? g}>
@@ -472,7 +472,7 @@ export default function LinearBuilderView({
                       upd(c.node_id, v ? { deadline_date: v } : { clear_deadline: true });
                     }
                   }}
-                  className="flex-1 rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-white" />
+                  className="flex-1 rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-surface" />
                 {c.deadline_date && (
                   <button type="button" onClick={() => upd(c.node_id, { clear_deadline: true })}
                     className="text-[11px] text-[var(--text-secondary)] hover:text-rose-600 underline shrink-0">
@@ -495,7 +495,7 @@ export default function LinearBuilderView({
                     newTarget: ev.target.value || null,
                     label: outs[0]?.label ?? 'next',
                   })}
-                  className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-white">
+                  className="w-full rounded border border-[var(--border-color)] px-2 py-1 text-sm bg-surface">
                   <option value="">{t('workflowLinearbuilderview.optionEndNoNext')}</option>
                   {cards.filter((x) => x.node_id !== c.node_id).map((x) =>
                     <option key={x.node_id} value={x.node_id}>{x.title_vi || x.title}</option>)}
@@ -538,7 +538,7 @@ export default function LinearBuilderView({
                       <span className="text-xs">→</span>
                       <select value={e.target_node_id}
                         onChange={(ev) => setEdge({ sourceId: c.node_id, oldTarget: e.target_node_id, newTarget: ev.target.value, label: e.label, condition: e.condition })}
-                        className="flex-1 rounded border border-[var(--border-color)] px-1.5 py-1 text-xs bg-white">
+                        className="flex-1 rounded border border-[var(--border-color)] px-1.5 py-1 text-xs bg-surface">
                         {cards.filter((x) => x.node_id !== c.node_id).map((x) =>
                           <option key={x.node_id} value={x.node_id}>{x.title_vi || x.title}</option>)}
                       </select>
@@ -626,7 +626,7 @@ export default function LinearBuilderView({
             {dryResult && <button onClick={() => setDryResult(null)} className="text-emerald-700 hover:underline">{t('workflowLinearbuilderview.btnClearHighlight')}</button>}
           </div>
           {dryResult && (
-            <div className="rounded bg-white border border-emerald-200 p-2 space-y-0.5">
+            <div className="rounded bg-surface border border-emerald-200 p-2 space-y-0.5">
               <div className="font-medium text-emerald-800">{t('workflowLinearbuilderview.labelRecordPath')}</div>
               {dryResult.trace.length === 0
                 ? <div className="text-[var(--text-secondary)]">{t('workflowLinearbuilderview.msgNoBranchPoints')}</div>
@@ -653,7 +653,7 @@ export default function LinearBuilderView({
       </div>
 
       {/* zoom controls */}
-      <div className="absolute bottom-3 right-3 flex items-center gap-1 bg-white/95 border border-[var(--border-color)] rounded-lg px-1 py-0.5 shadow">
+      <div className="absolute bottom-3 right-3 flex items-center gap-1 bg-surface/95 border border-[var(--border-color)] rounded-lg px-1 py-0.5 shadow">
         <button onClick={() => setZoom((z) => Math.max(60, z - 10))} className="w-7 h-6 text-sm">−</button>
         <span className="text-[11px] w-9 text-center text-[var(--text-secondary)]">{zoom}%</span>
         <button onClick={() => setZoom((z) => Math.min(140, z + 10))} className="w-7 h-6 text-sm">+</button>
@@ -676,7 +676,7 @@ function Arrow({ color = 'main', onAdd }: { color?: string; onAdd?: () => void }
       {onAdd && (
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition">
           <button onClick={onAdd}
-            className="whitespace-nowrap text-[11px] border border-[var(--primary-gold)] text-[var(--primary-gold-dark)] bg-white rounded-full px-2.5 py-0.5 shadow-sm">
+            className="whitespace-nowrap text-[11px] border border-[var(--primary-gold)] text-[var(--primary-gold-dark)] bg-surface rounded-full px-2.5 py-0.5 shadow-sm">
             {t('workflowLinearbuilderview.btnAddStep')}
           </button>
         </div>
@@ -700,7 +700,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 function Chip({ children, branch, onClick }: { children: React.ReactNode; branch?: boolean; onClick?: () => void }) {
   return <button onClick={onClick}
-    className={'inline-flex items-center gap-1 px-2.5 py-1 rounded-full border bg-white transition '
+    className={'inline-flex items-center gap-1 px-2.5 py-1 rounded-full border bg-surface transition '
       + (branch ? 'border-[#f0d8a0] bg-[#fff7e6]' : 'border-[var(--border-color)]')
       + (onClick ? ' hover:shadow cursor-pointer' : '')}>{children}</button>;
 }
@@ -714,7 +714,7 @@ function AddBranch({ sourceId, cards, onSetEdge }:
   return (
     <div className="flex items-center gap-1.5 pt-1">
       <select value={target} onChange={(e) => setTarget(e.target.value)}
-        className="flex-1 rounded border border-dashed border-[var(--primary-gold)] px-1.5 py-1 text-xs bg-white">
+        className="flex-1 rounded border border-dashed border-[var(--primary-gold)] px-1.5 py-1 text-xs bg-surface">
         <option value="">{t('workflowLinearbuilderview.optionAddBranchGoto')}</option>
         {opts.map((x) => <option key={x.node_id} value={x.node_id}>{x.title_vi || x.title}</option>)}
       </select>
@@ -745,7 +745,7 @@ function ApprovalBind({ card, chains, onChange }:
       <Field label={t('workflowLinearbuilderview.fieldChainLabel')}>
         <select value={chainId}
           onChange={(e) => onChange({ ...cfg, approval_chain_id: e.target.value || undefined })}
-          className="w-full rounded border border-amber-200 px-2 py-1 text-sm bg-white">
+          className="w-full rounded border border-amber-200 px-2 py-1 text-sm bg-surface">
           <option value="">{t('workflowLinearbuilderview.optionNoChain')}</option>
           {chains.map((c) => <option key={c.chain_id} value={c.chain_id}>{c.name_vi || c.name}</option>)}
         </select>
@@ -762,7 +762,7 @@ function ApprovalBind({ card, chains, onChange }:
         <Field label={t('workflowLinearbuilderview.fieldRoleFallbackLabel')}>
           <select value={role ?? ''}
             onChange={(e) => onChange({ ...cfg, approver_role: e.target.value || undefined })}
-            className="w-full rounded border border-amber-200 px-2 py-1 text-sm bg-white">
+            className="w-full rounded border border-amber-200 px-2 py-1 text-sm bg-surface">
             <option value="">{t('workflowLinearbuilderview.optionChooseRole')}</option>
             <option value="MANAGER">{t('workflowLinearbuilderview.roleManager')}</option>
             <option value="ANALYST">{t('workflowLinearbuilderview.roleAnalyst')}</option>
@@ -774,7 +774,7 @@ function ApprovalBind({ card, chains, onChange }:
       <Field label={t('workflowLinearbuilderview.fieldTimeoutLabel')}>
         <select value={cfg.timeout_action ?? 'escalate'}
           onChange={(e) => onChange({ ...cfg, timeout_action: e.target.value })}
-          className="w-full rounded border border-amber-200 px-2 py-1 text-sm bg-white">
+          className="w-full rounded border border-amber-200 px-2 py-1 text-sm bg-surface">
           <option value="escalate">{t('workflowLinearbuilderview.optionEscalate')}</option>
           <option value="approve">{t('workflowLinearbuilderview.optionAutoApprove')}</option>
           <option value="reject">{t('workflowLinearbuilderview.optionAutoReject')}</option>
@@ -816,7 +816,7 @@ function IfElseEditor({ card, cards, edges, onChange, onSetEdge }:
             onBlur={(e) => { const v = e.target.value.trim(); setCond({ left: v ? `$.input.${v}` : undefined }); }}
             className="min-w-0 rounded border border-sky-200 px-2 py-1 text-sm" />
           <select value={cond.op ?? '>='} onChange={(e) => setCond({ op: e.target.value })}
-            className="rounded border border-sky-200 px-1 py-1 text-sm bg-white">
+            className="rounded border border-sky-200 px-1 py-1 text-sm bg-surface">
             {COMPARE_OPS.map((o) => <option key={o.op} value={o.op}>{o.op}</option>)}
           </select>
           <input key={card.node_id + '-v'} defaultValue={cond.right ?? ''} placeholder={t('workflowLinearbuilderview.placeholderValueExample')}
@@ -830,14 +830,14 @@ function IfElseEditor({ card, cards, edges, onChange, onSetEdge }:
       </Field>
       <Field label={t('workflowLinearbuilderview.fieldWhenTrueLabel')}>
         <select value={trueEdge?.target_node_id ?? ''} onChange={(e) => setBranch('có', trueEdge, e.target.value)}
-          className="w-full rounded border border-sky-200 px-2 py-1 text-sm bg-white">
+          className="w-full rounded border border-sky-200 px-2 py-1 text-sm bg-surface">
           <option value="">{t('workflowLinearbuilderview.optionChooseStep')}</option>
           {others.map((x) => <option key={x.node_id} value={x.node_id}>{x.title_vi || x.title}</option>)}
         </select>
       </Field>
       <Field label={t('workflowLinearbuilderview.fieldWhenFalseLabel')}>
         <select value={falseEdge?.target_node_id ?? ''} onChange={(e) => setBranch('không', falseEdge, e.target.value)}
-          className="w-full rounded border border-sky-200 px-2 py-1 text-sm bg-white">
+          className="w-full rounded border border-sky-200 px-2 py-1 text-sm bg-surface">
           <option value="">{t('workflowLinearbuilderview.optionChooseStep')}</option>
           {others.map((x) => <option key={x.node_id} value={x.node_id}>{x.title_vi || x.title}</option>)}
         </select>
@@ -893,7 +893,7 @@ function SwitchEditor({ card, cards, edges, onChange, onSetEdge }:
         {cases.map((cs, i) => {
           const e = edgeFor(cs.label);
           return (
-            <div key={i} className="rounded border border-violet-200 bg-white p-1.5 space-y-1">
+            <div key={i} className="rounded border border-violet-200 bg-surface p-1.5 space-y-1">
               <div className="flex items-center gap-1">
                 <input defaultValue={cs.label ?? ''} placeholder={t('workflowLinearbuilderview.placeholderLevelNameExample')}
                   onBlur={(ev) => renameLabel(i, cs.label, ev.target.value.trim())}
@@ -916,7 +916,7 @@ function SwitchEditor({ card, cards, edges, onChange, onSetEdge }:
                 </div>
               )}
               <select value={e?.target_node_id ?? ''} onChange={(ev) => route(cs.label, ev.target.value)}
-                className="w-full rounded border border-violet-200 px-2 py-1 text-xs bg-white">
+                className="w-full rounded border border-violet-200 px-2 py-1 text-xs bg-surface">
                 <option value="">{t('workflowLinearbuilderview.optionGotoStep')}</option>
                 {others.map((x) => <option key={x.node_id} value={x.node_id}>{x.title_vi || x.title}</option>)}
               </select>
@@ -928,7 +928,7 @@ function SwitchEditor({ card, cards, edges, onChange, onSetEdge }:
       </div>
       <Field label={t('workflowLinearbuilderview.fieldDefaultLabel')}>
         <select value={defEdge?.target_node_id ?? ''} onChange={(e) => route('default', e.target.value)}
-          className="w-full rounded border border-violet-200 px-2 py-1 text-sm bg-white">
+          className="w-full rounded border border-violet-200 px-2 py-1 text-sm bg-surface">
           <option value="">{t('workflowLinearbuilderview.optionChooseStep')}</option>
           {others.map((x) => <option key={x.node_id} value={x.node_id}>{x.title_vi || x.title}</option>)}
         </select>
@@ -961,7 +961,7 @@ function LoopEditor({ card, onChange }:
           className="w-full rounded border border-teal-200 px-2 py-1 text-sm" />
       </Field>
       <p className="text-[10px] text-teal-700/80">
-        {t('workflowLinearbuilderview.msgLoopBodyHintPrefix')} <code className="bg-white px-1 rounded">$.{itemVar}.&lt;trường&gt;</code>.
+        {t('workflowLinearbuilderview.msgLoopBodyHintPrefix')} <code className="bg-surface px-1 rounded">$.{itemVar}.&lt;trường&gt;</code>.
       </p>
     </div>
   );

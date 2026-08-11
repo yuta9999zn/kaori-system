@@ -334,11 +334,11 @@ function NorthStarCard({ summary }: { summary: NorthStarSummary }) {
       <div className="grid grid-cols-2 gap-3 mt-4">
         <div className="rounded-md-custom bg-[var(--bg-card)] border border-[var(--border-color)] p-3">
           <p className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">{t('templates25InsightList.nsHighImpactPending')}</p>
-          <p className="font-serif text-xl text-[#9B5050] mt-1">{summary.high_impact_unactioned}</p>
+          <p className="font-serif text-xl text-[var(--color-danger-700)] mt-1">{summary.high_impact_unactioned}</p>
         </div>
         <div className="rounded-md-custom bg-[var(--bg-card)] border border-[var(--border-color)] p-3">
           <p className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">{t('templates25InsightList.nsHighImpactActioned')}</p>
-          <p className="font-serif text-xl text-[#5C856A] mt-1">{summary.high_impact_actioned}</p>
+          <p className="font-serif text-xl text-[var(--color-success-700)] mt-1">{summary.high_impact_actioned}</p>
         </div>
       </div>
     </div>
@@ -388,7 +388,7 @@ function InsightCard({ insight: ins }: { insight: Insight }) {
           {ins.trend_pct != null && (
             <div className={cn(
               'mt-1 flex items-center gap-1 text-xs',
-              ins.trend_pct >= 0 ? 'text-[#5C856A]' : 'text-[#9B5050]',
+              ins.trend_pct >= 0 ? 'text-[var(--color-success-700)]' : 'text-[var(--color-danger-700)]',
             )}>
               {ins.trend_pct >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
               <span>{ins.trend_pct >= 0 ? '+' : ''}{ins.trend_pct.toFixed(1)}%</span>
@@ -424,7 +424,7 @@ function InsightCard({ insight: ins }: { insight: Insight }) {
           <a
             href={`/p2/decisions/${ins.decision_id}`}
             onClick={(e) => e.stopPropagation()}
-            className="text-xs font-medium text-[#5C856A] inline-flex items-center gap-1 hover:underline"
+            className="text-xs font-medium text-[var(--color-success-700)] inline-flex items-center gap-1 hover:underline"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
             {t('templates25InsightList.actioned')}

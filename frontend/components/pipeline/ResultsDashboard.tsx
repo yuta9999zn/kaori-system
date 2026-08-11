@@ -98,8 +98,8 @@ export default function ResultsDashboard({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">{t("pipelineResultsdashboard.title")}</h2>
-          <p className="text-gray-500 mt-1 text-sm">
+          <h2 className="text-2xl font-bold text-ink">{t("pipelineResultsdashboard.title")}</h2>
+          <p className="text-ink-muted mt-1 text-sm">
             {polling
               ? t("pipelineResultsdashboard.statusPolling", { done, total })
               : t("pipelineResultsdashboard.statusDone", { done, total })}
@@ -114,7 +114,7 @@ export default function ResultsDashboard({
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-1 border-b border-gray-200 overflow-x-auto">
+      <div className="flex gap-1 border-b border-subtle overflow-x-auto">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -122,7 +122,7 @@ export default function ResultsDashboard({
             className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5
               ${activeTab === tab.key
                 ? "border-blue-500 text-blue-600"
-                : "border-transparent text-gray-500 hover:text-gray-700"}`}
+                : "border-transparent text-ink-muted hover:text-ink"}`}
           >
             {tab.label}
             {"status" in tab && (
@@ -154,16 +154,16 @@ export default function ResultsDashboard({
               <button
                 key={r.template_id}
                 onClick={() => setActiveTab(r.template_id)}
-                className="text-left bg-white border border-gray-200 rounded-xl p-5
+                className="text-left bg-surface border border-subtle rounded-xl p-5
                            hover:border-blue-300 hover:shadow-sm transition-all"
               >
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-semibold text-gray-800 text-sm">
+                  <h3 className="font-semibold text-ink text-sm">
                     {templateLabel(r.template_id)}
                   </h3>
                   <StatusBadge status={r.status} />
                 </div>
-                <p className="text-gray-400 text-xs">
+                <p className="text-ink-muted text-xs">
                   {t("pipelineResultsdashboard.chartCount", { count: r.results_payload?.blocks?.length ?? 0 })}
                 </p>
               </button>
@@ -180,7 +180,7 @@ export default function ResultsDashboard({
               <div className="flex items-center justify-center py-16">
                 <div className="text-center">
                   <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-4" />
-                  <p className="text-gray-600">
+                  <p className="text-ink-muted">
                     {t("pipelineResultsdashboard.analyzingTemplate", { template: templateLabel(r.template_id) })}
                   </p>
                 </div>
@@ -234,15 +234,15 @@ function BlockRenderer({ block }: { block: ChartBlock }) {
       !["id", "type", "title"].includes(k)
     );
     return (
-      <div className="bg-white border border-gray-200 rounded-xl p-5">
+      <div className="bg-surface border border-subtle rounded-xl p-5">
         {block.title && (
-          <h4 className="font-semibold text-gray-700 text-sm mb-4">{block.title}</h4>
+          <h4 className="font-semibold text-ink text-sm mb-4">{block.title}</h4>
         )}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           {entries.map(([k, v]) => (
             <div key={k}>
-              <p className="text-xs text-gray-400 uppercase tracking-wide">{k}</p>
-              <p className="text-base font-semibold text-gray-800 mt-0.5">
+              <p className="text-xs text-ink-muted uppercase tracking-wide">{k}</p>
+              <p className="text-base font-semibold text-ink mt-0.5">
                 {v === null || v === undefined ? "—" : String(v)}
               </p>
             </div>
@@ -254,9 +254,9 @@ function BlockRenderer({ block }: { block: ChartBlock }) {
 
   // type === "chart"
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-5">
+    <div className="bg-surface border border-subtle rounded-xl p-5">
       {block.title && (
-        <h4 className="font-semibold text-gray-700 text-sm mb-4">{block.title}</h4>
+        <h4 className="font-semibold text-ink text-sm mb-4">{block.title}</h4>
       )}
       <FlexibleChart block={block} />
     </div>
@@ -271,7 +271,7 @@ function StatusBadge({ status }: { status: string }) {
     done:    "bg-green-100 text-green-700",
     error:   "bg-red-100 text-red-700",
     running: "bg-blue-100 text-blue-700",
-    queued:  "bg-gray-100 text-gray-600",
+    queued:  "bg-muted text-ink-muted",
   };
   const labels: Record<string, string> = {
     done: t("pipelineResultsdashboard.badgeDone"),

@@ -11,7 +11,7 @@ type Size = 'sm' | 'md' | 'lg';
 const variantStyles: Record<Variant, string> = {
   default:     'bg-brand-500 text-ink hover:bg-brand-600 active:scale-[0.98] shadow-soft-sm border border-transparent',
   primary:     'bg-brand-500 text-ink hover:bg-brand-600 active:scale-[0.98] shadow-soft-sm border border-transparent',
-  outline:     'bg-white border border-subtle text-ink hover:bg-canvas active:scale-[0.98] shadow-sm',
+  outline:     'bg-surface border border-subtle text-ink hover:bg-canvas active:scale-[0.98] shadow-sm',
   ghost:       'bg-transparent text-ink-muted hover:text-ink hover:bg-canvas active:scale-[0.98]',
   destructive: 'bg-danger-700 text-white hover:bg-danger-800 active:scale-[0.98] shadow-soft-sm border border-transparent',
 };

@@ -9,7 +9,7 @@
 interface Props {
   /** Pixel size of the box; SVG scales to fit. Default 24. */
   size?:      number;
-  /** Tailwind color class (e.g. "text-[#D4B88A]"). Default: brand-500 */
+  /** Tailwind color class (e.g. "text-[var(--color-brand-500)]"). Default: brand-500 */
   className?: string;
   /** Whether to render the extra arc strokes (richer look — used on login). */
   detailed?:  boolean;
@@ -61,7 +61,7 @@ interface LockupProps {
 export function KaoriLockup({ tagline = "Platform", iconOnly = false }: LockupProps) {
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-white shadow-soft-sm border border-[var(--color-subtle)] shrink-0">
+      <div className="flex h-8 w-8 items-center justify-center rounded-md-custom bg-surface shadow-soft-sm border border-[var(--color-subtle)] shrink-0">
         <KaoriLogo size={20} />
       </div>
       {!iconOnly && (

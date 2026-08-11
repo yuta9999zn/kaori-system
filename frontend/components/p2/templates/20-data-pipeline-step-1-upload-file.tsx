@@ -464,7 +464,7 @@ export default function PipelineStep1Upload() {
 
         {advance && (
           <div className="rounded-lg-custom bg-[var(--state-success)]/10 border border-[var(--state-success)]/30 p-5 shadow-soft-sm flex items-center justify-between gap-4">
-            <p className="text-sm text-[#5C856A]">
+            <p className="text-sm text-[var(--color-success-700)]">
               {allDone ? t('templates20DataPipelineStep1UploadFile.allReadyMsg') : t('templates20DataPipelineStep1UploadFile.partialReadyMsg')}
             </p>
             <Button
@@ -542,7 +542,7 @@ function UploadRow({
         )}
 
         {it.status === 'success' && it.result && (
-          <p className="text-[11px] text-[#5C856A]">
+          <p className="text-[11px] text-[var(--color-success-700)]">
             {/* Defensive: a 200 with a partial/odd body (or a detector that
                 returned null) must NOT crash the React tree via .toUpperCase()
                 on undefined. */}
@@ -557,7 +557,7 @@ function UploadRow({
         )}
 
         {it.status === 'duplicate' && it.result && (
-          <p className="text-[11px] text-[#52647D]">
+          <p className="text-[11px] text-[var(--color-info-700)]">
             {t('templates20DataPipelineStep1UploadFile.duplicateReuseMsg')} <span className="font-mono">{(it.result.bronze_file_id ?? '').slice(0, 8)}…</span>
           </p>
         )}

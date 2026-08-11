@@ -114,8 +114,8 @@ export default function DataBronze() {
         <div className="rounded-md-custom bg-[var(--state-info)]/10 border border-[var(--state-info)]/30 p-4 flex items-start gap-3">
           <ShieldCheck className="w-5 h-5 text-[var(--state-info)] shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-sm font-medium text-[#52647D]">Bronze là append-only (K-2)</p>
-            <p className="text-xs text-[#52647D]/90 mt-0.5">
+            <p className="text-sm font-medium text-[var(--color-info-700)]">Bronze là append-only (K-2)</p>
+            <p className="text-xs text-[var(--color-info-700)]/90 mt-0.5">
               File gốc không bao giờ bị sửa hay xoá. Để xử lý lại, dùng <span className="font-medium">Replay</span> — Kaori sẽ tạo một lần ingest mới đè lên dữ liệu cũ ở Silver, nhưng bản gốc Bronze vẫn nguyên vẹn để có thể truy ngược (audit + replay) sau này.
             </p>
           </div>
@@ -238,7 +238,7 @@ function FileDrawer({ file, onClose, onReplay, isReplaying }: any) {
           {file.error && (
             <div className="rounded-md-custom bg-[var(--state-error)]/10 border border-[var(--state-error)]/30 p-3 flex items-start gap-3">
               <AlertCircle className="w-4 h-4 text-[var(--state-error)] shrink-0 mt-0.5" />
-              <p className="text-sm text-[#9B5050]">{file.error}</p>
+              <p className="text-sm text-[var(--color-danger-700)]">{file.error}</p>
             </div>
           )}
 

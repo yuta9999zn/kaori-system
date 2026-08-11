@@ -8585,5 +8585,16 @@
   "maturityPage.axis_data_quality": "Data quality",
   "maturityPage.axis_knowledge": "Accumulated knowledge",
   "maturityPage.axis_operations": "Digital operations",
-  "maturityPage.loading": "Loading…"
+  "maturityPage.loading": "Loading…",
+  "templates24DataPipelineStep5Results.statAucMl": "Accuracy — machine-learning model",
+  "templates24DataPipelineStep5Results.statAucRfm": "Accuracy — RFM scoring",
+  "templates24DataPipelineStep5Results.statPrecision": "Of those flagged, share correct",
+  "templates24DataPipelineStep5Results.statRecall": "Of those who left, share caught",
+  "templates24DataPipelineStep5Results.statNTrain": "Customers used to learn",
+  "templates24DataPipelineStep5Results.statNTest": "Customers used to verify",
+  "templates24DataPipelineStep5Results.statHorizonDays": "Prediction window (days)",
+  "templates24DataPipelineStep5Results.statMethodUsed": "Method used to rank risk",
+  "templates24DataPipelineStep5Results.statMethodReason": "Why this method",
+  "templates24DataPipelineStep5Results.statMethodMl": "Machine-learning model",
+  "templates24DataPipelineStep5Results.statMethodRfm": "RFM scoring"
 }

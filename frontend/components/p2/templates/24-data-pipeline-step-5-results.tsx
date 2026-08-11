@@ -459,11 +459,41 @@ const STAT_LABEL_KEYS: Record<string, string> = {
   forecast_horizon_days: 'statForecastHorizonDays', q1: 'statQ1', median: 'statMedian', q3: 'statQ3',
   outlier_count: 'statOutlierCount', k: 'statK', silhouette_score: 'statSilhouetteScore',
   rows_clustered: 'statRowsClustered',
+  // GĐ1c backtest churn — dịch sang ngôn ngữ kinh doanh (tenet 7: UI
+  // không phơi "AUC", "precision", "n_train" cho chủ doanh nghiệp).
+  auc_ml: 'statAucMl', auc_rfm: 'statAucRfm', precision: 'statPrecision',
+  recall: 'statRecall', n_train: 'statNTrain', n_test: 'statNTest',
+  horizon_days: 'statHorizonDays', method_used: 'statMethodUsed',
+  reason: 'statMethodReason',
 };
+
+// Chỉ số CỦA MÔ HÌNH — thuộc khối "Kiểm chứng model", không được leo lên
+// hàng KPI đầu trang (nơi dành cho chỉ số kinh doanh).
+const MODEL_ONLY_STAT_KEYS = new Set([
+  'auc_ml', 'auc_rfm', 'precision', 'recall', 'n_train', 'n_test',
+  'horizon_days', 'method_used', 'reason', 'trustworthy', 'trust_note',
+]);
 
 function statLabel(t: ReturnType<typeof useT>, key: string): string {
   const suffix = STAT_LABEL_KEYS[key];
   return suffix ? t(`templates24DataPipelineStep5Results.${suffix}`) : key;
+}
+
+// Giá trị đọc được cho người kinh doanh: tỉ lệ 0..1 → phần trăm; mã
+// phương pháp → tên đầy đủ. "0,512" cạnh chữ "độ chính xác" dễ bị đọc
+// nhầm thành 0,5%.
+const RATE_STAT_KEYS = new Set(['auc_ml', 'auc_rfm', 'precision', 'recall']);
+
+function statValue(t: ReturnType<typeof useT>, key: string, v: unknown): string {
+  if (v === null || v === undefined) return '—';
+  if (key === 'method_used') {
+    const k = String(v) === 'ml' ? 'statMethodMl' : 'statMethodRfm';
+    return t(`templates24DataPipelineStep5Results.${k}`);
+  }
+  if (RATE_STAT_KEYS.has(key) && typeof v === 'number') {
+    return `${Math.round(v * 100)}%`;
+  }
+  return typeof v === 'number' ? v.toLocaleString('vi-VN') : String(v);
 }
 
 function buildKpis(blocks: ChartBlock[], t: ReturnType<typeof useT>) {
@@ -483,6 +513,7 @@ function buildKpis(blocks: ChartBlock[], t: ReturnType<typeof useT>) {
     }
     for (const [key, v] of Object.entries(data)) {
       if (['id', 'type', 'title'].includes(key)) continue;
+      if (MODEL_ONLY_STAT_KEYS.has(key)) continue;
       if (v === null || typeof v === 'object') continue;
       if (key === 'null_rate') {
         // Reframe the technical "Tỷ lệ trống 0.012" as positive completeness.
@@ -630,23 +661,37 @@ function BlockRenderer({ block: b }: { block: ChartBlock }) {
 
 function StatsBlock({ block: b }: { block: ChartBlock }) {
   const t = useT();
+  // GĐ1c — trustworthy/trust_note là CẢNH BÁO độ tin cậy của khối, không
+  // phải KPI: tách ra banner riêng, đừng để "false" nằm cạnh các con số.
+  const blockData = ((b as any).data ?? {}) as Record<string, unknown>;
+  const trustworthy = blockData.trustworthy as boolean | null | undefined;
+  const trustNote   = blockData.trust_note as string | undefined;
   // Two shapes feed this: FE kpis[] (name/value/trend) or the BE 'stats_card'
   // data object. Normalise both; skip nested object/array metadata.
   const kpis: any[] = (b.kpis && b.kpis.length)
     ? b.kpis
-    : Object.entries(((b as any).data ?? {}) as Record<string, unknown>)
+    : Object.entries(blockData)
         .filter(([k, v]) =>
-          !['id', 'type', 'title'].includes(k) &&
+          !['id', 'type', 'title', 'trustworthy', 'trust_note'].includes(k) &&
           (v === null || v === undefined ||
            typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean'))
         .map(([k, v]) => ({
           name: statLabel(t, k),
-          value: v === null || v === undefined ? '—'
-               : typeof v === 'number' ? v.toLocaleString('vi-VN') : String(v),
+          value: statValue(t, k, v),
         }));
   return (
     <div className="bg-[var(--bg-app)]/30 rounded-lg-custom border border-[var(--border-color)]/60 p-4">
       {b.title && <h3 className="font-serif text-sm text-[var(--text-primary)] mb-3">{b.title}</h3>}
+      {trustNote && (
+        <div className={cn(
+          'flex gap-2 p-3 mb-3 rounded-md-custom border text-xs leading-relaxed',
+          trustworthy === true
+            ? 'border-[var(--state-success)]/40 bg-[var(--state-success)]/10 text-[var(--color-success-700)]'
+            : 'border-[var(--state-warning)]/40 bg-[var(--state-warning)]/10 text-[var(--color-warning-700)]',
+        )}>
+          <span>{trustNote}</span>
+        </div>
+      )}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {(kpis ?? []).map((k, i) => (
           <div key={i} className="rounded-md-custom bg-[var(--bg-card)] border border-[var(--border-color)]/40 p-3">

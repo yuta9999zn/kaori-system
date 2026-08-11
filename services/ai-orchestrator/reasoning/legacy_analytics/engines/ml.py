@@ -183,9 +183,15 @@ class MLEngine:
             20, rank_col
         )[at_risk_cols]
 
-        # Block backtest cho SME: model nào đang dùng, thắng/thua bao nhiêu.
+        # Block backtest cho SME: model nào đang dùng, thắng/thua bao nhiêu,
+        # và QUAN TRỌNG NHẤT — nhãn nguy cơ này có đáng tin không.
         model_report = (ml_out["report"] if ml_out else {
             "method_used": "rfm",
+            "trustworthy": None,
+            "trust_note": ("Chưa kiểm chứng được độ tin cậy vì lịch sử mua "
+                           "còn ngắn — nhóm nguy cơ dưới đây mới ở mức tham "
+                           "khảo. Có thêm dữ liệu dài hơn, hệ thống sẽ tự "
+                           "kiểm chứng và báo lại."),
             "reason": ("Chưa đủ lịch sử để kiểm chứng model ML (cần dữ "
                        "liệu dài ≥ 3× chu kỳ dự đoán) — dùng RFM heuristic."),
         })
@@ -235,6 +241,10 @@ class MLEngine:
                     "low_risk": int((rfm["churn_risk"] == "Thấp").sum()),
                     "as_of_date": str(as_of.date()),
                     "method": method_label,
+                    # Cờ tin cậy đi kèm ngay khối tóm tắt — đây là chỗ SME
+                    # đọc, không thể để họ chỉ thấy "219 khách nguy cơ CAO".
+                    "trustworthy": model_report.get("trustworthy"),
+                    "trust_note": model_report.get("trust_note"),
                 },
             },
         ]

@@ -8585,5 +8585,16 @@
   "maturityPage.axis_data_quality": "数据质量",
   "maturityPage.axis_knowledge": "知识积累",
   "maturityPage.axis_operations": "数字化运营度",
-  "maturityPage.loading": "加载中…"
+  "maturityPage.loading": "加载中…",
+  "templates24DataPipelineStep5Results.statAucMl": "准确度 — 机器学习模型",
+  "templates24DataPipelineStep5Results.statAucRfm": "准确度 — RFM 评分",
+  "templates24DataPipelineStep5Results.statPrecision": "被预警客户中的命中率",
+  "templates24DataPipelineStep5Results.statRecall": "实际流失中被捕捉的比例",
+  "templates24DataPipelineStep5Results.statNTrain": "用于学习的客户数",
+  "templates24DataPipelineStep5Results.statNTest": "用于验证的客户数",
+  "templates24DataPipelineStep5Results.statHorizonDays": "预测窗口（天）",
+  "templates24DataPipelineStep5Results.statMethodUsed": "当前用于评估风险的方法",
+  "templates24DataPipelineStep5Results.statMethodReason": "选择该方法的原因",
+  "templates24DataPipelineStep5Results.statMethodMl": "机器学习模型",
+  "templates24DataPipelineStep5Results.statMethodRfm": "RFM 评分"
 }

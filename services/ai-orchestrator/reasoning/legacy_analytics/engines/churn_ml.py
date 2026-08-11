@@ -140,8 +140,32 @@ def backtest_and_score(
     recall = float(recall_score(test_y, ml_pred, zero_division=0))
 
     use_ml = auc_ml >= auc_rfm + min_edge
+
+    # Verify sống 11/08 (Superstore): cả hai cách đều AUC ~0.51 — ngang
+    # tung đồng xu — mà UI vẫn khoe "219 khách nguy cơ CAO". Đo được thì
+    # phải NÓI RA: dưới ngưỡng tin cậy, nhãn nguy cơ chỉ là tham khảo
+    # (tinh thần |OR| + K-3: thà nhận không biết còn hơn để khách hành
+    # động theo con số vô nghĩa).
+    min_trust_auc = _envf("KAORI_CHURN_MIN_TRUST_AUC", 0.60)
+    best_auc = max(auc_ml, auc_rfm)
+    trustworthy = best_auc >= min_trust_auc
+    trust_note = (
+        f"Kiểm chứng trên {len(test_x)} khách: mô hình đoán đúng thứ tự "
+        f"nguy cơ ở mức {best_auc:.0%} — đủ tin để hành động theo nhóm "
+        f"nguy cơ cao."
+        if trustworthy else
+        f"Kiểm chứng trên {len(test_x)} khách cho thấy dữ liệu hiện tại "
+        f"CHƯA đủ tín hiệu để dự báo khách rời bỏ (độ chính xác "
+        f"{best_auc:.0%}, gần mức ngẫu nhiên 50%). Hãy xem nhóm nguy cơ "
+        f"như thông tin tham khảo, đừng dùng làm căn cứ duy nhất — bổ "
+        f"sung lịch sử mua dài hơn hoặc dữ liệu tương tác khách hàng để "
+        f"cải thiện."
+    )
+
     report = {
         "method_used": "ml" if use_ml else "rfm",
+        "trustworthy": trustworthy,
+        "trust_note": trust_note,
         "auc_ml": round(auc_ml, 4),
         "auc_rfm": round(auc_rfm, 4),
         "precision": round(precision, 4),

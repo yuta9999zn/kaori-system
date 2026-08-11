@@ -8585,5 +8585,16 @@
   "maturityPage.axis_data_quality": "데이터 품질",
   "maturityPage.axis_knowledge": "축적 지식",
   "maturityPage.axis_operations": "디지털 운영도",
-  "maturityPage.loading": "불러오는 중…"
+  "maturityPage.loading": "불러오는 중…",
+  "templates24DataPipelineStep5Results.statAucMl": "정확도 — 머신러닝 모델",
+  "templates24DataPipelineStep5Results.statAucRfm": "정확도 — RFM 스코어링",
+  "templates24DataPipelineStep5Results.statPrecision": "경고한 고객 중 적중 비율",
+  "templates24DataPipelineStep5Results.statRecall": "실제 이탈 중 포착 비율",
+  "templates24DataPipelineStep5Results.statNTrain": "학습에 사용한 고객 수",
+  "templates24DataPipelineStep5Results.statNTest": "검증에 사용한 고객 수",
+  "templates24DataPipelineStep5Results.statHorizonDays": "예측 기간(일)",
+  "templates24DataPipelineStep5Results.statMethodUsed": "위험도 산정에 사용 중인 방식",
+  "templates24DataPipelineStep5Results.statMethodReason": "이 방식을 선택한 이유",
+  "templates24DataPipelineStep5Results.statMethodMl": "머신러닝 모델",
+  "templates24DataPipelineStep5Results.statMethodRfm": "RFM 스코어링"
 }

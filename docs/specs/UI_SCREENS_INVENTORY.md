@@ -35,13 +35,14 @@ Route base: `/platform/*`. Users: SUPER_ADMIN, ADMIN, SUPPORT, CSM. MFA required
 
 ---
 
-## P2 — Enterprise Portal (37 screens)
+## P2 — Enterprise Portal (38 screens)
 
 Route base: `/p2/*`. Users: MANAGER (≥1 required), OPERATOR, ANALYST, VIEWER.
 
 | # | Screen | Purpose |
 |---|---|---|
 | P2-01 | Enterprise Login / Activate Key | Login flow + first-time activation |
+| P2-38 | Sức khoẻ doanh nghiệp (`/p2/maturity`) | GĐ1b 2026-08-11 — bản đồ 5 trục từ dữ liệu thật + stage + nhận định AI (K-24) + gợi ý + lịch sử kỳ |
 | P2-02 | Onboarding Wizard | Company, branding, departments, invite, wedge selection |
 | P2-03 | Enterprise Dashboard | ROI/NOV, health score, alerts, quota, insights |
 | P2-04 | Organization / Departments | Folders, quota allocation, sensitivity tags |

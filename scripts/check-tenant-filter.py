@@ -136,6 +136,9 @@ PATH_ALLOWLIST = [
     # Analysis-run orphan watchdog — one cross-tenant UPDATE sweep via
     # acquire_cross_tenant (admin_bypass policies); finding 2026-08-11.
     "services/ai-orchestrator/reasoning/legacy_analytics/watchdog.py",
+    # Mốc so sánh ngành — tổng hợp ẩn danh xuyên tenant qua
+    # acquire_cross_tenant; không lưu dữ liệu định danh DN nào (GĐ1f).
+    "services/ai-orchestrator/reasoning/maturity/benchmark.py",
 ]
 
 

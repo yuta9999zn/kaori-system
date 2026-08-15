@@ -23,7 +23,8 @@ def test_suggestions_prioritize_insufficient_then_weakest():
     assert len(out) <= 3
     assert out[0]["axis"] == "knowledge" and "Kho tri thức" in out[0]["text"]
     assert out[1]["axis"] == "customer"
-    assert all(set(s) == {"axis", "text"} for s in out)
+    # GĐ1f thêm 'impact' để UI xếp thứ tự ưu tiên (thiết kế 11/08).
+    assert all(set(s) == {"axis", "text", "impact"} for s in out)
 
 
 @pytest.mark.asyncio

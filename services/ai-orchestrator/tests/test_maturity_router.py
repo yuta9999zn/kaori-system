@@ -54,7 +54,8 @@ def test_assess_returns_202_and_spawns(client, monkeypatch):
 
 def test_latest_404_when_empty(client, monkeypatch):
     conn = AsyncMock()
-    conn.fetchrow = AsyncMock(return_value=None)
+    conn.fetch = AsyncMock(return_value=[])
+    conn.fetchval = AsyncMock(return_value=None)
     monkeypatch.setattr(maturity_router, "acquire_for_tenant", _acquire(conn))
 
     resp = client.get("/maturity/latest", headers={"X-Enterprise-ID": ENT})
@@ -62,18 +63,37 @@ def test_latest_404_when_empty(client, monkeypatch):
     assert resp.status_code == 404
 
 
-def test_latest_parses_jsonb_strings(client, monkeypatch):
-    row = {
+class _Row(dict):
+    """asyncpg Record giả — router gọi row.keys() để dò cột mới."""
+
+
+def _latest_row(**over):
+    row = _Row({
         "id": uuid4(), "status": "done", "stage": "van_hanh",
+        "overall_score": 61.0,
         "scores": json.dumps([{"axis": "revenue", "score": 61.0,
                                "insufficient": False, "evidence": {},
                                "how_to_fill": None}]),
-        "narrative": "OK", "suggestions": json.dumps([{"axis": "customer", "text": "x"}]),
+        "narrative": "OK",
+        "suggestions": json.dumps([{"axis": "customer", "text": "x",
+                                    "impact": "medium"}]),
         "error_message": None, "created_at": None, "completed_at": None,
-    }
+    })
+    row.update(over)
+    return row
+
+
+def _patch_latest(monkeypatch, rows):
     conn = AsyncMock()
-    conn.fetchrow = AsyncMock(return_value=row)
+    conn.fetch = AsyncMock(return_value=rows)
+    conn.fetchval = AsyncMock(return_value=None)   # industry + charts rỗng
+    conn.fetchrow = AsyncMock(return_value=None)
     monkeypatch.setattr(maturity_router, "acquire_for_tenant", _acquire(conn))
+    return conn
+
+
+def test_latest_parses_jsonb_strings(client, monkeypatch):
+    _patch_latest(monkeypatch, [_latest_row()])
 
     resp = client.get("/maturity/latest", headers={"X-Enterprise-ID": ENT})
 
@@ -82,6 +102,26 @@ def test_latest_parses_jsonb_strings(client, monkeypatch):
     assert body["stage"] == "van_hanh"
     assert body["scores"][0]["axis"] == "revenue"
     assert body["suggestions"][0]["axis"] == "customer"
+
+
+def test_latest_carries_screen_blocks(client, monkeypatch):
+    """GĐ1f — màn theo thiết kế cần điểm tổng, nhãn, delta, highlights,
+    cảnh báo, biểu đồ và khối so sánh ngành trong CÙNG một response."""
+    older = _latest_row(overall_score=55.0)
+    _patch_latest(monkeypatch, [_latest_row(), older])
+
+    body = client.get("/maturity/latest",
+                      headers={"X-Enterprise-ID": ENT}).json()
+
+    assert body["overall_score"] == 61.0
+    assert body["health_label"] == "Khá"
+    assert body["overall_delta"] == 6.0
+    assert body["scores"][0]["sparkline"]
+    assert body["highlights"]["strength"]["axis"] == "revenue"
+    assert "alerts" in body and "charts" in body
+    # Chưa có mốc ngành → phải nói thật, không hiện số 0.
+    assert body["benchmark"]["available"] is False
+    assert body["benchmark"]["note"]
 
 
 def test_history_returns_items(client, monkeypatch):

@@ -573,6 +573,16 @@ def iter_sheets(
 # bytes in a NamedTemporaryFile, parse, and unlink.
 # ---------------------------------------------------------------------------
 
+# Every multi-byte codec family Python's stdlib ships (CJK + wide Unicode).
+# A guess in one of these families is never right for the single-byte legacy
+# CSVs this path handles — decoding "succeeds" but maps bytes to wrong glyphs.
+_MULTIBYTE_CODEC_PREFIXES = (
+    "utf_16", "utf_32", "utf_7",
+    "shift_jis", "cp932", "cp949", "cp950",
+    "big5", "gb", "hz", "euc_", "iso2022", "johab",
+)
+
+
 def _detect_encoding(data: bytes) -> str:
     """Best-effort character-encoding detection for an uploaded CSV/TSV.
 
@@ -584,7 +594,10 @@ def _detect_encoding(data: bytes) -> str:
       1. Clean UTF-8 (incl. a BOM) is unambiguous → take it. utf-8-sig first so
          the BOM is stripped.
       2. Otherwise it's a legacy single-byte codepage — ask charset_normalizer,
-         but ignore wide (utf-16/32) guesses; our CSVs here are single-byte.
+         but ignore any multi-byte guess (utf-16/32, Shift-JIS/cp932, GB*,
+         Big5, EUC-*, ISO-2022-*): those decode 0xA3-style bytes to the wrong
+         glyph without erroring. charset_normalizer 3.5.0 started guessing
+         cp932 on short cp1252 buffers, which is how £ became ｣ on CI.
       3. Deterministic fallback: cp1252 → cp1250 → latin-1.
 
     Ported from NNL-Harness profiler._detect_encoding, hardened for small files.
@@ -598,9 +611,9 @@ def _detect_encoding(data: bytes) -> str:
     try:
         from charset_normalizer import from_bytes
         best = from_bytes(data).best()
-        if best and best.encoding and not best.encoding.replace("-", "_").startswith(
-            ("utf_16", "utf_32")
-        ):
+        if best and best.encoding and not best.encoding.lower().replace(
+            "-", "_"
+        ).startswith(_MULTIBYTE_CODEC_PREFIXES):
             return best.encoding
     except Exception:
         pass

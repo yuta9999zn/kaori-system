@@ -8596,5 +8596,22 @@
   "templates24DataPipelineStep5Results.statMethodUsed": "Cách đang dùng để xếp nguy cơ",
   "templates24DataPipelineStep5Results.statMethodReason": "Vì sao chọn cách này",
   "templates24DataPipelineStep5Results.statMethodMl": "Mô hình học máy",
-  "templates24DataPipelineStep5Results.statMethodRfm": "Chấm điểm RFM"
+  "templates24DataPipelineStep5Results.statMethodRfm": "Chấm điểm RFM",
+  "maturityPage.overallTitle": "Sức khoẻ tổng thể",
+  "maturityPage.vsPrevious": "so với kỳ trước",
+  "maturityPage.noPrevious": "Kỳ đầu tiên — chưa có gì để so",
+  "maturityPage.revenueChartTitle": "Doanh thu theo thời gian",
+  "maturityPage.customerSegmentsTitle": "Phân nhóm khách hàng",
+  "maturityPage.benchmarkTitle": "So sánh với doanh nghiệp cùng ngành",
+  "maturityPage.benchmarkYou": "Doanh nghiệp của bạn",
+  "maturityPage.benchmarkMedian": "Trung bình ngành",
+  "maturityPage.benchmarkTop25": "Nhóm dẫn đầu (Top 25%)",
+  "maturityPage.strengthTitle": "Điểm mạnh lớn nhất",
+  "maturityPage.riskTitle": "Rủi ro cần ưu tiên",
+  "maturityPage.suggestionsTitle": "Khuyến nghị ưu tiên",
+  "maturityPage.alertsTitle": "Cảnh báo & Rủi ro",
+  "maturityPage.alertsEmpty": "Chưa có cảnh báo nào — các chỉ số đang trong ngưỡng bình thường.",
+  "maturityPage.impact_high": "Tác động cao",
+  "maturityPage.impact_medium": "Tác động trung bình",
+  "maturityPage.impact_low": "Tác động thấp"
 }

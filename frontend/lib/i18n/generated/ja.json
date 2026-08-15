@@ -8596,5 +8596,22 @@
   "templates24DataPipelineStep5Results.statMethodUsed": "リスク判定に使用中の方式",
   "templates24DataPipelineStep5Results.statMethodReason": "この方式を選んだ理由",
   "templates24DataPipelineStep5Results.statMethodMl": "機械学習モデル",
-  "templates24DataPipelineStep5Results.statMethodRfm": "RFM採点"
+  "templates24DataPipelineStep5Results.statMethodRfm": "RFM採点",
+  "maturityPage.overallTitle": "総合ヘルス",
+  "maturityPage.vsPrevious": "前回比",
+  "maturityPage.noPrevious": "初回のため比較対象なし",
+  "maturityPage.revenueChartTitle": "売上推移",
+  "maturityPage.customerSegmentsTitle": "顧客セグメント",
+  "maturityPage.benchmarkTitle": "同業他社との比較",
+  "maturityPage.benchmarkYou": "自社",
+  "maturityPage.benchmarkMedian": "業界中央値",
+  "maturityPage.benchmarkTop25": "上位25%",
+  "maturityPage.strengthTitle": "最大の強み",
+  "maturityPage.riskTitle": "優先すべきリスク",
+  "maturityPage.suggestionsTitle": "優先アクション",
+  "maturityPage.alertsTitle": "アラートとリスク",
+  "maturityPage.alertsEmpty": "アラートはありません — 各指標は正常範囲内です。",
+  "maturityPage.impact_high": "影響大",
+  "maturityPage.impact_medium": "影響中",
+  "maturityPage.impact_low": "影響小"
 }

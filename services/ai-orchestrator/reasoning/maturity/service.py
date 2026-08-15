@@ -30,17 +30,17 @@ def _score_axes(bundle: dict) -> list[dict]:
 
 
 async def _persist_done(enterprise_id: str, assessment_id: str, *,
-                        stage, axes, text, suggestions) -> None:
+                        stage, axes, text, suggestions, overall) -> None:
     async with acquire_for_tenant(enterprise_id) as conn:
         await conn.execute(
             """UPDATE maturity_assessments
                   SET status = $2, scores = $3::jsonb, stage = $4,
                       narrative = $5, suggestions = $6::jsonb,
-                      completed_at = NOW()
+                      overall_score = $7, completed_at = NOW()
                 WHERE id = $1::uuid""",
             assessment_id, "done",
             json.dumps(axes, ensure_ascii=False), stage, text,
-            json.dumps(suggestions, ensure_ascii=False),
+            json.dumps(suggestions, ensure_ascii=False), overall,
         )
 
 
@@ -62,18 +62,19 @@ async def _persist_error(enterprise_id: str, assessment_id: str, reason: str) ->
 async def run_assessment(assessment_id: str, enterprise_id: str) -> None:
     try:
         async with acquire_for_tenant(enterprise_id) as conn:
-            bundle = await evidence.build_evidence(conn)
+            bundle = await evidence.build_evidence(conn, enterprise_id)
 
         axes = _score_axes(bundle)
         stage = scorer.stage_for(axes)
+        overall = scorer.overall_score(axes)
         suggestions = narrative.build_suggestions(axes)
         text = await narrative.write_narrative(axes, stage, enterprise_id)
 
         await _persist_done(enterprise_id, assessment_id,
                             stage=stage, axes=axes, text=text,
-                            suggestions=suggestions)
+                            suggestions=suggestions, overall=overall)
         log.info("maturity.assessment.done",
-                 assessment_id=assessment_id, stage=stage,
+                 assessment_id=assessment_id, stage=stage, overall=overall,
                  sufficient_axes=sum(1 for a in axes if not a["insufficient"]))
     except asyncio.CancelledError:
         log.warning("maturity.assessment.cancelled",

@@ -116,6 +116,30 @@ def score_operations(counts: dict[str, int]) -> dict:
     return _axis("operations", _clamp(total), evidence=dict(counts))
 
 
+def overall_score(axes: list[dict]) -> Optional[float]:
+    """Điểm sức khoẻ tổng = trung bình các trục ĐỦ dữ liệu (làm tròn 1
+    chữ số). Dưới 2 trục → None: một trục không nói được gì về cả DN."""
+    scored = [a["score"] for a in axes
+              if not a.get("insufficient") and a.get("score") is not None]
+    if len(scored) < 2:
+        return None
+    return round(mean(scored), 1)
+
+
+def health_label(score: Optional[float]) -> Optional[str]:
+    """Nhãn tiếng Việt cho vòng điểm tổng — cùng ngưỡng với stage để
+    hai chỗ không nói ngược nhau."""
+    if score is None:
+        return None
+    if score < _envf("KAORI_MATURITY_STAGE_T1", 25):
+        return "Yếu"
+    if score < _envf("KAORI_MATURITY_STAGE_T2", 50):
+        return "Trung bình"
+    if score < _envf("KAORI_MATURITY_STAGE_T3", 75):
+        return "Khá"
+    return "Tốt"
+
+
 def stage_for(axes: list[dict]) -> Optional[str]:
     """Xếp giai đoạn từ trung bình các trục ĐỦ dữ liệu; <2 trục → None."""
     scored = [a["score"] for a in axes

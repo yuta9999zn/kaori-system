@@ -3095,7 +3095,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Latest */
+        /**
+         * Latest
+         * @description Kỳ mới nhất + mọi khối màn Sức khoẻ DN cần (thiết kế 11/08):
+         *     điểm tổng, delta/sparkline theo trục, điểm mạnh–rủi ro, cảnh báo,
+         *     biểu đồ doanh thu + dự báo, phân nhóm khách, so sánh ngành.
+         */
         get: operations["latest_maturity_latest_get"];
         put?: never;
         post?: never;

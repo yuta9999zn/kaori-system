@@ -35,6 +35,28 @@ def test_detect_encoding_utf8_bom_handled():
     assert first_field == "tên"
 
 
+def test_detect_encoding_rejects_multibyte_guess(monkeypatch):
+    """charset_normalizer 3.5.0 guesses cp932 (Shift-JIS) for short cp1252
+    buffers — a multi-byte codec that silently maps £ (0xA3) to ｣. The
+    filter must reject EVERY multi-byte guess, not just utf-16/32, so the
+    deterministic cp1252 fallback wins regardless of library version."""
+    import utils.excel_parser as ep
+
+    class _FakeBest:
+        encoding = "cp932"
+
+    class _FakeResult:
+        def best(self):
+            return _FakeBest()
+
+    monkeypatch.setattr(
+        "charset_normalizer.from_bytes", lambda data: _FakeResult()
+    )
+    raw = "item,price\nbook,£100".encode("cp1252")
+    enc = ep._detect_encoding(raw)
+    assert "£" in raw.decode(enc)
+
+
 def test_parse_csv_cp1252_roundtrip():
     """End-to-end: a cp1252 file with £ survives ingest as £, not mojibake."""
     raw = "item,price\nbook,£100".encode("cp1252")

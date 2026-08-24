@@ -8,7 +8,7 @@
 # Workflow on the host:
 #   cd services/auth-service && mvn package -DskipTests
 #   docker compose build auth-service
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:24-jre-alpine
 WORKDIR /app
 COPY target/auth-service-1.0.0.jar app.jar
 EXPOSE 8091

@@ -68,7 +68,7 @@ jobs:
       # context). The CI runner has no jar yet, so we package it first.
       - name: Set up JDK 21 (auth-service only)
         if: matrix.service == 'services/auth-service'
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'

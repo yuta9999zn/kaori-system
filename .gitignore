@@ -113,3 +113,7 @@ data/anphu/
 # machine-specific. (.codegraph/ ships its own .gitignore for the .db files,
 # but ignoring the dir at root keeps it out of `git status` entirely.)
 .codegraph/
+
+# ─── Local-only experiments gathered from D:\ (2026-09-03) — see experiments/README.md
+experiments/*
+!experiments/README.md

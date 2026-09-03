@@ -17,6 +17,9 @@ import type { Locale } from './dictionary';
 type Tr = Partial<Record<Exclude<Locale, 'vi'>, string>>;
 
 const CHROME: Record<string, Tr> = {
+  'Bắt đầu': { en: 'Getting started', ja: 'はじめに', ko: '시작하기', zh: '开始使用' },
+  'Về Kaori': { en: 'About Kaori', ja: 'Kaoriについて', ko: 'Kaori 소개', zh: '关于 Kaori' },
+  'Mục đích & lộ trình': { en: 'Purpose & roadmap', ja: '目的とロードマップ', ko: '목적 & 로드맵', zh: '目的与路线图' },
   'Dữ liệu & Pipeline': { en: 'Data & Pipeline', ja: 'データ＆パイプライン', ko: '데이터 & 파이프라인', zh: '数据与管道' },
   'Quy trình': { en: 'Process', ja: 'プロセス', ko: '프로세스', zh: '流程' },
   'Phân tích & Rủi ro': { en: 'Analysis & Risk', ja: '分析＆リスク', ko: '분석 & 리스크', zh: '分析与风险' },

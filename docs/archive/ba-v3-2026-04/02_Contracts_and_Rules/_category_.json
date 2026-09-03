@@ -1,0 +1,12 @@
+{
+  "label": "02 · Contracts & Rules",
+  "position": 2,
+  "collapsible": true,
+  "collapsed": false,
+  "className": "kaori-contracts-docs",
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "Standards bắt buộc — validation rules, Kafka/REST contracts, LLM architecture, local setup guide"
+}

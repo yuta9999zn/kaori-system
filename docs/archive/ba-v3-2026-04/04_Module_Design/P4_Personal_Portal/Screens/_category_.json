@@ -1,0 +1,11 @@
+{
+  "label": "P4 · Screens & Sub-features",
+  "position": 4,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "Module → Screen → Sub-feature breakdown chi tiết cho P4 Personal Portal. 10 modules, 58 leaves."
+}

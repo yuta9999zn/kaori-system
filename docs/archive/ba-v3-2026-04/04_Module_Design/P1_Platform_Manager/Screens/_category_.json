@@ -1,0 +1,11 @@
+{
+  "label": "P1 · Screens & Sub-features",
+  "position": 1,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "Module → Screen → Sub-feature breakdown chi tiết cho P1 Platform Manager. 1 file per module."
+}

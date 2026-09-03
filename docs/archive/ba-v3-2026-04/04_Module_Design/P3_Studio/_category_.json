@@ -1,0 +1,11 @@
+{
+  "label": "P3 · Studio",
+  "position": 3,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "Kaori Staff + Enterprise Analyst studio — Module_Design + Screens"
+}

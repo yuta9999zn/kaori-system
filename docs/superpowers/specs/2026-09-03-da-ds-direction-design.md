@@ -1,7 +1,7 @@
 # Hướng DA/DS cho Kaori — Design (chờ anh duyệt)
 
-> **Ngày:** 2026-09-03 · **Trạng thái:** DRAFT — chưa code, chờ anh chọn
-> phương án. Kết luận từ khảo sát toàn cảnh 03/09 (PHASE_JOURNAL entry
+> **Ngày:** 2026-09-03 · **Trạng thái:** SUPERSEDED — anh chốt phương án A cùng ngày;
+> bản chi tiết: `2026-09-03-analyst-workbench-multi-llm-design.md`. Kết luận từ khảo sát toàn cảnh 03/09 (PHASE_JOURNAL entry
 > "GĐ1f + Khảo sát 03/09").
 
 ## 1. Bối cảnh — Kaori hôm nay là gì

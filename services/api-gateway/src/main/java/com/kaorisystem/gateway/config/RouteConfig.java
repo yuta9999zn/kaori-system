@@ -135,6 +135,19 @@ public class RouteConfig {
                     .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
                 .uri(orchestratorUrl))
 
+            // ---- Tenant AI engine preferences + BYOK (spec 2026-09-03 L4) ----
+            // ai-orchestrator ai_preferences.py serves /ai-preferences (GET/PUT),
+            // /ai-preferences/keys/{provider} (POST/DELETE) and
+            // /ai-preferences/test. Flat paths WITHOUT /api/v1 → shared rewrite.
+            // Distinct from the "/api/v1/ai/**" entry on the insights route:
+            // that one only matches a literal "ai" segment, so it would never
+            // pick up "ai-preferences" — hence a route of its own.
+            .route("ai-preferences", r -> r
+                .path("/api/v1/ai-preferences/**", "/api/v1/ai-preferences")
+                .filters(f -> f
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .uri(orchestratorUrl))
+
             // ---- EU AI Act compliance risk register ----
             // ai-orchestrator compliance_risk.py serves POST /compliance/ai-uses
             // (classify a workflow's AI use into a risk tier + register it) and

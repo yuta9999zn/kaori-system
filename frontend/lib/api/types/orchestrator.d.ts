@@ -306,6 +306,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Preferences
+         * @description Toàn bộ trạng thái màn `/settings/ai` trong một lần gọi.
+         */
+        get: operations["get_preferences_ai_preferences_get"];
+        /** Put Preferences */
+        put: operations["put_preferences_ai_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai-preferences/keys/{provider_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put Key
+         * @description Lưu khoá vendor của khách (mã hoá) + endpoint riêng nếu có.
+         *
+         *     Một tenant một khoá mỗi provider — gọi lại là thay khoá (rotate).
+         */
+        post: operations["put_key_ai_preferences_keys__provider_key__post"];
+        /** Delete Key */
+        delete: operations["delete_key_ai_preferences_keys__provider_key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai-preferences/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Probe
+         * @description Chạy thử một câu ngắn và trả về **model thật đã chạy**.
+         *
+         *     Đây là câu trả lời cho câu hỏi khách hay hỏi nhất — "dữ liệu của tôi
+         *     đi đâu". Không đoán từ cấu hình: gọi thẳng gateway rồi đọc
+         *     ``model_used`` + ``disclosure`` (K-24) của chính lần gọi đó. Cấu hình
+         *     nói external mà kết quả trả về Qwen thì màn hình hiện đúng Qwen.
+         */
+        post: operations["probe_ai_preferences_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/query": {
         parameters: {
             query?: never;
@@ -7641,6 +7710,18 @@ export interface components {
             /** Workflow Id */
             workflow_id: string;
         };
+        /** KeyCreate */
+        KeyCreate: {
+            /** Api Key */
+            api_key: string;
+            /**
+             * Base Url Override
+             * @description Endpoint riêng (Azure OpenAI / OpenRouter / vLLM). Không kèm đường dẫn /v1/..., không có / ở cuối.
+             */
+            base_url_override?: string | null;
+            /** Label */
+            label?: string | null;
+        };
         /** KeyResultIn */
         KeyResultIn: {
             /**
@@ -7715,6 +7796,27 @@ export interface components {
             target_value?: number | string | null;
             /** Weight */
             weight?: number | string | null;
+        };
+        /** KeyStatus */
+        KeyStatus: {
+            /** Base Url */
+            base_url?: string | null;
+            /** Base Url Override */
+            base_url_override?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Display Name */
+            display_name: string;
+            /** Has Key */
+            has_key: boolean;
+            /** Label */
+            label?: string | null;
+            /** Last4 */
+            last4?: string | null;
+            /** Provider Key */
+            provider_key: string;
+            /** Rotated At */
+            rotated_at?: string | null;
         };
         /** LevelIn */
         LevelIn: {
@@ -8017,6 +8119,19 @@ export interface components {
             training_data_summary: string | null;
             /** Version */
             version: string;
+        };
+        /** ModelOption */
+        ModelOption: {
+            /** Cost Per 1K Completion */
+            cost_per_1k_completion?: string | null;
+            /** Cost Per 1K Prompt */
+            cost_per_1k_prompt?: string | null;
+            /** Display Name */
+            display_name: string;
+            /** Model Id */
+            model_id: string;
+            /** Provider */
+            provider: string;
         };
         /**
          * NOVCurrentResponse
@@ -8793,6 +8908,83 @@ export interface components {
             rationale: string;
             /** Tool Name */
             tool_name: string;
+        };
+        /** PreferenceOut */
+        PreferenceOut: {
+            /**
+             * Allow Chat External
+             * @default false
+             */
+            allow_chat_external: boolean;
+            /**
+             * Consent External Ai
+             * @default false
+             */
+            consent_external_ai: boolean;
+            /**
+             * Effective Local
+             * @default true
+             */
+            effective_local: boolean;
+            /** Effective Local Reason */
+            effective_local_reason?: string | null;
+            /** Engine */
+            engine: string;
+            /** Model Analysis */
+            model_analysis?: string | null;
+            /** Model Chat */
+            model_chat?: string | null;
+            /** Model Documents */
+            model_documents?: string | null;
+            /** Monthly Budget Cents */
+            monthly_budget_cents?: number | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** PreferenceState */
+        PreferenceState: {
+            /** Keys */
+            keys: components["schemas"]["KeyStatus"][];
+            /** Models */
+            models: components["schemas"]["ModelOption"][];
+            preference: components["schemas"]["PreferenceOut"];
+            spend: components["schemas"]["SpendOut"];
+        };
+        /** PreferenceUpdate */
+        PreferenceUpdate: {
+            /**
+             * Allow Chat External
+             * @default false
+             */
+            allow_chat_external: boolean;
+            /**
+             * Engine
+             * @description local | anthropic | openai
+             */
+            engine: string;
+            /** Model Analysis */
+            model_analysis?: string | null;
+            /** Model Chat */
+            model_chat?: string | null;
+            /** Model Documents */
+            model_documents?: string | null;
+            /** Monthly Budget Cents */
+            monthly_budget_cents?: number | null;
+        };
+        /** ProbeOut */
+        ProbeOut: {
+            /** Completion Preview */
+            completion_preview: string;
+            /** Disclosure */
+            disclosure?: {
+                [key: string]: unknown;
+            } | null;
+            /** Latency Ms */
+            latency_ms: number;
+            /** Method */
+            method: string;
+            /** Model Used */
+            model_used: string;
         };
         /** ProviderOut */
         ProviderOut: {
@@ -9728,6 +9920,22 @@ export interface components {
              * @default []
              */
             warnings: string[];
+        };
+        /**
+         * SpendOut
+         * @description Đã tiêu tháng này, theo `llm_token_usage_daily`.
+         */
+        SpendOut: {
+            /** By Provider */
+            by_provider: {
+                [key: string]: string;
+            };
+            /** Monthly Budget Cents */
+            monthly_budget_cents?: number | null;
+            /** Period Month */
+            period_month: string;
+            /** Total Cost Usd */
+            total_cost_usd: string;
         };
         /** StartResponse */
         StartResponse: {
@@ -11425,6 +11633,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InterventionTriggerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_preferences_ai_preferences_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferenceState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_preferences_ai_preferences_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+                "X-User-Role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferenceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_key_ai_preferences_keys__provider_key__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+                "X-User-Role"?: string | null;
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                provider_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_key_ai_preferences_keys__provider_key__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+                "X-User-ID"?: string | null;
+                "X-User-Role"?: string | null;
+            };
+            path: {
+                provider_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    probe_ai_preferences_test_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProbeOut"];
                 };
             };
             /** @description Validation Error */

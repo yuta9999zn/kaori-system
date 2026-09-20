@@ -320,3 +320,9 @@ app.include_router(incidents.router, tags=["Incidents (EU AI Act, ADR-0041)"])
 # Ingest tier-4 tenant knowledge + semantic search over global (tier 1-3) + own.
 from .routers import knowledge_base  # noqa: E402
 app.include_router(knowledge_base.router, tags=["Knowledge Base"])
+
+# L4 (spec 2026-09-03) — sở thích động cơ AI theo tenant + BYOK.
+# Mặt API cho màn P2 /settings/ai; ghi vào tenant_ai_preferences (mig 148)
+# + tenant_llm_api_keys (mig 075/149) mà llm-gateway đọc từ PR BYOK.
+from .routers import ai_preferences  # noqa: E402
+app.include_router(ai_preferences.router, tags=["AI Preferences"])

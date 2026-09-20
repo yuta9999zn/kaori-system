@@ -415,6 +415,27 @@ async def infer(req: InferRequest) -> InferResponse:
             )
             raise HTTPException(status_code=502, detail="upstream LLM call failed") from exc2
 
+    # Sự thật đứng trên kế hoạch: providers có thể hạ về Ollama mà KHÔNG
+    # ném lỗi (cầu dao `EXTERNAL_AI_ENABLED` tắt, provider chưa có adapter,
+    # circuit breaker đang mở). Khi đó `method` vẫn đang là 'external' từ
+    # lúc định tuyến, và mọi thứ đọc nó sau đây sẽ nói sai: response,
+    # audit, và nhất là `disclosure` (K-24) — một trường tuân thủ mà ghi
+    # "đã gửi ra ngoài" cho một câu chạy tại máy là ghi sai.
+    #
+    # Bắt được lúc verify live 2026-09-20: màn /settings/ai hiện
+    # "model qwen2.5:7b" nhưng "nơi chạy = nhà cung cấp bên ngoài" —
+    # tự mâu thuẫn ngay trên màn có việc duy nhất là trả lời "dữ liệu
+    # của tôi đi đâu".
+    if method == "external" and model_used != model_id:
+        log.warning(
+            "llm_gateway.external_silently_downgraded",
+            requested=model_id,
+            actually_used=model_used,
+            external_ai_enabled=providers.EXTERNAL_AI_ENABLED,
+            enterprise_id=str(req.enterprise_id),
+        )
+        method = "internal"
+
     # Issue #3 — when the caller supplied output_schema, validate the
     # completion. On failure we make ONE repair attempt with an
     # augmented prompt before giving up. The whole roundtrip happens

@@ -671,3 +671,33 @@ def test_tenant_key_never_appears_in_the_response(client):
         _exit(mocks)
 
     assert "khoa-bi-mat-gia-lap" not in resp.text
+
+
+def test_silent_provider_downgrade_is_reported_as_internal(client):
+    """Bắt được khi verify live 20/09: `EXTERNAL_AI_ENABLED=false` (hoặc
+    breaker mở) làm providers hạ về Ollama mà KHÔNG ném lỗi. Trước fix,
+    response + audit + disclosure vẫn ghi method='external' cho một câu
+    chạy tại máy — disclosure là trường tuân thủ K-24, ghi sai ở đó là
+    nói dối khách về nơi dữ liệu đi.
+    """
+    mocks = _patch_router_internals(model="claude-opus-5", method="external")
+    # Provider trả về model KHÁC model được yêu cầu = dấu hiệu đã hạ cấp.
+    mocks["invoke"] = AsyncMock(return_value=("OK", "qwen2.5:7b"))
+    mocks["patches"] = [
+        p for p in mocks["patches"]
+        if getattr(p, "attribute", None) != "invoke"
+    ]
+    mocks["patches"].append(
+        patch("llm_gateway.router.providers.invoke", mocks["invoke"]))
+
+    _enter(mocks)
+    try:
+        resp = client.post("/v1/infer", json=_payload(consent_external=True))
+    finally:
+        _exit(mocks)
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["model_used"] == "qwen2.5:7b"
+    assert body["method"] == "internal", "method phải bám model thật đã chạy"
+    assert body["disclosure"]["method"] == "internal"

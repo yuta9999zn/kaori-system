@@ -516,5 +516,12 @@
     "ja": "このページは宣伝ではなく約束です。実際と異なる点があればお知らせください。",
     "ko": "이 페이지는 광고가 아니라 약속입니다. 실제와 다른 점이 있으면 알려주세요.",
     "zh": "本页面是承诺而非广告：如有与实际不符之处，请告诉我们。"
+  },
+  "aboutPage.status.live.9": {
+    "vi": "Chọn động cơ AI (Qwen tại máy / Claude / ChatGPT) và tự đưa khoá của bạn",
+    "en": "Choose the AI engine (local Qwen / Claude / ChatGPT) and bring your own key",
+    "ja": "AIエンジン（ローカルQwen／Claude／ChatGPT）を選び、自分のAPIキーを使える",
+    "ko": "AI 엔진(로컬 Qwen / Claude / ChatGPT)을 고르고 자체 API 키를 쓸 수 있음",
+    "zh": "可选择 AI 引擎（本地 Qwen / Claude / ChatGPT）并使用自己的密钥"
   }
 }

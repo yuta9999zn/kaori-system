@@ -6263,6 +6263,46 @@
         "title": "InterventionTriggerResponse",
         "type": "object"
       },
+      "KeyCreate": {
+        "properties": {
+          "api_key": {
+            "maxLength": 500,
+            "minLength": 8,
+            "title": "Api Key",
+            "type": "string"
+          },
+          "base_url_override": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Endpoint riêng (Azure OpenAI / OpenRouter / vLLM). Không kèm đường dẫn /v1/..., không có / ở cuối.",
+            "title": "Base Url Override"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "api_key"
+        ],
+        "title": "KeyCreate",
+        "type": "object"
+      },
       "KeyResultIn": {
         "properties": {
           "baseline_value": {
@@ -6514,6 +6554,97 @@
           }
         },
         "title": "KeyResultUpdate",
+        "type": "object"
+      },
+      "KeyStatus": {
+        "properties": {
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "base_url_override": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url Override"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "has_key": {
+            "title": "Has Key",
+            "type": "boolean"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last4"
+          },
+          "provider_key": {
+            "title": "Provider Key",
+            "type": "string"
+          },
+          "rotated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotated At"
+          }
+        },
+        "required": [
+          "provider_key",
+          "display_name",
+          "has_key"
+        ],
+        "title": "KeyStatus",
         "type": "object"
       },
       "LevelIn": {
@@ -7272,6 +7403,51 @@
           "authored_at"
         ],
         "title": "ModelCardOut",
+        "type": "object"
+      },
+      "ModelOption": {
+        "properties": {
+          "cost_per_1k_completion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per 1K Completion"
+          },
+          "cost_per_1k_prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per 1K Prompt"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_id",
+          "provider",
+          "display_name"
+        ],
+        "title": "ModelOption",
         "type": "object"
       },
       "NOVCurrentResponse": {
@@ -9191,6 +9367,240 @@
           "tool_name"
         ],
         "title": "PlanStep",
+        "type": "object"
+      },
+      "PreferenceOut": {
+        "properties": {
+          "allow_chat_external": {
+            "default": false,
+            "title": "Allow Chat External",
+            "type": "boolean"
+          },
+          "consent_external_ai": {
+            "default": false,
+            "title": "Consent External Ai",
+            "type": "boolean"
+          },
+          "effective_local": {
+            "default": true,
+            "title": "Effective Local",
+            "type": "boolean"
+          },
+          "effective_local_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Local Reason"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "model_analysis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Analysis"
+          },
+          "model_chat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Chat"
+          },
+          "model_documents": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Documents"
+          },
+          "monthly_budget_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Budget Cents"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "engine"
+        ],
+        "title": "PreferenceOut",
+        "type": "object"
+      },
+      "PreferenceState": {
+        "properties": {
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/KeyStatus"
+            },
+            "title": "Keys",
+            "type": "array"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelOption"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "preference": {
+            "$ref": "#/components/schemas/PreferenceOut"
+          },
+          "spend": {
+            "$ref": "#/components/schemas/SpendOut"
+          }
+        },
+        "required": [
+          "preference",
+          "keys",
+          "models",
+          "spend"
+        ],
+        "title": "PreferenceState",
+        "type": "object"
+      },
+      "PreferenceUpdate": {
+        "properties": {
+          "allow_chat_external": {
+            "default": false,
+            "title": "Allow Chat External",
+            "type": "boolean"
+          },
+          "engine": {
+            "description": "local | anthropic | openai",
+            "title": "Engine",
+            "type": "string"
+          },
+          "model_analysis": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Analysis"
+          },
+          "model_chat": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Chat"
+          },
+          "model_documents": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Documents"
+          },
+          "monthly_budget_cents": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Budget Cents"
+          }
+        },
+        "required": [
+          "engine"
+        ],
+        "title": "PreferenceUpdate",
+        "type": "object"
+      },
+      "ProbeOut": {
+        "properties": {
+          "completion_preview": {
+            "title": "Completion Preview",
+            "type": "string"
+          },
+          "disclosure": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disclosure"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "model_used": {
+            "title": "Model Used",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_used",
+          "method",
+          "latency_ms",
+          "completion_preview"
+        ],
+        "title": "ProbeOut",
         "type": "object"
       },
       "ProviderOut": {
@@ -11531,6 +11941,44 @@
           "items"
         ],
         "title": "SourcesResponse",
+        "type": "object"
+      },
+      "SpendOut": {
+        "description": "Đã tiêu tháng này, theo `llm_token_usage_daily`.",
+        "properties": {
+          "by_provider": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "By Provider",
+            "type": "object"
+          },
+          "monthly_budget_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Budget Cents"
+          },
+          "period_month": {
+            "title": "Period Month",
+            "type": "string"
+          },
+          "total_cost_usd": {
+            "title": "Total Cost Usd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_month",
+          "total_cost_usd",
+          "by_provider"
+        ],
+        "title": "SpendOut",
         "type": "object"
       },
       "StartResponse": {
@@ -16026,6 +16474,370 @@
         "tags": [
           "Adoption",
           "Adoption"
+        ]
+      }
+    },
+    "/ai-preferences": {
+      "get": {
+        "description": "Toàn bộ trạng thái màn `/settings/ai` trong một lần gọi.",
+        "operationId": "get_preferences_ai_preferences_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferenceState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Preferences",
+        "tags": [
+          "AI Preferences"
+        ]
+      },
+      "put": {
+        "operationId": "put_preferences_ai_preferences_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferenceUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Preferences",
+        "tags": [
+          "AI Preferences"
+        ]
+      }
+    },
+    "/ai-preferences/keys/{provider_key}": {
+      "delete": {
+        "operationId": "delete_key_ai_preferences_keys__provider_key__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider_key",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "minLength": 1,
+              "title": "Provider Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Key",
+        "tags": [
+          "AI Preferences"
+        ]
+      },
+      "post": {
+        "description": "Lưu khoá vendor của khách (mã hoá) + endpoint riêng nếu có.\n\nMột tenant một khoá mỗi provider — gọi lại là thay khoá (rotate).",
+        "operationId": "put_key_ai_preferences_keys__provider_key__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider_key",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "minLength": 1,
+              "title": "Provider Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-User-Role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Role"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Key",
+        "tags": [
+          "AI Preferences"
+        ]
+      }
+    },
+    "/ai-preferences/test": {
+      "post": {
+        "description": "Chạy thử một câu ngắn và trả về **model thật đã chạy**.\n\nĐây là câu trả lời cho câu hỏi khách hay hỏi nhất — \"dữ liệu của tôi\nđi đâu\". Không đoán từ cấu hình: gọi thẳng gateway rồi đọc\n``model_used`` + ``disclosure`` (K-24) của chính lần gọi đó. Cấu hình\nnói external mà kết quả trả về Qwen thì màn hình hiện đúng Qwen.",
+        "operationId": "probe_ai_preferences_test_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProbeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Probe",
+        "tags": [
+          "AI Preferences"
         ]
       }
     },

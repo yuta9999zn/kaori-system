@@ -1,0 +1,352 @@
+{
+  "settingsAi.title": {
+    "vi": "Cài đặt AI",
+    "en": "AI settings",
+    "ja": "AI設定",
+    "ko": "AI 설정",
+    "zh": "AI 设置"
+  },
+  "settingsAi.subtitle": {
+    "vi": "Chọn động cơ AI cho doanh nghiệp, tự đưa khoá của bạn, và xem dữ liệu đi đâu.",
+    "en": "Choose the AI engine for your company, bring your own key, and see where your data goes.",
+    "ja": "自社のAIエンジンを選び、自分のAPIキーを使い、データの行き先を確認できます。",
+    "ko": "회사에서 쓸 AI 엔진을 고르고, 자체 API 키를 등록하고, 데이터가 어디로 가는지 확인하세요.",
+    "zh": "为企业选择 AI 引擎，使用自己的密钥，并查看数据流向。"
+  },
+  "settingsAi.engine.heading": {
+    "vi": "Động cơ AI",
+    "en": "AI engine",
+    "ja": "AIエンジン",
+    "ko": "AI 엔진",
+    "zh": "AI 引擎"
+  },
+  "settingsAi.engine.local.name": {
+    "vi": "Kaori Local (Qwen)",
+    "en": "Kaori Local (Qwen)",
+    "ja": "Kaori Local (Qwen)",
+    "ko": "Kaori Local (Qwen)",
+    "zh": "Kaori 本地 (Qwen)"
+  },
+  "settingsAi.engine.local.note": {
+    "vi": "Dữ liệu không rời máy chủ của bạn. Mặc định.",
+    "en": "Your data never leaves your server. Default.",
+    "ja": "データはサーバーから出ません。既定値です。",
+    "ko": "데이터가 서버를 벗어나지 않습니다. 기본값입니다.",
+    "zh": "数据不会离开您的服务器。默认选项。"
+  },
+  "settingsAi.engine.anthropic.name": {
+    "vi": "Claude (Anthropic)",
+    "en": "Claude (Anthropic)",
+    "ja": "Claude (Anthropic)",
+    "ko": "Claude (Anthropic)",
+    "zh": "Claude (Anthropic)"
+  },
+  "settingsAi.engine.openai.name": {
+    "vi": "ChatGPT (OpenAI)",
+    "en": "ChatGPT (OpenAI)",
+    "ja": "ChatGPT (OpenAI)",
+    "ko": "ChatGPT (OpenAI)",
+    "zh": "ChatGPT (OpenAI)"
+  },
+  "settingsAi.engine.external.note": {
+    "vi": "Câu hỏi và dữ liệu trích dẫn sẽ gửi ra nhà cung cấp bên ngoài. Kaori che thông tin cá nhân trước khi gửi.",
+    "en": "Prompts and quoted data are sent to an outside vendor. Kaori masks personal information first.",
+    "ja": "プロンプトと引用データは外部ベンダーに送信されます。Kaoriは送信前に個人情報をマスクします。",
+    "ko": "프롬프트와 인용 데이터가 외부 업체로 전송됩니다. Kaori가 먼저 개인정보를 가립니다.",
+    "zh": "提示词与引用数据会发送给外部厂商。Kaori 会先遮蔽个人信息。"
+  },
+  "settingsAi.consent.required": {
+    "vi": "Chưa bật \"cho phép AI bên ngoài\" — mọi câu vẫn chạy bằng AI tại máy.",
+    "en": "\"Allow external AI\" is off — every request still runs on the local AI.",
+    "ja": "「外部AIを許可」が無効です — すべての処理はローカルAIで実行されます。",
+    "ko": "'외부 AI 허용'이 꺼져 있습니다 — 모든 요청은 로컬 AI로 처리됩니다.",
+    "zh": "未开启\"允许外部 AI\" — 所有请求仍由本地 AI 处理。"
+  },
+  "settingsAi.consent.link": {
+    "vi": "Mở Cài đặt chung để bật",
+    "en": "Open general settings to turn it on",
+    "ja": "一般設定を開いて有効化",
+    "ko": "일반 설정에서 켜기",
+    "zh": "前往通用设置开启"
+  },
+  "settingsAi.effectiveLocal.badge": {
+    "vi": "Đang chạy bằng AI tại máy",
+    "en": "Currently running on local AI",
+    "ja": "現在ローカルAIで動作中",
+    "ko": "현재 로컬 AI로 동작 중",
+    "zh": "当前使用本地 AI 运行"
+  },
+  "settingsAi.keys.heading": {
+    "vi": "Khoá API của bạn",
+    "en": "Your API keys",
+    "ja": "自社のAPIキー",
+    "ko": "자체 API 키",
+    "zh": "您的 API 密钥"
+  },
+  "settingsAi.keys.note": {
+    "vi": "Khoá được mã hoá trước khi lưu và không bao giờ hiện lại. Kaori chỉ cho bạn thấy 4 ký tự cuối.",
+    "en": "Keys are encrypted before storage and never shown again. Kaori only displays the last 4 characters.",
+    "ja": "キーは保存前に暗号化され、二度と表示されません。Kaoriは末尾4文字のみ表示します。",
+    "ko": "키는 저장 전에 암호화되며 다시 표시되지 않습니다. Kaori는 마지막 4자리만 보여줍니다.",
+    "zh": "密钥在保存前加密，且不会再次显示。Kaori 仅展示末 4 位。"
+  },
+  "settingsAi.keys.placeholder": {
+    "vi": "Dán khoá API vào đây",
+    "en": "Paste your API key here",
+    "ja": "APIキーを貼り付けてください",
+    "ko": "API 키를 붙여넣으세요",
+    "zh": "在此粘贴 API 密钥"
+  },
+  "settingsAi.keys.label": {
+    "vi": "Nhãn (tuỳ chọn)",
+    "en": "Label (optional)",
+    "ja": "ラベル（任意）",
+    "ko": "라벨 (선택)",
+    "zh": "标签（可选）"
+  },
+  "settingsAi.keys.baseUrl": {
+    "vi": "Endpoint riêng (tuỳ chọn)",
+    "en": "Custom endpoint (optional)",
+    "ja": "カスタムエンドポイント（任意）",
+    "ko": "사용자 지정 엔드포인트 (선택)",
+    "zh": "自定义端点（可选）"
+  },
+  "settingsAi.keys.baseUrlHint": {
+    "vi": "Để trống nếu dùng endpoint chính thức. Dùng khi bạn đi qua Azure OpenAI, OpenRouter hoặc máy chủ riêng.",
+    "en": "Leave blank to use the official endpoint. Set it when you go through Azure OpenAI, OpenRouter or your own server.",
+    "ja": "公式エンドポイントを使う場合は空欄。Azure OpenAI・OpenRouter・自社サーバー経由の場合のみ入力します。",
+    "ko": "공식 엔드포인트를 쓰면 비워 두세요. Azure OpenAI·OpenRouter·자체 서버를 경유할 때만 입력합니다.",
+    "zh": "使用官方端点时留空。经由 Azure OpenAI、OpenRouter 或自建服务器时才填写。"
+  },
+  "settingsAi.keys.saved": {
+    "vi": "Đã lưu",
+    "en": "Saved",
+    "ja": "保存済み",
+    "ko": "저장됨",
+    "zh": "已保存"
+  },
+  "settingsAi.keys.save": {
+    "vi": "Lưu khoá",
+    "en": "Save key",
+    "ja": "キーを保存",
+    "ko": "키 저장",
+    "zh": "保存密钥"
+  },
+  "settingsAi.keys.replace": {
+    "vi": "Thay khoá",
+    "en": "Replace key",
+    "ja": "キーを変更",
+    "ko": "키 교체",
+    "zh": "更换密钥"
+  },
+  "settingsAi.keys.delete": {
+    "vi": "Xoá khoá",
+    "en": "Delete key",
+    "ja": "キーを削除",
+    "ko": "키 삭제",
+    "zh": "删除密钥"
+  },
+  "settingsAi.keys.none": {
+    "vi": "Chưa có khoá",
+    "en": "No key yet",
+    "ja": "キー未登録",
+    "ko": "키 없음",
+    "zh": "尚未设置密钥"
+  },
+  "settingsAi.models.heading": {
+    "vi": "Model theo từng việc",
+    "en": "Model per kind of work",
+    "ja": "作業種別ごとのモデル",
+    "ko": "작업 종류별 모델",
+    "zh": "按工作类型选择模型"
+  },
+  "settingsAi.models.auto": {
+    "vi": "Để Kaori tự chọn",
+    "en": "Let Kaori choose",
+    "ja": "Kaoriに任せる",
+    "ko": "Kaori가 선택",
+    "zh": "由 Kaori 自动选择"
+  },
+  "settingsAi.models.analysis": {
+    "vi": "Phân tích",
+    "en": "Analysis",
+    "ja": "分析",
+    "ko": "분석",
+    "zh": "分析"
+  },
+  "settingsAi.models.chat": {
+    "vi": "Trò chuyện",
+    "en": "Chat",
+    "ja": "チャット",
+    "ko": "대화",
+    "zh": "对话"
+  },
+  "settingsAi.models.documents": {
+    "vi": "Tài liệu",
+    "en": "Documents",
+    "ja": "ドキュメント",
+    "ko": "문서",
+    "zh": "文档"
+  },
+  "settingsAi.models.localNote": {
+    "vi": "Động cơ đang là AI tại máy nên không cần chọn model — Kaori dùng Qwen.",
+    "en": "The engine is the local AI, so there is no model to choose — Kaori uses Qwen.",
+    "ja": "エンジンがローカルAIのため、モデル選択は不要です — KaoriはQwenを使います。",
+    "ko": "엔진이 로컬 AI라 모델을 고를 필요가 없습니다 — Kaori가 Qwen을 씁니다.",
+    "zh": "当前引擎为本地 AI，无需选择模型 — Kaori 使用 Qwen。"
+  },
+  "settingsAi.chatExternal.label": {
+    "vi": "Cho phép trò chuyện dùng AI bên ngoài",
+    "en": "Allow chat to use the external AI",
+    "ja": "チャットで外部AIの利用を許可",
+    "ko": "대화에서 외부 AI 사용 허용",
+    "zh": "允许对话使用外部 AI"
+  },
+  "settingsAi.chatExternal.note": {
+    "vi": "Mặc định tắt: trò chuyện luôn chạy tại máy vì đây là nơi nhân viên gõ tự do nhất.",
+    "en": "Off by default: chat always runs locally because it is where staff type most freely.",
+    "ja": "既定は無効：チャットは社員が最も自由に入力する場所のため、常にローカルで実行します。",
+    "ko": "기본 꺼짐: 대화는 직원이 가장 자유롭게 입력하는 곳이라 항상 로컬에서 실행합니다.",
+    "zh": "默认关闭：对话是员工输入最自由的地方，因此始终在本地运行。"
+  },
+  "settingsAi.budget.heading": {
+    "vi": "Ngân sách tháng",
+    "en": "Monthly budget",
+    "ja": "月間予算",
+    "ko": "월 예산",
+    "zh": "月度预算"
+  },
+  "settingsAi.budget.label": {
+    "vi": "Trần chi mỗi tháng (cent USD)",
+    "en": "Monthly spend cap (USD cents)",
+    "ja": "月間上限（米ドルセント）",
+    "ko": "월 지출 상한 (USD 센트)",
+    "zh": "每月支出上限（美分）"
+  },
+  "settingsAi.budget.note": {
+    "vi": "Chạm trần thì Kaori tự chuyển về AI tại máy, không báo lỗi và không dừng việc.",
+    "en": "On reaching the cap Kaori falls back to the local AI — no error, no interrupted work.",
+    "ja": "上限に達するとKaoriはローカルAIに切り替えます。エラーにも作業中断にもなりません。",
+    "ko": "상한에 도달하면 Kaori가 로컬 AI로 전환합니다. 오류도, 작업 중단도 없습니다.",
+    "zh": "达到上限后 Kaori 会自动切回本地 AI，不报错也不中断工作。"
+  },
+  "settingsAi.budget.spent": {
+    "vi": "Đã tiêu tháng này",
+    "en": "Spent this month",
+    "ja": "今月の利用額",
+    "ko": "이번 달 사용액",
+    "zh": "本月已用"
+  },
+  "settingsAi.probe.heading": {
+    "vi": "Thử một câu",
+    "en": "Run a test question",
+    "ja": "テスト実行",
+    "ko": "테스트 실행",
+    "zh": "试跑一句"
+  },
+  "settingsAi.probe.note": {
+    "vi": "Kaori gửi một câu ngắn và cho bạn biết model nào thật sự đã trả lời — không đoán theo cấu hình.",
+    "en": "Kaori sends one short prompt and reports which model actually answered — not what the config claims.",
+    "ja": "Kaoriは短いプロンプトを1件送り、実際に応答したモデルを表示します — 設定上の値ではありません。",
+    "ko": "Kaori가 짧은 프롬프트 하나를 보내고 실제로 응답한 모델을 알려줍니다 — 설정값이 아닙니다.",
+    "zh": "Kaori 会发送一句简短提示，并告诉您实际回答的是哪个模型 — 而非配置声称的模型。"
+  },
+  "settingsAi.probe.run": {
+    "vi": "Chạy thử",
+    "en": "Run test",
+    "ja": "テスト実行",
+    "ko": "테스트 실행",
+    "zh": "开始试跑"
+  },
+  "settingsAi.probe.running": {
+    "vi": "Đang chạy…",
+    "en": "Running…",
+    "ja": "実行中…",
+    "ko": "실행 중…",
+    "zh": "运行中…"
+  },
+  "settingsAi.probe.modelUsed": {
+    "vi": "Model đã chạy",
+    "en": "Model that ran",
+    "ja": "実行されたモデル",
+    "ko": "실행된 모델",
+    "zh": "实际运行的模型"
+  },
+  "settingsAi.probe.where": {
+    "vi": "Nơi chạy",
+    "en": "Where it ran",
+    "ja": "実行場所",
+    "ko": "실행 위치",
+    "zh": "运行位置"
+  },
+  "settingsAi.probe.whereLocal": {
+    "vi": "Tại máy của bạn",
+    "en": "On your own server",
+    "ja": "自社サーバー内",
+    "ko": "자체 서버",
+    "zh": "您的服务器上"
+  },
+  "settingsAi.probe.whereExternal": {
+    "vi": "Nhà cung cấp bên ngoài",
+    "en": "Outside vendor",
+    "ja": "外部ベンダー",
+    "ko": "외부 업체",
+    "zh": "外部厂商"
+  },
+  "settingsAi.probe.latency": {
+    "vi": "Thời gian",
+    "en": "Time taken",
+    "ja": "所要時間",
+    "ko": "소요 시간",
+    "zh": "耗时"
+  },
+  "settingsAi.probe.failed": {
+    "vi": "Không gọi được động cơ AI. Thử lại sau ít phút.",
+    "en": "Could not reach the AI engine. Try again in a few minutes.",
+    "ja": "AIエンジンに接続できませんでした。数分後に再試行してください。",
+    "ko": "AI 엔진에 연결하지 못했습니다. 잠시 후 다시 시도하세요.",
+    "zh": "无法连接 AI 引擎，请稍后重试。"
+  },
+  "settingsAi.save": {
+    "vi": "Lưu thay đổi",
+    "en": "Save changes",
+    "ja": "変更を保存",
+    "ko": "변경 사항 저장",
+    "zh": "保存更改"
+  },
+  "settingsAi.saving": {
+    "vi": "Đang lưu…",
+    "en": "Saving…",
+    "ja": "保存中…",
+    "ko": "저장 중…",
+    "zh": "保存中…"
+  },
+  "settingsAi.saved": {
+    "vi": "Đã lưu",
+    "en": "Saved",
+    "ja": "保存しました",
+    "ko": "저장했습니다",
+    "zh": "已保存"
+  },
+  "settingsAi.saveError": {
+    "vi": "Không lưu được. Kiểm tra lại lựa chọn rồi thử lần nữa.",
+    "en": "Could not save. Check your choices and try again.",
+    "ja": "保存できませんでした。選択内容を確認して再試行してください。",
+    "ko": "저장하지 못했습니다. 선택 내용을 확인한 뒤 다시 시도하세요.",
+    "zh": "保存失败，请检查所选内容后重试。"
+  },
+  "settingsAi.managerOnly": {
+    "vi": "Chỉ quản lý mới đổi được cài đặt AI của doanh nghiệp.",
+    "en": "Only a manager can change the company's AI settings.",
+    "ja": "企業のAI設定を変更できるのは管理者のみです。",
+    "ko": "회사 AI 설정은 관리자만 변경할 수 있습니다.",
+    "zh": "只有管理者才能更改企业的 AI 设置。"
+  },
+  "settingsAi.loadError": {
+    "vi": "Không tải được cài đặt AI.",
+    "en": "Could not load the AI settings.",
+    "ja": "AI設定を読み込めませんでした。",
+    "ko": "AI 설정을 불러오지 못했습니다.",
+    "zh": "无法加载 AI 设置。"
+  }
+}

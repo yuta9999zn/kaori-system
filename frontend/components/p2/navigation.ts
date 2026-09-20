@@ -319,7 +319,9 @@ const NAV_TREE_ALL: NavGroup[] = [
     icon:  BookOpen,
     section: 'Hệ thống',
     children: [
-      { title: 'Cài đặt',  path: '/settings', phase: 1 },
+      { title: 'Cài đặt',     path: '/settings',    phase: 1 },
+      // L6 spec 2026-09-03 — chọn động cơ AI + BYOK + ngân sách.
+      { title: 'Cài đặt AI',  path: '/settings/ai', phase: 1 },
     ],
   },
 ];

@@ -138,7 +138,14 @@ Hệ thống         Cài đặt AI · Người dùng · Gói cước · Tuân t
    nguy hiểm hơn là thiếu model. `resolve_model` giữ nguyên 2-tuple, thêm
    kwarg `preference`; provider tra qua `routing.provider_for_model` để mọi
    caller/test cũ không phải đổi.
-2. **L4+L6** — API preferences + màn `/settings/ai` + nav "Cài đặt AI".
+2. ✅ **L4+L6** — API preferences + màn `/settings/ai` + nav "Cài đặt AI".
+   **SHIPPED 2026-09-20**, nhánh `feat/ai-preferences-api-and-settings-screen`.
+   Khác spec: thêm `effective_local` + `effective_local_reason` vào response —
+   BE tự nói ra khi khách chọn vendor mà thiếu consent hoặc thiếu khoá, thay vì
+   để màn hình suy diễn (chống đúng loại bug "API xanh mà tính năng không chạy").
+   PUT chặn gán model vendor cho engine `local` (cấu hình ma). Probe gọi gateway
+   trực tiếp bằng httpx thay vì qua `LLMRouter.complete` vì cần `model_used` +
+   `disclosure`, thứ shim không trả.
 3. **W1** — params UI + heuristic tên + `target_col_source`.
 4. **W5** — chunked cleaning + watchdog pipeline_runs.
 5. **W3** — export Silver/Gold.

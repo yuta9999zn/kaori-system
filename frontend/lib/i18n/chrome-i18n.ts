@@ -97,6 +97,7 @@ const CHROME: Record<string, Tr> = {
   'Email': { en: 'Email', ja: 'Email', ko: 'Email', zh: 'Email' },
   'Tài liệu': { en: 'Docs', ja: 'ドキュメント', ko: '문서', zh: '文档' },
   'Cài đặt': { en: 'Settings', ja: '設定', ko: '설정', zh: '设置' },
+  'Cài đặt AI': { en: 'AI settings', ja: 'AI設定', ko: 'AI 설정', zh: 'AI 设置' },
   'Doanh thu đã cứu (North Star)': { en: 'Revenue Saved (North Star)', ja: '回収した売上 (North Star)', ko: '되찾은 매출 (North Star)', zh: '已挽回收入 (North Star)' },
   'Doanh thu rủi ro': { en: 'Revenue at Risk', ja: 'リスク売上', ko: '위험 매출', zh: '风险收入' },
   'Khách đã xử lý': { en: 'Customers Handled', ja: '対応済み顧客', ko: '처리된 고객', zh: '已处理客户' },

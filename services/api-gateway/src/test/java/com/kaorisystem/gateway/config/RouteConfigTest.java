@@ -106,6 +106,11 @@ class RouteConfigTest {
             "multi-tier-analysis",
             // F-041 — explainability layer at /api/v1/explainability/**.
             "explainability",
+            // spec 2026-09-03 L4 — tenant AI engine preferences + BYOK at
+            // /api/v1/ai-preferences/** on ai-orchestrator. Needs its own
+            // route: the insights bucket's "/api/v1/ai/**" only matches a
+            // literal "ai" segment.
+            "ai-preferences",
             // EU AI Act — compliance risk register at /api/v1/compliance/**
             // (compliance_risk.py: POST/GET /compliance/ai-uses) on
             // ai-orchestrator. Without it the feature 404s at the edge.
@@ -268,6 +273,17 @@ class RouteConfigTest {
         assertResolvesTo("/api/v1/dossiers",                                    ORCH_URL);
         assertResolvesTo("/api/v1/dossiers/" +
                          "88888888-8888-8888-8888-888888888888/report",         ORCH_URL);
+    }
+
+    @Test
+    @DisplayName("AI preferences (BYOK) — /api/v1/ai-preferences/** lands on ai-orchestrator")
+    void aiPreferencePathsGoToOrchestrator() {
+        // ai_preferences.py — màn /settings/ai đọc GET, lưu khoá qua POST.
+        // Regression guard: without this route the screen 404s at the edge
+        // even though the handlers answer on :8093.
+        assertResolvesTo("/api/v1/ai-preferences",                   ORCH_URL);
+        assertResolvesTo("/api/v1/ai-preferences/keys/anthropic",    ORCH_URL);
+        assertResolvesTo("/api/v1/ai-preferences/test",              ORCH_URL);
     }
 
     @Test

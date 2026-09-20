@@ -36,6 +36,18 @@ import { PageHeader } from '@/components/p2/shell';
 import { WizardStepper } from '@/components/p2/foundation-wizard';
 import { useT } from '@/lib/i18n/provider';
 
+interface TemplateParam {
+  key:      'target_col' | 'date_col' | 'group_col' | string;
+  kind:     string;
+  options:  string[];
+  /** Cột Kaori sẽ dùng nếu người dùng không chọn gì — TRÙNG với cột
+   *  engine tự đoán (cùng bộ luật tên trong column_picker.py). */
+  default:  string | null;
+  required: boolean;
+  label_vi?: string;
+  hint_vi?:  string;
+}
+
 interface AnalysisTemplate {
   id:          string;
   category:    'statistical' | 'ml' | 'forecasting' | 'anomaly';
@@ -46,6 +58,8 @@ interface AnalysisTemplate {
   estimated_minutes: number;
   needs_external_ai: boolean;
   is_recommended:    boolean;
+  /** W1 — cột nào mẫu này cần hỏi. Rỗng = không hỏi gì. */
+  params:            TemplateParam[];
 }
 
 const CATEGORY_KEY: Record<string, string> = {
@@ -55,6 +69,33 @@ const CATEGORY_KEY: Record<string, string> = {
   anomaly:     'templates23DataPipelineStep4Analyze.categoryAnomaly',
 };
 
+const PARAM_I18N: Record<string, { label: string; hint: string }> = {
+  target_col: {
+    label: 'templates23DataPipelineStep4Analyze.paramTargetCol',
+    hint:  'templates23DataPipelineStep4Analyze.paramTargetColHint',
+  },
+  date_col: {
+    label: 'templates23DataPipelineStep4Analyze.paramDateCol',
+    hint:  'templates23DataPipelineStep4Analyze.paramDateColHint',
+  },
+  group_col: {
+    label: 'templates23DataPipelineStep4Analyze.paramGroupCol',
+    hint:  'templates23DataPipelineStep4Analyze.paramGroupColHint',
+  },
+};
+
+/** Nhãn tham số. Ưu tiên khoá i18n (5 ngôn ngữ); `label_vi` của BE chỉ
+ *  là lưới cuối cho tham số mới chưa kịp thêm khoá dịch. */
+function paramLabel(t: (k: string) => string, p: TemplateParam): string {
+  const known = PARAM_I18N[p.key];
+  return known ? t(known.label) : (p.label_vi ?? p.key);
+}
+
+function paramHint(t: (k: string) => string, p: TemplateParam): string {
+  const known = PARAM_I18N[p.key];
+  return known ? t(known.hint) : (p.hint_vi ?? '');
+}
+
 export default function PipelineStep4Analyze() {
   const t = useT();
   const params = useParams<{ id: string }>();
@@ -62,6 +103,10 @@ export default function PipelineStep4Analyze() {
 
   const [templates,  setTemplates]  = useState<AnalysisTemplate[]>([]);
   const [selected,   setSelected]   = useState<Set<string>>(new Set());
+  // W1 — {templateId: {paramKey: column}}. Chỉ chứa cột người dùng CHỌN
+  // tay; bỏ trống nghĩa là để engine tự đoán (và kết quả sẽ khai
+  // target_col_source='heuristic').
+  const [paramValues, setParamValues] = useState<Record<string, Record<string, string>>>({});
   const [consentExt, setConsentExt] = useState(false);
   const [showConsent, setShowConsent] = useState(false);
   const [loading,   setLoading]   = useState(true);
@@ -89,6 +134,7 @@ export default function PipelineStep4Analyze() {
         estimated_minutes: 1,
         needs_external_ai: !!t.needs_external_ai,
         is_recommended:    !!t.eligible,
+        params:            Array.isArray(t.params) ? t.params : [],
       }));
       setTemplates(mapped);
     } catch (err: any) {
@@ -131,7 +177,19 @@ export default function PipelineStep4Analyze() {
         body: JSON.stringify({
           run_id:    pipelineId,
           templates: Array.from(selected),
-          config:    { consent_external: consentExt },
+          // W1 — config lồng theo template: {consent_external, <id>: {target_col…}}.
+          // Chỉ gửi mẫu đang chọn và chỉ gửi ô đã điền, để BE phân biệt
+          // "người dùng chọn" với "để Kaori đoán".
+          config:    Array.from(selected).reduce(
+            (acc, id) => {
+              const vals = Object.fromEntries(
+                Object.entries(paramValues[id] ?? {}).filter(([, v]) => !!v),
+              );
+              if (Object.keys(vals).length > 0) acc[id] = vals;
+              return acc;
+            },
+            { consent_external: consentExt } as Record<string, unknown>,
+          ),
         }),
       });
       window.location.href = `/p2/pipelines/${pipelineId}/step-5-results?run_id=${res.analysis_run_id}`;
@@ -143,6 +201,9 @@ export default function PipelineStep4Analyze() {
   }
 
   const blockedSelections = templates.filter((t) => selected.has(t.id) && t.needs_external_ai && !consentExt);
+  const templatesNeedingParams = templates.filter(
+    (tpl) => selected.has(tpl.id) && tpl.params.length > 0,
+  );
 
   return (
     <>
@@ -233,6 +294,62 @@ export default function PipelineStep4Analyze() {
             </div>
           )}
         </div>
+
+        {/* W1 — chọn cột cho từng mẫu đã chọn. Trước đây engine lấy bừa
+            cột số đầu tiên: với Online Retail II, "xu hướng doanh thu"
+            hoá ra vẽ Quantity. Giờ người dùng chỉ được đúng cột, và bỏ
+            trống thì kết quả vẫn khai rõ Kaori đã đoán cột nào. */}
+        {templatesNeedingParams.length > 0 && (
+          <div className="space-y-3">
+            <h3 className="font-serif text-lg text-[var(--text-primary)]">
+              {t('templates23DataPipelineStep4Analyze.paramsTitle')}
+            </h3>
+            <p className="text-xs text-[var(--text-secondary)]">
+              {t('templates23DataPipelineStep4Analyze.paramsAutoHint')}
+            </p>
+            {templatesNeedingParams.map((tpl) => (
+              <div
+                key={tpl.id}
+                className="rounded-lg-custom border border-[var(--border-color)] bg-[var(--bg-card)] p-4"
+              >
+                <div className="flex items-center gap-2 mb-3">
+                  <BarChart3 className="w-4 h-4 text-[var(--primary-gold-dark)]" />
+                  <span className="font-medium text-[var(--text-primary)]">{tpl.name}</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {tpl.params.map((param) => (
+                    <label key={param.key} className="block">
+                      <span className="text-sm text-[var(--text-primary)]">
+                        {paramLabel(t, param)}
+                      </span>
+                      <select
+                        value={paramValues[tpl.id]?.[param.key] ?? ''}
+                        onChange={(e) => setParamValues((prev) => ({
+                          ...prev,
+                          [tpl.id]: { ...(prev[tpl.id] ?? {}), [param.key]: e.target.value },
+                        }))}
+                        className="mt-1 w-full rounded-md-custom border border-[var(--border-color)] bg-[var(--bg-app)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                      >
+                        <option value="">
+                          {t('templates23DataPipelineStep4Analyze.paramsAuto')}
+                          {param.default
+                            ? ` — ${t('templates23DataPipelineStep4Analyze.paramsSuggested')}: ${param.default}`
+                            : ''}
+                        </option>
+                        {param.options.map((opt) => (
+                          <option key={opt} value={opt}>{opt}</option>
+                        ))}
+                      </select>
+                      <span className="mt-1 block text-xs text-[var(--text-secondary)]">
+                        {paramHint(t, param)}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="flex items-start gap-3 p-3 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)] text-xs text-[var(--text-secondary)]">
           <ShieldCheck className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" />

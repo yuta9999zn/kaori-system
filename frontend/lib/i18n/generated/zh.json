@@ -8738,5 +8738,16 @@
   "settingsAi.saveError": "保存失败，请检查所选内容后重试。",
   "settingsAi.managerOnly": "只有管理者才能更改企业的 AI 设置。",
   "settingsAi.loadError": "无法加载 AI 设置。",
-  "aboutPage.status.live.9": "可选择 AI 引擎（本地 Qwen / Claude / ChatGPT）并使用自己的密钥"
+  "aboutPage.status.live.9": "可选择 AI 引擎（本地 Qwen / Claude / ChatGPT）并使用自己的密钥",
+  "templates23DataPipelineStep4Analyze.paramsTitle": "为该分析选择列",
+  "templates23DataPipelineStep4Analyze.paramsAuto": "由 Kaori 自动选择",
+  "templates23DataPipelineStep4Analyze.paramsAutoHint": "留空时 Kaori 会根据列名推测，并在结果中说明实际使用了哪一列。",
+  "templates23DataPipelineStep4Analyze.paramTargetCol": "指标列",
+  "templates23DataPipelineStep4Analyze.paramTargetColHint": "要衡量的数字 — 例如营收、金额。",
+  "templates23DataPipelineStep4Analyze.paramDateCol": "时间列",
+  "templates23DataPipelineStep4Analyze.paramDateColHint": "用于按时间排序的日期轴。",
+  "templates23DataPipelineStep4Analyze.paramGroupCol": "分组列",
+  "templates23DataPipelineStep4Analyze.paramGroupColHint": "按客户、区域、品类等拆分结果。",
+  "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori 建议",
+  "aboutPage.status.live.10": "分析前可在界面上选择指标列"
 }

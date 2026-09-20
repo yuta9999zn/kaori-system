@@ -6,6 +6,8 @@ import warnings
 from typing import Any
 
 import numpy as np
+
+from ..column_picker import resolve_measure_column
 import pandas as pd
 import structlog
 
@@ -94,7 +96,7 @@ class StatisticalEngine:
         if date_col is None or not num_cols:
             raise ValueError("Cần cột ngày và ít nhất 1 cột số.")
 
-        target = config.get("target_col") or num_cols[0]
+        target, target_source = resolve_measure_column(num_cols, config.get("target_col"))
         granularity = config.get("granularity", "monthly")
         freq = {"daily": "D", "weekly": "W", "monthly": "ME"}.get(granularity, "ME")
 
@@ -136,6 +138,11 @@ class StatisticalEngine:
                     "slope_per_period": round(slope, 2),
                     "periods_analysed": len(ts),
                     "forecast_horizon_days": forecast_days,
+                    # W1 — nói rõ đang đo cột nào và ai chọn cột đó, để
+                    # nhận xét + màn kết quả không trình bày một con số
+                    # đúng của đại lượng sai như đợt thử 15/08.
+                    "target_col": target,
+                    "target_col_source": target_source,
                 },
             },
         ]
@@ -146,7 +153,7 @@ class StatisticalEngine:
         if not num_cols:
             raise ValueError("Không tìm thấy cột số.")
 
-        target = config.get("target_col") or num_cols[0]
+        target, target_source = resolve_measure_column(num_cols, config.get("target_col"))
         series = df[target].dropna()
 
         # Histogram buckets (Freedman–Diaconis-ish: 10 bins default)
@@ -193,6 +200,8 @@ class StatisticalEngine:
                     "median": round(float(series.median()), 2),
                     "q3": round(float(q3), 2),
                     "outlier_count": len(outliers_df),
+                    "target_col": target,
+                    "target_col_source": target_source,
                 },
             },
         ]
@@ -268,7 +277,7 @@ class StatisticalEngine:
         if not num_cols:
             raise ValueError("Không có cột số để detect bất thường.")
 
-        target = config.get("target_col") or num_cols[0]
+        target, target_source = resolve_measure_column(num_cols, config.get("target_col"))
         series = df[target].dropna()
 
         # Z-score method
@@ -319,6 +328,8 @@ class StatisticalEngine:
                 "type": "stats_card",
                 "title": "Tổng kết bất thường",
                 "data": {
+                    "target_col": target,
+                    "target_col_source": target_source,
                     "total_anomalies": int(anomaly_mask.sum()),
                     "critical": severity_counts.get("critical", 0),
                     "high": severity_counts.get("high", 0),

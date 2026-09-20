@@ -8738,5 +8738,16 @@
   "settingsAi.saveError": "Could not save. Check your choices and try again.",
   "settingsAi.managerOnly": "Only a manager can change the company's AI settings.",
   "settingsAi.loadError": "Could not load the AI settings.",
-  "aboutPage.status.live.9": "Choose the AI engine (local Qwen / Claude / ChatGPT) and bring your own key"
+  "aboutPage.status.live.9": "Choose the AI engine (local Qwen / Claude / ChatGPT) and bring your own key",
+  "templates23DataPipelineStep4Analyze.paramsTitle": "Choose columns for this analysis",
+  "templates23DataPipelineStep4Analyze.paramsAuto": "Let Kaori choose",
+  "templates23DataPipelineStep4Analyze.paramsAutoHint": "Leave blank and Kaori guesses from the column names — the result states which column it used.",
+  "templates23DataPipelineStep4Analyze.paramTargetCol": "Measure column",
+  "templates23DataPipelineStep4Analyze.paramTargetColHint": "The number being measured — revenue, line total, and so on.",
+  "templates23DataPipelineStep4Analyze.paramDateCol": "Date column",
+  "templates23DataPipelineStep4Analyze.paramDateColHint": "The date axis used to order the series.",
+  "templates23DataPipelineStep4Analyze.paramGroupCol": "Group by column",
+  "templates23DataPipelineStep4Analyze.paramGroupColHint": "Split the result by customer, region, category…",
+  "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori suggests",
+  "aboutPage.status.live.10": "Pick the measure column in the UI before running an analysis"
 }

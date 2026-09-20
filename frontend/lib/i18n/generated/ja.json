@@ -8738,5 +8738,16 @@
   "settingsAi.saveError": "保存できませんでした。選択内容を確認して再試行してください。",
   "settingsAi.managerOnly": "企業のAI設定を変更できるのは管理者のみです。",
   "settingsAi.loadError": "AI設定を読み込めませんでした。",
-  "aboutPage.status.live.9": "AIエンジン（ローカルQwen／Claude／ChatGPT）を選び、自分のAPIキーを使える"
+  "aboutPage.status.live.9": "AIエンジン（ローカルQwen／Claude／ChatGPT）を選び、自分のAPIキーを使える",
+  "templates23DataPipelineStep4Analyze.paramsTitle": "この分析に使う列を選択",
+  "templates23DataPipelineStep4Analyze.paramsAuto": "Kaoriに任せる",
+  "templates23DataPipelineStep4Analyze.paramsAutoHint": "空欄にすると列名から推測し、どの列を使ったか結果に明記します。",
+  "templates23DataPipelineStep4Analyze.paramTargetCol": "指標の列",
+  "templates23DataPipelineStep4Analyze.paramTargetColHint": "測定したい数値（売上、金額など）。",
+  "templates23DataPipelineStep4Analyze.paramDateCol": "日付の列",
+  "templates23DataPipelineStep4Analyze.paramDateColHint": "時系列を並べる日付軸。",
+  "templates23DataPipelineStep4Analyze.paramGroupCol": "グループ化する列",
+  "templates23DataPipelineStep4Analyze.paramGroupColHint": "顧客・地域・カテゴリなどで結果を分割します。",
+  "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaoriの推奨",
+  "aboutPage.status.live.10": "分析の前に画面上で指標の列を選択できる"
 }

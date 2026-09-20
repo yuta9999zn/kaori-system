@@ -139,6 +139,131 @@ TEMPLATE_REGISTRY: list[AnalysisTemplate] = [
 ]
 
 
+# ─── W1: tham số mỗi mẫu hỏi người dùng ──────────────────────────────
+#
+# Trước W1, mẫu nào cần "cột chỉ tiêu" thì engine tự lấy cột số đầu
+# tiên — người dùng không có đường nào can thiệp ngoài sửa tay JSON.
+# Bảng này khai mẫu nào hỏi gì, để giao diện dựng form ở bước 4 của
+# wizard. Thêm mẫu mới = thêm một dòng ở đây, không sửa giao diện.
+
+TEMPLATE_PARAMS: dict[str, tuple[str, ...]] = {
+    "time_series":  ("target_col", "date_col"),
+    "distribution": ("target_col",),
+    "anomaly":      ("target_col", "date_col"),
+    "regression":   ("target_col",),
+    "cohort":       ("date_col", "group_col"),
+    "churn":        ("target_col", "date_col", "group_col"),
+}
+
+_PARAM_META: dict[str, dict] = {
+    "target_col": {
+        "label_vi": "Cột chỉ tiêu",
+        "hint_vi": "Con số cần đo — ví dụ doanh thu, thành tiền.",
+        "kind": "numeric",
+    },
+    "date_col": {
+        "label_vi": "Cột thời gian",
+        "hint_vi": "Trục ngày dùng để xếp theo thời gian.",
+        "kind": "date",
+    },
+    "group_col": {
+        "label_vi": "Cột nhóm theo",
+        "hint_vi": "Xẻ kết quả theo khách hàng, khu vực, danh mục…",
+        "kind": "text",
+    },
+}
+
+def _options_for(key: str, columns: dict[str, list[str]] | None) -> list[str]:
+    """Danh sách cột được phép chọn cho một tham số.
+
+    `group_col` KHÔNG chỉ lấy cột text: mã khách hàng thường là số
+    (`Customer ID` của Online Retail II), mà đó lại chính là thứ cohort
+    và churn cần nhóm theo. Bỏ sót nó thì gợi ý rơi vào `Invoice` —
+    nhóm theo từng hoá đơn, tức mỗi nhóm một dòng, cohort vô nghĩa.
+    Bắt được khi chạy thật 2026-09-20.
+    """
+    cols = columns or {}
+    if key == "target_col":
+        # Giữ nguyên mọi cột số, kể cả cột trông như mã: người dùng có
+        # quyền ghi đè, và bộ đoán đã tự tránh cột mã khi chọn mặc định.
+        return list(cols.get("numeric", []))
+    if key == "date_col":
+        return list(cols.get("date", []))
+    if key == "group_col":
+        from .column_picker import is_identifier_like
+        numeric_ids = [c for c in cols.get("numeric", []) if is_identifier_like(c)]
+        return list(cols.get("text", [])) + numeric_ids
+    return []
+
+
+def columns_from_df(df) -> dict[str, list[str]]:
+    """Tên cột theo nhóm kiểu, để giao diện đổ vào ô chọn.
+
+    Tách khỏi `profile_from_df` (chỉ trả tập KIỂU) vì form cần TÊN cột
+    thật của chính lần chạy đó — không suy ra được từ tập kiểu.
+    """
+    import pandas as pd
+
+    out: dict[str, list[str]] = {"numeric": [], "date": [], "text": []}
+    for col in df.columns:
+        dtype = df[col].dtype
+        if pd.api.types.is_datetime64_any_dtype(dtype):
+            out["date"].append(str(col))
+        elif pd.api.types.is_numeric_dtype(dtype) and not pd.api.types.is_bool_dtype(dtype):
+            out["numeric"].append(str(col))
+        else:
+            out["text"].append(str(col))
+    return out
+
+
+def params_for_template(
+    template_id: str,
+    columns: dict[str, list[str]] | None,
+) -> list[dict]:
+    """Mô tả form tham số cho một mẫu.
+
+    `default` là gợi ý của Kaori — cùng bộ luật tên mà engine dùng khi
+    người dùng không chọn gì (`column_picker`). Nhờ vậy ô select mở ra
+    đã trỏ đúng cột engine sẽ chạy, không có cảnh "màn hình nói một
+    đằng, kết quả chạy một nẻo".
+    """
+    keys = TEMPLATE_PARAMS.get(template_id, ())
+    if not keys:
+        return []
+    from .column_picker import (
+        suggest_date_column,
+        suggest_group_column,
+        suggest_measure_column,
+    )
+
+    suggesters = {
+        "target_col": suggest_measure_column,
+        "date_col": suggest_date_column,
+        "group_col": suggest_group_column,
+    }
+    out: list[dict] = []
+    for key in keys:
+        meta = _PARAM_META[key]
+        options = _options_for(key, columns)
+        if not options:
+            # Không có cột nào thuộc kiểu này trong lần chạy (hoặc caller
+            # không truyền `columns`) ⇒ bỏ hẳn tham số. Một ô select rỗng
+            # chỉ làm người dùng bối rối; engine vẫn tự đoán như cũ.
+            continue
+        out.append({
+            "key": key,
+            "label_vi": meta["label_vi"],
+            "hint_vi": meta["hint_vi"],
+            "kind": meta["kind"],
+            # Không bắt buộc: bỏ trống thì engine tự đoán và khai
+            # `target_col_source='heuristic'` trong kết quả.
+            "required": False,
+            "options": options,
+            "default": suggesters[key](options),
+        })
+    return out
+
+
 def profile_from_df(df) -> tuple[set[str], str | None, int]:
     """Derive (detected_types, detected_purpose, row_count) from a loaded
     Silver DataFrame so /analytics/templates?run_id= can compute eligibility
@@ -174,8 +299,14 @@ def get_eligible_templates(
     detected_types: set[str],
     detected_purpose: str | None,
     row_count: int,
+    columns: dict[str, list[str]] | None = None,
 ) -> list[dict]:
-    """Return list of eligible templates with eligibility reason."""
+    """Return list of eligible templates with eligibility reason.
+
+    `columns` (W1) là tên cột thật của lần chạy, dùng để kèm `params` —
+    mô tả form tham số cho giao diện. Không truyền thì `params` rỗng và
+    hành vi y như trước (caller cũ + test không phải đổi).
+    """
     return [
         {
             "template_id": t.template_id,
@@ -184,6 +315,7 @@ def get_eligible_templates(
             "eligible": t.is_eligible(detected_types, detected_purpose, row_count),
             "min_rows": t.min_rows,
             "model_hint": t.model_hint,
+            "params": params_for_template(t.template_id, columns),
         }
         for t in TEMPLATE_REGISTRY
     ]

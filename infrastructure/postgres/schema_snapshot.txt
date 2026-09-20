@@ -2,7 +2,7 @@
 # Update by running: python scripts/schema-drift.py --write
 # Each section is sorted to be deterministic across migration apply order.
 
-## TABLES (181 rows)
+## TABLES (182 rows)
 admin_sessions|TABLE|False|False
 adoption_health_snapshots|TABLE|True|False
 agent_sessions|TABLE|True|False
@@ -130,9 +130,10 @@ sso_identities|TABLE|False|False
 sso_oauth_state|TABLE|False|False
 subscription_change_requests|TABLE|True|True
 subscription_plans|TABLE|False|False
+tenant_ai_preferences|TABLE|True|True
 tenant_field_key_versions|TABLE|False|False
 tenant_field_keys|TABLE|False|False
-tenant_llm_api_keys|TABLE|False|False
+tenant_llm_api_keys|TABLE|True|True
 tenant_quota_usage|TABLE|True|False
 tenant_quotas|TABLE|True|False
 tenant_settings|TABLE|True|True
@@ -185,7 +186,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (2245 rows)
+## COLUMNS (2255 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -1738,6 +1739,15 @@ subscription_plans|display_name|2|character varying|100|||NO|
 subscription_plans|monthly_quota|3|integer||32|0|NO|
 subscription_plans|plan_code|1|character varying|20|||NO|
 subscription_plans|price_vnd|4|numeric||14|4|NO|
+tenant_ai_preferences|allow_chat_external|6|boolean||||NO|false
+tenant_ai_preferences|engine|2|character varying|16|||NO|'local'::character varying
+tenant_ai_preferences|enterprise_id|1|uuid||||NO|
+tenant_ai_preferences|model_analysis|3|character varying|64|||YES|
+tenant_ai_preferences|model_chat|4|character varying|64|||YES|
+tenant_ai_preferences|model_documents|5|character varying|64|||YES|
+tenant_ai_preferences|monthly_budget_cents|7|integer||32|0|YES|
+tenant_ai_preferences|updated_at|9|timestamp with time zone||||NO|now()
+tenant_ai_preferences|updated_by|8|uuid||||YES|
 tenant_field_key_versions|created_at|4|timestamp with time zone||||NO|now()
 tenant_field_key_versions|enterprise_id|1|uuid||||NO|
 tenant_field_key_versions|key_ref|3|text||||NO|
@@ -1755,6 +1765,7 @@ tenant_field_keys|reencrypt_status|7|text||||NO|'idle'::text
 tenant_field_keys|rotated_at|5|timestamp with time zone||||YES|
 tenant_field_keys|version|4|integer||32|0|NO|1
 tenant_llm_api_keys|api_key_enc|4|text||||NO|
+tenant_llm_api_keys|base_url_override|10|text||||YES|
 tenant_llm_api_keys|created_at|8|timestamp with time zone||||NO|now()
 tenant_llm_api_keys|enabled|6|boolean||||NO|true
 tenant_llm_api_keys|enterprise_id|2|uuid||||NO|
@@ -2432,7 +2443,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (598 rows)
+## INDEXES (599 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -2860,6 +2871,7 @@ subscription_change_requests|idx_scr_enterprise_requested|CREATE INDEX idx_scr_e
 subscription_change_requests|subscription_change_requests_pkey|CREATE UNIQUE INDEX subscription_change_requests_pkey ON public.subscription_change_requests USING btree (request_id)
 subscription_change_requests|uq_scr_one_pending_per_enterprise|CREATE UNIQUE INDEX uq_scr_one_pending_per_enterprise ON public.subscription_change_requests USING btree (enterprise_id) WHERE ((status)::text = 'PENDING'::text)
 subscription_plans|subscription_plans_pkey|CREATE UNIQUE INDEX subscription_plans_pkey ON public.subscription_plans USING btree (plan_code)
+tenant_ai_preferences|tenant_ai_preferences_pkey|CREATE UNIQUE INDEX tenant_ai_preferences_pkey ON public.tenant_ai_preferences USING btree (enterprise_id)
 tenant_field_key_versions|idx_tfkv_active|CREATE INDEX idx_tfkv_active ON public.tenant_field_key_versions USING btree (enterprise_id, version DESC) WHERE (purged_at IS NULL)
 tenant_field_key_versions|tenant_field_key_versions_pkey|CREATE UNIQUE INDEX tenant_field_key_versions_pkey ON public.tenant_field_key_versions USING btree (enterprise_id, version)
 tenant_field_keys|tenant_field_keys_enterprise_id_key|CREATE UNIQUE INDEX tenant_field_keys_enterprise_id_key ON public.tenant_field_keys USING btree (enterprise_id)
@@ -3032,7 +3044,7 @@ workspace_keys|workspace_keys_key_hash_key|CREATE UNIQUE INDEX workspace_keys_ke
 workspace_keys|workspace_keys_pkey|CREATE UNIQUE INDEX workspace_keys_pkey ON public.workspace_keys USING btree (key_id)
 workspaces|workspaces_pkey|CREATE UNIQUE INDEX workspaces_pkey ON public.workspaces USING btree (workspace_id)
 
-## CONSTRAINTS (775 rows)
+## CONSTRAINTS (780 rows)
 admin_sessions_admin_id_fkey|admin_sessions|f|FOREIGN KEY (admin_id) REFERENCES platform_admins(admin_id) ON DELETE CASCADE
 admin_sessions_pkey|admin_sessions|p|PRIMARY KEY (session_id)
 adoption_health_snapshots_classification_check|adoption_health_snapshots|c|CHECK (((classification)::text = ANY ((ARRAY['healthy'::character varying, 'stable'::character varying, 'stretched'::character varying, 'at_risk'::character varying, 'churn_imminent'::character varying, 'unknown'::character varying])::text[])))
@@ -3241,6 +3253,9 @@ chk_sso_provider|sso_identities|c|CHECK (((provider)::text = ANY ((ARRAY['google
 chk_sso_state_expires_after_created|sso_oauth_state|c|CHECK ((expires_at > created_at))
 chk_sso_state_provider|sso_oauth_state|c|CHECK (((provider)::text = ANY ((ARRAY['google'::character varying, 'microsoft'::character varying])::text[])))
 chk_template_file_kind|mapping_templates|c|CHECK (((file_kind)::text = ANY ((ARRAY['csv'::character varying, 'xlsx'::character varying, 'xls'::character varying, 'json'::character varying, 'tsv'::character varying])::text[])))
+chk_tenant_ai_budget_nonneg|tenant_ai_preferences|c|CHECK (((monthly_budget_cents IS NULL) OR (monthly_budget_cents >= 0)))
+chk_tenant_ai_engine|tenant_ai_preferences|c|CHECK (((engine)::text = ANY ((ARRAY['local'::character varying, 'anthropic'::character varying, 'openai'::character varying])::text[])))
+chk_tenant_llm_base_url|tenant_llm_api_keys|c|CHECK (((base_url_override IS NULL) OR ((base_url_override ~ '^https?://[^/]+'::text) AND (base_url_override !~ '/$'::text))))
 chk_tfk_reencrypt_status|tenant_field_keys|c|CHECK ((reencrypt_status = ANY (ARRAY['idle'::text, 'pending'::text, 'running'::text, 'completed'::text, 'failed'::text])))
 chk_tfk_version_pos|tenant_field_keys|c|CHECK ((version > 0))
 chk_tfkv_purge_after_supersede|tenant_field_key_versions|c|CHECK (((purged_at IS NULL) OR (superseded_at IS NOT NULL)))
@@ -3581,6 +3596,8 @@ subscription_change_requests_pkey|subscription_change_requests|p|PRIMARY KEY (re
 subscription_change_requests_requested_by_fkey|subscription_change_requests|f|FOREIGN KEY (requested_by) REFERENCES enterprise_users(user_id)
 subscription_change_requests_requested_plan_fkey|subscription_change_requests|f|FOREIGN KEY (requested_plan) REFERENCES subscription_plans(plan_code)
 subscription_plans_pkey|subscription_plans|p|PRIMARY KEY (plan_code)
+tenant_ai_preferences_enterprise_id_fkey|tenant_ai_preferences|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id) ON DELETE CASCADE
+tenant_ai_preferences_pkey|tenant_ai_preferences|p|PRIMARY KEY (enterprise_id)
 tenant_field_key_versions_enterprise_id_fkey|tenant_field_key_versions|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
 tenant_field_key_versions_pkey|tenant_field_key_versions|p|PRIMARY KEY (enterprise_id, version)
 tenant_field_keys_enterprise_id_fkey|tenant_field_keys|f|FOREIGN KEY (enterprise_id) REFERENCES enterprises(enterprise_id)
@@ -3809,7 +3826,7 @@ workspace_keys_workspace_id_fkey|workspace_keys|f|FOREIGN KEY (workspace_id) REF
 workspaces_pkey|workspaces|p|PRIMARY KEY (workspace_id)
 workspaces_plan_code_fkey|workspaces|f|FOREIGN KEY (plan_code) REFERENCES subscription_plans(plan_code)
 
-## POLICIES (181 rows)
+## POLICIES (185 rows)
 adoption_health_snapshots|adoption_health_snapshots_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.enterprise_id'::text, true))|
 agent_sessions|admin_bypass_agent_sessions|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 agent_sessions|tenant_agent_sessions|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
@@ -3957,6 +3974,10 @@ silver_tickets|abac_dept_scope_silver_tickets|PERMISSIVE|['public']|ALL|(((enter
 silver_tickets|isolation_silver_tickets|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))|((enterprise_id)::text = current_setting('app.current_enterprise_id'::text, true))
 subscription_change_requests|admin_bypass_subscription_change_requests|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|
 subscription_change_requests|tenant_subscription_change_requests|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+tenant_ai_preferences|admin_bypass_tenant_ai_preferences|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|(current_setting('app.is_admin'::text, true) = 'true'::text)
+tenant_ai_preferences|tenant_tenant_ai_preferences|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
+tenant_llm_api_keys|admin_bypass_tenant_llm_api_keys|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|(current_setting('app.is_admin'::text, true) = 'true'::text)
+tenant_llm_api_keys|tenant_tenant_llm_api_keys|PERMISSIVE|['public']|ALL|(enterprise_id = (current_setting('app.enterprise_id'::text, true))::uuid)|
 tenant_quota_usage|tenant_quota_usage_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.enterprise_id'::text, true))|
 tenant_quotas|tenant_quotas_isolation|PERMISSIVE|['public']|ALL|((enterprise_id)::text = current_setting('app.enterprise_id'::text, true))|
 tenant_settings|admin_bypass_tenant_settings|PERMISSIVE|['public']|ALL|(current_setting('app.is_admin'::text, true) = 'true'::text)|

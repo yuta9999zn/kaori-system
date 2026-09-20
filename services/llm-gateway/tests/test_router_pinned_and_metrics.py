@@ -18,6 +18,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from prometheus_client import REGISTRY
 
+from llm_gateway import preferences, tenant_keys
 from llm_gateway.errors import register_problem_handlers
 from llm_gateway.router import (
     AI_CALLS_TOTAL,
@@ -55,7 +56,11 @@ def _payload(**overrides):
     return base
 
 
-def _setup_mocks(*, model="qwen2.5:14b", method="internal", completion="OK"):
+def _setup_mocks(*, model="qwen2.5:14b", method="internal", completion="OK",
+                 byok_key="test-vendor-key"):
+    """``byok_key`` (L1): khoá vendor tenant_keys trả về. Mặc định có
+    khoá — không có thì router hạ external về Qwen và các assert về
+    nhánh external mất nghĩa."""
     pool = MagicMock()
     routing_mock = AsyncMock(return_value=(model, method))
     invoke_mock = AsyncMock(return_value=(completion, model))
@@ -76,6 +81,18 @@ def _setup_mocks(*, model="qwen2.5:14b", method="internal", completion="OK"):
               new=AsyncMock(return_value=False)),
         patch("llm_gateway.router.external_budget.estimate_cost_cents",
               new=AsyncMock(return_value=0.0)),
+        patch("llm_gateway.router.preferences.load_preference",
+              new=AsyncMock(return_value=preferences.DEFAULT_PREFERENCE)),
+        # None ⇒ router rơi về suy luận theo tiền tố (lưới cuối K-20),
+        # đúng cảnh model pin chưa có trong llm_models.
+        patch("llm_gateway.router.routing.provider_for_model",
+              new=AsyncMock(return_value=None)),
+        patch("llm_gateway.router.tenant_keys.resolve_api_key",
+              new=AsyncMock(return_value=(
+                  tenant_keys.ResolvedKey(api_key=byok_key,
+                                          base_url="https://api.anthropic.com",
+                                          source="tenant")
+                  if byok_key else None))),
     ]
     return {
         "routing": routing_mock,
@@ -323,6 +340,17 @@ def test_obs008_call_counter_on_provider_failure_marks_status_upstream_error(cli
               new=AsyncMock(return_value=False)),
         patch("llm_gateway.router.external_budget.estimate_cost_cents",
               new=AsyncMock(return_value=0.0)),
+        patch("llm_gateway.router.preferences.load_preference",
+              new=AsyncMock(return_value=preferences.DEFAULT_PREFERENCE)),
+        # None ⇒ router rơi về suy luận theo tiền tố (lưới cuối K-20),
+        # đúng cảnh model pin chưa có trong llm_models.
+        patch("llm_gateway.router.routing.provider_for_model",
+              new=AsyncMock(return_value=None)),
+        patch("llm_gateway.router.tenant_keys.resolve_api_key",
+              new=AsyncMock(return_value=tenant_keys.ResolvedKey(
+                  api_key="test-vendor-key",
+                  base_url="https://api.anthropic.com",
+                  source="tenant"))),
     ]
     for p in patches:
         p.start()

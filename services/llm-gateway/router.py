@@ -36,7 +36,17 @@ import structlog
 from fastapi import APIRouter, HTTPException
 from prometheus_client import Counter
 
-from . import ai_governance, audit, external_budget, pii, providers, routing, tenant_quotas
+from . import (
+    ai_governance,
+    audit,
+    external_budget,
+    pii,
+    preferences,
+    providers,
+    routing,
+    tenant_keys,
+    tenant_quotas,
+)
 from .db import get_pool
 from .models import (
     EmbedRequest,
@@ -156,18 +166,27 @@ async def infer(req: InferRequest) -> InferResponse:
                 detail="K-20: pinned_model and pinned_version must both be set, or both null.",
             )
         model_id = req.pinned_model
-        # External vendors by prefix; everything else is internal Ollama.
-        if model_id.startswith(("claude-", "gpt-", "o1-", "o3-")):
+        # L2 — registry trước, tiền tố chỉ là lưới cuối cho model pin
+        # chưa có trong llm_models (provider_for_model tự log cảnh báo
+        # qua providers._provider_from_prefix ở tầng dispatch).
+        pinned_provider = await routing.provider_for_model(pool, model_id)
+        if pinned_provider is not None:
+            method = "internal" if pinned_provider in ("ollama", "internal") else "external"
+        elif model_id.startswith(("claude-", "gpt-", "o1-", "o3-")):
             method = "external"
         else:
             method = "internal"
     else:
         try:
+            # L3 — sở thích động cơ của tenant (mig 148). Gateway tự đọc
+            # từ DB; không nhận từ body (tinh thần K-12).
+            preference = await preferences.load_preference(pool, req.enterprise_id)
             model_id, method = await routing.resolve_model(
                 pool,
                 task=req.task,
                 consent_external=req.consent_external,
                 model_hint=req.model_hint,
+                preference=preference,
             )
         except Exception as exc:
             log.error("llm_gateway.routing_failed", task=req.task, error=str(exc))
@@ -197,6 +216,40 @@ async def infer(req: InferRequest) -> InferResponse:
         )
         model_id = budget_fallback
         method = "internal"
+
+    # L1 — BYOK. Khoá của tenant trước, khoá nền tảng sau (và production
+    # profile không cho khoá nền tảng — K-18). Không có khoá nào ⇒ hạ về
+    # Qwen NGAY TẠI ĐÂY, trước cả quota + PII, để ba thứ sau nói đúng sự
+    # thật: quota trừ vào llm_tokens_local, không redact thừa, audit ghi
+    # đúng model đã chạy (K-24).
+    ext_provider: str | None = None
+    ext_key: tenant_keys.ResolvedKey | None = None
+    if method == "external":
+        ext_provider = await routing.provider_for_model(pool, model_id)
+        if ext_provider is None and model_id.startswith(("claude", "gpt", "o1", "o3")):
+            ext_provider = "anthropic" if model_id.startswith("claude") else "openai"
+        ext_key = (
+            await tenant_keys.resolve_api_key(pool, req.enterprise_id, ext_provider)
+            if ext_provider else None
+        )
+        if ext_key is None:
+            no_key_fallback = os.getenv("OLLAMA_MODEL", "qwen2.5:14b")
+            log.warning(
+                "llm_gateway.external_no_key",
+                requested=model_id,
+                provider=ext_provider,
+                fallback=no_key_fallback,
+                enterprise_id=str(req.enterprise_id),
+            )
+            _emit_call_metric(
+                provider="ollama",
+                model=no_key_fallback,
+                tenant_id=str(req.enterprise_id),
+                status="no_key_downgrade",
+            )
+            model_id = no_key_fallback
+            method = "internal"
+            ext_provider = None
 
     # K-5: PII never crosses the public-internet boundary.
     if has_messages:
@@ -279,6 +332,9 @@ async def infer(req: InferRequest) -> InferResponse:
                 tools=req.tools,
                 tool_choice=req.tool_choice,
                 max_tokens=req.max_tokens,
+                provider=ext_provider,
+                api_key=ext_key.api_key if ext_key else None,
+                base_url=ext_key.base_url if ext_key else None,
             )
         else:
             completion, model_used = await providers.invoke(
@@ -286,6 +342,9 @@ async def infer(req: InferRequest) -> InferResponse:
                 method=method,
                 prompt=prompt_for_provider,
                 max_tokens=req.max_tokens,
+                provider=ext_provider,
+                api_key=ext_key.api_key if ext_key else None,
+                base_url=ext_key.base_url if ext_key else None,
             )
             tool_calls = None
             finish_reason = "stop"

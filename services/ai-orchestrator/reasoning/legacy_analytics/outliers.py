@@ -27,9 +27,14 @@ Hai quyết định của module này:
 
 Ngưỡng lấy từ env, không hardcode theo một bộ dữ liệu::
 
-    KAORI_OUTLIER_MAD_Z    (3.5)  ngưỡng modified z-score
-    KAORI_OUTLIER_IQR_K    (1.5)  hệ số hàng rào Tukey khi lùi về IQR
-    KAORI_OUTLIER_MIN_N    (8)    số giá trị tối thiểu mới dám kết luận
+    KAORI_OUTLIER_MAD_Z       (3.5)  ngưỡng modified z-score
+    KAORI_OUTLIER_IQR_K       (1.5)  hệ số hàng rào Tukey khi lùi về IQR
+    KAORI_OUTLIER_MIN_N       (8)    số giá trị tối thiểu mới dám kết luận
+    KAORI_OUTLIER_MIN_REL_DEV (0.15) lệch tối thiểu so với trung vị mới
+                                     coi là cực đoan — chặn báo động giả
+                                     trên chuỗi ngắn và đều
+    KAORI_TREND_MAX_RATIO     (3.0)  chênh độ lớn tối đa giữa hai cách đo
+                                     độ dốc trước khi cảnh báo
 
 ⚠️ Bản sao của chính sách này sống ở
 ``services/data-pipeline/data_plane/silver/rule_catalog.py::rule_flag_outliers``
@@ -110,20 +115,28 @@ def _empty_report(series: pd.Series, reason: str) -> OutlierReport:
     )
 
 
-def detect(series: pd.Series) -> OutlierReport:
+def detect(series: pd.Series, *, min_n: Optional[int] = None) -> OutlierReport:
     """Soi ngoại lai một cột số. Không sửa dữ liệu, chỉ đánh dấu.
 
     Ưu tiên modified z-score theo MAD; khi MAD = 0 (quá nửa giá trị bằng
     nhau nên độ lệch tuyệt đối trung vị triệt tiêu) thì lùi về hàng rào
     Tukey trên tứ phân vị — vẫn bền với ngoại lai vì dựa trên thứ hạng.
+
+    ``min_n`` hạ sàn số mẫu cho chuỗi vốn ngắn tự nhiên. Chạy thật trên
+    dữ liệu Đồng Xanh cho thấy sàn mặc định 8 là quá chặt với chuỗi đã
+    GỘP THEO KỲ: 6 tháng dữ liệu = 6 điểm, nên một tháng bị gõ thừa số 0
+    không hề bị đánh dấu. Sàn thấp hơn ở đó vẫn an toàn vì trung vị và
+    MAD chỉ cần vài điểm là ổn định — cái thiếu là độ tin, không phải
+    tính đúng, và mỗi điểm ở đây là tổng của cả trăm dòng gốc.
     """
+    floor = min_sample() if min_n is None else max(3, int(min_n))
     s = pd.to_numeric(series, errors="coerce")
     present = s.notna()
     n = int(present.sum())
-    if n < min_sample():
+    if n < floor:
         return _empty_report(
             series,
-            f"Chỉ có {n} giá trị số — chưa đủ {min_sample()} để kết luận ngoại lai.",
+            f"Chỉ có {n} giá trị số — chưa đủ {floor} để kết luận ngoại lai.",
         )
 
     vals = s[present]
@@ -171,6 +184,21 @@ def detect(series: pd.Series) -> OutlierReport:
             )
 
     mask = mask.fillna(False).astype(bool)
+
+    # Sàn tương đối: "cực đoan" phải có nghĩa về NGHIỆP VỤ, không chỉ về
+    # thống kê. Trên chuỗi ngắn và đều, MAD co lại rất nhỏ nên một chênh
+    # lệch tí hon cũng vượt ngưỡng — chạy thật trên doanh thu 6 tháng của
+    # Đồng Xanh (32,97tr … 33,83tr), MAD chỉ 123k nên tháng 1 bị gắn cờ
+    # dù chỉ lệch 2% so với trung vị. Không ai gọi đó là bất thường.
+    #
+    # Nhân với |trung vị| chứ không phải với độ tản: khi trung vị xấp xỉ 0
+    # (dữ liệu đã chuẩn hoá quanh gốc) thì sàn này tự tắt và hàng rào
+    # thống kê giữ nguyên quyền quyết định.
+    rel = _envf("KAORI_OUTLIER_MIN_REL_DEV", 0.15)
+    if rel > 0 and abs(median) > 0:
+        material = (s - median).abs() >= rel * abs(median)
+        mask = mask & material.fillna(False)
+
     k_out = int(mask.sum())
     return OutlierReport(
         mask=mask, lo=lo, hi=hi, method=method,
@@ -229,11 +257,23 @@ def theil_sen_slope(y: np.ndarray) -> float:
     return float(np.median((y[j] - y[i])[ok] / dx[ok]))
 
 
+def trend_magnitude_ratio() -> float:
+    return _envf("KAORI_TREND_MAX_RATIO", 3.0)
+
+
 def trend_agreement(ols_slope: float, robust_slope: float) -> tuple[bool, Optional[str]]:
     """``(đáng tin, cảnh báo)`` cho một kết luận xu hướng.
 
-    Không tin khi hai cách đo lệch DẤU — lúc đó câu "doanh thu đang tăng"
-    chỉ là một điểm cực đoan nói hộ.
+    Hai kiểu sai, không chỉ một:
+
+    1. **Lệch DẤU** — câu "doanh thu đang tăng" do đúng một kỳ cực đoan
+       nói hộ, thực tế đang giảm.
+    2. **Lệch ĐỘ LỚN** — hướng thì đúng nhưng con số thì vô nghĩa. Chạy
+       thật trên dữ liệu Đồng Xanh (một đơn hàng gõ thừa số 0):
+       ``slope_per_period`` ra 39.335.514₫/tháng trong khi độ dốc bền chỉ
+       304.000₫/tháng — lệch 130 lần, cùng dấu nên phiên bản đầu của hàm
+       này im lặng cho qua. Người đọc thấy "mỗi tháng tăng 39 triệu" và
+       đi lập kế hoạch theo con số đó.
     """
     if ols_slope == 0 and robust_slope == 0:
         return True, None
@@ -243,5 +283,22 @@ def trend_agreement(ols_slope: float, robust_slope: float) -> tuple[bool, Option
             "hướng đi lên/xuống này đang do một vài kỳ bất thường vẽ ra, "
             "chưa phải xu thế chung. Hãy xem kỹ các điểm được đánh dấu "
             "trước khi kết luận."
+        )
+
+    a, b = abs(float(ols_slope)), abs(float(robust_slope))
+    hi, lo = max(a, b), min(a, b)
+    limit = trend_magnitude_ratio()
+    if lo > 0 and hi / lo > limit:
+        return False, (
+            f"Mức tăng/giảm mỗi kỳ chênh nhau {hi / lo:.0f} lần giữa hai cách "
+            f"đo ({hi:,.0f} so với {lo:,.0f}) — hướng đi thì rõ nhưng CON SỐ "
+            f"đang bị vài kỳ cực đoan thổi lên. Dùng mức bền ({lo:,.0f}/kỳ) "
+            f"khi lập kế hoạch, và kiểm tra lại các kỳ được đánh dấu xem có "
+            f"phải nhập sai không."
+        )
+    if lo == 0 and hi > 0:
+        return False, (
+            "Một trong hai cách đo cho mức thay đổi bằng 0 còn cách kia thì "
+            "không — dữ liệu chưa đủ ổn định để kết luận xu hướng."
         )
     return True, None

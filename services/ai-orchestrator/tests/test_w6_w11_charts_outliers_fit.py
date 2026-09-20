@@ -366,3 +366,91 @@ class TestNarrativeContext:
 
     def test_chart_context_skips_blocks_without_meta(self):
         assert _chart_context([{"id": "x", "type": "chart", "data": []}]) == ""
+
+
+# ── Bắt được khi CHẠY THẬT trên dữ liệu Đồng Xanh (20/09) ────────────
+#
+# Cả hai lỗi dưới đây lọt qua toàn bộ test ở trên vì test chỉ dựng đúng
+# một kịch bản: ngoại lai làm ĐẢO DẤU xu hướng. Dữ liệu thật cho kịch
+# bản thứ hai — cùng dấu nhưng sai độ lớn — và hệ thống im lặng cho qua.
+
+class TestFoundByRealDataRun:
+    def _demo_frame(self, spike: bool):
+        """6 tháng doanh thu tăng đều; `spike` = một đơn gõ thừa số 0."""
+        rows = []
+        for month in range(1, 7):
+            for day in (5, 12, 19, 26):
+                rows.append({
+                    "ngay": pd.Timestamp(2026, month, day),
+                    "doanh_thu": 2_000_000 + month * 300_000,
+                })
+        df = pd.DataFrame(rows)
+        if spike:
+            df.loc[len(df) - 3, "doanh_thu"] *= 100
+        return df
+
+    def test_same_sign_but_wildly_different_magnitude_is_flagged(self):
+        """Hướng đúng, CON SỐ sai vẫn phải cảnh báo.
+
+        Chạy thật: một ô gõ thừa số 0 làm `slope_per_period` ra
+        39.335.514₫/tháng trong khi độ dốc bền chỉ 304.000₫/tháng — lệch
+        130 lần, CÙNG DẤU nên phiên bản đầu của `trend_agreement` báo
+        "đáng tin". Người đọc thấy "mỗi tháng tăng 39 triệu" và đi lập
+        kế hoạch theo con số đó.
+        """
+        blocks = StatisticalEngine()._time_series(self._demo_frame(spike=True), {})
+        d = next(b for b in blocks if b["id"] == "trend_summary")["data"]
+
+        assert np.sign(d["slope_per_period"]) == np.sign(d["robust_slope_per_period"])
+        assert d["trend_reliable"] is False
+        assert "lần" in d["trend_warning"]
+
+    def test_clean_data_is_not_falsely_warned(self):
+        """Đối chứng: dữ liệu sạch không được báo động giả."""
+        blocks = StatisticalEngine()._time_series(self._demo_frame(spike=False), {})
+        d = next(b for b in blocks if b["id"] == "trend_summary")["data"]
+        assert d["trend_reliable"] is True
+        assert d["trend_warning"] is None
+        assert d["outlier_periods"] == 0
+
+    def test_short_period_series_still_gets_checked(self):
+        """6 tháng dữ liệu = 6 điểm, dưới sàn mặc định 8.
+
+        Trước khi hạ sàn cho chuỗi đã gộp kỳ, `outlier_periods` ra 0 —
+        tháng bị gõ thừa số 0 không hề được đánh dấu trên biểu đồ.
+        """
+        blocks = StatisticalEngine()._time_series(self._demo_frame(spike=True), {})
+        d = next(b for b in blocks if b["id"] == "trend_summary")["data"]
+        rows = next(b for b in blocks if b["id"] == "trend_line")["data"]
+        assert len(rows) == 6
+        assert d["outlier_periods"] == 1
+
+    def test_detect_min_n_override_has_a_hard_floor(self):
+        """Hạ sàn được, nhưng không thể hạ xuống mức vô nghĩa."""
+        s = pd.Series([1.0, 2.0])
+        assert outliers.detect(s, min_n=1).method == "none"
+
+    def test_tight_short_series_is_not_falsely_flagged(self):
+        """Hạ sàn mẫu xong thì sinh báo động giả — phải chặn lại.
+
+        Doanh thu 6 tháng THẬT của Đồng Xanh: 32,97tr · 33,55tr · 33,73tr
+        · 33,52tr · 33,83tr · 33,77tr. Năm tháng gần như bằng nhau nên MAD
+        co xuống 123k, và tháng 1 — lệch trung vị đúng 2% — vượt ngưỡng
+        MAD. Gọi chênh 2% là "bất thường" thì người đọc mất niềm tin vào
+        mọi cảnh báo sau đó. Sàn tương đối 15% chặn đúng lớp này.
+        """
+        ts = pd.Series([32_974_000, 33_546_000, 33_729_000,
+                        33_522_000, 33_826_000, 33_768_000], dtype=float)
+        assert outliers.detect(ts, min_n=5).n_outliers == 0
+
+    def test_relative_floor_still_lets_a_real_spike_through(self):
+        ts = pd.Series([32_974_000, 33_546_000, 33_729_000,
+                        33_522_000, 33_826_000, 310_000_000], dtype=float)
+        assert outliers.detect(ts, min_n=5).n_outliers == 1
+
+    def test_relative_floor_disabled_when_median_is_near_zero(self):
+        """Dữ liệu chuẩn hoá quanh gốc: nhân với |trung vị| ≈ 0 thì sàn tự
+        tắt, hàng rào thống kê giữ nguyên quyền quyết định."""
+        rng = np.random.default_rng(21)
+        s = pd.Series(rng.normal(0, 1, 200).tolist() + [40.0])
+        assert bool(outliers.detect(s).mask.iloc[-1]) is True

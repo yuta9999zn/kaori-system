@@ -1865,3 +1865,40 @@ class TestRuleCatalogRegistry:
 
         for rid in all_ids:
             assert rid in RULE_BY_ID, f"{rid} missing from RULE_BY_ID"
+
+
+class TestRuleOrdering:
+    """W7 — thứ tự áp rule không được phụ thuộc thứ tự người gọi gửi lên.
+
+    `get_applicable_rules` liệt kê UNIVERSAL trước BY_TYPE, mà OUTLIER_FLAG
+    là UNIVERSAL còn PARSE_CURRENCY là BY_TYPE. Chạy thật trên file bẩn
+    của Đồng Xanh: rule cắt ngọn soi cột `don_gia` khi cột đó còn lẫn
+    "18.000" (bị đọc thành 18,0) với 15000, cho hàng rào [−12 … 46] và
+    cắt 4/28 giá trị HỢP LỆ.
+    """
+
+    def test_outlier_rule_runs_after_currency_parsing(self):
+        df = pd.DataFrame({
+            "don_gia": ["18.000", "15000", "12.000₫", "20.000", "16500",
+                        "19.000", "13.500", "17000", "21.000", "14500",
+                        "18.500", "15.500"],
+        })
+        data_types = {"don_gia": "currency"}
+        # Gửi lên đúng thứ tự mà get_applicable_rules liệt kê.
+        _, audit = apply_rules_to_df(
+            df.copy(), ["OUTLIER_FLAG", "PARSE_CURRENCY"], data_types)
+        order = [rid for rid, _, _ in audit]
+        assert order.index("PARSE_CURRENCY") < order.index("OUTLIER_FLAG")
+
+    def test_no_false_capping_once_currency_is_parsed(self):
+        """Cột đơn giá hợp lệ, viết theo kiểu Việt Nam → 0 giá trị bị cắt."""
+        df = pd.DataFrame({
+            "don_gia": ["18.000", "15.000", "12.000", "20.000", "16.500",
+                        "19.000", "13.500", "17.000", "21.000", "14.500",
+                        "18.500", "15.500"],
+        })
+        out, audit = apply_rules_to_df(
+            df.copy(), ["OUTLIER_FLAG", "PARSE_CURRENCY"], {"don_gia": "currency"})
+        capped = next(n for rid, _, n in audit if rid == "OUTLIER_FLAG")
+        assert capped == 0
+        assert pd.to_numeric(out["don_gia"]).min() >= 12_000

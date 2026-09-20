@@ -597,6 +597,9 @@ RULE_CATALOG = {
             # badge "cần xác nhận" hiện lên; nhưng W7 gắn thêm `suggested`
             # ĐO ĐƯỢC ở router — có ngoại lai thật thì mới tick sẵn.
             "safe": False,
+            # Phải chạy SAU parse ngày/tiền và sau khi đã tính thành tiền:
+            # soi ngoại lai trên cột chưa parse là cắt nhầm giá trị đúng.
+            "run_last": True,
         },
     ],
     "BY_TYPE": {
@@ -733,6 +736,13 @@ def apply_rules_to_df(
     Returns (cleaned_df, [(rule_id, col_or_None, rows_changed), ...]).
     """
     audit: list[tuple[str, str | None, int]] = []
+    # Một số rule chỉ có nghĩa khi dữ liệu đã được parse xong, nên thứ tự
+    # người gọi gửi lên KHÔNG được quyết định. `get_applicable_rules` liệt
+    # kê UNIVERSAL trước BY_TYPE, mà OUTLIER_FLAG lại là UNIVERSAL: chạy
+    # thật trên file bẩn của Đồng Xanh cho thấy nó soi cột `don_gia` khi
+    # cột đó còn lẫn "18.000"→18,0 với 15000, ra hàng rào [−12 … 46] và
+    # cắt 4/28 giá trị HỢP LỆ. Đẩy xuống cuối để nó nhìn dữ liệu đã sạch.
+    rule_ids = sorted(rule_ids, key=lambda r: RULE_BY_ID.get(r, {}).get("run_last", False))
     for rule_id in rule_ids:
         rule = RULE_BY_ID.get(rule_id)
         if not rule or rule.get("fn") is None:

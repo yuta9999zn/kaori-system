@@ -134,7 +134,10 @@ class StatisticalEngine:
 
         # Các kỳ cực đoan — đánh dấu để vẽ, KHÔNG xoá khỏi tổng (một
         # tháng lễ bán gấp năm lần là thật; bỏ đi thì tổng thiếu tiền).
-        period_outliers = outliers.detect(ts["value"])
+        # Chuỗi đã gộp theo kỳ vốn ngắn — 6 tháng dữ liệu là 6 điểm, dưới
+        # sàn mặc định 8 nên trước đây một tháng gõ thừa số 0 lọt lưới
+        # (bắt được khi chạy thật trên dữ liệu Đồng Xanh).
+        period_outliers = outliers.detect(ts["value"], min_n=5)
         ts["is_outlier"] = period_outliers.mask.astype(bool).tolist()
 
         forecast_days = config.get("forecast_days", 30)

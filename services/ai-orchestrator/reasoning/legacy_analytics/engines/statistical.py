@@ -205,13 +205,22 @@ class StatisticalEngine:
         # 1.5×IQR riêng ở đây. Trước W7 mỗi bước một ngưỡng nên Bước 3
         # báo "đã sạch" còn bước này liệt kê cả trăm ngoại lệ.
         report = outliers.detect(df[target])
-        outliers_df = (
+        # Khối này là `ranked_list` nên mỗi thanh cần một NHÃN. Trước đây
+        # chỉ trả đúng một cột giá trị, nên biểu đồ lấy chính con số làm
+        # nhãn trục tung: nhìn thấy "-168469.6" ở cả hai trục — chạy thật
+        # trên dữ liệu Đồng Xanh mới lộ ra. Nhãn theo VỊ TRÍ DÒNG để người
+        # đọc lần ngược về đúng dòng trong bảng.
+        _out = (
             df.loc[report.mask, [target]]
             .assign(_rank=lambda d: pd.to_numeric(d[target], errors="coerce").abs())
             .sort_values("_rank", ascending=False)
             .drop(columns="_rank")
             .head(20)
         )
+        outliers_df = pd.DataFrame({
+            "label": [f"Dòng {int(i) + 1}" for i in _out.index],
+            str(target): _out[target].values,
+        })
         unit = measure_unit(str(target))
         q1, q3 = series.quantile(0.25), series.quantile(0.75)
 
@@ -237,8 +246,9 @@ class StatisticalEngine:
                 "default_chart": "horizontal_bar",
                 "data": outliers_df.to_dict("records"),
                 "meta": axis_meta(
-                    x_key=str(target), y_key=str(target),
-                    x_label=str(target), y_label=str(target), y_unit=unit,
+                    x_key="label", y_key=str(target),
+                    x_label="Vị trí dòng trong dữ liệu",
+                    y_label=str(target), y_unit=unit,
                 ),
             },
             {

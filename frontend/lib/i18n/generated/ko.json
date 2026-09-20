@@ -8749,5 +8749,6 @@
   "templates23DataPipelineStep4Analyze.paramGroupCol": "그룹 기준 열",
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "고객·지역·카테고리 등으로 결과를 나눕니다.",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori 추천",
-  "aboutPage.status.live.10": "분석 전에 화면에서 지표 열을 직접 선택"
+  "aboutPage.status.live.10": "분석 전에 화면에서 지표 열을 직접 선택",
+  "templatesFnewAnalysisRunDetail.overviewScale": "{rows}행 × {cols}열 데이터를 분석했습니다."
 }

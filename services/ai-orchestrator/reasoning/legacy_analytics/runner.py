@@ -21,6 +21,7 @@ from ...shared.kafka_producer import emit
 from ..knowledge.store import KnowledgeStore
 from ..knowledge.inject import ground_analysis, reinforce_cited
 from ..knowledge import from_analysis
+from . import stat_labels
 
 log = structlog.get_logger()
 
@@ -303,6 +304,14 @@ async def _execute_template(
         raise ValueError(f"No engine for model_hint: {template.model_hint}")
 
     blocks = await engine.run(template_id, df, config)
+
+    # W6 — gắn nhãn tiếng Việt cho mọi thẻ số liệu ở ĐÚNG MỘT chỗ. Trước
+    # đó giao diện in thẳng tên khoá viết hoa: "METHOD → mad",
+    # "TARGET COL SOURCE → heuristic", "OUTLIER PCT → 0.0568" — ngôn ngữ
+    # của người viết thuật toán, không phải của người đọc báo cáo
+    # (tenet 7). Đặt tại runner nên engine thêm chỉ số mới là có nhãn
+    # ngay, không phải nhớ sửa hai nơi.
+    stat_labels.decorate_blocks(blocks)
 
     # Append AI narrative — best-effort enrichment (tenet 13: a per-item
     # LLM failure must not discard the computed analytical blocks). When

@@ -31,6 +31,7 @@ import { Button, Badge, ErrorBanner, cn, api, type ProblemDetails } from '@/comp
 import { PageHeader } from '@/components/p2/shell';
 import FlexibleChart from '@/components/charts/FlexibleChart';
 import { useT } from '@/lib/i18n/provider';
+import { fmtInt, fmtTooltip } from '@/lib/format';
 
 type Tier   = 'basic' | 'intermediate' | 'advanced';
 type Status = 'queued' | 'running' | 'done' | 'error';
@@ -302,8 +303,16 @@ export default function AnalysisRunDetailPage() {
               </div>
             )}
 
-            {/* Số liệu per-template — luôn hiển thị khi có, kể cả overview degraded */}
-            {run.status === 'done' && run.overview?.degraded && (run.results ?? []).some((r) => Array.isArray(r.results_payload?.blocks) && r.results_payload.blocks.length > 0) && (
+            {/* Số liệu per-template — luôn hiển thị khi có, kể cả overview degraded.
+                W6: điều kiện trước đây còn kèm `run.overview?.degraded`, tức là
+                BIỂU ĐỒ CHỈ HIỆN KHI NHẬN XÉT AI BỊ LỖI. Đường chạy bình thường
+                rơi xuống nhánh Overview bên dưới, mà `overview` không có khoá
+                `blocks` (blocks nằm ở `results[].results_payload.blocks`), nên
+                màn hình kết thúc ở `<pre>` dump JSON thô. Chạy thật trên
+                53.628 dòng dữ liệu Đồng Xanh: run `done`, 4 template đều có
+                blocks, mà trang không vẽ một biểu đồ nào.
+                Chính comment này đã ghi "luôn hiển thị" — code mới là thứ sai. */}
+            {run.status === 'done' && (run.results ?? []).some((r) => Array.isArray(r.results_payload?.blocks) && r.results_payload.blocks.length > 0) && (
               <div className="bg-[var(--bg-card)] rounded-lg-custom border border-[var(--border-color)] p-5 shadow-soft-sm">
                 <h3 className="font-serif text-base text-[var(--text-primary)] mb-3">{t('templatesFnewAnalysisRunDetail.overviewDefaultTitle')}</h3>
                 <BlocksView blocks={(run.results ?? []).flatMap((r) => r.results_payload?.blocks ?? [])} summary={undefined} />
@@ -321,6 +330,23 @@ export default function AnalysisRunDetailPage() {
                   : run.framework === '2h' ? <TwoHView c={run.overview} />
                   : run.framework === 'fishbone' ? <FishboneView c={run.overview} />
                   : Array.isArray(run.overview?.blocks) ? <BlocksView blocks={run.overview.blocks} summary={run.overview?.summary} />
+                  : typeof run.overview?.narrative === 'string' ? (
+                    /* Overview của phân tích số liệu là {row_count, col_count,
+                       narrative, templates_run…} — không phải khung phân tích.
+                       Đọc ra câu chữ; dump JSON thô là thứ người dùng không
+                       hiểu và cũng không dùng được. */
+                    <div className="space-y-2">
+                      <p className="text-sm text-[var(--text-primary)] leading-relaxed">{run.overview.narrative}</p>
+                      {typeof run.overview.row_count === 'number' && (
+                        <p className="text-xs text-[var(--text-secondary)]">
+                          {t('templatesFnewAnalysisRunDetail.overviewScale', {
+                            rows: fmtInt(run.overview.row_count),
+                            cols: fmtInt(run.overview.col_count ?? 0),
+                          })}
+                        </p>
+                      )}
+                    </div>
+                  )
                   : <pre className="text-xs bg-[var(--bg-app)]/40 p-3 rounded-md-custom overflow-auto">{JSON.stringify(run.overview, null, 2)}</pre>}
               </div>
             )}
@@ -494,7 +520,24 @@ function BlocksView({ blocks, summary }: { blocks: any[]; summary?: string }) {
           {b.type === 'chart' && b.data_shape ? (
             <FlexibleChart block={b} />
           ) : b.type === 'stats_card' ? (
-            <StatsCard data={b.data ?? {}} />
+            <StatsCard data={b.data ?? {}} labels={b.labels}
+              valueLabels={b.value_labels} units={b.units} />
+          ) : b.type === 'narrative' ? (
+            /* W11 — nhận xét AI đi kèm từng template. Trước đây rơi xuống
+               nhánh cuối và bị in ra JSON thô ({"id":"ai_narrative",...})
+               ngay giữa trang kết quả. `degraded` thì nói bằng giọng khác:
+               thiếu nhận xét không phải là mất kết quả (tenet 13). */
+            <div className={cn(
+              'flex items-start gap-2.5 p-3 rounded-md-custom border',
+              b.degraded
+                ? 'bg-amber-50/60 border-amber-300/60'
+                : 'bg-[var(--bg-app)]/40 border-[var(--border-color)]',
+            )}>
+              {b.degraded
+                ? <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                : <Lightbulb className="w-4 h-4 text-[var(--primary-gold-dark)] shrink-0 mt-0.5" />}
+              <p className="text-sm text-[var(--text-primary)] leading-relaxed">{b.text}</p>
+            </div>
           ) : (
             <pre className="text-xs bg-[var(--bg-app)]/40 p-3 rounded-md-custom overflow-auto">{JSON.stringify(b, null, 2)}</pre>
           )}
@@ -504,7 +547,39 @@ function BlocksView({ blocks, summary }: { blocks: any[]; summary?: string }) {
   );
 }
 
-function StatsCard({ data }: { data: Record<string, unknown> }) {
+/**
+ * W6 — nhãn + đơn vị do BACKEND gửi kèm (`stat_labels.decorate`).
+ * Không có thì rơi về làm đẹp tên khoá như cũ, nên chỉ số mới chưa kịp
+ * đặt tên vẫn hiện được chứ không vỡ màn hình.
+ */
+function statLabel(k: string, labels?: Record<string, string>): string {
+  return labels?.[k] ?? k.replace(/_/g, ' ');
+}
+
+function statValue(
+  k: string, v: unknown,
+  valueLabels?: Record<string, Record<string, string>>,
+  units?: Record<string, string>,
+): string {
+  if (v == null || v === '') return '—';
+  const mapped = valueLabels?.[k]?.[String(v)];
+  if (mapped) return mapped;
+  if (Array.isArray(v)) return v.length ? v.map(String).join(', ') : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  const unit = units?.[k];
+  if (unit && typeof v === 'number') return fmtTooltip(v, unit);
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v);
+}
+
+function StatsCard({
+  data, labels, valueLabels, units,
+}: {
+  data: Record<string, unknown>;
+  labels?: Record<string, string>;
+  valueLabels?: Record<string, Record<string, string>>;
+  units?: Record<string, string>;
+}) {
   // GĐ1c — cặp trustworthy/trust_note KHÔNG phải số liệu: đó là lời cảnh
   // báo về độ tin cậy của chính khối này (backtest churn). Render thành
   // banner đọc được, đừng để rơi vào ô stat thành chữ "false" vô nghĩa.
@@ -533,8 +608,8 @@ function StatsCard({ data }: { data: Record<string, unknown> }) {
     <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">
       {entries.map(([k, v]) => (
         <div key={k} className="p-3 rounded-md-custom bg-[var(--bg-app)]/40 border border-[var(--border-color)]/60">
-          <dt className="text-[10px] font-medium text-[var(--text-secondary)] uppercase tracking-wider">{k.replace(/_/g, ' ')}</dt>
-          <dd className="font-serif text-base text-[var(--text-primary)] mt-0.5">{v == null ? '—' : String(v)}</dd>
+          <dt className="text-[10px] font-medium text-[var(--text-secondary)] uppercase tracking-wider">{statLabel(k, labels)}</dt>
+          <dd className="font-serif text-base text-[var(--text-primary)] mt-0.5">{statValue(k, v, valueLabels, units)}</dd>
         </div>
       ))}
     </dl>

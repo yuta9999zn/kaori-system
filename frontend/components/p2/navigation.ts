@@ -21,7 +21,7 @@ import {
   LayoutDashboard, Database, GitMerge, Lightbulb, BarChart2, Users,
   CheckSquare, FileText, Target, AlertTriangle, Bell, Workflow,
   Shield, Palette, CreditCard, Layers, BookOpen, FlaskConical, TrendingUp,
-  ShieldCheck, FolderKanban, HeartPulse,
+  ShieldCheck, FolderKanban, HeartPulse, Compass,
 } from 'lucide-react';
 
 export interface NavChild {
@@ -41,6 +41,7 @@ export interface NavGroup {
 
 /** Display order of the collapsible super-sections in the sidebar. */
 const SECTION_ORDER_ALL: string[] = [
+  'Bắt đầu',
   'Dữ liệu & Pipeline',
   'Quy trình',
   'Phân tích & Rủi ro',
@@ -64,6 +65,19 @@ export const HIDDEN_NAV_GROUPS: string[] = [
 ];
 
 const NAV_TREE_ALL: NavGroup[] = [
+  // ── Bắt đầu ──────────────────────────────────────────────────────────
+  {
+    // 2026-09-03: chỗ ghi rõ phần mềm này để làm gì, dành cho ai, đã chạy
+    // thật những gì và còn gì mơ hồ — khách mở lên là hiểu ngay, không phải
+    // đoán qua 25 nhóm menu. Đứng đầu sidebar vì là điểm vào cho người mới.
+    title: 'Về Kaori',
+    icon:  Compass,
+    section: 'Bắt đầu',
+    children: [
+      { title: 'Mục đích & lộ trình', path: '/p2/about', phase: 1 },
+    ],
+  },
+
   // ── Dữ liệu & Pipeline ───────────────────────────────────────────────
   {
     // Lõi sản phẩm sau re-core 2026-08-03 (mig 145): nộp cả bộ hồ sơ gọi vốn

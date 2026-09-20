@@ -861,6 +861,34 @@ class TestRuleParseDateFormats:
         assert df2["date"].iloc[0] == expected
         assert parsed == 1
 
+    @pytest.mark.parametrize("raw, expected", [
+        # Đợt thử 15/08 (Online Retail II): ISO ngày KÈM GIỜ trượt hết format,
+        # rơi xuống pd.to_datetime(dayfirst=True) → 2009-12-01 thành 2009-01-12.
+        ("2009-12-01 07:45:00", "2009-12-01"),   # %Y-%m-%d %H:%M:%S
+        ("2009-12-01 07:45",    "2009-12-01"),   # %Y-%m-%d %H:%M
+        ("2009-12-01T07:45:00", "2009-12-01"),   # ISO 8601 'T'
+        ("2009/12/01 07:45:00", "2009-12-01"),   # %Y/%m/%d %H:%M:%S
+        ("01/12/2009 07:45",    "2009-12-01"),   # %d/%m/%Y %H:%M (VN export)
+        ("01/12/2009 07:45:00", "2009-12-01"),   # %d/%m/%Y %H:%M:%S
+    ])
+    def test_datetime_with_time_component_keeps_year_first_order(self, raw, expected):
+        """Regression: a timestamp must parse by explicit format — never fall
+        through to the dayfirst auto-detect, which swaps day/month for any
+        day ≤ 12 and silently corrupts ~40% of a real-world invoice column."""
+        df = pd.DataFrame({"date": [raw]})
+        df2, parsed = rule_parse_date(df, "date")
+        assert df2["date"].iloc[0] == expected
+        assert parsed == 1
+
+    def test_year_first_column_never_uses_dayfirst_fallback(self):
+        """Whole-column check (the 15/08 shape): mixed days ≤12 and >12 with
+        a time part must all keep year-first order — no row-level mixing."""
+        raw = ["2009-12-01 07:45:00", "2009-12-13 09:00:00", "2010-01-05 12:30:00"]
+        df = pd.DataFrame({"date": raw})
+        df2, parsed = rule_parse_date(df, "date")
+        assert list(df2["date"]) == ["2009-12-01", "2009-12-13", "2010-01-05"]
+        assert parsed == 3
+
     def test_pandas_auto_detect_fallback(self):
         """Branch: format loop exhausted but pandas auto-detect succeeds."""
         # "March 1, 2024" is not in the 7 hard-coded formats

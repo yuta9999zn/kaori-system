@@ -1,0 +1,11 @@
+{
+  "label": "P4 · Personal Portal",
+  "position": 4,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "B2C self-signup portal — Module_Design + Screens (mobile-first)"
+}

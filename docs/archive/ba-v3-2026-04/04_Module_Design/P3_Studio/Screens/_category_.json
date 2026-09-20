@@ -1,0 +1,11 @@
+{
+  "label": "P3 · Screens & Sub-features",
+  "position": 3,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "Module → Screen → Sub-feature breakdown chi tiết cho P3 Studio. 9 modules, 62 leaves."
+}

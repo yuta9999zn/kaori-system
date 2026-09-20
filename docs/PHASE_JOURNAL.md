@@ -177,3 +177,91 @@ sai tầng" — chỉ lộ khi chạy dữ liệu thật, không test nào bắt
   chạy lại không gửi trùng (idempotent theo kỳ).
 - **Chung**: giữ nguyên kỷ luật GĐ0/GĐ1 — TDD, gate local đầy đủ, drift
   artefacts cùng PR, verify sống trên UI/file thật trước khi tuyên bố xong.
+
+---
+
+## GĐ1f + Khảo sát toàn cảnh 03/09/2026 (GĐ1f ship 11/08; khảo sát + tab "Về Kaori" 03/09)
+
+### 1. Nhật ký
+
+**GĐ1f (PR #438, main `6cfbada`)** — màn Sức khoẻ DN dựng đủ theo thiết kế
+(vòng điểm, 5 thẻ có delta + sparkline, doanh thu, phân nhóm khách, so sánh
+ngành có ngưỡng `KAORI_BENCHMARK_MIN_TENANTS`, cảnh báo sinh từ số thật);
+mig 147; vá 7 query thiếu filter tenant tường minh (K-1). Kèm fix
+`_detect_encoding` chặn mọi codec multi-byte (charset_normalizer 3.5.0
+đoán cp932 làm CI đỏ dù local xanh).
+
+**Đợt thử chân dung nhà phân phối 15/08** (Online Retail II, 1,07 triệu
+dòng) — churn AUC 0,79 `trustworthy: true`: cờ tin cậy GĐ1c đúng cả hai
+chiều. Lộ 2 lỗi CHẶN + 5 lỗi lệch (ghi trong memory
+`distributor-customer-test-2026-08-15`).
+
+**Khảo sát 03/09 — Kaori đã và đang làm được gì (số đếm từ repo):**
+- BE: ai-orchestrator 223 file test · data-pipeline 38 (828 test xanh) ·
+  llm-gateway 19 · notification 5. 54 router, 40 module reasoning,
+  10 mẫu phân tích (`template_registry.py`), 147 migration.
+- FE: 100 route `/p2/*`; sidebar 25 nhóm / 5 mục; 3 nhóm ẩn
+  (`HIDDEN_NAV_GROUPS`); i18n 5 ngôn ngữ ~8.700 key.
+- **Ba "lõi" đang cùng tồn tại** sau 3 lần đổi hướng: (a) SME decision
+  platform v4 (pipeline + 25 nhóm menu), (b) re-core 03/08 founder gọi vốn
+  (bộ hồ sơ + mâu thuẫn chéo), (c) GĐ1b sức khoẻ DN. Cả ba chạy thật,
+  nhưng khách mở lên **không có chỗ nào nói phần mềm này để làm gì** —
+  đây là điểm mơ hồ lớn nhất, trước cả mọi bug.
+
+**Ship 03/09 (nhánh `feat/about-tab-datetime-fix-survey`):**
+- Tab **"Bắt đầu › Về Kaori"** → `/p2/about` (template `fnew-about.tsx`,
+  `_parts/aboutPage.json` 74 khoá × 5 ngôn ngữ): mục đích, dành cho ai
+  (SME / DA-DS / founder), 5 lõi đang chạy có link, 6 nguyên tắc trung thực
+  AI, bảng **đã chạy / đang hoàn thiện / chưa có**, 3 bước bắt đầu, lộ trình
+  GĐ2. Trang này là *lời cam kết* — cập nhật cùng PR đóng mỗi giai đoạn.
+- **Fix lỗi chặn #1 đợt 15/08** (TDD, +8 test): `rule_parse_date` thêm biến
+  thể kèm giờ (` %H:%M:%S`, ` %H:%M`, `T…`) cho cả 3 họ format + chuỗi
+  năm-trước không bao giờ rơi vào `pd.to_datetime(dayfirst=True)` (chính
+  nhánh này đảo ngày/tháng 41,7% hoá đơn).
+- Gom thí nghiệm ổ D về `experiments/` (gitignored, có README):
+  `kaori-train`, `nnl-harness`, `cdfl-harness-ruby`; xoá clone
+  `kaori-public-build` (HEAD khớp origin). Chưa đụng `D:\Kaori AI\codebase`
+  (prototype tháng 4, 57k file, không git) — chờ anh quyết.
+
+**Bài học / bẫy:**
+1. Heredoc bash trên Windows với file TSX/JSON dài (>150 dòng, có tiếng
+   Việt + dấu nháy) chết "unexpected EOF" — viết file lớn bằng Write tool,
+   heredoc chỉ cho patch ngắn.
+2. `du -sh` trên thư mục có `.venv`/`node_modules` ổ D treo >5 phút —
+   khảo sát bằng `ls` + `git status`, đừng đo dung lượng.
+3. Trang "mục đích" phải là **cam kết có cột "chưa có"** — không có cột đó
+   thì lại thành trang quảng cáo và tái tạo đúng sự mơ hồ đang muốn xoá.
+
+### 2. Phương hướng GĐ2 — Production hoá + mở hướng DA/DS (4–8 tuần)
+
+Giữ nguyên 6 mục GĐ2 đã chốt ở entry GĐ1 (Vault · deploy · backup/alert ·
+GPU · lịch báo cáo · onboarding/billing). **Bổ sung sau khảo sát 03/09**,
+xếp theo giá trị/chi phí — chi tiết + phương án ở
+`docs/superpowers/specs/2026-09-03-da-ds-direction-design.md` (chờ anh duyệt):
+
+7. **Lỗi chặn #2 đợt 15/08** — làm sạch chết lặng ở 1,07tr dòng: watchdog
+   `pipeline_runs` (hiện chỉ canh `analysis_runs`) + chunked cleaning +
+   `UPLOAD_MAX_SIZE_MB` phải nhất quán với trần RAM.
+8. **5 lỗi lệch 15/08**: `statistical.py` lấy `num_cols[0]` làm chỉ tiêu;
+   `detected_purpose` NULL cho file bảng (luật `DERIVE_LINE_TOTAL` chết);
+   danh sách khách nguy cơ xếp theo recency thuần; narrative sức khoẻ nói
+   sai số của chính nó; scorecard coi hoá đơn trả hàng là lỗi + hardcode VND.
+9. **Analyst Workbench (hướng DA/DS)** — chọn chỉ tiêu/tham số trên UI,
+   xem lại từng bước làm sạch (lineage), tải Silver/Gold (Parquet/CSV),
+   so sánh mẫu vs backtest. Đây là *tầng chuyên gia* trên cùng dữ liệu,
+   không phải sản phẩm thứ tư.
+10. **Thu gọn nav** quanh 3 việc: nạp dữ liệu → hiểu DN → hành động; các
+    nhóm không có BE thật thì ẩn như đã làm với Auto DB.
+
+### 3. Tiêu chuẩn GĐ2 (bổ sung)
+
+- **Trang Về Kaori**: mỗi PR đóng giai đoạn PHẢI cập nhật bảng năng lực
+  (đã chạy / đang / chưa) — reviewer đối chiếu với PHASE_JOURNAL.
+- **#7**: upload 1 triệu dòng → run kết thúc `done` hoặc `error` có
+  message, KHÔNG BAO GIỜ treo `schema_review`; đo RAM peak < trần.
+- **#8**: mỗi lỗi có test đỏ→xanh tái hiện đúng dữ liệu Online Retail II.
+- **#9**: DA chọn được `target_col` trên UI và giá trị đó đi tới config
+  template đúng đường (không sửa tay JSON); Silver tải về mở được bằng
+  pandas với dtype đúng.
+- Chung: giữ kỷ luật GĐ0/GĐ1 — TDD, gate local, drift artefacts cùng PR,
+  verify sống trên UI thật.

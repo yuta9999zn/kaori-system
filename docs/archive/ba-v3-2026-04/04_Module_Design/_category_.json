@@ -1,0 +1,12 @@
+{
+  "label": "04 · Module Design",
+  "position": 4,
+  "collapsible": true,
+  "collapsed": false,
+  "className": "kaori-module-docs",
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "Product + UX + Tech Lead design doc cho từng module (P1, P2, P3, P4). Ready cho Figma & engineering breakdown."
+}

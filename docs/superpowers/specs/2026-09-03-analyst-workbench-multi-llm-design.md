@@ -1,0 +1,147 @@
+# Phương án A — Analyst Workbench + Đa LLM (Claude / ChatGPT / AI local) — Design
+
+> **Ngày:** 2026-09-03 · **Trạng thái:** APPROVED hướng (anh chốt A ngày 03/09);
+> chi tiết kỹ thuật dưới đây là bản em xây, anh sửa gì thì sửa trên PR.
+> Thay thế bản DRAFT `2026-09-03-da-ds-direction-design.md` (giữ làm lịch sử).
+
+## 0. Quyết định đã chốt
+
+| # | Câu hỏi | Quyết định | Lý do |
+|---|---|---|---|
+| Q1 | Hướng DA/DS | **A — tầng chuyên gia trên cùng sản phẩm** | Khách trả tiền vẫn là DN; DA/DS là người vận hành. Giữ điểm khác biệt (AI trung thực, dữ liệu ở lại máy). |
+| Q2 | Founder gọi vốn còn là chân dung chính? | **Không — thứ yếu.** Giữ nguyên BE + màn, nhóm "Bộ hồ sơ" rời vị trí đầu sidebar xuống mục "Hiểu doanh nghiệp". | Ba đợt thử dữ liệu thật đều là SME/phân phối; chưa có bộ hồ sơ thật nào qua hệ thống. Không xoá vì 21 test + mig 145 đang chạy tốt. |
+| Q3 | "Support Claude / ChatGPT / AI local" | **Khách tự chọn động cơ AI theo tenant, tự đưa khoá (BYOK), có ngân sách, có minh bạch "dữ liệu đi đâu".** Local Qwen vẫn mặc định (ADR-0015). | Gateway đã có adapter Anthropic/OpenAI/Ollama nhưng khoá là ENV toàn cục, tenant không chọn được. |
+
+## 1. Hiện trạng (đọc từ mã, không đoán)
+
+**Đa LLM — có sẵn:** `llm-gateway/providers.py` (adapter `_call_anthropic`/`_call_openai`/`_call_ollama` + chat variants) · `routing.py::resolve_model` (llm_task_routing + K-4 downgrade) · `external_budget.py` (cap USD → về Qwen) · `tenant_quotas` token/budget · `llm_providers` + `tenant_llm_api_keys` (mig 075, khoá mã hoá bằng tenant field key) · endpoint `/llm-ops/api-keys/{provider}/new` (P1 admin) · `tenant_settings.consent_external_ai` + màn `/settings` toggle · audit `ai_decision_audit` + disclosure K-24.
+
+**Đa LLM — thiếu (gap):**
+- G1 Gateway chỉ đọc `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` **ENV toàn cục** + cờ `EXTERNAL_AI_ENABLED` toàn cục → `tenant_llm_api_keys` được lưu nhưng **không ai dùng**.
+- G2 Dispatch theo tiền tố tên model (`startswith("claude")`) thay vì `llm_models.provider`.
+- G3 Không có "sở thích động cơ" theo tenant: consent = bật/tắt, không chọn được Claude hay ChatGPT, không chọn model, chat luôn Qwen (Rule 4) không có cách mở.
+- G4 P2 không có màn để khách tự nhập khoá / chọn model / xem ngân sách đã tiêu / thử một câu.
+- G5 Registry model dừng ở claude-sonnet-4-6 / gpt-4o (mig 010); giá trong `llm_models` là hằng.
+
+**Workbench — có sẵn:** eligibility `?run_id=`, config lồng theo template, `statistical.py` nhận `config.target_col`, watchdog `analysis_runs`, `silver_rows` JSONB trong Postgres, lineage tag step 8, scorecard 7 chiều.
+
+**Workbench — thiếu:** UI không có ô chọn cột (rơi vào `num_cols[0]`); không có lineage per-rule cho người xem; không tải được Silver/Gold; backtest GĐ1c chỉ trong JSON kết quả; cleaning nạp cả DataFrame (1,07 tr dòng chết lặng), watchdog không canh `pipeline_runs`.
+
+## 2. Kiến trúc tổng — không service mới
+
+```
+P2 /settings/ai  ──►  ai-orchestrator /ai-preferences  ──►  tenant_ai_preferences (mig 148)
+                                                        └►  tenant_llm_api_keys (mig 075, có sẵn)
+mọi caller ──► llm-gateway /v1/infer ──► routing.resolve_model(+preference, +tenant key)
+                                     ──► providers.invoke(provider ← llm_models.provider, key ← tenant→platform)
+                                     ──► audit + disclosure(model thật)
+
+P2 wizard bước 4 ──► POST /analytics/runs {config:{<template>:{target_col…}}}   (W1)
+P2 /p2/pipelines/[id]/lineage ──► data-pipeline /pipelines/{id}/lineage          (W2)
+P2 Silver/Gold ──► data-pipeline /pipelines/{id}/export?layer=silver&fmt=csv|parquet (W3)
+P2 /p2/analysis/runs/[id] ──► khối backtest từ analysis_results (W4)
+data-pipeline clean ──► chunked + memory guard + watchdog pipeline_runs           (W5)
+```
+
+Nguyên tắc chung: K-1 RLS + filter tường minh; K-3 mọi LLM qua gateway; K-4 Qwen mặc định, external chỉ khi `consent_external_ai` **và** preference external; K-5 PII mask trước khi ra ngoài (đã có); K-13 Idempotency-Key trên POST; K-18 khoá tenant nằm mã hoá (Vault prod); K-20 model pin; K-21 bảng mới `gen_uuid_v7()`; K-24 disclosure ghi model thật đã dùng; không hardcode (ngưỡng qua env `KAORI_*`).
+
+## 3. Workstream L — Đa LLM theo tenant
+
+### L1 · Gateway đọc khoá theo tenant (BYOK)
+- Module mới `llm-gateway/tenant_keys.py`: `resolve_api_key(pool, enterprise_id, provider_key) -> str | None`. Đọc `tenant_llm_api_keys` JOIN `llm_providers` (enabled=TRUE), giải mã `api_key_enc` bằng tenant field key (`tenant_field_keys.key_ref` → `vault:`/`inline:`/env, cùng quy ước `shared/crypto.py`; gateway đã có `kaori_vault.py`). Cache TTL `KAORI_TENANT_KEY_TTL_S` (mặc định 300 s), xoá cache khi key đổi (endpoint gọi `POST /internal/cache/invalidate` hoặc đơn giản TTL ngắn — chọn TTL).
+- Thứ tự: khoá tenant → khoá platform ENV (nếu `KAORI_PLATFORM_KEYS_ALLOWED=true`, mặc định true ở dev, **false ở production profile**) → không có khoá ⇒ downgrade Qwen + log `external_no_key` + `model_used` ghi Qwen (không 500).
+- `EXTERNAL_AI_ENABLED` giữ làm cầu dao toàn nền (ops), không còn là điều kiện duy nhất.
+
+### L2 · Provider registry
+- `providers.py`: `PROVIDER_ADAPTERS = {"anthropic": …, "openai": …, "ollama": …}`; `invoke()` nhận thêm `provider: str` và `api_key: str | None`, tra adapter theo provider (từ `llm_models.provider`), bỏ `startswith`. Tiền tố chỉ còn dùng cho `pinned_model` K-20 khi model chưa có trong registry (log cảnh báo).
+- Circuit breaker per provider (nếu chưa có trong gateway: bộ đếm lỗi trong tiến trình, `KAORI_CB_FAILS=5`, `KAORI_CB_OPEN_S=60`; mở ⇒ về Qwen, Rule 5).
+
+### L3 · Sở thích AI theo tenant — mig 148 `tenant_ai_preferences`
+```sql
+CREATE TABLE tenant_ai_preferences (
+  enterprise_id      UUID PRIMARY KEY REFERENCES enterprises(enterprise_id) ON DELETE CASCADE,
+  engine             VARCHAR(16) NOT NULL DEFAULT 'local'  CHECK (engine IN ('local','anthropic','openai')),
+  model_analysis     VARCHAR(64),      -- NULL → llm_task_routing
+  model_chat         VARCHAR(64),
+  model_documents    VARCHAR(64),
+  allow_chat_external BOOLEAN NOT NULL DEFAULT FALSE,   -- mở Rule 4
+  monthly_budget_cents INTEGER,        -- NULL → không cap riêng (tenant_quotas vẫn áp)
+  updated_by         UUID,
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);  -- RLS FORCE + admin_bypass như mig 146
+```
+- Gateway `resolve_model(..., preference)`: nếu `consent_external` **và** `engine != 'local'` ⇒ model = `model_<task_class>` của tenant nếu có, else model external mặc định của provider trong `llm_task_routing.fallback_model_id` / `llm_models` (đầu tiên `is_active` của provider đó). `task_class` suy từ `task` (`chat.*` → chat; `document_*`/`dossier_*` → documents; còn lại analysis). Chat external chỉ khi `allow_chat_external`.
+- `data_residency_strict` (nếu tenant có cờ này ở `enterprises`) vẫn ép local — kiểm tra cột tồn tại lúc implement; nếu không có thì bỏ qua và ghi chú.
+- InferRequest thêm `enterprise_id` đã có; gateway tự đọc preference (1 query, cache TTL 60 s). Không nhận preference từ body (K-12 tinh thần).
+
+### L4 · API ai-orchestrator `routers/ai_preferences.py` (prefix `/ai-preferences`, gateway route + RouteConfigTest)
+- `GET /ai-preferences` → preference + trạng thái khoá từng provider (`has_key`, `label`, `last4` — **không bao giờ trả khoá**) + ngân sách đã tiêu tháng này (từ `llm_token_usage_daily`) + danh sách model đang `is_active` theo provider.
+- `PUT /ai-preferences` (MANAGER) → upsert; validate model thuộc provider của engine.
+- `POST /ai-preferences/keys/{provider_key}` (MANAGER) body `{api_key, label}` → mã hoá bằng tenant field key (tái dùng `add_tenant_key` của llm_ops hoặc gọi chung helper), upsert `tenant_llm_api_keys`; trả `last4`. `DELETE` tương ứng.
+- `POST /ai-preferences/test` → gọi gateway `/v1/infer` task `ai_pref_probe` với prompt cố định ngắn, trả `{model_used, method, latency_ms, disclosure}` để khách thấy "câu này chạy ở đâu".
+- Audit K-6: mỗi PUT/POST/DELETE ghi `decision_audit_log` (ai đổi, đổi gì).
+
+### L5 · Registry model (data mig 149, K-20)
+- Thêm vào `llm_models`: `claude-opus-5`, `claude-sonnet-5` (anthropic), `gpt-5` + `gpt-5-mini` (openai) — giá lấy từ skill `claude-api` lúc implement, không đoán; `is_active` TRUE. Không xoá model cũ (K-20 pin cho workflow đang chạy).
+- `llm_providers` đã có `anthropic`/`openai` rows? kiểm mig 075 seed; thiếu thì thêm.
+
+### L6 · P2 màn `/settings/ai` ("Trí tuệ nhân tạo")
+- Khối 1 **Động cơ**: 3 thẻ radio *Kaori Local (Qwen) — dữ liệu không rời máy* / *Claude (Anthropic)* / *ChatGPT (OpenAI)*; chọn external ⇒ hiện cảnh báo dữ liệu đi ra ngoài + PII được che + bắt buộc `consent_external_ai` bật (link sang toggle).
+- Khối 2 **Khoá API**: ô nhập mật (type=password), nút Lưu → hiện "Đã lưu ••••last4 · nhãn · ngày"; nút Xoá. Không hiện lại khoá.
+- Khối 3 **Model theo việc**: 3 select (phân tích / chat / tài liệu) từ registry của provider; mặc định "theo Kaori".
+- Khối 4 **Ngân sách**: ô cents/tháng + thanh đã tiêu tháng này.
+- Khối 5 **Thử một câu**: nút → hiển thị model thật, phương thức, thời gian, nhãn K-24.
+- Nav: "Hệ thống › Cài đặt AI". i18n `_parts/settingsAi.json` 5 ngôn ngữ.
+
+## 4. Workstream W — Analyst Workbench
+
+### W1 · Chọn cột chỉ tiêu trên UI + BE bỏ `num_cols[0]`
+- BE: `GET /analytics/templates?run_id=` trả thêm `params` per template: `[{key:'target_col', kind:'numeric', required:false, default:<gợi ý>}, {key:'date_col', kind:'date'}, {key:'group_col', kind:'text'}]` — gợi ý default bằng heuristic có tên (ưu tiên cột `amount|revenue|total|doanh_thu` theo dictionary v1.4, không lấy `num_cols[0]` mù). `statistical.py`: nếu không có `target_col` và có >1 cột số ⇒ chọn theo heuristic tên; ghi `target_col_source: 'user'|'heuristic'` vào kết quả để narrative + UI nói rõ.
+- FE bước 4: dưới mỗi template đã chọn hiện form tham số (select cột từ schema Silver của run), gửi `config: {consent_external, <template_id>: {target_col…}}`. Test: Online Retail II → xu hướng đo `amount`.
+
+### W2 · Lineage từng bước làm sạch
+- BE data-pipeline: bảng `pipeline_rule_lineage` (mig 150, K-21): run_id, rule_id, rows_touched, before_sample JSONB (≤3), after_sample JSONB (≤3), duration_ms, created_at. `apply_rules_to_df` đã trả `rows_changed` per rule → ghi.
+- `GET /pipelines/{id}/lineage` → danh sách theo thứ tự chạy + tổng.
+- FE: tab "Dấu vết làm sạch" trên `/p2/pipelines/[id]` (bảng rule · dòng chạm · mẫu trước/sau).
+
+### W3 · Tải Silver / Gold
+- `GET /pipelines/{id}/export?layer=silver|gold&fmt=csv|parquet` — stream, RLS + filter tường minh, `Content-Disposition`, giới hạn `KAORI_EXPORT_MAX_ROWS` (mặc định 2 tr) → 413 nếu vượt. Parquet qua pyarrow (kiểm `requirements.txt`; có pandas ⇒ có pyarrow? xác minh, thiếu thì pin).
+- FE: nút "Tải CSV / Parquet" trên màn Silver (fnew3v1-silver) và Gold. Tenant khác ⇒ 403/404 (test).
+
+### W4 · Màn backtest
+- `analysis_results` của churn đã chứa `backtest` (AUC/precision/recall RFM vs ML + `trustworthy`). FE `/p2/analysis/runs/[id]`: khối "Kiểm chứng mô hình" — bảng 2 cột RFM/ML, cửa sổ thời gian train/test, cờ tin cậy. Không BE mới trừ khi thiếu trường (kiểm lúc làm).
+
+### W5 · File lớn không chết lặng
+- `_do_cleaning`: đọc bronze theo lô `KAORI_CLEAN_CHUNK_ROWS` (mặc định 100.000); **quyết định toàn cột** (hướng ngày `_infer_dayfirst`, kiểu cột, dedup key) tính **một lần trên mẫu `KAORI_CLEAN_SAMPLE_ROWS`=50.000** trước khi lặp lô, truyền vào `apply_rules_to_df` như tham số — tránh mỗi lô đoán khác nhau. Dedup toàn cục bằng set băm khoá dòng (bộ nhớ O(n) băm 16 byte — 1 tr dòng ≈ 16 MB, chấp nhận).
+- Memory guard: đọc trần từ cgroup (`/sys/fs/cgroup/memory.max`), nếu `rss > 0.85*max` ⇒ giảm chunk một nửa; ghi `memory.peak` vào `pipeline_runs.metadata`.
+- Watchdog `pipeline_runs`: sweep giống `analysis watchdog` (`PIPELINE_RUN_STALE_MIN=60`), run `cleaning` quá ngưỡng → `error` + message tiếng người; nằm trong PATH_ALLOWLIST của tenant-filter lint.
+- `UPLOAD_MAX_SIZE_MB` mặc định giữ 100 nhưng thông báo upload nói rõ trần; test: 1,07 tr dòng chạy tới `done` trên máy pilot (đo peak).
+
+## 5. Nav sau khi ship (Q2 áp dụng)
+```
+Bắt đầu          Về Kaori
+Nạp dữ liệu      Tạo pipeline · Lịch sử chạy · Khám phá (Bronze/Silver/Gold)
+Hiểu doanh nghiệp  Sức khoẻ DN · Kết quả phân tích · Kho tri thức & hỏi đáp · Bộ hồ sơ gọi vốn
+Hành động        Báo cáo · Cảnh báo · Khách nguy cơ
+Hệ thống         Cài đặt AI · Người dùng · Gói cước · Tuân thủ AI · Thương hiệu · Cài đặt
+```
+Ẩn (HIDDEN_NAV_GROUPS/PATHS, BE giữ): Chiến lược timeline/họp, Biểu đồ theo loại, Khung phân tích (giữ route), Insight generate (trùng wizard), Rủi ro/Giá trị AI (P2 chưa có dữ liệu thật) — mỗi mục ẩn ghi lý do trong navigation.ts.
+
+## 6. Thứ tự thực hiện (mỗi bước = 1 PR, TDD, gate local, drift artefacts)
+1. **L1+L2+L3(schema)+L5** — gateway BYOK + registry + mig 148/149 (BE thuần, test gateway).
+2. **L4+L6** — API preferences + màn `/settings/ai` + nav "Cài đặt AI".
+3. **W1** — params UI + heuristic tên + `target_col_source`.
+4. **W5** — chunked cleaning + watchdog pipeline_runs.
+5. **W3** — export Silver/Gold.
+6. **W2** — lineage.
+7. **W4** — màn backtest.
+8. **Nav** — thu gọn + Q2 + cập nhật trang Về Kaori (bảng năng lực) + PHASE_JOURNAL.
+
+## 7. Tiêu chuẩn nghiệm thu
+- L: tenant A có khoá Claude + engine=anthropic + consent ⇒ `/v1/infer` dùng Claude với **khoá của A** (audit ghi provider/model); tenant B không khoá ⇒ Qwen + `external_no_key`; tắt consent ⇒ Qwen dù có khoá; chat external chỉ khi `allow_chat_external`; ngân sách chạm ⇒ Qwen; khoá không bao giờ xuất hiện trong response/log; production profile từ chối khoá platform ENV.
+- W1: `target_col` chọn trên UI đi vào `analysis_runs.config` đúng shape; xu hướng đo đúng cột; narrative nêu nguồn cột.
+- W5: 1,07 tr dòng → `done`/`error` có message, không treo; `memory.peak` < trần.
+- W3: file tải về mở bằng pandas, dtype khớp dictionary; cross-tenant 403/404.
+- W2: mỗi rule có rows_touched + mẫu; UI hiện đủ.
+- W4: số trên màn = số trong `analysis_results.backtest`.
+- Chung: suite 4 service xanh; drift artefacts (openapi fastapi 0.136.3, FE types, schema_snapshot, RouteConfigTest) cùng PR; verify sống trên UI thật.

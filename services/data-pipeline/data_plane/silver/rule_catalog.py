@@ -133,9 +133,27 @@ _AMBIG_DATE_RE = re.compile(r"^\s*(\d{1,2})[/.\-](\d{1,2})[/.\-]\d{2,4}\s*$")
 
 # Year-first formats are unambiguous and tried first; the day/month-first
 # families are then ordered by the direction inferred from the column itself.
-_ISO_DATE_FORMATS = ["%Y-%m-%d", "%Y/%m/%d"]
-_DMY_FORMATS = ["%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%d/%m/%y"]
-_MDY_FORMATS = ["%m/%d/%Y", "%m-%d-%Y", "%m.%d.%Y", "%m/%d/%y"]
+# Every family also carries its timestamp variants (" %H:%M:%S", " %H:%M",
+# ISO-8601 "T"). Without them a value like ``2009-12-01 07:45:00`` misses
+# every explicit format and falls through to the dayfirst auto-detect, which
+# reads year-first strings day-first and silently swaps day/month for every
+# day ≤ 12 — 41.7% of a real invoice column in the 15/08 distributor test.
+_TIME_SUFFIXES = ["", " %H:%M:%S", " %H:%M", "T%H:%M:%S", "T%H:%M"]
+
+
+def _with_time(dates: list[str]) -> list[str]:
+    """Expand date formats into date + timestamp variants (date-only first)."""
+    return [d + t for t in _TIME_SUFFIXES for d in dates]
+
+
+_ISO_DATE_FORMATS = _with_time(["%Y-%m-%d", "%Y/%m/%d"])
+_DMY_FORMATS = _with_time(["%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%d/%m/%y"])
+_MDY_FORMATS = _with_time(["%m/%d/%Y", "%m-%d-%Y", "%m.%d.%Y", "%m/%d/%y"])
+
+# Year-first strings (``2009-12-01…``) are unambiguous: the auto-detect
+# fallback must NOT be told dayfirst for them, or pandas/dateutil swaps the
+# month and day.
+_YEAR_FIRST_RE = re.compile(r"^\s*\d{4}[/.\-]")
 
 # Tie-break direction for a column that gives NO disambiguating signal (every
 # day/month part ≤ 12 → genuinely ambiguous). VN/ISO-region convention is
@@ -214,9 +232,13 @@ def rule_parse_date(df: pd.DataFrame, col: str, **_) -> tuple[pd.DataFrame, int]
                 return result
             except (ValueError, TypeError):
                 continue
-        # Pandas auto-detect as last resort, with the inferred direction.
+        # Pandas auto-detect as last resort, with the inferred direction —
+        # except for year-first strings, whose order is already fixed.
         try:
-            result = pd.to_datetime(s, dayfirst=dayfirst).strftime("%Y-%m-%d")
+            if _YEAR_FIRST_RE.match(s):
+                result = pd.to_datetime(s).strftime("%Y-%m-%d")
+            else:
+                result = pd.to_datetime(s, dayfirst=dayfirst).strftime("%Y-%m-%d")
             parsed += 1
             return result
         except Exception:

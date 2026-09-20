@@ -1,0 +1,11 @@
+{
+  "label": "P1 · Platform Manager",
+  "position": 1,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "Internal admin portal — Module_Design + Screens"
+}

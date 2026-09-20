@@ -1,0 +1,12 @@
+{
+  "label": "Business Analyst",
+  "position": 1,
+  "collapsible": true,
+  "collapsed": false,
+  "className": "kaori-ba-docs",
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "Tài liệu nghiệp vụ Kaori AI — Feature Tree, FDD, Validation, Messages, Domain Entities"
+}

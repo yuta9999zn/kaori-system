@@ -1,0 +1,12 @@
+{
+  "label": "01 · Product Design",
+  "position": 1,
+  "collapsible": true,
+  "collapsed": false,
+  "className": "kaori-product-docs",
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "Core product artifacts — Feature Tree (cây tính năng), FDD (Functional Design Document), định hướng sản phẩm & module UX"
+}

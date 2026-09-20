@@ -1,0 +1,12 @@
+{
+  "label": "03 · Domain Entity",
+  "position": 3,
+  "collapsible": true,
+  "collapsed": false,
+  "className": "kaori-domain-docs",
+  "link": {
+    "type": "doc",
+    "id": "00_Overview"
+  },
+  "description": "Entity catalog theo bounded context (DDD) tuân thủ 25 SQL Antipatterns + Kise AP numbering. 16 files, ~92 entities."
+}

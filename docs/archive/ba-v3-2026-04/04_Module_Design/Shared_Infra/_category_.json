@@ -1,0 +1,11 @@
+{
+  "label": "Shared Infra + Payment",
+  "position": 5,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "Cross-portal services — Module_Design + Surfaces"
+}

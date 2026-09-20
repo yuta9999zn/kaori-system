@@ -1,0 +1,11 @@
+{
+  "label": "Shared · Screens & API Catalog",
+  "position": 5,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "Module → Screen/API → Sub-feature breakdown chi tiết cho Shared Infrastructure + Payment. 15 modules, ~188 leaves."
+}

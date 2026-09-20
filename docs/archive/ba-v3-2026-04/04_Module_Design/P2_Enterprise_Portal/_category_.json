@@ -1,0 +1,11 @@
+{
+  "label": "P2 · Enterprise Portal",
+  "position": 2,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "Data Intelligence core portal — Module_Design + Screens (largest)"
+}

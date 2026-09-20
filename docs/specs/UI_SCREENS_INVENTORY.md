@@ -43,6 +43,7 @@ Route base: `/p2/*`. Users: MANAGER (≥1 required), OPERATOR, ANALYST, VIEWER.
 |---|---|---|
 | P2-01 | Enterprise Login / Activate Key | Login flow + first-time activation |
 | P2-38 | Sức khoẻ doanh nghiệp (`/p2/maturity`) | GĐ1b 2026-08-11 — bản đồ 5 trục từ dữ liệu thật + stage + nhận định AI (K-24) + gợi ý + lịch sử kỳ |
+| P2-39 | Về Kaori — Mục đích & lộ trình (`/p2/about`) | 2026-09-03 — trang cam kết: phần mềm để làm gì, dành cho ai (SME / DA-DS / founder), 5 lõi đang chạy, 6 nguyên tắc trung thực AI, bảng năng lực đã chạy / đang hoàn thiện / chưa có, 3 bước bắt đầu, lộ trình GĐ2. Mục nav mới "Bắt đầu › Về Kaori". Cập nhật cùng PR đóng mỗi giai đoạn |
 | P2-02 | Onboarding Wizard | Company, branding, departments, invite, wedge selection |
 | P2-03 | Enterprise Dashboard | ROI/NOV, health score, alerts, quota, insights |
 | P2-04 | Organization / Departments | Folders, quota allocation, sensitivity tags |

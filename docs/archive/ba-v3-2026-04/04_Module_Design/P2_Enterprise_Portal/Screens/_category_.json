@@ -1,0 +1,11 @@
+{
+  "label": "P2 · Screens & Sub-features",
+  "position": 2,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "README"
+  },
+  "description": "Module → Screen → Sub-feature breakdown chi tiết cho P2 Enterprise Portal. 24 modules, ~579 leaves."
+}

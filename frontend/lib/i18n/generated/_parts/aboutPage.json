@@ -1,0 +1,520 @@
+{
+  "aboutPage.title": {
+    "vi": "Về Kaori",
+    "en": "About Kaori",
+    "ja": "Kaoriについて",
+    "ko": "Kaori 소개",
+    "zh": "关于 Kaori"
+  },
+  "aboutPage.subtitle": {
+    "vi": "Phần mềm này để làm gì, dành cho ai, đã chạy thật những gì và còn gì chưa có.",
+    "en": "What this software is for, who it serves, what actually runs today and what does not yet.",
+    "ja": "このソフトウェアの目的、対象ユーザー、現在実際に動いている機能とまだ無い機能。",
+    "ko": "이 소프트웨어의 목적, 대상 사용자, 현재 실제로 동작하는 기능과 아직 없는 기능.",
+    "zh": "本软件的用途、面向对象、目前真正可用的功能以及尚未具备的功能。"
+  },
+  "aboutPage.purpose.heading": {
+    "vi": "Kaori AI để làm gì?",
+    "en": "What is Kaori AI for?",
+    "ja": "Kaori AIの目的",
+    "ko": "Kaori AI의 목적",
+    "zh": "Kaori AI 的用途"
+  },
+  "aboutPage.purpose.body": {
+    "vi": "Kaori biến dữ liệu và tài liệu sẵn có của doanh nghiệp (file Excel/CSV bán hàng, khách hàng, công nợ; hồ sơ, hợp đồng, kế hoạch) thành nhận định có căn cứ, có trích dẫn và có mức tin cậy — để người ra quyết định biết doanh nghiệp đang ở đâu và nên đi hướng nào, mà không cần đội ngũ kỹ sư dữ liệu.",
+    "en": "Kaori turns the data and documents a business already has (sales, customer and receivables spreadsheets; dossiers, contracts, plans) into grounded, cited findings with an explicit confidence level — so decision makers know where the business stands and where to go next, without a data engineering team.",
+    "ja": "Kaoriは、企業が既に持つデータや文書（売上・顧客・売掛のExcel/CSV、資料、契約、計画）を、根拠と出典と信頼度を明示した所見に変えます。データエンジニアのチームがなくても、意思決定者が「今どこにいて、次にどこへ向かうべきか」を把握できます。",
+    "ko": "Kaori는 기업이 이미 가진 데이터와 문서(매출·고객·채권 Excel/CSV, 서류, 계약, 계획)를 근거와 출처, 신뢰도가 명시된 인사이트로 바꿉니다. 데이터 엔지니어 팀 없이도 의사결정자가 회사의 현재 위치와 다음 방향을 알 수 있습니다.",
+    "zh": "Kaori 将企业已有的数据和文档（销售、客户、应收的 Excel/CSV；材料、合同、计划）转化为有依据、有引用、有可信度标注的判断，让决策者无需数据工程团队也能知道企业处于何处、该往哪走。"
+  },
+  "aboutPage.purpose.tagline": {
+    "vi": "AI chỉ viết nhận định từ số đã được tính; thiếu căn cứ thì nói \"chưa đủ dữ liệu\" chứ không bịa.",
+    "en": "The AI only writes from numbers already computed; when evidence is missing it says \"not enough data\" instead of making things up.",
+    "ja": "AIは計算済みの数値からのみ所見を書きます。根拠が足りなければ「データ不足」と言い、決して捏造しません。",
+    "ko": "AI는 이미 계산된 숫자로만 판단을 씁니다. 근거가 부족하면 지어내지 않고 \"데이터 부족\"이라고 말합니다.",
+    "zh": "AI 只基于已计算出的数字撰写判断；证据不足时会说“数据不足”，绝不编造。"
+  },
+  "aboutPage.audience.heading": {
+    "vi": "Dành cho ai",
+    "en": "Who it is for",
+    "ja": "対象ユーザー",
+    "ko": "대상 사용자",
+    "zh": "面向对象"
+  },
+  "aboutPage.audience.sme.title": {
+    "vi": "Chủ doanh nghiệp / quản lý SME",
+    "en": "SME owners and managers",
+    "ja": "中小企業の経営者・管理者",
+    "ko": "중소기업 대표 / 관리자",
+    "zh": "中小企业主 / 管理者"
+  },
+  "aboutPage.audience.sme.body": {
+    "vi": "Muốn biết sức khoẻ doanh nghiệp, khách nào sắp rời bỏ, doanh thu đang đi đâu — bằng tiếng kinh doanh, không phải thuật ngữ kỹ thuật.",
+    "en": "Want to know the health of the business, which customers are about to churn, where revenue is going — in business language, not technical jargon.",
+    "ja": "事業の健全性、離脱しそうな顧客、売上の行方を、専門用語ではなくビジネスの言葉で知りたい方。",
+    "ko": "회사의 건강 상태, 이탈 직전 고객, 매출 흐름을 기술 용어가 아닌 비즈니스 언어로 알고 싶은 분.",
+    "zh": "希望用业务语言而非技术术语了解企业健康度、哪些客户即将流失、营收去向。"
+  },
+  "aboutPage.audience.analyst.title": {
+    "vi": "Nhà phân tích & khoa học dữ liệu",
+    "en": "Data analysts & data scientists",
+    "ja": "データアナリスト・データサイエンティスト",
+    "ko": "데이터 분석가 & 데이터 과학자",
+    "zh": "数据分析师与数据科学家"
+  },
+  "aboutPage.audience.analyst.body": {
+    "vi": "Cần một đường dữ liệu tin cậy (Bronze → Silver → Gold), điểm chất lượng 7 chiều, mô hình có backtest và kết quả giải thích được — để bàn giao cho quản lý thay vì làm lại từ đầu mỗi tháng. Đây là hướng phát triển chính sắp tới.",
+    "en": "Need a trustworthy data path (Bronze → Silver → Gold), a 7-dimension quality score, backtested models and explainable results — to hand over to management instead of rebuilding every month. This is the main direction going forward.",
+    "ja": "信頼できるデータ経路（Bronze → Silver → Gold）、7次元の品質スコア、バックテスト済みモデル、説明可能な結果が必要な方。毎月ゼロから作り直さず経営層へ引き渡せます。今後の主要な開発方向です。",
+    "ko": "신뢰할 수 있는 데이터 경로(Bronze → Silver → Gold), 7차원 품질 점수, 백테스트된 모델, 설명 가능한 결과가 필요한 분. 매달 처음부터 다시 만들지 않고 경영진에 전달할 수 있습니다. 앞으로의 주요 개발 방향입니다.",
+    "zh": "需要可信的数据链路（Bronze → Silver → Gold）、7 维质量评分、经过回测的模型和可解释的结果，以便交付给管理层而不是每月重做。这是接下来的主要发展方向。"
+  },
+  "aboutPage.audience.founder.title": {
+    "vi": "Founder chuẩn bị gọi vốn",
+    "en": "Founders preparing to raise",
+    "ja": "資金調達を準備する創業者",
+    "ko": "투자 유치를 준비하는 창업자",
+    "zh": "准备融资的创始人"
+  },
+  "aboutPage.audience.founder.body": {
+    "vi": "Nộp cả bộ hồ sơ (pitch deck, kế hoạch, mô hình tài chính, cap table…) để Kaori đọc chéo và chỉ ra mâu thuẫn giữa các tài liệu trước khi nhà đầu tư phát hiện.",
+    "en": "Submit the whole dossier (pitch deck, plan, financial model, cap table…) so Kaori cross-reads it and flags contradictions between documents before investors do.",
+    "ja": "資料一式（ピッチデッキ、事業計画、財務モデル、キャップテーブル等）を提出すると、Kaoriが横断的に読み、投資家より先に文書間の矛盾を指摘します。",
+    "ko": "서류 전체(피치덱, 사업계획, 재무모델, 캡테이블 등)를 제출하면 Kaori가 교차로 읽고 투자자가 발견하기 전에 문서 간 모순을 짚어줍니다.",
+    "zh": "提交整套材料（路演稿、计划、财务模型、股权表等），Kaori 交叉阅读并在投资人发现之前指出文档间的矛盾。"
+  },
+  "aboutPage.cores.heading": {
+    "vi": "Những gì đang chạy thật",
+    "en": "What runs for real today",
+    "ja": "現在実際に動いている機能",
+    "ko": "현재 실제로 동작하는 기능",
+    "zh": "目前真正运行的功能"
+  },
+  "aboutPage.cores.pipeline.title": {
+    "vi": "Đường dữ liệu & phân tích",
+    "en": "Data pipeline & analysis",
+    "ja": "データパイプラインと分析",
+    "ko": "데이터 파이프라인 & 분석",
+    "zh": "数据管道与分析"
+  },
+  "aboutPage.cores.pipeline.body": {
+    "vi": "Tải file lên → nhận diện cột → làm sạch → chấm chất lượng 7 chiều → 10 mẫu phân tích (xu hướng, phân nhóm, cohort, churn có backtest, bất thường, hồi quy…). Mỗi bước có bằng chứng và có thể chạy lại.",
+    "en": "Upload → column detection → cleaning → 7-dimension quality score → 10 analysis templates (trend, clustering, cohort, backtested churn, anomaly, regression…). Every step leaves evidence and can be re-run.",
+    "ja": "アップロード → 列の検出 → クリーニング → 7次元品質スコア → 10種の分析テンプレート（トレンド、クラスタリング、コホート、バックテスト付き離脱予測、異常検知、回帰など）。各ステップに証跡があり再実行できます。",
+    "ko": "업로드 → 열 인식 → 정제 → 7차원 품질 점수 → 10개 분석 템플릿(추세, 군집, 코호트, 백테스트된 이탈, 이상치, 회귀 등). 모든 단계에 증거가 남고 재실행할 수 있습니다.",
+    "zh": "上传 → 列识别 → 清洗 → 7 维质量评分 → 10 个分析模板（趋势、聚类、同期群、经回测的流失、异常、回归等）。每一步都有证据并可重跑。"
+  },
+  "aboutPage.cores.pipeline.cta": {
+    "vi": "Tạo pipeline mới",
+    "en": "Create a pipeline",
+    "ja": "パイプラインを作成",
+    "ko": "파이프라인 만들기",
+    "zh": "创建管道"
+  },
+  "aboutPage.cores.health.title": {
+    "vi": "Sức khoẻ doanh nghiệp",
+    "en": "Business health map",
+    "ja": "事業の健全性マップ",
+    "ko": "기업 건강 지도",
+    "zh": "企业健康地图"
+  },
+  "aboutPage.cores.health.body": {
+    "vi": "Chấm 5 trục (doanh thu, khách hàng, chất lượng dữ liệu, tri thức, vận hành) từ chính dữ liệu đã nạp, kèm giai đoạn phát triển, điểm mạnh / rủi ro, khuyến nghị có mức tác động và lịch sử theo kỳ.",
+    "en": "Scores 5 axes (revenue, customers, data quality, knowledge, operations) from the data already loaded, with development stage, strengths / risks, impact-ranked recommendations and period history.",
+    "ja": "取り込み済みデータから5軸（売上、顧客、データ品質、ナレッジ、運営）を採点。成長ステージ、強み／リスク、影響度付きの提言、期ごとの履歴を表示します。",
+    "ko": "이미 적재된 데이터로 5개 축(매출, 고객, 데이터 품질, 지식, 운영)을 채점하고 성장 단계, 강점/리스크, 영향도 순 권고, 기간별 이력을 보여줍니다.",
+    "zh": "基于已载入的数据对 5 个维度（营收、客户、数据质量、知识、运营）打分，附发展阶段、优势/风险、按影响度排序的建议和历史记录。"
+  },
+  "aboutPage.cores.health.cta": {
+    "vi": "Xem bản đồ sức khoẻ",
+    "en": "Open the health map",
+    "ja": "マップを開く",
+    "ko": "건강 지도 열기",
+    "zh": "查看健康地图"
+  },
+  "aboutPage.cores.dossier.title": {
+    "vi": "Bộ hồ sơ gọi vốn",
+    "en": "Fundraising dossier",
+    "ja": "資金調達資料一式",
+    "ko": "투자 유치 서류철",
+    "zh": "融资材料集"
+  },
+  "aboutPage.cores.dossier.body": {
+    "vi": "Đọc cả bộ 6 loại tài liệu, trích nguyên văn từng khẳng định rồi đối chiếu chéo: số nào lệch giữa pitch deck và mô hình tài chính, điều khoản nào mâu thuẫn — kèm nguồn.",
+    "en": "Reads all 6 document types, quotes each claim verbatim and cross-checks: which figure differs between pitch deck and financial model, which clauses contradict — with sources.",
+    "ja": "6種類の文書一式を読み、各主張を原文のまま抽出して照合。ピッチデッキと財務モデルで食い違う数値、矛盾する条項を出典付きで示します。",
+    "ko": "6종 문서 전체를 읽고 각 주장을 원문 그대로 인용한 뒤 교차 검증합니다. 피치덱과 재무모델 간 어긋나는 숫자, 모순되는 조항을 출처와 함께 보여줍니다.",
+    "zh": "阅读全部 6 类文档，逐条原文引用并交叉核对：路演稿与财务模型哪个数字不一致、哪些条款相互矛盾，并附来源。"
+  },
+  "aboutPage.cores.dossier.cta": {
+    "vi": "Mở bộ hồ sơ",
+    "en": "Open dossiers",
+    "ja": "資料一式を開く",
+    "ko": "서류철 열기",
+    "zh": "打开材料集"
+  },
+  "aboutPage.cores.kb.title": {
+    "vi": "Kho tri thức & hỏi đáp có trích dẫn",
+    "en": "Knowledge base & cited Q&A",
+    "ja": "ナレッジベースと出典付きQ&A",
+    "ko": "지식 베이스 & 출처 있는 Q&A",
+    "zh": "知识库与带引用问答"
+  },
+  "aboutPage.cores.kb.body": {
+    "vi": "Kết quả phân tích tự chảy vào kho tri thức có nguồn và ngày. Hỏi Kaori bằng tiếng thường, câu trả lời trích dẫn về đúng lượt phân tích — và tự nhắc nếu số đó chưa đủ tin cậy.",
+    "en": "Analysis results flow into a knowledge base with source and date. Ask Kaori in plain language; answers cite the exact analysis run — and warn you when that number is not yet trustworthy.",
+    "ja": "分析結果は出典と日付付きでナレッジベースに蓄積。普通の言葉で質問すると、該当する分析実行を引用して回答し、数値の信頼性が不十分なら自ら注意を促します。",
+    "ko": "분석 결과가 출처와 날짜와 함께 지식 베이스로 흘러갑니다. 일상 언어로 물으면 정확한 분석 실행을 인용해 답하고, 그 숫자가 아직 신뢰할 수 없으면 스스로 경고합니다.",
+    "zh": "分析结果自动带来源和日期进入知识库。用自然语言提问，回答会引用对应的分析运行，并在该数字尚不可信时主动提醒。"
+  },
+  "aboutPage.cores.kb.cta": {
+    "vi": "Mở kho tri thức",
+    "en": "Open the knowledge base",
+    "ja": "ナレッジベースを開く",
+    "ko": "지식 베이스 열기",
+    "zh": "打开知识库"
+  },
+  "aboutPage.cores.report.title": {
+    "vi": "Báo cáo PDF tiếng Việt",
+    "en": "Vietnamese PDF reports",
+    "ja": "ベトナム語PDFレポート",
+    "ko": "베트남어 PDF 리포트",
+    "zh": "越南语 PDF 报告"
+  },
+  "aboutPage.cores.report.body": {
+    "vi": "Xuất một lượt phân tích thành PDF: số liệu, nhận định, biểu đồ và nhãn minh bạch \"nội dung do AI tạo\" theo quy định EU AI Act.",
+    "en": "Export an analysis run as a PDF: figures, findings, charts and the EU AI Act \"generated by AI\" transparency label.",
+    "ja": "分析実行をPDFに出力：数値、所見、グラフ、EU AI法に基づく「AI生成」透明性ラベル付き。",
+    "ko": "분석 실행을 PDF로 내보냅니다: 수치, 판단, 차트, EU AI Act에 따른 \"AI 생성\" 투명성 라벨 포함.",
+    "zh": "将一次分析导出为 PDF：数据、判断、图表以及符合欧盟 AI 法案的“AI 生成”透明标签。"
+  },
+  "aboutPage.cores.report.cta": {
+    "vi": "Xem báo cáo",
+    "en": "Open reports",
+    "ja": "レポートを開く",
+    "ko": "리포트 열기",
+    "zh": "查看报告"
+  },
+  "aboutPage.principles.heading": {
+    "vi": "Nguyên tắc Kaori giữ với bạn",
+    "en": "Principles Kaori keeps with you",
+    "ja": "Kaoriがあなたと守る原則",
+    "ko": "Kaori가 지키는 원칙",
+    "zh": "Kaori 对您的承诺"
+  },
+  "aboutPage.principles.1": {
+    "vi": "Dữ liệu ở lại máy chủ của bạn: mô hình AI chạy tại chỗ (Qwen). Chỉ gửi ra nhà cung cấp ngoài khi bạn bật đồng ý, và luôn che thông tin cá nhân trước.",
+    "en": "Your data stays on your server: the AI model runs locally (Qwen). It only reaches an external vendor when you opt in, and personal data is masked first.",
+    "ja": "データはお客様のサーバーに留まります。AIモデルはローカル（Qwen）で動作し、外部ベンダーへはオプトイン時のみ、個人情報をマスクしてから送信します。",
+    "ko": "데이터는 귀사 서버에 남습니다. AI 모델은 로컬(Qwen)에서 실행되며, 외부 공급자에게는 동의했을 때만, 개인정보를 가린 뒤 전송합니다.",
+    "zh": "数据留在您的服务器：AI 模型本地运行（Qwen）。仅在您明确同意时才发送给外部供应商，且事先遮蔽个人信息。"
+  },
+  "aboutPage.principles.2": {
+    "vi": "AI chỉ viết từ số đã tính bằng mã thuần; không có phép tính nào do mô hình ngôn ngữ tự nghĩ ra.",
+    "en": "The AI only writes from numbers computed by plain code; no figure is invented by the language model.",
+    "ja": "AIはコードで計算済みの数値からのみ記述します。言語モデルが数値を作り出すことはありません。",
+    "ko": "AI는 순수 코드로 계산된 숫자로만 글을 씁니다. 언어 모델이 숫자를 만들어내지 않습니다.",
+    "zh": "AI 只根据纯代码计算出的数字撰写；没有任何数字由语言模型自行编造。"
+  },
+  "aboutPage.principles.3": {
+    "vi": "Thiếu căn cứ thì nói thẳng \"chưa đủ dữ liệu\" kèm cách bổ sung — không bao giờ điền số 0 cho đẹp màn hình.",
+    "en": "When evidence is missing it says \"not enough data\" and how to fill the gap — never a zero to make the screen look full.",
+    "ja": "根拠が不足すれば「データ不足」と補完方法を明示します。画面を埋めるためにゼロを入れることはありません。",
+    "ko": "근거가 부족하면 \"데이터 부족\"과 보완 방법을 밝힙니다. 화면을 채우려고 0을 넣지 않습니다.",
+    "zh": "证据不足时直接说“数据不足”并说明补充方法，绝不为了好看填 0。"
+  },
+  "aboutPage.principles.4": {
+    "vi": "Dự báo phải đo được: mô hình rời bỏ được backtest theo thời gian; nếu độ chính xác ngang tung đồng xu, cảnh báo đi theo con số đến tận câu trả lời của chat.",
+    "en": "Predictions must be measured: the churn model is backtested over time; if accuracy is coin-flip level, the warning travels with the number all the way into chat answers.",
+    "ja": "予測は測定可能でなければなりません。離脱モデルは時系列でバックテストし、精度がコイン投げ程度なら、その警告は数値とともにチャットの回答まで届きます。",
+    "ko": "예측은 측정되어야 합니다. 이탈 모델은 시간순으로 백테스트하며, 정확도가 동전 던지기 수준이면 경고가 숫자와 함께 채팅 답변까지 따라갑니다.",
+    "zh": "预测必须可度量：流失模型按时间回测；若准确率与抛硬币相当，该警告会随数字一路带到聊天回答中。"
+  },
+  "aboutPage.principles.5": {
+    "vi": "Mọi nội dung do AI tạo đều có nhãn minh bạch; mọi quyết định tự động đều có nhật ký để truy lại.",
+    "en": "Every AI-generated output carries a transparency label; every automated decision is logged and traceable.",
+    "ja": "AI生成コンテンツには必ず透明性ラベルを付け、自動判断はすべて記録され追跡可能です。",
+    "ko": "모든 AI 생성 콘텐츠에 투명성 라벨이 붙고, 모든 자동 결정은 기록되어 추적할 수 있습니다.",
+    "zh": "所有 AI 生成内容均带透明标签；所有自动决策均有日志可追溯。"
+  },
+  "aboutPage.principles.6": {
+    "vi": "Dữ liệu gốc không bao giờ bị sửa: tầng Bronze chỉ thêm, không xoá; mọi tệp trùng được nhận ra bằng dấu vân tay.",
+    "en": "Raw data is never altered: the Bronze layer is append-only; duplicate files are recognised by fingerprint.",
+    "ja": "元データは決して改変されません。Bronze層は追記のみで、重複ファイルはフィンガープリントで検出します。",
+    "ko": "원본 데이터는 절대 수정되지 않습니다. Bronze 계층은 추가만 가능하며 중복 파일은 지문으로 식별합니다.",
+    "zh": "原始数据永不修改：Bronze 层只增不删，重复文件通过指纹识别。"
+  },
+  "aboutPage.status.heading": {
+    "vi": "Trạng thái năng lực",
+    "en": "Capability status",
+    "ja": "機能の状況",
+    "ko": "기능 상태",
+    "zh": "功能状态"
+  },
+  "aboutPage.status.note": {
+    "vi": "Bảng này được cập nhật mỗi khi đóng một giai đoạn. Cột giữa và cột phải là để bạn không kỳ vọng nhầm.",
+    "en": "Updated each time a phase closes. The middle and right columns exist so you do not expect the wrong thing.",
+    "ja": "各フェーズ終了時に更新。中央と右の列は、誤った期待をしないためのものです。",
+    "ko": "각 단계가 끝날 때마다 갱신합니다. 가운데와 오른쪽 열은 잘못된 기대를 막기 위한 것입니다.",
+    "zh": "每个阶段结束时更新。中间和右侧两列是为了避免错误期待。"
+  },
+  "aboutPage.status.live.title": {
+    "vi": "Đã chạy thật",
+    "en": "Running for real",
+    "ja": "実運用中",
+    "ko": "실제 동작",
+    "zh": "已可用"
+  },
+  "aboutPage.status.live.1": {
+    "vi": "Tải Excel/CSV, nhận diện cột, làm sạch (ngày, tiền tệ, trùng lặp)",
+    "en": "Excel/CSV upload, column detection, cleaning (dates, currency, duplicates)",
+    "ja": "Excel/CSVアップロード、列検出、クリーニング（日付・通貨・重複）",
+    "ko": "Excel/CSV 업로드, 열 인식, 정제(날짜·통화·중복)",
+    "zh": "Excel/CSV 上传、列识别、清洗（日期、货币、重复）"
+  },
+  "aboutPage.status.live.2": {
+    "vi": "Điểm chất lượng 7 chiều, chiều nào không áp dụng thì nói lý do",
+    "en": "7-dimension quality score; non-applicable dimensions explain why",
+    "ja": "7次元品質スコア（非該当の次元は理由を明示）",
+    "ko": "7차원 품질 점수(해당 없는 차원은 이유 설명)",
+    "zh": "7 维质量评分，不适用的维度说明原因"
+  },
+  "aboutPage.status.live.3": {
+    "vi": "10 mẫu phân tích, churn ML có backtest + cờ tin cậy",
+    "en": "10 analysis templates, backtested ML churn + trust flag",
+    "ja": "10種の分析テンプレート、バックテスト付き離脱ML＋信頼フラグ",
+    "ko": "10개 분석 템플릿, 백테스트된 ML 이탈 + 신뢰 플래그",
+    "zh": "10 个分析模板，带回测的 ML 流失 + 可信标记"
+  },
+  "aboutPage.status.live.4": {
+    "vi": "Bản đồ sức khoẻ 5 trục + lịch sử kỳ",
+    "en": "5-axis health map + period history",
+    "ja": "5軸の健全性マップ＋期別履歴",
+    "ko": "5축 건강 지도 + 기간별 이력",
+    "zh": "5 维健康地图 + 历史记录"
+  },
+  "aboutPage.status.live.5": {
+    "vi": "Bộ hồ sơ gọi vốn: bắt mâu thuẫn chéo có trích dẫn",
+    "en": "Fundraising dossier: cited cross-document contradictions",
+    "ja": "資金調達資料：出典付きの文書間矛盾検出",
+    "ko": "투자 서류철: 출처 있는 문서 간 모순 탐지",
+    "zh": "融资材料集：带引用的跨文档矛盾检测"
+  },
+  "aboutPage.status.live.6": {
+    "vi": "Kho tri thức + chat trích dẫn về lượt phân tích",
+    "en": "Knowledge base + chat citing the analysis run",
+    "ja": "ナレッジベース＋分析実行を引用するチャット",
+    "ko": "지식 베이스 + 분석 실행을 인용하는 채팅",
+    "zh": "知识库 + 引用分析运行的聊天"
+  },
+  "aboutPage.status.live.7": {
+    "vi": "Xuất PDF tiếng Việt có nhãn minh bạch",
+    "en": "Vietnamese PDF export with transparency label",
+    "ja": "透明性ラベル付きベトナム語PDF出力",
+    "ko": "투명성 라벨이 있는 베트남어 PDF 내보내기",
+    "zh": "带透明标签的越南语 PDF 导出"
+  },
+  "aboutPage.status.live.8": {
+    "vi": "Giao diện 5 ngôn ngữ (VI/EN/JA/KO/ZH)",
+    "en": "5-language UI (VI/EN/JA/KO/ZH)",
+    "ja": "5言語UI（VI/EN/JA/KO/ZH）",
+    "ko": "5개 언어 UI(VI/EN/JA/KO/ZH)",
+    "zh": "5 种语言界面（VI/EN/JA/KO/ZH）"
+  },
+  "aboutPage.status.wip.title": {
+    "vi": "Đang hoàn thiện",
+    "en": "In progress",
+    "ja": "開発中",
+    "ko": "진행 중",
+    "zh": "完善中"
+  },
+  "aboutPage.status.wip.1": {
+    "vi": "Lịch gửi báo cáo định kỳ qua email",
+    "en": "Scheduled periodic report emails",
+    "ja": "定期レポートのメール配信スケジュール",
+    "ko": "정기 리포트 이메일 예약",
+    "zh": "定期报告邮件计划"
+  },
+  "aboutPage.status.wip.2": {
+    "vi": "So sánh ngành (cần đủ số doanh nghiệp tham gia mới công bố)",
+    "en": "Industry benchmark (published only once enough businesses take part)",
+    "ja": "業界ベンチマーク（参加企業が十分集まってから公開）",
+    "ko": "업계 벤치마크(참여 기업이 충분할 때만 공개)",
+    "zh": "行业对比（参与企业足够多时才发布）"
+  },
+  "aboutPage.status.wip.3": {
+    "vi": "File lớn trên 100 MB / 1 triệu dòng (hiện chạm trần bộ nhớ)",
+    "en": "Files above 100 MB / 1M rows (currently hits the memory ceiling)",
+    "ja": "100MB／100万行超のファイル（現在はメモリ上限に達する）",
+    "ko": "100MB / 100만 행 이상 파일(현재 메모리 한계에 도달)",
+    "zh": "超过 100 MB / 100 万行的文件（目前触及内存上限）"
+  },
+  "aboutPage.status.wip.4": {
+    "vi": "Nhận định AI nhanh hơn (GPU hoặc nhà cung cấp ngoài khi bạn đồng ý)",
+    "en": "Faster AI findings (GPU or external vendor when you opt in)",
+    "ja": "より高速なAI所見（GPUまたはオプトイン時の外部ベンダー）",
+    "ko": "더 빠른 AI 판단(GPU 또는 동의 시 외부 공급자)",
+    "zh": "更快的 AI 判断（GPU 或经您同意的外部供应商）"
+  },
+  "aboutPage.status.wip.5": {
+    "vi": "Chọn chỉ tiêu phân tích ngay trên giao diện (hiện phải cấu hình tay)",
+    "en": "Choosing the analysis target column in the UI (currently manual config)",
+    "ja": "分析対象列をUIで選択（現在は手動設定）",
+    "ko": "분석 대상 열을 UI에서 선택(현재 수동 설정)",
+    "zh": "在界面上选择分析指标列（目前需手动配置）"
+  },
+  "aboutPage.status.missing.title": {
+    "vi": "Chưa có — đừng kỳ vọng",
+    "en": "Not yet — do not expect",
+    "ja": "未提供 — 期待しないでください",
+    "ko": "아직 없음 — 기대하지 마세요",
+    "zh": "尚未提供 — 请勿期待"
+  },
+  "aboutPage.status.missing.1": {
+    "vi": "Kết nối trực tiếp tới cơ sở dữ liệu / API / phần mềm kế toán",
+    "en": "Direct connectors to databases / APIs / accounting software",
+    "ja": "データベース／API／会計ソフトへの直接接続",
+    "ko": "데이터베이스 / API / 회계 소프트웨어 직접 연결",
+    "zh": "直接连接数据库 / API / 会计软件"
+  },
+  "aboutPage.status.missing.2": {
+    "vi": "Không gian SQL / notebook cho nhà phân tích",
+    "en": "SQL / notebook workspace for analysts",
+    "ja": "アナリスト向けSQL／ノートブック環境",
+    "ko": "분석가용 SQL / 노트북 작업공간",
+    "zh": "面向分析师的 SQL / 笔记本工作区"
+  },
+  "aboutPage.status.missing.3": {
+    "vi": "Quy trình tự động (workflow) — đang tạm ẩn khỏi menu",
+    "en": "Automated workflows — temporarily hidden from the menu",
+    "ja": "自動ワークフロー — 現在メニューから非表示",
+    "ko": "자동 워크플로 — 현재 메뉴에서 숨김",
+    "zh": "自动化流程 — 暂时从菜单隐藏"
+  },
+  "aboutPage.status.missing.4": {
+    "vi": "Phân quyền chi tiết theo phòng ban / thuộc tính",
+    "en": "Fine-grained access control by department / attribute",
+    "ja": "部門・属性別の詳細なアクセス制御",
+    "ko": "부서 / 속성별 세부 권한 관리",
+    "zh": "按部门 / 属性的精细权限控制"
+  },
+  "aboutPage.status.missing.5": {
+    "vi": "Bản chạy trên đám mây có bảo hành vận hành (đang là bản thí điểm)",
+    "en": "Operated cloud edition with SLA (currently a pilot build)",
+    "ja": "SLA付きのクラウド運用版（現在はパイロット版）",
+    "ko": "SLA가 있는 클라우드 운영판(현재 파일럿 빌드)",
+    "zh": "带 SLA 的云端运营版（目前为试点版本）"
+  },
+  "aboutPage.start.heading": {
+    "vi": "Bắt đầu trong 3 bước",
+    "en": "Get started in 3 steps",
+    "ja": "3ステップで開始",
+    "ko": "3단계로 시작하기",
+    "zh": "三步开始"
+  },
+  "aboutPage.start.1.title": {
+    "vi": "Tải một file lên",
+    "en": "Upload a file",
+    "ja": "ファイルをアップロード",
+    "ko": "파일 업로드",
+    "zh": "上传一个文件"
+  },
+  "aboutPage.start.1.body": {
+    "vi": "Excel hoặc CSV bán hàng / khách hàng. Kaori nhận diện cột, bạn xác nhận, rồi làm sạch và chấm chất lượng.",
+    "en": "A sales or customer Excel/CSV. Kaori detects columns, you confirm, then it cleans and scores quality.",
+    "ja": "売上または顧客のExcel/CSV。Kaoriが列を検出し、確認後にクリーニングと品質採点を行います。",
+    "ko": "매출 또는 고객 Excel/CSV. Kaori가 열을 인식하고, 확인하면 정제 후 품질을 채점합니다.",
+    "zh": "销售或客户的 Excel/CSV。Kaori 识别列，您确认后进行清洗并评分。"
+  },
+  "aboutPage.start.2.title": {
+    "vi": "Xem sức khoẻ doanh nghiệp",
+    "en": "See the business health",
+    "ja": "事業の健全性を見る",
+    "ko": "기업 건강 보기",
+    "zh": "查看企业健康"
+  },
+  "aboutPage.start.2.body": {
+    "vi": "Một màn hình trả lời \"đang ở đâu, mạnh gì, rủi ro gì, nên làm gì trước\".",
+    "en": "One screen answering \"where are we, what is strong, what is at risk, what to do first\".",
+    "ja": "「今どこにいて、何が強く、何がリスクで、まず何をすべきか」に答える一画面。",
+    "ko": "\"지금 어디에 있고, 무엇이 강하며, 무엇이 위험하고, 무엇을 먼저 할지\"에 답하는 한 화면.",
+    "zh": "一个页面回答“处于何处、强在哪、风险在哪、先做什么”。"
+  },
+  "aboutPage.start.3.title": {
+    "vi": "Hỏi Kaori",
+    "en": "Ask Kaori",
+    "ja": "Kaoriに質問",
+    "ko": "Kaori에게 질문",
+    "zh": "向 Kaori 提问"
+  },
+  "aboutPage.start.3.body": {
+    "vi": "Hỏi bằng tiếng thường trong kho tri thức; câu trả lời có trích dẫn. Xuất PDF khi cần gửi đi.",
+    "en": "Ask in plain language in the knowledge base; answers are cited. Export a PDF when you need to send it on.",
+    "ja": "ナレッジベースで普通の言葉で質問。回答には出典付き。送付が必要ならPDFに出力。",
+    "ko": "지식 베이스에서 일상 언어로 질문하세요. 답변에 출처가 있습니다. 보내야 할 때는 PDF로 내보내세요.",
+    "zh": "在知识库中用自然语言提问，回答带引用。需要发送时导出 PDF。"
+  },
+  "aboutPage.roadmap.heading": {
+    "vi": "Lộ trình tiếp theo",
+    "en": "What comes next",
+    "ja": "今後のロードマップ",
+    "ko": "다음 로드맵",
+    "zh": "后续路线图"
+  },
+  "aboutPage.roadmap.body": {
+    "vi": "Giai đoạn 2 là \"production hoá\": biến bản thí điểm thành dịch vụ vận hành được, đồng thời mở hướng cho nhà phân tích dữ liệu.",
+    "en": "Phase 2 is \"productionisation\": turning the pilot into an operable service while opening the product up to data analysts.",
+    "ja": "フェーズ2は「本番化」。パイロットを運用可能なサービスにしつつ、データアナリスト向けに製品を広げます。",
+    "ko": "2단계는 \"프로덕션화\"입니다. 파일럿을 운영 가능한 서비스로 만들면서 데이터 분석가를 위한 방향을 엽니다.",
+    "zh": "第二阶段是“生产化”：把试点变成可运营的服务，同时向数据分析师开放。"
+  },
+  "aboutPage.roadmap.1": {
+    "vi": "Bí mật & bảo mật thật (Vault), triển khai đám mây một lệnh, sao lưu có diễn tập khôi phục.",
+    "en": "Real secrets management (Vault), one-command cloud deploy, backups with rehearsed restore.",
+    "ja": "本番の秘密情報管理（Vault）、ワンコマンドのクラウド展開、復旧訓練済みバックアップ。",
+    "ko": "실제 비밀 관리(Vault), 원커맨드 클라우드 배포, 복구 연습을 거친 백업.",
+    "zh": "真正的密钥管理（Vault）、一键云部署、经过恢复演练的备份。"
+  },
+  "aboutPage.roadmap.2": {
+    "vi": "Cảnh báo vận hành có người nhận, giám sát thời gian sinh nhận định, GPU cho mô hình.",
+    "en": "Operational alerts with owners, latency monitoring for AI findings, GPU for the model.",
+    "ja": "担当者付きの運用アラート、AI所見の応答時間監視、モデル用GPU。",
+    "ko": "담당자가 있는 운영 알림, AI 판단 지연 모니터링, 모델용 GPU.",
+    "zh": "有负责人的运营告警、AI 判断耗时监控、模型 GPU。"
+  },
+  "aboutPage.roadmap.3": {
+    "vi": "Lịch gửi báo cáo định kỳ, không gửi trùng khi chạy lại.",
+    "en": "Scheduled periodic reports, no duplicate sends on re-run.",
+    "ja": "定期レポート配信、再実行時の重複送信なし。",
+    "ko": "정기 리포트 예약, 재실행 시 중복 발송 없음.",
+    "zh": "定期报告计划，重跑不重复发送。"
+  },
+  "aboutPage.roadmap.4": {
+    "vi": "Cho nhà phân tích: chọn chỉ tiêu và tham số ngay trên giao diện, xem lại từng bước làm sạch, tải xuống dữ liệu Silver/Gold.",
+    "en": "For analysts: pick targets and parameters in the UI, review each cleaning step, download Silver/Gold data.",
+    "ja": "アナリスト向け：UIで対象とパラメータを選択、各クリーニング手順の確認、Silver/Goldデータのダウンロード。",
+    "ko": "분석가용: UI에서 대상과 매개변수 선택, 각 정제 단계 검토, Silver/Gold 데이터 다운로드.",
+    "zh": "面向分析师：在界面选择指标和参数、逐步查看清洗过程、下载 Silver/Gold 数据。"
+  },
+  "aboutPage.roadmap.5": {
+    "vi": "Xử lý file lớn theo lô (1 triệu dòng trở lên) không chết lặng.",
+    "en": "Chunked processing for large files (1M+ rows) that never dies silently.",
+    "ja": "大容量ファイル（100万行以上）のチャンク処理、静かに落ちない。",
+    "ko": "대용량 파일(100만 행 이상) 청크 처리, 조용히 죽지 않음.",
+    "zh": "大文件（100 万行以上）分块处理，不会静默失败。"
+  },
+  "aboutPage.roadmap.6": {
+    "vi": "Thu gọn menu quanh ba việc chính: nạp dữ liệu → hiểu doanh nghiệp → hành động.",
+    "en": "Slim the menu around three jobs: load data → understand the business → act.",
+    "ja": "メニューを3つの仕事に絞る：データ取込 → 事業理解 → 行動。",
+    "ko": "메뉴를 세 가지 일로 압축: 데이터 적재 → 기업 이해 → 실행.",
+    "zh": "把菜单收敛到三件事：载入数据 → 理解企业 → 行动。"
+  },
+  "aboutPage.footer.note": {
+    "vi": "Trang này là lời cam kết, không phải quảng cáo: nếu bạn thấy điều gì ở đây không đúng với thực tế, hãy báo cho chúng tôi.",
+    "en": "This page is a commitment, not marketing: if anything here does not match reality, tell us.",
+    "ja": "このページは宣伝ではなく約束です。実際と異なる点があればお知らせください。",
+    "ko": "이 페이지는 광고가 아니라 약속입니다. 실제와 다른 점이 있으면 알려주세요.",
+    "zh": "本页面是承诺而非广告：如有与实际不符之处，请告诉我们。"
+  }
+}

@@ -1,5 +1,7 @@
 """Clean router — GET /clean/suggestions, POST /clean/apply"""
 import json
+import math
+import os
 import uuid
 from typing import Any, Optional
 from uuid import UUID
@@ -15,6 +17,7 @@ from datetime import datetime, timezone
 from ..data_plane.silver.rule_catalog import (
     get_applicable_rules, RULE_BY_ID, apply_rules_to_df, measure_amount_signals,
 )
+from ..data_plane.silver.memory_guard import MemoryGuard
 from ..data_plane.silver.quality import compute_scorecard
 from ..shared.audit import log_decision
 from ..shared.db import acquire_for_tenant
@@ -154,6 +157,15 @@ async def apply_cleaning_rules(
         )
         if not run:
             raise HTTPException(404, "Run not found")
+        if run["status"] == "cleaning":
+            # W5 — 'cleaning' là trạng thái mới (mig 150). Bấm lần hai lúc
+            # đang chạy phải nói "đang chạy", không phải "không đủ điều
+            # kiện" — hai câu đó dẫn người dùng đi hai hướng khác hẳn.
+            raise HTTPException(
+                409,
+                "Dữ liệu của lần chạy này đang được làm sạch. Vui lòng đợi "
+                "kết quả, hoặc tải lại trang để xem tiến độ.",
+            )
         if run["status"] not in ("schema_review", "bronze_complete", "cleaning_pending"):
             raise HTTPException(400, f"Run status '{run['status']}' not eligible for cleaning")
         has_schema = await conn.fetchval(
@@ -195,12 +207,38 @@ async def _run_cleaning(*, run_id: str, rule_ids: list[str], enterprise_id: str)
 
 async def _do_cleaning(*, run_id: str, rule_ids: list[str], enterprise_id: str) -> None:
     """Heavy path (BackgroundTask): rule application + Silver write, sets
-    status='silver_complete'. K-2: Bronze rows never modified."""
+    status='silver_complete'. K-2: Bronze rows never modified.
+
+    W5 (lỗi CHẶN #2 đợt thử 15/08) — hình dạng bộ nhớ đã đổi. Bản cũ giữ
+    cùng lúc trong RAM: toàn bộ bronze Record của CẢ run, danh sách dict
+    dựng lại từ chúng, DataFrame, và `silver_records` của cả run kèm chuỗi
+    JSON. Với 1,07 triệu dòng, tổng đó vượt trần container → OOM-kill →
+    SIGKILL → không `except` nào chạy → run nằm im không lỗi.
+
+    Bản này:
+
+      * đọc bronze **theo trang** trên khoá `(file_id, row_index)` thay vì
+        một cú `fetch` cả run;
+      * xử lý **từng file một** và **ghi Silver theo lô** ngay sau khi
+        xong file đó, thay vì gom cả run rồi mới ghi;
+      * đặt `status='cleaning'` + `cleaning_started_at` để watchdog có cái
+        mà canh (mig 150) — trước đây trạng thái vẫn là `schema_review`,
+        trùng với trạng thái nghỉ hợp lệ nên không ai phân biệt được;
+      * ghi `metrics.memory_peak_mb` để lần sau còn đối chiếu số thật.
+
+    **Ngữ nghĩa làm sạch KHÔNG đổi**: luật vẫn chạy trên DataFrame của cả
+    một file, đúng như trước. Chia lô cho chính việc áp luật là chuyện
+    khác hẳn — khử trùng lặp, ngưỡng ngoại lệ và suy luận ngày/tháng đều
+    là quyết định toàn cột, chia nhỏ mà không làm từng luật hiểu lô sẽ
+    lặng lẽ đổi kết quả làm sạch. Việc đó tách riêng, không nhét vào PR
+    đang sửa lỗi treo.
+    """
     enterprise_uuid = UUID(enterprise_id)
     run_uuid = UUID(run_id)
+    guard = MemoryGuard(chunk_rows=_clean_chunk_rows())
 
+    # ── 1. Lược đồ + đánh dấu "đang làm sạch" ───────────────────────
     async with acquire_for_tenant(enterprise_id) as conn:
-        # Load canonical schema for this run
         schema_rows = await conn.fetch(
             """SELECT cs.source_column, cs.canonical_name, cs.data_type,
                       bf.file_id, bf.detected_purpose
@@ -213,67 +251,72 @@ async def _do_cleaning(*, run_id: str, rule_ids: list[str], enterprise_id: str) 
         if not schema_rows:
             raise ValueError("No confirmed schema found — confirm schema first")
 
-        # Build per-file column map: {file_id → {source_col → canonical_name}}
-        file_col_map: dict[uuid.UUID, dict[str, str]] = {}
-        file_type_map: dict[uuid.UUID, dict[str, str]] = {}
-        file_purpose: dict[uuid.UUID, str | None] = {}
-        for row in schema_rows:
-            fid = row["file_id"]
-            file_col_map.setdefault(fid, {})[row["source_column"]] = row["canonical_name"]
-            file_type_map.setdefault(fid, {})[row["canonical_name"]] = row["data_type"]
-            file_purpose[fid] = row["detected_purpose"]
-
-        # Load all bronze rows for this run
-        bronze_rows = await conn.fetch(
-            """SELECT br.row_id, br.file_id, br.row_index, br.raw_data
-               FROM bronze_rows br
-               JOIN bronze_files bf ON bf.file_id = br.file_id
-               WHERE bf.run_id = $1 AND br.enterprise_id = $2
-               ORDER BY br.file_id, br.row_index""",
-            run_uuid, enterprise_uuid
+        # Trạng thái phải đổi TRƯỚC khi làm việc nặng: nếu tiến trình chết
+        # ở giữa, watchdog cần thấy 'cleaning' chứ không phải 'schema_review'.
+        await conn.execute(
+            """UPDATE pipeline_runs
+                  SET status='cleaning', cleaning_started_at=NOW(), updated_at=NOW()
+                WHERE run_id=$1 AND enterprise_id=$2""",
+            run_uuid, enterprise_uuid,
         )
-        if not bronze_rows:
-            raise ValueError("No bronze data found for this run")
 
-    # Group bronze rows by file
-    from collections import defaultdict
-    rows_by_file: dict[uuid.UUID, list] = defaultdict(list)
-    for row in bronze_rows:
-        rows_by_file[row["file_id"]].append(row)
+    # Build per-file column map: {file_id → {source_col → canonical_name}}
+    file_col_map: dict[uuid.UUID, dict[str, str]] = {}
+    file_type_map: dict[uuid.UUID, dict[str, str]] = {}
+    file_purpose: dict[uuid.UUID, str | None] = {}
+    for row in schema_rows:
+        fid = row["file_id"]
+        file_col_map.setdefault(fid, {})[row["source_column"]] = row["canonical_name"]
+        file_type_map.setdefault(fid, {})[row["canonical_name"]] = row["data_type"]
+        file_purpose[fid] = row["detected_purpose"]
 
-    # Process each file separately (different schemas per sheet)
-    silver_records: list[dict[str, Any]] = []
+    # ── 2. Danh sách file của run ───────────────────────────────────
+    async with acquire_for_tenant(enterprise_id) as conn:
+        file_rows = await conn.fetch(
+            """SELECT file_id FROM bronze_files
+                WHERE run_id = $1 AND enterprise_id = $2
+                ORDER BY file_id""",
+            run_uuid, enterprise_uuid,
+        )
+    file_ids = [r["file_id"] for r in file_rows]
+    if not file_ids:
+        raise ValueError("No bronze data found for this run")
+
+    # Xoá Silver cũ của run một lần, trước khi ghi lại (idempotent re-apply).
+    async with acquire_for_tenant(enterprise_id) as conn:
+        await conn.execute(
+            "DELETE FROM silver_rows WHERE run_id=$1 AND enterprise_id=$2",
+            run_uuid, enterprise_uuid,
+        )
+
     rules_audit: list[dict[str, Any]] = []
-    # Per-file scorecards: file_id -> compute_scorecard() return. Aggregated
-    # into a run-level overall + dimensions for pipeline_runs after the loop.
     scorecards: dict[uuid.UUID, dict[str, Any]] = {}
+    per_file_counts: dict[Any, int] = {}
+    silver_total = 0
+    applied_rule_ids = [r for r in rule_ids if RULE_BY_ID.get(r)]
 
-    for file_id, file_rows in rows_by_file.items():
+    # ── 3. Từng file: đọc theo trang → áp luật → ghi theo lô ────────
+    for file_id in file_ids:
         col_map = file_col_map.get(file_id, {})
         data_types = file_type_map.get(file_id, {})
         purpose = file_purpose.get(file_id)
 
-        # Build DataFrame from raw_data, renaming source → canonical
-        records = []
-        row_ids = []
-        row_indices = []
-        for br in file_rows:
-            raw = br["raw_data"]
-            if isinstance(raw, str):
-                raw = json.loads(raw)
-            canonical_row = {
-                col_map.get(k, k): v for k, v in raw.items()
-            }
-            records.append(canonical_row)
-            row_ids.append(br["row_id"])
-            row_indices.append(br["row_index"])
+        records, row_ids = await _read_bronze_paged(
+            enterprise_id=enterprise_id,
+            enterprise_uuid=enterprise_uuid,
+            file_id=file_id,
+            col_map=col_map,
+            guard=guard,
+        )
+        if not records:
+            continue
 
         df = pd.DataFrame(records)
-        orig_len = len(df)
+        records = []  # nhả sớm: DataFrame đã sao chép dữ liệu
+        guard.sample()
 
         # Apply requested rules
-        applied, rows_changed = apply_rules_to_df(df, rule_ids, data_types)
-        df = applied
+        df, rows_changed = apply_rules_to_df(df, rule_ids, data_types)
 
         # Stage 4 — 7-dim quality scorecard on the cleaned sheet. Stored
         # per-file so the FE can drill from run → file → dimension → issues.
@@ -288,105 +331,63 @@ async def _do_cleaning(*, run_id: str, rule_ids: list[str], enterprise_id: str) 
                 "category": RULE_BY_ID.get(rule_id, {}).get("category", "UNIVERSAL"),
             })
 
-        # Handle row removal: rows that still exist after filtering
-        # df may be shorter if REMOVE_EMPTY_ROWS or DEDUP rules ran
-        # Map surviving rows back to their bronze row_id by original index
-        surviving_indices = df.index.tolist() if hasattr(df, 'index') else list(range(len(df)))
-        applied_rule_ids = [r for r in rule_ids if RULE_BY_ID.get(r)]
+        written = await _write_silver_batched(
+            enterprise_id=enterprise_id,
+            enterprise_uuid=enterprise_uuid,
+            run_uuid=run_uuid,
+            file_id=file_id,
+            df=df,
+            row_ids=row_ids,
+            applied_rule_ids=applied_rule_ids,
+            guard=guard,
+        )
+        per_file_counts[file_id] = written
+        silver_total += written
 
-        for new_idx, orig_idx in enumerate(surviving_indices):
-            bronze_row_id = row_ids[orig_idx] if orig_idx < len(row_ids) else None
-            row_data = df.iloc[new_idx].where(pd.notna(df.iloc[new_idx]), other=None).to_dict()
-            # Convert numpy types to native Python for JSON serialisation
-            row_data = {
-                k: (v.item() if hasattr(v, "item") else v)
-                for k, v in row_data.items()
-            }
-            silver_records.append({
-                "file_id": file_id,
-                "enterprise_id": enterprise_uuid,
-                "run_id": run_uuid,
-                "bronze_row_id": bronze_row_id,
-                "row_index": new_idx,
-                "row_data": row_data,
-                "applied_rules": applied_rule_ids,
-                "quality_score": _compute_quality(row_data),
-            })
+        del df
+        row_ids = []
+        guard.sample()
 
-    # Persist silver rows + audit records in one transaction
-    # NB: acquire_for_tenant already opens a transaction so we don't nest a
-    # second `conn.transaction()` block — the LOCAL setting + writes live in
-    # the wrapper's transaction.
+    # ── 4. Kết sổ ───────────────────────────────────────────────────
     async with acquire_for_tenant(enterprise_id) as conn:
-        # Delete any existing silver rows for this run (idempotent re-apply)
-        await conn.execute(
-            "DELETE FROM silver_rows WHERE run_id=$1 AND enterprise_id=$2",
-            run_uuid, enterprise_uuid
-        )
-
-        # Bulk-insert silver rows. executemany pipelines the batch server-side
-        # — the previous await-per-row loop made one round-trip per row, so a
-        # multi-sheet workbook (tens of thousands of rows) blew past the
-        # gateway timeout → 504 at Step 3.
-        await conn.executemany(
-            """INSERT INTO silver_rows
-               (file_id, enterprise_id, bronze_row_id, run_id,
-                row_index, row_data, applied_rules, quality_score)
-               VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8)""",
-            [
-                (
-                    rec["file_id"],
-                    rec["enterprise_id"],
-                    rec["bronze_row_id"],
-                    rec["run_id"],
-                    rec["row_index"],
-                    json.dumps(rec["row_data"]),
-                    rec["applied_rules"],
-                    rec["quality_score"],
-                )
-                for rec in silver_records
-            ],
-        )
-
         # Record cleaning rules applied (batched — same round-trip concern)
-        await conn.executemany(
-            """INSERT INTO cleaning_rules_applied
-               (file_id, enterprise_id, rule_id, rule_category,
-                affected_column, rows_affected, user_approved)
-               VALUES ($1,$2,$3,$4,$5,$6,true)""",
-            [
-                (
-                    audit["file_id"],
-                    enterprise_uuid,
-                    audit["rule_id"],
-                    audit["category"],
-                    audit.get("col"),
-                    audit["rows_affected"],
-                )
-                for audit in rules_audit
-            ],
-        )
+        if rules_audit:
+            await conn.executemany(
+                """INSERT INTO cleaning_rules_applied
+                   (file_id, enterprise_id, rule_id, rule_category,
+                    affected_column, rows_affected, user_approved)
+                   VALUES ($1,$2,$3,$4,$5,$6,true)""",
+                [
+                    (
+                        audit["file_id"],
+                        enterprise_uuid,
+                        audit["rule_id"],
+                        audit["category"],
+                        audit.get("col"),
+                        audit["rows_affected"],
+                    )
+                    for audit in rules_audit
+                ],
+            )
 
         # Aggregate per-file scorecards into a single run-level overall +
         # dimensions JSON. Row-weighted across files so a big sheet with
         # many issues drags the run score down, not a tiny config sheet.
         run_scorecard = _aggregate_scorecards(scorecards)
 
-        # Advance pipeline status + persist scorecard. quality_score now
-        # carries the weighted overall (Stage 4 spec), not the legacy
-        # null-rate stub; quality_dimensions JSON breaks it down per
-        # dimension + issue list for the FE drill-down (mig 065).
         await conn.execute(
             """UPDATE pipeline_runs
                SET status='silver_complete',
                    row_count_silver=$1,
                    quality_score=$2,
                    quality_dimensions=$3::jsonb,
+                   metrics=$4::jsonb,
                    updated_at=NOW()
-               WHERE run_id=$4 AND enterprise_id=$5""",
-            len(silver_records),
+               WHERE run_id=$5 AND enterprise_id=$6""",
+            silver_total,
             run_scorecard["overall"],
             json.dumps(run_scorecard),
+            json.dumps(guard.metrics()),
             run_uuid,
             enterprise_uuid,
         )
@@ -396,7 +397,7 @@ async def _do_cleaning(*, run_id: str, rule_ids: list[str], enterprise_id: str) 
     event_bus.publish(run_uuid, {
         "run_id":           str(run_uuid),
         "status":           "silver_complete",
-        "row_count_silver": len(silver_records),
+        "row_count_silver": silver_total,
         "updated_at":       datetime.now(timezone.utc).isoformat(),
     })
 
@@ -407,16 +408,9 @@ async def _do_cleaning(*, run_id: str, rule_ids: list[str], enterprise_id: str) 
     # ("where did this gold_view_row come from?" → silver_row → run
     # bundle → bronze_file). Best-effort: failures log + skip, no
     # impact on the primary pipeline.
-    #
-    # Group silver rows by file_id (a single /clean call may span
-    # multiple files in a multi-sheet upload).
-    files_in_run = {rec["file_id"] for rec in silver_records}
-    if files_in_run:
+    if per_file_counts:
         from ..shared.lineage import record_edge as _record_lineage
-        per_file_counts: dict[Any, int] = {}
-        for rec in silver_records:
-            per_file_counts[rec["file_id"]] = per_file_counts.get(rec["file_id"], 0) + 1
-        for fid in files_in_run:
+        for fid, count in per_file_counts.items():
             await _record_lineage(
                 enterprise_id=enterprise_uuid,
                 from_kind="bronze_file",
@@ -429,7 +423,7 @@ async def _do_cleaning(*, run_id: str, rule_ids: list[str], enterprise_id: str) 
                 transformation="stage4.clean.apply_rules",
                 run_id=run_uuid,
                 metadata={
-                    "row_count":      per_file_counts[fid],
+                    "row_count":      count,
                     "quality_score":  run_scorecard["overall"],
                     "rules_applied":  len(rules_audit),
                 },
@@ -463,12 +457,167 @@ async def _do_cleaning(*, run_id: str, rule_ids: list[str], enterprise_id: str) 
     await emit(kafka_topics.PIPELINE_SILVER_COMPLETE, {
         "run_id": run_id,
         "enterprise_id": enterprise_id,
-        "row_count": len(silver_records),
+        "row_count": silver_total,
     })
 
     log.info("pipeline.clean.applied",
-             run_id=run_id, silver_rows=len(silver_records),
-             rules=rule_ids)
+             run_id=run_id, silver_rows=silver_total,
+             rules=rule_ids, **guard.metrics())
+
+
+def _clean_chunk_rows() -> int:
+    """Số dòng bronze đọc mỗi trang. Env để ops hạ xuống trên máy bé mà
+    không phải sửa mã."""
+    try:
+        return max(1000, int(os.getenv("KAORI_CLEAN_CHUNK_ROWS", "100000")))
+    except ValueError:
+        return 100_000
+
+
+def _silver_write_batch() -> int:
+    """Số dòng Silver mỗi lần `executemany`."""
+    try:
+        return max(500, int(os.getenv("KAORI_SILVER_WRITE_BATCH", "5000")))
+    except ValueError:
+        return 5000
+
+
+async def _read_bronze_paged(
+    *,
+    enterprise_id: str,
+    enterprise_uuid: UUID,
+    file_id: uuid.UUID,
+    col_map: dict[str, str],
+    guard: MemoryGuard,
+) -> tuple[list[dict[str, Any]], list[Any]]:
+    """Đọc bronze của MỘT file theo trang, trả về (records, row_ids).
+
+    Phân trang theo khoá `(file_id, row_index)` chứ không dùng OFFSET:
+    OFFSET phải bỏ qua n dòng đầu mỗi lần nên tổng chi phí là O(n²) —
+    với 1 triệu dòng thì riêng việc phân trang đã chậm hơn cả làm sạch.
+    Mig 150 thêm chỉ mục cho đúng khoá này.
+
+    Vẫn giữ cả file trong RAM (luật cần DataFrame toàn file). Cái tiết
+    kiệm được ở đây là không bao giờ giữ đồng thời Record của asyncpg và
+    bản dict dựng lại từ chúng cho CẢ run — đó là hai khối lớn nhất.
+    """
+    records: list[dict[str, Any]] = []
+    row_ids: list[Any] = []
+    last_index = -1
+
+    while True:
+        limit = guard.chunk_rows
+        async with acquire_for_tenant(enterprise_id) as conn:
+            page = await conn.fetch(
+                """SELECT row_id, row_index, raw_data
+                     FROM bronze_rows
+                    WHERE file_id = $1 AND enterprise_id = $2 AND row_index > $3
+                    ORDER BY row_index
+                    LIMIT $4""",
+                file_id, enterprise_uuid, last_index, limit,
+            )
+        if not page:
+            break
+
+        for br in page:
+            raw = br["raw_data"]
+            if isinstance(raw, str):
+                raw = json.loads(raw)
+            records.append({col_map.get(k, k): v for k, v in raw.items()})
+            row_ids.append(br["row_id"])
+        last_index = page[-1]["row_index"]
+        guard.sample()
+
+        if len(page) < limit:
+            break
+
+    return records, row_ids
+
+
+async def _write_silver_batched(
+    *,
+    enterprise_id: str,
+    enterprise_uuid: UUID,
+    run_uuid: UUID,
+    file_id: uuid.UUID,
+    df: pd.DataFrame,
+    row_ids: list[Any],
+    applied_rule_ids: list[str],
+    guard: MemoryGuard,
+) -> int:
+    """Ghi Silver của một file theo lô. Trả về số dòng đã ghi.
+
+    Bản cũ gom `silver_records` của CẢ run rồi mới `executemany` một
+    lần — danh sách đó (kèm chuỗi JSON của từng dòng) là khối bộ nhớ lớn
+    nhất trong toàn bộ quá trình. Ở đây mỗi lô được dựng, gửi đi, rồi
+    thả ra ngay.
+
+    Mỗi lô là một transaction riêng. Không còn tính nguyên tử cho cả run,
+    nhưng đổi lại không giữ một transaction mở suốt nhiều phút (khoá +
+    bloat), và run hỏng giữa chừng đã được watchdog đóng lại + lần chạy
+    sau xoá sạch Silver trước khi ghi. Silver dở dang của một run
+    `failed` còn có ích để chẩn đoán.
+    """
+    batch_size = _silver_write_batch()
+    surviving = df.index.tolist()
+    written = 0
+    batch: list[tuple] = []
+
+    for new_idx, orig_idx in enumerate(surviving):
+        bronze_row_id = row_ids[orig_idx] if orig_idx < len(row_ids) else None
+        row = df.iloc[new_idx]
+        row_data = row.where(pd.notna(row), other=None).to_dict()
+        # Convert numpy types to native Python for JSON serialisation.
+        #
+        # `.where(..., other=None)` KHÔNG đủ khi cả dòng là kiểu số: Series
+        # float64 ép None thành NaN, NaN sống sót tới `json.dumps` và sinh
+        # `NaN` — chuỗi đó không phải JSON hợp lệ, Postgres từ chối cả lô.
+        # Dòng hỗn hợp (chuỗi + số) may mắn thành dtype object nên thoát,
+        # đó là lý do lỗi này nằm im: nó chỉ nổ với sheet toàn số.
+        row_data = {
+            k: _json_safe(v.item() if hasattr(v, "item") else v)
+            for k, v in row_data.items()
+        }
+        batch.append((
+            file_id,
+            enterprise_uuid,
+            bronze_row_id,
+            run_uuid,
+            new_idx,
+            json.dumps(row_data),
+            applied_rule_ids,
+            _compute_quality(row_data),
+        ))
+
+        if len(batch) >= batch_size:
+            written += await _flush_silver_batch(enterprise_id, batch)
+            batch = []
+            guard.sample()
+
+    if batch:
+        written += await _flush_silver_batch(enterprise_id, batch)
+        guard.sample()
+    return written
+
+
+def _json_safe(value: Any) -> Any:
+    """NaN / ±Infinity → None. Ba giá trị float này là JSON không hợp lệ;
+    để lọt vào `json.dumps` là hỏng cả lô ghi Silver."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
+async def _flush_silver_batch(enterprise_id: str, batch: list[tuple]) -> int:
+    async with acquire_for_tenant(enterprise_id) as conn:
+        await conn.executemany(
+            """INSERT INTO silver_rows
+               (file_id, enterprise_id, bronze_row_id, run_id,
+                row_index, row_data, applied_rules, quality_score)
+               VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8)""",
+            batch,
+        )
+    return len(batch)
 
 
 def _compute_quality(row_data: dict) -> float:

@@ -278,3 +278,30 @@ def _coerce_uuid(value: Union[str, UUID, None]) -> str | None:
     if isinstance(value, UUID):
         return str(value)
     return str(UUID(value))
+
+
+@contextlib.asynccontextmanager
+async def acquire_cross_tenant() -> AsyncIterator[asyncpg.Connection]:
+    """Yield a connection authorised for cross-tenant work under NOBYPASSRLS.
+
+    Bản sao của ``ai_orchestrator/shared/db.acquire_cross_tenant`` — cùng
+    cơ chế ``SET LOCAL app.is_admin = 'true'`` khớp các policy
+    ``admin_bypass_*`` (mig 001/025). Postgres gộp nhiều permissive policy
+    bằng OR nên dòng của mọi tenant hiện ra dù vế
+    ``enterprise_id = app.enterprise_id`` sai.
+
+    Chỉ dùng trên đường quét xuyên tenant đã được ghi nhận trong
+    ``PATH_ALLOWLIST`` của ``scripts/check-tenant-filter.py``. Ở
+    data-pipeline hiện chỉ có một chỗ: watchdog tìm run làm sạch mồ côi.
+
+    Không dùng ``row_security = off``: cờ đó KHÔNG phải bypass — đặt
+    ``off`` thì Postgres báo lỗi ngay khi câu lệnh chạm một policy.
+
+    ``LOCAL`` nên thiết lập hết hiệu lực khi transaction kết thúc; kết
+    nối trả về pool sạch trạng thái admin.
+    """
+    pool = get_pool()
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            await conn.execute("SET LOCAL app.is_admin = 'true'")
+            yield conn

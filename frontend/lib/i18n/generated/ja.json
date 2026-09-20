@@ -8663,7 +8663,7 @@
   "aboutPage.status.wip.title": "開発中",
   "aboutPage.status.wip.1": "定期レポートのメール配信スケジュール",
   "aboutPage.status.wip.2": "業界ベンチマーク（参加企業が十分集まってから公開）",
-  "aboutPage.status.wip.3": "100MB／100万行超のファイル（現在はメモリ上限に達する）",
+  "aboutPage.status.wip.3": "100 MB を超えるアップロード（現在の上限。ファイルを分割してください。100万行の処理は可能になりました）",
   "aboutPage.status.wip.4": "より高速なAI所見（GPUまたはオプトイン時の外部ベンダー）",
   "aboutPage.status.wip.5": "分析対象列をUIで選択（現在は手動設定）",
   "aboutPage.status.missing.title": "未提供 — 期待しないでください",

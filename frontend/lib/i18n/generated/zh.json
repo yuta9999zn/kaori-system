@@ -8663,7 +8663,7 @@
   "aboutPage.status.wip.title": "完善中",
   "aboutPage.status.wip.1": "定期报告邮件计划",
   "aboutPage.status.wip.2": "行业对比（参与企业足够多时才发布）",
-  "aboutPage.status.wip.3": "超过 100 MB / 100 万行的文件（目前触及内存上限）",
+  "aboutPage.status.wip.3": "超过 100 MB 的上传（当前上限 — 请拆分文件；100 万行现已可正常处理）",
   "aboutPage.status.wip.4": "更快的 AI 判断（GPU 或经您同意的外部供应商）",
   "aboutPage.status.wip.5": "在界面上选择分析指标列（目前需手动配置）",
   "aboutPage.status.missing.title": "尚未提供 — 请勿期待",

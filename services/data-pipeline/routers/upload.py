@@ -153,10 +153,19 @@ async def upload_file(
                    f"Accepted: {', '.join(sorted(SUPPORTED_EXTENSIONS))}.",
         )
     if len(content) > MAX_FILE_SIZE_BYTES:
+        # W5 — nói rõ trần và nói luôn phải làm gì. Trần này không phải
+        # con số tuỳ tiện: nó được đặt theo bộ nhớ máy chủ, vì bước làm
+        # sạch giữ cả một sheet trong RAM. Thả trần mà không nâng RAM
+        # thì file chỉ chết muộn hơn, ở bước làm sạch, khó hiểu hơn
+        # nhiều (đúng lỗi CHẶN #2 của đợt thử 15/08).
         raise HTTPException(
             status_code=400,
-            detail=f"File too large: {len(content) / 1024 / 1024:.1f}MB "
-                   f"(max {MAX_FILE_SIZE_BYTES // 1024 // 1024}MB).",
+            detail=(
+                f"File {len(content) / 1024 / 1024:.1f} MB vượt trần "
+                f"{MAX_FILE_SIZE_BYTES // 1024 // 1024} MB của hệ thống. "
+                f"Hãy chia nhỏ file rồi tải lên từng phần — kết quả phân "
+                f"tích gộp lại vẫn như nhau."
+            ),
         )
 
     sha = hashlib.sha256(content).hexdigest()

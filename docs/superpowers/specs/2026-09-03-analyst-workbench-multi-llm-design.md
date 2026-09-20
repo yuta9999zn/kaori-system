@@ -156,7 +156,33 @@ Hệ thống         Cài đặt AI · Người dùng · Gói cước · Tuân t
    `Quantity`). Chạy thật còn lộ thêm một lỗi spec không lường: `group_col` chỉ
    lấy cột text nên cohort/churn gợi ý `Invoice` — đã sửa để nhận cả cột SỐ
    trông như mã (`Customer ID`).
-4. **W5** — chunked cleaning + watchdog pipeline_runs.
+4. ✅ **W5** — chunked cleaning + watchdog pipeline_runs.
+   **SHIPPED 2026-09-20**, nhánh `feat/w5-chunked-cleaning-watchdog`. Mig **150**
+   (`cleaning` vào bảng trạng thái + `cleaning_started_at` + `metrics` JSONB +
+   chỉ mục `bronze_rows(file_id,row_index)`).
+
+   **Khác spec — chia lô ở I/O, KHÔNG ở việc áp luật.** Spec đề nghị chia lô
+   cả `apply_rules_to_df` với quyết định toàn cột tính trước trên mẫu. Em
+   không làm vậy: khử trùng lặp, ngưỡng ngoại lệ và suy luận ngày/tháng đều
+   là quyết định toàn cột, chia nhỏ mà không viết lại từng luật cho hiểu lô
+   sẽ **lặng lẽ đổi kết quả làm sạch** — rủi ro lớn hơn hẳn lỗi đang sửa.
+   Thay vào đó: đọc bronze theo trang (khoá `(file_id,row_index)`, không
+   OFFSET) + ghi Silver theo lô ngay sau mỗi file, bỏ hai khối bộ nhớ lớn
+   nhất (Record của cả run, `silver_records` của cả run kèm chuỗi JSON).
+   Luật vẫn chạy trên DataFrame của cả một file — ngữ nghĩa không đổi.
+
+   **Nguyên nhân treo nằm ở TRẠNG THÁI, spec không nêu:** lúc đang làm sạch
+   `pipeline_runs.status` vẫn là `schema_review` — trùng trạng thái nghỉ hợp
+   lệ "chờ người dùng xác nhận lược đồ". Worker chết thì không ai phân biệt
+   được, nên chẳng có gì để canh. Endpoint còn trả `{"status":"cleaning"}`
+   trong 202 cho một trạng thái DB chưa bao giờ nhận.
+
+   **Lỗi tiềm ẩn test mới bắt được:** sheet TOÀN cột số thì `.where(...,
+   other=None)` không đổi được NaN (Series float64 ép None về NaN), NaN lọt
+   vào `json.dumps` sinh JSON không hợp lệ và Postgres từ chối cả lô. Dòng
+   hỗn hợp thoát vì thành dtype object — nên lỗi nằm im. Đã thêm `_json_safe`.
+
+   Chia lô cho việc áp luật vẫn còn nợ — tách riêng khi có nhu cầu thật.
 5. **W3** — export Silver/Gold.
 6. **W2** — lineage.
 7. **W4** — màn backtest.

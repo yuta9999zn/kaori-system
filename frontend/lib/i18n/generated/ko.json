@@ -8738,5 +8738,16 @@
   "settingsAi.saveError": "저장하지 못했습니다. 선택 내용을 확인한 뒤 다시 시도하세요.",
   "settingsAi.managerOnly": "회사 AI 설정은 관리자만 변경할 수 있습니다.",
   "settingsAi.loadError": "AI 설정을 불러오지 못했습니다.",
-  "aboutPage.status.live.9": "AI 엔진(로컬 Qwen / Claude / ChatGPT)을 고르고 자체 API 키를 쓸 수 있음"
+  "aboutPage.status.live.9": "AI 엔진(로컬 Qwen / Claude / ChatGPT)을 고르고 자체 API 키를 쓸 수 있음",
+  "templates23DataPipelineStep4Analyze.paramsTitle": "이 분석에 쓸 열 선택",
+  "templates23DataPipelineStep4Analyze.paramsAuto": "Kaori가 선택",
+  "templates23DataPipelineStep4Analyze.paramsAutoHint": "비워 두면 열 이름으로 추측하며, 어떤 열을 썼는지 결과에 표시합니다.",
+  "templates23DataPipelineStep4Analyze.paramTargetCol": "지표 열",
+  "templates23DataPipelineStep4Analyze.paramTargetColHint": "측정할 수치 — 매출, 금액 등.",
+  "templates23DataPipelineStep4Analyze.paramDateCol": "날짜 열",
+  "templates23DataPipelineStep4Analyze.paramDateColHint": "시계열을 정렬하는 날짜 축.",
+  "templates23DataPipelineStep4Analyze.paramGroupCol": "그룹 기준 열",
+  "templates23DataPipelineStep4Analyze.paramGroupColHint": "고객·지역·카테고리 등으로 결과를 나눕니다.",
+  "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori 추천",
+  "aboutPage.status.live.10": "분석 전에 화면에서 지표 열을 직접 선택"
 }

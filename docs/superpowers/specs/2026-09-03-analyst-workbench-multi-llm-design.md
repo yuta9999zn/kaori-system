@@ -146,7 +146,16 @@ Hệ thống         Cài đặt AI · Người dùng · Gói cước · Tuân t
    PUT chặn gán model vendor cho engine `local` (cấu hình ma). Probe gọi gateway
    trực tiếp bằng httpx thay vì qua `LLMRouter.complete` vì cần `model_used` +
    `disclosure`, thứ shim không trả.
-3. **W1** — params UI + heuristic tên + `target_col_source`.
+3. ✅ **W1** — params UI + heuristic tên + `target_col_source`.
+   **SHIPPED 2026-09-20**, nhánh `feat/w1-target-column-picker`. Bộ luật tên
+   nằm ở `reasoning/legacy_analytics/column_picker.py` (khớp theo TOKEN sau khi
+   bỏ dấu, ba bậc nghĩa tiền > đơn giá > số lượng, loại cột định danh và cột
+   thời gian dạng số). Registry trả thêm `params` cho mỗi mẫu; gợi ý dùng CÙNG
+   bộ luật engine dùng nên ô select mở ra đã trỏ đúng cột sẽ chạy. Verify live
+   trên Silver hình Online Retail II: `target_col` ra `Price` (trước là
+   `Quantity`). Chạy thật còn lộ thêm một lỗi spec không lường: `group_col` chỉ
+   lấy cột text nên cohort/churn gợi ý `Invoice` — đã sửa để nhận cả cột SỐ
+   trông như mã (`Customer ID`).
 4. **W5** — chunked cleaning + watchdog pipeline_runs.
 5. **W3** — export Silver/Gold.
 6. **W2** — lineage.

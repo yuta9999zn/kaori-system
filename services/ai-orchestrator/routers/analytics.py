@@ -6,6 +6,7 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
 from ..reasoning.legacy_analytics.template_registry import (
+    columns_from_df,
     get_eligible_templates,
     profile_from_df,
 )
@@ -40,6 +41,7 @@ async def list_templates(
         non-empty, override the derived values.
     """
     types_set = set(t.strip() for t in detected_types.split(",") if t.strip())
+    columns: dict[str, list[str]] | None = None
 
     if run_id and x_enterprise_id:
         try:
@@ -51,8 +53,11 @@ async def list_templates(
             types_set = types_set or d_types
             detected_purpose = detected_purpose or d_purpose
             row_count = row_count or d_rows
+            # W1 — tên cột thật của lần chạy này, để mỗi mẫu kèm form
+            # tham số (`params`) với gợi ý đúng cột engine sẽ dùng.
+            columns = columns_from_df(df)
 
-    return get_eligible_templates(types_set, detected_purpose, row_count)
+    return get_eligible_templates(types_set, detected_purpose, row_count, columns)
 
 
 # ── POST /api/v1/analytics/runs ───────────────────────────────────────────────

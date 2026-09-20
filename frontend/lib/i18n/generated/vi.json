@@ -8738,5 +8738,16 @@
   "settingsAi.saveError": "Không lưu được. Kiểm tra lại lựa chọn rồi thử lần nữa.",
   "settingsAi.managerOnly": "Chỉ quản lý mới đổi được cài đặt AI của doanh nghiệp.",
   "settingsAi.loadError": "Không tải được cài đặt AI.",
-  "aboutPage.status.live.9": "Chọn động cơ AI (Qwen tại máy / Claude / ChatGPT) và tự đưa khoá của bạn"
+  "aboutPage.status.live.9": "Chọn động cơ AI (Qwen tại máy / Claude / ChatGPT) và tự đưa khoá của bạn",
+  "templates23DataPipelineStep4Analyze.paramsTitle": "Chọn cột cho mẫu này",
+  "templates23DataPipelineStep4Analyze.paramsAuto": "Để Kaori tự chọn",
+  "templates23DataPipelineStep4Analyze.paramsAutoHint": "Bỏ trống thì Kaori đoán theo tên cột, và kết quả sẽ ghi rõ cột nào đã được dùng.",
+  "templates23DataPipelineStep4Analyze.paramTargetCol": "Cột chỉ tiêu",
+  "templates23DataPipelineStep4Analyze.paramTargetColHint": "Con số cần đo — ví dụ doanh thu, thành tiền.",
+  "templates23DataPipelineStep4Analyze.paramDateCol": "Cột thời gian",
+  "templates23DataPipelineStep4Analyze.paramDateColHint": "Trục ngày dùng để xếp theo thời gian.",
+  "templates23DataPipelineStep4Analyze.paramGroupCol": "Cột nhóm theo",
+  "templates23DataPipelineStep4Analyze.paramGroupColHint": "Xẻ kết quả theo khách hàng, khu vực, danh mục…",
+  "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori gợi ý",
+  "aboutPage.status.live.10": "Chọn cột chỉ tiêu ngay trên giao diện trước khi phân tích"
 }

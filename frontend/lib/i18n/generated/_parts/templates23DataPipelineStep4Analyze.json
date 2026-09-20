@@ -264,5 +264,75 @@
     "ja": "キャンセル",
     "ko": "취소",
     "zh": "取消"
+  },
+  "templates23DataPipelineStep4Analyze.paramsTitle": {
+    "vi": "Chọn cột cho mẫu này",
+    "en": "Choose columns for this analysis",
+    "ja": "この分析に使う列を選択",
+    "ko": "이 분석에 쓸 열 선택",
+    "zh": "为该分析选择列"
+  },
+  "templates23DataPipelineStep4Analyze.paramsAuto": {
+    "vi": "Để Kaori tự chọn",
+    "en": "Let Kaori choose",
+    "ja": "Kaoriに任せる",
+    "ko": "Kaori가 선택",
+    "zh": "由 Kaori 自动选择"
+  },
+  "templates23DataPipelineStep4Analyze.paramsAutoHint": {
+    "vi": "Bỏ trống thì Kaori đoán theo tên cột, và kết quả sẽ ghi rõ cột nào đã được dùng.",
+    "en": "Leave blank and Kaori guesses from the column names — the result states which column it used.",
+    "ja": "空欄にすると列名から推測し、どの列を使ったか結果に明記します。",
+    "ko": "비워 두면 열 이름으로 추측하며, 어떤 열을 썼는지 결과에 표시합니다.",
+    "zh": "留空时 Kaori 会根据列名推测，并在结果中说明实际使用了哪一列。"
+  },
+  "templates23DataPipelineStep4Analyze.paramTargetCol": {
+    "vi": "Cột chỉ tiêu",
+    "en": "Measure column",
+    "ja": "指標の列",
+    "ko": "지표 열",
+    "zh": "指标列"
+  },
+  "templates23DataPipelineStep4Analyze.paramTargetColHint": {
+    "vi": "Con số cần đo — ví dụ doanh thu, thành tiền.",
+    "en": "The number being measured — revenue, line total, and so on.",
+    "ja": "測定したい数値（売上、金額など）。",
+    "ko": "측정할 수치 — 매출, 금액 등.",
+    "zh": "要衡量的数字 — 例如营收、金额。"
+  },
+  "templates23DataPipelineStep4Analyze.paramDateCol": {
+    "vi": "Cột thời gian",
+    "en": "Date column",
+    "ja": "日付の列",
+    "ko": "날짜 열",
+    "zh": "时间列"
+  },
+  "templates23DataPipelineStep4Analyze.paramDateColHint": {
+    "vi": "Trục ngày dùng để xếp theo thời gian.",
+    "en": "The date axis used to order the series.",
+    "ja": "時系列を並べる日付軸。",
+    "ko": "시계열을 정렬하는 날짜 축.",
+    "zh": "用于按时间排序的日期轴。"
+  },
+  "templates23DataPipelineStep4Analyze.paramGroupCol": {
+    "vi": "Cột nhóm theo",
+    "en": "Group by column",
+    "ja": "グループ化する列",
+    "ko": "그룹 기준 열",
+    "zh": "分组列"
+  },
+  "templates23DataPipelineStep4Analyze.paramGroupColHint": {
+    "vi": "Xẻ kết quả theo khách hàng, khu vực, danh mục…",
+    "en": "Split the result by customer, region, category…",
+    "ja": "顧客・地域・カテゴリなどで結果を分割します。",
+    "ko": "고객·지역·카테고리 등으로 결과를 나눕니다.",
+    "zh": "按客户、区域、品类等拆分结果。"
+  },
+  "templates23DataPipelineStep4Analyze.paramsSuggested": {
+    "vi": "Kaori gợi ý",
+    "en": "Kaori suggests",
+    "ja": "Kaoriの推奨",
+    "ko": "Kaori 추천",
+    "zh": "Kaori 建议"
   }
 }

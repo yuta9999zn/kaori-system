@@ -356,13 +356,6 @@
     "ko": "더 빠른 AI 판단(GPU 또는 동의 시 외부 공급자)",
     "zh": "更快的 AI 判断（GPU 或经您同意的外部供应商）"
   },
-  "aboutPage.status.wip.5": {
-    "vi": "Chọn chỉ tiêu phân tích ngay trên giao diện (hiện phải cấu hình tay)",
-    "en": "Choosing the analysis target column in the UI (currently manual config)",
-    "ja": "分析対象列をUIで選択（現在は手動設定）",
-    "ko": "분석 대상 열을 UI에서 선택(현재 수동 설정)",
-    "zh": "在界面上选择分析指标列（目前需手动配置）"
-  },
   "aboutPage.status.missing.title": {
     "vi": "Chưa có — đừng kỳ vọng",
     "en": "Not yet — do not expect",
@@ -523,5 +516,12 @@
     "ja": "AIエンジン（ローカルQwen／Claude／ChatGPT）を選び、自分のAPIキーを使える",
     "ko": "AI 엔진(로컬 Qwen / Claude / ChatGPT)을 고르고 자체 API 키를 쓸 수 있음",
     "zh": "可选择 AI 引擎（本地 Qwen / Claude / ChatGPT）并使用自己的密钥"
+  },
+  "aboutPage.status.live.10": {
+    "vi": "Chọn cột chỉ tiêu ngay trên giao diện trước khi phân tích",
+    "en": "Pick the measure column in the UI before running an analysis",
+    "ja": "分析の前に画面上で指標の列を選択できる",
+    "ko": "분석 전에 화면에서 지표 열을 직접 선택",
+    "zh": "分析前可在界面上选择指标列"
   }
 }

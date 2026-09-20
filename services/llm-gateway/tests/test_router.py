@@ -29,6 +29,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from llm_gateway import preferences, tenant_keys
 from llm_gateway.errors import register_problem_handlers
 from llm_gateway.router import router as v1_router
 
@@ -68,7 +69,8 @@ def _patch_router_internals(*, model="qwen2.5:14b", method="internal",
                             completion="OK", tool_calls=None,
                             finish_reason="stop",
                             routing_side_effect=None,
-                            invoke_side_effect=None):
+                            invoke_side_effect=None,
+                            byok_key="test-vendor-key"):
     """Patch the four collaborators router.py reaches for. Returns the
     mocks so individual tests can assert on call args.
 
@@ -78,6 +80,11 @@ def _patch_router_internals(*, model="qwen2.5:14b", method="internal",
     one patcher per target, so ``stop()`` order is unambiguous and
     nothing leaks into the next test (the bug that bit the first cut
     of these tests, when a second patcher was layered on top).
+
+    ``byok_key`` (L1) — khoá vendor mà ``tenant_keys.resolve_api_key``
+    trả về. Mặc định có khoá, vì phần lớn test ở đây muốn nhánh
+    external chạy tới nơi. Truyền ``byok_key=None`` để dựng đúng cảnh
+    "tenant chưa nhập khoá" — router khi đó hạ về Qwen.
 
     ``providers.invoke`` returns (completion, model_used);
     ``providers.invoke_chat`` returns (completion, model_used,
@@ -100,6 +107,18 @@ def _patch_router_internals(*, model="qwen2.5:14b", method="internal",
     quota_mock = AsyncMock(return_value=None)
     budget_mock = AsyncMock(return_value=False)  # headroom — no downgrade
     cost_mock = AsyncMock(return_value=0.0)
+    provider_mock = AsyncMock(
+        return_value="anthropic" if method == "external" else "ollama"
+    )
+    # Tenant chưa cấu hình gì — Qwen local (hành vi mặc định ADR-0015).
+    # Patch để test không phải dựng pool thật cho tenant_ai_preferences.
+    pref_mock = AsyncMock(return_value=preferences.DEFAULT_PREFERENCE)
+    key_mock = AsyncMock(return_value=(
+        tenant_keys.ResolvedKey(api_key=byok_key,
+                                base_url="https://api.anthropic.com",
+                                source="tenant")
+        if byok_key else None
+    ))
 
     return {
         "pool": pool,
@@ -109,6 +128,7 @@ def _patch_router_internals(*, model="qwen2.5:14b", method="internal",
         "audit": audit_mock,
         "governance": governance_mock,
         "quota": quota_mock,
+        "resolve_api_key": key_mock,
         "patches": [
             patch("llm_gateway.router.get_pool", return_value=pool),
             patch("llm_gateway.router.routing.resolve_model", routing_mock),
@@ -119,6 +139,9 @@ def _patch_router_internals(*, model="qwen2.5:14b", method="internal",
             patch("llm_gateway.router.tenant_quotas.check_and_consume", quota_mock),
             patch("llm_gateway.router.external_budget.is_exhausted", budget_mock),
             patch("llm_gateway.router.external_budget.estimate_cost_cents", cost_mock),
+            patch("llm_gateway.router.preferences.load_preference", pref_mock),
+            patch("llm_gateway.router.routing.provider_for_model", provider_mock),
+            patch("llm_gateway.router.tenant_keys.resolve_api_key", key_mock),
         ],
     }
 
@@ -587,3 +610,64 @@ def test_quota_exceeded_returns_429(client):
     mocks["invoke_chat"].assert_not_awaited()
     mocks["governance"].assert_not_awaited()
     mocks["audit"].assert_not_awaited()
+
+
+# ─── L1 BYOK ở tầng router ───────────────────────────────────────────
+
+def test_external_without_tenant_key_downgrades_to_local(client):
+    """Tiêu chuẩn nghiệm thu L: tenant chưa nhập khoá ⇒ Qwen, KHÔNG 500.
+
+    Và hạ cấp phải xảy ra TRƯỚC quota: hoá đơn không được ghi
+    llm_tokens_external cho một câu chạy bằng máy nhà.
+    """
+    mocks = _patch_router_internals(
+        model="claude-opus-5", method="external", byok_key=None,
+    )
+    _enter(mocks)
+    try:
+        resp = client.post("/v1/infer", json=_payload(consent_external=True))
+    finally:
+        _exit(mocks)
+
+    assert resp.status_code == 200
+    assert resp.json()["method"] == "internal"
+    call = mocks["invoke"].await_args.kwargs
+    assert call["method"] == "internal"
+    assert call["model_id"] == "qwen2.5:14b"
+    assert call["api_key"] is None
+    assert mocks["quota"].await_args.kwargs["quota_type"] == "llm_tokens_local"
+
+
+def test_tenant_key_is_passed_through_to_the_provider(client):
+    """Khoá của khách phải đi tới adapter — đây là toàn bộ điểm của BYOK."""
+    mocks = _patch_router_internals(
+        model="claude-opus-5", method="external", byok_key="khoa-cua-khach-gia-lap",
+    )
+    _enter(mocks)
+    try:
+        resp = client.post("/v1/infer", json=_payload(consent_external=True))
+    finally:
+        _exit(mocks)
+
+    assert resp.status_code == 200
+    call = mocks["invoke"].await_args.kwargs
+    assert call["method"] == "external"
+    assert call["provider"] == "anthropic"
+    assert call["api_key"] == "khoa-cua-khach-gia-lap"
+    assert call["base_url"] == "https://api.anthropic.com"
+    assert mocks["quota"].await_args.kwargs["quota_type"] == "llm_tokens_external"
+
+
+def test_tenant_key_never_appears_in_the_response(client):
+    """Khoá không bao giờ ra khỏi gateway — không trong body, không
+    trong disclosure, không trong reasoning."""
+    mocks = _patch_router_internals(
+        model="claude-opus-5", method="external", byok_key="khoa-bi-mat-gia-lap",
+    )
+    _enter(mocks)
+    try:
+        resp = client.post("/v1/infer", json=_payload(consent_external=True))
+    finally:
+        _exit(mocks)
+
+    assert "khoa-bi-mat-gia-lap" not in resp.text

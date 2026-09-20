@@ -44,3 +44,26 @@ if _PKG_NAME not in sys.modules:
         submodule_search_locations=[str(_SERVICE_ROOT)],
     )
     sys.modules[_PKG_NAME] = _pkg
+
+
+# ─── Cache hygiene (BYOK / preferences / provider lookup) ────────────
+#
+# routing.provider_for_model, tenant_keys.resolve_api_key and
+# preferences.load_preference all memoise per-process with a TTL. A
+# value cached by one test would leak into the next (same model id,
+# different mock provider) and make failures order-dependent. Clear all
+# three around every test.
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _clear_gateway_caches():
+    from llm_gateway import preferences, routing, tenant_keys
+
+    routing.invalidate_provider_cache()
+    tenant_keys.invalidate()
+    preferences.invalidate()
+    yield
+    routing.invalidate_provider_cache()
+    tenant_keys.invalidate()
+    preferences.invalidate()

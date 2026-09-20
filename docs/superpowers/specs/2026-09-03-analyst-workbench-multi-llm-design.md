@@ -128,7 +128,16 @@ Hệ thống         Cài đặt AI · Người dùng · Gói cước · Tuân t
 Ẩn (HIDDEN_NAV_GROUPS/PATHS, BE giữ): Chiến lược timeline/họp, Biểu đồ theo loại, Khung phân tích (giữ route), Insight generate (trùng wizard), Rủi ro/Giá trị AI (P2 chưa có dữ liệu thật) — mỗi mục ẩn ghi lý do trong navigation.ts.
 
 ## 6. Thứ tự thực hiện (mỗi bước = 1 PR, TDD, gate local, drift artefacts)
-1. **L1+L2+L3(schema)+L5** — gateway BYOK + registry + mig 148/149 (BE thuần, test gateway).
+1. ✅ **L1+L2+L3(schema)+L5** — gateway BYOK + registry + mig 148/149 (BE thuần, test gateway).
+   **SHIPPED 2026-09-20**, nhánh `feat/llm-byok-tenant-keys`. Khác spec ba điểm:
+   (a) thêm `base_url` theo tenant (`tenant_llm_api_keys.base_url_override`,
+   mig 149) — lấy từ nghiên cứu Gauzy, xem `2026-09-20-gauzy-study.md` §3.1;
+   (b) vá RLS còn thiếu trên `tenant_llm_api_keys` (mig 075 ghi có RLS nhưng
+   thực tế chưa bao giờ bật) — mig 148; (c) **bỏ `gpt-5-mini`** khỏi seed L5
+   vì không tra được giá đã xác minh; seed số đoán vào cột tính ngân sách
+   nguy hiểm hơn là thiếu model. `resolve_model` giữ nguyên 2-tuple, thêm
+   kwarg `preference`; provider tra qua `routing.provider_for_model` để mọi
+   caller/test cũ không phải đổi.
 2. **L4+L6** — API preferences + màn `/settings/ai` + nav "Cài đặt AI".
 3. **W1** — params UI + heuristic tên + `target_col_source`.
 4. **W5** — chunked cleaning + watchdog pipeline_runs.

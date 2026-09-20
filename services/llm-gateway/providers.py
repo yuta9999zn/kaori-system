@@ -15,11 +15,19 @@ Two dispatch modes:
                     Sprint 8 chat agent uses this. Returns
                     ``(content, model_used, tool_calls, finish_reason)``.
 
-Dispatch table (both modes):
+Dispatch (both modes):
   method='internal'  → Ollama (qwen2.5:14b by default)
-  method='external'  → Anthropic if ANTHROPIC_API_KEY is set, else
-                        OpenAI if OPENAI_API_KEY is set, else fall
-                        back to Ollama with method='internal'.
+  method='external'  → adapter tra từ ``PROVIDER_ADAPTERS`` theo
+                        ``provider`` mà caller truyền vào (nguồn:
+                        ``llm_models.provider``), với khoá + endpoint
+                        của chính tenant (BYOK). Thiếu bất cứ mảnh nào
+                        ⇒ rơi về Ollama với method='internal'.
+
+L2 của spec 2026-09-03 — trước đây dispatch đoán theo tiền tố tên model
+(``model_id.startswith("claude")``) và khoá lấy từ ENV toàn cục. Giờ
+provider là dữ liệu (registry), khoá là của tenant. Tiền tố chỉ còn là
+lưới cuối cho model pin theo K-20 mà chưa có trong registry — và khi
+dùng thì log cảnh báo.
 
 Caller is responsible for K-5 PII redaction before invoking external
 methods — see router.py.
@@ -27,7 +35,8 @@ methods — see router.py.
 from __future__ import annotations
 
 import os
-from typing import Any
+import time
+from typing import Any, Optional
 
 import httpx
 import structlog
@@ -36,8 +45,86 @@ log = structlog.get_logger()
 
 EXTERNAL_AI_ENABLED = os.getenv("EXTERNAL_AI_ENABLED", "false").lower() == "true"
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+# Khoá nền tảng — lưới cuối khi tenant chưa có khoá riêng. Production
+# profile chặn đường này ở tenant_keys._platform_keys_allowed() (K-18).
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+
+# Endpoint mặc định khi caller không truyền base_url (nguồn chuẩn là
+# llm_providers.base_url / tenant_llm_api_keys.base_url_override).
+DEFAULT_BASE_URLS = {
+    "anthropic": "https://api.anthropic.com",
+    "openai": "https://api.openai.com",
+}
+
+_PLATFORM_KEY_ATTR = {
+    "anthropic": "ANTHROPIC_API_KEY",
+    "openai": "OPENAI_API_KEY",
+}
+
+
+def _platform_key(provider: str) -> str:
+    """Đọc khoá nền tảng qua globals() để monkeypatch trong test có tác
+    dụng (test đặt thuộc tính trên module, không đổi env)."""
+    attr = _PLATFORM_KEY_ATTR.get(provider)
+    return globals().get(attr, "") if attr else ""
+
+
+def _provider_from_prefix(model_id: str) -> Optional[str]:
+    """Lưới cuối cho model chưa có trong ``llm_models`` (thường là
+    ``pinned_model`` K-20 của một workflow cũ). Đoán theo tiền tố và
+    LUÔN log — đoán đúng hay sai đều cần thấy được."""
+    if model_id.startswith(("claude", "claude-")):
+        provider = "anthropic"
+    elif model_id.startswith(("gpt", "o1", "o3")):
+        provider = "openai"
+    else:
+        return None
+    log.warning("llm_gateway.provider.guessed_from_prefix",
+                model=model_id, provider=provider,
+                note="model not in llm_models registry — add a row (K-20)")
+    return provider
+
+
+# ─── Circuit breaker per provider (ADR-0015 Rule 5) ──────────────────
+#
+# Vendor hỏng liên tục thì đừng gõ cửa tiếp: đếm lỗi liên tiếp, quá
+# ngưỡng thì mở mạch trong _CB_OPEN_S giây và mọi request của provider
+# đó về thẳng Qwen. Một lần thành công đóng lại mạch.
+
+_CB_FAILS = int(os.getenv("KAORI_CB_FAILS", "5"))
+_CB_OPEN_S = float(os.getenv("KAORI_CB_OPEN_S", "60"))
+_breakers: dict[str, tuple[int, float]] = {}   # provider → (lỗi liên tiếp, mở tới lúc)
+
+
+def reset_breakers() -> None:
+    """Dùng trong test + khi ops muốn thử lại ngay."""
+    _breakers.clear()
+
+
+def breaker_open(provider: str) -> bool:
+    fails, open_until = _breakers.get(provider, (0, 0.0))
+    if open_until and time.monotonic() < open_until:
+        return True
+    if open_until:
+        # Hết hạn — cho thử lại, giữ bộ đếm để một lỗi nữa mở lại ngay.
+        _breakers[provider] = (fails, 0.0)
+    return False
+
+
+def record_provider_failure(provider: str) -> None:
+    fails, _ = _breakers.get(provider, (0, 0.0))
+    fails += 1
+    open_until = time.monotonic() + _CB_OPEN_S if fails >= _CB_FAILS else 0.0
+    _breakers[provider] = (fails, open_until)
+    if open_until:
+        log.warning("llm_gateway.provider.circuit_open",
+                    provider=provider, fails=fails, open_for_s=_CB_OPEN_S)
+
+
+def record_provider_success(provider: str) -> None:
+    if provider in _breakers:
+        _breakers.pop(provider, None)
 
 
 # ===========================================================================
@@ -57,32 +144,86 @@ def _resolve_local_model(model_id: str) -> str:
     return os.getenv("OLLAMA_MODEL") or model_id
 
 
+def _resolve_external(
+    *,
+    model_id: str,
+    provider: Optional[str],
+    api_key: Optional[str],
+    base_url: Optional[str],
+    mode: str,
+) -> Optional[tuple[str, Any, str, str]]:
+    """(provider, adapter, api_key, base_url) nếu gọi vendor được, else None.
+
+    Trả None là đường rơi về Qwen — đã log lý do. Bốn lý do có thể:
+    provider không xác định · provider chưa có adapter · không có khoá
+    (tenant chưa nhập và nền tảng không cho dùng khoá chung) · mạch
+    circuit breaker đang mở.
+    """
+    prov = provider or _provider_from_prefix(model_id)
+    if not prov:
+        log.warning("llm_gateway.provider.unknown", requested=model_id)
+        return None
+
+    adapters = PROVIDER_ADAPTERS.get(prov)
+    if not adapters:
+        log.warning("llm_gateway.provider.no_adapter", provider=prov, requested=model_id)
+        return None
+
+    key = api_key or _platform_key(prov)
+    if not key:
+        # Cấu hình chưa xong, không phải sự cố — khách chưa dán khoá.
+        log.warning("llm_gateway.provider.external_no_key",
+                    provider=prov, requested=model_id)
+        return None
+
+    if breaker_open(prov):
+        log.warning("llm_gateway.provider.circuit_open_downgrade",
+                    provider=prov, requested=model_id)
+        return None
+
+    url = (base_url or DEFAULT_BASE_URLS.get(prov) or "").rstrip("/")
+    if not url:
+        log.warning("llm_gateway.provider.no_base_url", provider=prov)
+        return None
+
+    return prov, adapters[mode], key, url
+
+
 async def invoke(
     *,
     model_id: str,
     method: str,
     prompt: str,
     max_tokens: int,
+    provider: Optional[str] = None,
+    api_key: Optional[str] = None,
+    base_url: Optional[str] = None,
 ) -> tuple[str, str]:
     """Dispatch to the appropriate backend.
 
     Returns ``(completion, model_used)`` — model_used can differ from
-    the requested model_id when a fallback kicks in (e.g. external
-    requested but no API key configured → falls back to Ollama).
+    the requested model_id when a fallback kicks in (external requested
+    but no key / no adapter / breaker open → Ollama).
+
+    ``provider`` / ``api_key`` / ``base_url`` đến từ router (registry +
+    BYOK). Không truyền thì rơi về đoán tiền tố + khoá nền tảng — giữ
+    cho caller cũ và test chạy được.
     """
     if method == "external" and EXTERNAL_AI_ENABLED:
-        if model_id.startswith("claude") and ANTHROPIC_API_KEY:
-            return await _call_anthropic(model_id, prompt, max_tokens), model_id
-        if model_id.startswith("gpt") and OPENAI_API_KEY:
-            return await _call_openai(model_id, prompt, max_tokens), model_id
-        # External requested but no usable key — quietly fall back to
-        # local. Better to serve a reduced-quality answer than 500.
-        log.warning(
-            "llm_gateway.provider.external_fallback_to_internal",
-            requested=model_id,
-            anthropic_key_set=bool(ANTHROPIC_API_KEY),
-            openai_key_set=bool(OPENAI_API_KEY),
+        resolved = _resolve_external(
+            model_id=model_id, provider=provider, api_key=api_key,
+            base_url=base_url, mode="complete",
         )
+        if resolved is not None:
+            prov, adapter, key, url = resolved
+            try:
+                completion = await adapter(model_id, prompt, max_tokens, key, url)
+            except Exception:
+                record_provider_failure(prov)
+                raise
+            record_provider_success(prov)
+            return completion, model_id
+
         ollama_model = os.getenv("OLLAMA_MODEL", "qwen2.5:14b")
         return await _call_ollama(ollama_model, prompt, max_tokens), ollama_model
 
@@ -115,13 +256,15 @@ async def _call_ollama(model: str, prompt: str, max_tokens: int) -> str:
         return resp.json().get("response", "")
 
 
-async def _call_anthropic(model: str, prompt: str, max_tokens: int) -> str:
+async def _call_anthropic(
+    model: str, prompt: str, max_tokens: int, api_key: str, base_url: str,
+) -> str:
     """Caller must have already redacted PII (K-5)."""
     async with httpx.AsyncClient(timeout=60.0) as client:
         resp = await client.post(
-            "https://api.anthropic.com/v1/messages",
+            f"{base_url}/v1/messages",
             headers={
-                "x-api-key": ANTHROPIC_API_KEY,
+                "x-api-key": api_key,
                 "anthropic-version": "2023-06-01",
                 "content-type": "application/json",
             },
@@ -144,12 +287,14 @@ async def _call_anthropic(model: str, prompt: str, max_tokens: int) -> str:
         return text_blocks[0]["text"]
 
 
-async def _call_openai(model: str, prompt: str, max_tokens: int) -> str:
+async def _call_openai(
+    model: str, prompt: str, max_tokens: int, api_key: str, base_url: str,
+) -> str:
     """Caller must have already redacted PII (K-5)."""
     async with httpx.AsyncClient(timeout=60.0) as client:
         resp = await client.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
+            f"{base_url}/v1/chat/completions",
+            headers={"Authorization": f"Bearer {api_key}"},
             json={
                 "model": model,
                 "messages": [{"role": "user", "content": prompt}],
@@ -181,16 +326,27 @@ async def invoke_chat(
     tools: list[dict] | None,
     tool_choice: str | None,
     max_tokens: int,
+    provider: Optional[str] = None,
+    api_key: Optional[str] = None,
+    base_url: Optional[str] = None,
 ) -> tuple[str, str, list[dict] | None, str]:
     if method == "external" and EXTERNAL_AI_ENABLED:
-        if model_id.startswith("claude") and ANTHROPIC_API_KEY:
-            return await _chat_anthropic(model_id, messages, tools, max_tokens)
-        if model_id.startswith("gpt") and OPENAI_API_KEY:
-            return await _chat_openai(model_id, messages, tools, tool_choice, max_tokens)
-        log.warning(
-            "llm_gateway.chat.external_fallback_to_internal",
-            requested=model_id,
+        resolved = _resolve_external(
+            model_id=model_id, provider=provider, api_key=api_key,
+            base_url=base_url, mode="chat",
         )
+        if resolved is not None:
+            prov, adapter, key, url = resolved
+            try:
+                result = await adapter(
+                    model_id, messages, tools, tool_choice, max_tokens, key, url
+                )
+            except Exception:
+                record_provider_failure(prov)
+                raise
+            record_provider_success(prov)
+            return result
+
         ollama_model = os.getenv("OLLAMA_MODEL", "qwen2.5:14b")
         return await _chat_ollama(ollama_model, messages, tools, max_tokens)
 
@@ -248,7 +404,10 @@ async def _chat_anthropic(
     model: str,
     messages: list[dict],
     tools: list[dict] | None,
+    tool_choice: str | None,      # Anthropic không dùng — giữ để chữ ký đồng nhất
     max_tokens: int,
+    api_key: str,
+    base_url: str,
 ) -> tuple[str, str, list[dict] | None, str]:
     """Caller must have already redacted PII (K-5)."""
     # Anthropic system prompt is a top-level field, not a message role.
@@ -279,9 +438,9 @@ async def _chat_anthropic(
 
     async with httpx.AsyncClient(timeout=120.0) as client:
         resp = await client.post(
-            "https://api.anthropic.com/v1/messages",
+            f"{base_url}/v1/messages",
             headers={
-                "x-api-key": ANTHROPIC_API_KEY,
+                "x-api-key": api_key,
                 "anthropic-version": "2023-06-01",
                 "content-type": "application/json",
             },
@@ -317,6 +476,8 @@ async def _chat_openai(
     tools: list[dict] | None,
     tool_choice: str | None,
     max_tokens: int,
+    api_key: str,
+    base_url: str,
 ) -> tuple[str, str, list[dict] | None, str]:
     """Caller must have already redacted PII (K-5)."""
     import json as _json
@@ -333,8 +494,8 @@ async def _chat_openai(
 
     async with httpx.AsyncClient(timeout=120.0) as client:
         resp = await client.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
+            f"{base_url}/v1/chat/completions",
+            headers={"Authorization": f"Bearer {api_key}"},
             json=body,
         )
         resp.raise_for_status()
@@ -366,6 +527,27 @@ async def _chat_openai(
 
     finish_reason = choice.get("finish_reason") or ("tool_calls" if tool_calls else "stop")
     return content, model, tool_calls, finish_reason
+
+
+# ===========================================================================
+# Provider registry (L2) — provider key → adapter
+# ===========================================================================
+#
+# Khoá của dict này khớp ``llm_models.provider`` / ``llm_providers.
+# provider_key``. Thêm nhà cung cấp mới = viết hai hàm adapter đúng chữ
+# ký dưới đây rồi thêm một dòng vào bảng này — không đụng ``invoke``.
+#
+#   complete(model, prompt, max_tokens, api_key, base_url) -> str
+#   chat(model, messages, tools, tool_choice, max_tokens, api_key, base_url)
+#        -> (content, model_used, tool_calls, finish_reason)
+#
+# 'ollama' cố tình KHÔNG có mặt: nó là đường internal, không đi qua
+# _resolve_external (không khoá, không breaker, không PII redaction).
+
+PROVIDER_ADAPTERS: dict[str, dict[str, Any]] = {
+    "anthropic": {"complete": _call_anthropic, "chat": _chat_anthropic},
+    "openai": {"complete": _call_openai, "chat": _chat_openai},
+}
 
 
 # ===========================================================================

@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from llm_gateway import external_budget
 from llm_gateway.errors import register_problem_handlers
+from llm_gateway import tenant_keys
 from llm_gateway.router import router as v1_router
 
 
@@ -204,6 +205,11 @@ def test_budget_headroom_keeps_external_dispatch(client):
     governance_mock = AsyncMock(return_value=None)
     with (
         patch("llm_gateway.router.get_pool", return_value=MagicMock()),
+        patch("llm_gateway.router.tenant_keys.resolve_api_key",
+              AsyncMock(return_value=tenant_keys.ResolvedKey(
+                  api_key="test-vendor-key",
+                  base_url="https://api.anthropic.com",
+                  source="tenant"))),
         patch(
             "llm_gateway.router.routing.resolve_model",
             AsyncMock(return_value=("claude-sonnet-4-6", "external")),

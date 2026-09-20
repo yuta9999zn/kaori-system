@@ -286,7 +286,11 @@ class TestDistribution:
         assert result[2]["id"] == "dist_summary"
 
     def test_iqr_outlier_detection_captures_extremes(self):
-        """Values clearly beyond Q3+1.5*IQR are flagged as outliers."""
+        """Giá trị cực đoan trên cột gần-hằng vẫn phải bị bắt.
+
+        Ca này (40 dòng bằng 100 + hai dòng cỡ triệu) làm cả MAD lẫn IQR
+        bằng 0; nhánh 'constant' của chính sách chung lo phần đó.
+        """
         base = [100.0] * 40
         outlier_values = [1_000_000.0, 2_000_000.0]  # Extreme outliers
         df = pd.DataFrame({"value": base + outlier_values})
@@ -396,47 +400,73 @@ class TestAnomaly:
         total = result[2]["data"]["total_anomalies"]
         assert total >= 3  # At minimum the 3 injected extremes
 
-    def test_custom_z_threshold_honored(self):
-        """Higher z_threshold=4.0 flags fewer anomalies than default 2.5."""
-        df = self._df_with_known_anomalies()
-        result_strict = self.engine._anomaly(df, {"z_threshold": 4.0})
-        result_loose  = self.engine._anomaly(df, {"z_threshold": 2.5})
-        assert result_strict[2]["data"]["total_anomalies"] <= result_loose[2]["data"]["total_anomalies"]
+    def test_threshold_is_env_configurable_not_request_configurable(self, monkeypatch):
+        """W7 — ngưỡng ngoại lai là CHÍNH SÁCH của hệ thống (env), không
+        còn nhận từ config mỗi lần gọi.
 
-    def test_severity_critical_above_4(self):
-        """A z-score > 4 is labelled 'critical'."""
-        # Build a dataset where the injected value has z > 4
+        Trước W7 mỗi bước một ngưỡng (làm sạch 3×IQR, phân phối 1.5×IQR,
+        bất thường z=2.5) nên Bước 3 báo "đã sạch" còn bước phân tích lại
+        liệt kê cả trăm ngoại lệ — người dùng thấy hệ thống tự mâu thuẫn.
+        Giờ nới ngưỡng phải ra ÍT ngoại lệ hơn, và `z_threshold` trong
+        request bị bỏ qua thay vì lặng lẽ tạo ra một ngưỡng thứ tư.
+        """
+        df = self._df_with_known_anomalies()
+        loose = self.engine._anomaly(df, {})
+        monkeypatch.setenv("KAORI_OUTLIER_MAD_Z", "12.0")
+        strict = self.engine._anomaly(df, {})
+        assert strict[2]["data"]["total_anomalies"] <= loose[2]["data"]["total_anomalies"]
+
+        # z_threshold trong request không còn tác dụng — chính sách là env.
+        monkeypatch.delenv("KAORI_OUTLIER_MAD_Z", raising=False)
+        ignored = self.engine._anomaly(df, {"z_threshold": 99.0})
+        assert ignored[2]["data"]["total_anomalies"] == loose[2]["data"]["total_anomalies"]
+
+    def test_severity_critical_far_beyond_threshold(self):
+        """W7 — điểm lệch xa gấp bội ngưỡng phát hiện là 'critical'.
+
+        Cột hằng 100 + một giá trị 900 là ca 9999-placeholder kinh điển:
+        MAD = 0 và IQR = 0 nên hai thước đo thông thường đều bó tay. Chính
+        sách chung có nhánh riêng cho cột gần-hằng, và điểm lạc loài đó
+        phải ra 'critical'.
+        """
         base = [100.0] * 99
-        base.append(900.0)  # mean≈108, std≈80 → z ≈ 9.8
+        base.append(900.0)
         df = pd.DataFrame({"value": base})
         result = self.engine._anomaly(df, {})
         anomaly_rows = result[0]["data"]
-        # At least the extreme point should be critical
         severities = {r["severity"] for r in anomaly_rows}
         assert "critical" in severities
+        assert result[2]["data"]["total_anomalies"] == 1
 
-    def test_severity_high_between_3_and_4(self):
-        """A z-score in (3, 4] is labelled 'high'."""
-        # Craft a dataset so one point sits at z ≈ 3.5
+    def test_severity_bands_scale_with_threshold(self, monkeypatch):
+        """Ba bậc nghiêm trọng neo theo ngưỡng phát hiện, không phải số cứng.
+
+        Đổi `KAORI_OUTLIER_MAD_Z` thì ranh giới critical/high/medium dịch
+        theo — nếu không, hạ ngưỡng xuống là mọi thứ hoá 'critical'.
+        """
         rng = np.random.default_rng(9)
         base = rng.normal(0, 1, 98).tolist()
-        base += [3.6, -0.1]  # z ≈ 3.6 in std-normal data
+        base += [6.0, -0.1]
         df = pd.DataFrame({"value": base})
-        result = self.engine._anomaly(df, {"z_threshold": 2.5})
-        anomaly_rows = result[0]["data"]
-        severities = {r["severity"] for r in anomaly_rows}
-        assert "high" in severities
 
-    def test_severity_medium_between_threshold_and_3(self):
-        """A z-score in (2.5, 3] is labelled 'medium'."""
+        monkeypatch.setenv("KAORI_OUTLIER_MAD_Z", "2.0")   # critical > 4.0
+        loose = {r["severity"] for r in self.engine._anomaly(df, {})[0]["data"]}
+        monkeypatch.setenv("KAORI_OUTLIER_MAD_Z", "5.0")   # critical > 10.0
+        strict = {r["severity"] for r in self.engine._anomaly(df, {})[0]["data"]}
+
+        assert "critical" in loose
+        assert "critical" not in strict
+
+    def test_severity_medium_just_past_threshold(self, monkeypatch):
+        """Điểm vừa vượt ngưỡng là 'medium', không bị thổi lên 'critical'."""
+        monkeypatch.setenv("KAORI_OUTLIER_MAD_Z", "2.5")
         rng = np.random.default_rng(11)
         base = rng.normal(0, 1, 98).tolist()
-        base += [2.8, -0.1]  # z ≈ 2.8 → medium
+        base += [2.8, -0.1]
         df = pd.DataFrame({"value": base})
-        result = self.engine._anomaly(df, {"z_threshold": 2.5})
-        anomaly_rows = result[0]["data"]
-        severities = {r["severity"] for r in anomaly_rows}
+        severities = {r["severity"] for r in self.engine._anomaly(df, {})[0]["data"]}
         assert "medium" in severities
+        assert "critical" not in severities
 
     def test_timeline_data_present_when_date_col_exists(self):
         """timeline_data is non-empty when a datetime column is present."""

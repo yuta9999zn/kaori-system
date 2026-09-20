@@ -9,7 +9,28 @@ import numpy as np
 import pandas as pd
 import structlog
 
+from .. import fit_diagnostics, scaling
+from ..column_picker import (
+    axis_meta, is_identifier_like, is_time_part, measure_unit,
+    resolve_measure_column,
+)
+
 log = structlog.get_logger()
+
+
+def _measure_columns(df: pd.DataFrame) -> list[str]:
+    """Cột số ĐO LƯỜNG — đã loại mã/định danh và cột năm/tháng dạng số.
+
+    W8: lỗ hổng W1 chỉ được vá ở `statistical.py`; `ml.py` vẫn lấy thẳng
+    `select_dtypes(include="number")` nên phân nhóm khách hàng chạy trên
+    `Invoice` và `Customer ID`, còn hồi quy lấy `num_cols[-1]` làm chỉ
+    tiêu. Cùng một lớp lỗi "số đúng của đại lượng sai".
+    """
+    num_cols = df.select_dtypes(include="number").columns.tolist()
+    return [
+        c for c in num_cols
+        if not is_identifier_like(str(c)) and not is_time_part(str(c))
+    ]
 
 
 class MLEngine:
@@ -30,29 +51,57 @@ class MLEngine:
     # ── clustering (K-means) ───────────────────────────────────────────────────
     def _clustering(self, df: pd.DataFrame, config: dict) -> list[dict]:
         from sklearn.cluster import KMeans
-        from sklearn.preprocessing import StandardScaler
+        from sklearn.decomposition import PCA
         from sklearn.metrics import silhouette_score
 
-        num_cols = df.select_dtypes(include="number").columns.tolist()
+        num_cols = _measure_columns(df)
         if len(num_cols) < 2:
-            raise ValueError("Cần ≥2 cột số để phân nhóm.")
+            raise ValueError(
+                "Cần ≥2 cột số ĐO LƯỜNG để phân nhóm — sau khi loại các cột "
+                "mã/định danh (mã KH, số hoá đơn, năm/tháng) thì không còn đủ."
+            )
 
         X = df[num_cols].dropna()
         if len(X) < 10:
             raise ValueError("Cần ít nhất 10 hàng để phân nhóm.")
 
-        k = config.get("k", min(4, len(X) // 10))
-        k = max(2, min(k, 8))  # Clamp 2-8
+        # W10 — log1p cho cột tiền rồi RobustScaler. StandardScaler cũ
+        # dùng mean/std, mà một khách VIP mua gấp 500 lần đủ thổi std
+        # phình ra khiến toàn bộ khách còn lại bị ép vào một dải hẹp.
+        scaled = scaling.robust_scale(X, num_cols)
+        X_scaled = scaled.X
 
-        scaler = StandardScaler()
-        X_scaled = scaler.fit_transform(X)
-
+        # W9 — quét k thay vì chốt một giá trị. `min(4, n//10)` cũ không
+        # nhìn dữ liệu, nên không ai biết 4 nhóm là đỉnh thật hay chỉ là
+        # số mặc định; và một điểm silhouette đơn lẻ không nói được các
+        # nhóm có tách thật hay đang chồng lấn.
+        k_req = config.get("k")
+        k_max = max(2, min(8, len(X) // 5))
+        sweep: list[dict] = []
+        best = None
+        candidates = [int(k_req)] if k_req else list(range(2, k_max + 1))
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            km = KMeans(n_clusters=k, random_state=42, n_init=10)
-            labels = km.fit_predict(X_scaled)
+            for k_try in candidates:
+                # Vẫn kẹp 2..8 như trước W9: k do người dùng gửi cũng phải
+                # nằm trong khoảng đọc được (8 nhóm đã là nhiều với SME).
+                k_try = max(2, min(int(k_try), 8, max(2, len(X) - 1)))
+                km_try = KMeans(n_clusters=k_try, random_state=42, n_init=10)
+                lbl = km_try.fit_predict(X_scaled)
+                if len(set(lbl)) < 2:
+                    continue
+                s = float(silhouette_score(X_scaled, lbl))
+                sweep.append({"k": k_try, "silhouette": round(s, 3)})
+                if best is None or s > best[1]:
+                    best = (k_try, s, lbl)
 
-        sil = round(float(silhouette_score(X_scaled, labels)), 3) if k > 1 else None
+        if best is None:
+            raise ValueError("Không tách được nhóm nào từ dữ liệu này.")
+        k, sil_raw, labels = best
+        sil = round(float(sil_raw), 3)
+        fit = fit_diagnostics.diagnose_clustering(
+            best_k=k, best_silhouette=sil_raw, sweep=sweep,
+        )
 
         result_df = X.copy()
         result_df["cluster"] = labels.astype(str)
@@ -68,10 +117,25 @@ class MLEngine:
         )
         cluster_counts.columns = ["cluster", "count"]
 
-        # Scatter for first 2 numeric cols
-        scatter_data = result_df.rename(
-            columns={num_cols[0]: "x", num_cols[1]: "y"}
-        )[["x", "y", "cluster"]].head(500).to_dict("records")
+        # W8 — trục scatter phải là hai trục TÁCH NHÓM RÕ NHẤT, không
+        # phải hai cột số đầu bảng. Với Online Retail thứ tự cột cho ra
+        # trục hoành = `Invoice`: đám mây vô nghĩa, nhóm nhìn như trộn
+        # lẫn dù phân nhóm chạy đúng. PCA trên ma trận ĐÃ chuẩn hoá lấy
+        # đúng hai hướng biến thiên lớn nhất.
+        pca = PCA(n_components=2, random_state=42)
+        coords = pca.fit_transform(X_scaled)
+        var_pct = [round(float(v), 4) for v in pca.explained_variance_ratio_]
+        # Cột đóng góp nhiều nhất cho mỗi trục — để đặt TÊN trục bằng
+        # ngôn ngữ nghiệp vụ thay vì "PC1"/"PC2" (tenet 7).
+        axis_names = [
+            str(num_cols[int(np.argmax(np.abs(pca.components_[i])))])
+            for i in range(2)
+        ]
+        scatter_df = pd.DataFrame({
+            "x": coords[:, 0], "y": coords[:, 1],
+            "cluster": result_df["cluster"].values,
+        })
+        scatter_data = scatter_df.head(500).to_dict("records")
 
         return [
             {
@@ -81,6 +145,14 @@ class MLEngine:
                 "data_shape": "scatter_2d",
                 "default_chart": "scatter",
                 "data": scatter_data,
+                "meta": axis_meta(
+                    x_key="x", y_key="y",
+                    x_label=f"Trục 1 — chủ yếu theo {axis_names[0]} "
+                            f"({var_pct[0]:.0%} khác biệt)",
+                    y_label=f"Trục 2 — chủ yếu theo {axis_names[1]} "
+                            f"({var_pct[1]:.0%} khác biệt)",
+                    y_unit="plain", x_unit="plain",
+                ),
             },
             {
                 "id": "cluster_summary",
@@ -89,6 +161,11 @@ class MLEngine:
                 "data_shape": "multi_dimensional",
                 "default_chart": "radar",
                 "data": cluster_summary.to_dict("records"),
+                "meta": axis_meta(
+                    x_key="cluster", y_key=str(num_cols[0]),
+                    x_label="Nhóm", y_label="Giá trị trung bình",
+                    y_unit="plain",
+                ),
             },
             {
                 "id": "cluster_sizes",
@@ -97,15 +174,21 @@ class MLEngine:
                 "data_shape": "categorical_count",
                 "default_chart": "donut",
                 "data": cluster_counts.to_dict("records"),
+                "meta": axis_meta(
+                    x_key="cluster", y_key="count",
+                    x_label="Nhóm", y_label="Số dòng", y_unit="count",
+                ),
             },
             {
                 "id": "cluster_stats",
                 "type": "stats_card",
                 "title": "K-Means",
                 "data": {
-                    "k": k,
+                    **fit,
                     "silhouette_score": sil,
                     "rows_clustered": len(X),
+                    "columns_used": [str(c) for c in num_cols],
+                    **scaled.as_meta(),
                 },
             },
         ]
@@ -204,6 +287,11 @@ class MLEngine:
                 "data_shape": "categorical_count",
                 "default_chart": "donut",
                 "data": risk_counts.to_dict("records"),
+                "meta": axis_meta(
+                    x_key="churn_risk", y_key="count",
+                    x_label="Mức nguy cơ", y_label="Số khách hàng",
+                    y_unit="count",
+                ),
             },
             {
                 "id": "model_report",
@@ -218,6 +306,11 @@ class MLEngine:
                 "data_shape": "ranked_list",
                 "default_chart": "horizontal_bar",
                 "data": at_risk.to_dict("records"),
+                "meta": axis_meta(
+                    x_key=str(cust_col), y_key="churn_probability",
+                    x_label="Khách hàng", y_label="Xác suất rời bỏ",
+                    y_unit="ratio",
+                ),
             },
             {
                 "id": "rfm_scatter",
@@ -229,6 +322,12 @@ class MLEngine:
                     columns={"recency": "x", "frequency": "y",
                              "churn_risk": "cluster"}
                 ).head(500).to_dict("records"),
+                "meta": axis_meta(
+                    x_key="x", y_key="y",
+                    x_label="Số ngày kể từ lần mua gần nhất",
+                    y_label="Số lần mua",
+                    y_unit="count", x_unit="count",
+                ),
             },
             {
                 "id": "churn_summary",
@@ -255,14 +354,21 @@ class MLEngine:
         from sklearn.linear_model import LinearRegression
         from sklearn.model_selection import train_test_split
         from sklearn.metrics import r2_score, mean_absolute_error
-        from sklearn.preprocessing import StandardScaler
 
-        num_cols = df.select_dtypes(include="number").columns.tolist()
+        num_cols = _measure_columns(df)
         if len(num_cols) < 2:
-            raise ValueError("Cần ≥2 cột số cho hồi quy.")
+            raise ValueError(
+                "Cần ≥2 cột số ĐO LƯỜNG cho hồi quy — sau khi loại các cột "
+                "mã/định danh thì không còn đủ cột."
+            )
 
-        target = config.get("target_col") or num_cols[-1]
+        # W8 — `num_cols[-1]` (cột số CUỐI bảng) là đúng lớp lỗi mà W1 đã
+        # diệt ở `statistical.py` nhưng chưa vá ở đây: dự báo rất chuẩn
+        # cho một đại lượng không ai hỏi. Dùng chung bộ chọn cột.
+        target, target_source = resolve_measure_column(num_cols, config.get("target_col"))
         features = [c for c in num_cols if c != target]
+        if not features:
+            raise ValueError("Không còn biến nào để giải thích chỉ tiêu này.")
 
         X = df[features].dropna()
         y = df.loc[X.index, target].dropna()
@@ -271,28 +377,70 @@ class MLEngine:
         if len(X) < 20:
             raise ValueError("Cần ít nhất 20 hàng cho hồi quy.")
 
+        # W9 — cắt train/test theo THỜI GIAN khi dữ liệu có cột ngày.
+        # `train_test_split` ngẫu nhiên trên dữ liệu chuỗi thời gian là rò
+        # rỉ tương lai: mô hình học vài dòng tháng 12 rồi "dự báo" tháng
+        # 6, r² đẹp giả và không tái lập được khi chạy thật.
+        date_col = _find_date_col(df)
+        split_basis = "ngẫu nhiên"
+        cut = None
+        if date_col is not None:
+            order = pd.to_datetime(df.loc[X.index, date_col], errors="coerce")
+            if order.notna().sum() >= len(X) * 0.8:
+                ordered_idx = order.sort_values().index
+                X, y = X.loc[ordered_idx], y.loc[ordered_idx]
+                cut = fit_diagnostics.time_aware_split_index(len(X), 0.2)
+
+        if cut is not None:
+            X_train, X_test = X.iloc[:cut], X.iloc[cut:]
+            y_train, y_test = y.iloc[:cut], y.iloc[cut:]
+            split_basis = "theo thời gian (học quá khứ, kiểm chứng trên kỳ sau)"
+        else:
+            X_train, X_test, y_train, y_test = train_test_split(
+                X, y, test_size=0.2, random_state=42
+            )
+
         use_gbm = len(X) >= 200
-        X_train, X_test, y_train, y_test = train_test_split(
-            X, y, test_size=0.2, random_state=42
-        )
-
-        scaler = StandardScaler()
-        X_train_s = scaler.fit_transform(X_train)
-        X_test_s  = scaler.transform(X_test)
-
         if use_gbm:
-            model = GradientBoostingRegressor(n_estimators=100, random_state=42)
+            # W9 — early stopping. GBM 100 cây trên 200 dòng gần như chắc
+            # chắn thuộc lòng dữ liệu; `n_iter_no_change` cho nó tự dừng
+            # khi tập kiểm chứng nội bộ hết cải thiện.
+            model = GradientBoostingRegressor(
+                n_estimators=300, random_state=42,
+                validation_fraction=0.15, n_iter_no_change=15, tol=1e-4,
+            )
             model.fit(X_train, y_train)
             preds = model.predict(X_test)
+            preds_train = model.predict(X_train)
             importances = model.feature_importances_
+            model_name = "GradientBoosting"
+            model_detail = f"GradientBoosting — {model.n_estimators_} cây (tự dừng sớm)"
         else:
+            # W10 — chuẩn hoá bền thay StandardScaler; và scaler giờ chỉ
+            # dựng ở nhánh THỰC SỰ cần (trước đây nhánh GBM vẫn fit một
+            # scaler rồi vứt đi vì cây không cần chuẩn hoá).
+            from sklearn.preprocessing import RobustScaler
+            scaler = RobustScaler()
+            X_train_s = np.nan_to_num(scaler.fit_transform(X_train))
+            X_test_s = np.nan_to_num(scaler.transform(X_test))
             model = LinearRegression()
             model.fit(X_train_s, y_train)
             preds = model.predict(X_test_s)
+            preds_train = model.predict(X_train_s)
             importances = np.abs(model.coef_) / (np.abs(model.coef_).sum() + 1e-9)
+            model_name = "LinearRegression"
+            model_detail = "LinearRegression trên thang đo bền (RobustScaler)"
 
         r2  = round(float(r2_score(y_test, preds)), 4)
         mae = round(float(mean_absolute_error(y_test, preds)), 2)
+        # W9 — r² trên TRAIN là con số thiếu trước đây; không có nó thì
+        # học vẹt và học thiếu nhìn giống hệt nhau trên báo cáo.
+        r2_train = float(r2_score(y_train, preds_train))
+        fit = fit_diagnostics.diagnose_regression(
+            r2_train=r2_train, r2_test=float(r2),
+            n_train=len(X_train), n_features=len(features),
+            model_name=model_name,
+        )
 
         feature_imp = sorted(
             [{"feature": f, "importance": round(float(imp), 4)}
@@ -313,6 +461,12 @@ class MLEngine:
                 "data_shape": "ranked_list",
                 "default_chart": "horizontal_bar",
                 "data": feature_imp,
+                "meta": axis_meta(
+                    x_key="feature", y_key="importance",
+                    x_label="Biến giải thích",
+                    y_label="Mức đóng góp vào dự báo",
+                    y_unit="ratio",
+                ),
             },
             {
                 "id": "actual_vs_predicted",
@@ -321,6 +475,13 @@ class MLEngine:
                 "data_shape": "scatter_2d",
                 "default_chart": "scatter",
                 "data": actual_vs_pred,
+                "meta": axis_meta(
+                    x_key="actual", y_key="predicted",
+                    x_label=f"{target} — thực tế",
+                    y_label=f"{target} — dự đoán",
+                    y_unit=measure_unit(str(target)),
+                    x_unit=measure_unit(str(target)),
+                ),
             },
             {
                 "id": "regression_summary",
@@ -328,12 +489,20 @@ class MLEngine:
                 "title": "Hồi quy",
                 "data": {
                     "target": target,
-                    "features": features,
+                    # W1/W8 — nói rõ ai chọn chỉ tiêu này.
+                    "target_col": target,
+                    "target_col_source": target_source,
+                    "features": [str(f) for f in features],
                     "r2_score": r2,
                     "mae": mae,
-                    "model": "GradientBoosting" if use_gbm else "LinearRegression",
                     "train_size": len(X_train),
                     "test_size": len(X_test),
+                    "split_basis": split_basis,
+                    **fit,
+                    # `model` giữ tên trần để hợp đồng ra FE không đổi;
+                    # chi tiết cấu hình đi riêng ở `model_detail`.
+                    "model": model_name,
+                    "model_detail": model_detail,
                 },
             },
         ]

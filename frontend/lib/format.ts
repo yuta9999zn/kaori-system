@@ -58,3 +58,52 @@ export function fmtDateTime(d: string | Date | null | undefined): string {
     hour: '2-digit', minute: '2-digit',
   });
 }
+
+/**
+ * W6 — format giá trị trên TRỤC biểu đồ.
+ *
+ * Trục khác ô bảng: chỗ hẹp, nhiều nhãn cạnh nhau, nên tiền phải rút gọn
+ * ("25 triệu ₫") chứ không in đủ chữ số. `unit` do backend gửi kèm khối
+ * biểu đồ (meta.y_unit) — suy từ TÊN cột ở `column_picker.measure_unit`,
+ * không đoán theo khoảng giá trị.
+ */
+export type AxisUnit = 'vnd' | 'count' | 'ratio' | 'percent' | 'date' | 'plain';
+
+export function fmtAxis(v: unknown, unit?: string): string {
+  if (v == null || v === '') return '';
+  if (typeof v === 'string' && isNaN(Number(v))) return v;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v);
+
+  switch (unit) {
+    case 'vnd':
+      return fmtVNDShort(n);
+    case 'count':
+      return fmtInt(n);
+    case 'ratio':
+    case 'percent':
+      // Hệ số tương quan chạy -1..1, tỉ lệ giữ 0..1 — cả hai đọc theo %.
+      return `${(n * 100).toFixed(0)}%`;
+    default:
+      return Math.abs(n) >= 1_000_000
+        ? `${(n / 1_000_000).toFixed(1)}tr`
+        : Math.abs(n) >= 1_000
+          ? `${(n / 1_000).toFixed(0)}k`
+          : INT.format(n);
+  }
+}
+
+/** Giá trị đầy đủ cho tooltip — ở đây có chỗ nên không rút gọn. */
+export function fmtTooltip(v: unknown, unit?: string): string {
+  if (v == null || v === '') return '—';
+  if (typeof v === 'string' && isNaN(Number(v))) return v;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v);
+  switch (unit) {
+    case 'vnd':   return fmtVND(n);
+    case 'count': return fmtInt(n);
+    case 'ratio':
+    case 'percent': return `${(n * 100).toFixed(1)}%`;
+    default:      return INT.format(n);
+  }
+}

@@ -87,19 +87,41 @@ def rule_remove_header_duplicates(df: pd.DataFrame, **_) -> tuple[pd.DataFrame, 
 
 
 def rule_flag_outliers(df: pd.DataFrame, **_) -> tuple[pd.DataFrame, int]:
-    """Flag EXTREME numeric outliers (placeholder 9999, fat-finger values) by
-    nulling them so they don't silently skew Gold aggregates (sum/avg). The
-    cell becomes missing → the quality scorecard's null-rate reflects it and
-    downstream aggregates skip it. Non-destructive to Bronze (K-2 — Silver
-    only) and a JUDGEMENT (``safe=False``) surfaced for the user to opt into,
-    never auto-applied.
+    """Cắt ngọn giá trị số cực đoan (9999 placeholder, gõ thừa số 0) về đúng
+    mép hàng rào, GIỮ NGUYÊN dòng. Non-destructive với Bronze (K-2 — chỉ
+    Silver).
 
-    Conservative on purpose: only fires beyond Q1−3·IQR / Q3+3·IQR (Tukey
-    "far out") on a column that is genuinely numeric (≥70% of non-null cells
-    coerce to a number and ≥8 numeric values), and skips columns with no
-    spread (IQR≤0). Percentile bounds are robust to a lone giant value, so a
-    single 9999 doesn't hide itself by inflating its own threshold.
+    **W7 đổi hành vi: trước đây rule ghi ``None`` vào ô — tức là XOÁ.**
+    Xoá sai ở hai đầu:
+
+      * Một ngày lễ bán gấp năm lần là cực đoan nhưng CÓ THẬT. Ô thành
+        trống → `_time_series` `dropna()` bỏ hẳn dòng → **tổng doanh thu
+        tháng thiếu tiền**. Sai nghiêm trọng hơn cái nó định sửa.
+      * Ô trống làm null-rate xấu đi, kéo điểm `completeness` xuống, nên
+        làm sạch càng kỹ thì bảng điểm chất lượng càng tệ — ngược đời.
+
+    Cắt ngọn (winsorize) giữ được cả hai: dòng còn nguyên nên tổng không
+    hụt, mà một ô gõ nhầm 9.999.999 không còn thổi bay trung bình. Số trả
+    về là số ô đã bị kéo về mép.
+
+    Ngưỡng: hàng rào Tukey "far out" Q1−k·IQR / Q3+k·IQR, k lấy từ
+    ``KAORI_OUTLIER_CLEAN_IQR_K`` (mặc định 3 — rộng hơn hẳn ngưỡng soi
+    của bước phân tích, vì ở đây ta SỬA dữ liệu nên phải dè dặt hơn).
+    Chỉ chạy trên cột thực sự là số (≥70% ô không rỗng ép được về số và
+    có ≥8 giá trị số) và bỏ qua cột không có độ tản (IQR≤0). Tứ phân vị
+    bền với một giá trị khổng lồ đơn lẻ nên một ô 9999 không tự nâng
+    ngưỡng để né chính nó.
+
+    ⚠️ Chính sách soi ngoại lai ở khâu PHÂN TÍCH nằm ở
+    ``services/ai-orchestrator/reasoning/legacy_analytics/outliers.py``
+    (hai service không import chéo được — mirror như K-21 làm với
+    ``shared/ids.py``). Đổi một bên thì đổi cả hai.
     """
+    try:
+        k_fence = float(os.getenv("KAORI_OUTLIER_CLEAN_IQR_K", 3))
+    except (TypeError, ValueError):
+        k_fence = 3.0
+
     df = df.copy()
     flagged = 0
     for col in df.columns:
@@ -112,13 +134,20 @@ def rule_flag_outliers(df: pd.DataFrame, **_) -> tuple[pd.DataFrame, int]:
         iqr = q3 - q1
         if iqr <= 0:
             continue  # constant / degenerate spread → nothing to flag
-        lo, hi = q1 - 3 * iqr, q3 + 3 * iqr
+        lo, hi = q1 - k_fence * iqr, q3 + k_fence * iqr
         mask = s.notna() & ((s < lo) | (s > hi))
         k = int(mask.sum())
         if k:
-            df.loc[mask, col] = None
+            # Kéo về mép rào thay vì xoá — dòng còn, tổng không hụt.
+            capped = s[mask].clip(lower=lo, upper=hi)
+            if pd.api.types.is_integer_dtype(df[col]):
+                # Cột đếm (số lượng, số đơn) phải ở lại kiểu nguyên: ghi
+                # thẳng 757.5 vào cột int64 vừa vô nghĩa về nghiệp vụ vừa
+                # bị pandas cảnh báo ép kiểu ngầm (sẽ thành lỗi ở bản sau).
+                capped = capped.round().astype(df[col].dtype)
+            df.loc[mask, col] = capped
             flagged += k
-            log.info("rule_flag_outliers.applied", col=col, flagged=k,
+            log.info("rule_flag_outliers.capped", col=col, capped=k,
                      lo=round(float(lo), 4), hi=round(float(hi), 4))
     return df, flagged
 
@@ -394,6 +423,49 @@ def _safe_median(s: pd.Series) -> Optional[float]:
     return round(float(s.median()), 4) if len(s) else None
 
 
+def measure_outlier_signals(df: pd.DataFrame) -> dict:
+    """W7 — ĐO xem dữ liệu có giá trị cực đoan không, để gợi ý rule cắt ngọn
+    dựa trên bằng chứng chứ không bật sẵn theo cảm tính (cùng tinh thần
+    CR-0016 với DERIVE_LINE_TOTAL).
+
+    Trả về ``{columns: [{column, capped, total, pct, lo, hi}], total_capped}``
+    — đúng những gì ``rule_flag_outliers`` sẽ làm, đo trên mẫu mà không sửa
+    gì. Cột nào không đủ điều kiện thì không xuất hiện.
+    """
+    try:
+        k_fence = float(os.getenv("KAORI_OUTLIER_CLEAN_IQR_K", 3))
+    except (TypeError, ValueError):
+        k_fence = 3.0
+
+    cols: list[dict] = []
+    for col in df.columns:
+        s = pd.to_numeric(df[col], errors="coerce")
+        n_num = int(s.notna().sum())
+        n_present = int(df[col].notna().sum())
+        if n_num < 8 or n_present == 0 or n_num < 0.7 * n_present:
+            continue
+        q1, q3 = s.quantile(0.25), s.quantile(0.75)
+        iqr = q3 - q1
+        if iqr <= 0:
+            continue
+        lo, hi = q1 - k_fence * iqr, q3 + k_fence * iqr
+        k = int((s.notna() & ((s < lo) | (s > hi))).sum())
+        if k:
+            cols.append({
+                "column": str(col),
+                "capped": k,
+                "total": n_num,
+                "pct": round(k / n_num, 4),
+                "lo": round(float(lo), 2),
+                "hi": round(float(hi), 2),
+            })
+    return {
+        "columns": sorted(cols, key=lambda c: c["capped"], reverse=True)[:10],
+        "total_capped": sum(c["capped"] for c in cols),
+        "fence_k": k_fence,
+    }
+
+
 def measure_amount_signals(df: pd.DataFrame) -> dict:
     """MEASURE (never decide) whether a transaction's monetary column is a
     per-unit price or an already-computed line total. Returns plain numbers so
@@ -511,12 +583,20 @@ RULE_CATALOG = {
         },
         {
             "rule_id": "OUTLIER_FLAG",
-            "name": "Đánh dấu giá trị bất thường (outlier)",
-            "description": "Phát hiện giá trị số cực đoan (vd: 9.999 placeholder, nhập nhầm) ở cột số và đánh dấu là trống để không làm lệch tổng/trung bình. Không xoá dòng, không đụng Bronze.",
+            "name": "Cắt ngọn giá trị cực đoan (outlier)",
+            "description": (
+                "Kéo giá trị số cực đoan (vd: 9.999 placeholder, gõ thừa số 0) "
+                "về mép khoảng hợp lý để nó không thổi lệch trung bình và làm "
+                "sai hướng biểu đồ xu hướng. GIỮ NGUYÊN dòng — tổng không bị "
+                "hụt tiền. Không đụng Bronze."
+            ),
             "category": "UNIVERSAL",
             "applies_to_col": False,
             "fn": rule_flag_outliers,
-            "safe": False,  # Judgement — surfaced for user approval, not auto-applied
+            # Vẫn là JUDGEMENT (rule có sửa giá trị) nên giữ safe=False để
+            # badge "cần xác nhận" hiện lên; nhưng W7 gắn thêm `suggested`
+            # ĐO ĐƯỢC ở router — có ngoại lai thật thì mới tick sẵn.
+            "safe": False,
         },
     ],
     "BY_TYPE": {

@@ -201,3 +201,69 @@ def suggest_group_column(candidates: Iterable[str]) -> Optional[str]:
         if _matches(normalise(col), _GROUP_HINTS):
             return col
     return cols[0]
+
+
+# ─── Đơn vị của cột — để biểu đồ ghi đúng trục (W6) ──────────────────
+
+UNIT_MONEY = "vnd"        # tiền: trục format "25 triệu ₫"
+UNIT_COUNT = "count"      # đếm được: "1.250"
+UNIT_RATIO = "ratio"      # tỉ lệ 0..1: "12,5%"
+UNIT_PLAIN = "plain"      # không biết → để nguyên số
+
+
+_RATIO_HINTS: tuple[str, ...] = (
+    "ty_le", "tile", "rate", "ratio", "pct", "percent", "phan_tram",
+    "retention", "conversion", "margin_pct", "growth",
+)
+
+
+def measure_unit(name: str) -> str:
+    """Đơn vị hiển thị của một cột chỉ tiêu, suy từ TÊN cột.
+
+    Chỉ suy từ tên chứ không nhìn giá trị: một cột doanh thu toàn số nhỏ
+    (đơn vị nghìn đồng) vẫn là tiền, còn một cột "số lượng" giá trị hàng
+    triệu vẫn là đếm. Tên là thứ người dùng đặt theo nghiệp vụ, đáng tin
+    hơn khoảng giá trị.
+
+    Trả về một trong ``UNIT_*``. Nhánh 'không biết' cố ý trả PLAIN thay
+    vì đoán bừa — thà không ghi đơn vị còn hơn ghi "₫" lên một cột tuổi.
+    """
+    norm = normalise(name)
+    if not norm:
+        return UNIT_PLAIN
+    if _matches(norm, _RATIO_HINTS):
+        return UNIT_RATIO
+    tier = _measure_tier(name)
+    if tier in (1, 2) and not is_identifier_like(name):
+        return UNIT_MONEY
+    if tier == 3:
+        return UNIT_COUNT
+    return UNIT_PLAIN
+
+
+def axis_meta(
+    *,
+    x_key: str,
+    y_key: str,
+    x_label: Optional[str] = None,
+    y_label: Optional[str] = None,
+    y_unit: Optional[str] = None,
+    x_unit: Optional[str] = None,
+) -> dict[str, str]:
+    """Khối ``meta`` chuẩn cho một khối biểu đồ.
+
+    Biểu đồ không có tên trục thì người đọc thấy đường đi lên nhưng không
+    biết trục tung là tiền hay số lượng — đúng lớp lỗi mà W1 đã diệt ở
+    khâu chọn cột (số đúng của một đại lượng sai). ``x_key``/``y_key`` là
+    TÊN TRƯỜNG trong data để FE khỏi phải đoán theo thứ tự khoá.
+    """
+    meta = {
+        "x_axis": x_key,
+        "y_axis": y_key,
+        "x_label": x_label or x_key,
+        "y_label": y_label or y_key,
+        "y_unit": y_unit or measure_unit(y_label or y_key),
+    }
+    if x_unit:
+        meta["x_unit"] = x_unit
+    return meta

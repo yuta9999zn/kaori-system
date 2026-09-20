@@ -730,19 +730,40 @@ class TestRuleRemoveEmptyRows:
 
 
 class TestRuleFlagOutliers:
-    """White-box tests for rule_flag_outliers() — Tukey far-out (3·IQR)."""
+    """White-box tests for rule_flag_outliers() — Tukey far-out (3·IQR).
 
-    def test_flags_extreme_placeholder_value(self):
-        """A 9999 placeholder in an otherwise 60-410 quantity column is nulled;
-        normal values are kept. Numbers stored as strings (the no-data_type
-        case) must still be detected as numeric."""
+    W7 đổi hành vi: rule CẮT NGỌN về mép hàng rào thay vì ghi None.
+    Xoá làm dòng biến mất khỏi mọi phép cộng ở bước phân tích
+    (`dropna()`), nên tổng doanh thu tháng bị HỤT TIỀN — sai nghiêm
+    trọng hơn cái nó định sửa; và ô trống còn kéo điểm `completeness`
+    xuống, tức càng làm sạch kỹ thì bảng điểm chất lượng càng tệ.
+    """
+
+    def test_caps_extreme_placeholder_value(self):
+        """9999 trong cột số lượng 60-410 bị kéo về mép rào, KHÔNG bị xoá;
+        giá trị bình thường giữ nguyên. Số lưu dạng chuỗi (ca không có
+        data_type) vẫn phải nhận ra là số."""
         qty = [120, 200, 150, 80, 300, 250, 180, 400, 90, 60, 210, 140,
                75, 320, 190, 410, 100, 70, 220, 130, 160, 85, 9999, 310]
         df = pd.DataFrame({"so_luong": [str(x) for x in qty]})
         out, flagged = rule_flag_outliers(df)
         assert flagged == 1
-        assert pd.isna(out.loc[22, "so_luong"])     # the 9999 → null
+
+        capped = out.loc[22, "so_luong"]
+        assert pd.notna(capped)                     # dòng còn, không mất tiền
+        assert float(capped) < 9999                 # đã kéo về mép rào
+        assert float(capped) >= max(q for q in qty if q != 9999)
         assert out.loc[0, "so_luong"] == "120"      # normal value untouched
+
+    def test_capping_never_drops_rows_or_creates_nulls(self):
+        """Bất biến của W7: số dòng và số ô có giá trị không đổi."""
+        qty = [120, 200, 150, 80, 300, 250, 180, 400, 90, 60, 210, 140,
+               75, 320, 190, 410, 100, 70, 220, 130, 160, 85, 9999, 310]
+        df = pd.DataFrame({"so_luong": qty})
+        out, flagged = rule_flag_outliers(df)
+        assert flagged == 1
+        assert len(out) == len(df)
+        assert out["so_luong"].notna().sum() == df["so_luong"].notna().sum()
 
     def test_ignores_text_columns(self):
         """A non-numeric column is left alone (no false flags)."""

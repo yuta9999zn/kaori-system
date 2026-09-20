@@ -18,6 +18,7 @@ import {
 } from "recharts";
 import { ReactNode } from "react";
 import { useT } from "@/lib/i18n/provider";
+import { fmtAxis, fmtTooltip } from "@/lib/format";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -43,6 +44,27 @@ export type DataShape =
   | "funnel_stages"
   | "single_value";
 
+/**
+ * W6 — hợp đồng TRỤC giữa backend và biểu đồ.
+ *
+ * Trước W6 renderer tự đoán trục bằng `firstStringKey`/`firstNumericKey`,
+ * tức là theo THỨ TỰ KHOÁ của object — đúng lớp lỗi `num_cols[0]` mà W1
+ * đã diệt ở backend, chỉ là sống tiếp ở frontend. `meta` do backend gửi
+ * (`column_picker.axis_meta`) nói thẳng khoá nào là trục nào, tên trục
+ * đọc được, và đơn vị để format. Còn `firstStringKey` chỉ là lưới an
+ * toàn cho khối cũ chưa có meta.
+ */
+export interface ChartAxisMeta {
+  x_axis?: string;        // tên trường trong data cho trục hoành
+  y_axis?: string;        // tên trường trong data cho trục tung
+  value?: string;         // heatmap: trường giá trị ô
+  x_label?: string;       // nhãn hiển thị trục hoành
+  y_label?: string;       // nhãn hiển thị trục tung
+  x_unit?: string;        // 'vnd' | 'count' | 'ratio' | 'date' | 'plain'
+  y_unit?: string;
+  value_format?: string;
+}
+
 export interface ChartBlock {
   id: string;
   type: "chart" | "stats_card" | "narrative";
@@ -50,7 +72,7 @@ export interface ChartBlock {
   data_shape?: DataShape;
   default_chart?: ChartKind;
   data?: Record<string, unknown>[];
-  meta?: Record<string, string>;   // axis key hints: {x_axis, y_axis, value}
+  meta?: ChartAxisMeta;
   text?: string;                   // for narrative blocks
   provider?: string;               // "qwen" | "claude"
 }
@@ -132,6 +154,69 @@ function firstNumericKey(row: Record<string, unknown>, exclude: string[] = []): 
 }
 
 const H = 300; // standard chart height
+// Chừa chỗ cho nhãn trục — không nới lề thì chữ bị cắt mất.
+const AXIS_MARGIN = { top: 8, right: 16, bottom: 22, left: 12 };
+
+/** Trục đã giải quyết cho một khối: khoá lấy dữ liệu + nhãn + đơn vị. */
+interface Axes {
+  xKey: string; yKey: string;
+  xLabel?: string; yLabel?: string;
+  xUnit?: string; yUnit?: string;
+}
+
+/**
+ * Ưu tiên `meta` do backend gửi; chỉ đoán khi khối chưa có meta.
+ * `fallbackX`/`fallbackY` cho renderer đã có quy ước riêng (scatter dùng
+ * x/y, time series dùng date/value).
+ */
+function resolveAxes(
+  row: Record<string, unknown> | undefined,
+  meta?: ChartAxisMeta,
+  fallbackX?: string,
+  fallbackY?: string,
+): Axes {
+  const hasX = meta?.x_axis && row && meta.x_axis in row;
+  const hasY = meta?.y_axis && row && meta.y_axis in row;
+  const xKey = (hasX ? meta!.x_axis! : undefined)
+    ?? (fallbackX && row && fallbackX in row ? fallbackX : undefined)
+    ?? (row ? firstStringKey(row) : "x");
+  const yKey = (hasY ? meta!.y_axis! : undefined)
+    ?? (fallbackY && row && fallbackY in row ? fallbackY : undefined)
+    ?? (row ? firstNumericKey(row, [xKey]) : "y");
+  return {
+    xKey, yKey,
+    xLabel: meta?.x_label, yLabel: meta?.y_label,
+    xUnit: meta?.x_unit, yUnit: meta?.y_unit,
+  };
+}
+
+/** Nhãn trục dưới — recharts nhận object `label`. */
+function xLabelProp(a: Axes) {
+  return a.xLabel
+    ? { value: a.xLabel, position: "insideBottom" as const, offset: -14,
+        style: { fontSize: 11, fill: "var(--color-ink-muted)" } }
+    : undefined;
+}
+
+/** Nhãn trục trái, xoay dọc. */
+function yLabelProp(a: Axes) {
+  return a.yLabel
+    ? { value: a.yLabel, angle: -90, position: "insideLeft" as const,
+        style: { fontSize: 11, fill: "var(--color-ink-muted)",
+                 textAnchor: "middle" as const } }
+    : undefined;
+}
+
+/** Tooltip hiện giá trị đầy đủ + đúng đơn vị, thay vì số trần. */
+function tooltipFormatter(a: Axes) {
+  return (value: unknown, name: unknown) =>
+    [fmtTooltip(value, a.yUnit), a.yLabel || String(name)] as [string, string];
+}
+
+/** Điểm cực đoan do backend đánh dấu (W7) — tô khác để mắt bắt được ngay. */
+function hasOutlierFlag(data: Record<string, unknown>[]): boolean {
+  return data.length > 0 && "is_outlier" in data[0];
+}
 
 // Mixed-magnitude guard: when a bar chart compares metrics whose values span
 // >100× (e.g. unit_price 25M next to age 30 / quantity 5), a linear axis makes
@@ -150,96 +235,130 @@ function barValues(data: Record<string, unknown>[], valueKey: string): number[] 
 
 // ── Renderers ─────────────────────────────────────────────────────────────────
 
-function RBar({ data, stacked }: { data: Record<string, unknown>[]; stacked?: boolean }) {
+function RBar({ data, stacked, meta }: {
+  data: Record<string, unknown>[]; stacked?: boolean; meta?: ChartAxisMeta;
+}) {
   if (!data.length) return <Empty />;
-  const labelKey = firstStringKey(data[0]);
-  const valueKey = firstNumericKey(data[0], [labelKey]);
-  const useLog = !stacked && spansLargeMagnitude(barValues(data, valueKey));
+  const a = resolveAxes(data[0], meta);
+  const useLog = !stacked && spansLargeMagnitude(barValues(data, a.yKey));
   return (
     <ResponsiveContainer width="100%" height={H}>
-      <BarChart data={data}>
+      <BarChart data={data} margin={AXIS_MARGIN}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-subtle)" />
-        <XAxis dataKey={labelKey} tick={{ fontSize: 11 }} />
-        <YAxis tick={{ fontSize: 11 }}
+        <XAxis dataKey={a.xKey} tick={{ fontSize: 11 }} label={xLabelProp(a)} />
+        <YAxis tick={{ fontSize: 11 }} label={yLabelProp(a)}
+          tickFormatter={(v) => fmtAxis(v, a.yUnit)}
           scale={useLog ? "log" : "auto"}
           domain={useLog ? ["auto", "auto"] : undefined}
           allowDataOverflow={useLog} />
-        <Tooltip />
-        <Bar dataKey={valueKey} stackId={stacked ? "a" : undefined}
+        <Tooltip formatter={tooltipFormatter(a)} />
+        <Bar dataKey={a.yKey} stackId={stacked ? "a" : undefined}
           fill={CHART_COLORS[0]} radius={[3, 3, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );
 }
 
-function RHorizontalBar({ data }: { data: Record<string, unknown>[] }) {
+function RHorizontalBar({ data, meta }: {
+  data: Record<string, unknown>[]; meta?: ChartAxisMeta;
+}) {
   if (!data.length) return <Empty />;
-  const labelKey = firstStringKey(data[0]);
-  const valueKey = firstNumericKey(data[0], [labelKey]);
+  const a = resolveAxes(data[0], meta);
   const dynH = Math.max(H, data.length * 28);
-  const useLog = spansLargeMagnitude(barValues(data, valueKey));
+  const useLog = spansLargeMagnitude(barValues(data, a.yKey));
   return (
     <ResponsiveContainer width="100%" height={dynH}>
-      <BarChart data={data} layout="vertical">
+      <BarChart data={data} layout="vertical" margin={AXIS_MARGIN}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-subtle)" />
+        {/* Cột ngang: giá trị nằm trên trục HOÀNH, nên nhãn trục tung của
+            meta (tên đại lượng) đi xuống dưới cùng với formatter. */}
         <XAxis type="number" tick={{ fontSize: 11 }}
+          tickFormatter={(v) => fmtAxis(v, a.yUnit)}
+          label={a.yLabel ? { value: a.yLabel, position: "insideBottom",
+            offset: -14, style: { fontSize: 11, fill: "var(--color-ink-muted)" } } : undefined}
           scale={useLog ? "log" : "auto"}
           domain={useLog ? ["auto", "auto"] : undefined}
           allowDataOverflow={useLog} />
-        <YAxis type="category" dataKey={labelKey} tick={{ fontSize: 11 }} width={120} />
-        <Tooltip />
-        <Bar dataKey={valueKey} fill={CHART_COLORS[0]} radius={[0, 3, 3, 0]} />
+        <YAxis type="category" dataKey={a.xKey} tick={{ fontSize: 11 }} width={120} />
+        <Tooltip formatter={tooltipFormatter(a)} />
+        <Bar dataKey={a.yKey} fill={CHART_COLORS[0]} radius={[0, 3, 3, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );
 }
 
-function RLine({ data }: { data: Record<string, unknown>[] }) {
+/** Chấm tô đỏ cho kỳ bị đánh dấu cực đoan (W7). */
+function outlierDot(props: Record<string, unknown>) {
+  const { cx, cy, payload, index } = props as {
+    cx?: number; cy?: number; payload?: Record<string, unknown>; index?: number;
+  };
+  if (!payload?.is_outlier || cx == null || cy == null) {
+    return <g key={`d-${index}`} />;
+  }
+  return (
+    <circle key={`d-${index}`} cx={cx} cy={cy} r={4}
+      fill="var(--color-danger-500, #C24747)" stroke="var(--color-surface)" strokeWidth={1.5} />
+  );
+}
+
+function RLine({ data, meta }: {
+  data: Record<string, unknown>[]; meta?: ChartAxisMeta;
+}) {
   if (!data.length) return <Empty />;
-  const xKey = (data[0] as Record<string,unknown>)["date"] !== undefined ? "date" : firstStringKey(data[0]);
-  const yKey = "value" in data[0] ? "value" : firstNumericKey(data[0], [xKey]);
+  const a = resolveAxes(data[0], meta, "date", "value");
+  const marked = hasOutlierFlag(data);
   return (
     <ResponsiveContainer width="100%" height={H}>
-      <LineChart data={data}>
+      <LineChart data={data} margin={AXIS_MARGIN}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-subtle)" />
-        <XAxis dataKey={xKey} tick={{ fontSize: 11 }} />
-        <YAxis tick={{ fontSize: 11 }} />
-        <Tooltip />
-        <Line type="monotone" dataKey={yKey} stroke={CHART_COLORS[0]} strokeWidth={2} dot={false} />
+        <XAxis dataKey={a.xKey} tick={{ fontSize: 11 }} label={xLabelProp(a)} />
+        <YAxis tick={{ fontSize: 11 }} label={yLabelProp(a)}
+          tickFormatter={(v) => fmtAxis(v, a.yUnit)} />
+        <Tooltip formatter={tooltipFormatter(a)} />
+        <Line type="monotone" dataKey={a.yKey} stroke={CHART_COLORS[0]}
+          strokeWidth={2} dot={marked ? outlierDot : false} />
       </LineChart>
     </ResponsiveContainer>
   );
 }
 
-function RArea({ data }: { data: Record<string, unknown>[] }) {
+function RArea({ data, meta }: {
+  data: Record<string, unknown>[]; meta?: ChartAxisMeta;
+}) {
   if (!data.length) return <Empty />;
-  const xKey = "date" in data[0] ? "date" : firstStringKey(data[0]);
-  const yKey = "value" in data[0] ? "value" : firstNumericKey(data[0], [xKey]);
+  const a = resolveAxes(data[0], meta, "date", "value");
+  const marked = hasOutlierFlag(data);
   return (
     <ResponsiveContainer width="100%" height={H}>
-      <AreaChart data={data}>
+      <AreaChart data={data} margin={AXIS_MARGIN}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-subtle)" />
-        <XAxis dataKey={xKey} tick={{ fontSize: 11 }} />
-        <YAxis tick={{ fontSize: 11 }} />
-        <Tooltip />
+        <XAxis dataKey={a.xKey} tick={{ fontSize: 11 }} label={xLabelProp(a)} />
+        <YAxis tick={{ fontSize: 11 }} label={yLabelProp(a)}
+          tickFormatter={(v) => fmtAxis(v, a.yUnit)} />
+        <Tooltip formatter={tooltipFormatter(a)} />
         <defs>
           <linearGradient id="grad0" x1="0" y1="0" x2="0" y2="1">
             <stop offset="5%" stopColor={CHART_COLORS[0]} stopOpacity={0.3} />
             <stop offset="95%" stopColor={CHART_COLORS[0]} stopOpacity={0} />
           </linearGradient>
         </defs>
-        <Area type="monotone" dataKey={yKey} stroke={CHART_COLORS[0]}
-          fill="url(#grad0)" strokeWidth={2} />
+        <Area type="monotone" dataKey={a.yKey} stroke={CHART_COLORS[0]}
+          fill="url(#grad0)" strokeWidth={2} dot={marked ? outlierDot : false} />
       </AreaChart>
     </ResponsiveContainer>
   );
 }
 
-function RPie({ data, inner }: { data: Record<string, unknown>[]; inner?: boolean }) {
+function RPie({ data, inner, meta }: {
+  data: Record<string, unknown>[]; inner?: boolean; meta?: ChartAxisMeta;
+}) {
   if (!data.length) return <Empty />;
-  const nameKey = firstStringKey(data[0]);
-  const valKey  = firstNumericKey(data[0], [nameKey]);
-  const centreText = inner ? String(data.reduce((s, r) => s + Number(r[valKey] ?? 0), 0)) : undefined;
+  const a = resolveAxes(data[0], meta);
+  const nameKey = a.xKey;
+  const valKey  = a.yKey;
+  const centreText = inner
+    ? fmtAxis(data.reduce((s, r) => s + Number(r[valKey] ?? 0), 0), a.yUnit)
+    : undefined;
   return (
     <ResponsiveContainer width="100%" height={H}>
       <PieChart>
@@ -268,16 +387,30 @@ function RPie({ data, inner }: { data: Record<string, unknown>[]; inner?: boolea
             <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
           ))}
         </Pie>
-        <Tooltip />
+        <Tooltip formatter={(v: unknown, n: unknown) =>
+          [fmtTooltip(v, a.yUnit), String(n)] as [string, string]} />
         <Legend />
       </PieChart>
     </ResponsiveContainer>
   );
 }
 
-function RScatter({ data }: { data: Record<string, unknown>[] }) {
+function RScatter({ data, meta }: {
+  data: Record<string, unknown>[]; meta?: ChartAxisMeta;
+}) {
   const t = useT();
   if (!data.length) return <Empty />;
+  const a = resolveAxes(data[0], meta, "x", "y");
+  // Scatter có hai trục số khác đơn vị nhau (vd: doanh thu vs số lần
+  // mua), nên tooltip phải format theo ĐÚNG trục của từng giá trị —
+  // dùng chung một đơn vị là ghi "₫" lên cả số lần mua.
+  const scatterTooltip = (value: unknown, name: unknown) => {
+    const key = String(name);
+    const unit = key === a.yKey ? a.yUnit : key === a.xKey ? a.xUnit : undefined;
+    const label = key === a.yKey ? (a.yLabel ?? key)
+      : key === a.xKey ? (a.xLabel ?? key) : key;
+    return [fmtTooltip(value, unit), label] as [string, string];
+  };
   const clusters = data[0]["cluster"] !== undefined
     ? [...new Set(data.map((r) => String(r["cluster"])))]
     : null;
@@ -285,11 +418,15 @@ function RScatter({ data }: { data: Record<string, unknown>[] }) {
   if (clusters) {
     return (
       <ResponsiveContainer width="100%" height={H}>
-        <ScatterChart>
+        <ScatterChart margin={AXIS_MARGIN}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-subtle)" />
-          <XAxis type="number" dataKey="x" name="x" tick={{ fontSize: 11 }} />
-          <YAxis type="number" dataKey="y" name="y" tick={{ fontSize: 11 }} />
-          <Tooltip cursor={{ strokeDasharray: "3 3" }} />
+          <XAxis type="number" dataKey={a.xKey} name={a.xLabel ?? a.xKey}
+            tick={{ fontSize: 11 }} label={xLabelProp(a)}
+            tickFormatter={(v) => fmtAxis(v, a.xUnit)} />
+          <YAxis type="number" dataKey={a.yKey} name={a.yLabel ?? a.yKey}
+            tick={{ fontSize: 11 }} label={yLabelProp(a)}
+            tickFormatter={(v) => fmtAxis(v, a.yUnit)} />
+          <Tooltip cursor={{ strokeDasharray: "3 3" }} formatter={scatterTooltip} />
           <Legend />
           {clusters.map((cl, i) => (
             <Scatter
@@ -306,18 +443,23 @@ function RScatter({ data }: { data: Record<string, unknown>[] }) {
 
   return (
     <ResponsiveContainer width="100%" height={H}>
-      <ScatterChart>
+      <ScatterChart margin={AXIS_MARGIN}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-subtle)" />
-        <XAxis type="number" dataKey="x" tick={{ fontSize: 11 }} />
-        <YAxis type="number" dataKey="y" tick={{ fontSize: 11 }} />
-        <Tooltip cursor={{ strokeDasharray: "3 3" }} />
+        <XAxis type="number" dataKey={a.xKey} name={a.xLabel ?? a.xKey}
+          tick={{ fontSize: 11 }} label={xLabelProp(a)}
+          tickFormatter={(v) => fmtAxis(v, a.xUnit)} />
+        <YAxis type="number" dataKey={a.yKey} name={a.yLabel ?? a.yKey}
+          tick={{ fontSize: 11 }} label={yLabelProp(a)}
+          tickFormatter={(v) => fmtAxis(v, a.yUnit)} />
+        <Tooltip cursor={{ strokeDasharray: "3 3" }} formatter={scatterTooltip} />
         <Scatter data={data} fill={CHART_COLORS[0]} />
       </ScatterChart>
     </ResponsiveContainer>
   );
 }
 
-function RBubble({ data }: { data: Record<string, unknown>[] }) {
+function RBubble({ data, meta }: { data: Record<string, unknown>[]; meta?: ChartAxisMeta }) {
+  const a = resolveAxes(data[0], meta, "x", "y");
   if (!data.length) return <Empty />;
   const zKey = Object.keys(data[0]).find(
     (k) => !["x", "y", "cluster"].includes(k) && typeof data[0][k] === "number"
@@ -347,17 +489,23 @@ function RHeatmap({
   meta,
 }: {
   data: Record<string, unknown>[];
-  meta?: Record<string, string>;
+  meta?: ChartAxisMeta;
 }) {
   if (!data.length) return <Empty />;
   const rowKey = meta?.y_axis ?? "cohort";
   const colKey = meta?.x_axis ?? "period";
   const valKey = meta?.value  ?? "retention";
+  // Ma trận tương quan chạy -1..1 (âm là nghịch biến); cohort chạy 0..1.
+  const signed = meta?.value_format === "signed_ratio";
 
   const rows = [...new Set(data.map((d) => String(d[rowKey])))];
-  const cols = [...new Set(data.map((d) => String(d[colKey])))].sort(
-    (a, b) => Number(a) - Number(b)
-  );
+  const cols = [...new Set(data.map((d) => String(d[colKey])))].sort((a, b) => {
+    const na = Number(a), nb = Number(b);
+    return Number.isFinite(na) && Number.isFinite(nb) ? na - nb : a.localeCompare(b);
+  });
+  // Cohort đánh số kỳ nên đọc là "M0/M1/…"; ma trận tương quan thì tiêu
+  // đề cột là TÊN CỘT, thêm "M" vào là ra "MDoanh thu".
+  const numericCols = cols.every((c) => Number.isFinite(Number(c)));
 
   const lookup: Record<string, number> = {};
   data.forEach((d) => {
@@ -365,7 +513,10 @@ function RHeatmap({
   });
 
   const toColor = (v: number) => {
-    const pct = Math.min(1, Math.max(0, v));
+    // Với thang có dấu, -1 → đỏ, 0 → giữa, +1 → xanh; đưa về 0..1 trước.
+    const pct = signed
+      ? Math.min(1, Math.max(0, (v + 1) / 2))
+      : Math.min(1, Math.max(0, v));
     const r = Math.round(194 + (71 - 194) * pct);   // #C24747 → #477FC2
     const g = Math.round(103 + (127 - 103) * pct);
     const b = Math.round(99  + (194 - 99)  * pct);
@@ -377,10 +528,12 @@ function RHeatmap({
       <table className="text-xs border-collapse">
         <thead>
           <tr>
-            <th className="p-1.5 text-left text-ink-muted font-medium">{rowKey}</th>
+            <th className="p-1.5 text-left text-ink-muted font-medium">
+              {meta?.y_label ?? rowKey}
+            </th>
             {cols.map((c) => (
               <th key={c} className="p-1.5 text-center text-ink-muted font-medium min-w-[48px]">
-                M{c}
+                {numericCols ? `M${c}` : c}
               </th>
             ))}
           </tr>
@@ -397,7 +550,11 @@ function RHeatmap({
                     className="p-1.5 text-center rounded text-white font-medium"
                     style={{ backgroundColor: toColor(v) }}
                   >
-                    {v > 0 ? `${(v * 100).toFixed(0)}%` : "—"}
+                    {/* Thang có dấu: 0 và số ÂM đều là giá trị thật, gạch
+                        nối chỉ dành cho ô thiếu dữ liệu. */}
+                    {signed
+                      ? (Number.isFinite(v) ? v.toFixed(2) : "—")
+                      : (v > 0 ? `${(v * 100).toFixed(0)}%` : "—")}
                   </td>
                 );
               })}
@@ -409,10 +566,11 @@ function RHeatmap({
   );
 }
 
-function RTreemap({ data }: { data: Record<string, unknown>[] }) {
+function RTreemap({ data, meta }: { data: Record<string, unknown>[]; meta?: ChartAxisMeta }) {
   if (!data.length) return <Empty />;
-  const nameKey  = firstStringKey(data[0]);
-  const valueKey = firstNumericKey(data[0], [nameKey]);
+  const a = resolveAxes(data[0], meta);
+  const nameKey = a.xKey;
+  const valueKey = a.yKey;
 
   const normalized = data.map((r, i) => ({
     name: String(r[nameKey] ?? `Item ${i}`),
@@ -449,13 +607,13 @@ function RTreemap({ data }: { data: Record<string, unknown>[] }) {
   );
 }
 
-function RRadar({ data }: { data: Record<string, unknown>[] }) {
+function RRadar({ data, meta }: { data: Record<string, unknown>[]; meta?: ChartAxisMeta }) {
   if (!data.length) return <Empty />;
-  const labelKey = firstStringKey(data[0]);
+  const labelKey = resolveAxes(data[0], meta).xKey;
   const numKeys = Object.keys(data[0]).filter(
     (k) => k !== labelKey && !isNaN(Number(data[0][k]))
   );
-  if (!numKeys.length) return <RBar data={data} />;
+  if (!numKeys.length) return <RBar data={data} meta={meta} />;
 
   // Pivot: subjects = numeric columns, series = label values
   const subjects = numKeys.map((k) => {
@@ -491,11 +649,12 @@ function RRadar({ data }: { data: Record<string, unknown>[] }) {
   );
 }
 
-function RFunnel({ data }: { data: Record<string, unknown>[] }) {
+function RFunnel({ data, meta }: { data: Record<string, unknown>[]; meta?: ChartAxisMeta }) {
   // Render as horizontal_bar — recharts FunnelChart API varies across versions
   if (!data.length) return <Empty />;
-  const nameKey  = firstStringKey(data[0]);
-  const valueKey = firstNumericKey(data[0], [nameKey]);
+  const a = resolveAxes(data[0], meta);
+  const nameKey = a.xKey;
+  const valueKey = a.yKey;
   const max = Math.max(...data.map((r) => Number(r[valueKey] ?? 0)));
 
   return (
@@ -517,7 +676,7 @@ function RFunnel({ data }: { data: Record<string, unknown>[] }) {
                 }}
               >
                 <span className="text-xs text-white font-medium">
-                  {val.toLocaleString()}
+                  {fmtAxis(val, a.yUnit)}
                 </span>
               </div>
             </div>
@@ -528,15 +687,16 @@ function RFunnel({ data }: { data: Record<string, unknown>[] }) {
   );
 }
 
-function RHistogram({ data }: { data: Record<string, unknown>[] }) {
+function RHistogram({ data, meta }: { data: Record<string, unknown>[]; meta?: ChartAxisMeta }) {
   // Data already bucketed by backend: [{label, count}]
-  return <RBar data={data} />;
+  return <RBar data={data} meta={meta} />;
 }
 
-function RGauge({ data }: { data: Record<string, unknown>[] }) {
+function RGauge({ data, meta }: { data: Record<string, unknown>[]; meta?: ChartAxisMeta }) {
   if (!data.length) return <Empty />;
   const single = data[0];
-  const valKey = firstNumericKey(single);
+  const a = resolveAxes(single, meta);
+  const valKey = meta?.y_axis && meta.y_axis in single ? meta.y_axis : firstNumericKey(single);
   const val  = Number(single[valKey] ?? 0);
   const max = Number((single["max"] ?? single["target"] ?? (val * 1.5)) || 100);
   const pct  = Math.min(1, val / (max || 1));
@@ -545,9 +705,9 @@ function RGauge({ data }: { data: Record<string, unknown>[] }) {
   return (
     <div className="flex flex-col items-center justify-center py-8 gap-4">
       <div className="text-3xl font-bold text-ink">
-        {val.toLocaleString()}
+        {fmtAxis(val, a.yUnit)}
       </div>
-      <div className="text-sm text-ink-muted">{label}</div>
+      <div className="text-sm text-ink-muted">{a.yLabel ?? label}</div>
       <div className="w-48 bg-muted rounded-full h-3">
         <div
           className="h-3 rounded-full"
@@ -557,7 +717,7 @@ function RGauge({ data }: { data: Record<string, unknown>[] }) {
           }}
         />
       </div>
-      <div className="text-xs text-ink-muted">{(pct * 100).toFixed(0)}% of {max.toLocaleString()}</div>
+      <div className="text-xs text-ink-muted">{(pct * 100).toFixed(0)}% của {fmtAxis(max, a.yUnit)}</div>
     </div>
   );
 }
@@ -576,23 +736,23 @@ function Empty() {
 export function renderChart(
   kind: ChartKind,
   data: Record<string, unknown>[],
-  meta?: Record<string, string>
+  meta?: ChartAxisMeta
 ): ReactNode {
   switch (kind) {
-    case "bar":            return <RBar data={data} />;
-    case "horizontal_bar": return <RHorizontalBar data={data} />;
-    case "stacked_bar":    return <RBar data={data} stacked />;
-    case "line":           return <RLine data={data} />;
-    case "area":           return <RArea data={data} />;
-    case "pie":            return <RPie data={data} />;
-    case "donut":          return <RPie data={data} inner />;
-    case "scatter":        return <RScatter data={data} />;
-    case "bubble":         return <RBubble data={data} />;
+    case "bar":            return <RBar data={data} meta={meta} />;
+    case "horizontal_bar": return <RHorizontalBar data={data} meta={meta} />;
+    case "stacked_bar":    return <RBar data={data} stacked meta={meta} />;
+    case "line":           return <RLine data={data} meta={meta} />;
+    case "area":           return <RArea data={data} meta={meta} />;
+    case "pie":            return <RPie data={data} meta={meta} />;
+    case "donut":          return <RPie data={data} inner meta={meta} />;
+    case "scatter":        return <RScatter data={data} meta={meta} />;
+    case "bubble":         return <RBubble data={data} meta={meta} />;
     case "heatmap":        return <RHeatmap data={data} meta={meta} />;
-    case "treemap":        return <RTreemap data={data} />;
-    case "radar":          return <RRadar data={data} />;
-    case "funnel":         return <RFunnel data={data} />;
-    case "histogram":      return <RHistogram data={data} />;
-    case "gauge":          return <RGauge data={data} />;
+    case "treemap":        return <RTreemap data={data} meta={meta} />;
+    case "radar":          return <RRadar data={data} meta={meta} />;
+    case "funnel":         return <RFunnel data={data} meta={meta} />;
+    case "histogram":      return <RHistogram data={data} meta={meta} />;
+    case "gauge":          return <RGauge data={data} meta={meta} />;
   }
 }

@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 
 from ..data_plane.silver.rule_catalog import (
     get_applicable_rules, RULE_BY_ID, apply_rules_to_df, measure_amount_signals,
+    measure_outlier_signals,
 )
 from ..data_plane.silver.memory_guard import MemoryGuard
 from ..data_plane.silver.quality import compute_scorecard
@@ -68,6 +69,75 @@ async def _amount_signals_for_run(conn, run_id, enterprise_id):
             recs.append({col_map.get(k, k): v for k, v in raw.items()})
         return measure_amount_signals(pd.DataFrame(recs))
     return None
+
+
+async def _outlier_signals_for_run(conn, run_id, enterprise_id):
+    """W7 — đo ngoại lai trên mẫu Bronze của run, theo tên cột canonical.
+
+    Khác `_amount_signals_for_run`: không đòi file phải có quantity + cột
+    tiền, vì ngoại lai có thể nằm ở bất kỳ cột số nào. Gộp số đo của mọi
+    file trong run để rule (áp cho cả run) được gợi ý trên bằng chứng đầy
+    đủ, không chỉ file đầu tiên.
+    """
+    rows = await conn.fetch(
+        """SELECT cs.file_id, cs.source_column, cs.canonical_name
+           FROM canonical_schemas cs JOIN bronze_files bf ON bf.file_id = cs.file_id
+           WHERE bf.run_id = $1 AND cs.enterprise_id = $2""",
+        run_id, enterprise_id,
+    )
+    by_file: dict = {}
+    for r in rows:
+        by_file.setdefault(r["file_id"], {})[r["source_column"]] = r["canonical_name"]
+    if not by_file:
+        return None
+
+    merged: list[dict] = []
+    total = 0
+    fence_k = None
+    for file_id, col_map in by_file.items():
+        sample = await conn.fetch(
+            "SELECT raw_data FROM bronze_rows WHERE file_id = $1 LIMIT 2000", file_id,
+        )
+        if not sample:
+            continue
+        recs = []
+        for s in sample:
+            raw = s["raw_data"]
+            if isinstance(raw, str):
+                raw = json.loads(raw)
+            recs.append({col_map.get(k, k): v for k, v in raw.items()})
+        sig = measure_outlier_signals(pd.DataFrame(recs))
+        merged.extend(sig["columns"])
+        total += sig["total_capped"]
+        fence_k = sig["fence_k"]
+    if fence_k is None:
+        return None
+    return {
+        "columns": sorted(merged, key=lambda c: c["capped"], reverse=True)[:10],
+        "total_capped": total,
+        "fence_k": fence_k,
+        "sampled_rows_per_file": 2000,
+    }
+
+
+def _explain_outliers(sig: dict) -> str:
+    """Câu giải thích đi kèm rule cắt ngọn — nói bằng số đo được."""
+    if not sig["total_capped"]:
+        return (
+            "Đã soi các cột số trên mẫu dữ liệu: không thấy giá trị nào vượt "
+            "khoảng hợp lý. Không cần cắt ngọn."
+        )
+    top = sig["columns"][0]
+    others = len(sig["columns"]) - 1
+    tail = f" và {others} cột khác" if others > 0 else ""
+    return (
+        f"Đo trên mẫu: {sig['total_capped']} giá trị nằm ngoài khoảng hợp lý — "
+        f"nhiều nhất là cột '{top['column']}' ({top['capped']}/{top['total']} giá "
+        f"trị, tức {top['pct']:.1%}, ngoài khoảng [{top['lo']:,.0f} … "
+        f"{top['hi']:,.0f}]){tail}. Không cắt thì các giá trị này sẽ kéo lệch "
+        f"trung bình và có thể làm sai hướng biểu đồ xu hướng. Cắt ngọn giữ "
+        f"nguyên dòng nên tổng không bị hụt."
+    )
 
 
 def _suggest_line_total(sig: dict):
@@ -131,6 +201,23 @@ async def get_cleaning_suggestions(
                     derive["rationale"] = rationale
             except Exception as e:  # noqa: BLE001 — enrichment is best-effort
                 log.warning("clean.amount_signals_failed", error=str(e))
+
+        # W7 — rule cắt ngọn ngoại lai trước đây `safe=False` và không có
+        # `suggested`, nên FE (pre-select `safe || suggested === true`)
+        # KHÔNG BAO GIỜ tick sẵn: mặc định dữ liệu đi thẳng lên biểu đồ
+        # với nguyên ngoại lai, một ô gõ nhầm đủ lật dấu kết luận
+        # "tăng/giảm". Giờ đo thật trên mẫu rồi mới gợi ý.
+        outlier_rule = next(
+            (r for r in rules if r.get("rule_id") == "OUTLIER_FLAG"), None)
+        if outlier_rule is not None:
+            try:
+                sig = await _outlier_signals_for_run(conn, req.run_id, x_enterprise_id)
+                if sig is not None:
+                    outlier_rule["outlier_signals"] = sig
+                    outlier_rule["suggested"] = sig["total_capped"] > 0
+                    outlier_rule["rationale"] = _explain_outliers(sig)
+            except Exception as e:  # noqa: BLE001 — enrichment is best-effort
+                log.warning("clean.outlier_signals_failed", error=str(e))
 
     return {"run_id": str(req.run_id), "rules": rules}
 

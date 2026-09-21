@@ -55,6 +55,14 @@ _LABELS: dict[str, str] = {
     "numeric_columns": "Số cột số",
     "null_rate": "Tỉ lệ ô trống",
 
+    # — hình dạng phân phối (W13) —
+    "skew": "Độ lệch phân phối",
+    "do_lech": "Độ lệch phân phối",
+    "mean_is_representative": "Trung bình có đại diện được không",
+    "share_above_mean": "Tỉ lệ dòng ở trên mức trung bình",
+    "shape_note": "Về hình dạng phân phối",
+    "skewed_columns": "Cột lệch mạnh",
+
     # — tương quan —
     "top_pair": "Cặp liên hệ mạnh nhất",
     "top_spearman_r": "Mức liên hệ theo thứ hạng (Spearman)",
@@ -127,6 +135,10 @@ _VALUE_LABELS: dict[str, dict[Any, str]] = {
         "hoc_thieu": "Học thiếu — biến hiện có chưa đủ giải thích",
     },
     "trend_reliable": {True: "Có", False: "Không — xem cảnh báo"},
+    "mean_is_representative": {
+        True: "Có — phân phối cân đối",
+        False: "Không — dùng trung vị làm mức điển hình",
+    },
 }
 
 # Đơn vị hiển thị, để giao diện format cho đúng thay vì in số trần.
@@ -137,6 +149,7 @@ _UNITS: dict[str, str] = {
     "top_pearson_r": "ratio",
     "r2_score": "ratio", "r2_test": "ratio", "r2_train": "ratio", "r2_gap": "ratio",
     "silhouette_score": "plain",
+    "share_above_mean": "ratio",
     "rows_dropped_pct": "ratio",
     "rows_input": "count", "rows_used": "count", "rows_dropped_missing": "count",
     "silhouette_sampled_rows": "count",

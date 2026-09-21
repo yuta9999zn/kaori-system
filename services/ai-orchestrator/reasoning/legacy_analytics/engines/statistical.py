@@ -33,6 +33,60 @@ def _is_identifier_column(name: str, series: pd.Series) -> bool:
     return False
 
 
+# W13 — "trung bình" nói dối trên phân phối lệch.
+#
+# Đo trên chính 53.628 dòng đang nằm trong hệ thống: trung bình 359,65 ·
+# trung vị 196,35 · CHỈ 29% dòng ở trên mức "trung bình". Nói "mỗi đơn
+# trung bình 360đ" là sai với 71% số đơn — mà đó lại là con số màn
+# "Thống kê mô tả" đem đi vẽ biểu đồ.
+#
+# Doanh thu, giá trị đơn, số lượng mua đều lệch phải: nhiều giá trị nhỏ,
+# ít giá trị rất lớn. Trung bình bị nhóm lớn kéo lên khỏi chỗ đông người,
+# còn trung vị thì không. Đây KHÔNG phải chuyện ngoại lai (W7 lo phần
+# đó) — dữ liệu sạch hoàn toàn vẫn lệch, vì bản chất nghiệp vụ là vậy.
+#
+# |độ lệch| > 1 là quy ước thông dụng cho "lệch mạnh". Hằng số, không
+# phải knob: không khách hàng nào có ý kiến khác về con số này.
+_SKEW_STRONG = 1.0
+
+
+def _shape(series: pd.Series) -> dict:
+    """Trung bình của cột này có đại diện được không?"""
+    s = pd.to_numeric(series, errors="coerce").dropna()
+    if len(s) < 8:
+        return {}
+    mean, median = float(s.mean()), float(s.median())
+    skew = float(s.skew()) if len(s) > 2 else 0.0
+    above = float((s > mean).mean())
+    strong = abs(skew) > _SKEW_STRONG
+
+    if not strong:
+        note = ("Phân phối khá cân đối — trung bình và trung vị nói cùng "
+                "một chuyện, dùng con số nào cũng được.")
+    elif skew > 0:
+        note = (f"Phân phối LỆCH PHẢI: nhiều giá trị nhỏ, ít giá trị rất lớn. "
+                f"Trung bình ({mean:,.0f}) bị nhóm lớn kéo lên, chỉ {above:.0%} "
+                f"số dòng đạt tới mức đó — nên trung vị ({median:,.0f}) mới là "
+                f"mức 'điển hình'. Dùng trung bình để nói 'mỗi đơn khoảng bao "
+                f"nhiêu' là nói sai với phần đông.")
+    else:
+        note = (f"Phân phối LỆCH TRÁI: trung bình ({mean:,.0f}) bị nhóm giá trị "
+                f"thấp kéo xuống dưới mức điển hình — dùng trung vị "
+                f"({median:,.0f}) thì đúng hơn.")
+
+    # `skew` và `share_above_mean` KHÔNG ra thẻ: độ lệch là thuật ngữ
+    # thống kê người đọc không dùng, còn tỉ lệ đã nằm sẵn trong câu note.
+    # Chúng đi ra qua `full` cho bảng thống kê và cho code.
+    return {
+        "card": {
+            "mean_is_representative": not strong,   # phán quyết, quét mắt là thấy
+            "shape_note": note,                     # lý do
+        },
+        "skew": round(skew, 2),
+        "share_above_mean": round(above, 4),
+    }
+
+
 class StatisticalEngine:
     async def run(self, template_id: str, df: pd.DataFrame, config: dict) -> list[dict]:
         dispatch = {
@@ -69,6 +123,12 @@ class StatisticalEngine:
         for col in ["mean", "std", "min", "p25", "median", "p75", "max"]:
             desc[col] = desc[col].round(2)
 
+        # W13 — cột nào lệch mạnh thì trung bình của nó không đại diện.
+        shapes = {c: _shape(df[c]) for c in num_cols}
+        desc["do_lech"] = [shapes[c].get("skew") for c in desc["column"]]
+        skewed = [c for c in num_cols
+                  if shapes[c] and not shapes[c]["card"]["mean_is_representative"]]
+
         return [
             {
                 "id": "stats_table",
@@ -77,9 +137,14 @@ class StatisticalEngine:
                 "data_shape": "ranked_list",
                 "default_chart": "horizontal_bar",
                 "data": desc.to_dict("records"),
+                # W13 — biểu đồ đổi từ `mean` sang `median`. Trên 53.628
+                # dòng thật, trung bình 359,65 vs trung vị 196,35 và chỉ
+                # 29% dòng đạt tới mức trung bình: cột vẽ bằng trung bình
+                # là cột cao hơn thực tế của phần đông. Bảng bên dưới vẫn
+                # có đủ cả hai nên không mất thông tin nào.
                 "meta": axis_meta(
-                    x_key="column", y_key="mean",
-                    x_label="Cột dữ liệu", y_label="Giá trị trung bình",
+                    x_key="column", y_key="median",
+                    x_label="Cột dữ liệu", y_label="Giá trị trung vị",
                     y_unit="plain",  # nhiều cột khác đơn vị chung một trục
                 ),
             },
@@ -91,6 +156,12 @@ class StatisticalEngine:
                     "total_rows": len(df),
                     "numeric_columns": len(num_cols),
                     "null_rate": round(df.isnull().mean().mean(), 3),
+                    **({"skewed_columns": skewed,
+                        "shape_note": (
+                            "Các cột này lệch mạnh nên TRUNG BÌNH của chúng "
+                            "không phải mức điển hình — biểu đồ ở trên vẽ "
+                            "theo trung vị, bảng có đủ cả hai để đối chiếu."
+                        )} if skewed else {}),
                 },
             },
         ]
@@ -270,6 +341,7 @@ class StatisticalEngine:
                     "q3": round(float(q3), 2),
                     **report.as_meta(),
                     **missing.as_meta(),
+                    **_shape(df[target]).get("card", {}),
                     "target_col": target,
                     "target_col_source": target_source,
                 },

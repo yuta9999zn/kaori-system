@@ -8663,7 +8663,7 @@
   "aboutPage.status.wip.title": "Đang hoàn thiện",
   "aboutPage.status.wip.1": "Lịch gửi báo cáo định kỳ qua email",
   "aboutPage.status.wip.2": "So sánh ngành (cần đủ số doanh nghiệp tham gia mới công bố)",
-  "aboutPage.status.wip.3": "File lớn trên 100 MB / 1 triệu dòng (hiện chạm trần bộ nhớ)",
+  "aboutPage.status.wip.3": "File tải lên trên 100 MB (trần hiện tại — hãy chia nhỏ; 1 triệu dòng thì đã xử lý được)",
   "aboutPage.status.wip.4": "Nhận định AI nhanh hơn (GPU hoặc nhà cung cấp ngoài khi bạn đồng ý)",
   "aboutPage.status.wip.5": "Chọn chỉ tiêu phân tích ngay trên giao diện (hiện phải cấu hình tay)",
   "aboutPage.status.missing.title": "Chưa có — đừng kỳ vọng",

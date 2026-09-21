@@ -139,6 +139,10 @@ PATH_ALLOWLIST = [
     # Mốc so sánh ngành — tổng hợp ẩn danh xuyên tenant qua
     # acquire_cross_tenant; không lưu dữ liệu định danh DN nào (GĐ1f).
     "services/ai-orchestrator/reasoning/maturity/benchmark.py",
+    # Watchdog run làm sạch mồ côi — một UPDATE xuyên tenant qua
+    # acquire_cross_tenant (admin_bypass_pipeline_runs); W5, lỗi CHẶN #2
+    # đợt thử 15/08. Cùng khuôn với watchdog của analysis_runs.
+    "services/data-pipeline/data_plane/silver/watchdog.py",
 ]
 
 

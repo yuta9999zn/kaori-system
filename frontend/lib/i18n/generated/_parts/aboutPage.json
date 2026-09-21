@@ -343,11 +343,11 @@
     "zh": "行业对比（参与企业足够多时才发布）"
   },
   "aboutPage.status.wip.3": {
-    "vi": "File lớn trên 100 MB / 1 triệu dòng (hiện chạm trần bộ nhớ)",
-    "en": "Files above 100 MB / 1M rows (currently hits the memory ceiling)",
-    "ja": "100MB／100万行超のファイル（現在はメモリ上限に達する）",
-    "ko": "100MB / 100만 행 이상 파일(현재 메모리 한계에 도달)",
-    "zh": "超过 100 MB / 100 万行的文件（目前触及内存上限）"
+    "vi": "File tải lên trên 100 MB (trần hiện tại — hãy chia nhỏ; 1 triệu dòng thì đã xử lý được)",
+    "en": "Uploads above 100 MB (current ceiling — split the file; one million rows now processes fine)",
+    "ja": "100 MB を超えるアップロード（現在の上限。ファイルを分割してください。100万行の処理は可能になりました）",
+    "ko": "100 MB 넘는 업로드 (현재 상한 — 파일을 나누세요. 100만 행 처리는 이제 가능합니다)",
+    "zh": "超过 100 MB 的上传（当前上限 — 请拆分文件；100 万行现已可正常处理）"
   },
   "aboutPage.status.wip.4": {
     "vi": "Nhận định AI nhanh hơn (GPU hoặc nhà cung cấp ngoài khi bạn đồng ý)",

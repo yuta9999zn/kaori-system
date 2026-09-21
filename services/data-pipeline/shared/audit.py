@@ -46,7 +46,7 @@ from uuid import UUID
 
 import structlog
 
-from .db import get_pool
+from .db import acquire_for_tenant, get_pool
 
 log = structlog.get_logger()
 
@@ -95,7 +95,9 @@ async def log_decision(
             log.debug("audit.invalid_run_id", value=run_id)
 
     try:
-        pool = get_pool()
+        # Chỉ để kiểm tra pool đã khởi tạo chưa — câu INSERT đi qua
+        # acquire_for_tenant (RLS FORCE, xem bên dưới), không qua pool thô.
+        get_pool()
     except RuntimeError:
         # Pool not initialised (e.g. during early test bootstrap or
         # a failed lifespan start). Skip silently — better to lose
@@ -104,24 +106,32 @@ async def log_decision(
         return
 
     try:
-        await pool.execute(
-            """INSERT INTO decision_audit_log
-               (enterprise_id, run_id, decision_type, subject, chosen_value,
-                confidence, method, alternatives, uncertainty_flags,
-                llm_provider, reasoning)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11)""",
-            ent_uuid,
-            run_uuid,
-            decision_type,
-            _truncate(subject) or "",
-            _truncate(chosen_value),
-            confidence,
-            method,
-            json.dumps(alternatives) if alternatives else None,
-            uncertainty_flags or [],
-            llm_provider,
-            _truncate(reasoning),
-        )
+        # K-1 — `decision_audit_log` bật RLS **FORCE** (mig 005). Ghi bằng
+        # raw pool thì `app.enterprise_id` chưa được đặt, policy so sánh
+        # với chuỗi rỗng và Postgres nổ `invalid input syntax for type
+        # uuid: ""`. Hàm này nuốt mọi lỗi nên hỏng mà không ai biết:
+        # audit K-6 của TỪNG luật làm sạch đã mất lặng lẽ (thấy trong log
+        # lúc chạy thật 1 triệu dòng, 2026-09-20). Bản ai-orchestrator đã
+        # đổi sang acquire_for_tenant từ trước; bản này giờ theo cùng.
+        async with acquire_for_tenant(str(ent_uuid)) as conn:
+            await conn.execute(
+                """INSERT INTO decision_audit_log
+                   (enterprise_id, run_id, decision_type, subject, chosen_value,
+                    confidence, method, alternatives, uncertainty_flags,
+                    llm_provider, reasoning)
+                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11)""",
+                ent_uuid,
+                run_uuid,
+                decision_type,
+                _truncate(subject) or "",
+                _truncate(chosen_value),
+                confidence,
+                method,
+                json.dumps(alternatives) if alternatives else None,
+                uncertainty_flags or [],
+                llm_provider,
+                _truncate(reasoning),
+            )
     except Exception as e:
         # Best-effort: the cleaning rule / etc. must still flow back
         # to the user even if the audit log is down.

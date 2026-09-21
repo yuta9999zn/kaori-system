@@ -8663,7 +8663,7 @@
   "aboutPage.status.wip.title": "In progress",
   "aboutPage.status.wip.1": "Scheduled periodic report emails",
   "aboutPage.status.wip.2": "Industry benchmark (published only once enough businesses take part)",
-  "aboutPage.status.wip.3": "Files above 100 MB / 1M rows (currently hits the memory ceiling)",
+  "aboutPage.status.wip.3": "Uploads above 100 MB (current ceiling — split the file; one million rows now processes fine)",
   "aboutPage.status.wip.4": "Faster AI findings (GPU or external vendor when you opt in)",
   "aboutPage.status.wip.5": "Choosing the analysis target column in the UI (currently manual config)",
   "aboutPage.status.missing.title": "Not yet — do not expect",

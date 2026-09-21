@@ -8663,7 +8663,7 @@
   "aboutPage.status.wip.title": "진행 중",
   "aboutPage.status.wip.1": "정기 리포트 이메일 예약",
   "aboutPage.status.wip.2": "업계 벤치마크(참여 기업이 충분할 때만 공개)",
-  "aboutPage.status.wip.3": "100MB / 100만 행 이상 파일(현재 메모리 한계에 도달)",
+  "aboutPage.status.wip.3": "100 MB 넘는 업로드 (현재 상한 — 파일을 나누세요. 100만 행 처리는 이제 가능합니다)",
   "aboutPage.status.wip.4": "더 빠른 AI 판단(GPU 또는 동의 시 외부 공급자)",
   "aboutPage.status.wip.5": "분석 대상 열을 UI에서 선택(현재 수동 설정)",
   "aboutPage.status.missing.title": "아직 없음 — 기대하지 마세요",

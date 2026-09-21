@@ -17,6 +17,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 sys.path.insert(0, "/app")
 
 from .data_plane.gold.consumer import start_gold_consumer, stop_gold_consumer
+from .data_plane.silver.watchdog import run_watchdog_loop as run_cleaning_watchdog
 from .routers import (
     upload, schema, clean, analyze, results, health,
     enterprise_pipelines, data_explorer, process_mining,
@@ -54,8 +55,15 @@ async def lifespan(app: FastAPI):
     # rebuilds the per-customer feature table. asyncio.create_task so the
     # consumer loop runs alongside FastAPI's request handling.
     consumer_task = asyncio.create_task(start_gold_consumer())
+    # W5 — watchdog run làm sạch mồ côi. BackgroundTask của FastAPI chết
+    # theo tiến trình (OOM-kill, restart) mà không chạy `except` nào, nên
+    # phải có người quét từ ngoài. Cùng khuôn watchdog analysis_runs.
+    watchdog_stop = asyncio.Event()
+    watchdog_task = asyncio.create_task(run_cleaning_watchdog(watchdog_stop))
     yield
     log.info("kaori.pipeline.stopping")
+    watchdog_stop.set()
+    watchdog_task.cancel()
     await stop_gold_consumer()
     consumer_task.cancel()
     if _outbox_publisher is not None:

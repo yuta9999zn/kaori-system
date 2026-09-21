@@ -28,11 +28,12 @@ Mất quá ngưỡng thì gắn cờ không đáng tin — cùng tinh thần K-3
 ``churn_ml.trust_note``: thà nhận "kết quả này chỉ đại diện cho một phần
 dữ liệu" còn hơn để khách tưởng đang nhìn toàn cảnh.
 
-Knob env::
+Một knob env::
 
     KAORI_MISSING_MAX_DROP_PCT (0.30) mất quá tỉ lệ này thì gắn cờ nặng
-    KAORI_MISSING_MAX_COL_PCT  (0.20) cột thiếu quá tỉ lệ này thì bỏ cột
-    KAORI_MISSING_MIN_COLS     (2)    không bỏ cột xuống dưới số này
+
+Đó là khẩu vị rủi ro — khách khác nhau chấp nhận mức khác nhau. Hai con
+số còn lại (ngưỡng bỏ cột, sàn số cột) là hằng số triển khai.
 """
 from __future__ import annotations
 
@@ -54,12 +55,19 @@ def max_drop_pct() -> float:
     return _envf("KAORI_MISSING_MAX_DROP_PCT", 0.30)
 
 
+# Cột thiếu quá ngần này thì bỏ CỘT thay vì để nó kéo theo hàng loạt dòng.
+_MAX_COL_PCT = 0.20
+
+# Không bỏ cột xuống dưới hai cột — dưới đó không còn gì để phân tích.
+_MIN_COLS = 2
+
+
 def max_col_pct() -> float:
-    return _envf("KAORI_MISSING_MAX_COL_PCT", 0.20)
+    return _MAX_COL_PCT
 
 
 def min_cols() -> int:
-    return int(_envf("KAORI_MISSING_MIN_COLS", 2))
+    return _MIN_COLS
 
 
 @dataclass
@@ -127,14 +135,16 @@ class MissingReport:
         là nhiễu, và thẻ phân phối vốn đã mười ô. Chi tiết chỉ có nghĩa
         khi thật sự mất dữ liệu.
         """
+        # Không mất gì thì câu `note` ("Dùng trọn 800 dòng, không dòng nào
+        # bị loại") đã nói đủ — thêm ô "rows_used: 800" là in lại y nguyên.
+        if self.n_dropped == 0 and not self.dropped_columns:
+            return {"missing_note": self.note}
+
         meta: dict = {
             "rows_used": self.n_kept,
             "missing_note": self.note,
+            "rows_input": self.n_input,
         }
-        if self.n_dropped == 0 and not self.dropped_columns:
-            return meta
-
-        meta["rows_input"] = self.n_input
         meta["rows_dropped_missing"] = self.n_dropped
         meta["rows_dropped_pct"] = self.pct_dropped
         if self.dropped_columns:

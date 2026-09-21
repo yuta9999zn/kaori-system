@@ -27,9 +27,13 @@ nghĩa.
 
 Knob env::
 
-    KAORI_FIT_MIN_R2        (0.30) r² test tối thiểu để coi là dùng được
-    KAORI_FIT_MAX_GAP       (0.20) chênh r² train-test tối đa trước khi gọi là học vẹt
-    KAORI_FIT_MIN_SILHOUETTE(0.50) silhouette tối thiểu để tin các nhóm là tách thật
+    KAORI_FIT_MIN_R2         (0.30) r² tối thiểu để dám nói "dùng được"
+    KAORI_FIT_MIN_SILHOUETTE (0.50) độ tách nhóm tối thiểu để tin là nhóm thật
+
+Cả hai đều trả lời cùng một câu hỏi nghiệp vụ: "đến mức nào thì Kaori
+dám bảo khách hàng tin con số này". Khách khác nhau chịu rủi ro khác
+nhau nên đó là knob thật. Chênh r² train-test (0,20) thì không — nó là
+định nghĩa của học vẹt, không phải khẩu vị rủi ro.
 
 Ngưỡng silhouette 0.50 lấy theo thang diễn giải Kaufman–Rousseeuw:
 ≤0.25 không có cấu trúc · 0.26-0.50 cấu trúc yếu, có thể do thuật toán
@@ -52,6 +56,10 @@ def _envf(name: str, default: float) -> float:
         return default
 
 
+# Chênh r² giữa train và test quá ngần này là học vẹt — đây là định
+# nghĩa, không phải lựa chọn, nên không làm knob.
+_MAX_GAP = 0.20
+
 VERDICT_OK = "dung_duoc"
 VERDICT_OVERFIT = "hoc_vet"
 VERDICT_UNDERFIT = "hoc_thieu"
@@ -67,7 +75,7 @@ def diagnose_regression(
 ) -> dict:
     """Phán quyết cho một mô hình hồi quy + câu giải thích cho người đọc."""
     min_r2 = _envf("KAORI_FIT_MIN_R2", 0.30)
-    max_gap = _envf("KAORI_FIT_MAX_GAP", 0.20)
+    max_gap = _MAX_GAP
     gap = r2_train - r2_test
 
     # Số dòng trên mỗi biến — dưới 10 là vùng mô hình dễ thuộc lòng dữ

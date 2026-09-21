@@ -25,16 +25,14 @@ Hai quyết định của module này:
    — sai nghiêm trọng hơn cái nó định sửa. Module trả về mặt nạ để bên
    gọi tự quyết: vẽ đánh dấu, tính song song hai kịch bản, hay cắt ngọn.
 
-Ngưỡng lấy từ env, không hardcode theo một bộ dữ liệu::
+Chỉ MỘT knob env::
 
-    KAORI_OUTLIER_MAD_Z       (3.5)  ngưỡng modified z-score
-    KAORI_OUTLIER_IQR_K       (1.5)  hệ số hàng rào Tukey khi lùi về IQR
-    KAORI_OUTLIER_MIN_N       (8)    số giá trị tối thiểu mới dám kết luận
-    KAORI_OUTLIER_MIN_REL_DEV (0.15) lệch tối thiểu so với trung vị mới
-                                     coi là cực đoan — chặn báo động giả
-                                     trên chuỗi ngắn và đều
-    KAORI_TREND_MAX_RATIO     (3.0)  chênh độ lớn tối đa giữa hai cách đo
-                                     độ dốc trước khi cảnh báo
+    KAORI_OUTLIER_MAD_Z (3.5) — "cực đoan tới mức nào thì gọi là cực đoan"
+
+Đó là câu hỏi mà một khách hàng có thể trả lời khác đi. Mọi con số còn
+lại trong file là HẰNG SỐ triển khai: chúng không phải lựa chọn nghiệp
+vụ, chỉ là tham số kỹ thuật đã cân chỉnh theo dữ liệu thật, nên để
+thành knob chỉ làm người đọc tưởng mình phải hiểu và chỉnh chúng.
 
 ⚠️ Bản sao của chính sách này sống ở
 ``services/data-pipeline/data_plane/silver/rule_catalog.py::rule_flag_outliers``
@@ -63,16 +61,34 @@ def _envf(name: str, default: float) -> float:
         return default
 
 
+# Hàng rào Tukey khi phải lùi về IQR — 1.5 là quy ước chuẩn của Tukey.
+_IQR_K = 1.5
+
+# Dưới ngần này giá trị thì không đủ cơ sở kết luận gì.
+_MIN_SAMPLE = 8
+
+# Cột gần-hằng: nhóm khác biệt phải NHỎ mới coi là ngoại lệ; lớn hơn thì
+# đó là hai nhóm giá trị, không phải lỗi.
+_CONST_MAX_SHARE = 0.10
+
+# "Cực đoan" phải có nghĩa nghiệp vụ, không chỉ nghĩa thống kê: lệch dưới
+# 15% so với trung vị thì không ai gọi là bất thường. Chặn báo động giả
+# trên chuỗi ngắn và đều — đo trên doanh thu 6 tháng Đồng Xanh, MAD co
+# xuống 123k nên tháng lệch 2% cũng vượt ngưỡng MAD.
+_MIN_REL_DEV = 0.15
+
+# Hai cách đo độ dốc chênh nhau quá ngần này lần thì con số không dùng
+# được, dù hướng đi có thể vẫn đúng.
+_TREND_MAX_RATIO = 3.0
+
+
 def mad_z_threshold() -> float:
+    """Knob DUY NHẤT của file — xem docstring đầu file."""
     return _envf("KAORI_OUTLIER_MAD_Z", 3.5)
 
 
-def iqr_k() -> float:
-    return _envf("KAORI_OUTLIER_IQR_K", 1.5)
-
-
 def min_sample() -> int:
-    return int(_envf("KAORI_OUTLIER_MIN_N", 8))
+    return _MIN_SAMPLE
 
 
 @dataclass
@@ -95,14 +111,18 @@ class OutlierReport:
         return round(self.n_outliers / self.n_checked, 4) if self.n_checked else 0.0
 
     def as_meta(self) -> dict:
-        """Khối gọn để nhét vào stats_card / meta của biểu đồ."""
+        """Khối gọn cho stats_card — CHỈ thứ chưa có trong `reason`.
+
+        Câu `reason` đã nói đủ: "57/800 giá trị nằm ngoài khoảng
+        [-797 … 1.577] theo độ lệch tuyệt đối trung vị (MAD), ngưỡng 3.5."
+        Tách thêm method / hai ngưỡng / tổng số giá trị thành ô riêng là
+        in lại cùng một thông tin bốn lần — thẻ phồng lên 14 ô và người
+        đọc không biết nhìn đâu. Code cần số thô thì đọc thẳng `rep.lo`,
+        `rep.hi`, `rep.method`.
+        """
         return {
-            "method": self.method,
-            "lower_bound": None if self.lo is None else round(float(self.lo), 2),
-            "upper_bound": None if self.hi is None else round(float(self.hi), 2),
             "outlier_count": self.n_outliers,
             "outlier_pct": self.pct,
-            "checked_values": self.n_checked,
             "reason": self.reason,
         }
 
@@ -155,7 +175,7 @@ def detect(series: pd.Series, *, min_n: Optional[int] = None) -> OutlierReport:
         q1, q3 = float(vals.quantile(0.25)), float(vals.quantile(0.75))
         iqr = q3 - q1
         if iqr > 0:
-            k = iqr_k()
+            k = _IQR_K
             lo, hi = q1 - k * iqr, q3 + k * iqr
             mask = present & ((s < lo) | (s > hi))
             method = "iqr"
@@ -168,7 +188,7 @@ def detect(series: pd.Series, *, min_n: Optional[int] = None) -> OutlierReport:
             # bản thân sự khác biệt đã là bằng chứng: chúng là ngoại lệ.
             odd = present & (s != median)
             share = int(odd.sum()) / n
-            max_share = _envf("KAORI_OUTLIER_CONST_MAX_SHARE", 0.10)
+            max_share = _CONST_MAX_SHARE
             if int(odd.sum()) == 0 or share > max_share:
                 return _empty_report(
                     series,
@@ -194,7 +214,7 @@ def detect(series: pd.Series, *, min_n: Optional[int] = None) -> OutlierReport:
     # Nhân với |trung vị| chứ không phải với độ tản: khi trung vị xấp xỉ 0
     # (dữ liệu đã chuẩn hoá quanh gốc) thì sàn này tự tắt và hàng rào
     # thống kê giữ nguyên quyền quyết định.
-    rel = _envf("KAORI_OUTLIER_MIN_REL_DEV", 0.15)
+    rel = _MIN_REL_DEV
     if rel > 0 and abs(median) > 0:
         material = (s - median).abs() >= rel * abs(median)
         mask = mask & material.fillna(False)
@@ -257,10 +277,6 @@ def theil_sen_slope(y: np.ndarray) -> float:
     return float(np.median((y[j] - y[i])[ok] / dx[ok]))
 
 
-def trend_magnitude_ratio() -> float:
-    return _envf("KAORI_TREND_MAX_RATIO", 3.0)
-
-
 def trend_agreement(ols_slope: float, robust_slope: float) -> tuple[bool, Optional[str]]:
     """``(đáng tin, cảnh báo)`` cho một kết luận xu hướng.
 
@@ -287,7 +303,7 @@ def trend_agreement(ols_slope: float, robust_slope: float) -> tuple[bool, Option
 
     a, b = abs(float(ols_slope)), abs(float(robust_slope))
     hi, lo = max(a, b), min(a, b)
-    limit = trend_magnitude_ratio()
+    limit = _TREND_MAX_RATIO
     if lo > 0 and hi / lo > limit:
         return False, (
             f"Mức tăng/giảm mỗi kỳ chênh nhau {hi / lo:.0f} lần giữa hai cách "

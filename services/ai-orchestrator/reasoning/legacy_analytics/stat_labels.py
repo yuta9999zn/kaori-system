@@ -36,9 +36,6 @@ _LABELS: dict[str, str] = {
     "reason": "Diễn giải",
     "outlier_count": "Số giá trị cực đoan",
     "outlier_pct": "Tỉ lệ cực đoan",
-    "checked_values": "Số giá trị đã soi",
-    "lower_bound": "Ngưỡng dưới",
-    "upper_bound": "Ngưỡng trên",
     "outlier_periods": "Số kỳ bất thường",
 
     # — xu hướng —
@@ -143,7 +140,7 @@ _UNITS: dict[str, str] = {
     "rows_dropped_pct": "ratio",
     "rows_input": "count", "rows_used": "count", "rows_dropped_missing": "count",
     "silhouette_sampled_rows": "count",
-    "outlier_count": "count", "checked_values": "count", "total_rows": "count",
+    "outlier_count": "count", "total_rows": "count",
     "rows_clustered": "count", "train_size": "count", "test_size": "count",
     "columns_analysed": "count", "numeric_columns": "count",
     "high_risk": "count", "medium_risk": "count", "low_risk": "count",
@@ -169,8 +166,8 @@ def decorate(data: dict, *, measure_unit: Optional[str] = None) -> dict:
 
     units = {k: _UNITS[k] for k in keys if k in _UNITS}
     if measure_unit:
-        for k in ("lower_bound", "upper_bound", "slope_per_period",
-                  "robust_slope_per_period", "median", "q1", "q3", "mae"):
+        for k in ("slope_per_period", "robust_slope_per_period",
+                  "median", "q1", "q3", "mae"):
             if k in data:
                 units[k] = measure_unit
 

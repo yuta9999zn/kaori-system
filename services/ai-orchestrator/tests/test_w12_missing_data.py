@@ -64,7 +64,8 @@ class TestListwiseDeletionIsMeasured:
         df = pd.DataFrame({"a": [1.0, 2, 3], "b": [4.0, 5, 6]})
         _, rep = missing_data.prepare(df, ["a", "b"])
         meta = rep.as_meta()
-        assert set(meta) == {"rows_used", "missing_note"}
+        # Một câu là đủ: "rows_used: 800" chỉ in lại con số đã nằm trong câu.
+        assert set(meta) == {"missing_note"}
 
         holey = _holey(n=500, cols=3, rate=0.1)
         _, rep2 = missing_data.prepare(holey, list(holey.columns))
@@ -267,9 +268,12 @@ class TestSilhouetteSamplingRegression:
         b = next(b for b in eng._clustering(df, {}) if b["id"] == "cluster_stats")["data"]
         assert a["silhouette_sweep"] == b["silhouette_sweep"]
 
-    def test_sample_size_is_env_configurable(self, monkeypatch):
-        monkeypatch.setenv("KAORI_SILHOUETTE_SAMPLE", "800")
-        df = self._two_blobs(12_000)
-        blocks = MLEngine(mode="clustering")._clustering(df, {})
-        stats = next(b for b in blocks if b["id"] == "cluster_stats")["data"]
-        assert stats["silhouette_sampled_rows"] == 800
+    def test_sample_size_is_a_constant_not_a_knob(self):
+        """Cỡ mẫu chấm điểm KHÔNG phải knob env.
+
+        Nó không phải lựa chọn nghiệp vụ — không khách hàng nào có ý kiến
+        về "chấm trên 5.000 hay 8.000 dòng". Để thành knob chỉ làm người
+        đọc tưởng mình phải hiểu và chỉnh nó.
+        """
+        from reasoning.legacy_analytics.engines import ml as ml_mod
+        assert ml_mod._SILHOUETTE_SAMPLE == 5000

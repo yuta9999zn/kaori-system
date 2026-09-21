@@ -36,9 +36,6 @@ _LABELS: dict[str, str] = {
     "reason": "Diễn giải",
     "outlier_count": "Số giá trị cực đoan",
     "outlier_pct": "Tỉ lệ cực đoan",
-    "checked_values": "Số giá trị đã soi",
-    "lower_bound": "Ngưỡng dưới",
-    "upper_bound": "Ngưỡng trên",
     "outlier_periods": "Số kỳ bất thường",
 
     # — xu hướng —
@@ -69,6 +66,7 @@ _LABELS: dict[str, str] = {
     "k": "Số nhóm",
     "silhouette_score": "Độ tách nhóm",
     "silhouette_sweep": "Các phương án đã thử",
+    "silhouette_sampled_rows": "Số dòng dùng để chấm độ tách nhóm",
     "rows_clustered": "Số dòng đã phân nhóm",
     "scaler": "Cách chuẩn hoá thang đo",
     "log_transformed_columns": "Cột đã lấy log trước khi chuẩn hoá",
@@ -87,6 +85,15 @@ _LABELS: dict[str, str] = {
     "test_size": "Số dòng để kiểm chứng",
     "split_basis": "Cách chia dữ liệu học / kiểm chứng",
     "warnings": "Lưu ý",
+
+    # — dữ liệu thiếu (W12) —
+    "rows_input": "Số dòng đưa vào",
+    "rows_used": "Số dòng thực sự dùng được",
+    "rows_dropped_missing": "Số dòng bỏ vì thiếu dữ liệu",
+    "rows_dropped_pct": "Tỉ lệ dòng bị bỏ",
+    "missing_note": "Về dữ liệu thiếu",
+    "missing_by_column": "Cột gây mất nhiều dòng nhất",
+    "columns_dropped_missing": "Cột đã bỏ vì thiếu quá nhiều",
 
     # — churn —
     "high_risk": "Khách nguy cơ cao",
@@ -130,7 +137,10 @@ _UNITS: dict[str, str] = {
     "top_pearson_r": "ratio",
     "r2_score": "ratio", "r2_test": "ratio", "r2_train": "ratio", "r2_gap": "ratio",
     "silhouette_score": "plain",
-    "outlier_count": "count", "checked_values": "count", "total_rows": "count",
+    "rows_dropped_pct": "ratio",
+    "rows_input": "count", "rows_used": "count", "rows_dropped_missing": "count",
+    "silhouette_sampled_rows": "count",
+    "outlier_count": "count", "total_rows": "count",
     "rows_clustered": "count", "train_size": "count", "test_size": "count",
     "columns_analysed": "count", "numeric_columns": "count",
     "high_risk": "count", "medium_risk": "count", "low_risk": "count",
@@ -156,8 +166,8 @@ def decorate(data: dict, *, measure_unit: Optional[str] = None) -> dict:
 
     units = {k: _UNITS[k] for k in keys if k in _UNITS}
     if measure_unit:
-        for k in ("lower_bound", "upper_bound", "slope_per_period",
-                  "robust_slope_per_period", "median", "q1", "q3", "mae"):
+        for k in ("slope_per_period", "robust_slope_per_period",
+                  "median", "q1", "q3", "mae"):
             if k in data:
                 units[k] = measure_unit
 

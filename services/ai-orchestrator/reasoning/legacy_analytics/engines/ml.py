@@ -9,13 +9,19 @@ import numpy as np
 import pandas as pd
 import structlog
 
-from .. import fit_diagnostics, scaling
+from .. import fit_diagnostics, missing_data, scaling
 from ..column_picker import (
     axis_meta, is_identifier_like, is_time_part, measure_unit,
     resolve_measure_column,
 )
 
 log = structlog.get_logger()
+
+# Số dòng lấy mẫu để chấm độ tách nhóm. Không phải knob: 5.000 đủ để xếp
+# hạng các k (đo đối chứng trên 20.000 dòng, lệch tối đa 0,0026 và thứ
+# hạng không đổi), còn chấm đủ thì O(n²) — 53.628 dòng mất ~35s mỗi lần,
+# nhân bảy lần quét k là ~4 phút.
+_SILHOUETTE_SAMPLE = 5000
 
 
 def _measure_columns(df: pd.DataFrame) -> list[str]:
@@ -61,9 +67,22 @@ class MLEngine:
                 "mã/định danh (mã KH, số hoá đơn, năm/tháng) thì không còn đủ."
             )
 
-        X = df[num_cols].dropna()
+        # W12 — chỗ mất dòng nặng nhất toàn hệ thống: `dropna()` trên MỌI
+        # cột số, nên một ô trống ở cột bất kỳ là mất cả dòng. Đo trên
+        # bảng 5 cột thiếu 5% mỗi cột: 10.000 dòng vào còn 7.770 — mất
+        # 22,3% mà thẻ kết quả chỉ ghi "rows_clustered: 7770".
+        # Phân nhóm không cần đủ mọi biến, nên cột nào thiếu quá ngưỡng
+        # thì BỎ CỘT để giữ dòng.
+        X, missing = missing_data.prepare(df, num_cols, prune_columns=True)
+        num_cols = missing.columns_used or num_cols
+        if len(num_cols) < 2:
+            raise ValueError(
+                "Sau khi loại các cột thiếu quá nhiều dữ liệu thì không còn "
+                "đủ 2 cột để phân nhóm.")
         if len(X) < 10:
-            raise ValueError("Cần ít nhất 10 hàng để phân nhóm.")
+            raise ValueError(
+                f"Chỉ còn {len(X)} dòng có đủ dữ liệu ở các cột cần dùng "
+                f"(cần ít nhất 10) — {missing.note}")
 
         # W10 — log1p cho cột tiền rồi RobustScaler. StandardScaler cũ
         # dùng mean/std, mà một khách VIP mua gấp 500 lần đủ thổi std
@@ -75,6 +94,20 @@ class MLEngine:
         # nhìn dữ liệu, nên không ai biết 4 nhóm là đỉnh thật hay chỉ là
         # số mặc định; và một điểm silhouette đơn lẻ không nói được các
         # nhóm có tách thật hay đang chồng lấn.
+        # `silhouette_score` là O(n²) — nó dựng ma trận khoảng cách từng
+        # cặp. Đo thật: 5.000 dòng = 0,3s · 20.000 dòng = 4,8s. Ngoại suy
+        # 53.628 dòng của Đồng Xanh ra ~35s MỘT LẦN, mà W9 quét k=2..8
+        # tức BẢY lần ⇒ ~4 phút chỉ để chọn số nhóm; với 1 triệu dòng
+        # (mức W5 vừa hỗ trợ) là hàng giờ. Đây là regression do chính W9
+        # gây ra — trước đó chỉ gọi một lần.
+        # Chấm điểm trên MẪU là đủ: ta chỉ cần so các k với nhau để chọn
+        # đỉnh, không cần con số tuyệt đối chính xác tới số lẻ thứ ba.
+        # `random_state` cố định nên cùng dữ liệu vẫn ra cùng đáp án.
+        sil_sample = _SILHOUETTE_SAMPLE
+        sampled = len(X) > sil_sample
+        sil_kwargs = ({"sample_size": sil_sample, "random_state": 42}
+                      if sampled else {})
+
         k_req = config.get("k")
         k_max = max(2, min(8, len(X) // 5))
         sweep: list[dict] = []
@@ -90,7 +123,7 @@ class MLEngine:
                 lbl = km_try.fit_predict(X_scaled)
                 if len(set(lbl)) < 2:
                     continue
-                s = float(silhouette_score(X_scaled, lbl))
+                s = float(silhouette_score(X_scaled, lbl, **sil_kwargs))
                 sweep.append({"k": k_try, "silhouette": round(s, 3)})
                 if best is None or s > best[1]:
                     best = (k_try, s, lbl)
@@ -188,7 +221,13 @@ class MLEngine:
                     "silhouette_score": sil,
                     "rows_clustered": len(X),
                     "columns_used": [str(c) for c in num_cols],
+                    "silhouette_sampled_rows": sil_sample if sampled else len(X),
                     **scaled.as_meta(),
+                    **missing.as_meta(),
+                    # Mất quá nhiều dữ liệu thì kết quả không còn đại diện
+                    # cho toàn bộ khách, dù các nhóm có tách rõ đến đâu.
+                    **({"trustworthy": False,
+                        "trust_note": missing.note} if missing.severe else {}),
                 },
             },
         ]
@@ -370,12 +409,22 @@ class MLEngine:
         if not features:
             raise ValueError("Không còn biến nào để giải thích chỉ tiêu này.")
 
-        X = df[features].dropna()
-        y = df.loc[X.index, target].dropna()
-        X = X.loc[y.index]
+        # W12 — chỉ tiêu là cột BẮT BUỘC (không có nó thì dòng đó không
+        # dạy được gì cho mô hình), còn biến giải thích thiếu quá nhiều
+        # thì bỏ biến đó đi hơn là bỏ hàng loạt dòng.
+        _kept, missing = missing_data.prepare(
+            df, features + [target], prune_columns=True, required=[target])
+        features = [c for c in missing.columns_used if c != target]
+        if not features:
+            raise ValueError(
+                "Sau khi loại các biến thiếu quá nhiều dữ liệu thì không còn "
+                "biến nào để giải thích chỉ tiêu này.")
+        X, y = _kept[features], _kept[target]
 
         if len(X) < 20:
-            raise ValueError("Cần ít nhất 20 hàng cho hồi quy.")
+            raise ValueError(
+                f"Chỉ còn {len(X)} dòng có đủ dữ liệu (cần ít nhất 20) — "
+                f"{missing.note}")
 
         # W9 — cắt train/test theo THỜI GIAN khi dữ liệu có cột ngày.
         # `train_test_split` ngẫu nhiên trên dữ liệu chuỗi thời gian là rò
@@ -499,10 +548,14 @@ class MLEngine:
                     "test_size": len(X_test),
                     "split_basis": split_basis,
                     **fit,
+                    **missing.as_meta(),
                     # `model` giữ tên trần để hợp đồng ra FE không đổi;
                     # chi tiết cấu hình đi riêng ở `model_detail`.
                     "model": model_name,
                     "model_detail": model_detail,
+                    **({"trustworthy": False,
+                        "trust_note": missing.note + " " + fit["trust_note"]}
+                       if missing.severe else {}),
                 },
             },
         ]

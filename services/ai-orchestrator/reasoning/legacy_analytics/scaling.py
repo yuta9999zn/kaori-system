@@ -29,13 +29,12 @@ dồn toàn bộ dữ liệu thật vào khoảng [0, 0.01]. MinMax chỉ hợp 
 đã biết trước và dữ liệu đã sạch (ảnh 0-255, tỉ lệ 0-1), không hợp với
 dữ liệu kinh doanh thô.
 
-Knob env::
-
-    KAORI_SCALE_LOG_MONEY  (1)  bật/tắt log1p cho cột tiền
+Không có knob: cả hai lựa chọn ở đây (log cho cột tiền, RobustScaler
+thay StandardScaler) đều là "cách làm đúng", không phải sở thích — cho
+tắt chỉ mở đường quay lại cái sai.
 """
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -43,10 +42,6 @@ import numpy as np
 import pandas as pd
 
 from .column_picker import UNIT_MONEY, measure_unit
-
-
-def _log_money_enabled() -> bool:
-    return os.getenv("KAORI_SCALE_LOG_MONEY", "1") not in ("0", "false", "False")
 
 
 @dataclass
@@ -93,11 +88,10 @@ def robust_scale(df: pd.DataFrame, columns: Optional[list[str]] = None) -> Scali
     work = df[cols].astype(float).copy()
 
     log_applied: list[str] = []
-    if _log_money_enabled():
-        for c in cols:
-            if is_money_like(c, work[c]):
-                work[c] = np.log1p(work[c])
-                log_applied.append(str(c))
+    for c in cols:
+        if is_money_like(c, work[c]):
+            work[c] = np.log1p(work[c])
+            log_applied.append(str(c))
 
     scaler = RobustScaler()
     X = scaler.fit_transform(work)

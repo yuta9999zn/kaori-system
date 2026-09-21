@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 
 from ..column_picker import axis_meta, measure_unit, resolve_measure_column
-from .. import outliers
+from .. import missing_data, outliers
 import pandas as pd
 import structlog
 
@@ -106,7 +106,11 @@ class StatisticalEngine:
         granularity = config.get("granularity", "monthly")
         freq = {"daily": "D", "weekly": "W", "monthly": "ME"}.get(granularity, "ME")
 
-        df2 = df[[date_col, target]].dropna()
+        # W12 — loại dòng thiếu dữ liệu thì phải NÓI RA. Cả hai cột đây
+        # đều bắt buộc (không có ngày hoặc không có số thì dòng đó thật
+        # sự không xếp vào kỳ nào được), nên không bỏ cột.
+        df2, missing = missing_data.prepare(df, [date_col, target])
+        df2 = df2.copy()
         df2[date_col] = pd.to_datetime(df2[date_col], errors="coerce")
         df2 = df2.dropna(subset=[date_col])
         ts = df2.set_index(date_col).resample(freq)[target].sum().reset_index()
@@ -177,6 +181,7 @@ class StatisticalEngine:
                     # đúng của đại lượng sai như đợt thử 15/08.
                     "target_col": target,
                     "target_col_source": target_source,
+                    **missing.as_meta(),
                 },
             },
         ]
@@ -188,7 +193,11 @@ class StatisticalEngine:
             raise ValueError("Không tìm thấy cột số.")
 
         target, target_source = resolve_measure_column(num_cols, config.get("target_col"))
-        series = df[target].dropna()
+        _kept, missing = missing_data.prepare(df, [target])
+        series = _kept[target]
+        if series.empty:
+            raise ValueError(
+                f"Cột '{target}' không có giá trị nào — toàn bộ dòng đều trống ở cột này.")
 
         # Histogram buckets (Freedman–Diaconis-ish: 10 bins default)
         n_bins = config.get("n_bins", 10)
@@ -260,6 +269,7 @@ class StatisticalEngine:
                     "median": round(float(series.median()), 2),
                     "q3": round(float(q3), 2),
                     **report.as_meta(),
+                    **missing.as_meta(),
                     "target_col": target,
                     "target_col_source": target_source,
                 },
@@ -402,7 +412,11 @@ class StatisticalEngine:
             raise ValueError("Không có cột số để detect bất thường.")
 
         target, target_source = resolve_measure_column(num_cols, config.get("target_col"))
-        series = df[target].dropna()
+        _kept, missing = missing_data.prepare(df, [target])
+        series = _kept[target]
+        if series.empty:
+            raise ValueError(
+                f"Cột '{target}' không có giá trị nào — toàn bộ dòng đều trống ở cột này.")
 
         # W7 — bỏ z-score mean/std. Doanh thu / số lượng lệch phải nặng,
         # mà mean và std đều bị CHÍNH ngoại lai kéo đi: một giá trị 9.999
@@ -490,6 +504,7 @@ class StatisticalEngine:
                     ),
                     **{k: v for k, v in report.as_meta().items()
                        if k not in ("method", "outlier_count")},
+                    **missing.as_meta(),
                 },
             },
         ]
@@ -502,7 +517,8 @@ class StatisticalEngine:
         if not date_col or not cust_col:
             raise ValueError("Cần cột customer_id và date cho Cohort.")
 
-        df2 = df[[cust_col, date_col]].dropna().copy()
+        df2, cohort_missing = missing_data.prepare(df, [cust_col, date_col])
+        df2 = df2.copy()
         df2[date_col] = pd.to_datetime(df2[date_col], errors="coerce")
         df2 = df2.dropna(subset=[date_col])
         df2["cohort_month"] = df2.groupby(cust_col)[date_col].transform("min").dt.to_period("M")
@@ -540,6 +556,7 @@ class StatisticalEngine:
                 "type": "stats_card",
                 "title": "Tổng kết Cohort",
                 "data": {
+                    **cohort_missing.as_meta(),
                     "cohorts_analysed": len(cohort_sizes),
                     "avg_month1_retention": round(
                         float(retention.xs(1, level="period_num").mean()), 3

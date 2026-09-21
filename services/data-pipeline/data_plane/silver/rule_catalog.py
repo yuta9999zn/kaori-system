@@ -19,6 +19,12 @@ import structlog
 
 log = structlog.get_logger()
 
+# Hàng rào Tukey "far out" cho rule cắt ngọn ở khâu LÀM SẠCH. Rộng hơn
+# hẳn ngưỡng soi của khâu phân tích vì ở đây ta SỬA dữ liệu nên phải dè
+# dặt hơn. Hằng số, không phải knob — người dùng đã có quyền bật/tắt cả
+# rule trên giao diện rồi.
+_CLEAN_FENCE_K = 3.0
+
 
 # ============================================================
 # UNIVERSAL RULES (always safe, always applied)
@@ -104,10 +110,7 @@ def rule_flag_outliers(df: pd.DataFrame, **_) -> tuple[pd.DataFrame, int]:
     hụt, mà một ô gõ nhầm 9.999.999 không còn thổi bay trung bình. Số trả
     về là số ô đã bị kéo về mép.
 
-    Ngưỡng: hàng rào Tukey "far out" Q1−k·IQR / Q3+k·IQR, k lấy từ
-    ``KAORI_OUTLIER_CLEAN_IQR_K`` (mặc định 3 — rộng hơn hẳn ngưỡng soi
-    của bước phân tích, vì ở đây ta SỬA dữ liệu nên phải dè dặt hơn).
-    Chỉ chạy trên cột thực sự là số (≥70% ô không rỗng ép được về số và
+    Ngưỡng: hàng rào Tukey "far out" Q1−3·IQR / Q3+3·IQR. Chỉ chạy trên cột thực sự là số (≥70% ô không rỗng ép được về số và
     có ≥8 giá trị số) và bỏ qua cột không có độ tản (IQR≤0). Tứ phân vị
     bền với một giá trị khổng lồ đơn lẻ nên một ô 9999 không tự nâng
     ngưỡng để né chính nó.
@@ -117,11 +120,7 @@ def rule_flag_outliers(df: pd.DataFrame, **_) -> tuple[pd.DataFrame, int]:
     (hai service không import chéo được — mirror như K-21 làm với
     ``shared/ids.py``). Đổi một bên thì đổi cả hai.
     """
-    try:
-        k_fence = float(os.getenv("KAORI_OUTLIER_CLEAN_IQR_K", 3))
-    except (TypeError, ValueError):
-        k_fence = 3.0
-
+    k_fence = _CLEAN_FENCE_K
     df = df.copy()
     flagged = 0
     for col in df.columns:
@@ -432,11 +431,7 @@ def measure_outlier_signals(df: pd.DataFrame) -> dict:
     — đúng những gì ``rule_flag_outliers`` sẽ làm, đo trên mẫu mà không sửa
     gì. Cột nào không đủ điều kiện thì không xuất hiện.
     """
-    try:
-        k_fence = float(os.getenv("KAORI_OUTLIER_CLEAN_IQR_K", 3))
-    except (TypeError, ValueError):
-        k_fence = 3.0
-
+    k_fence = _CLEAN_FENCE_K
     cols: list[dict] = []
     for col in df.columns:
         s = pd.to_numeric(df[col], errors="coerce")

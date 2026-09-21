@@ -730,19 +730,40 @@ class TestRuleRemoveEmptyRows:
 
 
 class TestRuleFlagOutliers:
-    """White-box tests for rule_flag_outliers() — Tukey far-out (3·IQR)."""
+    """White-box tests for rule_flag_outliers() — Tukey far-out (3·IQR).
 
-    def test_flags_extreme_placeholder_value(self):
-        """A 9999 placeholder in an otherwise 60-410 quantity column is nulled;
-        normal values are kept. Numbers stored as strings (the no-data_type
-        case) must still be detected as numeric."""
+    W7 đổi hành vi: rule CẮT NGỌN về mép hàng rào thay vì ghi None.
+    Xoá làm dòng biến mất khỏi mọi phép cộng ở bước phân tích
+    (`dropna()`), nên tổng doanh thu tháng bị HỤT TIỀN — sai nghiêm
+    trọng hơn cái nó định sửa; và ô trống còn kéo điểm `completeness`
+    xuống, tức càng làm sạch kỹ thì bảng điểm chất lượng càng tệ.
+    """
+
+    def test_caps_extreme_placeholder_value(self):
+        """9999 trong cột số lượng 60-410 bị kéo về mép rào, KHÔNG bị xoá;
+        giá trị bình thường giữ nguyên. Số lưu dạng chuỗi (ca không có
+        data_type) vẫn phải nhận ra là số."""
         qty = [120, 200, 150, 80, 300, 250, 180, 400, 90, 60, 210, 140,
                75, 320, 190, 410, 100, 70, 220, 130, 160, 85, 9999, 310]
         df = pd.DataFrame({"so_luong": [str(x) for x in qty]})
         out, flagged = rule_flag_outliers(df)
         assert flagged == 1
-        assert pd.isna(out.loc[22, "so_luong"])     # the 9999 → null
+
+        capped = out.loc[22, "so_luong"]
+        assert pd.notna(capped)                     # dòng còn, không mất tiền
+        assert float(capped) < 9999                 # đã kéo về mép rào
+        assert float(capped) >= max(q for q in qty if q != 9999)
         assert out.loc[0, "so_luong"] == "120"      # normal value untouched
+
+    def test_capping_never_drops_rows_or_creates_nulls(self):
+        """Bất biến của W7: số dòng và số ô có giá trị không đổi."""
+        qty = [120, 200, 150, 80, 300, 250, 180, 400, 90, 60, 210, 140,
+               75, 320, 190, 410, 100, 70, 220, 130, 160, 85, 9999, 310]
+        df = pd.DataFrame({"so_luong": qty})
+        out, flagged = rule_flag_outliers(df)
+        assert flagged == 1
+        assert len(out) == len(df)
+        assert out["so_luong"].notna().sum() == df["so_luong"].notna().sum()
 
     def test_ignores_text_columns(self):
         """A non-numeric column is left alone (no false flags)."""
@@ -1844,3 +1865,40 @@ class TestRuleCatalogRegistry:
 
         for rid in all_ids:
             assert rid in RULE_BY_ID, f"{rid} missing from RULE_BY_ID"
+
+
+class TestRuleOrdering:
+    """W7 — thứ tự áp rule không được phụ thuộc thứ tự người gọi gửi lên.
+
+    `get_applicable_rules` liệt kê UNIVERSAL trước BY_TYPE, mà OUTLIER_FLAG
+    là UNIVERSAL còn PARSE_CURRENCY là BY_TYPE. Chạy thật trên file bẩn
+    của Đồng Xanh: rule cắt ngọn soi cột `don_gia` khi cột đó còn lẫn
+    "18.000" (bị đọc thành 18,0) với 15000, cho hàng rào [−12 … 46] và
+    cắt 4/28 giá trị HỢP LỆ.
+    """
+
+    def test_outlier_rule_runs_after_currency_parsing(self):
+        df = pd.DataFrame({
+            "don_gia": ["18.000", "15000", "12.000₫", "20.000", "16500",
+                        "19.000", "13.500", "17000", "21.000", "14500",
+                        "18.500", "15.500"],
+        })
+        data_types = {"don_gia": "currency"}
+        # Gửi lên đúng thứ tự mà get_applicable_rules liệt kê.
+        _, audit = apply_rules_to_df(
+            df.copy(), ["OUTLIER_FLAG", "PARSE_CURRENCY"], data_types)
+        order = [rid for rid, _, _ in audit]
+        assert order.index("PARSE_CURRENCY") < order.index("OUTLIER_FLAG")
+
+    def test_no_false_capping_once_currency_is_parsed(self):
+        """Cột đơn giá hợp lệ, viết theo kiểu Việt Nam → 0 giá trị bị cắt."""
+        df = pd.DataFrame({
+            "don_gia": ["18.000", "15.000", "12.000", "20.000", "16.500",
+                        "19.000", "13.500", "17.000", "21.000", "14.500",
+                        "18.500", "15.500"],
+        })
+        out, audit = apply_rules_to_df(
+            df.copy(), ["OUTLIER_FLAG", "PARSE_CURRENCY"], {"don_gia": "currency"})
+        capped = next(n for rid, _, n in audit if rid == "OUTLIER_FLAG")
+        assert capped == 0
+        assert pd.to_numeric(out["don_gia"]).min() >= 12_000

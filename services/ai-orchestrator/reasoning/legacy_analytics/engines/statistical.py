@@ -7,7 +7,8 @@ from typing import Any
 
 import numpy as np
 
-from ..column_picker import resolve_measure_column
+from ..column_picker import axis_meta, measure_unit, resolve_measure_column
+from .. import outliers
 import pandas as pd
 import structlog
 
@@ -76,6 +77,11 @@ class StatisticalEngine:
                 "data_shape": "ranked_list",
                 "default_chart": "horizontal_bar",
                 "data": desc.to_dict("records"),
+                "meta": axis_meta(
+                    x_key="column", y_key="mean",
+                    x_label="Cột dữ liệu", y_label="Giá trị trung bình",
+                    y_unit="plain",  # nhiều cột khác đơn vị chung một trục
+                ),
             },
             {
                 "id": "summary_card",
@@ -110,13 +116,29 @@ class StatisticalEngine:
         # MoM delta
         ts["delta_pct"] = ts["value"].pct_change().round(4)
 
-        # Simple linear trend
+        # W7 — xu hướng đo HAI cách rồi đối chiếu. Bình phương tối thiểu
+        # (polyfit) phạt bình phương sai số nên một kỳ cực đoan đủ lật dấu
+        # "tăng"/"giảm"; Theil–Sen lấy trung vị độ dốc từng cặp nên không.
+        # Lệch dấu ⇒ hướng đi đang do ngoại lai vẽ, phải nói ra (K-3).
         if len(ts) >= 2:
             x = np.arange(len(ts))
             slope = float(np.polyfit(x, ts["value"].values, 1)[0])
-            trend_label = "tăng" if slope > 0 else "giảm"
+            robust_slope = outliers.theil_sen_slope(ts["value"].values)
+            trend_reliable, trend_warning = outliers.trend_agreement(slope, robust_slope)
+            basis = slope if trend_reliable else robust_slope
+            trend_label = "tăng" if basis > 0 else "giảm" if basis < 0 else "ổn định"
         else:
-            slope, trend_label = 0.0, "ổn định"
+            slope = robust_slope = 0.0
+            trend_label = "ổn định"
+            trend_reliable, trend_warning = True, None
+
+        # Các kỳ cực đoan — đánh dấu để vẽ, KHÔNG xoá khỏi tổng (một
+        # tháng lễ bán gấp năm lần là thật; bỏ đi thì tổng thiếu tiền).
+        # Chuỗi đã gộp theo kỳ vốn ngắn — 6 tháng dữ liệu là 6 điểm, dưới
+        # sàn mặc định 8 nên trước đây một tháng gõ thừa số 0 lọt lưới
+        # (bắt được khi chạy thật trên dữ liệu Đồng Xanh).
+        period_outliers = outliers.detect(ts["value"], min_n=5)
+        ts["is_outlier"] = period_outliers.mask.astype(bool).tolist()
 
         forecast_days = config.get("forecast_days", 30)
 
@@ -128,6 +150,12 @@ class StatisticalEngine:
                 "data_shape": "time_series",
                 "default_chart": "area",
                 "data": ts.to_dict("records"),
+                "meta": axis_meta(
+                    x_key="date", y_key="value",
+                    x_label="Kỳ", y_label=str(target),
+                    y_unit=measure_unit(str(target)),
+                    x_unit="date",
+                ),
             },
             {
                 "id": "trend_summary",
@@ -136,6 +164,12 @@ class StatisticalEngine:
                 "data": {
                     "trend": trend_label,
                     "slope_per_period": round(slope, 2),
+                    # W7 — độ dốc bền với ngoại lai, đặt cạnh để so.
+                    "robust_slope_per_period": round(robust_slope, 2),
+                    "trend_reliable": trend_reliable,
+                    "trend_warning": trend_warning,
+                    "outlier_periods": period_outliers.n_outliers,
+                    "outlier_method": period_outliers.method,
                     "periods_analysed": len(ts),
                     "forecast_horizon_days": forecast_days,
                     # W1 — nói rõ đang đo cột nào và ai chọn cột đó, để
@@ -167,12 +201,28 @@ class StatisticalEngine:
             for i in range(len(counts))
         ]
 
-        # IQR outliers
+        # W7 — MỘT chính sách ngoại lai cho cả hệ thống, thay ngưỡng
+        # 1.5×IQR riêng ở đây. Trước W7 mỗi bước một ngưỡng nên Bước 3
+        # báo "đã sạch" còn bước này liệt kê cả trăm ngoại lệ.
+        report = outliers.detect(df[target])
+        # Khối này là `ranked_list` nên mỗi thanh cần một NHÃN. Trước đây
+        # chỉ trả đúng một cột giá trị, nên biểu đồ lấy chính con số làm
+        # nhãn trục tung: nhìn thấy "-168469.6" ở cả hai trục — chạy thật
+        # trên dữ liệu Đồng Xanh mới lộ ra. Nhãn theo VỊ TRÍ DÒNG để người
+        # đọc lần ngược về đúng dòng trong bảng.
+        _out = (
+            df.loc[report.mask, [target]]
+            .assign(_rank=lambda d: pd.to_numeric(d[target], errors="coerce").abs())
+            .sort_values("_rank", ascending=False)
+            .drop(columns="_rank")
+            .head(20)
+        )
+        outliers_df = pd.DataFrame({
+            "label": [f"Dòng {int(i) + 1}" for i in _out.index],
+            str(target): _out[target].values,
+        })
+        unit = measure_unit(str(target))
         q1, q3 = series.quantile(0.25), series.quantile(0.75)
-        iqr = q3 - q1
-        outliers_df = df[
-            (df[target] < q1 - 1.5 * iqr) | (df[target] > q3 + 1.5 * iqr)
-        ][[target]].head(20)
 
         return [
             {
@@ -182,14 +232,24 @@ class StatisticalEngine:
                 "data_shape": "categorical_count",
                 "default_chart": "bar",
                 "data": buckets,
+                "meta": axis_meta(
+                    x_key="label", y_key="count",
+                    x_label=f"Khoảng giá trị — {target}", y_label="Số dòng",
+                    y_unit="count", x_unit=unit,
+                ),
             },
             {
                 "id": "outliers",
                 "type": "chart",
-                "title": "Ngoại lệ (IQR)",
+                "title": f"Giá trị cực đoan ({report.method.upper()})",
                 "data_shape": "ranked_list",
                 "default_chart": "horizontal_bar",
                 "data": outliers_df.to_dict("records"),
+                "meta": axis_meta(
+                    x_key="label", y_key=str(target),
+                    x_label="Vị trí dòng trong dữ liệu",
+                    y_label=str(target), y_unit=unit,
+                ),
             },
             {
                 "id": "dist_summary",
@@ -199,7 +259,7 @@ class StatisticalEngine:
                     "q1": round(float(q1), 2),
                     "median": round(float(series.median()), 2),
                     "q3": round(float(q3), 2),
-                    "outlier_count": len(outliers_df),
+                    **report.as_meta(),
                     "target_col": target,
                     "target_col_source": target_source,
                 },
@@ -209,10 +269,23 @@ class StatisticalEngine:
     # ── correlation ────────────────────────────────────────────────────────────
     def _correlation(self, df: pd.DataFrame, config: dict) -> list[dict]:
         num_cols = df.select_dtypes(include="number").columns.tolist()
+        # W8 — cột định danh KHÔNG phải đại lượng. Trước đây ma trận
+        # tương quan có cả `Invoice` và `Customer ID`: "mã hoá đơn tương
+        # quan 0,9 với doanh thu" chỉ nói lên hoá đơn được đánh số tăng
+        # dần. Bộ lọc này đã có ở _summary_stats, giờ dùng chung.
+        num_cols = [c for c in num_cols if not _is_identifier_column(c, df[c])]
         if len(num_cols) < 2:
-            raise ValueError("Cần ít nhất 2 cột số để tính tương quan.")
+            raise ValueError(
+                "Cần ít nhất 2 cột số ĐO LƯỜNG để tính tương quan — sau khi "
+                "loại các cột mã/định danh thì không còn đủ cột."
+            )
 
         corr = df[num_cols].corr(method="pearson").round(3)
+        # W7 — Spearman đi kèm để phát hiện hệ số do ngoại lai dựng lên.
+        # Pearson đo quan hệ TUYẾN TÍNH trên giá trị thô nên một điểm cực
+        # đoan kéo được r lên 0,9 từ đám mây vô hướng; Spearman đo trên
+        # THỨ HẠNG nên miễn nhiễm. Hai số lệch nhiều = đừng tin Pearson.
+        spearman = df[num_cols].corr(method="spearman").round(3)
 
         # Flatten to list of pairs
         pairs = []
@@ -220,10 +293,20 @@ class StatisticalEngine:
         for c1 in num_cols:
             for c2 in num_cols:
                 if c1 != c2 and (c2, c1) not in seen:
-                    pairs.append({"col_a": c1, "col_b": c2,
-                                  "pearson_r": corr.loc[c1, c2]})
+                    pr = float(corr.loc[c1, c2])
+                    sr = float(spearman.loc[c1, c2])
+                    pairs.append({
+                        "col_a": c1, "col_b": c2,
+                        "pearson_r": pr,
+                        "spearman_r": sr,
+                        # Lệch >0,3 giữa hai thước đo là dấu hiệu kinh điển
+                        # của quan hệ do ngoại lai/phi tuyến dựng lên.
+                        "outlier_driven": bool(abs(pr - sr) > 0.3),
+                    })
                     seen.add((c1, c2))
-        pairs.sort(key=lambda x: abs(x["pearson_r"]), reverse=True)
+        # Xếp theo Spearman: chọn cặp để vẽ scatter mà dùng Pearson thì
+        # đúng vào cái bẫy trên — cặp "mạnh nhất" hoá ra là cặp bẩn nhất.
+        pairs.sort(key=lambda x: abs(x["spearman_r"]), reverse=True)
 
         # Scatter for top pair
         top = pairs[0] if pairs else None
@@ -247,7 +330,14 @@ class StatisticalEngine:
                 "data_shape": "scatter_2d",
                 "default_chart": "heatmap",
                 "data": heatmap_data,
-                "meta": {"columns": num_cols},
+                # W6 — heatmap FE đọc meta.x_axis/y_axis/value; khối này
+                # trước đây gửi {"columns": [...]} nên renderer rơi về
+                # mặc định cohort/period/retention và vẽ ra bảng rỗng.
+                "meta": {
+                    "x_axis": "col", "y_axis": "row", "value": "value",
+                    "x_label": "Cột", "y_label": "Cột", "y_unit": "ratio",
+                    "value_format": "signed_ratio",
+                },
             },
             {
                 "id": "top_pairs",
@@ -257,9 +347,16 @@ class StatisticalEngine:
                 "default_chart": "horizontal_bar",
                 "data": [
                     {"name": f"{p['col_a']} ↔ {p['col_b']}",
-                     "value": p["pearson_r"]}
+                     "value": p["spearman_r"],
+                     "pearson_r": p["pearson_r"],
+                     "outlier_driven": p["outlier_driven"]}
                     for p in pairs[:10]
                 ],
+                "meta": axis_meta(
+                    x_key="name", y_key="value",
+                    x_label="Cặp cột", y_label="Hệ số tương quan (Spearman)",
+                    y_unit="ratio",
+                ),
             },
             {
                 "id": "scatter_top",
@@ -268,6 +365,33 @@ class StatisticalEngine:
                 "data_shape": "scatter_2d",
                 "default_chart": "scatter",
                 "data": scatter_data,
+                "meta": axis_meta(
+                    x_key="x", y_key="y",
+                    x_label=str(top["col_a"]) if top else "x",
+                    y_label=str(top["col_b"]) if top else "y",
+                    y_unit=measure_unit(str(top["col_b"])) if top else "plain",
+                    x_unit=measure_unit(str(top["col_a"])) if top else "plain",
+                ),
+            },
+            {
+                "id": "correlation_summary",
+                "type": "stats_card",
+                "title": "Tương quan",
+                "data": {
+                    "columns_analysed": len(num_cols),
+                    "top_pair": f"{top['col_a']} ↔ {top['col_b']}" if top else None,
+                    "top_spearman_r": top["spearman_r"] if top else None,
+                    "top_pearson_r": top["pearson_r"] if top else None,
+                    "outlier_driven_pairs": sum(1 for p in pairs if p["outlier_driven"]),
+                    "note": (
+                        "Một số cặp có Pearson lệch nhiều so với Spearman — hệ số "
+                        "của chúng nhiều khả năng do vài điểm cực đoan dựng lên, "
+                        "không phải quan hệ chung. Đã xếp hạng theo Spearman."
+                        if any(p["outlier_driven"] for p in pairs) else
+                        "Pearson và Spearman thống nhất — quan hệ không bị vài "
+                        "điểm cực đoan chi phối."
+                    ),
+                },
             },
         ]
 
@@ -280,16 +404,29 @@ class StatisticalEngine:
         target, target_source = resolve_measure_column(num_cols, config.get("target_col"))
         series = df[target].dropna()
 
-        # Z-score method
-        mean, std = series.mean(), series.std()
-        threshold = config.get("z_threshold", 2.5)
-        z_scores = ((series - mean) / std).abs()
-        anomaly_mask = z_scores > threshold
+        # W7 — bỏ z-score mean/std. Doanh thu / số lượng lệch phải nặng,
+        # mà mean và std đều bị CHÍNH ngoại lai kéo đi: một giá trị 9.999
+        # thổi std phình lên tới mức nó tự chui xuống dưới ngưỡng z của
+        # mình (masking), còn cụm bình thường thì bị gắn cờ oan. Chính
+        # sách chung dùng MAD — bền vì dựa trên trung vị.
+        report = outliers.detect(df[target])
+        anomaly_mask = report.mask
+        centre = float(series.median())
+        spread = float((series - centre).abs().median()) or 1.0
 
-        anomalies = df[anomaly_mask][[target]].copy()
-        anomalies["z_score"] = z_scores[anomaly_mask].round(2)
+        anomalies = df.loc[anomaly_mask, [target]].copy()
+        # Vẫn gọi là z_score để hợp đồng dữ liệu ra FE không đổi, nhưng
+        # đây là modified z-score (theo MAD), không phải z của mean/std.
+        anomalies["z_score"] = (
+            0.6745 * (pd.to_numeric(anomalies[target], errors="coerce") - centre).abs() / spread
+        ).round(2)
+        anomalies = anomalies.sort_values("z_score", ascending=False)
+        # Mức nghiêm trọng neo theo NGƯỠNG PHÁT HIỆN chứ không phải con số
+        # cứng: đổi `KAORI_OUTLIER_MAD_Z` thì ba bậc vẫn giữ đúng tỉ lệ.
+        thr = outliers.mad_z_threshold()
         anomalies["severity"] = anomalies["z_score"].apply(
-            lambda z: "critical" if z > 4.0 else "high" if z > 3.0 else "medium"
+            lambda z: "critical" if z > thr * 2.0
+            else "high" if z > thr * 1.4 else "medium"
         )
 
         date_col = _find_col(df, "datetime64")
@@ -313,7 +450,12 @@ class StatisticalEngine:
                 "title": f"Điểm bất thường — {target}",
                 "data_shape": "ranked_list",
                 "default_chart": "horizontal_bar",
-                "data": anomalies.reset_index(drop=True).to_dict("records"),
+                "data": anomalies.reset_index(drop=True).head(50).to_dict("records"),
+                "meta": axis_meta(
+                    x_key=str(target), y_key="z_score",
+                    x_label=str(target), y_label="Mức lệch (theo MAD)",
+                    y_unit="plain", x_unit=measure_unit(str(target)),
+                ),
             },
             {
                 "id": "anomaly_timeline",
@@ -322,6 +464,12 @@ class StatisticalEngine:
                 "data_shape": "time_series",
                 "default_chart": "line",
                 "data": timeline_data,
+                "meta": axis_meta(
+                    x_key=str(date_col) if date_col else "date",
+                    y_key=str(target),
+                    x_label="Ngày", y_label=str(target),
+                    y_unit=measure_unit(str(target)), x_unit="date",
+                ),
             },
             {
                 "id": "anomaly_summary",
@@ -334,7 +482,14 @@ class StatisticalEngine:
                     "critical": severity_counts.get("critical", 0),
                     "high": severity_counts.get("high", 0),
                     "medium": severity_counts.get("medium", 0),
-                    "method": f"Z-score (threshold={threshold})",
+                    "method": (
+                        "Modified z-score theo MAD — bền với chính các điểm "
+                        "cực đoan đang đi tìm"
+                        if report.method == "mad" else
+                        "Hàng rào tứ phân vị (IQR)"
+                    ),
+                    **{k: v for k, v in report.as_meta().items()
+                       if k not in ("method", "outlier_count")},
                 },
             },
         ]
@@ -373,7 +528,12 @@ class StatisticalEngine:
                 "data_shape": "scatter_2d",
                 "default_chart": "heatmap",
                 "data": retention_list,
-                "meta": {"x_axis": "period", "y_axis": "cohort", "value": "retention"},
+                "meta": {
+                    "x_axis": "period", "y_axis": "cohort", "value": "retention",
+                    "x_label": "Số kỳ kể từ lần mua đầu",
+                    "y_label": "Nhóm khách theo tháng đầu",
+                    "y_unit": "ratio",
+                },
             },
             {
                 "id": "cohort_summary",

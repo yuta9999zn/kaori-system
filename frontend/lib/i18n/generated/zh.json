@@ -8749,5 +8749,6 @@
   "templates23DataPipelineStep4Analyze.paramGroupCol": "分组列",
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "按客户、区域、品类等拆分结果。",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori 建议",
-  "aboutPage.status.live.10": "分析前可在界面上选择指标列"
+  "aboutPage.status.live.10": "分析前可在界面上选择指标列",
+  "templatesFnewAnalysisRunDetail.overviewScale": "已分析 {rows} 行 × {cols} 列数据。"
 }

@@ -21,6 +21,7 @@ from ...shared.kafka_producer import emit
 from ..knowledge.store import KnowledgeStore
 from ..knowledge.inject import ground_analysis, reinforce_cited
 from ..knowledge import from_analysis
+from . import stat_labels
 
 log = structlog.get_logger()
 
@@ -304,6 +305,14 @@ async def _execute_template(
 
     blocks = await engine.run(template_id, df, config)
 
+    # W6 — gắn nhãn tiếng Việt cho mọi thẻ số liệu ở ĐÚNG MỘT chỗ. Trước
+    # đó giao diện in thẳng tên khoá viết hoa: "METHOD → mad",
+    # "TARGET COL SOURCE → heuristic", "OUTLIER PCT → 0.0568" — ngôn ngữ
+    # của người viết thuật toán, không phải của người đọc báo cáo
+    # (tenet 7). Đặt tại runner nên engine thêm chỉ số mới là có nhãn
+    # ngay, không phải nhớ sửa hai nơi.
+    stat_labels.decorate_blocks(blocks)
+
     # Append AI narrative — best-effort enrichment (tenet 13: a per-item
     # LLM failure must not discard the computed analytical blocks). When
     # the gateway/model is unavailable the numbers still ship; the
@@ -387,10 +396,19 @@ async def _generate_template_narrative(
     # template + its metric labels.
     store = KnowledgeStore(acquire_for_tenant=acquire_for_tenant)
     grounding = await ground_analysis(enterprise_id, f"{template_id} {summary}", store=store)
+    charts = _chart_context(blocks)
     prompt = (
         grounding["preamble"]
         + f"Phân tích '{template_id}' đã hoàn thành. Tóm tắt: {summary or 'Không có dữ liệu tóm tắt.'}.\n"
-        "Viết 1-2 câu nhận xét ngắn gọn bằng tiếng Việt."
+        + (f"Biểu đồ kèm theo:\n{charts}\n" if charts else "")
+        + "Viết 1-2 câu nhận xét ngắn gọn bằng tiếng Việt, gọi đúng TÊN đại "
+          "lượng đang đo (theo target_col / nhãn trục ở trên), tránh từ kỹ "
+          "thuật như 'outlier', 'z-score', 'r2'.\n"
+        # W11 — cờ tin cậy phải đi cùng con số. Đợt thử 11/08 cho thấy UI
+        # khoe "219 khách nguy cơ CAO" trong khi mô hình chỉ đúng ngang
+        # tung đồng xu; nhận xét không được lặp lại lỗi đó (K-3).
+        "Nếu tóm tắt có trust_note / trend_warning / warnings, PHẢI nêu cảnh "
+        "báo đó ra trong nhận xét thay vì chỉ khen con số."
     )
     text = await llm_router.complete(prompt, task="template_narrative",
                                      consent_external=consent_external,
@@ -401,11 +419,81 @@ async def _generate_template_narrative(
     return text
 
 
+# W11 — những khoá mà nhận xét KHÔNG được phép bỏ qua. Trước W11
+# `_block_summary` cắt cứng 3 khoá đầu tiên, nên với `dist_summary`
+# (q1, median, q3, outlier_count, target_col, target_col_source…) thì LLM
+# chỉ thấy q1/median/q3: không biết có bao nhiêu giá trị cực đoan, không
+# biết đang nói về cột nào, càng không biết cột đó do người dùng chọn hay
+# Kaori tự đoán. Nhận xét vì thế ra văn vẻ chung chung thay vì diễn giải.
+_NARRATIVE_PRIORITY_KEYS = (
+    "target_col", "target_col_source",
+    "trustworthy", "trust_note", "verdict", "warnings",
+    "trend", "trend_reliable", "trend_warning",
+    "robust_slope_per_period", "slope_per_period",
+    "outlier_count", "outlier_pct", "outlier_periods", "method",
+    "r2_train", "r2_test", "r2_gap", "split_basis",
+    "silhouette_score", "k",
+    "top_pair", "top_spearman_r", "top_pearson_r", "outlier_driven_pairs",
+    "note", "reason",
+)
+
+# Trần ký tự cho phần tóm tắt một khối — nhận xét là 1-2 câu, nhồi cả
+# bảng số vào prompt chỉ làm model lạc và tốn token (NARRATIVE_MAX_TOKENS).
+_BLOCK_SUMMARY_MAX = 420
+
+
 def _block_summary(block: dict) -> str:
+    """Tóm tắt một khối kết quả cho prompt nhận xét.
+
+    Ưu tiên các khoá mang NGHĨA (cột nào, tin được không, lệch bao nhiêu)
+    rồi mới tới phần còn lại, thay vì cắt bừa theo thứ tự khai báo.
+    """
     data = block.get("data", {})
-    if isinstance(data, dict):
-        return ", ".join(f"{k}={v}" for k, v in list(data.items())[:3])
-    return str(data)[:60]
+    if not isinstance(data, dict):
+        return str(data)[:_BLOCK_SUMMARY_MAX]
+
+    ordered: list[tuple[str, object]] = [
+        (k, data[k]) for k in _NARRATIVE_PRIORITY_KEYS
+        if k in data and data[k] not in (None, "", [], {})
+    ]
+    seen = {k for k, _ in ordered}
+    ordered += [
+        (k, v) for k, v in data.items()
+        if k not in seen and v not in (None, "", [], {})
+    ]
+
+    parts: list[str] = []
+    length = 0
+    for k, v in ordered:
+        if isinstance(v, (list, tuple)):
+            v = ", ".join(str(x) for x in v[:3])
+        piece = f"{k}={v}"
+        if length + len(piece) > _BLOCK_SUMMARY_MAX:
+            break
+        parts.append(piece)
+        length += len(piece) + 2
+    return ", ".join(parts)
+
+
+def _chart_context(blocks: list[dict]) -> str:
+    """Nói cho model biết BIỂU ĐỒ đang vẽ cái gì trên trục nào.
+
+    Nhận xét đi kèm biểu đồ mà không biết trục tung là tiền hay số lượng
+    thì chỉ tả được xu hướng chung chung. `meta` (W6) đã có sẵn nhãn trục
+    — đưa nốt vào prompt là nhận xét gọi đúng tên đại lượng.
+    """
+    lines = []
+    for b in blocks:
+        if b.get("type") != "chart":
+            continue
+        meta = b.get("meta") or {}
+        y = meta.get("y_label") or meta.get("y_axis")
+        x = meta.get("x_label") or meta.get("x_axis")
+        if not y and not x:
+            continue
+        n = len(b.get("data") or [])
+        lines.append(f"- {b.get('title', b['id'])}: trục ngang={x}, trục dọc={y} ({n} điểm)")
+    return "\n".join(lines[:6])
 
 
 async def _load_silver(

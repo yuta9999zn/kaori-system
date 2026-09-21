@@ -8749,5 +8749,6 @@
   "templates23DataPipelineStep4Analyze.paramGroupCol": "Group by column",
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "Split the result by customer, region, category…",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori suggests",
-  "aboutPage.status.live.10": "Pick the measure column in the UI before running an analysis"
+  "aboutPage.status.live.10": "Pick the measure column in the UI before running an analysis",
+  "templatesFnewAnalysisRunDetail.overviewScale": "Analysed {rows} rows × {cols} columns of data."
 }

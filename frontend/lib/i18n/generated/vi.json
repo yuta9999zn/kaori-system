@@ -8749,5 +8749,6 @@
   "templates23DataPipelineStep4Analyze.paramGroupCol": "Cột nhóm theo",
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "Xẻ kết quả theo khách hàng, khu vực, danh mục…",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori gợi ý",
-  "aboutPage.status.live.10": "Chọn cột chỉ tiêu ngay trên giao diện trước khi phân tích"
+  "aboutPage.status.live.10": "Chọn cột chỉ tiêu ngay trên giao diện trước khi phân tích",
+  "templatesFnewAnalysisRunDetail.overviewScale": "Phân tích trên {rows} dòng × {cols} cột dữ liệu."
 }

@@ -1,0 +1,201 @@
+"""
+W12 — dữ liệu thiếu phải được NÓI RA, và không được loại bừa.
+
+Lỗi gốc: chín chỗ `dropna()` trần trong engine. Đó là xoá theo DÒNG —
+một ô trống ở bất kỳ cột nào là mất cả dòng — và hoàn toàn im lặng. Đo
+trên bảng 5 cột thiếu 5% mỗi cột: 10.000 dòng vào còn 7.770, mất 22,3%
+mà thẻ kết quả chỉ ghi `rows_clustered: 7770`.
+
+Nguy hiểm nằm ở chỗ phần bị mất KHÔNG ngẫu nhiên: dòng thiếu thông tin
+thường là khách mới, đơn nhập tay, kênh phụ — tức một nhóm khác hẳn. Kết
+luận vì thế lệch có hệ thống chứ không phải nhiễu.
+"""
+import numpy as np
+import pandas as pd
+import pytest
+
+from reasoning.legacy_analytics import missing_data
+from reasoning.legacy_analytics.engines.ml import MLEngine
+from reasoning.legacy_analytics.engines.statistical import StatisticalEngine
+
+
+def _holey(n=400, cols=5, rate=0.05, seed=1):
+    """Bảng số với mỗi cột thiếu `rate` NGẪU NHIÊN, độc lập nhau."""
+    rng = np.random.default_rng(seed)
+    df = pd.DataFrame({f"chi_so_{i}": rng.normal(100, 10, n) for i in range(cols)})
+    for c in df.columns:
+        df.loc[rng.random(n) < rate, c] = np.nan
+    return df
+
+
+class TestListwiseDeletionIsMeasured:
+    def test_independent_gaps_compound_across_columns(self):
+        """Neo chính con số đã thuyết phục chọn W12: thiếu 5% mỗi cột
+        trên 5 cột KHÔNG phải mất 5%, mà mất hơn 20%."""
+        df = _holey(n=10_000, cols=5, rate=0.05)
+        _, rep = missing_data.prepare(df, list(df.columns))
+        assert rep.pct_dropped > 0.18
+        assert rep.n_dropped == rep.n_input - rep.n_kept
+
+    def test_report_names_the_worst_column(self):
+        df = _holey(n=1000, cols=3, rate=0.02)
+        df.loc[:300, "chi_so_1"] = np.nan          # cột này thủng nặng
+        _, rep = missing_data.prepare(df, list(df.columns))
+        assert rep.by_column[0]["column"] == "chi_so_1"
+        assert "chi_so_1" in rep.note
+
+    def test_no_loss_says_so_plainly(self):
+        df = pd.DataFrame({"a": [1.0, 2, 3], "b": [4.0, 5, 6]})
+        _, rep = missing_data.prepare(df, ["a", "b"])
+        assert rep.n_dropped == 0
+        assert "không dòng nào bị loại" in rep.note
+
+    def test_severe_loss_is_flagged_with_a_warning(self):
+        df = _holey(n=1000, cols=6, rate=0.15)
+        _, rep = missing_data.prepare(df, list(df.columns))
+        assert rep.severe is True
+        assert "⚠" in rep.note
+        assert "lệch" in rep.note          # nói rõ vì sao nguy hiểm
+
+    def test_only_the_columns_actually_used_can_cost_rows(self):
+        """Cột không dùng tới mà trống thì KHÔNG được giết dòng."""
+        df = pd.DataFrame({
+            "dung_toi": [1.0] * 100,
+            "khong_dung": [np.nan] * 100,
+        })
+        kept, rep = missing_data.prepare(df, ["dung_toi"])
+        assert len(kept) == 100
+        assert rep.n_dropped == 0
+
+
+class TestColumnPruningKeepsRows:
+    def test_a_mostly_empty_column_is_dropped_not_the_rows(self):
+        """Cột trống 60% thì bỏ CỘT — bỏ dòng là mất luôn mọi thông tin
+        khác nằm trên dòng đó."""
+        rng = np.random.default_rng(2)
+        n = 500
+        df = pd.DataFrame({
+            "doanh_thu": rng.normal(1000, 100, n),
+            "so_luong": rng.normal(10, 2, n),
+            "cot_thung": rng.normal(5, 1, n),
+        })
+        df.loc[rng.random(n) < 0.6, "cot_thung"] = np.nan
+
+        kept, rep = missing_data.prepare(
+            df, list(df.columns), prune_columns=True)
+        assert "cot_thung" in rep.dropped_columns
+        assert "doanh_thu" in rep.columns_used
+        assert len(kept) == n                       # không mất dòng nào
+        assert "BỎ CỘT" in rep.note
+
+    def test_required_column_is_never_pruned(self):
+        """Chỉ tiêu đang đo thiếu thì dòng đó thật sự vô dụng — không
+        được bỏ cột đó để 'cứu' dòng."""
+        rng = np.random.default_rng(3)
+        n = 300
+        df = pd.DataFrame({
+            "doanh_thu": rng.normal(1000, 100, n),
+            "so_luong": rng.normal(10, 2, n),
+        })
+        df.loc[rng.random(n) < 0.5, "doanh_thu"] = np.nan
+
+        _, rep = missing_data.prepare(
+            df, list(df.columns), prune_columns=True, required=["doanh_thu"])
+        assert "doanh_thu" not in rep.dropped_columns
+        assert rep.n_dropped > 0
+
+    def test_pruning_stops_at_the_column_floor(self):
+        """Không bỏ cột tới mức không còn gì để phân tích."""
+        rng = np.random.default_rng(4)
+        n = 200
+        df = pd.DataFrame({f"c{i}": rng.normal(0, 1, n) for i in range(3)})
+        for c in df.columns:
+            df.loc[rng.random(n) < 0.8, c] = np.nan   # cả ba đều thủng nặng
+        _, rep = missing_data.prepare(df, list(df.columns), prune_columns=True)
+        assert len(rep.columns_used) >= missing_data.min_cols()
+
+
+class TestEnginesReportTheLoss:
+    def test_clustering_reports_and_prunes(self):
+        rng = np.random.default_rng(5)
+        n = 600
+        a = rng.normal(0, 1, (n // 2, 2))
+        b = rng.normal(10, 1, (n // 2, 2))
+        df = pd.DataFrame(np.vstack([a, b]), columns=["doanh_thu", "so_luong"])
+        df["ghi_chu_so"] = np.nan                 # cột rỗng hoàn toàn
+        df.loc[rng.random(n) < 0.5, "ghi_chu_so"] = 1.0
+
+        blocks = MLEngine(mode="clustering")._clustering(df, {})
+        stats = next(b for b in blocks if b["id"] == "cluster_stats")["data"]
+        assert "rows_dropped_missing" in stats
+        assert "missing_note" in stats
+        # Cột thủng bị bỏ, nên KHÔNG mất dòng nào.
+        assert stats["rows_used"] == n
+
+    def test_clustering_marks_untrustworthy_when_loss_is_severe(self):
+        """Nhóm tách rõ đến mấy cũng không đại diện nếu mất nửa dữ liệu."""
+        rng = np.random.default_rng(6)
+        n = 600
+        a = rng.normal(0, 1, (n // 2, 2))
+        b = rng.normal(10, 1, (n // 2, 2))
+        df = pd.DataFrame(np.vstack([a, b]), columns=["doanh_thu", "so_luong"])
+        # Cả hai cột đều thủng vừa phải → dưới ngưỡng bỏ cột, nên mất dòng.
+        for c in df.columns:
+            df.loc[rng.random(n) < 0.18, c] = np.nan
+
+        blocks = MLEngine(mode="clustering")._clustering(df, {})
+        stats = next(b for b in blocks if b["id"] == "cluster_stats")["data"]
+        assert stats["rows_dropped_pct"] > 0.30
+        assert stats["trustworthy"] is False
+        assert "⚠" in stats["trust_note"]
+
+    def test_regression_reports_loss(self):
+        rng = np.random.default_rng(7)
+        n = 300
+        x = rng.normal(0, 1, n)
+        df = pd.DataFrame({
+            "doanh_thu": 3 * x + rng.normal(0, 0.3, n),
+            "so_luong": x,
+        })
+        df.loc[rng.random(n) < 0.1, "so_luong"] = np.nan
+
+        blocks = MLEngine(mode="regression")._regression(df, {})
+        data = next(b for b in blocks if b["id"] == "regression_summary")["data"]
+        assert data["rows_input"] == n
+        assert data["rows_dropped_missing"] > 0
+        assert data["rows_used"] == data["rows_input"] - data["rows_dropped_missing"]
+
+    def test_time_series_reports_loss(self):
+        rng = np.random.default_rng(8)
+        n = 200
+        df = pd.DataFrame({
+            "ngay": pd.date_range("2025-01-01", periods=n, freq="D"),
+            "doanh_thu": rng.normal(1000, 100, n),
+        })
+        df.loc[rng.random(n) < 0.15, "doanh_thu"] = np.nan
+
+        blocks = StatisticalEngine()._time_series(df, {})
+        data = next(b for b in blocks if b["id"] == "trend_summary")["data"]
+        assert data["rows_dropped_missing"] > 0
+        assert "missing_note" in data
+
+    def test_distribution_reports_loss(self):
+        rng = np.random.default_rng(9)
+        n = 500
+        df = pd.DataFrame({"doanh_thu": rng.normal(1000, 100, n)})
+        df.loc[rng.random(n) < 0.2, "doanh_thu"] = np.nan
+
+        blocks = StatisticalEngine()._distribution(df, {})
+        data = next(b for b in blocks if b["id"] == "dist_summary")["data"]
+        assert data["rows_dropped_missing"] > 0
+        assert data["rows_used"] < n
+
+    def test_all_empty_target_declines_clearly(self):
+        """Cột chỉ tiêu trống sạch: từ chối bằng câu người đọc hiểu, không
+        để vỡ ở một phép tính nào đó sâu bên trong."""
+        df = pd.DataFrame({
+            "doanh_thu": [np.nan] * 50,
+            "so_luong": list(range(50)),
+        })
+        with pytest.raises(ValueError, match="không có giá trị nào"):
+            StatisticalEngine()._distribution(df, {"target_col": "doanh_thu"})

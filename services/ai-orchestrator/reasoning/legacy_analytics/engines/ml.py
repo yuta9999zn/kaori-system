@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import structlog
 
-from .. import fit_diagnostics, scaling
+from .. import fit_diagnostics, missing_data, scaling
 from ..column_picker import (
     axis_meta, is_identifier_like, is_time_part, measure_unit,
     resolve_measure_column,
@@ -61,9 +61,22 @@ class MLEngine:
                 "mã/định danh (mã KH, số hoá đơn, năm/tháng) thì không còn đủ."
             )
 
-        X = df[num_cols].dropna()
+        # W12 — chỗ mất dòng nặng nhất toàn hệ thống: `dropna()` trên MỌI
+        # cột số, nên một ô trống ở cột bất kỳ là mất cả dòng. Đo trên
+        # bảng 5 cột thiếu 5% mỗi cột: 10.000 dòng vào còn 7.770 — mất
+        # 22,3% mà thẻ kết quả chỉ ghi "rows_clustered: 7770".
+        # Phân nhóm không cần đủ mọi biến, nên cột nào thiếu quá ngưỡng
+        # thì BỎ CỘT để giữ dòng.
+        X, missing = missing_data.prepare(df, num_cols, prune_columns=True)
+        num_cols = missing.columns_used or num_cols
+        if len(num_cols) < 2:
+            raise ValueError(
+                "Sau khi loại các cột thiếu quá nhiều dữ liệu thì không còn "
+                "đủ 2 cột để phân nhóm.")
         if len(X) < 10:
-            raise ValueError("Cần ít nhất 10 hàng để phân nhóm.")
+            raise ValueError(
+                f"Chỉ còn {len(X)} dòng có đủ dữ liệu ở các cột cần dùng "
+                f"(cần ít nhất 10) — {missing.note}")
 
         # W10 — log1p cho cột tiền rồi RobustScaler. StandardScaler cũ
         # dùng mean/std, mà một khách VIP mua gấp 500 lần đủ thổi std
@@ -189,6 +202,11 @@ class MLEngine:
                     "rows_clustered": len(X),
                     "columns_used": [str(c) for c in num_cols],
                     **scaled.as_meta(),
+                    **missing.as_meta(),
+                    # Mất quá nhiều dữ liệu thì kết quả không còn đại diện
+                    # cho toàn bộ khách, dù các nhóm có tách rõ đến đâu.
+                    **({"trustworthy": False,
+                        "trust_note": missing.note} if missing.severe else {}),
                 },
             },
         ]
@@ -370,12 +388,22 @@ class MLEngine:
         if not features:
             raise ValueError("Không còn biến nào để giải thích chỉ tiêu này.")
 
-        X = df[features].dropna()
-        y = df.loc[X.index, target].dropna()
-        X = X.loc[y.index]
+        # W12 — chỉ tiêu là cột BẮT BUỘC (không có nó thì dòng đó không
+        # dạy được gì cho mô hình), còn biến giải thích thiếu quá nhiều
+        # thì bỏ biến đó đi hơn là bỏ hàng loạt dòng.
+        _kept, missing = missing_data.prepare(
+            df, features + [target], prune_columns=True, required=[target])
+        features = [c for c in missing.columns_used if c != target]
+        if not features:
+            raise ValueError(
+                "Sau khi loại các biến thiếu quá nhiều dữ liệu thì không còn "
+                "biến nào để giải thích chỉ tiêu này.")
+        X, y = _kept[features], _kept[target]
 
         if len(X) < 20:
-            raise ValueError("Cần ít nhất 20 hàng cho hồi quy.")
+            raise ValueError(
+                f"Chỉ còn {len(X)} dòng có đủ dữ liệu (cần ít nhất 20) — "
+                f"{missing.note}")
 
         # W9 — cắt train/test theo THỜI GIAN khi dữ liệu có cột ngày.
         # `train_test_split` ngẫu nhiên trên dữ liệu chuỗi thời gian là rò
@@ -499,10 +527,14 @@ class MLEngine:
                     "test_size": len(X_test),
                     "split_basis": split_basis,
                     **fit,
+                    **missing.as_meta(),
                     # `model` giữ tên trần để hợp đồng ra FE không đổi;
                     # chi tiết cấu hình đi riêng ở `model_detail`.
                     "model": model_name,
                     "model_detail": model_detail,
+                    **({"trustworthy": False,
+                        "trust_note": missing.note + " " + fit["trust_note"]}
+                       if missing.severe else {}),
                 },
             },
         ]

@@ -88,6 +88,15 @@ _LABELS: dict[str, str] = {
     "split_basis": "Cách chia dữ liệu học / kiểm chứng",
     "warnings": "Lưu ý",
 
+    # — dữ liệu thiếu (W12) —
+    "rows_input": "Số dòng đưa vào",
+    "rows_used": "Số dòng thực sự dùng được",
+    "rows_dropped_missing": "Số dòng bỏ vì thiếu dữ liệu",
+    "rows_dropped_pct": "Tỉ lệ dòng bị bỏ",
+    "missing_note": "Về dữ liệu thiếu",
+    "missing_by_column": "Cột gây mất nhiều dòng nhất",
+    "columns_dropped_missing": "Cột đã bỏ vì thiếu quá nhiều",
+
     # — churn —
     "high_risk": "Khách nguy cơ cao",
     "medium_risk": "Khách nguy cơ vừa",
@@ -130,6 +139,8 @@ _UNITS: dict[str, str] = {
     "top_pearson_r": "ratio",
     "r2_score": "ratio", "r2_test": "ratio", "r2_train": "ratio", "r2_gap": "ratio",
     "silhouette_score": "plain",
+    "rows_dropped_pct": "ratio",
+    "rows_input": "count", "rows_used": "count", "rows_dropped_missing": "count",
     "outlier_count": "count", "checked_values": "count", "total_rows": "count",
     "rows_clustered": "count", "train_size": "count", "test_size": "count",
     "columns_analysed": "count", "numeric_columns": "count",

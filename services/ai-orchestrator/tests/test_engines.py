@@ -647,7 +647,7 @@ class TestClustering:
     def test_raises_when_fewer_than_10_rows(self):
         """Raises ValueError when the cleaned DataFrame has fewer than 10 rows."""
         df = pd.DataFrame({"a": np.ones(8), "b": np.ones(8)})
-        with pytest.raises(ValueError, match="10 hàng"):
+        with pytest.raises(ValueError, match="ít nhất 10"):
             self.engine._clustering(df, {})
 
     def test_k_clamped_below_to_2(self):
@@ -804,7 +804,7 @@ class TestRegression:
     def test_raises_when_fewer_than_20_rows(self):
         """Raises ValueError when the usable row count is below 20."""
         df = self._make_regression_df(15)
-        with pytest.raises(ValueError, match="20 hàng"):
+        with pytest.raises(ValueError, match="ít nhất 20"):
             self.engine._regression(df, {})
 
     def test_uses_linear_regression_below_200_rows(self):

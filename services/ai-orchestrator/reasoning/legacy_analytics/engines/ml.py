@@ -39,6 +39,84 @@ def _measure_columns(df: pd.DataFrame) -> list[str]:
     ]
 
 
+# W14 — hai cột nói cùng một chuyện thì bảng "Tầm quan trọng biến" nói dối.
+#
+# Bảng tính thật hay có cả "Thành tiền" lẫn "Doanh thu", hoặc amount và
+# amount_vnd — hai cột gần như trùng nhau. Hồi quy tuyến tính không biết
+# chia phần ảnh hưởng cho cặp đó thế nào, nên nó chia TUỲ TIỆN. Dựng thử
+# y phụ thuộc `thanh_tien` (0,10×) và `so_luong` (300×), thêm `doanh_thu`
+# là bản sao 98% của `thanh_tien`, rồi chạy ba lần trên ba mẫu con:
+#
+#     lần 1: thanh_tien= 4%   doanh_thu=11%   so_luong=85%
+#     lần 2: thanh_tien= 3%   doanh_thu=17%   so_luong=80%
+#     lần 3: thanh_tien= 9%   doanh_thu= 6%   so_luong=85%
+#
+# Biến THỰC SỰ chi phối kết quả đọc ra chỉ 3-9%, và thứ hạng nhảy loạn
+# giữa các lần. Người đọc kết luận "thành tiền hầu như không ảnh hưởng"
+# — sai hoàn toàn. VIF của cặp đó: 9.679.
+#
+# VIF > 10 là quy ước thông dụng cho "đa cộng tuyến nặng". Hằng số.
+_VIF_LIMIT = 10.0
+
+
+def _vif(X: pd.DataFrame) -> dict[str, float]:
+    """VIF từng cột theo ĐÚNG định nghĩa: hồi quy cột đó lên các cột còn
+    lại, VIF = 1/(1−R²).
+
+    Bản đầu tính qua `pinv` của ma trận tương quan cho gọn — và test bắt
+    được ngay là nó BỎ SÓT ĐÚNG CA TỆ NHẤT: hai cột trùng khít làm ma
+    trận suy biến, mà pseudo-inverse của ma trận suy biến lại cho ra số
+    hữu hạn nhỏ. Định nghĩa gốc thì không có chỗ nào để trượt: trùng khít
+    ⇒ R² = 1 ⇒ VIF vô cực.
+    """
+    vals = X.values.astype(float)
+    out: dict[str, float] = {}
+    for i, col in enumerate(X.columns):
+        y = vals[:, i]
+        others = np.delete(vals, i, axis=1)
+        ss_tot = float(((y - y.mean()) ** 2).sum())
+        if others.shape[1] == 0 or ss_tot <= 0:
+            out[str(col)] = 1.0
+            continue
+        A = np.column_stack([others, np.ones(len(others))])
+        coef, *_ = np.linalg.lstsq(A, y, rcond=None)
+        ss_res = float(((y - A @ coef) ** 2).sum())
+        r2 = 1.0 - ss_res / ss_tot
+        out[str(col)] = float("inf") if r2 >= 1 - 1e-10 else 1.0 / max(1e-12, 1.0 - r2)
+    return out
+
+
+def _drop_collinear(X: pd.DataFrame) -> tuple[list[str], list[str]]:
+    """``(cột giữ lại, câu giải thích cho từng cột đã bỏ)``.
+
+    Bỏ dần cột có VIF cao nhất cho tới khi mọi cột dưới ngưỡng. Bỏ CỘT
+    chứ không chỉ cảnh báo: cột trùng không mang thêm thông tin nào, giữ
+    nó lại chỉ để bảng tầm quan trọng chia phần tuỳ tiện.
+    """
+    cols = [str(c) for c in X.columns]
+    notes: list[str] = []
+    while len(cols) > 1:
+        vifs = _vif(X[cols])
+        worst = max(vifs, key=vifs.get)
+        if vifs[worst] <= _VIF_LIMIT:
+            break
+        others = [c for c in cols if c != worst]
+        # Cột nào nó trùng nhất — để câu giải thích gọi đúng tên.
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            corrs = {c: abs(float(np.corrcoef(X[worst], X[c])[0, 1])) for c in others}
+        twin = max(corrs, key=corrs.get) if corrs else None
+        notes.append(
+            f"Đã bỏ biến '{worst}' vì nó gần như trùng với '{twin}' "
+            f"(giống nhau {corrs[twin]:.0%}) — hai cột nói cùng một chuyện. "
+            f"Giữ cả hai thì mức đóng góp bị chia tuỳ tiện giữa chúng và cả "
+            f"hai đều trông như không quan trọng."
+            if twin else f"Đã bỏ biến '{worst}' vì trùng lặp với các biến khác."
+        )
+        cols = others
+    return cols, notes
+
+
 class MLEngine:
     def __init__(self, mode: str):
         self.mode = mode
@@ -421,6 +499,13 @@ class MLEngine:
                 "biến nào để giải thích chỉ tiêu này.")
         X, y = _kept[features], _kept[target]
 
+        # W14 — bỏ biến trùng lặp TRƯỚC khi fit, nếu không bảng "Tầm quan
+        # trọng biến" sẽ chia phần tuỳ tiện giữa các cột nói cùng một chuyện.
+        kept_features, collinear_notes = _drop_collinear(X)
+        if collinear_notes:
+            features = kept_features
+            X = X[features]
+
         if len(X) < 20:
             raise ValueError(
                 f"Chỉ còn {len(X)} dòng có đủ dữ liệu (cần ít nhất 20) — "
@@ -549,6 +634,8 @@ class MLEngine:
                     "split_basis": split_basis,
                     **fit,
                     **missing.as_meta(),
+                    **({"collinear_note": " ".join(collinear_notes)}
+                       if collinear_notes else {}),
                     # `model` giữ tên trần để hợp đồng ra FE không đổi;
                     # chi tiết cấu hình đi riêng ở `model_detail`.
                     "model": model_name,

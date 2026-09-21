@@ -93,6 +93,7 @@ _LABELS: dict[str, str] = {
     "test_size": "Số dòng để kiểm chứng",
     "split_basis": "Cách chia dữ liệu học / kiểm chứng",
     "warnings": "Lưu ý",
+    "collinear_note": "Về biến trùng lặp",
 
     # — dữ liệu thiếu (W12) —
     "rows_input": "Số dòng đưa vào",

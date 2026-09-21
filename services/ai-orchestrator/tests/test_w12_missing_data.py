@@ -57,6 +57,20 @@ class TestListwiseDeletionIsMeasured:
         assert "⚠" in rep.note
         assert "lệch" in rep.note          # nói rõ vì sao nguy hiểm
 
+    def test_clean_data_reports_one_sentence_not_four_zero_tiles(self):
+        """Thấy trên màn hình thật: bộ dữ liệu sạch vẫn sinh ra bốn ô
+        "0 / 0,0%" cạnh nhau — đúng nhưng là nhiễu, mà thẻ phân phối vốn
+        đã mười ô. Chi tiết chỉ có nghĩa khi thật sự mất dữ liệu."""
+        df = pd.DataFrame({"a": [1.0, 2, 3], "b": [4.0, 5, 6]})
+        _, rep = missing_data.prepare(df, ["a", "b"])
+        meta = rep.as_meta()
+        assert set(meta) == {"rows_used", "missing_note"}
+
+        holey = _holey(n=500, cols=3, rate=0.1)
+        _, rep2 = missing_data.prepare(holey, list(holey.columns))
+        assert "rows_dropped_missing" in rep2.as_meta()
+        assert "rows_dropped_pct" in rep2.as_meta()
+
     def test_only_the_columns_actually_used_can_cost_rows(self):
         """Cột không dùng tới mà trống thì KHÔNG được giết dòng."""
         df = pd.DataFrame({
@@ -199,3 +213,63 @@ class TestEnginesReportTheLoss:
         })
         with pytest.raises(ValueError, match="không có giá trị nào"):
             StatisticalEngine()._distribution(df, {"target_col": "doanh_thu"})
+
+
+# ── Bắt được khi chạy trên dữ liệu THẬT KÍCH THƯỚC THẬT ──────────────
+
+class TestSilhouetteSamplingRegression:
+    """W9 tự gây ra một regression hiệu năng, chỉ lộ khi chạy 53.628 dòng.
+
+    `silhouette_score` dựng ma trận khoảng cách TỪNG CẶP nên là O(n²).
+    Đo thật: 5.000 dòng = 0,3s · 20.000 dòng = 4,8s. W9 đổi từ MỘT lần
+    chấm điểm thành quét k=2..8 tức BẢY lần ⇒ 53.628 dòng mất ~4 phút,
+    và 1 triệu dòng (mức W5 vừa hỗ trợ) là hàng giờ.
+
+    Chấm trên mẫu là đủ vì ta chỉ cần SO các k với nhau để chọn đỉnh,
+    không cần con số tuyệt đối. Đo đối chứng trên 20.000 dòng: lệch tối
+    đa 0,0026 và thứ hạng giữa các k không đổi.
+    """
+
+    def _two_blobs(self, n, seed=0):
+        rng = np.random.default_rng(seed)
+        a = rng.normal(0, 1, (n // 2, 3))
+        b = rng.normal(6, 1, (n - n // 2, 3))
+        return pd.DataFrame(np.vstack([a, b]),
+                            columns=["doanh_thu", "so_luong", "don_gia"])
+
+    def test_large_input_is_scored_on_a_sample(self):
+        df = self._two_blobs(12_000)
+        blocks = MLEngine(mode="clustering")._clustering(df, {})
+        stats = next(b for b in blocks if b["id"] == "cluster_stats")["data"]
+        assert stats["silhouette_sampled_rows"] == 5000
+        assert stats["rows_clustered"] == 12_000      # vẫn phân nhóm TOÀN BỘ
+
+    def test_small_input_uses_every_row(self):
+        df = self._two_blobs(300)
+        blocks = MLEngine(mode="clustering")._clustering(df, {})
+        stats = next(b for b in blocks if b["id"] == "cluster_stats")["data"]
+        assert stats["silhouette_sampled_rows"] == 300
+
+    def test_sampling_still_picks_the_right_k(self):
+        """Hai cụm tách rõ thì phải ra k=2, dù chấm trên mẫu."""
+        df = self._two_blobs(12_000)
+        blocks = MLEngine(mode="clustering")._clustering(df, {})
+        stats = next(b for b in blocks if b["id"] == "cluster_stats")["data"]
+        assert stats["k"] == 2
+        assert stats["trustworthy"] is True
+
+    def test_result_is_deterministic(self):
+        """Lấy mẫu mà không cố định seed thì cùng dữ liệu ra hai đáp án —
+        K-20 (cùng đầu vào, cùng đầu ra) không cho phép."""
+        df = self._two_blobs(12_000)
+        eng = MLEngine(mode="clustering")
+        a = next(b for b in eng._clustering(df, {}) if b["id"] == "cluster_stats")["data"]
+        b = next(b for b in eng._clustering(df, {}) if b["id"] == "cluster_stats")["data"]
+        assert a["silhouette_sweep"] == b["silhouette_sweep"]
+
+    def test_sample_size_is_env_configurable(self, monkeypatch):
+        monkeypatch.setenv("KAORI_SILHOUETTE_SAMPLE", "800")
+        df = self._two_blobs(12_000)
+        blocks = MLEngine(mode="clustering")._clustering(df, {})
+        stats = next(b for b in blocks if b["id"] == "cluster_stats")["data"]
+        assert stats["silhouette_sampled_rows"] == 800

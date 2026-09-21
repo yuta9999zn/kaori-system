@@ -120,14 +120,23 @@ class MissingReport:
         return " ".join(parts)
 
     def as_meta(self) -> dict:
-        """Khối gọn để nhét vào stats_card."""
+        """Khối gọn để nhét vào stats_card.
+
+        Không mất gì thì chỉ trả MỘT câu. Thấy trên màn hình thật: bộ dữ
+        liệu sạch vẫn sinh ra bốn ô "0 / 0,0%" xếp cạnh nhau — đúng nhưng
+        là nhiễu, và thẻ phân phối vốn đã mười ô. Chi tiết chỉ có nghĩa
+        khi thật sự mất dữ liệu.
+        """
         meta: dict = {
-            "rows_input": self.n_input,
             "rows_used": self.n_kept,
-            "rows_dropped_missing": self.n_dropped,
-            "rows_dropped_pct": self.pct_dropped,
             "missing_note": self.note,
         }
+        if self.n_dropped == 0 and not self.dropped_columns:
+            return meta
+
+        meta["rows_input"] = self.n_input
+        meta["rows_dropped_missing"] = self.n_dropped
+        meta["rows_dropped_pct"] = self.pct_dropped
         if self.dropped_columns:
             meta["columns_dropped_missing"] = self.dropped_columns
         if self.n_dropped and self.by_column:

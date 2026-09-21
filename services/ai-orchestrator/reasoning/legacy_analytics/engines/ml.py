@@ -2,6 +2,7 @@
 ML analysis engine — clustering, churn (RFM classification), regression.
 Falls back gracefully to statistical methods when data is insufficient.
 """
+import os
 import warnings
 from typing import Any
 
@@ -88,6 +89,23 @@ class MLEngine:
         # nhìn dữ liệu, nên không ai biết 4 nhóm là đỉnh thật hay chỉ là
         # số mặc định; và một điểm silhouette đơn lẻ không nói được các
         # nhóm có tách thật hay đang chồng lấn.
+        # `silhouette_score` là O(n²) — nó dựng ma trận khoảng cách từng
+        # cặp. Đo thật: 5.000 dòng = 0,3s · 20.000 dòng = 4,8s. Ngoại suy
+        # 53.628 dòng của Đồng Xanh ra ~35s MỘT LẦN, mà W9 quét k=2..8
+        # tức BẢY lần ⇒ ~4 phút chỉ để chọn số nhóm; với 1 triệu dòng
+        # (mức W5 vừa hỗ trợ) là hàng giờ. Đây là regression do chính W9
+        # gây ra — trước đó chỉ gọi một lần.
+        # Chấm điểm trên MẪU là đủ: ta chỉ cần so các k với nhau để chọn
+        # đỉnh, không cần con số tuyệt đối chính xác tới số lẻ thứ ba.
+        # `random_state` cố định nên cùng dữ liệu vẫn ra cùng đáp án.
+        try:
+            sil_sample = int(float(os.getenv("KAORI_SILHOUETTE_SAMPLE", 5000)))
+        except (TypeError, ValueError):
+            sil_sample = 5000
+        sampled = len(X) > sil_sample
+        sil_kwargs = ({"sample_size": sil_sample, "random_state": 42}
+                      if sampled else {})
+
         k_req = config.get("k")
         k_max = max(2, min(8, len(X) // 5))
         sweep: list[dict] = []
@@ -103,7 +121,7 @@ class MLEngine:
                 lbl = km_try.fit_predict(X_scaled)
                 if len(set(lbl)) < 2:
                     continue
-                s = float(silhouette_score(X_scaled, lbl))
+                s = float(silhouette_score(X_scaled, lbl, **sil_kwargs))
                 sweep.append({"k": k_try, "silhouette": round(s, 3)})
                 if best is None or s > best[1]:
                     best = (k_try, s, lbl)
@@ -201,6 +219,7 @@ class MLEngine:
                     "silhouette_score": sil,
                     "rows_clustered": len(X),
                     "columns_used": [str(c) for c in num_cols],
+                    "silhouette_sampled_rows": sil_sample if sampled else len(X),
                     **scaled.as_meta(),
                     **missing.as_meta(),
                     # Mất quá nhiều dữ liệu thì kết quả không còn đại diện

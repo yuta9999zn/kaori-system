@@ -139,13 +139,6 @@
     "ko": "정제된 {count}행 · 평균 품질 {pct}%",
     "zh": "已清洗{count}行 · 平均质量{pct}%"
   },
-  "templatesFnew3v1Silver.csvSample": {
-    "vi": "CSV mẫu",
-    "en": "Sample CSV",
-    "ja": "サンプルCSV",
-    "ko": "샘플 CSV",
-    "zh": "样本CSV"
-  },
   "templatesFnew3v1Silver.closeAria": {
     "vi": "Đóng",
     "en": "Close",

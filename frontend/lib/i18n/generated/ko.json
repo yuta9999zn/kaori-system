@@ -7993,7 +7993,6 @@
   "templatesFnew3v1Gold.statusPending": "미처리",
   "templatesFnew3v1Silver.btnExplore": "탐색",
   "templatesFnew3v1Silver.closeAria": "닫기",
-  "templatesFnew3v1Silver.csvSample": "샘플 CSV",
   "templatesFnew3v1Silver.description": "정제 완료 + PII 마스킹(K-5) · 정제 규칙 적용 · 행별 품질 점수.",
   "templatesFnew3v1Silver.emptyTitle": "아직 Silver 데이터셋이 없습니다 — 파이프라인에서 정제 단계를 실행하여 첫 데이터셋을 만드세요.",
   "templatesFnew3v1Silver.footnotePart1": "K-5 — Silver는 저장 전에 PII를 마스킹합니다(이메일/전화/ID는 다음 형식으로 표시",
@@ -8750,5 +8749,9 @@
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "고객·지역·카테고리 등으로 결과를 나눕니다.",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori 추천",
   "aboutPage.status.live.10": "분석 전에 화면에서 지표 열을 직접 선택",
-  "templatesFnewAnalysisRunDetail.overviewScale": "{rows}행 × {cols}열 데이터를 분석했습니다."
+  "templatesFnewAnalysisRunDetail.overviewScale": "{rows}행 × {cols}열 데이터를 분석했습니다.",
+  "dataExport.csv": "CSV 다운로드",
+  "dataExport.parquet": "Parquet 다운로드",
+  "dataExport.csvHint": "전체 데이터, Excel에서 열 수 있습니다",
+  "dataExport.parquetHint": "전체 데이터, 분석 도구용으로 숫자·날짜 형식을 유지합니다"
 }

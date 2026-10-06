@@ -945,6 +945,57 @@
         ]
       }
     },
+    "/data/gold/customers/export": {
+      "get": {
+        "description": "Tải toàn bộ ``gold_features`` của tenant (một dòng một khách hàng).",
+        "operationId": "export_gold_customers_data_gold_customers_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fmt",
+            "required": false,
+            "schema": {
+              "default": "csv",
+              "enum": [
+                "csv",
+                "parquet"
+              ],
+              "title": "Fmt",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Gold Customers",
+        "tags": [
+          "Data Explorer"
+        ]
+      }
+    },
     "/data/lineage": {
       "get": {
         "description": "Trace one bronze file through Silver and Gold.\n\nBronze: file + parent run metadata (always present if 404 doesn't fire).\nSilver: aggregate of silver_rows for this file + applied_rules\n         top-3 (null when the file has never been cleaned).\nGold:   best-effort COUNT DISTINCT customer_external_id seen in\n         this file's silver row_data → how many gold_features\n         rows this file contributes to. Null when the silver\n         row_data doesn't carry the canonical customer key\n         (per MEDALLION_CONTRACT.md the tenant must onboard with\n         that mapping; older pipelines may not have it).",
@@ -1066,6 +1117,69 @@
           }
         },
         "summary": "List Silver Datasets",
+        "tags": [
+          "Data Explorer"
+        ]
+      }
+    },
+    "/data/silver/datasets/{file_id}/export": {
+      "get": {
+        "description": "Tải toàn bộ một bộ Silver. CSV giữ nguyên giá trị; Parquet mang kiểu\ncột thật (số, ngày) để mở bằng pandas là dùng được ngay.\n\nK-5 — ``row_data`` đã được che PII ở bước làm sạch; ở đây không che lại.",
+        "operationId": "export_silver_dataset_data_silver_datasets__file_id__export_get",
+        "parameters": [
+          {
+            "description": "silver dataset = silver_rows.file_id",
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "description": "silver dataset = silver_rows.file_id",
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fmt",
+            "required": false,
+            "schema": {
+              "default": "csv",
+              "enum": [
+                "csv",
+                "parquet"
+              ],
+              "title": "Fmt",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Silver Dataset",
         "tags": [
           "Data Explorer"
         ]

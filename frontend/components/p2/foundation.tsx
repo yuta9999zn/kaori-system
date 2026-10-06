@@ -257,6 +257,31 @@ async function _apiOnce<T = any>(
   return res.json();
 }
 
+// Tải một file nhị phân (CSV / Parquet) từ API. `api()` chỉ đọc JSON, còn thẻ
+// <a href> thì không gắn được Bearer — nên phải fetch → blob → bấm link tạm.
+// Tên file do nơi gọi đưa vào: gateway không expose `Content-Disposition`
+// qua CORS nên trình duyệt không đọc được tên server gợi ý.
+export async function downloadFile(path: string, filename: string): Promise<void> {
+  const token = await ensureFreshToken();
+  const url = path.startsWith('/') ? `${API_BASE}${path}` : path;
+  const res = await fetch(url, {
+    headers: {
+      Accept: '*/*, application/problem+json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+  if (!res.ok) throw await parseProblemDetails(res);
+
+  const href = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(href);
+}
+
 // ============================================================================
 // 2. GLOBAL STYLES — design tokens (cream + gold + Playfair)
 // ============================================================================

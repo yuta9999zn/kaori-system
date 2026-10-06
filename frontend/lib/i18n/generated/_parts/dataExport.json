@@ -1,0 +1,30 @@
+{
+  "dataExport.csv": {
+    "vi": "Tải CSV",
+    "en": "Download CSV",
+    "ja": "CSVをダウンロード",
+    "ko": "CSV 다운로드",
+    "zh": "下载CSV"
+  },
+  "dataExport.parquet": {
+    "vi": "Tải Parquet",
+    "en": "Download Parquet",
+    "ja": "Parquetをダウンロード",
+    "ko": "Parquet 다운로드",
+    "zh": "下载Parquet"
+  },
+  "dataExport.csvHint": {
+    "vi": "Toàn bộ dữ liệu, mở được bằng Excel",
+    "en": "All rows, opens in Excel",
+    "ja": "全データ。Excelで開けます",
+    "ko": "전체 데이터, Excel에서 열 수 있습니다",
+    "zh": "全部数据，可用Excel打开"
+  },
+  "dataExport.parquetHint": {
+    "vi": "Toàn bộ dữ liệu, giữ kiểu số và ngày cho công cụ phân tích",
+    "en": "All rows, keeps number and date types for analysis tools",
+    "ja": "全データ。分析ツール向けに数値・日付の型を保持します",
+    "ko": "전체 데이터, 분석 도구용으로 숫자·날짜 형식을 유지합니다",
+    "zh": "全部数据，为分析工具保留数字和日期类型"
+  }
+}

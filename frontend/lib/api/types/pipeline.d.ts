@@ -180,6 +180,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/data/gold/customers/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Gold Customers
+         * @description Tải toàn bộ ``gold_features`` của tenant (một dòng một khách hàng).
+         */
+        get: operations["export_gold_customers_data_gold_customers_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/data/lineage": {
         parameters: {
             query?: never;
@@ -226,6 +246,29 @@ export interface paths {
          *     the source filename and the average quality score.
          */
         get: operations["list_silver_datasets_data_silver_datasets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data/silver/datasets/{file_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Silver Dataset
+         * @description Tải toàn bộ một bộ Silver. CSV giữ nguyên giá trị; Parquet mang kiểu
+         *     cột thật (số, ngày) để mở bằng pandas là dùng được ngay.
+         *
+         *     K-5 — ``row_data`` đã được che PII ở bước làm sạch; ở đây không che lại.
+         */
+        get: operations["export_silver_dataset_data_silver_datasets__file_id__export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1081,6 +1124,37 @@ export interface operations {
             };
         };
     };
+    export_gold_customers_data_gold_customers_export_get: {
+        parameters: {
+            query?: {
+                fmt?: "csv" | "parquet";
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_lineage_data_lineage_get: {
         parameters: {
             query: {
@@ -1138,6 +1212,40 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_silver_dataset_data_silver_datasets__file_id__export_get: {
+        parameters: {
+            query?: {
+                fmt?: "csv" | "parquet";
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                /** @description silver dataset = silver_rows.file_id */
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

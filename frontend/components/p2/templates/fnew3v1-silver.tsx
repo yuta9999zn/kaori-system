@@ -6,6 +6,7 @@
 // Wires:
 //   GET /api/v1/data/silver/datasets?cursor=&limit=
 //   GET /api/v1/data/silver/datasets/{file_id}/sample?limit=
+//   GET /api/v1/data/silver/datasets/{file_id}/export?fmt=csv|parquet
 //
 // Layout:
 //   Header  → back link to /p2/data
@@ -13,7 +14,7 @@
 //             count · quality bar · top-3 applied rule pills · last
 //             processed at · "Xem" button
 //   Modal   → cleaned-row preview (clean_data + applied_rules + quality
-//             score per row) + CSV export of cleaned rows
+//             score per row) + tải TOÀN BỘ bộ dữ liệu (CSV / Parquet, W3)
 //
 // K-5 reminder: clean_data already has PII redacted by the cleaning
 // pipeline; we just render what the BE gives us.
@@ -22,7 +23,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Layers, ArrowLeft, Eye, Loader2, ChevronLeft, ChevronRight,
-  X as XIcon, Download, Database, Sparkles, Link2,
+  X as XIcon, Database, Sparkles, Link2,
 } from 'lucide-react';
 
 import {
@@ -30,6 +31,7 @@ import {
   type ProblemDetails,
 } from '@/components/p2/foundation';
 import { PageHeader } from '@/components/p2/shell';
+import { ExportButtons } from '@/components/p2/export-buttons';
 import LineageModal from '@/components/p2/templates/fnew3v1-lineage-modal';
 import { useT } from '@/lib/i18n/provider';
 
@@ -327,27 +329,6 @@ function SilverSampleModal({ dataset, onClose }: { dataset: SilverDataset; onClo
     return Object.keys(data.rows[0].clean_data);
   }, [data]);
 
-  function downloadCsv() {
-    if (!data) return;
-    const header = [...columns, 'applied_rules', 'quality_score'].map(quoteCsv).join(',');
-    const lines  = data.rows.map((r) => {
-      const cells = columns.map((c) => quoteCsv(formatCell(r.clean_data[c])));
-      cells.push(quoteCsv(r.applied_rules.join('|')));
-      cells.push(quoteCsv(r.quality_score == null ? '' : String(r.quality_score)));
-      return cells.join(',');
-    });
-    const csv  = [header, ...lines].join('\r\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
-    a.href     = url;
-    a.download = `${dataset.source_filename.replace(/\.[^.]+$/, '')}-cleaned-sample.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 animate-fade-in">
       <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom shadow-2xl max-w-6xl w-full max-h-[90vh] flex flex-col">
@@ -361,12 +342,11 @@ function SilverSampleModal({ dataset, onClose }: { dataset: SilverDataset; onClo
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <Button
-              variant="tertiary" size="sm" onClick={downloadCsv}
-              disabled={!data || data.rows.length === 0}
-            >
-              <Download className="w-3.5 h-3.5 mr-1" /> {t('templatesFnew3v1Silver.csvSample')}
-            </Button>
+            <ExportButtons
+              exportPath={`/api/v1/data/silver/datasets/${dataset.file_id}/export`}
+              fileStem={exportStem(dataset)}
+              onError={setProblem}
+            />
             <button onClick={onClose} aria-label={t('templatesFnew3v1Silver.closeAria')} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
               <XIcon className="w-5 h-5" />
             </button>
@@ -459,8 +439,12 @@ function formatCell(v: unknown): string {
   return String(v);
 }
 
-function quoteCsv(value: string): string {
-  if (value === '' || value == null) return '';
-  if (/[",\r\n]/.test(value)) return '"' + value.replace(/"/g, '""') + '"';
-  return value;
+// Cùng quy tắc đặt tên với server (data_plane/export.py::export_filename).
+// File CSV không có sheet — ingest ghi sheet_name = "csv", không đưa vào tên.
+function exportStem(d: SilverDataset): string {
+  const ext   = d.source_filename.match(/\.([^.]+)$/)?.[1] ?? '';
+  const stem  = d.source_filename.replace(/\.[^.]+$/, '');
+  const sheet = d.sheet_name && d.sheet_name.toLowerCase() !== ext.toLowerCase()
+    ? d.sheet_name : null;
+  return [stem, sheet, 'silver'].filter(Boolean).join('-');
 }

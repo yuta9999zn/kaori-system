@@ -7993,7 +7993,6 @@
   "templatesFnew3v1Gold.statusPending": "Chưa xử lý",
   "templatesFnew3v1Silver.btnExplore": "Khám phá",
   "templatesFnew3v1Silver.closeAria": "Đóng",
-  "templatesFnew3v1Silver.csvSample": "CSV mẫu",
   "templatesFnew3v1Silver.description": "Đã làm sạch + che PII (K-5) · áp dụng cleaning rules · điểm chất lượng /dòng.",
   "templatesFnew3v1Silver.emptyTitle": "Chưa có dataset Silver nào — chạy bước Cleaning trên một pipeline để tạo dataset đầu tiên.",
   "templatesFnew3v1Silver.footnotePart1": "K-5 — Silver đã che PII trước khi lưu (email/phone/ID hiện dạng",
@@ -8750,5 +8749,9 @@
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "Xẻ kết quả theo khách hàng, khu vực, danh mục…",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori gợi ý",
   "aboutPage.status.live.10": "Chọn cột chỉ tiêu ngay trên giao diện trước khi phân tích",
-  "templatesFnewAnalysisRunDetail.overviewScale": "Phân tích trên {rows} dòng × {cols} cột dữ liệu."
+  "templatesFnewAnalysisRunDetail.overviewScale": "Phân tích trên {rows} dòng × {cols} cột dữ liệu.",
+  "dataExport.csv": "Tải CSV",
+  "dataExport.parquet": "Tải Parquet",
+  "dataExport.csvHint": "Toàn bộ dữ liệu, mở được bằng Excel",
+  "dataExport.parquetHint": "Toàn bộ dữ liệu, giữ kiểu số và ngày cho công cụ phân tích"
 }

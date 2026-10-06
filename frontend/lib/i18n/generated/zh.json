@@ -7993,7 +7993,6 @@
   "templatesFnew3v1Gold.statusPending": "待处理",
   "templatesFnew3v1Silver.btnExplore": "浏览",
   "templatesFnew3v1Silver.closeAria": "关闭",
-  "templatesFnew3v1Silver.csvSample": "样本CSV",
   "templatesFnew3v1Silver.description": "已清洗 + 已脱敏PII(K-5)· 已应用清洗规则 · 逐行质量评分。",
   "templatesFnew3v1Silver.emptyTitle": "尚无Silver数据集 — 在数据管道上运行清洗步骤以创建第一个数据集。",
   "templatesFnew3v1Silver.footnotePart1": "K-5 — Silver在保存前已对PII脱敏(邮箱/电话/ID显示为",
@@ -8750,5 +8749,9 @@
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "按客户、区域、品类等拆分结果。",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori 建议",
   "aboutPage.status.live.10": "分析前可在界面上选择指标列",
-  "templatesFnewAnalysisRunDetail.overviewScale": "已分析 {rows} 行 × {cols} 列数据。"
+  "templatesFnewAnalysisRunDetail.overviewScale": "已分析 {rows} 行 × {cols} 列数据。",
+  "dataExport.csv": "下载CSV",
+  "dataExport.parquet": "下载Parquet",
+  "dataExport.csvHint": "全部数据，可用Excel打开",
+  "dataExport.parquetHint": "全部数据，为分析工具保留数字和日期类型"
 }

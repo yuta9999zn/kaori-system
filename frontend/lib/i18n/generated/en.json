@@ -7993,7 +7993,6 @@
   "templatesFnew3v1Gold.statusPending": "Pending",
   "templatesFnew3v1Silver.btnExplore": "Explore",
   "templatesFnew3v1Silver.closeAria": "Close",
-  "templatesFnew3v1Silver.csvSample": "Sample CSV",
   "templatesFnew3v1Silver.description": "Cleaned + PII masked (K-5) · cleaning rules applied · quality score per row.",
   "templatesFnew3v1Silver.emptyTitle": "No Silver dataset yet — run the Cleaning step on a pipeline to create the first dataset.",
   "templatesFnew3v1Silver.footnotePart1": "K-5 — Silver already masks PII before saving (email/phone/ID appear as",
@@ -8750,5 +8749,9 @@
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "Split the result by customer, region, category…",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori suggests",
   "aboutPage.status.live.10": "Pick the measure column in the UI before running an analysis",
-  "templatesFnewAnalysisRunDetail.overviewScale": "Analysed {rows} rows × {cols} columns of data."
+  "templatesFnewAnalysisRunDetail.overviewScale": "Analysed {rows} rows × {cols} columns of data.",
+  "dataExport.csv": "Download CSV",
+  "dataExport.parquet": "Download Parquet",
+  "dataExport.csvHint": "All rows, opens in Excel",
+  "dataExport.parquetHint": "All rows, keeps number and date types for analysis tools"
 }

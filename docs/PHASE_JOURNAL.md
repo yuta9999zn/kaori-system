@@ -265,3 +265,93 @@ xếp theo giá trị/chi phí — chi tiết + phương án ở
   pandas với dtype đúng.
 - Chung: giữ kỷ luật GĐ0/GĐ1 — TDD, gate local, drift artefacts cùng PR,
   verify sống trên UI thật.
+
+---
+
+## Rà soát 07/10/2026 + xu hướng thị trường + kế hoạch ba chặng (W3 ship cùng ngày)
+
+### 1. Nhật ký
+
+**Tình trạng lúc rà soát (07/10):** `main` = `0af6daf`, sạch, CI xanh 4
+gate. Từ entry 03/09 đã ship: BYOK theo tenant + registry (PR #444, mig
+148/149) · API `/ai-preferences` + màn Cài đặt AI (#445) · W1 chọn cột chỉ
+tiêu (#446) · W5 làm sạch 1 triệu dòng không chết lặng (#447, mig 150) ·
+loạt chất lượng phân tích W6–W14 (#448–#451). Còn treo: 28 PR Dependabot
+(cũ nhất 22/06), stack local tắt, không có bản triển khai nào đang chạy,
+repo public `kaori-ai` dừng ở 13/07, sáu mục GĐ2 chưa bắt đầu.
+
+**W3 — tải Silver/Gold (nhánh `feat/w3-silver-gold-export`):** chi tiết +
+chỗ khác spec ở `docs/superpowers/specs/2026-09-03-analyst-workbench-multi-llm-design.md`
+§6 mục 5. Không migration.
+
+**Bài học / bẫy:**
+1. **Ba tầng kiểm chứng lại đúng thêm một lần.** Test giả lập xanh 29/29 →
+   Postgres thật với dữ liệu TỰ DỰNG cũng đạt hết → mở màn hình thật với
+   dữ liệu Đồng Xanh mới lộ 3 lỗi, trong đó lỗi nặng nhất (Parquet ra toàn
+   cột chữ) làm hỏng đúng tiêu chuẩn nghiệm thu. Dữ liệu tự dựng mang theo
+   giả định của người viết: em seed số dạng số JSON, còn Silver thật lưu số
+   dạng chuỗi. Kiểm chứng trên DB thật chỉ có giá trị khi DỮ LIỆU cũng thật.
+2. Pool data-pipeline không đăng ký codec JSONB → asyncpg trả chuỗi. Mọi
+   chỗ đẩy cột JSONB ra API phải `json.loads`; mock trả sẵn dict nên test
+   không bao giờ bắt được. Bảng "Xem mẫu" Silver/Bronze đã hỏng vì thế.
+3. Công cụ điều khiển Chrome không lái ổn định được tab nó tự tạo khi trang
+   là máy chủ dev Next (lỗi "Couldn't determine which page") — dùng lại tab
+   có sẵn trong nhóm thì chạy. Click đầu tiên sau khi điều hướng hay rơi
+   trước lúc trang hydrate xong; chụp màn hình xác nhận rồi mới bấm tiếp.
+4. Heredoc Git Bash chết với script dài có nháy đơn tiếng Việt (đã ghi ở
+   entry 03/09, vẫn dính lại hai lần) — script vá >100 dòng viết bằng Write.
+
+### 2. Phương hướng — ba chặng (thay cho danh sách GĐ2 phẳng)
+
+**Căn cứ thị trường (tra 07/10/2026, nguồn trong PR):**
+- Chỉ ~51% tổ chức tin insight do AI sinh; một phần ba lo số bịa → loạt
+  "AI nói thật" W6–W14 là điểm khác biệt thật, cần cho khách THẤY.
+- 26% DN Việt đã dùng AI nhưng 61% trong số đó còn thử nghiệm, 54% nêu
+  thiếu kỹ năng, 13% đo ROI → "không cần data engineer" + đo NOV trúng chỗ.
+- Bỏ thuế khoán từ 01/01/2026, hoá đơn điện tử từ máy tính tiền; MISA /
+  Sapo / KiotViet tặng phần mềm cho hàng triệu hộ → dữ liệu bán hàng có cấu
+  trúc của nhóm nhỏ nhất giờ nằm trong ba hệ đó. Kaori là tầng phân tích
+  phía trên, không cạnh tranh POS/kế toán.
+- Luật AI Việt Nam (134/2025/QH15) hiệu lực 01/03/2026: tự phân loại rủi
+  ro, thông báo Bộ KH&CN với hệ thống rủi ro trung bình/cao, báo người dùng
+  khi tương tác với AI. EU lùi nghĩa vụ rủi ro cao tới 02/12/2027 → phần
+  Việt Nam gấp hơn phần EU mà K-22..K-26 đang viết theo.
+- Luật BVDLCN + Nghị định 356 (01/01/2026): chuyển dữ liệu ra nước ngoài
+  phải có hồ sơ đánh giá; miễn trừ 5 năm cho DN nhỏ KHÔNG áp dụng cho bên
+  cung cấp dịch vụ xử lý dữ liệu (cần luật sư xác nhận Kaori thuộc diện
+  nào). Qwen local mặc định là lợi thế; BYOK ra Claude/ChatGPT = xuyên biên giới.
+- Rào cản lớn nhất của agentic analytics là tích hợp (29%) và không ghi
+  ngược được hành động (25%) — thêm mẫu phân tích không tạo khác biệt.
+
+**Chặng 1 — Đóng workbench (2–3 tuần):** ~~W3~~ → W2 dấu vết làm sạch →
+W4 màn kiểm chứng mô hình → thu gọn nav + cập nhật trang Về Kaori.
+
+**Chặng 2 — Triển khai được (4–6 tuần):** sáu mục GĐ2 giữ nguyên (Vault
+production · deploy từ nhánh `feat/a1-selfcontained-deploy-prep` · backup
+có diễn tập · cảnh báo · GPU cho Qwen · lịch gửi báo cáo) + xử lý 28 PR
+Dependabot + đồng bộ repo public.
+
+**Chặng 3 — Vào dòng dữ liệu của doanh nghiệp (sau khách thử đầu tiên):**
+(a) nhận đúng định dạng xuất của KiotViet / Sapo / MISA và XML hoá đơn
+điện tử, rồi mới tới API; cập nhật định kỳ thay cho tải file một lần;
+(b) gói tuân thủ Việt Nam dựng trên K-22..K-26: hồ sơ tự phân loại theo
+Luật AI + bản đồ "dữ liệu đi đâu" theo NĐ 356; (c) bản tin hằng tuần
+"3 việc cần làm" qua Zalo/email kèm số tiền đã giữ được.
+
+**Không làm trong giai đoạn này:** thêm mẫu phân tích, mở rộng workflow
+builder, bộ hồ sơ gọi vốn, marketplace, đa vùng.
+
+**Chờ anh chốt:** nhóm khách thử đầu tiên (quyết định connector nào làm
+trước). Em đề xuất nhà phân phối / bán lẻ nhỏ đang dùng KiotViet hoặc Sapo
+— ba đợt thử dữ liệu thật đều thuộc nhóm này.
+
+### 3. Tiêu chuẩn
+
+- **Chặng 1:** giữ tiêu chuẩn spec §7 cho W2/W4; mỗi mục phải được bấm
+  trên màn hình thật với dữ liệu Đồng Xanh (không phải dữ liệu tự dựng).
+- **Chặng 2:** giữ nguyên tiêu chuẩn GĐ2 ở entry GĐ1; thêm: một khách thử
+  chạy trên bản triển khai thật, không phải laptop.
+- **Chặng 3 (a):** file xuất nguyên bản từ một hệ POS nạp vào không cần
+  sửa tay cột nào; lần nạp thứ hai chỉ thêm phần mới (K-8).
+- **Chặng 3 (b):** mỗi tenant xuất được một trang "AI của bạn chạy ở đâu,
+  dữ liệu nào rời máy" sinh từ cấu hình thật, không viết tay.

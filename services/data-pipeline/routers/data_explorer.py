@@ -33,13 +33,17 @@ filter is also enforced at the row level (Sprint 0.5 cutover).
 from __future__ import annotations
 
 import base64
+import json
+import tempfile
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import AsyncIterator, Literal, Optional
 from uuid import UUID
 
 import structlog
 from fastapi import APIRouter, Header, HTTPException, Path, Query, Request
+from fastapi.responses import StreamingResponse
 
+from ..data_plane import export as export_lib
 from ..shared.db import acquire_for_tenant
 
 log = structlog.get_logger()
@@ -199,6 +203,16 @@ async def get_explorer_snapshot(
 # =========================================================================
 # Helpers
 # =========================================================================
+
+def _json_obj(value):
+    """JSONB từ asyncpg → dict.
+
+    Pool của service không đăng ký codec JSONB nên asyncpg trả CHUỖI. Trả
+    thẳng chuỗi đó ra API thì màn hình nhận một chuỗi, ``Object.keys`` của
+    nó là 0,1,2… và bảng xem mẫu vẽ mỗi ký tự JSON vào một cột.
+    """
+    return json.loads(value) if isinstance(value, str) else value
+
 
 def _iso(dt: Optional[datetime]) -> Optional[str]:
     """ISO-8601 in UTC, or None when the column is NULL."""
@@ -404,7 +418,7 @@ def _serialise_bronze_row(row) -> dict:
     """asyncpg returns JSONB columns as Python dicts already."""
     return {
         "row_index":  int(row["row_index"]),
-        "raw_data":   row["raw_data"],
+        "raw_data":   _json_obj(row["raw_data"]),
         "row_hash":   row["row_hash"],
         "created_at": _iso(row["created_at"]),
     }
@@ -625,7 +639,7 @@ def _serialise_silver_row(row) -> dict:
         # FE expects `clean_data` for backwards-compat with the
         # pre-migration-006 column name. Migration 006 renamed
         # silver_rows.clean_data → row_data; the FE shape stays.
-        "clean_data":    row["row_data"],
+        "clean_data":    _json_obj(row["row_data"]),
         "applied_rules": list(row["applied_rules"] or []),
         "quality_score": float(row["quality_score"]) if row["quality_score"] is not None else None,
         "created_at":    _iso(row["created_at"]),
@@ -737,6 +751,191 @@ def _serialise_gold_customer(row) -> dict:
         "actioned_at":          _iso(row["actioned_at"]),
         "computed_at":          _iso(row["computed_at"]),
     }
+
+
+# =========================================================================
+# W3 — Tải Silver / Gold (CSV, Parquet)
+# =========================================================================
+#
+# Spec 2026-09-03 đề nghị ``/pipelines/{id}/export?layer=``. Làm theo bộ dữ
+# liệu thay vì theo run vì hai lý do đọc từ mã: một run có thể gồm nhiều
+# sheet với bộ cột khác nhau (không gộp được thành một bảng), và Gold là
+# ``gold_features`` theo khách hàng của cả tenant chứ không thuộc run nào.
+
+_EXPORT_MEDIA_TYPES = {
+    "csv":     "text/csv; charset=utf-8",
+    "parquet": "application/vnd.apache.parquet",
+}
+
+_SILVER_EXPORT_SQL = """
+    SELECT row_data
+      FROM silver_rows
+     WHERE file_id = $1
+       AND enterprise_id = $2
+     ORDER BY row_index
+"""
+
+_GOLD_EXPORT_SQL = f"""
+    SELECT {", ".join(export_lib.GOLD_EXPORT_KINDS)}
+      FROM gold_features
+     WHERE enterprise_id = $1
+     ORDER BY customer_external_id
+"""
+
+
+def _reject_if_over_cap(row_count: int) -> None:
+    cap = export_lib.export_max_rows()
+    if row_count > cap:
+        raise HTTPException(
+            status_code=413,
+            detail=(f"Bộ dữ liệu có {_vn_int(row_count)} dòng, vượt giới hạn "
+                    f"tải về {_vn_int(cap)} dòng. Hãy lọc bớt dữ liệu nguồn "
+                    f"hoặc liên hệ quản trị viên để nâng giới hạn."))
+
+
+def _vn_int(n: int) -> str:
+    return f"{n:,}".replace(",", ".")
+
+
+def _silver_row(record) -> dict:
+    return _json_obj(record["row_data"])
+
+
+async def _read_chunks(enterprise_id: UUID, sql: str, args: tuple,
+                       decode) -> AsyncIterator[list[dict]]:
+    """Đọc bằng con trỏ phía server theo lô — không nạp cả bộ vào RAM."""
+    async with acquire_for_tenant(enterprise_id) as conn:
+        chunk: list[dict] = []
+        async for record in conn.cursor(
+                sql, *args, prefetch=export_lib.EXPORT_CHUNK_ROWS):
+            chunk.append(decode(record))
+            if len(chunk) >= export_lib.EXPORT_CHUNK_ROWS:
+                yield chunk
+                chunk = []
+        if chunk:
+            yield chunk
+
+
+async def _export_response(*, fmt: str, filename: str, kinds: dict,
+                           make_chunks, columns: Optional[list[str]] = None,
+                           ) -> tuple[StreamingResponse, int]:
+    tmp = tempfile.TemporaryFile()
+    try:
+        if fmt == "parquet":
+            total, _ = await export_lib.write_parquet(
+                tmp, kinds, make_chunks, columns=columns)
+        else:
+            total = await export_lib.write_csv(tmp, make_chunks(), columns=columns)
+        size = tmp.tell()
+        tmp.seek(0)
+    except BaseException:
+        tmp.close()
+        raise
+
+    def _blocks():
+        try:
+            while block := tmp.read(1024 * 1024):
+                yield block
+        finally:
+            tmp.close()
+
+    response = StreamingResponse(
+        _blocks(),
+        media_type=_EXPORT_MEDIA_TYPES[fmt],
+        headers={
+            "Content-Disposition": export_lib.content_disposition(filename),
+            "Content-Length":      str(size),
+        },
+    )
+    return response, total
+
+
+@router.get("/silver/datasets/{file_id}/export", response_class=StreamingResponse)
+async def export_silver_dataset(
+    request: Request,
+    file_id: UUID = Path(..., description="silver dataset = silver_rows.file_id"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    fmt: Literal["csv", "parquet"] = Query("csv"),
+):
+    """Tải toàn bộ một bộ Silver. CSV giữ nguyên giá trị; Parquet mang kiểu
+    cột thật (số, ngày) để mở bằng pandas là dùng được ngay.
+
+    K-5 — ``row_data`` đã được che PII ở bước làm sạch; ở đây không che lại.
+    """
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        meta = await conn.fetchrow(
+            """
+            SELECT bf.sheet_name, pr.filename AS source_filename,
+                   (SELECT COUNT(*) FROM silver_rows sr
+                     WHERE sr.file_id = bf.file_id
+                       AND sr.enterprise_id = $2) AS row_count
+              FROM bronze_files bf
+              JOIN pipeline_runs pr ON pr.run_id = bf.run_id
+             WHERE bf.file_id = $1
+               AND bf.enterprise_id = $2
+            """,
+            file_id, x_enterprise_id,
+        )
+        row_count = int(meta["row_count"] or 0) if meta is not None else 0
+        if row_count == 0:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Không tìm thấy bộ dữ liệu Silver (hoặc chưa được làm sạch): {file_id}")
+        _reject_if_over_cap(row_count)
+
+        kinds: dict[str, str] = {}
+        if fmt == "parquet":
+            profiles = await conn.fetch(
+                export_lib.SILVER_PROFILE_SQL, file_id, x_enterprise_id)
+            declared = await conn.fetch(
+                export_lib.SILVER_DECLARED_TYPES_SQL, file_id, x_enterprise_id)
+            kinds = export_lib.decide_kinds(
+                profiles,
+                {r["canonical_name"]: r["data_type"] for r in declared})
+
+    response, total = await _export_response(
+        fmt=fmt,
+        filename=export_lib.export_filename(
+            meta["source_filename"], "silver", fmt, sheet_name=meta["sheet_name"]),
+        kinds=kinds,
+        make_chunks=lambda: _read_chunks(
+            x_enterprise_id, _SILVER_EXPORT_SQL,
+            (file_id, x_enterprise_id), _silver_row),
+    )
+    log.info("silver_export", enterprise_id=str(x_enterprise_id),
+             file_id=str(file_id), fmt=fmt, rows=total)
+    return response
+
+
+@router.get("/gold/customers/export", response_class=StreamingResponse)
+async def export_gold_customers(
+    request: Request,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    fmt: Literal["csv", "parquet"] = Query("csv"),
+):
+    """Tải toàn bộ ``gold_features`` của tenant (một dòng một khách hàng)."""
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        meta = await conn.fetchrow(
+            "SELECT COUNT(*) AS row_count FROM gold_features WHERE enterprise_id = $1",
+            x_enterprise_id,
+        )
+    row_count = int(meta["row_count"] or 0) if meta is not None else 0
+    if row_count == 0:
+        raise HTTPException(
+            status_code=404, detail="Chưa có dữ liệu Gold để tải.")
+    _reject_if_over_cap(row_count)
+
+    response, total = await _export_response(
+        fmt=fmt,
+        filename=f"gold-khach-hang.{fmt}",
+        kinds=export_lib.GOLD_EXPORT_KINDS,
+        columns=list(export_lib.GOLD_EXPORT_KINDS),
+        make_chunks=lambda: _read_chunks(
+            x_enterprise_id, _GOLD_EXPORT_SQL, (x_enterprise_id,), dict),
+    )
+    log.info("gold_export", enterprise_id=str(x_enterprise_id),
+             fmt=fmt, rows=total)
+    return response
 
 
 # =========================================================================

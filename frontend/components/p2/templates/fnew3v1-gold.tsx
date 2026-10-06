@@ -5,6 +5,7 @@
 // ----------------------------------------------------------------------------
 // Wires:
 //   GET /api/v1/data/gold/customers?cursor=&limit=&actioned=
+//   GET /api/v1/data/gold/customers/export?fmt=csv|parquet   (W3)
 //
 // Layout:
 //   Header  → back link to /p2/data
@@ -30,6 +31,7 @@ import {
   type ProblemDetails,
 } from '@/components/p2/foundation';
 import { PageHeader } from '@/components/p2/shell';
+import { ExportButtons } from '@/components/p2/export-buttons';
 import { useT } from '@/lib/i18n/provider';
 // ============================================================================
 // Types
@@ -111,6 +113,11 @@ export default function GoldDrillDownPage() {
         actions={
           <>
             <Badge variant="info">F-NEW3 v1</Badge>
+            <ExportButtons
+              exportPath="/api/v1/data/gold/customers/export"
+              fileStem="gold-khach-hang"
+              onError={setProblem}
+            />
             <a href="/p2/customers/at-risk">
               <Button variant="secondary" size="md">
                 {t('templatesFnew3v1Gold.atRiskCustomers')}

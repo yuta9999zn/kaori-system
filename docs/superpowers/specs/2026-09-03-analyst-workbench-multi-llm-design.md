@@ -183,7 +183,47 @@ Hệ thống         Cài đặt AI · Người dùng · Gói cước · Tuân t
    hỗn hợp thoát vì thành dtype object — nên lỗi nằm im. Đã thêm `_json_safe`.
 
    Chia lô cho việc áp luật vẫn còn nợ — tách riêng khi có nhu cầu thật.
-5. **W3** — export Silver/Gold.
+5. ✅ **W3** — export Silver/Gold.
+   **SHIPPED 2026-10-07**, nhánh `feat/w3-silver-gold-export`. Không có
+   migration. Mã: `data_plane/export.py` + hai endpoint trong
+   `routers/data_explorer.py`; FE `components/p2/export-buttons.tsx`.
+
+   **Khác spec — endpoint theo bộ dữ liệu, không theo run.**
+   `GET /data/silver/datasets/{file_id}/export` và
+   `GET /data/gold/customers/export` (cùng `?fmt=csv|parquet`) thay cho
+   `/pipelines/{id}/export?layer=`. Một run có thể gồm nhiều sheet với bộ
+   cột khác nhau nên không gộp được thành một bảng; còn Gold
+   (`gold_features`) là theo khách hàng của cả tenant, không thuộc run nào.
+   Nhờ đó cũng không phải thêm route gateway (`/api/v1/data/**` đã có).
+
+   **Khác spec — ghi ra file tạm rồi mới trả, không stream thẳng.** Lỗi lộ
+   ra trước khi phản hồi bắt đầu (mã lỗi đàng hoàng thay vì file cụt) và
+   kết nối DB không bị giữ theo tốc độ mạng người tải. DB vẫn đọc bằng con
+   trỏ phía server theo lô 20.000 dòng nên không nạp cả bộ vào RAM.
+
+   **"dtype khớp dictionary" hoá ra khó hơn spec nghĩ.** Bản đầu xanh 29/29
+   test và đạt hết trên Postgres thật với dữ liệu tự dựng, nhưng file tải
+   từ màn hình thật (Đồng Xanh, 53.628 dòng) ra toàn cột chữ: Silver thật
+   lưu MỌI giá trị dạng chuỗi (`"amount": "505.3"`) vì nguồn là CSV và bước
+   làm sạch không ép kiểu. Kiểu thật nằm ở `canonical_schemas.data_type`.
+   Luật cuối: chuỗi chỉ thành số khi lược đồ khai `integer`/`numeric` VÀ mọi
+   ô đọc được thành số (không nhận số 0 đứng đầu). Cột trông như số nhưng
+   khai là chữ (`postal_code`, `order_id`) giữ nguyên chuỗi. Gặp ô không
+   khớp kiểu đã chốt (vd. `2026-02-30`) thì hạ cả cột về chuỗi và ghi lại
+   file, không biến ô lỗi thành null.
+
+   **Ba lỗi chỉ thấy khi bấm trên màn hình thật** (đều đã sửa + có test):
+   (a) số dạng chuỗi như trên; (b) tên file ra `…-csv-silver.parquet` vì
+   ingest ghi `sheet_name="csv"` cho file CSV; (c) **lỗi có sẵn từ trước**:
+   bảng "Xem mẫu" của Silver và Bronze vẽ mỗi ký tự JSON vào một cột — pool
+   không đăng ký codec JSONB nên asyncpg trả chuỗi, API đẩy nguyên chuỗi đó
+   ra; test cũ không bắt vì mock đưa sẵn dict.
+
+   **Còn nợ:** thứ tự cột trong file tải về là thứ tự khoá của JSONB (theo
+   độ dài tên), không phải thứ tự cột của file gốc — Bronze cũng lưu JSONB
+   nên thứ tự gốc đã mất từ lúc ingest; muốn giữ phải thêm cột thứ tự vào
+   `canonical_schemas`. Nút "CSV mẫu" (50 dòng, dựng ở trình duyệt) đã bỏ,
+   thay bằng tải toàn bộ.
 6. **W2** — lineage.
 7. **W4** — màn backtest.
 8. **Nav** — thu gọn + Q2 + cập nhật trang Về Kaori (bảng năng lực) + PHASE_JOURNAL.

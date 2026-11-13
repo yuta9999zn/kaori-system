@@ -523,5 +523,12 @@
     "ja": "分析の前に画面上で指標の列を選択できる",
     "ko": "분석 전에 화면에서 지표 열을 직접 선택",
     "zh": "分析前可在界面上选择指标列"
+  },
+  "aboutPage.status.live.11": {
+    "vi": "Tải dữ liệu Silver / Gold về máy (CSV, Parquet đúng kiểu cột) cho nhà phân tích",
+    "en": "Download Silver / Gold data (CSV, typed Parquet) for analysts",
+    "ja": "Silver / Gold データのダウンロード（CSV、型付き Parquet）— アナリスト向け",
+    "ko": "Silver / Gold 데이터 다운로드(CSV, 타입 지정 Parquet) — 분석가용",
+    "zh": "下载 Silver / Gold 数据（CSV、带类型的 Parquet）— 面向分析师"
   }
 }

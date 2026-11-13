@@ -208,5 +208,33 @@
     "ja": "{n} 日前",
     "ko": "{n}일 전",
     "zh": "{n} 天前"
+  },
+  "templatesFnew3v1Gold.exportCsv": {
+    "vi": "Tải CSV",
+    "en": "Download CSV",
+    "ja": "CSVをダウンロード",
+    "ko": "CSV 다운로드",
+    "zh": "下载 CSV"
+  },
+  "templatesFnew3v1Gold.exportParquet": {
+    "vi": "Tải Parquet",
+    "en": "Download Parquet",
+    "ja": "Parquetをダウンロード",
+    "ko": "Parquet 다운로드",
+    "zh": "下载 Parquet"
+  },
+  "templatesFnew3v1Gold.exporting": {
+    "vi": "Đang chuẩn bị…",
+    "en": "Preparing…",
+    "ja": "準備中…",
+    "ko": "준비 중…",
+    "zh": "准备中…"
+  },
+  "templatesFnew3v1Gold.exportTooltip": {
+    "vi": "Tải toàn bộ dòng Gold theo bộ lọc đang chọn",
+    "en": "Download all Gold rows under the current filter",
+    "ja": "現在のフィルターでGoldの全行をダウンロード",
+    "ko": "현재 필터 기준 Gold 전체 행 다운로드",
+    "zh": "按当前筛选下载全部 Gold 行"
   }
 }

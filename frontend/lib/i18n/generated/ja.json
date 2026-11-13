@@ -8750,5 +8750,14 @@
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "顧客・地域・カテゴリなどで結果を分割します。",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaoriの推奨",
   "aboutPage.status.live.10": "分析の前に画面上で指標の列を選択できる",
-  "templatesFnewAnalysisRunDetail.overviewScale": "{rows}行 × {cols}列のデータを分析しました。"
+  "templatesFnewAnalysisRunDetail.overviewScale": "{rows}行 × {cols}列のデータを分析しました。",
+  "templatesFnew3v1Silver.exportCsv": "CSVをダウンロード",
+  "templatesFnew3v1Silver.exportParquet": "Parquetをダウンロード",
+  "templatesFnew3v1Silver.exporting": "準備中…",
+  "templatesFnew3v1Silver.exportTooltip": "クレンジング済みSilverの全行をダウンロード — Parquetの列型はステップ2で確認した辞書に従います",
+  "templatesFnew3v1Gold.exportCsv": "CSVをダウンロード",
+  "templatesFnew3v1Gold.exportParquet": "Parquetをダウンロード",
+  "templatesFnew3v1Gold.exporting": "準備中…",
+  "templatesFnew3v1Gold.exportTooltip": "現在のフィルターでGoldの全行をダウンロード",
+  "aboutPage.status.live.11": "Silver / Gold データのダウンロード（CSV、型付き Parquet）— アナリスト向け"
 }

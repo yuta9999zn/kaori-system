@@ -8750,5 +8750,14 @@
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "Split the result by customer, region, category…",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori suggests",
   "aboutPage.status.live.10": "Pick the measure column in the UI before running an analysis",
-  "templatesFnewAnalysisRunDetail.overviewScale": "Analysed {rows} rows × {cols} columns of data."
+  "templatesFnewAnalysisRunDetail.overviewScale": "Analysed {rows} rows × {cols} columns of data.",
+  "templatesFnew3v1Silver.exportCsv": "Download CSV",
+  "templatesFnew3v1Silver.exportParquet": "Download Parquet",
+  "templatesFnew3v1Silver.exporting": "Preparing…",
+  "templatesFnew3v1Silver.exportTooltip": "Download every cleaned Silver row — Parquet column types follow the dictionary confirmed in step 2",
+  "templatesFnew3v1Gold.exportCsv": "Download CSV",
+  "templatesFnew3v1Gold.exportParquet": "Download Parquet",
+  "templatesFnew3v1Gold.exporting": "Preparing…",
+  "templatesFnew3v1Gold.exportTooltip": "Download all Gold rows under the current filter",
+  "aboutPage.status.live.11": "Download Silver / Gold data (CSV, typed Parquet) for analysts"
 }

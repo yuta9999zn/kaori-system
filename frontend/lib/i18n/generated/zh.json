@@ -8750,5 +8750,14 @@
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "按客户、区域、品类等拆分结果。",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori 建议",
   "aboutPage.status.live.10": "分析前可在界面上选择指标列",
-  "templatesFnewAnalysisRunDetail.overviewScale": "已分析 {rows} 行 × {cols} 列数据。"
+  "templatesFnewAnalysisRunDetail.overviewScale": "已分析 {rows} 行 × {cols} 列数据。",
+  "templatesFnew3v1Silver.exportCsv": "下载 CSV",
+  "templatesFnew3v1Silver.exportParquet": "下载 Parquet",
+  "templatesFnew3v1Silver.exporting": "准备中…",
+  "templatesFnew3v1Silver.exportTooltip": "下载全部已清洗的 Silver 行 — Parquet 列类型遵循第 2 步确认的字典",
+  "templatesFnew3v1Gold.exportCsv": "下载 CSV",
+  "templatesFnew3v1Gold.exportParquet": "下载 Parquet",
+  "templatesFnew3v1Gold.exporting": "准备中…",
+  "templatesFnew3v1Gold.exportTooltip": "按当前筛选下载全部 Gold 行",
+  "aboutPage.status.live.11": "下载 Silver / Gold 数据（CSV、带类型的 Parquet）— 面向分析师"
 }

@@ -434,7 +434,8 @@ def _timeliness(df: pd.DataFrame, data_types: dict[str, str], issues: list) -> O
 
 
 def _accuracy(df: pd.DataFrame, data_types: dict[str, str], issues: list) -> Optional[float]:
-    """% rows within plausible ranges (no 10B VND outliers, age < 120, qty < 1M)."""
+    """% rows within plausible ranges (tiền không âm — trần 10 tỉ chỉ khi cột
+    khai rõ VND —, age < 120, qty < 1M)."""
     rules_ran    = 0
     total_rows   = 0
     bad_rows     = 0
@@ -447,14 +448,25 @@ def _accuracy(df: pd.DataFrame, data_types: dict[str, str], issues: list) -> Opt
         if _is_money(col, dtype):
             rules_ran += 1
             total_rows += len(series)
-            out = int(((series < _AMOUNT_VND_MIN) | (series > _AMOUNT_VND_MAX)).sum())
+            # Trần 10 tỉ chỉ có nghĩa khi BIẾT đơn vị là VND. Hệ thống không
+            # lưu tiền tệ ở đâu cả (tenant / run / từ điển), nên cột tiền
+            # thường ("currency", "amount") chỉ soát âm. Thử bộ M&A 13/11
+            # (USD): 76 thương vụ thật trên 10 tỉ USD bị chấm "sai" với câu
+            # "ngoài khoảng … VND" — sai cả số lẫn đơn vị.
+            vnd = (dtype or "").lower() == "amount_vnd"
+            if vnd:
+                out = int(((series < _AMOUNT_VND_MIN) | (series > _AMOUNT_VND_MAX)).sum())
+                msg = f"Cột '{col}': {{n}} dòng có số tiền ngoài khoảng [0, {_AMOUNT_VND_MAX:,}] VND."
+            else:
+                out = int((series < _AMOUNT_VND_MIN).sum())
+                msg = f"Cột '{col}': {{n}} dòng có số tiền âm."
             bad_rows += out
             if out > 0:
                 issues.append({
                     "code":     "ACCURACY_AMOUNT_OUTLIER",
                     "dim":      "accuracy",
                     "severity": "medium",
-                    "message":  f"Cột '{col}': {out} dòng có amount ngoài khoảng [0, {_AMOUNT_VND_MAX:,}] VND.",
+                    "message":  msg.format(n=out),
                     "count":    out,
                 })
         elif "age" in col.lower():

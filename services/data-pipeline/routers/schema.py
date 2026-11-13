@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from datetime import datetime, timezone
 
 from ..data_plane.bronze.column_mapper import (
-    _LANGUAGE_DICT, map_columns,
+    _LANGUAGE_DICT, map_columns, resolve_canonical_collisions,
     sniff_value_type, is_unnamed, header_looks_like_data,
 )
 from ..data_plane.bronze.llm_column_fallback import enrich_with_llm_fallback
@@ -183,6 +183,10 @@ async def get_schema(
                 run_id=str(req.run_id),
                 deadline=fallback_deadline,
             )
+
+            # Mỗi tên chuẩn chỉ một cột giữ — chạy SAU cả exact/fuzzy lẫn LLM
+            # vì bước nào cũng có thể gán trùng (xem resolve_canonical_collisions).
+            resolve_canonical_collisions(mappings)
 
             # Persist auto-detected mappings so /clean/suggestions can pick
             # them up even when the user submits an empty overrides list at

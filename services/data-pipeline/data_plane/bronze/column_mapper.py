@@ -52,6 +52,79 @@ FLAG_LLM_FALLBACK = "LLM_FALLBACK_USED"
 FLAG_NO_MATCH = "NO_CANONICAL_MATCH"
 
 
+# Trần điểm cho khớp có từ của tên cột không tìm thấy trong tên đồng
+# nghĩa (tập con / lệch mặt chữ). × 0.95 ở _fuzzy_match → ~0.75, dưới
+# ngưỡng 0.8 của LOW_CONFIDENCE.
+_SUBSET_MATCH_CAP = 0.79
+
+FLAG_DUPLICATE_CANONICAL = "DUPLICATE_CANONICAL"
+
+_METHOD_RANK = {"user_override": 4, "exact_match": 3, "fuzzy_match": 2}
+
+
+def _token_coverage(src_tokens: set[str], syn_norm: str) -> float:
+    """Từ "yếu nhất" của tên cột khớp với tên đồng nghĩa tới mức nào (0–1)."""
+    syn_tokens = syn_norm.split()
+    if not src_tokens or not syn_tokens:
+        return 0.0
+    return min(max(fuzz.ratio(t, u) for u in syn_tokens) for t in src_tokens) / 100.0
+
+
+def _passthrough_name(source: str) -> str:
+    return source.lower().replace(" ", "_")
+
+
+def resolve_canonical_collisions(mappings: list[dict]) -> list[dict]:
+    """Mỗi tên chuẩn chỉ được MỘT cột giữ. Hai cột cùng ra "amount" thì
+    lúc làm sạch khoá JSONB đè nhau → mất dữ liệu một cột mà không ai biết
+    (thấy 13/11: target_city / target_state / target_domain cùng thành
+    sla_target, deal_value_usd + amount_status cùng thành amount).
+
+    Cột thắng: phương pháp chắc hơn (exact > fuzzy > LLM), rồi độ tin cao
+    hơn. HOÀ ở hạng đầu thì KHÔNG cột nào giữ — máy không có căn cứ để
+    chọn (từ điển không khai kiểu cho trường tiền/tên, chọn theo độ dài tên
+    từng giao "amount" cho amount_status thay vì deal_value_usd), nên hỏi
+    người dùng thay vì đoán. Cột thua giữ tên gốc của nó, độ tin 0, cờ
+    DUPLICATE_CANONICAL và gợi ý cũ nằm trong ``alternatives`` để người
+    dùng chọn lại ở Bước 2. Sửa tại chỗ và trả lại chính list đó.
+    """
+    groups: dict[str, list[int]] = {}
+    for i, m in enumerate(mappings):
+        groups.setdefault(m.get("canonical_name") or "", []).append(i)
+
+    taken = {name for name, idx in groups.items() if name}
+    for name, idx in groups.items():
+        if not name or len(idx) < 2:
+            continue
+        def rank(i):
+            meth = mappings[i].get("method")
+            return (_METHOD_RANK.get(meth, 0 if meth == "no_match" else 1),
+                    float(mappings[i].get("confidence") or 0.0))
+        ordered = sorted(idx, key=rank, reverse=True)
+        winner = ordered[0] if rank(ordered[0]) > rank(ordered[1]) else None
+        for i in idx:
+            if i == winner:
+                continue
+            m = mappings[i]
+            new_name = _passthrough_name(str(m.get("source_column") or name))
+            base, n = new_name, 2
+            while new_name in taken:
+                new_name = f"{base}_{n}"
+                n += 1
+            taken.add(new_name)
+            alts = list(m.get("alternatives") or [])
+            alts.insert(0, {"canonical_name": name,
+                            "confidence": float(m.get("confidence") or 0.0)})
+            flags = [f for f in (m.get("uncertainty_flags") or []) if f != FLAG_DUPLICATE_CANONICAL]
+            flags.append(FLAG_DUPLICATE_CANONICAL)
+            m.update(canonical_name=new_name, confidence=0.0, method="no_match",
+                     alternatives=alts, uncertainty_flags=flags)
+            log.info("column_mapper.duplicate_canonical", canonical=name,
+                     kept=mappings[winner].get("source_column") if winner is not None else None,
+                     demoted=m.get("source_column"))
+    return mappings
+
+
 def map_columns(
     source_columns: list[str],
     detected_language: str = "unknown",
@@ -142,11 +215,20 @@ def _fuzzy_match(normalized: str, lang: str) -> Optional[dict]:
     best_dtype = "text"
     second_best = 0.0
 
+    src_tokens = set(normalized.split())
     for canonical, entry in _LANGUAGE_DICT.items():
         synonyms = _get_synonyms(entry, lang) + _get_synonyms(entry, None)
         for syn in synonyms:
             syn_norm = _normalize(syn)
             score = fuzz.token_set_ratio(normalized, syn_norm) / 100.0
+            # Khớp chỉ được vào vùng tự tin khi MỌI từ của tên cột có một từ
+            # gần như y hệt trong tên đồng nghĩa. token_set_ratio cho 100 điểm
+            # khi tên đồng nghĩa là tập con ("target city" ⊃ "target" — alias
+            # của sla_target; "amount status" ⊃ "amount"), và điểm cao cho từ
+            # giống mặt chữ khác nghĩa ("deal id" ~ "dealer id"). Chữ thừa /
+            # chữ lệch thường đổi nghĩa hẳn → vẫn gợi ý, nhưng gắn cờ để soát.
+            if score > _SUBSET_MATCH_CAP and _token_coverage(src_tokens, syn_norm) < 0.9:
+                score = _SUBSET_MATCH_CAP
             if score > best_score:
                 second_best = best_score
                 best_score = score
@@ -158,7 +240,7 @@ def _fuzzy_match(normalized: str, lang: str) -> Optional[dict]:
     if best_canonical is None or best_score < 0.5:
         return None
 
-    ambiguous = (best_score - second_best) < 0.15
+    ambiguous = (best_score - second_best) < 0.15 or best_score <= _SUBSET_MATCH_CAP
     return {
         "canonical": best_canonical,
         "data_type": best_dtype,

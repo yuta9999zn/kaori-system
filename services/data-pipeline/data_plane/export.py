@@ -88,7 +88,8 @@ DATA_TYPE_KIND: dict[str, str] = {
 # integer giới hạn 18 chữ số: số 19 chữ số trở lên có thể vượt int64
 # (9.22e18) → cả cột về chuỗi thay vì vỡ giữa lúc đang stream.
 # date bắt đủ cả chuỗi (không chỉ 10 ký tự đầu) và tháng/ngày hợp lệ;
-# ngày không có thật trong lịch (30/02) do ``violation_sql`` bắt thêm.
+# ngày không có thật trong lịch (30/02, 29/02 năm thường) do
+# ``violation_sql`` bắt thêm.
 KIND_VALUE_REGEX: dict[str, str] = {
     "integer": r"^-?[0-9]{1,18}(\.0+)?$",
     "numeric": r"^-?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?$",
@@ -106,19 +107,27 @@ _NUMBER_RE = re.compile(r"^[-+]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][-+]?[0-9]+)?$"
 _FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
 
 
+# Ngày không có thật trong lịch, bắt bằng regex chứ không bằng make_date():
+# bản make_date + interval đọc lại `row_data->>'col'` (JSONB) ~6 lần mỗi
+# dòng → quét 30.887 dòng mất 14,9 s thay vì 1,1 s (đo trên Postgres thật
+# 13/11). Ba regex dưới chỉ là hằng, chạy ~0,95 s và đúng cả năm nhuận thế kỷ.
+_DATE_IMPOSSIBLE_RX = r"^[0-9]{4}-(02-3[01]|0[469]-31|11-31)"
+_DATE_FEB29_RX = r"^[0-9]{4}-02-29"
+_DATE_LEAP_FEB29_RX = (r"^([0-9]{2}(0[48]|[2468][048]|[13579][26])"
+                       r"|([02468][048]|[13579][26])00)-02-29")
+
+
 def violation_sql(kind: str, value_sql: str, regex_param: str) -> str:
     """Biểu thức SQL đúng khi ``value_sql`` (text, đã khác NULL) KHÔNG thuộc
-    họ kiểu ``kind``. Ngày còn phải có thật trong lịch: regex chặn tháng 13,
-    ngày 32; 30/02 phải so với ngày cuối tháng. CASE bảo đảm make_date chỉ
-    chạy sau khi regex đã khớp (AND trong SQL không hứa thứ tự)."""
+    họ kiểu ``kind``. Ngày còn phải có thật trong lịch: regex họ kiểu chặn
+    tháng 13 / ngày 32; ba regex hằng bắt 30/02, 31/04 và 29/02 năm không
+    nhuận (1900, 2025) — 2000-02-29 hợp lệ."""
     if kind != "date":
         return f"{value_sql} !~ {regex_param}"
     return (
-        f"NOT (CASE WHEN {value_sql} !~ {regex_param} THEN false "
-        f"WHEN substr({value_sql}, 1, 4) = '0000' THEN false "
-        f"ELSE substr({value_sql}, 9, 2)::int <= extract(day from "
-        f"make_date(substr({value_sql}, 1, 4)::int, substr({value_sql}, 6, 2)::int, 1)"
-        f" + interval '1 month - 1 day')::int END)"
+        f"({value_sql} !~ {regex_param}"
+        f" OR {value_sql} ~ '{_DATE_IMPOSSIBLE_RX}'"
+        f" OR ({value_sql} ~ '{_DATE_FEB29_RX}' AND {value_sql} !~ '{_DATE_LEAP_FEB29_RX}'))"
     )
 
 

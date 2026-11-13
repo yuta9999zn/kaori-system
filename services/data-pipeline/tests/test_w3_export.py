@@ -455,15 +455,29 @@ class TestReviewFixes:
         for bad in ("2026-13-01", "2026-01-32", "2026-01-05 garbage", "05/01/2026"):
             assert not rx.match(bad), bad
 
-    def test_date_violation_sql_checks_calendar_after_regex(self):
+    def test_date_violation_sql_checks_calendar_with_constant_regexes(self):
         sql = ex.violation_sql("date", "(row_data->>$3)", "$4")
-        # make_date chỉ chạy sau khi regex khớp (CASE giữ thứ tự), năm 0000 bị loại
-        assert sql.index("!~ $4") < sql.index("make_date")
-        assert "'0000'" in sql and "interval '1 month - 1 day'" in sql
+        assert "(row_data->>$3) !~ $4" in sql
+        assert ex._DATE_IMPOSSIBLE_RX in sql and ex._DATE_LEAP_FEB29_RX in sql
+        # không gọi hàm theo dòng (make_date đọc lại JSONB nhiều lần → chậm 14×)
+        assert "make_date" not in sql
         assert ex.violation_sql("numeric", "x", "$9") == "x !~ $9"
+
+    @pytest.mark.parametrize("value,bad", [
+        ("2026-01-05", False), ("2026-02-30", True), ("2026-04-31", True),
+        ("2024-02-29", False), ("2025-02-29", True), ("2000-02-29", False),
+        ("1900-02-29", True), ("2026-12-31", False), ("2026-01-05 garbage", True),
+    ])
+    def test_date_calendar_regexes_match_python_calendar(self, value, bad):
+        import re as _re
+        is_bad = (not _re.match(ex.KIND_VALUE_REGEX["date"], value)
+                  or bool(_re.match(ex._DATE_IMPOSSIBLE_RX, value))
+                  or (bool(_re.match(ex._DATE_FEB29_RX, value))
+                      and not _re.match(ex._DATE_LEAP_FEB29_RX, value)))
+        assert is_bad is bad
 
     def test_router_counts_date_violations_with_calendar_check(self, app_client, conn):
         _wire_silver(conn, fmt_parquet=True)
         app_client.get(f"/data/silver/datasets/{FILE_ID}/export?fmt=parquet", headers=HEADERS_A)
         sql = conn.fetchrow.call_args_list[1].args[0]
-        assert "make_date" in sql
+        assert ex._DATE_LEAP_FEB29_RX in sql

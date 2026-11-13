@@ -839,6 +839,30 @@ class TestDecisionNodes:
         )
         assert resp.status_code == 422
 
+    # 13/11 — nhãn ngoài CHECK của workflow_nodes từng lọt tới Postgres
+    # (CheckViolationError → 500). Phải dừng ở tầng schema, không chạm DB.
+    @pytest.mark.parametrize("field,value", [
+        ("category", "analysis"),
+        ("category", "approval"),
+        ("side_effect_class", "irreversible"),
+    ])
+    def test_unknown_category_or_side_effect_returns_422(self, app_client, conn, field, value):
+        resp = app_client.post(
+            f"/workflows/{WORKFLOW_ID}/nodes",
+            headers=HEADERS,
+            json={"title": "X", field: value},
+        )
+        assert resp.status_code == 422, resp.text
+        assert conn.fetchrow.call_count == 0
+
+    def test_k17_external_is_stored_as_column_vocabulary(self):
+        import ai_orchestrator.routers.workflow_builder as wb
+        body = wb.NodeCreate(title="Gửi email", node_type="step",
+                             category="communication", side_effect_class="external")
+        assert wb._resolve_node_defaults(body) == ("communication", "external_irreversible")
+        body = wb.NodeCreate(title="Ghi", side_effect_class="external_irreversible")
+        assert wb._resolve_node_defaults(body)[1] == "external_irreversible"
+
 
 FOLDER_ID = "fffffff0-0000-0000-0000-000000000fff"
 

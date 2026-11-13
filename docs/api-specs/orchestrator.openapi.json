@@ -7591,7 +7591,17 @@
         "properties": {
           "category": {
             "default": "data_input",
-            "maxLength": 30,
+            "enum": [
+              "data_input",
+              "processing",
+              "decision",
+              "ai",
+              "action",
+              "output",
+              "wait",
+              "orchestration",
+              "communication"
+            ],
             "title": "Category",
             "type": "string"
           },
@@ -7704,7 +7714,14 @@
           },
           "side_effect_class": {
             "default": "read_only",
-            "maxLength": 30,
+            "enum": [
+              "pure",
+              "read_only",
+              "write_idempotent",
+              "write_non_idempotent",
+              "external",
+              "external_irreversible"
+            ],
             "title": "Side Effect Class",
             "type": "string"
           },

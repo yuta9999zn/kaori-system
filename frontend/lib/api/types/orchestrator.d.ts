@@ -8202,8 +8202,9 @@ export interface components {
             /**
              * Category
              * @default data_input
+             * @enum {string}
              */
-            category: string;
+            category: "data_input" | "processing" | "decision" | "ai" | "action" | "output" | "wait" | "orchestration" | "communication";
             /** Config */
             config?: {
                 [key: string]: unknown;
@@ -8251,8 +8252,9 @@ export interface components {
             /**
              * Side Effect Class
              * @default read_only
+             * @enum {string}
              */
-            side_effect_class: string;
+            side_effect_class: "pure" | "read_only" | "write_idempotent" | "write_non_idempotent" | "external" | "external_irreversible";
             /** Title */
             title: string;
             /** Title Vi */

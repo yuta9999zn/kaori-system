@@ -1902,3 +1902,48 @@ class TestRuleOrdering:
         capped = next(n for rid, _, n in audit if rid == "OUTLIER_FLAG")
         assert capped == 0
         assert pd.to_numeric(out["don_gia"]).min() >= 12_000
+
+
+class TestOutlierHeavyTail:
+    """13/11 — bộ M&A: giá trị thương vụ trải 1 triệu → 70 tỉ USD. Đo theo
+    hiệu, rule gợi ý cắt mọi thương vụ trên ~2,2 tỉ (đúng những thương vụ
+    quan trọng nhất); cột đếm news_mentions bị cắt 7,8% số ô về 5."""
+
+    @staticmethod
+    def _deal_values(n=400, seed=3):
+        import numpy as np
+        rng = np.random.default_rng(seed)
+        # trung vị 100 tr USD; σ=2,7 trên log cho q90/q10 ≈ 1.000 — khớp đo thật
+        # trên bộ M&A (1,78 tr → 1,8 tỉ USD, tỉ số 1.013).
+        return np.exp(rng.normal(np.log(1e8), 2.7, n)).round(-3)
+
+    def test_real_long_tail_is_not_capped(self):
+        vals = list(self._deal_values()) + [7.4e10, 6.8e10, 5.6e10]   # siêu thương vụ thật
+        df = pd.DataFrame({"amount": vals})
+        out, flagged = rule_flag_outliers(df)
+        assert flagged == 0
+        assert out["amount"].equals(df["amount"])          # không ô nào bị kéo
+
+    def test_absurd_value_in_long_tail_is_still_capped(self):
+        vals = list(self._deal_values()) + [9.9e17]          # gõ thừa cả chục số 0
+        out, flagged = rule_flag_outliers(pd.DataFrame({"amount": vals}))
+        assert flagged == 1
+        assert float(out["amount"].max()) < 9.9e17
+
+    def test_column_where_fence_would_cap_many_values_is_left_alone(self):
+        # đếm lượt nhắc báo chí: phần lớn 1-3, 8% từ 10 tới 300 — đuôi thật
+        counts = [1] * 300 + [2] * 120 + [3] * 60 + [10, 25, 40, 80, 150, 300] * 7
+        df = pd.DataFrame({"news_mentions": counts})
+        out, flagged = rule_flag_outliers(df)
+        assert flagged == 0
+        from data_plane.silver.rule_catalog import measure_outlier_signals
+        sig = measure_outlier_signals(df)
+        assert sig["total_capped"] == 0
+        assert sig["shape_columns"][0]["column"] == "news_mentions"
+
+    def test_scale_switch_needs_two_orders_of_magnitude(self):
+        from data_plane.silver.rule_catalog import _spans_orders_of_magnitude
+        assert _spans_orders_of_magnitude(pd.Series(self._deal_values())) is True
+        qty = [120, 200, 150, 80, 300, 250, 180, 400, 90, 60, 210, 140, 9999]
+        assert _spans_orders_of_magnitude(pd.Series(qty, dtype=float)) is False
+        assert _spans_orders_of_magnitude(pd.Series([-5.0] + list(self._deal_values()))) is False

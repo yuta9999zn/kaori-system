@@ -55,6 +55,10 @@ public class WorkspaceMemberService {
     private final PasswordEncoder               passwordEncoder;
     private final JavaMailSender                mailSender;
     private final WorkspaceService              workspaceService;   // for audit + get
+    // Đường của platform admin (P1) — không có tenant context nên RLS của
+    // enterprises / enterprise_users chặn hết: list trả [], invite báo
+    // "Enterprise not provisioned" với MỌI workspace mới (thấy 13/11/2026).
+    private final RlsBypassHelper               rlsBypass;
 
     @Value("${kaori.password-reset-token-ttl-seconds:3600}")
     private long resetTokenTtlSeconds;
@@ -67,6 +71,8 @@ public class WorkspaceMemberService {
     // =========================================================================
     @Transactional(readOnly = true)
     public List<MemberView> list(UUID workspaceId) {
+        rlsBypass.disableForTx();   // P1 platform admin path — xem field rlsBypass
+
         ensureWorkspaceExists(workspaceId);
         return userRepository.findByWorkspaceIdOrderByCreatedAtDesc(workspaceId).stream()
                 .map(WorkspaceMemberService::toView)
@@ -79,6 +85,8 @@ public class WorkspaceMemberService {
     @Transactional
     public MemberView invite(UUID workspaceId, String email, String role,
                               String actorEmail, String actorRole, String ipAddress) {
+        rlsBypass.disableForTx();   // P1 platform admin path — xem field rlsBypass
+
 
         Workspace ws = workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new WorkspaceService.WorkspaceNotFoundException(
@@ -141,6 +149,8 @@ public class WorkspaceMemberService {
     @Transactional
     public MemberView updateRole(UUID workspaceId, UUID userId, String role,
                                   String actorEmail, String actorRole, String ipAddress) {
+        rlsBypass.disableForTx();   // P1 platform admin path — xem field rlsBypass
+
 
         if (role == null || !ALLOWED_ROLES.contains(role)) {
             throw new InvalidRoleException("role must be one of " + ALLOWED_ROLES);
@@ -184,6 +194,8 @@ public class WorkspaceMemberService {
     @Transactional
     public void remove(UUID workspaceId, UUID userId,
                        String actorEmail, String actorRole, String ipAddress) {
+        rlsBypass.disableForTx();   // P1 platform admin path — xem field rlsBypass
+
 
         UUID enterpriseId = workspaceRepository.findEnterpriseIdByWorkspaceId(workspaceId)
                 .orElseThrow(() -> new WorkspaceService.EnterpriseNotProvisionedException(

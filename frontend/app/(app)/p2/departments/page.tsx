@@ -40,6 +40,13 @@ const PII_LABEL_KEY: Record<PiiLevel, string> = {
   restricted: 'departmentsPage.piiRestricted',
 };
 
+const PII_DESC_KEY: Record<PiiLevel, string> = {
+  low:        'departmentsPage.piiLowDesc',
+  normal:     'departmentsPage.piiNormalDesc',
+  high:       'departmentsPage.piiHighDesc',
+  restricted: 'departmentsPage.piiRestrictedDesc',
+};
+
 const PII_VARIANT: Record<PiiLevel, 'default' | 'info' | 'warning' | 'error'> = {
   low:        'default',
   normal:     'info',
@@ -129,6 +136,29 @@ export default function DepartmentsPage() {
       <div className="px-6 lg:px-8 py-6 max-w-5xl mx-auto space-y-4">
         {problem && <ErrorBanner problem={problem} />}
 
+        {/* Chú thích PII — người xem thẻ phòng ban cần hiểu nhãn "PII: …" nghĩa là gì */}
+        <section
+          aria-labelledby="pii-legend-title"
+          className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg-custom p-4"
+        >
+          <h3 id="pii-legend-title" className="text-sm font-medium text-[var(--text-primary)] flex items-center gap-1.5 mb-1">
+            <ShieldAlert className="w-4 h-4" /> {t('departmentsPage.piiWhatTitle')}
+          </h3>
+          <p className="text-[12px] text-[var(--text-secondary)] mb-3 max-w-3xl">
+            {t('departmentsPage.piiWhatBody')}
+          </p>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+            {(Object.keys(PII_LABEL_KEY) as PiiLevel[]).map((k) => (
+              <div key={k} className="flex items-start gap-2 min-w-0">
+                <dt className="shrink-0">
+                  <Badge variant={PII_VARIANT[k]}>{t(PII_LABEL_KEY[k])}</Badge>
+                </dt>
+                <dd className="text-[12px] text-[var(--text-secondary)] min-w-0">{t(PII_DESC_KEY[k])}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
         {loading ? (
           <p className="text-[12px] text-[var(--text-secondary)] flex items-center gap-1.5">
             <Loader2 className="w-3 h-3 animate-spin" /> {t('departmentsPage.loadingList')}
@@ -158,10 +188,12 @@ export default function DepartmentsPage() {
                       {DEPT_LABEL_KEY[d.dept_type] ? t(DEPT_LABEL_KEY[d.dept_type]) : d.dept_type}
                     </p>
                   </div>
-                  <Badge variant={PII_VARIANT[d.pii_sensitivity]}>
-                    <ShieldAlert className="w-3 h-3 inline mr-1" />
-                    {t('departmentsPage.piiPrefix', { level: t(PII_LABEL_KEY[d.pii_sensitivity]) })}
-                  </Badge>
+                  <span title={t(PII_DESC_KEY[d.pii_sensitivity])}>
+                    <Badge variant={PII_VARIANT[d.pii_sensitivity]}>
+                      <ShieldAlert className="w-3 h-3 inline mr-1" />
+                      {t('departmentsPage.piiPrefix', { level: t(PII_LABEL_KEY[d.pii_sensitivity]) })}
+                    </Badge>
+                  </span>
                 </div>
                 {d.description && (
                   <p className="text-[12px] text-[var(--text-secondary)] mb-2 line-clamp-2">

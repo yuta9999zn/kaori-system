@@ -58,14 +58,26 @@ services:
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.5.0
+    # Tự dậy lại sau khi Docker/WSL bị tắt ngang (container thoát mã 255).
+    restart: unless-stopped
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
     volumes:
       - zookeeper_data:/var/lib/zookeeper/data
+      # Log giao dịch của ZooKeeper PHẢI bền như thư mục data. Trước đây nó
+      # nằm ở volume ẩn danh, mất mỗi lần container bị tạo lại → ZooKeeper
+      # quên topic, Kafka tự tạo lại với topic ID mới, lệch với
+      # partition.metadata trên kafka_data → __consumer_offsets mất leader,
+      # orchestrator kẹt "Marking the coordinator dead" mãi (13/11/2026).
+      - zookeeper_log:/var/lib/zookeeper/log
 
   kafka:
     image: confluentinc/cp-kafka:7.5.0
+    # Sau khi tắt ngang, znode tạm /brokers/ids/1 của phiên cũ còn sống tới
+    # hết session timeout của ZooKeeper; Kafka dậy sớm hơn thì chết vì
+    # NodeExistsException. Tự khởi động lại = tự thử lại sau timeout đó.
+    restart: unless-stopped
     depends_on:
       - zookeeper
     environment:
@@ -553,6 +565,7 @@ volumes:
   redis_data:
   kafka_data:
   zookeeper_data:
+  zookeeper_log:
   tempo_data:
   ollama_data:
   grafana_data:

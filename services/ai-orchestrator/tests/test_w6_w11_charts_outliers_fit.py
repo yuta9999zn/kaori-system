@@ -454,3 +454,41 @@ class TestFoundByRealDataRun:
         rng = np.random.default_rng(21)
         s = pd.Series(rng.normal(0, 1, 200).tolist() + [40.0])
         assert bool(outliers.detect(s).mask.iloc[-1]) is True
+
+
+class TestHeavyTailUsesRatioScale:
+    """13/11 — bộ M&A thật: giá trị thương vụ q90/q10 = 1.013 (1,78 tr → 1,8
+    tỉ USD). Đo theo hiệu, mẫu "Bất thường" gắn cờ 1.745/7.393 (23,6%) —
+    toàn thương vụ lớn có thật. Mirror của data-pipeline rule_catalog."""
+
+    @staticmethod
+    def _deals(n=600, seed=11):
+        rng = np.random.default_rng(seed)
+        return pd.Series(np.exp(rng.normal(np.log(1e8), 2.7, n)).round(-3))
+
+    def test_real_long_tail_is_not_called_anomalous(self):
+        s = self._deals()
+        rep = outliers.detect(s)
+        assert rep.pct < 0.01, rep.reason
+        assert "thang log" in rep.reason
+
+    def test_absurd_value_is_still_flagged_on_ratio_scale(self):
+        s = pd.concat([self._deals(), pd.Series([9.9e17])], ignore_index=True)
+        rep = outliers.detect(s)
+        assert bool(rep.mask.iloc[-1]) is True
+        assert rep.hi is not None and rep.hi < 9.9e17
+
+    def test_switch_matches_data_pipeline_rule(self):
+        assert outliers.spans_orders_of_magnitude(self._deals()) is True
+        # Đồng Xanh thật: số lượng q90/q10 = 43, thành tiền 16 → giữ thang thường
+        retail = pd.Series(np.linspace(12, 518, 200))
+        assert outliers.spans_orders_of_magnitude(retail) is False
+        assert outliers.spans_orders_of_magnitude(pd.Series([-1.0] + list(self._deals()))) is False
+
+    def test_old_cases_unchanged(self):
+        # 9999 lẫn trong số lượng bình thường vẫn bị bắt như trước
+        rng = np.random.default_rng(7)
+        s = pd.Series(rng.normal(100, 5, 200).tolist() + [10_000.0])
+        rep = outliers.detect(s)
+        assert rep.method == "mad" and "thang log" not in rep.reason
+        assert bool(rep.mask.iloc[-1]) is True

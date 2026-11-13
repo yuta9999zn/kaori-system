@@ -17,7 +17,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   Search, Bell, HelpCircle, Settings, LogOut, Menu, X,
-  ChevronRight, ChevronDown, ShieldCheck,
+  ChevronRight, ChevronDown, ShieldCheck, Sun, Moon,
 } from 'lucide-react';
 
 import { GlobalStyles, KaoriLockup, cn } from './foundation';
@@ -26,6 +26,36 @@ import { LocalePicker } from '@/components/i18n/locale-picker';
 import { useChromeT } from '@/lib/i18n/chrome-i18n';
 import { useT } from '@/lib/i18n/provider';
 import { useAuth } from '@/lib/auth-store';
+
+// ============================================================================
+// 0. Nền sáng / tối — data-theme trên <html> (token ở foundation GlobalStyles).
+//    app/layout.tsx đặt giá trị ban đầu trước khi vẽ; nút này chỉ đổi + lưu.
+// ============================================================================
+
+function ThemeToggle() {
+  const t = useT();
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  useEffect(() => {
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+  }, []);
+  const next = theme === 'light' ? 'dark' : 'light';
+  function toggle() {
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('kaori.theme', next); } catch { /* chế độ riêng tư: chỉ đổi phiên này */ }
+    setTheme(next);
+  }
+  const label = next === 'dark' ? t('shell.themeToDark') : t('shell.themeToLight');
+  return (
+    <button
+      onClick={toggle}
+      className="p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-app)] rounded-full"
+      aria-label={label}
+      title={label}
+    >
+      {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+    </button>
+  );
+}
 
 // ============================================================================
 // 1. Workspace context (replaces hard-coded "Acme Corp")
@@ -249,6 +279,7 @@ function Header({ onMenuToggle }: { onMenuToggle: () => void }) {
       <div className="flex items-center gap-1">
         {/* Language switcher — 5 locales (vi/en/ja/ko/zh), S0b i18n foundation */}
         <LocalePicker />
+        <ThemeToggle />
         <button className="p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-app)] rounded-full relative" aria-label={t('shell.notifications')}>
           <Bell className="w-5 h-5" />
           <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[var(--state-error)] rounded-full border-2 border-[var(--bg-card)]" />

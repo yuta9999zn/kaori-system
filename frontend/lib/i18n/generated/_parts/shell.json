@@ -54,5 +54,19 @@
     "ja": "ログアウト",
     "ko": "로그아웃",
     "zh": "退出登录"
+  },
+  "shell.themeToDark": {
+    "vi": "Chuyển sang nền tối",
+    "en": "Switch to dark background",
+    "ja": "ダーク背景に切り替え",
+    "ko": "어두운 배경으로 전환",
+    "zh": "切换为深色背景"
+  },
+  "shell.themeToLight": {
+    "vi": "Chuyển sang nền sáng",
+    "en": "Switch to light background",
+    "ja": "ライト背景に切り替え",
+    "ko": "밝은 배경으로 전환",
+    "zh": "切换为浅色背景"
   }
 }

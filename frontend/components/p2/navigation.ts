@@ -58,11 +58,9 @@ const SECTION_ORDER_ALL: string[] = [
 // still depends on those endpoints breaks — in particular the ai-orchestrator
 // `workflow_builder` router still serves /api/v1/departments, and the DMS keeps
 // its workflow-step document links. Empty this list to bring the section back.
-export const HIDDEN_NAV_GROUPS: string[] = [
-  'Workflow',   // builder + runs + hợp đồng + phòng ban + cơ cấu tổ chức
-  'Quyết định', // nhật ký quyết định
-  'Phân quyền', // RBAC
-];
+// 2026-11-13: anh yêu cầu mở lại đủ tính năng kể cả Workflow → để trống.
+// Muốn ẩn lại: thêm 'Workflow' / 'Quyết định' / 'Phân quyền' vào đây.
+export const HIDDEN_NAV_GROUPS: string[] = [];
 
 const NAV_TREE_ALL: NavGroup[] = [
   // ── Bắt đầu ──────────────────────────────────────────────────────────

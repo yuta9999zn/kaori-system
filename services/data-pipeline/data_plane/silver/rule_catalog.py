@@ -14,6 +14,7 @@ import re
 import unicodedata
 from typing import Any, Optional
 
+import numpy as np
 import pandas as pd
 import structlog
 
@@ -24,6 +25,49 @@ log = structlog.get_logger()
 # dặt hơn. Hằng số, không phải knob — người dùng đã có quyền bật/tắt cả
 # rule trên giao diện rồi.
 _CLEAN_FENCE_K = 3.0
+
+# Dữ liệu trải nhiều bậc độ lớn (giá trị thương vụ 1 triệu → 70 tỉ USD,
+# doanh thu khách lẻ → khách sỉ) có khoảng cách tự nhiên là TỈ LỆ chứ không
+# phải hiệu số. Đo theo hiệu thì cả đuôi dài thật bị gọi là "cực đoan":
+# bộ M&A 13/11 bị gợi ý cắt mọi thương vụ trên ~2,2 tỉ USD — đúng những
+# thương vụ quan trọng nhất. Khi bách phân vị 90 gấp ≥ 100 lần bách phân vị
+# 10 (hai bậc độ lớn), hàng rào tính trên log1p rồi đổi ngược về giá trị.
+_LOG_SCALE_SPAN = 100.0
+
+# "Cực đoan" phải HIẾM. Hàng rào sẽ kéo hơn 5% số ô của một cột thì đó là
+# hình dạng của dữ liệu (đuôi dài thật, đếm có nhiều số lớn), không phải
+# lỗi gõ — cắt ngọn lúc đó là bóp méo cả phân phối. Bỏ qua cột và nói ra.
+_MAX_CAP_SHARE = 0.05
+
+# ⚠️ Mirror của ai-orchestrator reasoning/legacy_analytics/outliers.py
+# (`spans_orders_of_magnitude`) — đổi một bên thì đổi cả hai.
+
+
+def _spans_orders_of_magnitude(s: pd.Series) -> bool:
+    v = s.dropna()
+    if len(v) < 8 or (v < 0).any():
+        return False
+    pos = v[v > 0]
+    if len(pos) < 8:
+        return False
+    q10, q90 = float(pos.quantile(0.10)), float(pos.quantile(0.90))
+    return q10 > 0 and q90 / q10 >= _LOG_SCALE_SPAN
+
+
+def _outlier_fence(s: pd.Series, k: float) -> Optional[tuple[float, float, str]]:
+    """(lo, hi, scale) của hàng rào Tukey k·IQR, hoặc None khi cột không có
+    độ tản. ``scale`` = 'log' khi dữ liệu trải nhiều bậc độ lớn."""
+    v = s.dropna()
+    scale = "log" if _spans_orders_of_magnitude(v) else "linear"
+    x = np.log1p(v) if scale == "log" else v
+    q1, q3 = float(x.quantile(0.25)), float(x.quantile(0.75))
+    iqr = q3 - q1
+    if iqr <= 0:
+        return None
+    lo, hi = q1 - k * iqr, q3 + k * iqr
+    if scale == "log":
+        lo, hi = float(np.expm1(lo)), float(np.expm1(hi))
+    return lo, hi, scale
 
 
 # ============================================================
@@ -129,13 +173,16 @@ def rule_flag_outliers(df: pd.DataFrame, **_) -> tuple[pd.DataFrame, int]:
         n_present = int(df[col].notna().sum())
         if n_num < 8 or n_present == 0 or n_num < 0.7 * n_present:
             continue  # not a numeric column
-        q1, q3 = s.quantile(0.25), s.quantile(0.75)
-        iqr = q3 - q1
-        if iqr <= 0:
+        fence = _outlier_fence(s, k_fence)
+        if fence is None:
             continue  # constant / degenerate spread → nothing to flag
-        lo, hi = q1 - k_fence * iqr, q3 + k_fence * iqr
+        lo, hi, scale = fence
         mask = s.notna() & ((s < lo) | (s > hi))
         k = int(mask.sum())
+        if k > _MAX_CAP_SHARE * n_num:
+            log.info("rule_flag_outliers.skipped_shape", col=col, would_cap=k,
+                     total=n_num, scale=scale)
+            continue  # đuôi dài thật, không phải lỗi gõ — xem _MAX_CAP_SHARE
         if k:
             # Kéo về mép rào thay vì xoá — dòng còn, tổng không hụt.
             capped = s[mask].clip(lower=lo, upper=hi)
@@ -433,18 +480,24 @@ def measure_outlier_signals(df: pd.DataFrame) -> dict:
     """
     k_fence = _CLEAN_FENCE_K
     cols: list[dict] = []
+    shape_cols: list[dict] = []
     for col in df.columns:
         s = pd.to_numeric(df[col], errors="coerce")
         n_num = int(s.notna().sum())
         n_present = int(df[col].notna().sum())
         if n_num < 8 or n_present == 0 or n_num < 0.7 * n_present:
             continue
-        q1, q3 = s.quantile(0.25), s.quantile(0.75)
-        iqr = q3 - q1
-        if iqr <= 0:
+        fence = _outlier_fence(s, k_fence)
+        if fence is None:
             continue
-        lo, hi = q1 - k_fence * iqr, q3 + k_fence * iqr
+        lo, hi, scale = fence
         k = int((s.notna() & ((s < lo) | (s > hi))).sum())
+        if k > _MAX_CAP_SHARE * n_num:
+            # Rule sẽ BỎ QUA cột này (xem rule_flag_outliers) — báo riêng để
+            # câu giải thích nói được vì sao không gợi ý cắt.
+            shape_cols.append({"column": str(col), "would_cap": k, "total": n_num,
+                               "pct": round(k / n_num, 4), "scale": scale})
+            continue
         if k:
             cols.append({
                 "column": str(col),
@@ -453,11 +506,13 @@ def measure_outlier_signals(df: pd.DataFrame) -> dict:
                 "pct": round(k / n_num, 4),
                 "lo": round(float(lo), 2),
                 "hi": round(float(hi), 2),
+                "scale": scale,
             })
     return {
         "columns": sorted(cols, key=lambda c: c["capped"], reverse=True)[:10],
         "total_capped": sum(c["capped"] for c in cols),
         "fence_k": k_fence,
+        "shape_columns": sorted(shape_cols, key=lambda c: c["would_cap"], reverse=True)[:10],
     }
 
 

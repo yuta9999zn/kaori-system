@@ -8750,5 +8750,13 @@
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "Split the result by customer, region, category…",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori suggests",
   "aboutPage.status.live.10": "Pick the measure column in the UI before running an analysis",
-  "templatesFnewAnalysisRunDetail.overviewScale": "Analysed {rows} rows × {cols} columns of data."
+  "templatesFnewAnalysisRunDetail.overviewScale": "Analysed {rows} rows × {cols} columns of data.",
+  "departmentsPage.piiWhatTitle": "What is PII?",
+  "departmentsPage.piiWhatBody": "PII (Personally Identifiable Information) is data that identifies a specific person, such as full name, phone number, email, address, national ID number or salary. The PII label on each department shows how sensitive that department's data is, so access to personal fields can be limited. Kaori always masks PII before any data is sent to an external AI.",
+  "departmentsPage.piiLowDesc": "The department holds almost no personal data.",
+  "departmentsPage.piiNormalDesc": "Basic personal data (names, work emails). Every member of the department may view it.",
+  "departmentsPage.piiHighDesc": "Much personal data (phone numbers, addresses, salaries, contracts). Only managers and analysts should view it.",
+  "departmentsPage.piiRestrictedDesc": "Highly sensitive data (national ID numbers, legal files, confidential deal information). Only the department head may view it.",
+  "shell.themeToDark": "Switch to dark background",
+  "shell.themeToLight": "Switch to light background"
 }

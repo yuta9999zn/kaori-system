@@ -8750,5 +8750,13 @@
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "按客户、区域、品类等拆分结果。",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori 建议",
   "aboutPage.status.live.10": "分析前可在界面上选择指标列",
-  "templatesFnewAnalysisRunDetail.overviewScale": "已分析 {rows} 行 × {cols} 列数据。"
+  "templatesFnewAnalysisRunDetail.overviewScale": "已分析 {rows} 行 × {cols} 列数据。",
+  "departmentsPage.piiWhatTitle": "什么是 PII？",
+  "departmentsPage.piiWhatBody": "PII（Personally Identifiable Information，个人身份信息）是能识别特定个人的数据，如姓名、电话、邮箱、地址、身份证号、薪资。每个部门的 PII 标签表示该部门数据的敏感程度，用于限制谁能查看个人字段。数据发送给外部 AI 之前，Kaori 总会先遮盖 PII。",
+  "departmentsPage.piiLowDesc": "该部门几乎不持有个人数据。",
+  "departmentsPage.piiNormalDesc": "基本个人数据（姓名、工作邮箱）。部门所有成员均可查看。",
+  "departmentsPage.piiHighDesc": "大量个人数据（电话、地址、薪资、合同）。仅经理和分析师应查看。",
+  "departmentsPage.piiRestrictedDesc": "高度敏感数据（身份证号、法律文件、交易机密信息）。仅部门负责人可查看。",
+  "shell.themeToDark": "切换为深色背景",
+  "shell.themeToLight": "切换为浅色背景"
 }

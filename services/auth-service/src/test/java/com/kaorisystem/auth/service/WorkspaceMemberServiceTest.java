@@ -21,6 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -40,6 +41,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -54,6 +56,7 @@ class WorkspaceMemberServiceTest {
     @Mock private PasswordEncoder               passwordEncoder;
     @Mock private JavaMailSender                mailSender;
     @Mock private WorkspaceService              workspaceService;
+    @Mock private RlsBypassHelper               rlsBypass;
 
     @InjectMocks
     private WorkspaceMemberService memberService;
@@ -163,6 +166,48 @@ class WorkspaceMemberServiceTest {
         verify(workspaceService).recordAudit(eq(workspaceId), eq("member.invited"),
                 eq("actor@kaori.io"), eq("ADMIN"), eq("new@x.io"), eq("role=ANALYST"), eq("10.0.0.1"));
         verify(mailSender).send(any(MimeMessage.class));
+    }
+
+    @Test
+    @DisplayName("invite — bật admin bypass RLS TRƯỚC khi tra enterprise (bug 13/11: 409 với mọi workspace mới)")
+    void invite_enablesRlsBypassBeforeEnterpriseLookup() {
+        UUID workspaceId  = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        given(workspaceRepository.findById(workspaceId)).willReturn(Optional.of(ws(workspaceId, "Acme")));
+        given(workspaceRepository.findEnterpriseIdByWorkspaceId(workspaceId))
+                .willReturn(Optional.of(enterpriseId));
+        given(userRepository.findByEmailIgnoreCase("new@x.io")).willReturn(Optional.empty());
+        given(passwordEncoder.encode(anyString())).willReturn("$bcrypt$");
+        given(userRepository.save(any(User.class))).willAnswer(inv -> inv.getArgument(0));
+        given(mailSender.createMimeMessage()).willReturn(new MimeMessage((Session) null));
+
+        memberService.invite(workspaceId, "new@x.io", "ANALYST", "a@k.io", "ADMIN", "10.0.0.1");
+
+        InOrder order = inOrder(rlsBypass, workspaceRepository, userRepository);
+        order.verify(rlsBypass).disableForTx();
+        order.verify(workspaceRepository).findEnterpriseIdByWorkspaceId(workspaceId);
+        order.verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("list / updateRole / remove — cũng chạy dưới admin bypass (không có tenant context)")
+    void otherPlatformPaths_enableRlsBypassFirst() {
+        UUID workspaceId  = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        UUID userId       = UUID.randomUUID();
+        given(workspaceRepository.existsById(workspaceId)).willReturn(true);
+        given(userRepository.findByWorkspaceIdOrderByCreatedAtDesc(workspaceId)).willReturn(List.of());
+        memberService.list(workspaceId);
+
+        given(workspaceRepository.findEnterpriseIdByWorkspaceId(workspaceId))
+                .willReturn(Optional.of(enterpriseId));
+        User u = user(userId, enterpriseId, "x@y.io", "ANALYST", "active");
+        given(userRepository.findByUserIdAndEnterpriseId(userId, enterpriseId)).willReturn(Optional.of(u));
+        given(userRepository.save(any(User.class))).willAnswer(inv -> inv.getArgument(0));
+        memberService.updateRole(workspaceId, userId, "VIEWER", null, null, null);
+        memberService.remove(workspaceId, userId, null, null, null);
+
+        verify(rlsBypass, times(3)).disableForTx();
     }
 
     @Test

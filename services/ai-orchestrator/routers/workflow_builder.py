@@ -101,6 +101,17 @@ class WorkflowOut(BaseModel):
     timeline_start:     Optional[date] = None
 
 
+# Từ vựng thiết kế của workflow_nodes (mig 053/058 CHECK constraints).
+NodeCategory = Literal[
+    "data_input", "processing", "decision", "ai", "action",
+    "output", "wait", "orchestration", "communication",
+]
+NodeSideEffect = Literal[
+    "pure", "read_only", "write_idempotent", "write_non_idempotent",
+    "external", "external_irreversible",
+]
+
+
 class NodeCreate(BaseModel):
     title:              str = Field(..., min_length=1, max_length=200)
     title_vi:           Optional[str] = Field(default=None, max_length=200)
@@ -118,11 +129,15 @@ class NodeCreate(BaseModel):
         ),
         max_length=50,
     )
-    category:           str = Field(default="data_input", max_length=30)
+    # Khớp CHECK chk_node_category của workflow_nodes. Trước 13/11 là str
+    # tự do → nhãn sai lọt tới Postgres và thành 500 thay vì 422.
+    category:           NodeCategory = "data_input"
     # K-17 — defaults to read_only; _default_side_effect() overrides when
     # body doesn't explicitly set it (Path B node types each have a
-    # natural side_effect_class default).
-    side_effect_class:  str = Field(default="read_only", max_length=30)
+    # natural side_effect_class default). Nhận cả 'external' (tên chuẩn
+    # K-17, executor dùng) lẫn 'external_irreversible' (tên cột
+    # workflow_nodes lưu) — _resolve_node_defaults quy về tên cột.
+    side_effect_class:  NodeSideEffect = "read_only"
     position_x:         float = 0
     position_y:         float = 0
     sequence_order:     int = 0
@@ -898,6 +913,10 @@ def _resolve_node_defaults(body: "NodeCreate") -> tuple[str, str]:
     )
     category = body.category if body.category != "data_input" else default_cat
     side_effect = body.side_effect_class if body.side_effect_class != "read_only" else default_se
+    # Runtime (executor, oversight K-23, compensation) gọi lớp này là
+    # 'external'; cột workflow_nodes lưu 'external_irreversible'.
+    if side_effect == "external":
+        side_effect = "external_irreversible"
     return category, side_effect
 
 

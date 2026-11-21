@@ -8750,5 +8750,13 @@
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "고객·지역·카테고리 등으로 결과를 나눕니다.",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori 추천",
   "aboutPage.status.live.10": "분석 전에 화면에서 지표 열을 직접 선택",
-  "templatesFnewAnalysisRunDetail.overviewScale": "{rows}행 × {cols}열 데이터를 분석했습니다."
+  "templatesFnewAnalysisRunDetail.overviewScale": "{rows}행 × {cols}열 데이터를 분석했습니다.",
+  "departmentsPage.piiWhatTitle": "PII란?",
+  "departmentsPage.piiWhatBody": "PII(Personally Identifiable Information)는 이름, 전화번호, 이메일, 주소, 신분증 번호, 급여처럼 특정 개인을 식별할 수 있는 정보입니다. 각 부서의 PII 라벨은 해당 부서 데이터의 민감도를 나타내며, 개인 정보 항목을 볼 수 있는 사람을 제한하는 데 쓰입니다. 외부 AI로 데이터를 보내기 전에 Kaori는 항상 PII를 가립니다.",
+  "departmentsPage.piiLowDesc": "부서가 개인정보를 거의 보유하지 않습니다.",
+  "departmentsPage.piiNormalDesc": "기본 개인정보(이름, 업무 이메일). 부서의 모든 구성원이 볼 수 있습니다.",
+  "departmentsPage.piiHighDesc": "개인정보가 많음(전화번호, 주소, 급여, 계약). 관리자와 분석가만 보는 것이 좋습니다.",
+  "departmentsPage.piiRestrictedDesc": "매우 민감한 데이터(신분증 번호, 법률 서류, 거래 기밀 정보). 부서장만 볼 수 있습니다.",
+  "shell.themeToDark": "어두운 배경으로 전환",
+  "shell.themeToLight": "밝은 배경으로 전환"
 }

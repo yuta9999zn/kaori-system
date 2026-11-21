@@ -127,6 +127,28 @@ class OutlierReport:
         }
 
 
+# Bách phân vị 90 gấp ≥ 100 lần bách phân vị 10 (hai bậc độ lớn) thì
+# khoảng cách tự nhiên của dữ liệu là tỉ lệ, không phải hiệu. Đo theo hiệu
+# trên bộ M&A 13/11, mẫu "Bất thường" gắn cờ 1.745/7.393 giá trị (23,6%) —
+# toàn thương vụ lớn có thật. Hằng số triển khai, không phải knob.
+_LOG_SCALE_SPAN = 100.0
+
+
+def spans_orders_of_magnitude(series: pd.Series) -> bool:
+    """True khi cột không âm và giá trị điển hình trải ≥ 2 bậc độ lớn.
+
+    ⚠️ Mirror của data-pipeline rule_catalog._spans_orders_of_magnitude.
+    """
+    v = pd.to_numeric(series, errors="coerce").dropna()
+    if len(v) < 8 or (v < 0).any():
+        return False
+    pos = v[v > 0]
+    if len(pos) < 8:
+        return False
+    q10, q90 = float(pos.quantile(0.10)), float(pos.quantile(0.90))
+    return q10 > 0 and q90 / q10 >= _LOG_SCALE_SPAN
+
+
 def _empty_report(series: pd.Series, reason: str) -> OutlierReport:
     return OutlierReport(
         mask=pd.Series(False, index=series.index, dtype=bool),
@@ -160,6 +182,13 @@ def detect(series: pd.Series, *, min_n: Optional[int] = None) -> OutlierReport:
         )
 
     vals = s[present]
+    median_raw = float(vals.median())
+    # Dữ liệu trải nhiều bậc độ lớn → khoảng cách tự nhiên là TỈ LỆ. Đo trên
+    # log1p rồi đổi ngưỡng ngược về giá trị (xem spans_orders_of_magnitude).
+    log_scale = spans_orders_of_magnitude(vals)
+    if log_scale:
+        s = np.log1p(s)
+        vals = s[present]
     median = float(vals.median())
     mad = float((vals - median).abs().median())
 
@@ -204,6 +233,10 @@ def detect(series: pd.Series, *, min_n: Optional[int] = None) -> OutlierReport:
             )
 
     mask = mask.fillna(False).astype(bool)
+    if log_scale:
+        s = np.expm1(s)
+        lo, hi = float(np.expm1(lo)), float(np.expm1(hi))
+        label += " — đo theo tỉ lệ (thang log) vì dữ liệu trải nhiều bậc độ lớn"
 
     # Sàn tương đối: "cực đoan" phải có nghĩa về NGHIỆP VỤ, không chỉ về
     # thống kê. Trên chuỗi ngắn và đều, MAD co lại rất nhỏ nên một chênh
@@ -215,8 +248,8 @@ def detect(series: pd.Series, *, min_n: Optional[int] = None) -> OutlierReport:
     # (dữ liệu đã chuẩn hoá quanh gốc) thì sàn này tự tắt và hàng rào
     # thống kê giữ nguyên quyền quyết định.
     rel = _MIN_REL_DEV
-    if rel > 0 and abs(median) > 0:
-        material = (s - median).abs() >= rel * abs(median)
+    if rel > 0 and abs(median_raw) > 0:
+        material = (s - median_raw).abs() >= rel * abs(median_raw)
         mask = mask & material.fillna(False)
 
     k_out = int(mask.sum())

@@ -8750,5 +8750,13 @@
   "templates23DataPipelineStep4Analyze.paramGroupColHint": "Xẻ kết quả theo khách hàng, khu vực, danh mục…",
   "templates23DataPipelineStep4Analyze.paramsSuggested": "Kaori gợi ý",
   "aboutPage.status.live.10": "Chọn cột chỉ tiêu ngay trên giao diện trước khi phân tích",
-  "templatesFnewAnalysisRunDetail.overviewScale": "Phân tích trên {rows} dòng × {cols} cột dữ liệu."
+  "templatesFnewAnalysisRunDetail.overviewScale": "Phân tích trên {rows} dòng × {cols} cột dữ liệu.",
+  "departmentsPage.piiWhatTitle": "PII là gì?",
+  "departmentsPage.piiWhatBody": "PII (Personally Identifiable Information) là thông tin định danh cá nhân: dữ liệu giúp nhận ra một người cụ thể như họ tên, số điện thoại, email, địa chỉ, số CCCD, lương. Nhãn PII trên mỗi phòng ban cho biết dữ liệu của phòng đó nhạy cảm tới mức nào, để giới hạn ai được xem các trường cá nhân. Khi gửi dữ liệu ra AI bên ngoài, Kaori luôn che PII trước.",
+  "departmentsPage.piiLowDesc": "Phòng gần như không giữ dữ liệu cá nhân.",
+  "departmentsPage.piiNormalDesc": "Có dữ liệu cá nhân cơ bản (tên, email công việc). Mọi thành viên của phòng được xem.",
+  "departmentsPage.piiHighDesc": "Nhiều dữ liệu cá nhân (số điện thoại, địa chỉ, lương, hợp đồng). Chỉ quản lý và chuyên viên phân tích nên xem.",
+  "departmentsPage.piiRestrictedDesc": "Dữ liệu rất nhạy cảm (số CCCD, hồ sơ pháp lý, thông tin nội bộ của thương vụ). Chỉ trưởng phòng được xem.",
+  "shell.themeToDark": "Chuyển sang nền tối",
+  "shell.themeToLight": "Chuyển sang nền sáng"
 }

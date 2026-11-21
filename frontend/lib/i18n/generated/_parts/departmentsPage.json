@@ -215,5 +215,47 @@
     "ja": "作成",
     "ko": "만들기",
     "zh": "创建"
+  },
+  "departmentsPage.piiWhatTitle": {
+    "vi": "PII là gì?",
+    "en": "What is PII?",
+    "ja": "PIIとは？",
+    "ko": "PII란?",
+    "zh": "什么是 PII？"
+  },
+  "departmentsPage.piiWhatBody": {
+    "vi": "PII (Personally Identifiable Information) là thông tin định danh cá nhân: dữ liệu giúp nhận ra một người cụ thể như họ tên, số điện thoại, email, địa chỉ, số CCCD, lương. Nhãn PII trên mỗi phòng ban cho biết dữ liệu của phòng đó nhạy cảm tới mức nào, để giới hạn ai được xem các trường cá nhân. Khi gửi dữ liệu ra AI bên ngoài, Kaori luôn che PII trước.",
+    "en": "PII (Personally Identifiable Information) is data that identifies a specific person, such as full name, phone number, email, address, national ID number or salary. The PII label on each department shows how sensitive that department's data is, so access to personal fields can be limited. Kaori always masks PII before any data is sent to an external AI.",
+    "ja": "PII（Personally Identifiable Information）とは、氏名、電話番号、メールアドレス、住所、身分証番号、給与など、特定の個人を識別できる情報です。各部門のPIIラベルは、その部門のデータの機密度を示し、個人情報項目を閲覧できる人を制限するために使います。外部AIへデータを送る前に、KaoriはPIIを必ずマスクします。",
+    "ko": "PII(Personally Identifiable Information)는 이름, 전화번호, 이메일, 주소, 신분증 번호, 급여처럼 특정 개인을 식별할 수 있는 정보입니다. 각 부서의 PII 라벨은 해당 부서 데이터의 민감도를 나타내며, 개인 정보 항목을 볼 수 있는 사람을 제한하는 데 쓰입니다. 외부 AI로 데이터를 보내기 전에 Kaori는 항상 PII를 가립니다.",
+    "zh": "PII（Personally Identifiable Information，个人身份信息）是能识别特定个人的数据，如姓名、电话、邮箱、地址、身份证号、薪资。每个部门的 PII 标签表示该部门数据的敏感程度，用于限制谁能查看个人字段。数据发送给外部 AI 之前，Kaori 总会先遮盖 PII。"
+  },
+  "departmentsPage.piiLowDesc": {
+    "vi": "Phòng gần như không giữ dữ liệu cá nhân.",
+    "en": "The department holds almost no personal data.",
+    "ja": "部門は個人データをほとんど扱いません。",
+    "ko": "부서가 개인정보를 거의 보유하지 않습니다.",
+    "zh": "该部门几乎不持有个人数据。"
+  },
+  "departmentsPage.piiNormalDesc": {
+    "vi": "Có dữ liệu cá nhân cơ bản (tên, email công việc). Mọi thành viên của phòng được xem.",
+    "en": "Basic personal data (names, work emails). Every member of the department may view it.",
+    "ja": "基本的な個人データ（氏名、業務用メール）。部門の全メンバーが閲覧できます。",
+    "ko": "기본 개인정보(이름, 업무 이메일). 부서의 모든 구성원이 볼 수 있습니다.",
+    "zh": "基本个人数据（姓名、工作邮箱）。部门所有成员均可查看。"
+  },
+  "departmentsPage.piiHighDesc": {
+    "vi": "Nhiều dữ liệu cá nhân (số điện thoại, địa chỉ, lương, hợp đồng). Chỉ quản lý và chuyên viên phân tích nên xem.",
+    "en": "Much personal data (phone numbers, addresses, salaries, contracts). Only managers and analysts should view it.",
+    "ja": "多くの個人データ（電話番号、住所、給与、契約）。管理者とアナリストのみが閲覧すべきです。",
+    "ko": "개인정보가 많음(전화번호, 주소, 급여, 계약). 관리자와 분석가만 보는 것이 좋습니다.",
+    "zh": "大量个人数据（电话、地址、薪资、合同）。仅经理和分析师应查看。"
+  },
+  "departmentsPage.piiRestrictedDesc": {
+    "vi": "Dữ liệu rất nhạy cảm (số CCCD, hồ sơ pháp lý, thông tin nội bộ của thương vụ). Chỉ trưởng phòng được xem.",
+    "en": "Highly sensitive data (national ID numbers, legal files, confidential deal information). Only the department head may view it.",
+    "ja": "非常に機密性の高いデータ（身分証番号、法務書類、案件の機密情報）。部門長のみ閲覧できます。",
+    "ko": "매우 민감한 데이터(신분증 번호, 법률 서류, 거래 기밀 정보). 부서장만 볼 수 있습니다.",
+    "zh": "高度敏感数据（身份证号、法律文件、交易机密信息）。仅部门负责人可查看。"
   }
 }

@@ -98,6 +98,7 @@ async def _outlier_signals_for_run(conn, run_id, enterprise_id, data_types):
         return None
 
     merged: list[dict] = []
+    shape: list[dict] = []
     total = 0
     fence_k = None
     for file_id, col_map in by_file.items():
@@ -120,6 +121,7 @@ async def _outlier_signals_for_run(conn, run_id, enterprise_id, data_types):
             log.warning("clean.outlier_sample_parse_failed", error=str(e))
         sig = measure_outlier_signals(sample_df)
         merged.extend(sig["columns"])
+        shape.extend(sig.get("shape_columns", []))
         total += sig["total_capped"]
         fence_k = sig["fence_k"]
     if fence_k is None:
@@ -128,27 +130,40 @@ async def _outlier_signals_for_run(conn, run_id, enterprise_id, data_types):
         "columns": sorted(merged, key=lambda c: c["capped"], reverse=True)[:10],
         "total_capped": total,
         "fence_k": fence_k,
+        "shape_columns": sorted(shape, key=lambda c: c["would_cap"], reverse=True)[:10],
         "sampled_rows_per_file": 2000,
     }
 
 
 def _explain_outliers(sig: dict) -> str:
     """Câu giải thích đi kèm rule cắt ngọn — nói bằng số đo được."""
+    shape = sig.get("shape_columns") or []
+    shape_note = ""
+    if shape:
+        names = ", ".join(f"'{c['column']}'" for c in shape[:3])
+        more = f" và {len(shape) - 3} cột khác" if len(shape) > 3 else ""
+        shape_note = (
+            f" Cột {names}{more} có đuôi dài tự nhiên (hàng rào sẽ kéo hơn 5% "
+            f"giá trị, như '{shape[0]['column']}' {shape[0]['pct']:.1%}) — đó là "
+            f"hình dạng của dữ liệu chứ không phải lỗi gõ, nên KHÔNG cắt."
+        )
     if not sig["total_capped"]:
         return (
             "Đã soi các cột số trên mẫu dữ liệu: không thấy giá trị nào vượt "
-            "khoảng hợp lý. Không cần cắt ngọn."
+            "khoảng hợp lý. Không cần cắt ngọn." + shape_note
         )
     top = sig["columns"][0]
     others = len(sig["columns"]) - 1
     tail = f" và {others} cột khác" if others > 0 else ""
+    log_note = (" (đo theo tỉ lệ vì cột trải nhiều bậc độ lớn)"
+                if top.get("scale") == "log" else "")
     return (
         f"Đo trên mẫu: {sig['total_capped']} giá trị nằm ngoài khoảng hợp lý — "
         f"nhiều nhất là cột '{top['column']}' ({top['capped']}/{top['total']} giá "
         f"trị, tức {top['pct']:.1%}, ngoài khoảng [{top['lo']:,.0f} … "
-        f"{top['hi']:,.0f}]){tail}. Không cắt thì các giá trị này sẽ kéo lệch "
+        f"{top['hi']:,.0f}]{log_note}){tail}. Không cắt thì các giá trị này sẽ kéo lệch "
         f"trung bình và có thể làm sai hướng biểu đồ xu hướng. Cắt ngọn giữ "
-        f"nguyên dòng nên tổng không bị hụt."
+        f"nguyên dòng nên tổng không bị hụt." + shape_note
     )
 
 

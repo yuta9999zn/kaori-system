@@ -161,6 +161,24 @@ class TestAccuracy:
         assert any(i["code"] == "ACCURACY_AMOUNT_OUTLIER" for i in sc["issues"])
 
 
+    def test_unknown_currency_has_no_vnd_ceiling(self):
+        """Bộ M&A 13/11 (USD): thương vụ 74 tỉ USD là thật — không được chấm
+        sai chỉ vì vượt một trần tính bằng VND mà không ai khai."""
+        df = _df([{"amount": 100_000_000}, {"amount": 74_000_000_000}, {"amount": 2_000_000}])
+        sc = compute_scorecard(df, data_types={"amount": "currency"},
+                                purpose="transaction_list")
+        assert sc["dimensions"]["accuracy"] == 1.0
+        assert not any(i["code"] == "ACCURACY_AMOUNT_OUTLIER" for i in sc["issues"])
+
+    def test_negative_money_still_flagged_without_vnd_wording(self):
+        df = _df([{"amount": 100}, {"amount": -5}, {"amount": 200}, {"amount": 300}])
+        sc = compute_scorecard(df, data_types={"amount": "currency"},
+                                purpose="transaction_list")
+        issue = next(i for i in sc["issues"] if i["code"] == "ACCURACY_AMOUNT_OUTLIER")
+        assert issue["count"] == 1
+        assert "VND" not in issue["message"] and "âm" in issue["message"]
+
+
 class TestIntegrity:
     def test_all_customers_match_master(self):
         df = _df([{"customer_id": "C1"}, {"customer_id": "C2"}])

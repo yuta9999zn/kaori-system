@@ -8758,5 +8758,14 @@
   "departmentsPage.piiHighDesc": "개인정보가 많음(전화번호, 주소, 급여, 계약). 관리자와 분석가만 보는 것이 좋습니다.",
   "departmentsPage.piiRestrictedDesc": "매우 민감한 데이터(신분증 번호, 법률 서류, 거래 기밀 정보). 부서장만 볼 수 있습니다.",
   "shell.themeToDark": "어두운 배경으로 전환",
-  "shell.themeToLight": "밝은 배경으로 전환"
+  "shell.themeToLight": "밝은 배경으로 전환",
+  "aboutPage.status.live.11": "Silver / Gold 데이터 다운로드(CSV, 타입 지정 Parquet) — 분석가용",
+  "templatesFnew3v1Gold.exportCsv": "CSV 다운로드",
+  "templatesFnew3v1Gold.exportParquet": "Parquet 다운로드",
+  "templatesFnew3v1Gold.exporting": "준비 중…",
+  "templatesFnew3v1Gold.exportTooltip": "현재 필터 기준 Gold 전체 행 다운로드",
+  "templatesFnew3v1Silver.exportCsv": "CSV 다운로드",
+  "templatesFnew3v1Silver.exportParquet": "Parquet 다운로드",
+  "templatesFnew3v1Silver.exporting": "준비 중…",
+  "templatesFnew3v1Silver.exportTooltip": "정제된 Silver 전체 행 다운로드 — Parquet 열 타입은 2단계에서 확인한 사전을 따릅니다"
 }

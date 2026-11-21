@@ -222,5 +222,33 @@
     "ja": "{count}日前",
     "ko": "{count}일 전",
     "zh": "{count}天前"
+  },
+  "templatesFnew3v1Silver.exportCsv": {
+    "vi": "Tải CSV",
+    "en": "Download CSV",
+    "ja": "CSVをダウンロード",
+    "ko": "CSV 다운로드",
+    "zh": "下载 CSV"
+  },
+  "templatesFnew3v1Silver.exportParquet": {
+    "vi": "Tải Parquet",
+    "en": "Download Parquet",
+    "ja": "Parquetをダウンロード",
+    "ko": "Parquet 다운로드",
+    "zh": "下载 Parquet"
+  },
+  "templatesFnew3v1Silver.exporting": {
+    "vi": "Đang chuẩn bị…",
+    "en": "Preparing…",
+    "ja": "準備中…",
+    "ko": "준비 중…",
+    "zh": "准备中…"
+  },
+  "templatesFnew3v1Silver.exportTooltip": {
+    "vi": "Tải toàn bộ dòng Silver đã làm sạch — kiểu cột Parquet theo từ điển đã xác nhận ở bước 2",
+    "en": "Download every cleaned Silver row — Parquet column types follow the dictionary confirmed in step 2",
+    "ja": "クレンジング済みSilverの全行をダウンロード — Parquetの列型はステップ2で確認した辞書に従います",
+    "ko": "정제된 Silver 전체 행 다운로드 — Parquet 열 타입은 2단계에서 확인한 사전을 따릅니다",
+    "zh": "下载全部已清洗的 Silver 行 — Parquet 列类型遵循第 2 步确认的字典"
   }
 }

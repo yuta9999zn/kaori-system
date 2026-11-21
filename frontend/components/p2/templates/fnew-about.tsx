@@ -68,7 +68,7 @@ const PRINCIPLES = ['1', '2', '3', '4', '5', '6'];
 const STATUS_COLUMNS: Array<{
   key: 'live' | 'wip' | 'missing'; icon: IconType; tone: string; items: string[];
 }> = [
-  { key: 'live',    icon: CircleCheck,  tone: 'var(--state-success)',  items: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] },
+  { key: 'live',    icon: CircleCheck,  tone: 'var(--state-success)',  items: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'] },
   { key: 'wip',     icon: Clock,        tone: 'var(--state-warning)',  items: ['1', '2', '3', '4'] },
   { key: 'missing', icon: CircleDashed, tone: 'var(--text-secondary)', items: ['1', '2', '3', '4', '5'] },
 ];

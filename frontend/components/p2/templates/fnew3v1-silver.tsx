@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 
 import {
-  Button, Badge, ErrorBanner, api, cn,
+  Button, Badge, ErrorBanner, api, apiDownload, cn,
   type ProblemDetails,
 } from '@/components/p2/foundation';
 import { PageHeader } from '@/components/p2/shell';
@@ -181,6 +181,7 @@ export default function SilverDrillDownPage() {
                       dataset={d}
                       onView={() => setSelected(d)}
                       onLineage={() => setLineageFor(d.file_id)}
+                      onError={setProblem}
                     />
                   ))
                 )}
@@ -233,11 +234,33 @@ export default function SilverDrillDownPage() {
 // Sub-components
 // ============================================================================
 
+type ExportFmt = 'csv' | 'parquet';
+
 function SilverDatasetRow({
-  dataset: d, onView, onLineage,
-}: { dataset: SilverDataset; onView: () => void; onLineage: () => void }) {
+  dataset: d, onView, onLineage, onError,
+}: {
+  dataset: SilverDataset; onView: () => void; onLineage: () => void;
+  onError: (p: ProblemDetails | null) => void;
+}) {
   const t = useT();
   const ingested = formatRelative(d.last_processed_at, t);
+  const [exporting, setExporting] = useState<ExportFmt | null>(null);
+
+  // W3 — tải toàn bộ Silver của dataset này (không phải 50 dòng mẫu).
+  async function exportAs(fmt: ExportFmt) {
+    setExporting(fmt);
+    onError(null);
+    try {
+      await apiDownload(
+        `/api/v1/data/silver/datasets/${d.file_id}/export?fmt=${fmt}`,
+        `${d.source_filename.replace(/\.[^.]+$/, '')}-silver.${fmt}`,
+      );
+    } catch (e) {
+      onError(e as ProblemDetails);
+    } finally {
+      setExporting(null);
+    }
+  }
   const qualityVariant: 'success' | 'warning' | 'error' =
     d.quality_avg_pct >= 90 ? 'success'
     : d.quality_avg_pct >= 75 ? 'warning'
@@ -290,6 +313,21 @@ function SilverDatasetRow({
       <td className="px-5 py-4 text-xs text-[var(--text-secondary)]">{ingested}</td>
       <td className="px-5 py-4 text-right">
         <div className="inline-flex items-center gap-1">
+          {(['csv', 'parquet'] as const).map((fmt) => (
+            <Button
+              key={fmt} variant="tertiary" size="sm"
+              onClick={() => exportAs(fmt)}
+              disabled={exporting !== null}
+              title={t('templatesFnew3v1Silver.exportTooltip')}
+            >
+              {exporting === fmt
+                ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+                : <Download className="w-3.5 h-3.5 mr-1" />}
+              {exporting === fmt
+                ? t('templatesFnew3v1Silver.exporting')
+                : t(fmt === 'csv' ? 'templatesFnew3v1Silver.exportCsv' : 'templatesFnew3v1Silver.exportParquet')}
+            </Button>
+          ))}
           <Button variant="tertiary" size="sm" onClick={onLineage} title={t('templatesFnew3v1Silver.lineageTooltip')}>
             <Link2 className="w-3.5 h-3.5" />
           </Button>

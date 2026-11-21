@@ -257,6 +257,49 @@ async function _apiOnce<T = any>(
   return res.json();
 }
 
+// W3 — tải file nhị phân (CSV / Parquet) qua Bearer rồi kích hoạt lưu về
+// máy. Không đi qua api() vì thân phản hồi không phải JSON. Token được làm
+// mới TRƯỚC khi gọi (ensureFreshToken) vì một file lớn có thể stream lâu
+// hơn thời hạn còn lại của access token. Tên file lấy từ Content-Disposition
+// (ưu tiên filename* UTF-8 có dấu). Lỗi ném ProblemDetails như api().
+// Lưu ý: trình duyệt gom cả file vào RAM (blob) trước khi lưu — trần tải về
+// phía BE (KAORI_EXPORT_MAX_ROWS) là để giữ điều này trong tầm.
+export async function apiDownload(path: string, fallbackName: string): Promise<string> {
+  const token = await ensureFreshToken();
+  const url = path.startsWith('/') ? `${API_BASE}${path}` : path;
+  const res = await fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw await parseProblemDetails(res);
+
+  // Gateway phải expose Content-Disposition (application.yml exposedHeaders),
+  // nếu không header này là null cross-origin → dùng tên dự phòng CÓ ĐUÔI.
+  const filename = filenameFromDisposition(res.headers.get('Content-Disposition'))
+    ?? fallbackName;
+  const blob = await res.blob();
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // Thu hồi ngay sau click có thể huỷ tải trên Safari/Firefox cũ —
+  // trình duyệt bắt đầu đọc blob bất đồng bộ. Đợi một nhịp rồi mới thu.
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
+  return filename;
+}
+
+export function filenameFromDisposition(header: string | null): string | null {
+  if (!header) return null;
+  const star = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (star) {
+    try { return decodeURIComponent(star[1].trim()); } catch { /* rơi xuống bản ASCII */ }
+  }
+  const plain = /filename="?([^";]+)"?/i.exec(header);
+  return plain ? plain[1].trim() : null;
+}
+
 // ============================================================================
 // 2. GLOBAL STYLES — design tokens (cream + gold + Playfair)
 // ============================================================================

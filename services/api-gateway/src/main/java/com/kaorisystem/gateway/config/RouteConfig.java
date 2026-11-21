@@ -89,6 +89,20 @@ public class RouteConfig {
             // (/clean) — both exceed the global 30s and 504. Work is bounded
             // (schema fallback budget; clean uses batched executemany), so
             // this is a safety ceiling, not a licence to hang.
+            // ---- W3 — tải Silver/Gold về máy (CSV/Parquet stream) ----
+            // Trước khi gửi byte đầu tiên, data-pipeline phải đếm dòng, lấy
+            // mẫu khoá và (Parquet) quét kiểu từng cột trên toàn bộ dataset —
+            // 1-2 triệu dòng vượt xa 30s mặc định → 504 dù file đang tạo bình
+            // thường. Trần 10 phút khớp KAORI_EXPORT_MAX_ROWS = 2 triệu dòng.
+            .route("pipeline-export", r -> r
+                .path("/api/v1/data/silver/datasets/*/export",
+                      "/api/v1/data/gold/customers/export")
+                .filters(f -> f
+                    .stripPrefix(0)
+                    .rewritePath("/api/v1/(?<segment>.*)", "/${segment}"))
+                .metadata("response-timeout", 600000)   // 10 min (ms), per-route override
+                .uri(pipelineUrl))
+
             .route("pipeline-heavy", r -> r
                 .path("/api/v1/schema/**", "/api/v1/clean/**")
                 .filters(f -> f

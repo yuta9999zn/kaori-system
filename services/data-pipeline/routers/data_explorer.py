@@ -42,6 +42,19 @@ from fastapi import APIRouter, Header, HTTPException, Path, Query, Request
 
 from ..shared.db import acquire_for_tenant
 
+# W3 — tải Silver / Gold (CSV / Parquet). Phần thuần nằm ở data_plane/export.py.
+import asyncio  # noqa: E402
+from typing import Literal  # noqa: E402
+
+from fastapi.responses import StreamingResponse  # noqa: E402
+
+from ..data_plane.export import (  # noqa: E402
+    EXPORT_CHUNK_ROWS, KEY_SAMPLE_ROWS, KIND_VALUE_REGEX, MEDIA_TYPES,
+    ColumnSpec, content_disposition, decode_row_data, demote_columns,
+    demoted_header, export_max_rows, make_stream, plan_columns, silver_stem,
+    violation_sql, with_meta_columns,
+)
+
 log = structlog.get_logger()
 
 router = APIRouter()
@@ -602,6 +615,164 @@ async def sample_silver_dataset(
     }
 
 
+# =========================================================================
+# W3 — Silver export (CSV / Parquet, stream theo lô)
+# =========================================================================
+
+_EXPORT_RESPONSES = {
+    200: {"content": {"text/csv": {}, "application/vnd.apache.parquet": {}},
+          "description": "File tải về (stream)"},
+    404: {"description": "Không thuộc tenant hoặc chưa có dữ liệu"},
+    413: {"description": "Vượt trần KAORI_EXPORT_MAX_ROWS"},
+}
+
+
+@router.get("/silver/datasets/{file_id}/export",
+            response_class=StreamingResponse, responses=_EXPORT_RESPONSES)
+async def export_silver_dataset(
+    request: Request,
+    file_id: UUID = Path(..., description="silver dataset = silver_rows.file_id"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    fmt: Literal["csv", "parquet"] = Query("csv", description="Định dạng file"),
+):
+    """Tải toàn bộ Silver của một dataset về máy.
+
+    * Kiểu cột Parquet lấy từ ``canonical_schemas.data_type`` (từ điển
+      đã xác nhận ở bước 2); cột khai kiểu mà dữ liệu không khớp thì hạ
+      về chuỗi cho cả cột và nói ra ở header ``X-Kaori-Export-Demoted``.
+    * Trên ``KAORI_EXPORT_MAX_ROWS`` dòng → 413, không cắt bớt âm thầm.
+    * K-5: Silver đã che PII lúc làm sạch; không che lại ở đây.
+    """
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        meta = await conn.fetchrow(
+            """
+            SELECT bf.file_id, bf.sheet_name, pr.filename AS source_filename,
+                   (SELECT COUNT(*) FROM silver_rows sr
+                     WHERE sr.file_id = bf.file_id
+                       AND sr.enterprise_id = $2) AS row_count
+              FROM bronze_files bf
+              JOIN pipeline_runs pr ON pr.run_id = bf.run_id
+             WHERE bf.file_id = $1
+               AND bf.enterprise_id = $2
+            """,
+            file_id, x_enterprise_id,
+        )
+        row_count = int(meta["row_count"] or 0) if meta is not None else 0
+        if meta is None or row_count == 0:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Silver dataset not found (or never cleaned): {file_id}")
+        max_rows = export_max_rows()
+        if row_count > max_rows:
+            raise HTTPException(
+                status_code=413,
+                detail=(f"Dataset có {row_count:,} dòng, vượt trần tải về "
+                        f"{max_rows:,} dòng. Hãy chia nhỏ file nguồn hoặc "
+                        f"nâng KAORI_EXPORT_MAX_ROWS."))
+
+        schema_rows = await conn.fetch(
+            """
+            SELECT canonical_name, data_type
+              FROM canonical_schemas
+             WHERE file_id = $1
+               AND enterprise_id = $2
+             ORDER BY created_at, canonical_name
+            """,
+            file_id, x_enterprise_id,
+        )
+        key_rows = await conn.fetch(
+            """
+            SELECT DISTINCT jsonb_object_keys(row_data) AS k
+              FROM (SELECT row_data
+                      FROM silver_rows
+                     WHERE file_id = $1
+                       AND enterprise_id = $2
+                     ORDER BY row_index
+                     LIMIT $3) s
+            """,
+            file_id, x_enterprise_id, KEY_SAMPLE_ROWS,
+        )
+        cols = plan_columns(
+            [(r["canonical_name"], r["data_type"]) for r in schema_rows],
+            [r["k"] for r in key_rows],
+        )
+
+        demoted: list[str] = []
+        typed = [c for c in cols if c.kind != "text"]
+        if fmt == "parquet" and typed:
+            # Lược đồ Parquet cố định từ row group đầu → phải biết trước
+            # cột nào có giá trị lệch kiểu. Một lượt quét, một FILTER/cột.
+            filters, params = [], [file_id, x_enterprise_id]
+            for i, c in enumerate(typed):
+                k, rx = len(params) + 1, len(params) + 2
+                params += [c.name, KIND_VALUE_REGEX[c.kind]]
+                bad = violation_sql(c.kind, f"(row_data->>${k})", f"${rx}")
+                filters.append(
+                    f"COUNT(*) FILTER (WHERE (row_data->>${k}) IS NOT NULL "
+                    f"AND {bad}) AS v{i}")
+            counts = await conn.fetchrow(
+                f"""
+                SELECT {', '.join(filters)}
+                  FROM silver_rows
+                 WHERE file_id = $1
+                   AND enterprise_id = $2
+                """,
+                *params,
+            )
+            violations = {c.name: int(counts[f"v{i}"] or 0)
+                          for i, c in enumerate(typed)}
+            cols, demoted = demote_columns(cols, violations)
+            if demoted:
+                log.warning("export.silver.demoted", file_id=str(file_id),
+                            columns=demoted, violations=violations)
+
+    cols = with_meta_columns(cols)
+    headers = {
+        "Content-Disposition": content_disposition(
+            silver_stem(meta["source_filename"], meta["sheet_name"]), fmt),
+        "X-Kaori-Export-Rows": str(row_count),
+    }
+    if demoted:
+        headers["X-Kaori-Export-Demoted"] = demoted_header(demoted)
+    log.info("export.silver", file_id=str(file_id), fmt=fmt,
+             rows=row_count, columns=len(cols), demoted=demoted)
+    return StreamingResponse(
+        _stream_silver(x_enterprise_id, file_id, fmt, cols),
+        media_type=MEDIA_TYPES[fmt], headers=headers,
+    )
+
+
+async def _stream_silver(x_enterprise_id: UUID, file_id: UUID, fmt: str,
+                         cols: list[ColumnSpec]):
+    stream = make_stream(fmt, cols)
+    yield stream.header()
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        batch: list[dict] = []
+        async for rec in conn.cursor(
+            """
+            SELECT row_index, row_data, quality_score
+              FROM silver_rows
+             WHERE file_id = $1
+               AND enterprise_id = $2
+             ORDER BY row_index
+            """,
+            file_id, x_enterprise_id, prefetch=EXPORT_CHUNK_ROWS,
+        ):
+            row = decode_row_data(rec["row_data"])
+            row["_row_index"] = int(rec["row_index"])
+            q = rec["quality_score"]
+            row["_quality_score"] = float(q) if q is not None else None
+            batch.append(row)
+            if len(batch) >= EXPORT_CHUNK_ROWS:
+                # pandas/pyarrow là CPU thuần — đẩy sang thread để event
+                # loop còn phục vụ request khác trong lúc nén lô.
+                yield await asyncio.to_thread(stream.write, batch)
+                batch = []
+        if batch:
+            yield await asyncio.to_thread(stream.write, batch)
+    yield stream.close()
+
+
 def _serialise_silver_dataset(row, rules_by_file: dict) -> dict:
     quality = row["quality_avg"]
     quality_pct = round(float(quality) * 100, 1) if quality is not None else 0.0
@@ -723,6 +894,94 @@ async def list_gold_customers(
             "has_more": has_more,
         },
     }
+
+
+# =========================================================================
+# W3 — Gold export (toàn tenant; Gold là lớp theo tenant, không theo run)
+# =========================================================================
+
+GOLD_EXPORT_COLUMNS: list[ColumnSpec] = [
+    ColumnSpec("customer_external_id", "text"),
+    ColumnSpec("revenue_at_risk", "numeric"),
+    ColumnSpec("last_purchase_at", "date"),
+    ColumnSpec("total_purchases", "numeric"),
+    ColumnSpec("purchase_count", "integer"),
+    ColumnSpec("avg_purchase_value", "numeric"),
+    ColumnSpec("is_actioned", "boolean"),
+    ColumnSpec("actioned_at", "date"),
+    ColumnSpec("computed_at", "date"),
+]
+
+
+@router.get("/gold/customers/export",
+            response_class=StreamingResponse, responses=_EXPORT_RESPONSES)
+async def export_gold_customers(
+    request: Request,
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+    fmt: Literal["csv", "parquet"] = Query("csv", description="Định dạng file"),
+    actioned: Optional[bool] = Query(None,
+        description="Chỉ xuất is_actioned=true|false; bỏ trống = tất cả"),
+):
+    """Tải toàn bộ ``gold_features`` của tenant (cùng bộ lọc màn Gold)."""
+    where_parts = ["enterprise_id = $1"]
+    params: list = [x_enterprise_id]
+    if actioned is not None:
+        where_parts.append(f"is_actioned = ${len(params) + 1}")
+        params.append(actioned)
+    where_sql = " AND ".join(where_parts)
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        row_count = int(await conn.fetchval(
+            f"SELECT COUNT(*) FROM gold_features WHERE {where_sql}", *params,
+        ) or 0)
+    if row_count == 0:
+        raise HTTPException(
+            status_code=404,
+            detail="Chưa có dòng Gold nào khớp bộ lọc — chạy tổng hợp trước.")
+    max_rows = export_max_rows()
+    if row_count > max_rows:
+        raise HTTPException(
+            status_code=413,
+            detail=(f"Gold có {row_count:,} dòng, vượt trần tải về "
+                    f"{max_rows:,} dòng. Hãy lọc bớt hoặc nâng "
+                    f"KAORI_EXPORT_MAX_ROWS."))
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
+    headers = {
+        "Content-Disposition": content_disposition(f"gold-customers-{stamp}", fmt),
+        "X-Kaori-Export-Rows": str(row_count),
+    }
+    log.info("export.gold", fmt=fmt, rows=row_count, actioned=actioned)
+    return StreamingResponse(
+        _stream_gold(x_enterprise_id, where_sql, params, fmt),
+        media_type=MEDIA_TYPES[fmt], headers=headers,
+    )
+
+
+async def _stream_gold(x_enterprise_id: UUID, where_sql: str, params: list,
+                       fmt: str):
+    cols = GOLD_EXPORT_COLUMNS
+    names = [c.name for c in cols]
+    stream = make_stream(fmt, cols)
+    yield stream.header()
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        batch: list[dict] = []
+        async for rec in conn.cursor(
+            f"""
+            SELECT {', '.join(names)}
+              FROM gold_features
+             WHERE {where_sql}
+             ORDER BY computed_at DESC, customer_external_id DESC
+            """,
+            *params, prefetch=EXPORT_CHUNK_ROWS,
+        ):
+            batch.append({n: rec[n] for n in names})
+            if len(batch) >= EXPORT_CHUNK_ROWS:
+                yield await asyncio.to_thread(stream.write, batch)
+                batch = []
+        if batch:
+            yield await asyncio.to_thread(stream.write, batch)
+    yield stream.close()
 
 
 def _serialise_gold_customer(row) -> dict:

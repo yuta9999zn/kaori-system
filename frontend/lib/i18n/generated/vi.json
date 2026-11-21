@@ -8758,5 +8758,14 @@
   "departmentsPage.piiHighDesc": "Nhiều dữ liệu cá nhân (số điện thoại, địa chỉ, lương, hợp đồng). Chỉ quản lý và chuyên viên phân tích nên xem.",
   "departmentsPage.piiRestrictedDesc": "Dữ liệu rất nhạy cảm (số CCCD, hồ sơ pháp lý, thông tin nội bộ của thương vụ). Chỉ trưởng phòng được xem.",
   "shell.themeToDark": "Chuyển sang nền tối",
-  "shell.themeToLight": "Chuyển sang nền sáng"
+  "shell.themeToLight": "Chuyển sang nền sáng",
+  "aboutPage.status.live.11": "Tải dữ liệu Silver / Gold về máy (CSV, Parquet đúng kiểu cột) cho nhà phân tích",
+  "templatesFnew3v1Gold.exportCsv": "Tải CSV",
+  "templatesFnew3v1Gold.exportParquet": "Tải Parquet",
+  "templatesFnew3v1Gold.exporting": "Đang chuẩn bị…",
+  "templatesFnew3v1Gold.exportTooltip": "Tải toàn bộ dòng Gold theo bộ lọc đang chọn",
+  "templatesFnew3v1Silver.exportCsv": "Tải CSV",
+  "templatesFnew3v1Silver.exportParquet": "Tải Parquet",
+  "templatesFnew3v1Silver.exporting": "Đang chuẩn bị…",
+  "templatesFnew3v1Silver.exportTooltip": "Tải toàn bộ dòng Silver đã làm sạch — kiểu cột Parquet theo từ điển đã xác nhận ở bước 2"
 }

@@ -183,7 +183,31 @@ Hệ thống         Cài đặt AI · Người dùng · Gói cước · Tuân t
    hỗn hợp thoát vì thành dtype object — nên lỗi nằm im. Đã thêm `_json_safe`.
 
    Chia lô cho việc áp luật vẫn còn nợ — tách riêng khi có nhu cầu thật.
-5. **W3** — export Silver/Gold.
+5. ✅ **W3** — export Silver/Gold. Đường dẫn chốt KHÁC bản nháp §2: Silver
+   theo *dataset* (`GET /data/silver/datasets/{file_id}/export?fmt=csv|parquet`,
+   vì màn Silver + `silver_rows` đều khoá theo `file_id` = từng sheet; một run
+   nhiều sheet có lược đồ khác nhau không gộp vào một file được), Gold theo
+   *tenant* (`GET /data/gold/customers/export?fmt=&actioned=` — Gold là lớp
+   theo tenant, không theo run). Kiểu cột Parquet lấy từ
+   `canonical_schemas.data_type`; cột khai kiểu mà dữ liệu Silver không khớp
+   → hạ cả cột về chuỗi + header `X-Kaori-Export-Demoted` (lược đồ Parquet
+   cố định từ row group đầu nên không hạ giữa chừng được). Stream theo lô
+   50k dòng qua cursor asyncpg; Parquet ghi vào bộ đệm xả dần (pyarrow chỉ
+   cần `tell()`), nên RAM giữ đúng một row group. Knob duy nhất
+   `KAORI_EXPORT_MAX_ROWS` (2 tr) → 413. Gateway có route riêng
+   `pipeline-export` (trần 10 phút) vì trước byte đầu tiên server phải đếm
+   dòng + quét kiểu cả dataset — `/api/v1/data/**` thường chỉ 30 s; và phải
+   thêm `exposedHeaders: Content-Disposition` vào CORS — thiếu nó JS ở :3000
+   không đọc được tên file (lỗi chỉ lộ khi bấm nút thật). Soát trước merge
+   (13/11) vá thêm 4 lỗi: header cột hạ kiểu mã hoá %-UTF-8 (tên tiếng Việt
+   làm 500), chống CSV injection (`= + - @` → thêm `'`, số thật giữ nguyên),
+   số nguyên chính xác không qua float64 + trần 18 chữ số, ngày phải có
+   thật trong lịch (30/02 → hạ kiểu, không thành null âm thầm). Mã thuần: `data_plane/export.py`. **Giới hạn biết trước:**
+   thứ tự cột gốc của sheet không được lưu ở tầng nào (JSONB không giữ thứ
+   tự khoá, `canonical_schemas` cùng `created_at`) → cột xếp theo lược đồ
+   rồi abc; muốn giữ thứ tự gốc phải ghi `column_order` lúc ingest (việc
+   riêng, chưa làm). Đo thật trên Đồng Xanh 53.628 dòng: Parquet 1,0 s /
+   1,2 MB · CSV 0,5 s / 3,3 MB · RSS không tăng theo số dòng.
 6. **W2** — lineage.
 7. **W4** — màn backtest.
 8. **Nav** — thu gọn + Q2 + cập nhật trang Về Kaori (bảng năng lực) + PHASE_JOURNAL.

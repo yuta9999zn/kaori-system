@@ -8758,5 +8758,14 @@
   "departmentsPage.piiHighDesc": "Much personal data (phone numbers, addresses, salaries, contracts). Only managers and analysts should view it.",
   "departmentsPage.piiRestrictedDesc": "Highly sensitive data (national ID numbers, legal files, confidential deal information). Only the department head may view it.",
   "shell.themeToDark": "Switch to dark background",
-  "shell.themeToLight": "Switch to light background"
+  "shell.themeToLight": "Switch to light background",
+  "aboutPage.status.live.11": "Download Silver / Gold data (CSV, typed Parquet) for analysts",
+  "templatesFnew3v1Gold.exportCsv": "Download CSV",
+  "templatesFnew3v1Gold.exportParquet": "Download Parquet",
+  "templatesFnew3v1Gold.exporting": "Preparing…",
+  "templatesFnew3v1Gold.exportTooltip": "Download all Gold rows under the current filter",
+  "templatesFnew3v1Silver.exportCsv": "Download CSV",
+  "templatesFnew3v1Silver.exportParquet": "Download Parquet",
+  "templatesFnew3v1Silver.exporting": "Preparing…",
+  "templatesFnew3v1Silver.exportTooltip": "Download every cleaned Silver row — Parquet column types follow the dictionary confirmed in step 2"
 }

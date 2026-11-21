@@ -8758,5 +8758,14 @@
   "departmentsPage.piiHighDesc": "多くの個人データ（電話番号、住所、給与、契約）。管理者とアナリストのみが閲覧すべきです。",
   "departmentsPage.piiRestrictedDesc": "非常に機密性の高いデータ（身分証番号、法務書類、案件の機密情報）。部門長のみ閲覧できます。",
   "shell.themeToDark": "ダーク背景に切り替え",
-  "shell.themeToLight": "ライト背景に切り替え"
+  "shell.themeToLight": "ライト背景に切り替え",
+  "aboutPage.status.live.11": "Silver / Gold データのダウンロード（CSV、型付き Parquet）— アナリスト向け",
+  "templatesFnew3v1Gold.exportCsv": "CSVをダウンロード",
+  "templatesFnew3v1Gold.exportParquet": "Parquetをダウンロード",
+  "templatesFnew3v1Gold.exporting": "準備中…",
+  "templatesFnew3v1Gold.exportTooltip": "現在のフィルターでGoldの全行をダウンロード",
+  "templatesFnew3v1Silver.exportCsv": "CSVをダウンロード",
+  "templatesFnew3v1Silver.exportParquet": "Parquetをダウンロード",
+  "templatesFnew3v1Silver.exporting": "準備中…",
+  "templatesFnew3v1Silver.exportTooltip": "クレンジング済みSilverの全行をダウンロード — Parquetの列型はステップ2で確認した辞書に従います"
 }

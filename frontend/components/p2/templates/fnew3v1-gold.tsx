@@ -22,11 +22,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   Sparkles, ArrowLeft, Loader2, ChevronLeft, ChevronRight,
-  CheckCircle2, AlertTriangle, Filter, Database, Users,
+  CheckCircle2, AlertTriangle, Filter, Database, Users, Download,
 } from 'lucide-react';
 
 import {
-  Button, Badge, ErrorBanner, api, cn, formatVND,
+  Button, Badge, ErrorBanner, api, apiDownload, cn, formatVND,
   type ProblemDetails,
 } from '@/components/p2/foundation';
 import { PageHeader } from '@/components/p2/shell';
@@ -66,6 +66,23 @@ export default function GoldDrillDownPage() {
   const [nextCursor, setNextCursor]   = useState<string | null>(null);
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [filter, setFilter]           = useState<ActionedFilter>('all');
+  const [exporting, setExporting]     = useState<'csv' | 'parquet' | null>(null);
+
+  // W3 — tải toàn bộ Gold theo đúng bộ lọc đang xem (không chỉ trang hiện tại).
+  async function exportAs(fmt: 'csv' | 'parquet') {
+    setExporting(fmt);
+    setProblem(null);
+    try {
+      const params = new URLSearchParams({ fmt });
+      if (filter === 'pending')  params.set('actioned', 'false');
+      if (filter === 'actioned') params.set('actioned', 'true');
+      await apiDownload(`/api/v1/data/gold/customers/export?${params}`, `gold-customers.${fmt}`);
+    } catch (e) {
+      setProblem(e as ProblemDetails);
+    } finally {
+      setExporting(null);
+    }
+  }
 
   async function loadList(cursor: string | null = null) {
     setLoading(true);
@@ -111,6 +128,21 @@ export default function GoldDrillDownPage() {
         actions={
           <>
             <Badge variant="info">F-NEW3 v1</Badge>
+            {(['csv', 'parquet'] as const).map((fmt) => (
+              <Button
+                key={fmt} variant="tertiary" size="md"
+                onClick={() => exportAs(fmt)}
+                disabled={exporting !== null || customers.length === 0}
+                title={t('templatesFnew3v1Gold.exportTooltip')}
+              >
+                {exporting === fmt
+                  ? <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  : <Download className="w-4 h-4 mr-2" />}
+                {exporting === fmt
+                  ? t('templatesFnew3v1Gold.exporting')
+                  : t(fmt === 'csv' ? 'templatesFnew3v1Gold.exportCsv' : 'templatesFnew3v1Gold.exportParquet')}
+              </Button>
+            ))}
             <a href="/p2/customers/at-risk">
               <Button variant="secondary" size="md">
                 {t('templatesFnew3v1Gold.atRiskCustomers')}

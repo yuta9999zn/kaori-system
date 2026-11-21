@@ -88,6 +88,9 @@ class RouteConfigTest {
             // Dedicated long-timeout route for large file uploads (300s);
             // declared before "pipeline" so /api/v1/upload matches it first.
             "pipeline-upload",
+            // W3 — 10 min route for Silver/Gold CSV/Parquet export streams,
+            // before "pipeline" so /data/**/export does not inherit 30s.
+            "pipeline-export",
             // Dedicated 120s route for heavy steps /schema + /clean
             // (multi-sheet sniff + Silver write), before "pipeline".
             "pipeline-heavy",
@@ -190,6 +193,28 @@ class RouteConfigTest {
         // pipeline route uses /api/v1/data/** so adding new sub-paths needs
         // no further routing change.
         assertResolvesTo("/api/v1/data/explorer",          PIPE_URL);
+    }
+
+    @Test
+    @DisplayName("W3 — export streams take the 10-minute route, not the 30s default")
+    void exportPathsGetLongTimeoutRoute() {
+        String silver = "/api/v1/data/silver/datasets/" +
+                        "55555555-5555-5555-5555-555555555555/export";
+        assertResolvesTo(silver,                                   PIPE_URL);
+        assertResolvesTo("/api/v1/data/gold/customers/export",     PIPE_URL);
+        for (String p : List.of(silver, "/api/v1/data/gold/customers/export")) {
+            Route matched = routes().stream()
+                    .filter(r -> matches(r, mockExchange(p)))
+                    .findFirst().orElseThrow();
+            assertThat(matched.getId()).as("route for %s", p).isEqualTo("pipeline-export");
+            assertThat(matched.getMetadata().get("response-timeout")).isEqualTo(600000);
+        }
+        // Xem trước (không phải export) vẫn ở route thường.
+        Route sample = routes().stream()
+                .filter(r -> matches(r, mockExchange(
+                        "/api/v1/data/silver/datasets/55555555-5555-5555-5555-555555555555/sample")))
+                .findFirst().orElseThrow();
+        assertThat(sample.getId()).isEqualTo("pipeline");
     }
 
     @Test

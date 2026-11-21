@@ -48,6 +48,11 @@ spring:
             allowedOriginPatterns: ${CORS_ALLOW_ORIGINS:http://localhost:3000}
             allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
             allowedHeaders: ["*"]
+            # W3 (2026-10-08): FE ở origin :3000 tải file qua fetch — trình
+            # duyệt chỉ cho JS đọc header nằm trong Expose. Thiếu dòng này
+            # Content-Disposition trả về null và file lưu không có tên/đuôi
+            # (lỗi chỉ thấy khi bấm nút thật, test đơn vị không bắt được).
+            exposedHeaders: ["Content-Disposition", "X-Kaori-Export-Rows", "X-Kaori-Export-Demoted"]
             allowCredentials: true
             maxAge: 3600
 

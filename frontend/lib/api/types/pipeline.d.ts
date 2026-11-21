@@ -180,6 +180,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/data/gold/customers/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Gold Customers
+         * @description Tải toàn bộ ``gold_features`` của tenant (cùng bộ lọc màn Gold).
+         */
+        get: operations["export_gold_customers_data_gold_customers_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/data/lineage": {
         parameters: {
             query?: never;
@@ -226,6 +246,32 @@ export interface paths {
          *     the source filename and the average quality score.
          */
         get: operations["list_silver_datasets_data_silver_datasets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data/silver/datasets/{file_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Silver Dataset
+         * @description Tải toàn bộ Silver của một dataset về máy.
+         *
+         *     * Kiểu cột Parquet lấy từ ``canonical_schemas.data_type`` (từ điển
+         *       đã xác nhận ở bước 2); cột khai kiểu mà dữ liệu không khớp thì hạ
+         *       về chuỗi cho cả cột và nói ra ở header ``X-Kaori-Export-Demoted``.
+         *     * Trên ``KAORI_EXPORT_MAX_ROWS`` dòng → 413, không cắt bớt âm thầm.
+         *     * K-5: Silver đã che PII lúc làm sạch; không che lại ở đây.
+         */
+        get: operations["export_silver_dataset_data_silver_datasets__file_id__export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1081,6 +1127,57 @@ export interface operations {
             };
         };
     };
+    export_gold_customers_data_gold_customers_export_get: {
+        parameters: {
+            query?: {
+                /** @description Định dạng file */
+                fmt?: "csv" | "parquet";
+                /** @description Chỉ xuất is_actioned=true|false; bỏ trống = tất cả */
+                actioned?: boolean | null;
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description File tải về (stream) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.apache.parquet": unknown;
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Không thuộc tenant hoặc chưa có dữ liệu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Vượt trần KAORI_EXPORT_MAX_ROWS */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_lineage_data_lineage_get: {
         parameters: {
             query: {
@@ -1138,6 +1235,58 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_silver_dataset_data_silver_datasets__file_id__export_get: {
+        parameters: {
+            query?: {
+                /** @description Định dạng file */
+                fmt?: "csv" | "parquet";
+            };
+            header: {
+                "X-Enterprise-ID": string;
+            };
+            path: {
+                /** @description silver dataset = silver_rows.file_id */
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description File tải về (stream) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.apache.parquet": unknown;
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Không thuộc tenant hoặc chưa có dữ liệu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Vượt trần KAORI_EXPORT_MAX_ROWS */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

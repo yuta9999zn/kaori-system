@@ -21,7 +21,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import {
   ChevronLeft, ChevronRight, ShieldCheck, AlertCircle, Brain, Eraser,
-  Layers, Sparkles, Filter,
+  Layers, Sparkles, Filter, History,
 } from 'lucide-react';
 
 import {
@@ -189,6 +189,14 @@ export default function PipelineStep3Clean() {
               >
                 <ChevronLeft className="w-4 h-4 mr-1" />
                 {t('templates22DataPipelineStep3CleanData.backStep2')}
+              </Button>
+              {/* W2 — luật nào đã chạm dòng nào, kèm mẫu trước/sau */}
+              <Button
+                variant="secondary"
+                onClick={() => (window.location.href = `/p2/pipelines/${pipelineId}/lineage`)}
+              >
+                <History className="w-4 h-4 mr-1" />
+                {t('templates22DataPipelineStep3CleanData.viewLineage')}
               </Button>
               <Button onClick={() => (window.location.href = `/p2/pipelines/${pipelineId}/step-4-analyze`)}>
                 {t('templates22DataPipelineStep3CleanData.goStep4')}

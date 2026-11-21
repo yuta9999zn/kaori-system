@@ -430,20 +430,25 @@ async def _do_cleaning(*, run_id: str, rule_ids: list[str], enterprise_id: str) 
         records = []  # nhả sớm: DataFrame đã sao chép dữ liệu
         guard.sample()
 
-        # Apply requested rules
-        df, rows_changed = apply_rules_to_df(df, rule_ids, data_types)
+        # Apply requested rules — W2: kèm dấu vết (thời gian + mẫu trước/sau)
+        trace: list[dict] = []
+        df, rows_changed = apply_rules_to_df(df, rule_ids, data_types, trace=trace)
 
         # Stage 4 — 7-dim quality scorecard on the cleaned sheet. Stored
         # per-file so the FE can drill from run → file → dimension → issues.
         scorecards[file_id] = compute_scorecard(df, data_types, purpose)
 
-        for rule_id, col, count in rows_changed:
+        # `trace` và `rows_changed` cùng thứ tự, cùng độ dài (mỗi lần gọi luật
+        # thành công ghi đúng một mục vào cả hai).
+        for (rule_id, col, count), tr in zip(rows_changed, trace):
             rules_audit.append({
                 "file_id": file_id,
                 "rule_id": rule_id,
                 "col": col,
                 "rows_affected": count,
                 "category": RULE_BY_ID.get(rule_id, {}).get("category", "UNIVERSAL"),
+                "duration_ms": tr.get("duration_ms"),
+                "samples": tr.get("samples") or [],
             })
 
         written = await _write_silver_batched(
@@ -467,11 +472,15 @@ async def _do_cleaning(*, run_id: str, rule_ids: list[str], enterprise_id: str) 
     async with acquire_for_tenant(enterprise_id) as conn:
         # Record cleaning rules applied (batched — same round-trip concern)
         if rules_audit:
+            # W2 (mig 151) — một apply_id cho cả lần làm sạch này: làm sạch
+            # lại một run KHÔNG xoá audit cũ, nên dấu vết phải phân biệt lần.
+            apply_id = await conn.fetchval("SELECT gen_uuid_v7()")
             await conn.executemany(
                 """INSERT INTO cleaning_rules_applied
                    (file_id, enterprise_id, rule_id, rule_category,
-                    affected_column, rows_affected, user_approved)
-                   VALUES ($1,$2,$3,$4,$5,$6,true)""",
+                    affected_column, rows_affected, user_approved,
+                    apply_id, seq, duration_ms, samples)
+                   VALUES ($1,$2,$3,$4,$5,$6,true,$7,$8,$9,$10::jsonb)""",
                 [
                     (
                         audit["file_id"],
@@ -480,8 +489,13 @@ async def _do_cleaning(*, run_id: str, rule_ids: list[str], enterprise_id: str) 
                         audit["category"],
                         audit.get("col"),
                         audit["rows_affected"],
+                        apply_id,
+                        seq,
+                        audit.get("duration_ms"),
+                        json.dumps(audit.get("samples") or [], ensure_ascii=False,
+                                   default=str),
                     )
-                    for audit in rules_audit
+                    for seq, audit in enumerate(rules_audit, start=1)
                 ],
             )
 

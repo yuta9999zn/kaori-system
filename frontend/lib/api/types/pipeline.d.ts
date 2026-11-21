@@ -388,6 +388,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pipelines/{run_id}/lineage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cleaning Lineage
+         * @description Luật nào đã chạm bao nhiêu dòng, ở cột nào, mất bao lâu, kèm tối đa 3
+         *     mẫu trước/sau — theo đúng thứ tự chạy của lần làm sạch MỚI NHẤT.
+         *
+         *     Làm sạch lại một run không xoá audit cũ, nên mỗi lần có ``apply_id``
+         *     riêng (mig 151). Run làm sạch trước mig 151 không có ``apply_id``: trả
+         *     các dòng audit cũ với ``legacy=true`` và không có mẫu — nói thật là
+         *     thiếu, không bịa.
+         */
+        get: operations["cleaning_lineage_pipelines__run_id__lineage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/process-mining/connectors/calendar": {
         parameters: {
             query?: never;
@@ -1422,6 +1448,40 @@ export interface operations {
             header: {
                 "X-Enterprise-ID": string;
                 "Last-Event-ID"?: string | null;
+            };
+            path: {
+                /** @description Pipeline run UUID */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cleaning_lineage_pipelines__run_id__lineage_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Enterprise-ID": string;
             };
             path: {
                 /** @description Pipeline run UUID */

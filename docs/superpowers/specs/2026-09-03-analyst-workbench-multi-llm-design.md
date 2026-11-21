@@ -208,7 +208,23 @@ Hệ thống         Cài đặt AI · Người dùng · Gói cước · Tuân t
    rồi abc; muốn giữ thứ tự gốc phải ghi `column_order` lúc ingest (việc
    riêng, chưa làm). Đo thật trên Đồng Xanh 53.628 dòng: Parquet 1,0 s /
    1,2 MB · CSV 0,5 s / 3,3 MB · RSS không tăng theo số dòng.
-6. **W2** — lineage.
+6. ✅ **W2** — dấu vết làm sạch. KHÁC bản nháp §W2: không tạo bảng
+   `pipeline_rule_lineage` mà **mở rộng `cleaning_rules_applied`** (mig 151,
+   4 cột nullable `apply_id · seq · duration_ms · samples`) — bảng đó đã ghi
+   số dòng chạm, tạo bảng mới là lưu một con số hai nơi. `apply_id`
+   (gen_uuid_v7) cần vì làm sạch lại xoá Silver cũ nhưng không xoá audit cũ.
+   `apply_rules_to_df(trace=[])` ghi thời gian + ≤3 mẫu `{row, column,
+   before, after}`: luật theo cột so từng vị trí; luật theo dòng so từng ô
+   nếu số dòng giữ nguyên, còn xoá dòng thì tìm bằng hiệu đa tập theo nội
+   dung dòng (các luật xoá dòng đều `reset_index`, không lần theo index
+   được). `GET /pipelines/{id}/lineage` trả lần làm sạch mới nhất theo thứ
+   tự chạy + tổng; run làm sạch trước mig 151 trả `legacy=true`, không có
+   mẫu. FE `/p2/pipelines/[id]/lineage` + nút ở bước 3. Kiểm thật trên
+   `Acquisitions.csv` (1.643 thương vụ công nghệ): 26 lần áp luật, mẫu thật
+   `$120,000,000 → 120000000.0`, `15/04/2002 → 2002-04-15`. Mở màn hình mới
+   thấy 2 lỗi hiển thị test không bắt được: `""` và ô trống cùng hiện `∅`
+   (đọc như "không đổi"), và 20/26 dòng "không đổi" che mất các bước đáng
+   xem — đã sửa (mặc định chỉ hiện bước có thay đổi, một nút hiện lại hết).
 7. **W4** — màn backtest.
 8. **Nav** — thu gọn + Q2 + cập nhật trang Về Kaori (bảng năng lực) + PHASE_JOURNAL.
 

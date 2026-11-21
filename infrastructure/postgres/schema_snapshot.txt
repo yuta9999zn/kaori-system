@@ -186,7 +186,7 @@ workspace_audit_log|TABLE|False|False
 workspace_keys|TABLE|False|False
 workspaces|TABLE|False|False
 
-## COLUMNS (2257 rows)
+## COLUMNS (2261 rows)
 admin_sessions|admin_id|2|uuid||||NO|
 admin_sessions|created_at|6|timestamp with time zone||||NO|now()
 admin_sessions|device_label|5|character varying|120|||YES|
@@ -501,12 +501,16 @@ canonical_schemas|user_confirmed|9|boolean||||NO|false
 canonical_schemas|user_override|10|character varying|100|||YES|
 cleaning_rules_applied|affected_column|6|character varying|100|||YES|
 cleaning_rules_applied|applied_at|9|timestamp with time zone||||NO|now()
+cleaning_rules_applied|apply_id|10|uuid||||YES|
+cleaning_rules_applied|duration_ms|12|integer||32|0|YES|
 cleaning_rules_applied|enterprise_id|3|uuid||||NO|
 cleaning_rules_applied|file_id|2|uuid||||NO|
 cleaning_rules_applied|id|1|bigint||64|0|NO|nextval('cleaning_rules_applied_id_seq'::regclass)
 cleaning_rules_applied|rows_affected|7|integer||32|0|NO|0
 cleaning_rules_applied|rule_category|5|character varying|30|||NO|
 cleaning_rules_applied|rule_id|4|character varying|100|||NO|
+cleaning_rules_applied|samples|13|jsonb||||YES|
+cleaning_rules_applied|seq|11|integer||32|0|YES|
 cleaning_rules_applied|user_approved|8|boolean||||NO|false
 contract_parties|contract_id|2|uuid||||NO|
 contract_parties|created_at|10|timestamp with time zone||||NO|now()
@@ -2445,7 +2449,7 @@ workspaces|status|4|character varying|20|||NO|'active'::character varying
 workspaces|updated_at|6|timestamp with time zone||||NO|now()
 workspaces|workspace_id|1|uuid||||NO|gen_random_uuid()
 
-## INDEXES (601 rows)
+## INDEXES (602 rows)
 admin_sessions|admin_sessions_pkey|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (session_id)
 admin_sessions|idx_admin_sessions_admin_active|CREATE INDEX idx_admin_sessions_admin_active ON public.admin_sessions USING btree (admin_id, last_active_at DESC) WHERE (revoked_at IS NULL)
 admin_sessions|idx_admin_sessions_admin|CREATE INDEX idx_admin_sessions_admin ON public.admin_sessions USING btree (admin_id)
@@ -2532,6 +2536,7 @@ canonical_schemas|idx_canonical_schemas_enterprise|CREATE INDEX idx_canonical_sc
 canonical_schemas|idx_canonical_schemas_file|CREATE INDEX idx_canonical_schemas_file ON public.canonical_schemas USING btree (file_id)
 canonical_schemas|uq_canonical_file_col|CREATE UNIQUE INDEX uq_canonical_file_col ON public.canonical_schemas USING btree (file_id, source_column)
 cleaning_rules_applied|cleaning_rules_applied_pkey|CREATE UNIQUE INDEX cleaning_rules_applied_pkey ON public.cleaning_rules_applied USING btree (id)
+cleaning_rules_applied|idx_cleaning_rules_apply|CREATE INDEX idx_cleaning_rules_apply ON public.cleaning_rules_applied USING btree (apply_id, seq)
 cleaning_rules_applied|idx_cleaning_rules_file|CREATE INDEX idx_cleaning_rules_file ON public.cleaning_rules_applied USING btree (file_id)
 contract_parties|contract_parties_pkey|CREATE UNIQUE INDEX contract_parties_pkey ON public.contract_parties USING btree (party_id)
 contract_parties|idx_contract_parties|CREATE INDEX idx_contract_parties ON public.contract_parties USING btree (contract_id, sign_order)

@@ -194,5 +194,12 @@
     "ja": "影響:",
     "ko": "영향:",
     "zh": "影响："
+  },
+  "templates22DataPipelineStep3CleanData.viewLineage": {
+    "vi": "Xem dấu vết làm sạch",
+    "en": "View cleaning trace",
+    "ja": "クレンジングの記録を見る",
+    "ko": "정제 기록 보기",
+    "zh": "查看清洗记录"
   }
 }

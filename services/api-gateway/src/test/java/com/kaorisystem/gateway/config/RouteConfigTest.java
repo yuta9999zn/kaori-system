@@ -174,6 +174,8 @@ class RouteConfigTest {
         assertResolvesTo("/api/v1/schema/confirm",         PIPE_URL);
         assertResolvesTo("/api/v1/clean/suggestions",      PIPE_URL);
         assertResolvesTo("/api/v1/clean/apply",            PIPE_URL);
+        // W2 — dấu vết làm sạch nằm dưới /pipelines/** của data-pipeline
+        assertResolvesTo("/api/v1/pipelines/abc/lineage",  PIPE_URL);
     }
 
     @Test

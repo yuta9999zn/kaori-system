@@ -291,3 +291,115 @@ def _format_sse(event_id: str, event: str, data: dict) -> bytes:
         f"event: {event}\n"
         f"data: {json.dumps(data, default=str)}\n\n"
     ).encode("utf-8")
+
+
+# =========================================================================
+# W2 (spec 2026-09-03) — dấu vết làm sạch từng luật
+# =========================================================================
+
+def _lineage_samples(raw) -> list:
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except (ValueError, TypeError):
+            return []
+    return raw if isinstance(raw, list) else []
+
+
+@router.get("/{run_id}/lineage")
+async def cleaning_lineage(
+    run_id: UUID = Path(..., description="Pipeline run UUID"),
+    x_enterprise_id: UUID = Header(..., alias="X-Enterprise-ID"),
+):
+    """Luật nào đã chạm bao nhiêu dòng, ở cột nào, mất bao lâu, kèm tối đa 3
+    mẫu trước/sau — theo đúng thứ tự chạy của lần làm sạch MỚI NHẤT.
+
+    Làm sạch lại một run không xoá audit cũ, nên mỗi lần có ``apply_id``
+    riêng (mig 151). Run làm sạch trước mig 151 không có ``apply_id``: trả
+    các dòng audit cũ với ``legacy=true`` và không có mẫu — nói thật là
+    thiếu, không bịa.
+    """
+    from ..data_plane.silver.rule_catalog import RULE_BY_ID  # noqa: PLC0415
+
+    async with acquire_for_tenant(x_enterprise_id) as conn:
+        run = await conn.fetchrow(
+            """SELECT run_id, filename, status, row_count_bronze, row_count_silver
+                 FROM pipeline_runs
+                WHERE run_id = $1 AND enterprise_id = $2""",
+            run_id, x_enterprise_id,
+        )
+        if run is None:
+            raise HTTPException(status_code=404, detail=f"Run not found: {run_id}")
+
+        latest = await conn.fetchrow(
+            """SELECT cra.apply_id, MAX(cra.applied_at) AS applied_at
+                 FROM cleaning_rules_applied cra
+                 JOIN bronze_files bf ON bf.file_id = cra.file_id
+                WHERE bf.run_id = $1
+                  AND bf.enterprise_id = $2
+                  AND cra.enterprise_id = $2
+                  AND cra.apply_id IS NOT NULL
+             GROUP BY cra.apply_id
+             ORDER BY MAX(cra.applied_at) DESC
+                LIMIT 1""",
+            run_id, x_enterprise_id,
+        )
+        select = """SELECT cra.seq, cra.file_id, bf.sheet_name, cra.rule_id,
+                           cra.rule_category, cra.affected_column, cra.rows_affected,
+                           cra.duration_ms, cra.samples, cra.applied_at
+                      FROM cleaning_rules_applied cra
+                      JOIN bronze_files bf ON bf.file_id = cra.file_id
+                     WHERE bf.run_id = $1
+                       AND bf.enterprise_id = $2
+                       AND cra.enterprise_id = $2"""
+        if latest is not None:
+            rows = await conn.fetch(
+                select + " AND cra.apply_id = $3 ORDER BY cra.seq",
+                run_id, x_enterprise_id, latest["apply_id"],
+            )
+        else:
+            rows = await conn.fetch(
+                select + " ORDER BY cra.applied_at, cra.id",
+                run_id, x_enterprise_id,
+            )
+
+    steps = []
+    for i, r in enumerate(rows, start=1):
+        meta = RULE_BY_ID.get(r["rule_id"], {})
+        steps.append({
+            "seq": r["seq"] if r["seq"] is not None else i,
+            "file_id": str(r["file_id"]),
+            "sheet_name": r["sheet_name"],
+            "rule_id": r["rule_id"],
+            "rule_name": meta.get("name") or r["rule_id"],
+            "rule_description": meta.get("description"),
+            "category": r["rule_category"],
+            "column": r["affected_column"],
+            "rows_touched": int(r["rows_affected"] or 0),
+            "duration_ms": r["duration_ms"],
+            "samples": _lineage_samples(r["samples"]),
+        })
+
+    durations = [s["duration_ms"] for s in steps if s["duration_ms"] is not None]
+    return {
+        "run_id": str(run["run_id"]),
+        "filename": run["filename"],
+        "status": run["status"],
+        "row_count_bronze": run["row_count_bronze"],
+        "row_count_silver": run["row_count_silver"],
+        "apply_id": str(latest["apply_id"]) if latest is not None else None,
+        "applied_at": (latest["applied_at"].isoformat()
+                       if latest is not None and latest["applied_at"] else
+                       (rows[-1]["applied_at"].isoformat() if rows and rows[-1]["applied_at"] else None)),
+        "legacy": latest is None and bool(rows),
+        "steps": steps,
+        "totals": {
+            "steps": len(steps),
+            "rules": len({s["rule_id"] for s in steps}),
+            "files": len({s["file_id"] for s in steps}),
+            "rows_touched": sum(s["rows_touched"] for s in steps),
+            "duration_ms": sum(durations) if durations else None,
+        },
+    }

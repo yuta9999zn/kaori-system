@@ -1,0 +1,191 @@
+{
+  "pipelineLineage.title": {
+    "vi": "Dấu vết làm sạch",
+    "en": "Cleaning trace",
+    "ja": "クレンジングの記録",
+    "ko": "정제 기록",
+    "zh": "清洗记录"
+  },
+  "pipelineLineage.description": {
+    "vi": "Từng quy tắc đã chạm bao nhiêu dòng, ở cột nào, mất bao lâu — kèm mẫu dữ liệu trước và sau.",
+    "en": "How many rows each rule touched, in which column and how long it took — with before/after samples.",
+    "ja": "各ルールがどの列の何行に作用し、どれだけ時間がかかったか — 前後のサンプル付き。",
+    "ko": "각 규칙이 어느 열의 몇 행을 바꿨고 얼마나 걸렸는지 — 전후 샘플과 함께.",
+    "zh": "每条规则改动了哪一列的多少行、耗时多久——附前后对比样本。"
+  },
+  "pipelineLineage.back": {
+    "vi": "Về bước làm sạch",
+    "en": "Back to cleaning",
+    "ja": "クレンジングに戻る",
+    "ko": "정제 단계로",
+    "zh": "返回清洗步骤"
+  },
+  "pipelineLineage.loading": {
+    "vi": "Đang tải dấu vết…",
+    "en": "Loading trace…",
+    "ja": "記録を読み込み中…",
+    "ko": "기록을 불러오는 중…",
+    "zh": "正在加载记录…"
+  },
+  "pipelineLineage.statSteps": {
+    "vi": "Lần áp quy tắc",
+    "en": "Rule applications",
+    "ja": "ルール適用回数",
+    "ko": "규칙 적용 횟수",
+    "zh": "规则执行次数"
+  },
+  "pipelineLineage.statRules": {
+    "vi": "Quy tắc",
+    "en": "Rules",
+    "ja": "ルール数",
+    "ko": "규칙 수",
+    "zh": "规则数"
+  },
+  "pipelineLineage.statRowsTouched": {
+    "vi": "Dòng bị chạm (cộng dồn)",
+    "en": "Rows touched (cumulative)",
+    "ja": "変更行数（累計）",
+    "ko": "변경된 행 (누적)",
+    "zh": "改动行数（累计）"
+  },
+  "pipelineLineage.statDuration": {
+    "vi": "Thời gian áp quy tắc",
+    "en": "Rule run time",
+    "ja": "ルール実行時間",
+    "ko": "규칙 실행 시간",
+    "zh": "规则执行时间"
+  },
+  "pipelineLineage.rowFlow": {
+    "vi": "{bronze} dòng gốc → {silver} dòng sau làm sạch",
+    "en": "{bronze} source rows → {silver} rows after cleaning",
+    "ja": "元データ {bronze} 行 → クレンジング後 {silver} 行",
+    "ko": "원본 {bronze}행 → 정제 후 {silver}행",
+    "zh": "原始 {bronze} 行 → 清洗后 {silver} 行"
+  },
+  "pipelineLineage.appliedAt": {
+    "vi": "làm sạch lúc {when}",
+    "en": "cleaned at {when}",
+    "ja": "{when} にクレンジング",
+    "ko": "{when}에 정제",
+    "zh": "清洗于 {when}"
+  },
+  "pipelineLineage.legacyNote": {
+    "vi": "Lần làm sạch này chạy trước khi hệ thống ghi mẫu trước/sau, nên chỉ có số dòng bị chạm. Làm sạch lại để có đủ dấu vết.",
+    "en": "This cleaning ran before before/after samples were recorded, so only row counts are available. Clean again to get the full trace.",
+    "ja": "このクレンジングは前後サンプルの記録開始前に実行されたため、行数のみ表示されます。完全な記録を得るには再度クレンジングしてください。",
+    "ko": "이 정제는 전후 샘플을 기록하기 전에 실행되어 행 수만 있습니다. 전체 기록을 보려면 다시 정제하세요.",
+    "zh": "本次清洗发生在系统开始记录前后样本之前，因此只有改动行数。重新清洗即可获得完整记录。"
+  },
+  "pipelineLineage.emptyTitle": {
+    "vi": "Chưa có dấu vết làm sạch",
+    "en": "No cleaning trace yet",
+    "ja": "クレンジングの記録はまだありません",
+    "ko": "아직 정제 기록이 없습니다",
+    "zh": "暂无清洗记录"
+  },
+  "pipelineLineage.emptyHint": {
+    "vi": "Dữ liệu này chưa được làm sạch, hoặc lần làm sạch không chọn quy tắc nào.",
+    "en": "This data has not been cleaned yet, or the cleaning ran with no rules selected.",
+    "ja": "このデータはまだクレンジングされていないか、ルール未選択で実行されました。",
+    "ko": "이 데이터는 아직 정제되지 않았거나 규칙 없이 정제되었습니다.",
+    "zh": "该数据尚未清洗，或清洗时未选择任何规则。"
+  },
+  "pipelineLineage.colRule": {
+    "vi": "Quy tắc",
+    "en": "Rule",
+    "ja": "ルール",
+    "ko": "규칙",
+    "zh": "规则"
+  },
+  "pipelineLineage.colColumn": {
+    "vi": "Cột",
+    "en": "Column",
+    "ja": "列",
+    "ko": "열",
+    "zh": "列"
+  },
+  "pipelineLineage.colSheet": {
+    "vi": "Sheet",
+    "en": "Sheet",
+    "ja": "シート",
+    "ko": "시트",
+    "zh": "工作表"
+  },
+  "pipelineLineage.colRowsTouched": {
+    "vi": "Dòng bị chạm",
+    "en": "Rows touched",
+    "ja": "変更行数",
+    "ko": "변경된 행",
+    "zh": "改动行数"
+  },
+  "pipelineLineage.colDuration": {
+    "vi": "Thời gian",
+    "en": "Time",
+    "ja": "時間",
+    "ko": "시간",
+    "zh": "耗时"
+  },
+  "pipelineLineage.colSamples": {
+    "vi": "Mẫu trước → sau",
+    "en": "Before → after",
+    "ja": "変更前 → 変更後",
+    "ko": "전 → 후",
+    "zh": "前 → 后"
+  },
+  "pipelineLineage.wholeRow": {
+    "vi": "(cả dòng)",
+    "en": "(whole row)",
+    "ja": "（行全体）",
+    "ko": "(행 전체)",
+    "zh": "（整行）"
+  },
+  "pipelineLineage.noChange": {
+    "vi": "Không đổi",
+    "en": "No change",
+    "ja": "変更なし",
+    "ko": "변경 없음",
+    "zh": "无改动"
+  },
+  "pipelineLineage.sampleCount": {
+    "vi": "{count} mẫu",
+    "en": "{count} samples",
+    "ja": "サンプル {count} 件",
+    "ko": "샘플 {count}개",
+    "zh": "{count} 个样本"
+  },
+  "pipelineLineage.sampleRow": {
+    "vi": "Dòng {row}",
+    "en": "Row {row}",
+    "ja": "{row} 行目",
+    "ko": "{row}행",
+    "zh": "第 {row} 行"
+  },
+  "pipelineLineage.rowRemoved": {
+    "vi": "Đã xoá dòng",
+    "en": "Row removed",
+    "ja": "行を削除",
+    "ko": "행 삭제됨",
+    "zh": "已删除该行"
+  },
+  "pipelineLineage.footnote": {
+    "vi": "Số dòng là số thứ tự trong sheet tại lúc quy tắc chạy. Dữ liệu gốc (Bronze) không bao giờ bị sửa — mọi thay đổi chỉ nằm ở tầng Silver.",
+    "en": "Row numbers are positions in the sheet at the moment the rule ran. Source data (Bronze) is never modified — every change lives only in the Silver layer.",
+    "ja": "行番号はルール実行時点のシート内の位置です。元データ（Bronze）は変更されず、すべての変更は Silver 層のみに残ります。",
+    "ko": "행 번호는 규칙이 실행된 시점의 시트 내 위치입니다. 원본 데이터(Bronze)는 절대 수정되지 않으며 모든 변경은 Silver 계층에만 있습니다.",
+    "zh": "行号是规则执行时该行在工作表中的位置。原始数据（Bronze）从不被修改——所有改动只存在于 Silver 层。"
+  },
+  "pipelineLineage.showIdle": {
+    "vi": "Hiện cả {count} bước không đổi",
+    "en": "Show {count} steps with no change",
+    "ja": "変更なしの {count} 件も表示",
+    "ko": "변경 없는 {count}개 단계도 보기",
+    "zh": "显示 {count} 个无改动步骤"
+  },
+  "pipelineLineage.hideIdle": {
+    "vi": "Ẩn các bước không đổi",
+    "en": "Hide steps with no change",
+    "ja": "変更なしを隠す",
+    "ko": "변경 없는 단계 숨기기",
+    "zh": "隐藏无改动步骤"
+  }
+}

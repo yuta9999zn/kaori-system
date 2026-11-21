@@ -11,6 +11,7 @@ K-2: Rules applied non-destructively to Silver layer. Bronze unchanged.
 """
 import os
 import re
+import time
 import unicodedata
 from typing import Any, Optional
 
@@ -776,16 +777,166 @@ def _build_rule_by_id() -> dict[str, dict]:
 RULE_BY_ID: dict[str, dict] = _build_rule_by_id()
 
 
+# ============================================================
+# W2 — DẤU VẾT LÀM SẠCH (mẫu trước/sau của từng lần áp luật)
+# ============================================================
+
+# Spec 03/09 W2: mỗi luật kèm 3 mẫu trước/sau. Hằng số, không phải knob —
+# đủ để người xem tin luật đã làm đúng việc, không biến bảng audit thành
+# bản sao thứ hai của Bronze.
+LINEAGE_SAMPLES = 3
+_SAMPLE_TEXT_MAX = 120     # cắt chuỗi dài (ghi chú, đoạn trích tin)
+_SAMPLE_ROW_FIELDS = 6     # dòng bị xoá: chỉ hiện vài ô có giá trị
+
+
+def _is_null(v: Any) -> bool:
+    if v is None:
+        return True
+    if isinstance(v, (list, dict, tuple, set)):
+        return False
+    try:
+        return bool(pd.isna(v))
+    except (TypeError, ValueError):
+        return False
+
+
+def _sample_value(v: Any) -> Any:
+    """Giá trị ô → thứ JSON hoá được, ngắn gọn để hiển thị."""
+    if _is_null(v):
+        return None
+    if isinstance(v, pd.Timestamp):
+        return v.isoformat()
+    if isinstance(v, np.generic):
+        v = v.item()
+    if isinstance(v, float) and not np.isfinite(v):
+        return None
+    if isinstance(v, (bool, int, float)):
+        return v
+    s = str(v)
+    return s if len(s) <= _SAMPLE_TEXT_MAX else s[:_SAMPLE_TEXT_MAX] + "…"
+
+
+def _same(a: Any, b: Any) -> bool:
+    a_null, b_null = _is_null(a), _is_null(b)
+    if a_null or b_null:
+        return a_null and b_null
+    num = (int, float, np.integer, np.floating)
+    if type(a) is not type(b) and not (isinstance(a, num) and isinstance(b, num)):
+        return False  # "100" → 100.0 là một lần đổi (parse), phải hiện ra
+    try:
+        return bool(a == b)
+    except (TypeError, ValueError):
+        return False
+
+
+def _row_preview(row: pd.Series) -> dict:
+    out: dict = {}
+    for k, v in row.items():
+        sv = _sample_value(v)
+        if sv is not None:
+            out[str(k)] = sv
+        if len(out) >= _SAMPLE_ROW_FIELDS:
+            break
+    return out
+
+
+def sample_changes(before: Any, after: pd.DataFrame, col: Optional[str],
+                   k: int = LINEAGE_SAMPLES) -> list[dict]:
+    """Tối đa ``k`` thay đổi thật mà một lần áp luật đã làm.
+
+    * Luật theo cột (``col`` có, ``before`` là Series của cột đó TRƯỚC khi
+      chạy): so từng vị trí — luật theo cột không xoá dòng.
+    * Luật theo dòng (``col`` None, ``before`` là DataFrame trước khi chạy):
+      số dòng giữ nguyên → so từng ô (cắt ngọn, thêm cột thành tiền); số
+      dòng giảm → tìm dòng đã bị xoá bằng hiệu đa tập theo nội dung dòng.
+      Không dựa vào index: các luật xoá dòng đều ``reset_index``.
+
+    Mỗi mẫu: ``{row, column, before, after}``; ``row`` là số thứ tự dòng
+    (từ 1) trong sheet tại lúc luật chạy; ``column`` None + ``after`` None
+    nghĩa là cả dòng bị xoá (``before`` là vài ô của dòng đó).
+    """
+    samples: list[dict] = []
+    try:
+        if col is not None:
+            if before is None or col not in after.columns or len(before) != len(after):
+                return samples
+            for i, (x, y) in enumerate(zip(before.tolist(), after[col].tolist())):
+                if not _same(x, y):
+                    samples.append({"row": i + 1, "column": col,
+                                    "before": _sample_value(x), "after": _sample_value(y)})
+                    if len(samples) >= k:
+                        break
+            return samples
+
+        if not isinstance(before, pd.DataFrame):
+            return samples
+        if len(after) == len(before):
+            cols = list(dict.fromkeys([*before.columns, *after.columns]))
+            for c in cols:
+                b = before[c].tolist() if c in before.columns else [None] * len(before)
+                a = after[c].tolist() if c in after.columns else [None] * len(after)
+                for i, (x, y) in enumerate(zip(b, a)):
+                    if not _same(x, y):
+                        samples.append({"row": i + 1, "column": str(c),
+                                        "before": _sample_value(x), "after": _sample_value(y)})
+                        if len(samples) >= k:
+                            return samples
+            return samples
+
+        # Dòng bị xoá: dòng nào của `before` không còn đủ bản sao trong `after`.
+        common = [c for c in before.columns if c in after.columns]
+        if not common:
+            return samples
+        remaining: dict[int, int] = {}
+        for h in pd.util.hash_pandas_object(after[common].astype(str), index=False).tolist():
+            remaining[h] = remaining.get(h, 0) + 1
+        hb = pd.util.hash_pandas_object(before[common].astype(str), index=False).tolist()
+        for i, h in enumerate(hb):
+            if remaining.get(h, 0) > 0:
+                remaining[h] -= 1
+                continue
+            samples.append({"row": i + 1, "column": None,
+                            "before": _row_preview(before.iloc[i]), "after": None})
+            if len(samples) >= k:
+                break
+    except Exception as exc:  # noqa: BLE001 — dấu vết là phần phụ, không được làm hỏng làm sạch
+        log.warning("lineage.sample_failed", col=col, error=str(exc))
+    return samples
+
+
 def apply_rules_to_df(
     df: pd.DataFrame,
     rule_ids: list[str],
     data_types: dict[str, str],
+    trace: Optional[list[dict]] = None,
 ) -> tuple[pd.DataFrame, list[tuple[str, str | None, int]]]:
     """
     Apply a list of rules (by rule_id) to a DataFrame.
     Returns (cleaned_df, [(rule_id, col_or_None, rows_changed), ...]).
+
+    W2 — truyền ``trace=[]`` để nhận thêm dấu vết từng lần áp luật, theo
+    đúng thứ tự chạy: ``{rule_id, col, rows_changed, duration_ms, samples}``
+    với tối đa ``LINEAGE_SAMPLES`` mẫu trước/sau (xem ``sample_changes``).
+    Không truyền thì hành vi y như cũ — đường gợi ý luật chạy trên mẫu
+    2.000 dòng không tốn công so sánh.
     """
     audit: list[tuple[str, str | None, int]] = []
+
+    def _run(fn, frame, col, rule_id):
+        before_col = frame[col].copy() if col is not None and col in frame.columns else None
+        t0 = time.perf_counter()
+        out, changed = fn(frame, col=col) if col is not None else fn(frame)
+        if trace is not None:
+            trace.append({
+                "rule_id": rule_id,
+                "col": col,
+                "rows_changed": int(changed),
+                "duration_ms": int(round((time.perf_counter() - t0) * 1000)),
+                "samples": sample_changes(
+                    frame if col is None else before_col, out, col),
+            })
+        return out, changed
+
     # Một số rule chỉ có nghĩa khi dữ liệu đã được parse xong, nên thứ tự
     # người gọi gửi lên KHÔNG được quyết định. `get_applicable_rules` liệt
     # kê UNIVERSAL trước BY_TYPE, mà OUTLIER_FLAG lại là UNIVERSAL: chạy
@@ -815,14 +966,14 @@ def apply_rules_to_df(
                 ] if col_type_needed else []
             for col in target_cols:
                 try:
-                    df, changed = fn(df, col=col)
+                    df, changed = _run(fn, df, col, rule_id)
                     audit.append((rule_id, col, changed))
                 except Exception as exc:
                     log.warning("rule_apply_error", rule_id=rule_id, col=col, error=str(exc))
         else:
             # Row-level rule (no col argument)
             try:
-                df, changed = fn(df)
+                df, changed = _run(fn, df, None, rule_id)
                 audit.append((rule_id, None, changed))
             except Exception as exc:
                 log.warning("rule_apply_error", rule_id=rule_id, error=str(exc))

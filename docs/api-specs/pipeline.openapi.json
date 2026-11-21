@@ -1524,6 +1524,60 @@
         ]
       }
     },
+    "/pipelines/{run_id}/lineage": {
+      "get": {
+        "description": "Luật nào đã chạm bao nhiêu dòng, ở cột nào, mất bao lâu, kèm tối đa 3\nmẫu trước/sau — theo đúng thứ tự chạy của lần làm sạch MỚI NHẤT.\n\nLàm sạch lại một run không xoá audit cũ, nên mỗi lần có ``apply_id``\nriêng (mig 151). Run làm sạch trước mig 151 không có ``apply_id``: trả\ncác dòng audit cũ với ``legacy=true`` và không có mẫu — nói thật là\nthiếu, không bịa.",
+        "operationId": "cleaning_lineage_pipelines__run_id__lineage_get",
+        "parameters": [
+          {
+            "description": "Pipeline run UUID",
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "description": "Pipeline run UUID",
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Enterprise-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Enterprise-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cleaning Lineage",
+        "tags": [
+          "Pipelines"
+        ]
+      }
+    },
     "/process-mining/connectors/calendar": {
       "post": {
         "description": "Register a Calendar metadata connector for this tenant.",

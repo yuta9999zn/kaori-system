@@ -40,6 +40,7 @@ import {
 import { PageHeader } from '@/components/p2/shell';
 import { WizardStepper, PIPELINE_STATUS_BADGE, type PipelineStatus } from '@/components/p2/foundation-wizard';
 import FlexibleChart from '@/components/charts/FlexibleChart';
+import { BacktestPanel, isBacktestBlock } from '@/components/p2/backtest-panel';
 import { useT } from '@/lib/i18n/provider';
 
 interface ChartBlock {
@@ -459,40 +460,19 @@ const STAT_LABEL_KEYS: Record<string, string> = {
   forecast_horizon_days: 'statForecastHorizonDays', q1: 'statQ1', median: 'statMedian', q3: 'statQ3',
   outlier_count: 'statOutlierCount', k: 'statK', silhouette_score: 'statSilhouetteScore',
   rows_clustered: 'statRowsClustered',
-  // GĐ1c backtest churn — dịch sang ngôn ngữ kinh doanh (tenet 7: UI
-  // không phơi "AUC", "precision", "n_train" cho chủ doanh nghiệp).
-  auc_ml: 'statAucMl', auc_rfm: 'statAucRfm', precision: 'statPrecision',
-  recall: 'statRecall', n_train: 'statNTrain', n_test: 'statNTest',
-  horizon_days: 'statHorizonDays', method_used: 'statMethodUsed',
-  reason: 'statMethodReason',
 };
 
-// Chỉ số CỦA MÔ HÌNH — thuộc khối "Kiểm chứng model", không được leo lên
-// hàng KPI đầu trang (nơi dành cho chỉ số kinh doanh).
-const MODEL_ONLY_STAT_KEYS = new Set([
-  'auc_ml', 'auc_rfm', 'precision', 'recall', 'n_train', 'n_test',
-  'horizon_days', 'method_used', 'reason', 'trustworthy', 'trust_note',
-]);
+// Cờ tin cậy đi kèm khối tóm tắt churn là LỜI CẢNH BÁO, không phải KPI.
+// (Khối backtest `model_report` thì bỏ qua cả khối — xem buildKpis.)
+const TRUST_KEYS = new Set(['trustworthy', 'trust_note']);
 
 function statLabel(t: ReturnType<typeof useT>, key: string): string {
   const suffix = STAT_LABEL_KEYS[key];
   return suffix ? t(`templates24DataPipelineStep5Results.${suffix}`) : key;
 }
 
-// Giá trị đọc được cho người kinh doanh: tỉ lệ 0..1 → phần trăm; mã
-// phương pháp → tên đầy đủ. "0,512" cạnh chữ "độ chính xác" dễ bị đọc
-// nhầm thành 0,5%.
-const RATE_STAT_KEYS = new Set(['auc_ml', 'auc_rfm', 'precision', 'recall']);
-
-function statValue(t: ReturnType<typeof useT>, key: string, v: unknown): string {
+function statValue(v: unknown): string {
   if (v === null || v === undefined) return '—';
-  if (key === 'method_used') {
-    const k = String(v) === 'ml' ? 'statMethodMl' : 'statMethodRfm';
-    return t(`templates24DataPipelineStep5Results.${k}`);
-  }
-  if (RATE_STAT_KEYS.has(key) && typeof v === 'number') {
-    return `${Math.round(v * 100)}%`;
-  }
   return typeof v === 'number' ? v.toLocaleString('vi-VN') : String(v);
 }
 
@@ -506,6 +486,9 @@ function buildKpis(blocks: ChartBlock[], t: ReturnType<typeof useT>) {
   };
   for (const b of blocks) {
     if (b.type !== 'stats_card' && b.type !== 'stats') continue;
+    // Chỉ số CỦA MÔ HÌNH (backtest) thuộc khối "Kiểm chứng mô hình", không
+    // được leo lên hàng KPI đầu trang (nơi dành cho chỉ số kinh doanh).
+    if (isBacktestBlock(b as any)) continue;
     const data = (b as any).data ?? {};
     // explicit kpis[] (FE shape) first
     for (const k of (b.kpis ?? [])) {
@@ -513,7 +496,7 @@ function buildKpis(blocks: ChartBlock[], t: ReturnType<typeof useT>) {
     }
     for (const [key, v] of Object.entries(data)) {
       if (['id', 'type', 'title'].includes(key)) continue;
-      if (MODEL_ONLY_STAT_KEYS.has(key)) continue;
+      if (TRUST_KEYS.has(key)) continue;
       if (v === null || typeof v === 'object') continue;
       if (key === 'null_rate') {
         // Reframe the technical "Tỷ lệ trống 0.012" as positive completeness.
@@ -651,6 +634,13 @@ function NextStepsBar({
 // ----------------------------------------------------------------------------
 
 function BlockRenderer({ block: b }: { block: ChartBlock }) {
+  if (isBacktestBlock(b as any)) {
+    return (
+      <div className="bg-[var(--bg-app)]/30 rounded-lg-custom border border-[var(--border-color)]/60 p-4">
+        <BacktestPanel data={((b as any).data ?? {})} />
+      </div>
+    );
+  }
   if (b.type === 'stats' || b.type === 'stats_card') return <StatsBlock block={b} />;
   if (b.type === 'chart')          return <ChartBlockCard      block={b} />;
   if (b.type === 'narrative')      return <NarrativeBlock      block={b} />;
@@ -677,7 +667,7 @@ function StatsBlock({ block: b }: { block: ChartBlock }) {
            typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean'))
         .map(([k, v]) => ({
           name: statLabel(t, k),
-          value: statValue(t, k, v),
+          value: statValue(v),
         }));
   return (
     <div className="bg-[var(--bg-app)]/30 rounded-lg-custom border border-[var(--border-color)]/60 p-4">

@@ -345,17 +345,16 @@ class MLEngine:
         score_cols = [c for c in rfm.columns if c.endswith("_score")]
         rfm["rfm_total"] = rfm[score_cols].sum(axis=1)
 
-        # Segment
+        # Segment — ngưỡng dùng chung với backtest (churn_ml) để "nhóm Cao"
+        # được kiểm chứng đúng là nhóm Cao hiển thị.
+        from . import churn_ml
         max_score = 5 * len(score_cols)
         rfm["churn_risk"] = rfm["rfm_total"].apply(
-            lambda s: "Cao" if s <= max_score * 0.4
-            else ("Trung bình" if s <= max_score * 0.65 else "Thấp")
-        )
+            lambda s: churn_ml.rfm_risk_label(s, max_score))
 
         # GĐ1c — thử model ML với backtest 2 cửa sổ thời gian; CHỈ thay
         # RFM khi thắng có ý nghĩa (tiêu chuẩn PHASE_JOURNAL). ML là
         # nâng cấp best-effort: lỗi/thiếu dữ liệu → giữ nguyên RFM.
-        from . import churn_ml
         ml_out = None
         try:
             ml_out = churn_ml.backtest_and_score(
@@ -385,15 +384,15 @@ class MLEngine:
 
         # Block backtest cho SME: model nào đang dùng, thắng/thua bao nhiêu,
         # và QUAN TRỌNG NHẤT — nhãn nguy cơ này có đáng tin không.
+        # ml_out None chỉ còn khi backtest NÉM LỖI — các trường hợp thiếu
+        # dữ liệu đã tự trả report `declined` kèm lý do đúng.
         model_report = (ml_out["report"] if ml_out else {
             "method_used": "rfm",
             "trustworthy": None,
-            "trust_note": ("Chưa kiểm chứng được độ tin cậy vì lịch sử mua "
-                           "còn ngắn — nhóm nguy cơ dưới đây mới ở mức tham "
-                           "khảo. Có thêm dữ liệu dài hơn, hệ thống sẽ tự "
-                           "kiểm chứng và báo lại."),
-            "reason": ("Chưa đủ lịch sử để kiểm chứng model ML (cần dữ "
-                       "liệu dài ≥ 3× chu kỳ dự đoán) — dùng RFM heuristic."),
+            "declined": "error",
+            "trust_note": churn_ml.DECLINE_NOTE,
+            "reason": ("Phần kiểm chứng mô hình gặp lỗi kỹ thuật (đã ghi "
+                       "log) — đang dùng chấm điểm RFM."),
         })
 
         return [

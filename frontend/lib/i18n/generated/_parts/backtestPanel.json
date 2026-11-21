@@ -1,0 +1,198 @@
+{
+  "backtestPanel.title": {
+    "vi": "Kiểm chứng mô hình",
+    "en": "Model check",
+    "ja": "モデルの検証",
+    "ko": "모델 검증",
+    "zh": "模型验证"
+  },
+  "backtestPanel.subtitle": {
+    "vi": "Cho từng cách chấm nguy cơ đoán lại một giai đoạn đã biết kết quả, rồi so với điều thật sự xảy ra.",
+    "en": "Each way of scoring risk re-predicts a period whose outcome is already known, then is compared with what actually happened.",
+    "ja": "リスクの各算出方法で結果がすでに分かっている期間を予測し直し、実際に起きたことと比べます。",
+    "ko": "각 위험 산정 방식으로 결과를 이미 아는 기간을 다시 예측한 뒤 실제 결과와 비교합니다.",
+    "zh": "让每种风险评分方式重新预测一个结果已知的时期，再与实际发生的情况对比。"
+  },
+  "backtestPanel.churnDefinition": {
+    "vi": "\"Rời đi\" = không mua lại trong {days} ngày.",
+    "en": "\"Churned\" = no repeat purchase within {days} days.",
+    "ja": "「離脱」= {days}日以内に再購入がないこと。",
+    "ko": "'이탈' = {days}일 이내 재구매가 없음.",
+    "zh": "“流失”= {days} 天内没有再次购买。"
+  },
+  "backtestPanel.declinedTitle": {
+    "vi": "Chưa kiểm chứng được",
+    "en": "Could not be checked yet",
+    "ja": "まだ検証できません",
+    "ko": "아직 검증할 수 없습니다",
+    "zh": "暂时无法验证"
+  },
+  "backtestPanel.colMetric": {
+    "vi": "Chỉ số",
+    "en": "Measure",
+    "ja": "指標",
+    "ko": "지표",
+    "zh": "指标"
+  },
+  "backtestPanel.methodRfm": {
+    "vi": "Chấm điểm RFM",
+    "en": "RFM scoring",
+    "ja": "RFMスコア",
+    "ko": "RFM 점수",
+    "zh": "RFM 评分"
+  },
+  "backtestPanel.methodMl": {
+    "vi": "Mô hình học máy",
+    "en": "Machine-learning model",
+    "ja": "機械学習モデル",
+    "ko": "머신러닝 모델",
+    "zh": "机器学习模型"
+  },
+  "backtestPanel.inUse": {
+    "vi": "Đang dùng",
+    "en": "In use",
+    "ja": "使用中",
+    "ko": "사용 중",
+    "zh": "使用中"
+  },
+  "backtestPanel.rowAuc": {
+    "vi": "Xếp đúng thứ tự nguy cơ",
+    "en": "Ranks risk in the right order",
+    "ja": "リスク順位の正確さ",
+    "ko": "위험 순서를 맞게 매긴 정도",
+    "zh": "风险排序正确率"
+  },
+  "backtestPanel.rowAucCoin": {
+    "vi": "50% = tung đồng xu",
+    "en": "50% = a coin toss",
+    "ja": "50% = コイン投げ",
+    "ko": "50% = 동전 던지기",
+    "zh": "50% = 抛硬币"
+  },
+  "backtestPanel.rowAucTrust": {
+    "vi": "từ {trust} trở lên mới đủ tin",
+    "en": "{trust} or more to be trusted",
+    "ja": "{trust}以上で信頼できる",
+    "ko": "{trust} 이상이어야 신뢰 가능",
+    "zh": "达到 {trust} 及以上才可信"
+  },
+  "backtestPanel.rowFlagged": {
+    "vi": "Tỉ lệ khách bị xếp nguy cơ Cao",
+    "en": "Share of customers flagged High risk",
+    "ja": "高リスクと判定された顧客の割合",
+    "ko": "고위험으로 분류된 고객 비율",
+    "zh": "被标为高风险的客户占比"
+  },
+  "backtestPanel.rowPrecision": {
+    "vi": "Trong nhóm Cao, bao nhiêu thật sự rời đi",
+    "en": "Of the High group, how many really churned",
+    "ja": "高リスク群のうち実際に離脱した割合",
+    "ko": "고위험군 중 실제 이탈 비율",
+    "zh": "高风险组中真正流失的比例"
+  },
+  "backtestPanel.rowPrecisionHint": {
+    "vi": "phải cao hơn mức đoán bừa {base} mới có giá trị",
+    "en": "only useful above the {base} you would get by guessing",
+    "ja": "当て推量の{base}を上回って初めて意味がある",
+    "ko": "무작위 추측 {base}보다 높아야 의미가 있음",
+    "zh": "须高于随便猜的 {base} 才有价值"
+  },
+  "backtestPanel.rowRecall": {
+    "vi": "Trong số thật sự rời đi, nhóm Cao bắt được",
+    "en": "Of those who really churned, the High group caught",
+    "ja": "実際の離脱者のうち高リスク群が捉えた割合",
+    "ko": "실제 이탈자 중 고위험군이 잡아낸 비율",
+    "zh": "真正流失的客户中被高风险组覆盖的比例"
+  },
+  "backtestPanel.noneFlagged": {
+    "vi": "không xếp ai vào nhóm Cao",
+    "en": "flagged no one as High",
+    "ja": "高リスク判定なし",
+    "ko": "고위험으로 분류된 고객 없음",
+    "zh": "没有客户被标为高风险"
+  },
+  "backtestPanel.lift": {
+    "vi": "gấp {x} lần đoán bừa",
+    "en": "{x}× random guessing",
+    "ja": "当て推量の{x}倍",
+    "ko": "무작위 추측의 {x}배",
+    "zh": "是随便猜的 {x} 倍"
+  },
+  "backtestPanel.baseRate": {
+    "vi": "Trong giai đoạn kiểm chứng, {pct} khách ({n} người) thật sự rời đi. Đó là mức đoán bừa: xếp bất kỳ ai vào nhóm Cao cũng đúng {pct}.",
+    "en": "In the check period, {pct} of customers ({n} people) really churned. That is the guessing baseline: flagging anyone as High is right {pct} of the time.",
+    "ja": "検証期間では顧客の{pct}（{n}人）が実際に離脱しました。これが当て推量の水準で、誰を高リスクにしても{pct}は当たります。",
+    "ko": "검증 기간에 고객의 {pct}({n}명)가 실제로 이탈했습니다. 이것이 무작위 추측 수준으로, 아무나 고위험으로 분류해도 {pct}는 맞습니다.",
+    "zh": "在验证期内，{pct} 的客户（{n} 人）真正流失了。这就是随便猜的基准：把任何人标为高风险都有 {pct} 的命中率。"
+  },
+  "backtestPanel.legacyNote": {
+    "vi": "Lần chạy này có từ trước khi có màn kiểm chứng: tỉ lệ đúng và tỉ lệ bắt được chỉ có cho mô hình học máy, đo ở ngưỡng xác suất 50% chứ chưa phải nhóm Cao. Chạy lại phân tích để có đủ số cho cả hai cách.",
+    "en": "This run predates the model-check screen: hit and catch rates exist only for the machine-learning model, measured at a 50% probability cut-off rather than the High group. Re-run the analysis to get both methods.",
+    "ja": "この実行は検証画面の導入前のものです。的中率と捕捉率は機械学習モデルのみで、高リスク群ではなく確率50%の閾値で測定されています。両方の数値を得るには分析を再実行してください。",
+    "ko": "이 실행은 검증 화면 도입 이전 결과입니다. 적중률과 포착률은 머신러닝 모델에만 있으며 고위험군이 아닌 확률 50% 기준으로 측정되었습니다. 두 방식의 수치를 모두 보려면 분석을 다시 실행하세요.",
+    "zh": "此次运行早于验证页面：命中率和覆盖率只有机器学习模型的数据，且按 50% 概率阈值而非高风险组计算。重新运行分析即可获得两种方式的完整数据。"
+  },
+  "backtestPanel.whyLabel": {
+    "vi": "Vì sao chọn cách này:",
+    "en": "Why this method:",
+    "ja": "この方法を選んだ理由：",
+    "ko": "이 방식을 선택한 이유:",
+    "zh": "选择此方式的原因："
+  },
+  "backtestPanel.edgeNote": {
+    "vi": "Mô hình học máy chỉ thay RFM khi xếp đúng thứ tự hơn RFM ít nhất {edge} điểm phần trăm.",
+    "en": "The machine-learning model replaces RFM only when it ranks at least {edge} percentage points better.",
+    "ja": "機械学習モデルは、順位の正確さがRFMより{edge}ポイント以上高い場合にのみRFMに代わります。",
+    "ko": "머신러닝 모델은 순서 정확도가 RFM보다 {edge}%p 이상 높을 때만 RFM을 대체합니다.",
+    "zh": "只有当机器学习模型的排序正确率比 RFM 高出至少 {edge} 个百分点时，才会取代 RFM。"
+  },
+  "backtestPanel.timelineTitle": {
+    "vi": "Cách kiểm chứng",
+    "en": "How it was checked",
+    "ja": "検証の方法",
+    "ko": "검증 방법",
+    "zh": "验证方式"
+  },
+  "backtestPanel.learnRow": {
+    "vi": "Học",
+    "en": "Learn",
+    "ja": "学習",
+    "ko": "학습",
+    "zh": "学习"
+  },
+  "backtestPanel.testRow": {
+    "vi": "Kiểm chứng",
+    "en": "Check",
+    "ja": "検証",
+    "ko": "검증",
+    "zh": "验证"
+  },
+  "backtestPanel.customers": {
+    "vi": "{n} khách",
+    "en": "{n} customers",
+    "ja": "{n}人の顧客",
+    "ko": "고객 {n}명",
+    "zh": "{n} 位客户"
+  },
+  "backtestPanel.historySeg": {
+    "vi": "hành vi mua tới {until}",
+    "en": "purchases up to {until}",
+    "ja": "{until}までの購買行動",
+    "ko": "{until}까지의 구매 행동",
+    "zh": "截至 {until} 的购买行为"
+  },
+  "backtestPanel.outcomeSeg": {
+    "vi": "{days} ngày sau: ai rời đi?",
+    "en": "next {days} days: who churned?",
+    "ja": "その後{days}日：誰が離脱？",
+    "ko": "이후 {days}일: 누가 이탈?",
+    "zh": "之后 {days} 天：谁流失了？"
+  },
+  "backtestPanel.timelineNote": {
+    "vi": "Giai đoạn kiểm chứng nằm sau giai đoạn học: mô hình không được nhìn trước kết quả mà nó phải đoán.",
+    "en": "The check period comes after the learning period, so the model never sees the outcome it has to predict.",
+    "ja": "検証期間は学習期間の後にあるため、モデルは予測すべき結果を事前に見ることができません。",
+    "ko": "검증 기간은 학습 기간 이후에 있어 모델이 맞혀야 할 결과를 미리 볼 수 없습니다.",
+    "zh": "验证期位于学习期之后：模型无法提前看到它要预测的结果。"
+  }
+}

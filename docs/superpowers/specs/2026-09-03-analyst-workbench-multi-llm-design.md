@@ -225,7 +225,26 @@ Hệ thống         Cài đặt AI · Người dùng · Gói cước · Tuân t
    thấy 2 lỗi hiển thị test không bắt được: `""` và ô trống cùng hiện `∅`
    (đọc như "không đổi"), và 20/26 dòng "không đổi" che mất các bước đáng
    xem — đã sửa (mặc định chỉ hiện bước có thay đổi, một nút hiện lại hết).
-7. **W4** — màn backtest.
+7. ✅ **W4** — màn backtest. KHÁC bản nháp §W4 ("không BE mới"): report
+   backtest THIẾU trường để làm đúng bảng 2 cột — precision/recall cũ chỉ
+   của ML ở ngưỡng xác suất 0,5 (không ứng với nhóm nào khách thấy), RFM
+   không có số nào ngoài AUC, không có tỉ lệ rời bỏ thật, không có mốc
+   thời gian. `churn_ml.backtest_and_score` nay trả precision · recall ·
+   tỉ lệ bị gắn cờ cho **cả hai cách, đo trên đúng nhóm "Cao"** (RFM dùng
+   chung ngưỡng `rfm_risk_label` với template; ML ở `KAORI_CHURN_ML_P_HIGH`),
+   `churn_rate_test` (mức đoán bừa), `data_start/train_cutoff/test_cutoff/
+   data_end`, và khi không backtest được thì `declined` ∈ {short_history,
+   few_customers, one_outcome, error} kèm lý do đúng (trước đây mọi trường
+   hợp đều bị báo "lịch sử còn ngắn"). Không ai bị gắn Cao → precision
+   `null`, không phải 0. FE: `components/p2/backtest-panel.tsx` dùng chung
+   cho `/p2/analysis/runs/[id]` và bước 5 wizard (trước đó cả hai in khối
+   này thành thẻ số rời); run cũ hiện số sẵn có + ghi chú "chạy lại".
+   Kiểm thật trên dữ liệu M&A Kaori Partners (16.003 khách kiểm chứng): mọi
+   số trên màn khớp `analysis_results` — và màn mới lộ ra điều con số cũ
+   che: 97,4% khách "rời đi" trong 90 ngày (bên mua hiếm khi làm thương vụ
+   thứ hai), ML gắn Cao 99,2% khách nên precision 97,7% chỉ **gấp 1,0 lần
+   đoán bừa**; RFM không gắn Cao được ai vì 2/3 chiều thoái hoá (72% khách
+   mua 1 lần, 72% không có giá trị) → `qcut` rơi về điểm trung tính.
 8. **Nav** — thu gọn + Q2 + cập nhật trang Về Kaori (bảng năng lực) + PHASE_JOURNAL.
 
 ## 7. Tiêu chuẩn nghiệm thu

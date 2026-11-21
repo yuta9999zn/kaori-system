@@ -30,6 +30,7 @@ import {
 import { Button, Badge, ErrorBanner, cn, api, type ProblemDetails } from '@/components/p2/foundation';
 import { PageHeader } from '@/components/p2/shell';
 import FlexibleChart from '@/components/charts/FlexibleChart';
+import { BacktestPanel, isBacktestBlock } from '@/components/p2/backtest-panel';
 import { useT } from '@/lib/i18n/provider';
 import { fmtInt, fmtTooltip } from '@/lib/format';
 
@@ -516,8 +517,14 @@ function BlocksView({ blocks, summary }: { blocks: any[]; summary?: string }) {
       )}
       {blocks.map((b, i) => (
         <div key={b.id ?? i} className="space-y-2">
-          {b.title && <p className="font-serif text-sm text-[var(--text-primary)]">{b.title}</p>}
-          {b.type === 'chart' && b.data_shape ? (
+          {b.title && !isBacktestBlock(b) && <p className="font-serif text-sm text-[var(--text-primary)]">{b.title}</p>}
+          {isBacktestBlock(b) ? (
+            /* W4 — backtest churn có khối riêng (bảng RFM | ML + mốc thời
+               gian + cờ tin cậy), không còn là thẻ số rời. */
+            <div className="p-4 rounded-md-custom border border-[var(--border-color)]">
+              <BacktestPanel data={b.data ?? {}} />
+            </div>
+          ) : b.type === 'chart' && b.data_shape ? (
             <FlexibleChart block={b} />
           ) : b.type === 'stats_card' ? (
             <StatsCard data={b.data ?? {}} labels={b.labels}

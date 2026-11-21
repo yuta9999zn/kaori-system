@@ -60,9 +60,16 @@ def test_backtest_declines_on_insufficient_history():
         "date": pd.date_range("2026-06-01", periods=15, freq="D"),
         "revenue": [100.0] * 15,
     })
-    assert churn_ml.backtest_and_score(
+    out = churn_ml.backtest_and_score(
         df, date_col="date", cust_col="customer_external_id",
-        val_col="revenue") is None
+        val_col="revenue")
+    # W4: không còn trả None — nói rõ lý do để màn backtest hiện đúng.
+    report = out["report"]
+    assert report["declined"] == "short_history"
+    assert report["method_used"] == "rfm" and report["trustworthy"] is None
+    assert report["span_days"] == 14 and report["need_days"] == 270
+    assert "14 ngày" in report["reason"] and "270" in report["reason"]
+    assert "probs" not in out
 
 
 def test_scores_cover_all_active_customers_when_ml_used():
@@ -144,3 +151,94 @@ async def test_churn_summary_carries_trust_flag():
     summary = next(b for b in blocks if b["id"] == "churn_summary")["data"]
     assert summary["trustworthy"] is False
     assert "tham khảo" in summary["trust_note"]
+
+
+# ─── W4 · màn backtest: report phải đủ số cho bảng RFM | ML ─────────────
+
+def _report(df=None, **kw):
+    df = _synthetic_transactions() if df is None else df
+    return churn_ml.backtest_and_score(
+        df, date_col="date", cust_col="customer_external_id",
+        val_col="revenue", **kw)["report"]
+
+
+def test_report_has_flag_metrics_for_both_methods_and_base_rate():
+    """Trước W4 precision/recall chỉ của ML (ngưỡng 0,5 — không phải nhóm
+    nào khách thấy) và không có tỉ lệ rời bỏ thật để so: precision 97,6%
+    của run M&A nghe giỏi, nhưng không biết 'đoán bừa' được bao nhiêu."""
+    r = _report()
+    assert "precision" not in r and "recall" not in r
+    for m in ("ml", "rfm"):
+        for k in ("precision", "recall", "flagged_share"):
+            v = r[f"{k}_{m}"]
+            assert v is None or 0.0 <= v <= 1.0, (k, m, v)
+    assert 0.0 < r["churn_rate_test"] < 1.0
+    assert r["min_edge"] == 0.03 and r["min_trust_auc"] == 0.60
+
+
+def test_rfm_flag_matches_the_high_risk_label_customers_see():
+    """Nhóm RFM được kiểm chứng PHẢI là nhóm 'Cao' trên màn (cùng ngưỡng
+    rfm_risk_label), không phải một ngưỡng riêng của backtest."""
+    df = _synthetic_transactions()
+    r = _report(df)
+    df2 = df.assign(date=pd.to_datetime(df["date"]))
+    t2 = pd.Timestamp(r["test_cutoff"])
+    feats = churn_ml._features(df2, "date", "customer_external_id",
+                               "revenue", t2)
+    total, max_score = churn_ml._rfm_total(feats)
+    labels = total.apply(lambda s: churn_ml.rfm_risk_label(s, max_score))
+    assert r["flagged_share_rfm"] == round(float((labels == "Cao").mean()), 4)
+
+
+def test_windows_are_ordered_and_one_horizon_apart():
+    r = _report()
+    start, t1, t2, end = (pd.Timestamp(r[k]) for k in
+                          ("data_start", "train_cutoff", "test_cutoff", "data_end"))
+    assert start < t1 < t2 < end
+    assert (t2 - t1).days == r["horizon_days"] == (end - t2).days
+
+
+def test_precision_is_none_when_nobody_is_flagged(monkeypatch):
+    """Không gắn cờ ai ≠ cảnh báo toàn sai: phải là None, không phải 0."""
+    monkeypatch.setenv("KAORI_CHURN_ML_P_HIGH", "1.01")
+    r = _report()
+    assert r["flagged_share_ml"] == 0.0
+    assert r["precision_ml"] is None
+    assert r["recall_ml"] == 0.0
+
+
+def test_declines_with_few_customers_says_so(monkeypatch):
+    monkeypatch.setenv("KAORI_CHURN_MIN_CUSTOMERS", "5000")
+    r = _report()
+    assert r["declined"] == "few_customers"
+    assert r["min_customers"] == 5000 and r["n_test"] > 0
+    assert "lịch sử" not in r["reason"], "lý do sai kiểu cũ: thiếu khách ≠ lịch sử ngắn"
+
+
+def test_declines_when_everyone_churns_in_test_window():
+    """60 khách mua tới ngày 100/150 rồi ngừng; 1 khách mới mua đúng ngày
+    300 làm dài lịch sử. Kỳ kiểm chứng (210, 300]: cả 60 khách đều rời đi
+    → không có hai nhóm để đo."""
+    base = pd.Timestamp("2026-01-01")
+    rows = []
+    for i in range(60):
+        last = 100 if i % 2 else 150
+        for d in range(0, last + 1, 10):
+            rows.append((f"C{i:03d}", base + pd.Timedelta(days=d), 100.0))
+    rows.append(("NEW", base + pd.Timedelta(days=300), 100.0))
+    df = pd.DataFrame(rows, columns=["customer_external_id", "date", "revenue"])
+    r = _report(df)
+    assert r["declined"] == "one_outcome"
+    assert "kiểm chứng" in r["reason"] and "rời đi" in r["reason"]
+
+
+@pytest.mark.asyncio
+async def test_backtest_crash_is_reported_as_error_not_short_history(monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("x")
+    monkeypatch.setattr(churn_ml, "backtest_and_score", boom)
+    blocks = await MLEngine(mode="classification").run(
+        "churn", _synthetic_transactions(), {})
+    data = next(b for b in blocks if b["id"] == "model_report")["data"]
+    assert data["declined"] == "error"
+    assert "lỗi" in data["reason"] and "lịch sử" not in data["reason"]

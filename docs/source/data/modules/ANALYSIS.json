@@ -25,7 +25,7 @@
   "Tính NOV hằng tháng (Temporal workflow nov_monthly_digest) và các endpoint ước tính doanh thu/chi phí — phân hệ này chỉ đọc nov_monthly_digests",
   "Báo cáo, chiến lược/OKR, nhật ký quyết định",
   "Phân tích gộp nhiều workspace: tầng advanced hiện chỉ dùng workspace đang đăng nhập",
-  "Engine phân tích Python (pandas/sklearn) trong bản xây lại bằng Rust — hoãn theo quyết định ngày 2026-11-22"
+  "Engine phân tích Python (pandas/sklearn) được thay bằng Rust theo bốn lát A1–A4; trong lúc đó vẫn phục vụ khách sau lớp cửa vào (CR-009)"
  ],
  "actors": [
   {

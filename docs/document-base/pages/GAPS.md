@@ -2,11 +2,11 @@
 code: GAPS
 title: "Sổ khoảng trống và giải pháp"
 doc_type: business
-version: 0.3.0
+version: 0.5.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/GAPS.md
-hash: sha256:1ac9ae6a7d1edc7c6042bb27ec45ad7d0d597da5e886fe9b27922b56b213b0a9
+hash: sha256:f9cbe9bd04c93eb7a1daf17502ccc398189ab61a64328472bba93ef998a98d99
 ---
 
 # Sổ khoảng trống và giải pháp
@@ -19,7 +19,7 @@ Khác với câu hỏi mở ở [BA-REVIEW](BA-REVIEW.md): câu hỏi mở chờ
 
 | Phạm vi | Số khoảng trống | Tác động cao | Trung bình | Thấp | Đã chạy trên nhánh chính |
 |---|---|---|---|---|---|
-| CHUNG | 14 | 7 | 5 | 2 | 0 |
+| CHUNG | 15 | 8 | 5 | 2 | 0 |
 | IDENTITY | 4 | 1 | 2 | 1 | 0 |
 | ORG | 1 | 1 | 0 | 0 | 0 |
 | DATA | 3 | 2 | 1 | 0 | 0 |
@@ -28,7 +28,7 @@ Khác với câu hỏi mở ở [BA-REVIEW](BA-REVIEW.md): câu hỏi mở chờ
 | DOCS | 2 | 0 | 2 | 0 | 0 |
 | WORKFLOW | 2 | 0 | 2 | 0 | 0 |
 | DECISION | 1 | 1 | 0 | 0 | 0 |
-| **Tổng** | 38 | 17 | 18 | 3 | 0 |
+| **Tổng** | 39 | 18 | 18 | 3 | 0 |
 Cột "Căn cứ" ở các bảng dưới cho biết mức chắc chắn của hiện trạng:
 
 | Căn cứ | Nghĩa |
@@ -56,6 +56,7 @@ Cột "Căn cứ" ở các bảng dưới cho biết mức chắc chắn của h
 | GAP-033 | **Chưa có thủ tục chuyển dữ liệu cá nhân ra nước ngoài**<br>Vùng AWS chính đã chốt là Tokyo (CR-008). Theo cách hiểu của đội sản phẩm, lưu dữ liệu cá nhân của khách Việt Nam tại đó nhiều khả năng là chuyển dữ liệu ra nước ngoài; chưa có hồ sơ đánh giá tác động, hồ sơ chuyển dữ liệu ra nước ngoài, hay thoả thuận xử lý dữ liệu với nhà cung cấp hạ tầng. | Cao | Pháp chế xác nhận thủ tục bắt buộc và thời điểm (LEGAL mục 4 câu 2), rồi lập hồ sơ trước khi đưa dữ liệu thật của khách Việt Nam lên Tokyo. Hợp đồng với khách nêu rõ nơi lưu. Khách bắt buộc lưu trong nước được phục vụ bằng một cell tại Việt Nam; mã không đổi nhờ bộ định tuyến tenant theo cell nhà. | Trước khi lên AWS · pháp chế | Đề xuất | Theo tài liệu |
 | GAP-037 | **Chưa gom được số liệu ESG**<br>Không có mô hình dữ liệu hay báo cáo nào cho số liệu môi trường, xã hội, quản trị. | Thấp | Theo dõi lộ trình chuẩn mực báo cáo trong nước. Khi IFRS S1, S2 hoặc chuẩn tương đương được ban hành chính thức: thêm loại dữ liệu ESG vào pipeline (dữ liệu hoạt động, hệ số phát thải, chỉ số nhân sự), kiểm chất lượng như dữ liệu khác, và mẫu báo cáo theo chuẩn. Trước đó chỉ ghi nhận nhu cầu của khách. | Sau các lát A · theo lộ trình chuẩn mực | Đề xuất | Theo tài liệu |
 | GAP-038 | **Chưa xuất được toàn bộ dữ liệu của doanh nghiệp**<br>Có xuất tệp Silver, Gold và kết quả từng phần; chưa có cách xuất toàn bộ dữ liệu của một doanh nghiệp, chưa có webhook, và một phần API chưa có đặc tả. | Trung bình | Việc nền xuất toàn bộ dữ liệu của một tenant ra kho tệp theo định dạng mở (CSV, JSON, Parquet) kèm mô tả cấu trúc, tải về qua liên kết có hạn. Đặc tả OpenAPI duy nhất cho toàn bộ backend (GAP-010). Webhook cho sự kiện chính (nạp xong, phân tích xong, cần duyệt). Cùng cơ chế xuất phục vụ quyền của chủ thể dữ liệu (POLICY-PRIVACY mục 8) và việc chấm dứt hợp đồng (POLICY-TERMS mục 8). | S3 và S4 · kaori-server, kaori-infra | Đề xuất | Đã kiểm trong mã |
+| GAP-039 | **Lớp truy cập dữ liệu bản Rust còn dựa vào kỷ luật ở bốn chỗ**<br>Rà soát kaori-db (22/11/2026) đã sửa ngay: rò bảng tạm và biến phiên giữa các tenant trên kết nối dùng lại, quyền đọc xuyên tenant không cần cấp phép, lỗi tạm thời của cơ sở dữ liệu bị coi là lỗi 500. Còn bốn chỗ chưa ép được bằng kiểu: (1) ai cũng dựng được TenantContext từ một UUID bất kỳ; (2) quyền quản trị là biến phiên app.is_admin mà tài khoản ứng dụng tự đặt được, nên một lỗi SQL injection thành rò xuyên tenant; (3) conn() trả &mut PgConnection, dùng được để tráo kết nối giữa hai giao dịch hoặc chạy COMMIT, SET thô; crate nghiệp vụ có sqlx thì tự mở kết nối được; (4) xung đột tuần tự hoá (40001, 40P01) chưa được tự thử lại; giao dịch chưa mang span có tenant_id (K-19); giao dịch quản trị của nhân viên chưa ghi nhật ký kiểm toán (K-6). | Cao | (1) Lát S1: TenantContext chỉ dựng từ VerifiedClaims của bộ kiểm token và từ việc đã nhận khỏi hàng đợi; constructor công khai bị cấm ngoài hai chỗ đó bằng clippy disallowed-methods theo từng crate. (2) Chính sách quản trị dựa vào role của Postgres thay vì biến phiên: AdminTx chạy SET LOCAL ROLE kaori_admin (role không đăng nhập được, tài khoản ứng dụng là thành viên), chính sách quản trị viết TO kaori_admin; trước khi có bản gốc MIG-151, CI chặn set_config, SET ROLE, CREATE TEMP xuất hiện ngoài kaori-db. (3) Trả handle theo giá trị có cài Executor thay vì &mut PgConnection; clippy disallowed-methods cấm PgPool::connect và Connection::connect ngoài kaori-db. (4) Db::tenant_retry thử lại tối đa ba lần với 40001 và 40P01 rồi mới trả DB.RETRY; TenantTx mở span có tenant_id; AdminTx do nhân viên mở ghi vào nhật ký kiểm toán. | S1 (1, 4) · trước khi gộp bản gốc MIG-151 (2) · S1 (3) · kaori-db, kaori-auth | Đề xuất | Đã kiểm trong mã |
 ## 3. Định danh và truy cập
 
 | Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
@@ -82,7 +83,7 @@ Cột "Căn cứ" ở các bảng dưới cho biết mức chắc chắn của h
 |---|---|---|---|---|---|---|
 | GAP-020 | **Cờ tin cậy của dự đoán tự mâu thuẫn**<br>Cờ chỉ dựa vào khả năng xếp hạng. Trên dữ liệu thật, giao diện báo đủ tin trong khi mô hình chỉ ngang đoán bừa. | Cao | Cờ tin cậy cần đủ năm điều kiện: AUC ≥ 0,65; nhóm nguy cơ cao trúng ≥ 1,2 lần đoán bừa; nhóm có ≥ 30 khách; nhóm ≤ 40% số khách; mức hơn tối đa có thể đạt (1 / tỉ lệ rời bỏ) ≥ 1,2. Khoảng thời gian định nghĩa rời bỏ suy ra từ dữ liệu. Chi tiết: PLAN-GAPS mục 3. | Lát phân tích | Đã quyết, có kế hoạch | Đã gặp khi chạy thật |
 | GAP-021 | **Chấm điểm khách hàng sập khi dữ liệu trùng nhiều**<br>Khi một giá trị chiếm quá một phần năm số khách, mọi khách nhận cùng điểm giữa ở chiều đó và không ai bị xếp nguy cơ cao. | Trung bình | Chấm theo hạng phần trăm, khách bằng nhau lấy hạng trung bình. Đã sửa ở hệ thống hiện tại; mang đúng cách chấm này sang bản mới. | Lát phân tích | Đã sửa ở hệ thống cũ (PR #460, chưa gộp) | Đã gặp khi chạy thật |
-| GAP-022 | **Các động cơ phân tích bị hoãn trong bản xây lại**<br>Dự đoán rời bỏ, phân nhóm, thống kê hiện viết bằng Python và không nằm trong tám lát cắt đầu. | Cao | Động cơ cũ tiếp tục phục vụ sau lớp cửa vào; bản Rust thay theo bốn lát A1 tới A4 ngay sau S4, mỗi lát qua phép so tương đương trên bộ dữ liệu mẫu rồi mới tắt phần tương ứng của động cơ cũ. Chi tiết: PLAN-GAPS mục 2. | Lát A1–A4, sau S4 | Đã quyết, có kế hoạch | Theo tài liệu |
+| GAP-022 | **Phần phân tích phải được xây lại mà khách không mất tính năng**<br>Dự đoán rời bỏ, phân nhóm, thống kê hiện viết bằng Python và không nằm trong tám lát cắt đầu. | Cao | Động cơ cũ tiếp tục phục vụ sau lớp cửa vào; bản Rust thay theo bốn lát A1 tới A4 ngay sau S4, mỗi lát qua phép so tương đương trên bộ dữ liệu mẫu rồi mới tắt phần tương ứng của động cơ cũ. Chi tiết: PLAN-GAPS mục 2. | Lát A1–A4, sau S4 | Đã quyết, có kế hoạch | Theo tài liệu |
 | GAP-023 | **Đánh giá mức trưởng thành chưa đối chiếu được với chuẩn quốc gia**<br>Phân hệ đánh giá theo năm trục riêng; chưa có ánh xạ sang sáu trụ cột của bộ chỉ số DBI. | Trung bình | Lập bảng ánh xạ từng trục của Kaori sang trụ cột DBI; xuất được báo cáo theo khung DBI từ cùng dữ liệu đánh giá. Cần đối chiếu văn bản gốc của Quyết định 2158/QĐ-BTTTT. | Sau S4 | Đề xuất | Theo tài liệu |
 ## 7. Trợ lý AI và cửa LLM
 

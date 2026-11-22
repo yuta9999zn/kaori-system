@@ -2,11 +2,11 @@
 code: PLAN-GAPS
 title: "Kế hoạch triển khai GAP-020, GAP-022, GAP-031"
 doc_type: plan
-version: 0.2.0
+version: 0.4.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/product/PLAN-GAPS.md
-hash: sha256:2828a29b58c5970c4c2ebe5b1d842f10c474684e4c0925f19b86ff4befdeec12
+hash: sha256:2483f10c066cae9360d72a3f31a46b0aed0a21f3a14173be2f7eb9a594177f44
 ---
 
 # Kế hoạch triển khai GAP-020, GAP-022, GAP-031
@@ -189,7 +189,22 @@ Kiểm thử bảng cho từng trường; kiểm thử tích hợp cho đăng k�
 2. Backend và frontend báo cùng một mã lỗi cho cùng một giá trị sai.
 3. Người dùng hiện có không bị khoá khỏi tài khoản khi quy tắc mật khẩu đổi.
 
-## 5. Cách triển khai và rà soát
+## 5. Thực hiện CR-010 (yêu cầu nghiệp vụ mới)
+
+Product Owner duyệt CR-010 ngày 22/11/2026. Các yêu cầu mới đều đứng trên cùng một nền: lớp truy cập dữ liệu có ngữ cảnh tenant (`kaori-db`) và hàng đợi bền vững. Vì vậy thứ tự là:
+
+| Bước | Việc | Yêu cầu phục vụ | Lát | Trạng thái |
+|---|---|---|---|---|
+| 1 | `kaori-db`: `TenantTx` có phạm vi pháp nhân, `AdminTx` tự vô hiệu ngữ cảnh tenant, ánh xạ lỗi cơ sở dữ liệu sang lớp lỗi; kiểm thử trên Postgres thật | Mọi yêu cầu; GAP-001 | S0 | Xong ở PR #461; bốn chỗ còn lại ghi ở GAP-039 |
+| 2 | Bộ nối hàng đợi bằng bảng Postgres (migration 0152), qua bộ kiểm thử hợp đồng của cổng; `/ready` theo cơ sở dữ liệu | BR-017, BR-018, BR-020 (đều là việc nền) | S0 | Xong ở PR #461 |
+| 3 | Xuất toàn bộ dữ liệu của tenant và webhook | BR-020; GAP-038 | S3–S4 | Chưa |
+| 4 | Danh mục dữ liệu: chủ sở hữu, mức nhạy cảm, chất lượng theo thời gian, thời hạn lưu | BR-016; GAP-035 | S4 | Chưa |
+| 5 | Nhập hoá đơn điện tử XML | BR-018; GAP-024 | S4 | Chưa |
+| 6 | Đánh giá mức trưởng thành khớp DBI; đo giá trị theo quy trình | BR-008, BR-009; GAP-023, GAP-025 | sau S4, A-lát | Chưa |
+| 7 | Tác tử AI là một loại node quy trình, có quyền hạn, ngân sách, danh tính, cổng duyệt | BR-017, BR-012; GAP-036 | S6 | Chưa |
+| 8 | Số liệu ESG | BR-019; GAP-037 | Theo lộ trình chuẩn mực | Theo dõi |
+
+## 6. Cách triển khai và rà soát
 
 Mỗi lát cắt ở trên đi qua quy trình ở [AGENT-OPS](AGENT-OPS.md):
 

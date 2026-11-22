@@ -86,14 +86,14 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
-| [BRD](BRD.md) | Yêu cầu nghiệp vụ (BRD) | Yêu cầu nghiệp vụ (BRD) | 0.4.0 | Đang duyệt |
+| [BRD](BRD.md) | Yêu cầu nghiệp vụ (BRD) | Yêu cầu nghiệp vụ (BRD) | 0.5.0 | Đang duyệt |
 | [STAKEHOLDERS](STAKEHOLDERS.md) | Các bên liên quan | Nghiệp vụ | 0.1.0 | Đang duyệt |
 | [FDD](FDD.md) | Thiết kế chức năng theo phân hệ (FDD) (11 tài liệu con) | Thiết kế chức năng (FDD) | 0.1.0 | Đang duyệt |
 | [UC](UC.md) | Danh mục use case | Nghiệp vụ | 0.2.0 | Đang duyệt |
-| [RAID](RAID.md) | Rủi ro, giả định, vấn đề, phụ thuộc (RAID) | Nghiệp vụ | 0.3.0 | Đang duyệt |
-| [CR](CR.md) | Sổ change request | Nghiệp vụ | 0.4.0 | Đang duyệt |
-| [GAPS](GAPS.md) | Sổ khoảng trống và giải pháp | Nghiệp vụ | 0.3.0 | Đang duyệt |
-| [BA-REVIEW](BA-REVIEW.md) | Rà soát nghiệp vụ và câu hỏi mở | Nghiệp vụ | 0.4.0 | Đang duyệt |
+| [RAID](RAID.md) | Rủi ro, giả định, vấn đề, phụ thuộc (RAID) | Nghiệp vụ | 0.4.0 | Đang duyệt |
+| [CR](CR.md) | Sổ change request | Nghiệp vụ | 0.5.0 | Đang duyệt |
+| [GAPS](GAPS.md) | Sổ khoảng trống và giải pháp | Nghiệp vụ | 0.5.0 | Đang duyệt |
+| [BA-REVIEW](BA-REVIEW.md) | Rà soát nghiệp vụ và câu hỏi mở | Nghiệp vụ | 0.5.0 | Đang duyệt |
 | [POLICY-TERMS](POLICY-TERMS.md) | Điều khoản sử dụng (bản nháp) | Chính sách (bản nháp) | 0.2.0 | Đang duyệt |
 | [POLICY-PRIVACY](POLICY-PRIVACY.md) | Chính sách bảo vệ dữ liệu cá nhân (bản nháp) | Chính sách (bản nháp) | 0.2.0 | Đang duyệt |
 
@@ -102,7 +102,7 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
 | [ARCH](ARCH.md) | Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud | Kiến trúc | 0.3.0 | Đang duyệt |
-| [REBUILD-RUST](REBUILD-RUST.md) | Kế hoạch xây lại: backend Rust, frontend Next.js | Kế hoạch | 0.3.0 | Đang duyệt |
+| [REBUILD-RUST](REBUILD-RUST.md) | Kế hoạch xây lại: backend Rust, frontend Next.js | Kế hoạch | 0.4.0 | Đang duyệt |
 | [DEPLOY-AWS](DEPLOY-AWS.md) | Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân | Kiến trúc | 0.3.0 | Đang duyệt |
 | [ERR-LOG](ERR-LOG.md) | Xử lý exception và ghi log | Kiến trúc | 0.3.0 | Đang duyệt |
 | [INV](INV.md) | Bất biến hệ thống (K-1 tới K-26) | Kiến trúc | 0.1.0 | Đang duyệt |

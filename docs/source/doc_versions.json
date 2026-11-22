@@ -1048,12 +1048,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-010 bước 1–2 xong (kaori-db, hàng đợi Postgres, PR #461); GAP-039 ghi bốn chỗ lớp truy cập dữ liệu còn dựa vào kỷ luật",
+    "change": "CHG-0009"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "222ab4d9344f0522e4ae9dd7b4ba4c17d975daa395775a5f3054865fb8f1bcf4"
+  "hash": "79c84f5d76c6410380b19c698c0fe709c843ab419fee5e5a72ef9fb4ddb269f2"
  },
  "BRD": {
   "history": [
@@ -1096,12 +1104,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-010 đã duyệt: thứ tự thực hiện (PLAN-GAPS mục 5); dọn chữ 'hoãn' còn sót về phần phân tích (REBUILD-RUST, GAP-022, R-02, ANALYSIS)",
+    "change": "CHG-0008"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "da3cb6cb3c4263e002a2cd6b25ba8ae4b481c9ea44d1f81b15c785952fee8273"
+  "hash": "1b8219ec5bba7a5975ce241e5c9ea0ca635f1a4fe554459b7d6d26849a67ef9c"
  },
  "CR": {
   "history": [
@@ -1136,12 +1152,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-010 đã duyệt: thứ tự thực hiện (PLAN-GAPS mục 5); dọn chữ 'hoãn' còn sót về phần phân tích (REBUILD-RUST, GAP-022, R-02, ANALYSIS)",
+    "change": "CHG-0008"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "d7f512a0041a41936b77a88bd6d5590a719fdc2150369da9778f873df0b304fe"
+  "hash": "eaa3bd89d31a7219b1e19d0e4a19cb19b2a06c69ea4275a6049eb415518941d5"
  },
  "DEPLOY-AWS": {
   "history": [
@@ -1520,12 +1544,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-010 đã duyệt: thứ tự thực hiện (PLAN-GAPS mục 5); dọn chữ 'hoãn' còn sót về phần phân tích (REBUILD-RUST, GAP-022, R-02, ANALYSIS)",
+    "change": "CHG-0008"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "d5f6096f0d7e454bf4b4941d3545fa3ad51396c928ce72f8596a02501efa953b"
+  "hash": "f951cbfbacf327336857615d1e04fb5152cf8c8db9486811c9cc6334fc1c8d9a"
  },
  "FDD-COMPLIANCE": {
   "history": [
@@ -1880,12 +1912,28 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-010 đã duyệt: thứ tự thực hiện (PLAN-GAPS mục 5); dọn chữ 'hoãn' còn sót về phần phân tích (REBUILD-RUST, GAP-022, R-02, ANALYSIS)",
+    "change": "CHG-0008"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-010 bước 1–2 xong (kaori-db, hàng đợi Postgres, PR #461); GAP-039 ghi bốn chỗ lớp truy cập dữ liệu còn dựa vào kỷ luật",
+    "change": "CHG-0009"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.5.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "1ac9ae6a7d1edc7c6042bb27ec45ad7d0d597da5e886fe9b27922b56b213b0a9"
+  "hash": "f9cbe9bd04c93eb7a1daf17502ccc398189ab61a64328472bba93ef998a98d99"
  },
  "GLOSSARY": {
   "history": [
@@ -2168,12 +2216,28 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-010 đã duyệt: thứ tự thực hiện (PLAN-GAPS mục 5); dọn chữ 'hoãn' còn sót về phần phân tích (REBUILD-RUST, GAP-022, R-02, ANALYSIS)",
+    "change": "CHG-0008"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-010 bước 1–2 xong (kaori-db, hàng đợi Postgres, PR #461); GAP-039 ghi bốn chỗ lớp truy cập dữ liệu còn dựa vào kỷ luật",
+    "change": "CHG-0009"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.4.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "2828a29b58c5970c4c2ebe5b1d842f10c474684e4c0925f19b86ff4befdeec12"
+  "hash": "2483f10c066cae9360d72a3f31a46b0aed0a21f3a14173be2f7eb9a594177f44"
  },
  "POLICY-PRIVACY": {
   "history": [
@@ -2480,12 +2544,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-010 đã duyệt: thứ tự thực hiện (PLAN-GAPS mục 5); dọn chữ 'hoãn' còn sót về phần phân tích (REBUILD-RUST, GAP-022, R-02, ANALYSIS)",
+    "change": "CHG-0008"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "210e9a79202d78a10983d68381cff18442575e435516f76b160c9ffc8bbc502a"
+  "hash": "e7a7cdc3124697c229613af19944442b7e61ea4a27d35728cbe874a2f0989f0b"
  },
  "REBUILD-RUST": {
   "history": [
@@ -2512,12 +2584,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-010 đã duyệt: thứ tự thực hiện (PLAN-GAPS mục 5); dọn chữ 'hoãn' còn sót về phần phân tích (REBUILD-RUST, GAP-022, R-02, ANALYSIS)",
+    "change": "CHG-0008"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "74b5118eee25b898796992e4f07860bdb14ae1110815b2f4db7dbaed377620bb"
+  "hash": "748c6bd962477cd1309a8533f0d07b182e74ca24ac0ca4d1faf00c950bb54c21"
  },
  "RELEASES": {
   "history": [

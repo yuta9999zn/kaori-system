@@ -1,0 +1,20 @@
+[package]
+name = "kaori-core"
+description = "Nền dùng chung của backend Kaori: mô hình lỗi RFC 7807 và ghi log có cấu trúc."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,23 @@
+[package]
+name = "kaori-db"
+description = "Lớp truy cập dữ liệu của backend Kaori: TenantTx, AdminTx, ánh xạ lỗi cơ sở dữ liệu."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+kaori-core = { path = "../kaori-core" }
+kaori-infra = { path = "../kaori-infra" }
+serde_json.workspace = true
+sqlx.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true

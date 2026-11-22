@@ -1,0 +1,58 @@
+name: backend
+
+# Backend Rust (backend/). Chạy khi có thay đổi trong backend/ hoặc chính tệp này.
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: rust / fmt, clippy, test
+    runs-on: ubuntu-latest
+    # Postgres thật cho kiểm thử của kaori-db (RLS, biến phiên, kết nối dùng lại).
+    # Mật khẩu dưới đây chỉ dùng trong máy chạy CI, mất khi job kết thúc.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg15
+        env:
+          POSTGRES_USER: owner
+          POSTGRES_PASSWORD: ci-only-owner
+          POSTGRES_DB: kaori_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U owner -d kaori_test"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      KAORI_TEST_DATABASE_URL: postgresql://owner:ci-only-owner@127.0.0.1:5432/kaori_test
+      KAORI_TEST_APP_DATABASE_URL: postgresql://kaori_app:ci-only-app@127.0.0.1:5432/kaori_test
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v6
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup default stable
+      - name: Tài khoản ứng dụng không vượt được RLS
+        run: |
+          PGPASSWORD=ci-only-owner psql -h 127.0.0.1 -U owner -d kaori_test -v ON_ERROR_STOP=1 -c "CREATE ROLE kaori_app LOGIN PASSWORD 'ci-only-app' NOSUPERUSER NOBYPASSRLS;"
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test
+        # Kiểm thử cần Postgres mang `#[ignore]` để máy không có Postgres báo "bỏ qua";
+        # CI có Postgres nên chạy cả chúng.
+        run: cargo test --workspace --locked -- --include-ignored

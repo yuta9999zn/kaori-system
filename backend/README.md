@@ -1,0 +1,57 @@
+# backend/ — Kaori backend viết bằng Rust
+
+Bản xây lại của backend (quyết định 22/11/2026). Kế hoạch: `REBUILD-RUST`; kiến trúc sẵn sàng cho cloud: `ARCH`; lỗi và log: `ERR-LOG` (đều trong bộ tài liệu, `docs/source/pages/architecture/`).
+
+Hiện có lát S0, phần nền:
+
+| Crate | Nội dung |
+|---|---|
+| `kaori-core` | `Config` (cấu hình có kiểu, vai `api`/`worker`/`all`), `Problem` (một kiểu lỗi duy nhất, RFC 7807, K-14), ghi log JSON có che thông tin nhạy cảm (K-5), mã UUIDv7 (K-21) |
+| `kaori-db` | Lớp truy cập dữ liệu duy nhất: `Db::tenant(ctx)` mở giao dịch có ngữ cảnh tenant để RLS lọc (K-1, K-12); `Db::admin(lý do)` mở giao dịch xuyên tenant, tự ghim biến tenant về UUID nil; `map_error` đổi lỗi Postgres sang `Problem` |
+| `kaori-infra` | Cổng hạ tầng và bộ nối chạy tại chỗ: `JobQueue` (bộ nhớ), `ObjectStore` (bộ nhớ, thư mục trên đĩa), `SecretStore` (bộ nhớ, biến môi trường); vòng chạy của vai `worker` có thử lại, hàng đợi lỗi và nhịp tim; bộ kiểm thử hợp đồng mà mọi bộ nối phải qua |
+| `kaori-server` | Tiến trình axum: lớp cửa vào (request_id, trace_id, log truy cập, bắt panic, quá hạn), `GET /health`, `GET /ready` |
+
+```text
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all --check
+cargo run -p kaori-server                 # máy lập trình: cả hai vai, cổng 8090
+docker build -t kaori-server .            # một image cho mọi môi trường
+```
+
+Kiểm thử của `kaori-db` chạy trên Postgres thật (RLS và kết nối dùng lại không kiểm được bằng đối tượng giả). Cần hai tài khoản: tài khoản chủ để dựng bảng thử, và tài khoản ứng dụng không vượt được RLS:
+
+```text
+docker run -d --name kaori-db-test -p 127.0.0.1:55432:5432   -e POSTGRES_USER=owner -e POSTGRES_PASSWORD=<mật khẩu> -e POSTGRES_DB=kaori_test pgvector/pgvector:pg15
+docker exec kaori-db-test psql -U owner -d kaori_test   -c "CREATE ROLE kaori_app LOGIN PASSWORD '<mật khẩu khác>' NOSUPERUSER NOBYPASSRLS;"
+export KAORI_TEST_DATABASE_URL=postgresql://owner:<mật khẩu>@127.0.0.1:55432/kaori_test
+export KAORI_TEST_APP_DATABASE_URL=postgresql://kaori_app:<mật khẩu khác>@127.0.0.1:55432/kaori_test
+cargo test --workspace -- --include-ignored
+```
+
+Kiểm thử cần Postgres mang `#[ignore]`: `cargo test` thường báo chúng là "bỏ qua". Chạy với `--include-ignored` mà thiếu hai biến thì chúng hỏng. CI luôn chạy với `--include-ignored`.
+
+## Cấu hình
+
+| Biến | Giá trị | Mặc định |
+|---|---|---|
+| `KAORI_ENV` | `local`, `staging`, `production` | `local` |
+| `KAORI_ROLE` | `api`, `worker`, `all` | `all` |
+| `KAORI_CELL` | tên cụm triển khai, có ở mọi dòng log | `local` |
+| `KAORI_BIND` | địa chỉ lắng nghe | `0.0.0.0:8090` |
+| `KAORI_QUEUE` | `memory` (chỉ khi `KAORI_ROLE=all`), `postgres`, `sqs` | `memory` |
+| `KAORI_OBJECT_STORE` | `fs`, `s3` | `fs` |
+| `KAORI_OBJECT_ROOT` | thư mục gốc khi `fs` | `./.data/objects` |
+| `KAORI_SECRETS` | `env` (cấm ở production, K-18), `aws` | `env` |
+| `KAORI_LOG_LEVEL` | `error`, `warn`, `info`, `debug`, `trace` | `info` |
+| `KAORI_REQUEST_TIMEOUT_S` | số giây | `30` |
+
+Cấu hình sai thì tiến trình dừng ngay và ghi `config.invalid` kèm tên biến và giá trị hợp lệ. Bộ nối `postgres`, `sqs`, `s3`, `aws` chưa có: chọn chúng thì tiến trình dừng với `adapter.not_available`.
+
+## Quy tắc
+
+- Handler trả `ApiResult<T>` và dùng `?`. Không tự ghi log lỗi, không tự dựng phản hồi lỗi: lớp cửa vào ghi mỗi lỗi đúng một lần, kèm `error_id` trùng với mã trả cho người gọi.
+- Mã nghiệp vụ chỉ dùng các cổng của `kaori-infra`, không gọi thẳng dịch vụ của một nhà cung cấp.
+- Mã nghiệp vụ chạm cơ sở dữ liệu chỉ qua `TenantTx` hoặc `AdminTx` của `kaori-db`, không tự đặt biến phiên. `TenantContext` dựng từ token đã kiểm hoặc từ bản ghi của việc nền, không từ dữ liệu client gửi.
+- Thêm một bộ nối: cài trait của cổng, rồi gọi hàm tương ứng trong `kaori_infra::contract` từ kiểm thử của bộ nối.
+- Việc lâu hơn vài giây đi qua `JobQueue`; người xử lý phải idempotent vì việc được giao ít nhất một lần.

@@ -1,32 +1,15 @@
 //! Vòng chạy của vai `worker`: không việc nào kẹt, có nhịp tim, log mang ngữ cảnh của việc.
 
-use std::io::Write;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
-use kaori_core::telemetry::{subscriber, LogContext};
 use kaori_core::Problem;
 use kaori_infra::worker::{run, Handlers, WorkerConfig};
 use kaori_infra::{JobQueue, MemoryQueue, NewJob};
 use serde_json::Value;
 use tokio::sync::watch;
 use tracing::Instrument;
-
-#[derive(Clone, Default)]
-struct Buf(Arc<Mutex<Vec<u8>>>);
-
-impl Write for Buf {
-    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
-        if let Ok(mut b) = self.0.lock() {
-            b.extend_from_slice(data);
-        }
-        Ok(data.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
 
 fn cfg() -> WorkerConfig {
     WorkerConfig {
@@ -46,27 +29,14 @@ fn job(kind: &str) -> NewJob {
 
 /// Chạy worker `for_ms` mili giây rồi dừng êm; trả các dòng log.
 async fn run_for(queue: Arc<MemoryQueue>, handlers: Handlers, for_ms: u64) -> Vec<Value> {
-    let buf = Buf::default();
-    let writer = buf.clone();
-    let ctx = LogContext {
-        service: "kaori-worker".into(),
-        env: "test".into(),
-        version: "0".into(),
-        cell: "t".into(),
-    };
-    let guard = tracing::subscriber::set_default(subscriber(ctx, tracing::Level::INFO, move || writer.clone()));
+    let capture = kaori_core::telemetry::capture::start();
     let (stop_tx, stop_rx) = watch::channel(false);
     let q: Arc<dyn JobQueue> = queue;
     let worker = tokio::spawn(run(q, handlers, cfg(), stop_rx).in_current_span());
     tokio::time::sleep(Duration::from_millis(for_ms)).await;
     let _ = stop_tx.send(true);
     let _ = worker.await;
-    drop(guard);
-    let raw = buf.0.lock().map(|b| b.clone()).unwrap_or_default();
-    String::from_utf8_lossy(&raw)
-        .lines()
-        .filter_map(|l| serde_json::from_str(l).ok())
-        .collect()
+    capture.lines()
 }
 
 fn events(lines: &[Value], name: &str) -> Vec<Value> {

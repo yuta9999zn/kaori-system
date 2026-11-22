@@ -1,8 +1,6 @@
 //! K-14: mọi kết cục lỗi của HTTP là một phản hồi RFC 7807 có `error_id`,
 //! không lộ nguyên nhân gốc, và được ghi log đúng một lần kèm ngữ cảnh.
 
-use std::io::Write;
-use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use axum::body::Body;
@@ -10,7 +8,6 @@ use axum::http::{Request, StatusCode};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use http_body_util::BodyExt;
-use kaori_core::telemetry::{subscriber, LogContext};
 use kaori_core::Problem;
 use kaori_server::http::{wrap, ApiJson, ApiResult, HttpConfig, PROBLEM_CONTENT_TYPE, REQUEST_ID_HEADER};
 use serde::Deserialize;
@@ -238,38 +235,10 @@ async fn inbound_traceparent_sets_the_trace_id() {
 
 // ── Log: đúng một dòng mỗi request, đủ ngữ cảnh, không lộ bí mật ──────────
 
-#[derive(Clone, Default)]
-struct Buf(Arc<Mutex<Vec<u8>>>);
-
-impl Write for Buf {
-    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
-        if let Ok(mut b) = self.0.lock() {
-            b.extend_from_slice(data);
-        }
-        Ok(data.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
 async fn logged(req: Request<Body>) -> (Value, Vec<Value>) {
-    let buf = Buf::default();
-    let writer = buf.clone();
-    let ctx = LogContext {
-        service: "kaori-server".into(),
-        env: "test".into(),
-        version: "0".into(),
-        cell: "t".into(),
-    };
-    let guard = tracing::subscriber::set_default(subscriber(ctx, tracing::Level::INFO, move || writer.clone()));
+    let capture = kaori_core::telemetry::capture::start();
     let (_, _, body) = call(req).await;
-    drop(guard);
-    let raw = buf.0.lock().map(|b| b.clone()).unwrap_or_default();
-    let lines = String::from_utf8_lossy(&raw)
-        .lines()
-        .filter_map(|l| serde_json::from_str(l).ok())
-        .collect();
+    let lines = capture.lines();
     (body, lines)
 }
 

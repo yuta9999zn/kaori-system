@@ -272,6 +272,91 @@ pub fn init(ctx: LogContext) {
     let _ = tracing::subscriber::set_global_default(sub);
 }
 
+/// Bắt log trong kiểm thử.
+///
+/// Mỗi kiểm thử đặt bộ ghi log riêng theo luồng (`set_default`) là cách dễ
+/// nghĩ ra nhưng chập chờn khi nhiều kiểm thử chạy song song: `tracing` ghi
+/// nhớ "điểm ghi log này có ai nghe không" cho cả tiến trình, nên một kiểm thử
+/// có thể không nhận được sự kiện nào. Ở đây có MỘT bộ ghi toàn cục, cài một
+/// lần; nó ghi vào bộ đệm của luồng đang chạy. Kiểm thử chạy trên runtime một
+/// luồng (mặc định của `#[tokio::test]`) nên mọi sự kiện của nó nằm trên cùng luồng.
+pub mod capture {
+    use std::cell::RefCell;
+    use std::io::Write;
+    use std::sync::{Arc, Mutex, OnceLock};
+
+    use serde_json::Value;
+    use tracing::Level;
+
+    use super::{subscriber, LogContext};
+
+    type Buf = Arc<Mutex<Vec<u8>>>;
+
+    thread_local! {
+        static CURRENT: RefCell<Option<Buf>> = const { RefCell::new(None) };
+    }
+
+    struct ThreadWriter;
+
+    impl Write for ThreadWriter {
+        fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+            CURRENT.with(|c| {
+                if let Some(buf) = c.borrow().as_ref() {
+                    if let Ok(mut b) = buf.lock() {
+                        b.extend_from_slice(data);
+                    }
+                }
+            });
+            Ok(data.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    fn install() {
+        static ONCE: OnceLock<()> = OnceLock::new();
+        ONCE.get_or_init(|| {
+            let ctx = LogContext {
+                service: "kaori-test".into(),
+                env: "test".into(),
+                version: "0".into(),
+                cell: "t".into(),
+            };
+            let _ = tracing::subscriber::set_global_default(subscriber(ctx, Level::INFO, || ThreadWriter));
+        });
+    }
+
+    /// Bắt đầu bắt log của luồng hiện tại; dừng khi `Capture` bị huỷ.
+    pub struct Capture {
+        buf: Buf,
+    }
+
+    pub fn start() -> Capture {
+        install();
+        let buf: Buf = Arc::new(Mutex::new(Vec::new()));
+        CURRENT.with(|c| *c.borrow_mut() = Some(buf.clone()));
+        Capture { buf }
+    }
+
+    impl Capture {
+        /// Các dòng log đã bắt, mỗi dòng một đối tượng JSON.
+        pub fn lines(&self) -> Vec<Value> {
+            let raw = self.buf.lock().map(|b| b.clone()).unwrap_or_default();
+            String::from_utf8_lossy(&raw)
+                .lines()
+                .filter_map(|l| serde_json::from_str(l).ok())
+                .collect()
+        }
+    }
+
+    impl Drop for Capture {
+        fn drop(&mut self) {
+            CURRENT.with(|c| *c.borrow_mut() = None);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

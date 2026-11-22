@@ -100,7 +100,7 @@ export default function CustomersPage() {
       key: "code",
       header: t("customersPage.colCode"),
       render: (r) => (
-        <Link href={`/customers/${r.customer_id}`} className="text-tiny font-mono text-brand-600 hover:underline">
+        <Link href={`/p2/customers/${r.customer_id}`} className="text-tiny font-mono text-brand-600 hover:underline">
           {r.code}
         </Link>
       ),
@@ -110,7 +110,7 @@ export default function CustomersPage() {
       header: t("customersPage.colCustomer"),
       render: (r) => (
         <div className="min-w-0">
-          <Link href={`/customers/${r.customer_id}`} className="text-body-strong text-ink hover:text-brand-500 truncate block">
+          <Link href={`/p2/customers/${r.customer_id}`} className="text-body-strong text-ink hover:text-brand-500 truncate block">
             {r.customer_name}
           </Link>
           <p className="text-tiny text-[var(--color-ink-muted)] truncate">

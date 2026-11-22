@@ -226,7 +226,7 @@ const NAV_TREE_ALL: NavGroup[] = [
       { title: 'Tổng quan',  path: '/p2/strategy',                  phase: 2 },
       { title: 'OKR',         path: '/p2/strategy/okr',              phase: 2 },
       { title: 'Lộ trình',    path: '/p2/strategy/timeline',         phase: 2 },
-      { title: 'Họp đánh giá', path: '/p2/strategy/review-meetings', phase: 2 },
+      { title: 'Họp đánh giá', path: '/p2/strategy/review-meeting', phase: 2 },
     ],
   },
   {
@@ -261,7 +261,17 @@ const NAV_TREE_ALL: NavGroup[] = [
     icon:  Users,
     section: 'Khách hàng & Báo cáo',
     children: [
+      { title: 'Danh sách',     path: '/p2/customers',          phase: 1 },
       { title: 'Rủi ro & ROI',  path: '/p2/customers/at-risk',  phase: 2 },
+    ],
+  },
+  {
+    title: 'Đối tác',
+    icon:  FolderKanban,
+    section: 'Khách hàng & Báo cáo',
+    children: [
+      { title: 'Nhà cung cấp',      path: '/p2/vendors',            phase: 1 },
+      { title: 'Hợp đồng đối tác',  path: '/p2/contracts/partners', phase: 1 },
     ],
   },
   {
@@ -269,7 +279,7 @@ const NAV_TREE_ALL: NavGroup[] = [
     icon:  Users,
     section: 'Khách hàng & Báo cáo',
     children: [
-      { title: 'Danh sách',      path: '/p2/users',         phase: 1 },
+      { title: 'Danh sách',      path: '/p2/users/manager',         phase: 1 },
       { title: 'Mời người dùng', path: '/p2/users/invite',  phase: 1 },
     ],
   },
@@ -278,10 +288,10 @@ const NAV_TREE_ALL: NavGroup[] = [
     icon:  FileText,
     section: 'Khách hàng & Báo cáo',
     children: [
-      { title: 'Tổng quan',           path: '/p2/reports',          phase: 2 },
+      { title: 'Tổng quan',           path: '/p2/reports/hub',          phase: 2 },
       { title: 'Tự động',              path: '/p2/reports/auto',     phase: 2 },
       { title: 'Trình dựng',           path: '/p2/reports/builder',  phase: 2 },
-      { title: 'Mẫu',                  path: '/p2/reports/templates',phase: 2 },
+      { title: 'Mẫu',                  path: '/p2/reports/template',phase: 2 },
     ],
   },
 
@@ -299,7 +309,7 @@ const NAV_TREE_ALL: NavGroup[] = [
     icon:  CreditCard,
     section: 'Hệ thống',
     children: [
-      { title: 'Tổng quan',  path: '/p2/subscription',         phase: 1 },
+      { title: 'Tổng quan',  path: '/p2/subscription/quota-screen',         phase: 1 },
       { title: 'Nâng cấp',    path: '/p2/subscription/upgrade', phase: 1 },
     ],
   },
@@ -317,9 +327,9 @@ const NAV_TREE_ALL: NavGroup[] = [
     icon:  BookOpen,
     section: 'Hệ thống',
     children: [
-      { title: 'Cài đặt',     path: '/settings',    phase: 1 },
+      { title: 'Cài đặt',     path: '/p2/settings',    phase: 1 },
       // L6 spec 2026-09-03 — chọn động cơ AI + BYOK + ngân sách.
-      { title: 'Cài đặt AI',  path: '/settings/ai', phase: 1 },
+      { title: 'Cài đặt AI',  path: '/p2/settings/ai', phase: 1 },
     ],
   },
 ];

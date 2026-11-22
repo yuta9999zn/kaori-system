@@ -161,7 +161,7 @@ export default function DecisionDetailWiredPage({ decisionId }: { decisionId: st
         title={d?.subject ?? t('templates32bDecisionsIdWired.pageTitleFallback')}
         description={d ? `${d.decision_type} · ${formatDateTime(d.created_at)}` : t('templates32bDecisionsIdWired.pageLoading')}
         actions={
-          <Button variant="tertiary" onClick={() => (window.location.href = '/decisions')}>
+          <Button variant="tertiary" onClick={() => (window.location.href = '/p2/decisions')}>
             <ChevronLeft className="w-4 h-4 mr-1" /> {t('templates32bDecisionsIdWired.backToList')}
           </Button>
         }

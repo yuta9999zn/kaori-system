@@ -396,7 +396,7 @@ export default function SettingsAiPage() {
                     <p className="font-medium">{t('settingsAi.effectiveLocal.badge')}</p>
                     <p className="mt-1">{current.effective_local_reason}</p>
                     {!current.consent_external_ai && (
-                      <Link href="/settings"
+                      <Link href="/p2/settings"
                             className="mt-2 inline-flex items-center gap-1 underline">
                         {t('settingsAi.consent.link')}
                         <ExternalLink className="w-3 h-3" />

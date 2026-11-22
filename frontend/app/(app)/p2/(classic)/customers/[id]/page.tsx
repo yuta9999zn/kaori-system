@@ -143,7 +143,7 @@ export default function CustomerDetailPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link href="/customers">
+        <Link href="/p2/customers">
           <Button variant="ghost"><ArrowLeft className="w-4 h-4 mr-1" /> {t("idPage.backToList")}</Button>
         </Link>
         <div>

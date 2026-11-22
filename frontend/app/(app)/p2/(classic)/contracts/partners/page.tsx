@@ -157,7 +157,7 @@ function CustomerContractsList({ statusFilter }: { statusFilter: string }) {
       key: "customer_name",
       header: t('contractsPage.colCustomer'),
       render: (r) => (
-        <Link href={`/customers/${r.customer_id}`} className="text-tiny text-ink hover:text-brand-500 truncate block">
+        <Link href={`/p2/customers/${r.customer_id}`} className="text-tiny text-ink hover:text-brand-500 truncate block">
           {r.customer_name ?? "—"}
         </Link>
       ),
@@ -196,7 +196,7 @@ function VendorContractsList({ statusFilter }: { statusFilter: string }) {
       key: "vendor_name",
       header: t('contractsPage.colVendor'),
       render: (r) => (
-        <Link href={`/vendors/${r.vendor_id}`} className="text-tiny text-ink hover:text-brand-500 truncate block">
+        <Link href={`/p2/vendors/${r.vendor_id}`} className="text-tiny text-ink hover:text-brand-500 truncate block">
           {r.vendor_name ?? "—"}
         </Link>
       ),

@@ -91,7 +91,7 @@ function SsoCallbackInner() {
         );
         localStorage.setItem("kaori.refresh_token", data.refreshToken);
         setPhase("redirecting");
-        router.replace("/dashboard");
+        router.replace("/p2/dashboard");
       } catch (err: unknown) {
         if (cancelled) return;
         const res = (err as any)?.response;

@@ -303,11 +303,8 @@ function Header({ onMenuToggle }: { onMenuToggle: () => void }) {
                 <p className="text-sm font-semibold text-[var(--text-primary)]">{ws.user_email || t('shell.account')}</p>
                 <p className="text-xs text-[var(--text-secondary)] mt-0.5">{t('shell.roleLabel')}: <span className="font-medium">{ws.user_role}</span></p>
               </div>
-              <a href="/settings" className="flex items-center px-4 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-app)]">
+              <a href="/p2/settings" className="flex items-center px-4 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-app)]">
                 <Settings className="w-4 h-4 mr-2 text-[var(--text-secondary)]" /> {t('shell.settings')}
-              </a>
-              <a href="/p2/auth/sessions" className="flex items-center px-4 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-app)]">
-                <ShieldCheck className="w-4 h-4 mr-2 text-[var(--text-secondary)]" /> {t('shell.sessions')}
               </a>
               <div className="border-t border-[var(--border-color)]/60 mt-1 pt-1">
                 <button onClick={logout} className="w-full flex items-center px-4 py-2 text-sm text-[var(--state-error)] hover:bg-[var(--state-error)]/8">

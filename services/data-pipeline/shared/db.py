@@ -280,6 +280,15 @@ def _coerce_uuid(value: Union[str, UUID, None]) -> str | None:
     return str(UUID(value))
 
 
+# Không khớp enterprise nào; dùng để vô hiệu GUC tenant trên kết nối
+# xuyên tenant (xem acquire_cross_tenant).
+NIL_TENANT_UUID = "00000000-0000-0000-0000-000000000000"
+_PIN_NIL_TENANT_SQL = (
+    "SELECT set_config('app.enterprise_id',         $1, true), "
+    "       set_config('app.current_enterprise_id', $1, true)"
+)
+
+
 @contextlib.asynccontextmanager
 async def acquire_cross_tenant() -> AsyncIterator[asyncpg.Connection]:
     """Yield a connection authorised for cross-tenant work under NOBYPASSRLS.
@@ -299,9 +308,20 @@ async def acquire_cross_tenant() -> AsyncIterator[asyncpg.Connection]:
 
     ``LOCAL`` nên thiết lập hết hiệu lực khi transaction kết thúc; kết
     nối trả về pool sạch trạng thái admin.
+
+    GUC tenant cũng được ghim về ``NIL_TENANT_UUID``. GUC tự đặt từng bị
+    ``SET LOCAL`` trên một session sẽ đọc lại là ``''`` (không phải NULL)
+    sau khi transaction đó kết thúc, nên trên kết nối pool từng phục vụ
+    ``acquire_for_tenant``, vế ``current_setting('app.enterprise_id',
+    true)::uuid`` của policy tenant ném ``invalid input syntax for type
+    uuid: ""`` — Postgres không ngắt mạch OR với ``admin_bypass_*``. Mọi
+    lượt quét watchdog sau lượt đầu chết như vậy (phát hiện 21/11/2026).
+    UUID nil ép kiểu được và không khớp enterprise nào, nên chỉ policy
+    admin cho thấy dòng.
     """
     pool = get_pool()
     async with pool.acquire() as conn:
         async with conn.transaction():
             await conn.execute("SET LOCAL app.is_admin = 'true'")
+            await conn.execute(_PIN_NIL_TENANT_SQL, NIL_TENANT_UUID)
             yield conn

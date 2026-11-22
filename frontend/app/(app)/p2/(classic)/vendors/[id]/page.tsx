@@ -131,7 +131,7 @@ export default function VendorDetailPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link href="/vendors"><Button variant="ghost"><ArrowLeft className="w-4 h-4 mr-1" /> {t("idPage4.back")}</Button></Link>
+        <Link href="/p2/vendors"><Button variant="ghost"><ArrowLeft className="w-4 h-4 mr-1" /> {t("idPage4.back")}</Button></Link>
         <div>
           <h1 className="text-h1 font-serif text-ink flex items-center gap-2">
             <Building2 className="w-5 h-5 text-brand-500" />

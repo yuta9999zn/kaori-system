@@ -73,20 +73,49 @@ def rfm_risk_label(total: float, max_score: float) -> str:
     return "Thấp"
 
 
-def _rfm_total(feats: pd.DataFrame) -> tuple[pd.Series, float]:
-    """Tổng điểm RFM y hệt heuristic template (qcut 1-5 mỗi chiều) và mức
-    tối đa. Tổng THẤP = nguy cơ cao."""
+RFM_NEUTRAL_SCORE = 3.0  # chiều không đo được (toàn NaN / mọi khách như nhau)
+
+
+def rfm_quintile_score(values: pd.Series, *, higher_is_better: bool) -> pd.Series:
+    """Điểm 1-5 theo vị trí phần trăm của khách trong phân phối một chiều.
+
+    Trước đây dùng ``pd.qcut(q=5, labels=5 nhãn, duplicates="drop")``. Khi một
+    giá trị chiếm quá 20% (72% khách mua đúng 1 lần, 72% không có giá trị —
+    dữ liệu M&A Kaori Partners 21/11/2026), qcut gộp mép bin, số nhãn không
+    còn khớp, ném ``ValueError`` → MỌI khách nhận điểm trung tính 3 cho chiều
+    đó. Hai chiều thoái hoá thì tổng thấp nhất là 3+3+1 = 7, cao hơn ngưỡng
+    "Cao" 6 → về cấu trúc không ai bị xếp nguy cơ Cao.
+
+    Nay xếp hạng phần trăm, khách bằng điểm nhau lấy hạng TRUNG BÌNH
+    (``method="average"``): hai khách giống hệt luôn cùng điểm (cách sửa phổ
+    biến ``rank(method="first")`` chia điểm theo thứ tự dòng — 1.964 nhóm khách
+    giống hệt bị chấm khác nhau trên dữ liệu thật), và trên dữ liệu không
+    trùng nhiều thì kết quả vẫn là ngũ phân vị như cũ.
+    """
+    pct = values.rank(method="average", ascending=higher_is_better, pct=True)
+    if values.nunique(dropna=True) <= 1:
+        # Ai cũng như nhau thì chiều này không phân biệt được ai — trung tính,
+        # thay vì đẩy cả tập về một đầu thang.
+        return pd.Series(RFM_NEUTRAL_SCORE, index=values.index)
+    return np.ceil(pct * 5).clip(1, 5).fillna(RFM_NEUTRAL_SCORE)
+
+
+def rfm_dimension_scores(feats: pd.DataFrame) -> dict[str, pd.Series]:
+    """Điểm 1-5 cho từng chiều RFM có mặt. Recency: càng lâu chưa mua càng
+    thấp điểm; frequency/monetary: càng nhiều càng cao điểm."""
     dims = ["recency", "frequency"] + (["monetary"] if "monetary" in feats else [])
+    return {dim: rfm_quintile_score(feats[dim], higher_is_better=dim != "recency")
+            for dim in dims}
+
+
+def _rfm_total(feats: pd.DataFrame) -> tuple[pd.Series, float]:
+    """Tổng điểm RFM y hệt template churn và mức tối đa. Tổng THẤP = nguy cơ
+    cao."""
+    scores = rfm_dimension_scores(feats)
     total = pd.Series(0.0, index=feats.index)
-    for dim in dims:
-        labels = [5, 4, 3, 2, 1] if dim == "recency" else [1, 2, 3, 4, 5]
-        try:
-            scores = pd.qcut(feats[dim], q=5, labels=labels,
-                             duplicates="drop").astype(float)
-        except ValueError:
-            scores = pd.Series(3.0, index=feats.index)
-        total += scores.fillna(3.0)
-    return total, 5.0 * len(dims)
+    for s in scores.values():
+        total += s
+    return total, 5.0 * len(scores)
 
 
 def _flag_metrics(y: pd.Series, flagged: np.ndarray) -> dict:

@@ -242,3 +242,45 @@ async def test_backtest_crash_is_reported_as_error_not_short_history(monkeypatch
     data = next(b for b in blocks if b["id"] == "model_report")["data"]
     assert data["declined"] == "error"
     assert "lỗi" in data["reason"] and "lịch sử" not in data["reason"]
+
+
+# ── Điểm RFM 1-5 khi dữ liệu trùng nhiều (phát hiện 21/11/2026) ──────────────
+
+def test_rfm_scores_survive_a_dimension_dominated_by_one_value():
+    """72% khách mua 1 lần + 72% không có giá trị: qcut cũ ném ValueError →
+    mọi khách 3 điểm ở 2 chiều → tổng thấp nhất 7 > ngưỡng Cao 6."""
+    from ai_orchestrator.reasoning.legacy_analytics.engines import churn_ml
+    n = 1000
+    rng = np.random.default_rng(7)
+    one_timer = np.arange(n) < 720
+    feats = pd.DataFrame({
+        "recency": rng.integers(0, 2000, n),
+        "frequency": np.where(one_timer, 1, rng.integers(2, 20, n)),
+        "monetary": np.where(one_timer, 0.0, rng.uniform(1, 1e6, n)),
+    })
+    total, max_score = churn_ml._rfm_total(feats)
+    labels = total.apply(lambda s: churn_ml.rfm_risk_label(s, max_score))
+    assert (labels == "Cao").any()
+    # Khách mua nhiều lần phải được điểm tần suất cao hơn khách mua 1 lần.
+    freq = churn_ml.rfm_quintile_score(feats["frequency"], higher_is_better=True)
+    assert freq[~one_timer].min() > freq[one_timer].max()
+
+
+def test_rfm_identical_customers_always_get_identical_scores():
+    from ai_orchestrator.reasoning.legacy_analytics.engines import churn_ml
+    feats = pd.DataFrame({"recency": [30] * 50 + list(range(50)),
+                          "frequency": [1] * 50 + list(range(1, 51)),
+                          "monetary": [0.0] * 50 + list(range(50))})
+    total, _ = churn_ml._rfm_total(feats)
+    assert total.iloc[:50].nunique() == 1
+
+
+def test_rfm_scores_are_quintiles_on_untied_data_and_neutral_when_all_equal():
+    from ai_orchestrator.reasoning.legacy_analytics.engines import churn_ml
+    s = pd.Series(np.arange(1000, dtype=float))
+    up = churn_ml.rfm_quintile_score(s, higher_is_better=True)
+    assert up.value_counts().to_dict() == {1.0: 200, 2.0: 200, 3.0: 200, 4.0: 200, 5.0: 200}
+    down = churn_ml.rfm_quintile_score(s, higher_is_better=False)
+    assert down.iloc[0] == 5.0 and down.iloc[-1] == 1.0  # recency: lâu nhất = 1
+    flat = churn_ml.rfm_quintile_score(pd.Series([4.0] * 10), higher_is_better=True)
+    assert (flat == churn_ml.RFM_NEUTRAL_SCORE).all()

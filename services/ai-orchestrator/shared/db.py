@@ -305,6 +305,15 @@ def _coerce_uuid(value: Union[str, UUID, None]) -> str | None:
 # Migration 024 prep — cross-tenant aggregation helper.
 # ---------------------------------------------------------------------------
 
+# Matches no enterprise; used to neutralise tenant GUCs on cross-tenant
+# connections (see acquire_cross_tenant).
+NIL_TENANT_UUID = "00000000-0000-0000-0000-000000000000"
+_PIN_NIL_TENANT_SQL = (
+    "SELECT set_config('app.enterprise_id',         $1, true), "
+    "       set_config('app.current_enterprise_id', $1, true)"
+)
+
+
 @contextlib.asynccontextmanager
 async def acquire_cross_tenant() -> AsyncIterator[asyncpg.Connection]:
     """Yield a connection authorised for cross-tenant aggregation under
@@ -325,9 +334,21 @@ async def acquire_cross_tenant() -> AsyncIterator[asyncpg.Connection]:
 
     Setting expires on transaction commit/rollback (LOCAL), so the
     connection returns to the pool with no lingering admin state.
+
+    Tenant GUCs are pinned to ``NIL_TENANT_UUID`` too. A custom GUC that
+    was ever ``SET LOCAL`` on a session reads back as ``''`` (not NULL)
+    once that transaction ends, so on a pooled connection previously used
+    by ``acquire_for_tenant`` the tenant policy's
+    ``current_setting('app.enterprise_id', true)::uuid`` raises
+    ``invalid input syntax for type uuid: ""`` — Postgres does not
+    short-circuit the OR with ``admin_bypass_*``. Every watchdog sweep
+    after the first one died this way (finding 2026-11-21). The nil UUID
+    casts cleanly and matches no enterprise, so the admin policy alone
+    grants visibility.
     """
     pool = get_pool()
     async with pool.acquire(timeout=_acquire_timeout_s()) as conn:
         async with conn.transaction():
             await conn.execute("SET LOCAL app.is_admin = 'true'")
+            await conn.execute(_PIN_NIL_TENANT_SQL, NIL_TENANT_UUID)
             yield conn

@@ -59,7 +59,9 @@ dependency-reduced-pom.xml
 # ─── Editors ────────────────────────────────────────────────────────
 .vscode/
 .idea/
-.claude/
+.claude/*
+# Bộ agent rà soát là một phần của quy trình dự án: commit vào repo.
+!.claude/agents/
 *.iml
 *.swp
 *.swo

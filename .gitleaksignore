@@ -8,3 +8,15 @@
 # in commit 7d1bfe9 — gitleaks generic-api-key rule (entropy 3.59) hit on
 # the legacy commit. Not a secret — purely a test fixture passed to a mock.
 784afd4eb4a52dca365444e672e0b081cbf1b4cf:services/ai-orchestrator/tests/test_dlq_console.py:generic-api-key:479
+
+# False positive: bản đầu của docs/*/build-stamp.json (commit 8651d43) lưu băm
+# sha256 của từng tệp sinh ra theo tên tệp; các dòng "…API….md": "<hex>" bị
+# luật generic-api-key coi là khoá API. Đó là băm nội dung tệp tài liệu, không
+# phải bí mật. Commit kế tiếp đổi tệp dấu sang một băm gộp nên không tái diễn.
+8651d431665764b5fb1a9e69929fc0c6b9996e34:docs/document-base/build-stamp.json:generic-api-key:5
+8651d431665764b5fb1a9e69929fc0c6b9996e34:docs/document-base/build-stamp.json:generic-api-key:54
+8651d431665764b5fb1a9e69929fc0c6b9996e34:docs/document-base/build-stamp.json:generic-api-key:55
+8651d431665764b5fb1a9e69929fc0c6b9996e34:docs/document-base/build-stamp.json:generic-api-key:56
+8651d431665764b5fb1a9e69929fc0c6b9996e34:docs/site/build-stamp.json:generic-api-key:46
+8651d431665764b5fb1a9e69929fc0c6b9996e34:docs/site/build-stamp.json:generic-api-key:47
+8651d431665764b5fb1a9e69929fc0c6b9996e34:docs/site/build-stamp.json:generic-api-key:48

@@ -1,0 +1,2578 @@
+[
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/admin/dlq",
+  "summary": "Dlq Overview",
+  "tag": "DLQ Console"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/admin/dlq/chat/{outbox_id}/retry",
+  "summary": "Retry Chat",
+  "tag": "DLQ Console"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/admin/dlq/intake/{kind}/{intake_id}/requeue",
+  "summary": "Requeue Intake",
+  "tag": "DLQ Console"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/admin/dlq/notification/{outbox_id}/discard",
+  "summary": "Discard Notification",
+  "tag": "DLQ Console"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/admin/dlq/notification/{outbox_id}/retry",
+  "summary": "Retry Notification",
+  "tag": "DLQ Console"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/admin/dlq/run/{run_id}/replay",
+  "summary": "Replay Workflow Run",
+  "tag": "DLQ Console"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/admin/dlq/{source}",
+  "summary": "List Dlq Items",
+  "tag": "DLQ Console"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/admin/incidents",
+  "summary": "List Incidents",
+  "tag": "Incidents (EU AI Act, ADR-0041)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/admin/incidents",
+  "summary": "Create Incident",
+  "tag": "Incidents (EU AI Act, ADR-0041)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/admin/incidents/summary",
+  "summary": "Incidents Summary",
+  "tag": "Incidents (EU AI Act, ADR-0041)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/admin/incidents/{incident_id}",
+  "summary": "Update Incident",
+  "tag": "Incidents (EU AI Act, ADR-0041)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/admin/reconcile/sweep",
+  "summary": "Admin Reconcile Sweep",
+  "tag": "Admin"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/admin/workflow-runs/{run_id}/reconcile",
+  "summary": "Admin Reconcile Run",
+  "tag": "Admin"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/adoption/health/cohort-compare",
+  "summary": "Cohort Compare",
+  "tag": "Process Mining"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/adoption/interventions/trigger",
+  "summary": "Trigger Intervention",
+  "tag": "Adoption"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/ai-preferences",
+  "summary": "Get Preferences",
+  "tag": "AI Preferences"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PUT",
+  "path": "/ai-preferences",
+  "summary": "Put Preferences",
+  "tag": "AI Preferences"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/ai-preferences/keys/{provider_key}",
+  "summary": "Delete Key",
+  "tag": "AI Preferences"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/ai-preferences/keys/{provider_key}",
+  "summary": "Put Key",
+  "tag": "AI Preferences"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/ai-preferences/test",
+  "summary": "Probe",
+  "tag": "AI Preferences"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/ai/query",
+  "summary": "Ai Query",
+  "tag": "Strategy & AI"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/ai/recommendations",
+  "summary": "Recommendations",
+  "tag": "Strategy & AI"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/analysis/cross-workspaces",
+  "summary": "List Cross Workspaces",
+  "tag": "Multi-tier Analysis"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/analysis/quota/external-ai",
+  "summary": "Get External Quota",
+  "tag": "Multi-tier Analysis"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/analysis/runs",
+  "summary": "List Runs",
+  "tag": "Multi-tier Analysis"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/analysis/runs",
+  "summary": "Create Run",
+  "tag": "Multi-tier Analysis"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/analysis/runs/{run_id}",
+  "summary": "Get Run",
+  "tag": "Multi-tier Analysis"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/analysis/runs/{run_id}/approve",
+  "summary": "Approve Run Endpoint",
+  "tag": "Multi-tier Analysis"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/analysis/sources",
+  "summary": "List Sources",
+  "tag": "Multi-tier Analysis"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/analysis/templates",
+  "summary": "List Analysis Templates",
+  "tag": "Multi-tier Analysis"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/analytics/runs",
+  "summary": "List Runs",
+  "tag": "Analytics"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/analytics/runs",
+  "summary": "Create Analysis Run",
+  "tag": "Analytics"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/analytics/runs/{analysis_run_id}",
+  "summary": "Get Run",
+  "tag": "Analytics"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/analytics/templates",
+  "summary": "List Templates",
+  "tag": "Analytics"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/approval-chains",
+  "summary": "List Chains",
+  "tag": "Approval Chains & RBAC (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/approval-chains",
+  "summary": "Create Chain",
+  "tag": "Approval Chains & RBAC (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/approval-chains/{chain_id}",
+  "summary": "Get Chain",
+  "tag": "Approval Chains & RBAC (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/approval-chains/{chain_id}/levels",
+  "summary": "Add Level",
+  "tag": "Approval Chains & RBAC (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/approval-delegations",
+  "summary": "List Delegations",
+  "tag": "Approval Chains & RBAC (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/approval-delegations",
+  "summary": "Create Delegation",
+  "tag": "Approval Chains & RBAC (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/approval-delegations/{delegation_id}",
+  "summary": "Revoke Delegation",
+  "tag": "Approval Chains & RBAC (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/approval-inbox",
+  "summary": "Approval Inbox",
+  "tag": "Approval Chains & RBAC (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/billing/summary",
+  "summary": "Billing Summary",
+  "tag": "Dashboard & Insights"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/business-divisions",
+  "summary": "Create Business Division",
+  "tag": "Corporate Tree"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/business-divisions/{division_id}",
+  "summary": "Delete Business Division",
+  "tag": "Corporate Tree"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PUT",
+  "path": "/business-divisions/{division_id}",
+  "summary": "Update Business Division",
+  "tag": "Corporate Tree"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/cdfl/plan-next-action",
+  "summary": "Plan Next Action",
+  "tag": "CDFL Planner"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/chat/enterprise/stream",
+  "summary": "Chat Enterprise",
+  "tag": "Chat"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/chat/platform/stream",
+  "summary": "Chat Platform",
+  "tag": "Chat"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/compliance/ai-uses",
+  "summary": "Get Latest For Workflow",
+  "tag": "Compliance (EU AI Act, ADR-0041)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/compliance/ai-uses",
+  "summary": "Classify Ai Use",
+  "tag": "Compliance (EU AI Act, ADR-0041)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/compliance/ai-uses/register",
+  "summary": "List Risk Register",
+  "tag": "Compliance (EU AI Act, ADR-0041)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/compliance/model-cards",
+  "summary": "Author Model Card",
+  "tag": "Compliance (EU AI Act, ADR-0041)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/compliance/model-cards/lookup",
+  "summary": "Latest For Model Version",
+  "tag": "Compliance (EU AI Act, ADR-0041)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/compliance/model-cards/register",
+  "summary": "List Model Cards",
+  "tag": "Compliance (EU AI Act, ADR-0041)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/contracts",
+  "summary": "List Contracts",
+  "tag": "Contracts (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/contracts",
+  "summary": "Create Contract",
+  "tag": "Contracts (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/contracts/{contract_id}",
+  "summary": "Get Contract",
+  "tag": "Contracts (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/contracts/{contract_id}/reject",
+  "summary": "Reject Contract",
+  "tag": "Contracts (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/contracts/{contract_id}/send",
+  "summary": "Send For Signing",
+  "tag": "Contracts (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/contracts/{contract_id}/sign",
+  "summary": "Sign Contract",
+  "tag": "Contracts (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/corporate-groups",
+  "summary": "Create Corporate Group",
+  "tag": "Corporate Tree"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/corporate-groups/{group_id}",
+  "summary": "Archive Corporate Group",
+  "tag": "Corporate Tree"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/corporate-groups/{group_id}",
+  "summary": "Get Corporate Group",
+  "tag": "Corporate Tree"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PUT",
+  "path": "/corporate-groups/{group_id}",
+  "summary": "Update Corporate Group",
+  "tag": "Corporate Tree"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/corporate-tree",
+  "summary": "List Tree",
+  "tag": "Corporate Tree"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/corporate-tree/nested",
+  "summary": "Get Nested Tree",
+  "tag": "Corporate Tree"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/customer-contracts",
+  "summary": "List Customer Contracts",
+  "tag": "Customers & Vendors"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/customers",
+  "summary": "List Customers",
+  "tag": "Customers & Vendors"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/customers/at-risk",
+  "summary": "List At Risk Customers",
+  "tag": "North Star"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/customers/{customer_external_id}/action",
+  "summary": "Upsert Customer Action",
+  "tag": "North Star"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/customers/{customer_id}",
+  "summary": "Get Customer",
+  "tag": "Customers & Vendors"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/dashboard/north-star",
+  "summary": "North Star Tile",
+  "tag": "North Star"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/dashboard/state",
+  "summary": "Dashboard State",
+  "tag": "Dashboard & Insights"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/dashboard/widgets",
+  "summary": "Dashboard Widgets",
+  "tag": "Dashboard widgets (NEXUS 2026-08-04)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/decisions",
+  "summary": "List Decisions",
+  "tag": "Decisions"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/decisions/export.csv",
+  "summary": "Export Decisions Csv",
+  "tag": "Decisions"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/decisions/{decision_id}",
+  "summary": "Get Decision Detail",
+  "tag": "Decisions"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/decisions/{decision_id}/action",
+  "summary": "Upsert Decision Action",
+  "tag": "Decisions"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/decisions/{decision_id}/override",
+  "summary": "Create Override",
+  "tag": "Decisions"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/decisions/{decision_id}/override/{override_id}/revoke",
+  "summary": "Revoke Override",
+  "tag": "Decisions"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/departments",
+  "summary": "List Departments",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/departments",
+  "summary": "Create Department",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/departments/{department_id}",
+  "summary": "Get Department",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/departments/{department_id}/role-template",
+  "summary": "Resolve Role Template",
+  "tag": "Role Templates"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/doc-requirements/{requirement_id}",
+  "summary": "Delete Doc Requirement",
+  "tag": "Workflow Documents (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PUT",
+  "path": "/doc-requirements/{requirement_id}",
+  "summary": "Update Doc Requirement",
+  "tag": "Workflow Documents (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-folders",
+  "summary": "List Folders",
+  "tag": "Document Repository / DMS (ADR-0039)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/document-folders",
+  "summary": "Create Folder",
+  "tag": "Document Repository / DMS (ADR-0039)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/document-folders/{folder_id}",
+  "summary": "Delete Folder",
+  "tag": "Document Repository / DMS (ADR-0039)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/document-folders/{folder_id}",
+  "summary": "Patch Folder",
+  "tag": "Document Repository / DMS (ADR-0039)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-folders/{folder_id}/breadcrumb",
+  "summary": "Folder Breadcrumb",
+  "tag": "Document Repository / DMS (ADR-0039)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-folders/{folder_id}/files",
+  "summary": "List Files",
+  "tag": "Document Repository / DMS (ADR-0039)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-folders/{folder_id}/page",
+  "summary": "Get Folder Page",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/document-folders/{folder_id}/page",
+  "summary": "Patch Folder Page",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/document-folders/{folder_id}/page/restore",
+  "summary": "Restore Page Version",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-folders/{folder_id}/page/versions",
+  "summary": "List Page Versions",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/document-repository/authored",
+  "summary": "Create Authored Document",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-repository/files/{file_id}/download",
+  "summary": "Download Repo File",
+  "tag": "Document Repository / DMS (ADR-0039)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-repository/index",
+  "summary": "Documents Index",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-repository/insights",
+  "summary": "List Insights",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/document-repository/insights",
+  "summary": "Create Insight",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-repository/insights/{insight_id}",
+  "summary": "Get Insight",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-repository/search",
+  "summary": "Search Repository",
+  "tag": "Document Repository / DMS (ADR-0039)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-repository/timeline",
+  "summary": "Repository Timeline",
+  "tag": "Document Repository / DMS (ADR-0039)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/document-repository/{doc_id}",
+  "summary": "Patch File Metadata",
+  "tag": "Document Repository / DMS (ADR-0039)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/document-repository/{doc_id}/cleanliness",
+  "summary": "Check Repo Document Cleanliness",
+  "tag": "Document Repository / DMS (ADR-0039)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-repository/{doc_id}/content",
+  "summary": "Get Document Content",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/document-repository/{doc_id}/content",
+  "summary": "Patch Document Content",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-repository/{doc_id}/download",
+  "summary": "Download Repo Document",
+  "tag": "Document Repository / DMS (ADR-0039)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-repository/{doc_id}/history",
+  "summary": "Get Document History",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/document-repository/{doc_id}/metadata",
+  "summary": "Patch Doc Metadata",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-repository/{doc_id}/notes",
+  "summary": "List Notes",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/document-repository/{doc_id}/notes",
+  "summary": "Create Note",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/document-repository/{doc_id}/notes/{note_id}",
+  "summary": "Delete Note",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/document-repository/{doc_id}/regenerate",
+  "summary": "Regenerate Document",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-templates",
+  "summary": "List Templates",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/document-templates",
+  "summary": "Create Template",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/document-templates/from-file",
+  "summary": "Create Template From File",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/document-templates/{template_id}",
+  "summary": "Get Template",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/document-templates/{template_id}",
+  "summary": "Patch Template",
+  "tag": "Document Templates & Pages (ADR-0042)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/dossier-kinds",
+  "summary": "List Kinds",
+  "tag": "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/dossiers",
+  "summary": "List Dossiers",
+  "tag": "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/dossiers",
+  "summary": "Create Dossier",
+  "tag": "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/dossiers/{dossier_id}",
+  "summary": "Get Dossier",
+  "tag": "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/dossiers/{dossier_id}/analyze",
+  "summary": "Analyze Dossier",
+  "tag": "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/dossiers/{dossier_id}/members",
+  "summary": "Add Member",
+  "tag": "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/dossiers/{dossier_id}/members/{doc_kind}",
+  "summary": "Remove Member",
+  "tag": "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/dossiers/{dossier_id}/report",
+  "summary": "Get Report",
+  "tag": "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/economics/cost/compute",
+  "summary": "Compute Cost",
+  "tag": "Operational Economics"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/economics/nov/current",
+  "summary": "Get Current Nov",
+  "tag": "Operational Economics"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/economics/nov/trend",
+  "summary": "Get Nov Trend",
+  "tag": "Operational Economics"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/economics/reports/manager-digest",
+  "summary": "Manager Digest",
+  "tag": "Operational Economics"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/economics/reports/manager-digest/recommendations",
+  "summary": "Manager Digest Recommendations",
+  "tag": "Operational Economics"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/economics/reports/manager-digest/simulate",
+  "summary": "Manager Digest Simulate",
+  "tag": "Operational Economics"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/economics/revenue/estimate",
+  "summary": "Estimate Revenue",
+  "tag": "Operational Economics"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/economics/roi/billing-lines",
+  "summary": "List Billing Lines",
+  "tag": "ROI Billing"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/economics/roi/billing-lines/{billing_month}",
+  "summary": "Get Billing Line",
+  "tag": "ROI Billing"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/economics/roi/cron/compute",
+  "summary": "Cron Compute One",
+  "tag": "ROI Billing"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/economics/roi/opt-in",
+  "summary": "Opt In Roi",
+  "tag": "ROI Billing"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/economics/roi/opt-out",
+  "summary": "Opt Out Roi",
+  "tag": "ROI Billing"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/economics/roi/preview",
+  "summary": "Preview Month",
+  "tag": "ROI Billing"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/economics/roi/subscription",
+  "summary": "Get Subscription",
+  "tag": "ROI Billing"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/enterprise-users/onboard-from-csv",
+  "summary": "Onboard From Csv",
+  "tag": "Enterprise Users"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/enterprise-users/{user_id}/role",
+  "summary": "Assign Role",
+  "tag": "Enterprise Users"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/enterprises/{enterprise_id}/bootstrap-from-industry",
+  "summary": "Bootstrap Enterprise From Industry",
+  "tag": "Industry Template"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/enterprises/{enterprise_id}/bootstrap-status",
+  "summary": "Get Bootstrap Status",
+  "tag": "Industry Template"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/enterprises/{enterprise_id}/org-detail",
+  "summary": "Get Enterprise Org Detail",
+  "tag": "Corporate Tree"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PUT",
+  "path": "/enterprises/{enterprise_id}/parent",
+  "summary": "Move Enterprise",
+  "tag": "Corporate Tree"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/enterprises/{enterprise_id}/workflow-mode",
+  "summary": "Get Workflow Mode",
+  "tag": "Industry Template"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/enterprises/{enterprise_id}/workflow-mode",
+  "summary": "Update Workflow Mode",
+  "tag": "Industry Template"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/explainability/explain",
+  "summary": "Explain Endpoint",
+  "tag": "Explainability"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/frameworks",
+  "summary": "List Runs",
+  "tag": "Frameworks"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/frameworks/generate",
+  "summary": "Generate",
+  "tag": "Frameworks"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/frameworks/templates",
+  "summary": "List Templates Endpoint",
+  "tag": "Frameworks"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/frameworks/{run_id}",
+  "summary": "Get Run",
+  "tag": "Frameworks"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/health",
+  "summary": "Health",
+  "tag": ""
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/health/ready",
+  "summary": "Readiness",
+  "tag": ""
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/health/temporal",
+  "summary": "Temporal Health",
+  "tag": "Health"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/industries",
+  "summary": "List Industries",
+  "tag": "Industry Template"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/industries/{industry_id}",
+  "summary": "Get Industry Detail",
+  "tag": "Industry Template"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/industries/{industry_id}/departments",
+  "summary": "List Industry Departments",
+  "tag": "Industry Template"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/industries/{industry_id}/workflows",
+  "summary": "List Industry Workflows",
+  "tag": "Industry Template"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/insights/feed",
+  "summary": "Insights Feed",
+  "tag": "Dashboard & Insights"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/insights/industry-compare",
+  "summary": "Industry Compare",
+  "tag": "Industry Compare (RAG)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/knowledge-base/documents",
+  "summary": "List Documents",
+  "tag": "Knowledge Base"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/knowledge-base/documents",
+  "summary": "Ingest Document",
+  "tag": "Knowledge Base"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/knowledge-base/search",
+  "summary": "Search Knowledge",
+  "tag": "Knowledge Base"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/lineage/{kind}/{object_id}/downstream",
+  "summary": "Get Downstream Lineage",
+  "tag": "Lineage"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/lineage/{kind}/{object_id}/upstream",
+  "summary": "Get Upstream Lineage",
+  "tag": "Lineage"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/maturity/assess",
+  "summary": "Create Assessment",
+  "tag": "Maturity (GĐ1b)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/maturity/history",
+  "summary": "History",
+  "tag": "Maturity (GĐ1b)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/maturity/latest",
+  "summary": "Latest",
+  "tag": "Maturity (GĐ1b)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/metrics",
+  "summary": "Metrics",
+  "tag": ""
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/p2/auth/field-key/reencrypt",
+  "summary": "Trigger Reencrypt",
+  "tag": "Auth Security"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/p2/auth/field-key/reencrypt/status",
+  "summary": "Get Reencrypt Status",
+  "tag": "Auth Security"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/p2/auth/field-key/rotate",
+  "summary": "Rotate Field Key",
+  "tag": "Auth Security"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/p2/auth/field-key/status",
+  "summary": "Field Key Status",
+  "tag": "Auth Security"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/p2/auth/mfa",
+  "summary": "Disable Mfa",
+  "tag": "Auth Security"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/p2/auth/mfa/enroll",
+  "summary": "Enroll Mfa",
+  "tag": "Auth Security"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/p2/auth/mfa/status",
+  "summary": "Get Mfa Status",
+  "tag": "Auth Security"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/p2/auth/mfa/verify",
+  "summary": "Verify Mfa",
+  "tag": "Auth Security"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/p2/auth/sso/exchange-info",
+  "summary": "Sso Exchange Info",
+  "tag": "SSO"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/p2/auth/sso/{provider}/callback",
+  "summary": "Sso Callback",
+  "tag": "SSO"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/p2/auth/sso/{provider}/start",
+  "summary": "Sso Start",
+  "tag": "SSO"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/p2/strategy/okr",
+  "summary": "List Okrs",
+  "tag": "OKR"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/p2/strategy/okr",
+  "summary": "Create Okr",
+  "tag": "OKR"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/p2/strategy/okr/{okr_id}",
+  "summary": "Delete Okr",
+  "tag": "OKR"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/p2/strategy/okr/{okr_id}",
+  "summary": "Get Okr",
+  "tag": "OKR"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/p2/strategy/okr/{okr_id}",
+  "summary": "Update Okr",
+  "tag": "OKR"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/p2/strategy/okr/{okr_id}/key-results",
+  "summary": "Add Key Result",
+  "tag": "OKR"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/p2/strategy/okr/{okr_id}/key-results/{kr_id}",
+  "summary": "Delete Key Result",
+  "tag": "OKR"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/p2/strategy/okr/{okr_id}/key-results/{kr_id}",
+  "summary": "Update Key Result",
+  "tag": "OKR"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/p2/strategy/okr/{okr_id}/link-workflow",
+  "summary": "Link Workflow",
+  "tag": "OKR"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/p2/strategy/okr/{okr_id}/link-workflow/{workflow_id}",
+  "summary": "Unlink Workflow",
+  "tag": "OKR"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/platform/llm/api-keys",
+  "summary": "List Tenant Keys",
+  "tag": "LLM Operations"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/platform/llm/api-keys/{provider_key}",
+  "summary": "Disable Tenant Key",
+  "tag": "LLM Operations"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/platform/llm/api-keys/{provider_key}/new",
+  "summary": "Add Tenant Key",
+  "tag": "LLM Operations"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/platform/llm/catalog/providers",
+  "summary": "List Providers",
+  "tag": "LLM Operations"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/platform/llm/config",
+  "summary": "List Ai Config",
+  "tag": "LLM Operations"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/platform/llm/config/{config_key}",
+  "summary": "Update Ai Config",
+  "tag": "LLM Operations"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/platform/llm/tokens/breakdown",
+  "summary": "Token Breakdown",
+  "tag": "LLM Operations"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/platform/llm/versions/upgrade-test",
+  "summary": "List Upgrade Tests",
+  "tag": "LLM Operations"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/platform/llm/versions/upgrade-test",
+  "summary": "Start Upgrade Test",
+  "tag": "LLM Operations"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/platform/llm/versions/upgrade-test/{test_id}/promote",
+  "summary": "Promote Upgrade Test",
+  "tag": "LLM Operations"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/platform/llm/versions/upgrade-test/{test_id}/reject",
+  "summary": "Reject Upgrade Test",
+  "tag": "LLM Operations"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/platform/observability/capacity",
+  "summary": "Capacity Forecast",
+  "tag": "Observability"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/platform/observability/metric-anomalies",
+  "summary": "Detect Metric Anomalies",
+  "tag": "Observability"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/platform/observability/sessions/consent",
+  "summary": "Get Consent",
+  "tag": "Observability"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/platform/observability/sessions/consent",
+  "summary": "Set Consent",
+  "tag": "Observability"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/platform/observability/sessions/{session_id}/record",
+  "summary": "Submit Recording",
+  "tag": "Observability"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/platform/observability/sessions/{session_id}/replay",
+  "summary": "Get Replay",
+  "tag": "Observability"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/process-mining/mine",
+  "summary": "Mine Workflow",
+  "tag": "Process Mining"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/process-mining/sessions/{session_id}/anomalies",
+  "summary": "Get Anomalies",
+  "tag": "Process Mining"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/process-mining/sessions/{session_id}/run-algorithm",
+  "summary": "Run Algorithm",
+  "tag": "Process Mining"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/rag/answer",
+  "summary": "Answer Query",
+  "tag": "RAG"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/rag/warm",
+  "summary": "Warm Corpus",
+  "tag": "RAG"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/reports",
+  "summary": "List Reports",
+  "tag": "Reports"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/reports/generate",
+  "summary": "Generate",
+  "tag": "Reports"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/reports/{report_id}",
+  "summary": "Get Report",
+  "tag": "Reports"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/reports/{report_id}/distribute",
+  "summary": "Distribute",
+  "tag": "Reports"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/reports/{report_id}/distributions",
+  "summary": "List Distributions",
+  "tag": "Reports"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/reports/{report_id}/export.pdf",
+  "summary": "Export Report Pdf",
+  "tag": "Reports"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/role-templates",
+  "summary": "List Role Templates",
+  "tag": "Role Templates"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/shared/agents/sessions",
+  "summary": "Start Session",
+  "tag": "Agents"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/shared/agents/studio/builder/palette",
+  "summary": "Get Agent Builder Palette",
+  "tag": "Agent Studio Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/shared/agents/workflows/{workflow_id}/invoke",
+  "summary": "Invoke Workflow",
+  "tag": "Agents"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/strategy/ask",
+  "summary": "Strategy Ask",
+  "tag": "Strategy & AI"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/user-department-roles",
+  "summary": "List Dept Roles",
+  "tag": "Approval Chains & RBAC (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/user-department-roles",
+  "summary": "Grant Dept Role",
+  "tag": "Approval Chains & RBAC (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/user-department-roles/{role_id}",
+  "summary": "Revoke Dept Role",
+  "tag": "Approval Chains & RBAC (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/vendor-contracts",
+  "summary": "List Vendor Contracts",
+  "tag": "Customers & Vendors"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/vendors",
+  "summary": "List Vendors",
+  "tag": "Customers & Vendors"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/vendors/{vendor_id}",
+  "summary": "Get Vendor",
+  "tag": "Customers & Vendors"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflow-cross-links",
+  "summary": "List Cross Links",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflow-cross-links",
+  "summary": "Create Cross Link",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/workflow-cross-links/{link_id}",
+  "summary": "Delete Cross Link",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflow-documents/{attachment_id}/analysis",
+  "summary": "Get Workflow Document Analysis",
+  "tag": "Workflow Documents (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflow-documents/{attachment_id}/analyze",
+  "summary": "Analyze Workflow Document",
+  "tag": "Workflow Documents (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/workflow-documents/{attachment_id}/classify",
+  "summary": "Classify Document",
+  "tag": "Workflow Documents (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflow-documents/{attachment_id}/cleanliness",
+  "summary": "Check Document Cleanliness",
+  "tag": "Workflow Documents (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflow-documents/{attachment_id}/download",
+  "summary": "Download Document",
+  "tag": "Workflow Documents (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflow-documents/{attachment_id}/new-version",
+  "summary": "New Document Version",
+  "tag": "Workflow Documents (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflow-documents/{attachment_id}/transition",
+  "summary": "Transition Document",
+  "tag": "Workflow Documents (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflow-form-submissions",
+  "summary": "Create Form Submission",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflow-node-types",
+  "summary": "List Node Types",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflow-runs/{run_id}",
+  "summary": "Get Workflow Run",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflow-runs/{run_id}/approvals",
+  "summary": "List Workflow Approvals",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflow-runs/{run_id}/approve",
+  "summary": "Approve Workflow Run",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflow-runs/{run_id}/nodes",
+  "summary": "List Workflow Run Nodes",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflow-runs/{run_id}/stop",
+  "summary": "Stop Workflow Run",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflow-step-folders",
+  "summary": "Create Folder",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/workflow-step-folders/{folder_id}",
+  "summary": "Archive Folder",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflow-templates",
+  "summary": "List Workflow Templates",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflow/from-cdfl-plan",
+  "summary": "Workflow From Cdfl Plan",
+  "tag": "Workflow"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows",
+  "summary": "List Workflows",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows",
+  "summary": "Create Workflow",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/from-template",
+  "summary": "Clone From Template",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/import",
+  "summary": "Import Workflow Yaml",
+  "tag": "Workflow YAML"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/workflows/{workflow_id}",
+  "summary": "Delete Workflow",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows/{workflow_id}",
+  "summary": "Get Workflow",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PUT",
+  "path": "/workflows/{workflow_id}",
+  "summary": "Update Workflow",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows/{workflow_id}/advisor",
+  "summary": "Get Advisor",
+  "tag": "Workflow Advisor (ADR-0040)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/{workflow_id}/advisor/run",
+  "summary": "Run Advisor",
+  "tag": "Workflow Advisor (ADR-0040)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows/{workflow_id}/bpmn",
+  "summary": "Get Workflow Bpmn",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PUT",
+  "path": "/workflows/{workflow_id}/bpmn",
+  "summary": "Put Workflow Bpmn",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/{workflow_id}/bpmn/from-steps",
+  "summary": "Project Steps To Bpmn",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/{workflow_id}/bpmn/sync",
+  "summary": "Sync Workflow Bpmn",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows/{workflow_id}/comments",
+  "summary": "List Comments",
+  "tag": "Workflow Collaboration"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/{workflow_id}/comments",
+  "summary": "Post Comment",
+  "tag": "Workflow Collaboration"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/workflows/{workflow_id}/comments/{comment_id}",
+  "summary": "Update Comment",
+  "tag": "Workflow Collaboration"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/{workflow_id}/customize",
+  "summary": "Record Customization",
+  "tag": "Industry Template"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows/{workflow_id}/document-tree",
+  "summary": "Get Document Tree",
+  "tag": "Workflow Documents (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/{workflow_id}/dry-run",
+  "summary": "Dry Run Workflow",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/{workflow_id}/edges",
+  "summary": "Create Edge",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/workflows/{workflow_id}/edges/{edge_id}",
+  "summary": "Delete Edge",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows/{workflow_id}/editors",
+  "summary": "List Editors",
+  "tag": "Workflow Collaboration"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/{workflow_id}/editors",
+  "summary": "Add Editor",
+  "tag": "Workflow Collaboration"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/workflows/{workflow_id}/editors/{user_id}",
+  "summary": "Remove Editor",
+  "tag": "Workflow Collaboration"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PATCH",
+  "path": "/workflows/{workflow_id}/editors/{user_id}",
+  "summary": "Update Editor Role",
+  "tag": "Workflow Collaboration"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows/{workflow_id}/export.yaml",
+  "summary": "Export Workflow Yaml",
+  "tag": "Workflow YAML"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/workflows/{workflow_id}/lock",
+  "summary": "Release Lock",
+  "tag": "Workflow Collaboration"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows/{workflow_id}/lock",
+  "summary": "Check Lock",
+  "tag": "Workflow Collaboration"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/{workflow_id}/lock",
+  "summary": "Acquire Lock",
+  "tag": "Workflow Collaboration"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/{workflow_id}/nodes",
+  "summary": "Create Node",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "DELETE",
+  "path": "/workflows/{workflow_id}/nodes/{node_id}",
+  "summary": "Delete Node",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "PUT",
+  "path": "/workflows/{workflow_id}/nodes/{node_id}",
+  "summary": "Update Node",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows/{workflow_id}/nodes/{node_id}/doc-requirements",
+  "summary": "List Doc Requirements",
+  "tag": "Workflow Documents (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/{workflow_id}/nodes/{node_id}/doc-requirements",
+  "summary": "Create Doc Requirement",
+  "tag": "Workflow Documents (Tier-3)"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "POST",
+  "path": "/workflows/{workflow_id}/run",
+  "summary": "Start Workflow Run",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows/{workflow_id}/runs",
+  "summary": "List Workflow Runs",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows/{workflow_id}/stats",
+  "summary": "Get Workflow Stats",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows/{workflow_id}/tree",
+  "summary": "Get Workflow Tree",
+  "tag": "Workflow Builder"
+ },
+ {
+  "service": "ORCH",
+  "service_label": "AI Orchestrator",
+  "method": "GET",
+  "path": "/workflows/{workflow_id}/versions",
+  "summary": "List Workflow Versions",
+  "tag": "Industry Template"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "POST",
+  "path": "/analyze",
+  "summary": "Trigger Analysis",
+  "tag": "Gold — Analysis"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "POST",
+  "path": "/clean/apply",
+  "summary": "Apply Cleaning Rules",
+  "tag": "Silver — Cleaning"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "POST",
+  "path": "/clean/suggestions",
+  "summary": "Get Cleaning Suggestions",
+  "tag": "Silver — Cleaning"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/data/bronze/files",
+  "summary": "List Bronze Files",
+  "tag": "Data Explorer"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/data/bronze/files/{file_id}/sample",
+  "summary": "Sample Bronze File",
+  "tag": "Data Explorer"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/data/explorer",
+  "summary": "Get Explorer Snapshot",
+  "tag": "Data Explorer"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/data/gold/customers",
+  "summary": "List Gold Customers",
+  "tag": "Data Explorer"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/data/gold/customers/export",
+  "summary": "Export Gold Customers",
+  "tag": "Data Explorer"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/data/lineage",
+  "summary": "Get Lineage",
+  "tag": "Data Explorer"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/data/silver/datasets",
+  "summary": "List Silver Datasets",
+  "tag": "Data Explorer"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/data/silver/datasets/{file_id}/export",
+  "summary": "Export Silver Dataset",
+  "tag": "Data Explorer"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/data/silver/datasets/{file_id}/sample",
+  "summary": "Sample Silver Dataset",
+  "tag": "Data Explorer"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/health",
+  "summary": "Health",
+  "tag": ""
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/metrics",
+  "summary": "Metrics",
+  "tag": ""
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/pipelines",
+  "summary": "List Pipelines",
+  "tag": "Pipelines"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/pipelines/{run_id}/events",
+  "summary": "Status Stream",
+  "tag": "Pipelines"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/pipelines/{run_id}/lineage",
+  "summary": "Cleaning Lineage",
+  "tag": "Pipelines"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "POST",
+  "path": "/process-mining/connectors/calendar",
+  "summary": "Register Calendar",
+  "tag": "Process Mining"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "POST",
+  "path": "/process-mining/connectors/generic",
+  "summary": "Register Generic Webhook",
+  "tag": "Process Mining"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "POST",
+  "path": "/process-mining/connectors/gmail-outlook",
+  "summary": "Register Gmail Outlook",
+  "tag": "Process Mining"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "POST",
+  "path": "/process-mining/connectors/microsoft",
+  "summary": "Register Microsoft Sharepoint",
+  "tag": "Process Mining"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "POST",
+  "path": "/process-mining/connectors/slack-teams",
+  "summary": "Register Slack Teams",
+  "tag": "Process Mining"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/results/{run_id}",
+  "summary": "Get Results",
+  "tag": "Results"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "POST",
+  "path": "/schema",
+  "summary": "Get Schema",
+  "tag": "Canonical — Schema"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "POST",
+  "path": "/schema/confirm",
+  "summary": "Confirm Schema",
+  "tag": "Canonical — Schema"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/schema/fields",
+  "summary": "List Canonical Fields",
+  "tag": "Canonical — Schema"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "POST",
+  "path": "/upload",
+  "summary": "Upload File",
+  "tag": "Bronze — Upload"
+ },
+ {
+  "service": "PIPE",
+  "service_label": "Data Pipeline",
+  "method": "GET",
+  "path": "/upload/{run_id}/status",
+  "summary": "Get Upload Status",
+  "tag": "Bronze — Upload"
+ }
+]

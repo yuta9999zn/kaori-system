@@ -1,0 +1,754 @@
+{
+ "code": "DOCS",
+ "name": "Tài liệu, hợp đồng và phê duyệt",
+ "name_en": "Documents, Contracts and Approvals",
+ "description": "Phân hệ lưu và tổ chức tài liệu của doanh nghiệp theo thư mục, mẫu loại tài liệu và phiên bản; quản lý hợp đồng nhiều bên có ký nội bộ; cấu hình chuỗi phê duyệt; và phân tích cả bộ hồ sơ gọi vốn để bắt mâu thuẫn giữa các tài liệu.",
+ "purpose": "Tài liệu của doanh nghiệp vừa và nhỏ thường nằm rải rác trong email và ổ đĩa cá nhân, không có phiên bản và không ai biết bản nào là bản hiện hành. Phân hệ đưa tài liệu về một kho có cấu trúc, mỗi lần sửa tạo phiên bản mới thay vì ghi đè, để việc tra cứu và kiểm toán có căn cứ. Hợp đồng và phê duyệt được ghi lại bằng chữ ký và quyết định không sửa được sau khi tạo. Với bộ hồ sơ gọi vốn, hệ thống đọc cả bộ cùng lúc và đối chiếu số liệu giữa các tài liệu bằng phép tính tất định, kèm trích dẫn nguồn. AI chỉ được dùng để trích nguyên văn, tóm tắt và soạn nháp; con số và kết luận mâu thuẫn do mã tính.",
+ "scope_in": [
+  "Kho tài liệu: thư mục phân cấp, file, phiên bản, ngày nghiệp vụ, tìm kiếm, cây thời gian",
+  "Mẫu loại tài liệu: metadata_schema, section_outline, nhãn mặc định; mẫu toàn cục và mẫu riêng của tenant",
+  "Trang nghiệp vụ của thư mục kèm lịch sử phiên bản và khôi phục",
+  "Tài liệu soạn trong hệ thống (authored), AI soạn nháp, lịch sử thay đổi, ghi chú",
+  "Thuộc tính tài liệu theo mẫu và bảng chỉ mục tự sinh",
+  "Phân tích một tài liệu (tóm tắt, trường chính, rủi ro), phân tích nhóm tài liệu, chấm độ sạch file bảng",
+  "Tài liệu gắn với bước workflow: yêu cầu tài liệu, phân loại, vòng đời 7 trạng thái, phiên bản",
+  "Hợp đồng: các bên, thứ tự ký, ký nội bộ, từ chối",
+  "Chuỗi phê duyệt nhiều cấp, hộp việc chờ duyệt, uỷ quyền, vai trò chức năng theo phòng ban",
+  "Bộ hồ sơ gọi vốn 6 loại tài liệu và báo cáo A–F"
+ ],
+ "scope_out": [
+  "Ký số qua nhà cung cấp bên ngoài (VNPT, DocuSign): bản hiện tại chỉ có ký nội bộ bằng thao tác bấm; cột method để sẵn cho nhà cung cấp ngoài",
+  "Hợp đồng khách hàng và nhà cung cấp dạng danh mục (customer_contracts, vendor_contracts, màn /p2/contracts/partners): thuộc phân hệ khách hàng và nhà cung cấp",
+  "Lưu byte của file và trích văn bản từ file: do data-pipeline đảm nhận qua POST /upload; phân hệ này chỉ giữ phân loại, trạng thái, phiên bản",
+  "Chuỗi thời gian cho bộ hồ sơ gọi vốn: đầu vào khoá ở tài liệu tĩnh, bản mới thay bản cũ",
+  "Thực thi cổng phê duyệt trong lúc chạy workflow (thuộc phân hệ Quy trình)",
+  "Xoá cứng tài liệu: thư mục và ghi chú chỉ xoá mềm"
+ ],
+ "actors": [
+  {
+   "role": "MANAGER",
+   "can": "Tạo thư mục, mẫu loại tài liệu, chuỗi phê duyệt, hợp đồng, bộ hồ sơ; gán vai trò chức năng theo phòng ban; duyệt các yêu cầu có vai trò MANAGER trong approver_roles"
+  },
+  {
+   "role": "OPERATOR",
+   "can": "Nộp file, soạn tài liệu, điền thuộc tính, ghi chú, tạo và gửi ký hợp đồng"
+  },
+  {
+   "role": "ANALYST",
+   "can": "Xem kho, chạy phân tích tài liệu và phân tích nhóm, lập bộ hồ sơ và đọc báo cáo"
+  },
+  {
+   "role": "VIEWER",
+   "can": "Xem thư mục, tài liệu, hợp đồng và báo cáo bộ hồ sơ"
+  },
+  {
+   "role": "executor",
+   "can": "Vai trò chức năng trong phòng ban: xem, tải, nộp tài liệu, bình luận"
+  },
+  {
+   "role": "reviewer",
+   "can": "Vai trò chức năng: xem, tải, bình luận"
+  },
+  {
+   "role": "approver",
+   "can": "Vai trò chức năng: xem, tải, bình luận và ra quyết định duyệt, từ chối, yêu cầu bổ sung"
+  },
+  {
+   "role": "dept_manager",
+   "can": "Vai trò chức năng: toàn bộ 7 thao tác trên tài liệu của phòng ban"
+  },
+  {
+   "role": "AI",
+   "can": "Trích nguyên văn số liệu từ tài liệu, tóm tắt, soạn nháp, viết nhận xét; không ra kết luận số học"
+  }
+ ],
+ "process": [
+  {
+   "actor": "Người dùng",
+   "step": "Tạo thư mục trong kho và gắn mẫu loại tài liệu cho thư mục",
+   "ref": "/p2/documents"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "Nộp file vào thư mục hoặc soạn tài liệu mới theo bộ khung của mẫu",
+   "ref": "UC-DOCS-01"
+  },
+  {
+   "actor": "Hệ thống",
+   "step": "Lưu file theo SHA-256, tạo dòng document_repository_file, đánh dấu bản hiện hành",
+   "ref": "UC-DOCS-01"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "Điền thuộc tính theo mẫu; hệ thống tự dựng bảng chỉ mục của thư mục",
+   "ref": "UC-DOCS-02"
+  },
+  {
+   "actor": "AI",
+   "step": "Phân tích tài liệu hoặc nhóm tài liệu ở chế độ nền; người dùng xem kết quả khi xong",
+   "ref": "UC-DOCS-03"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "Tạo hợp đồng với các bên và gửi ký",
+   "ref": "UC-DOCS-04"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "Từng bên ký theo thứ tự; đủ chữ ký thì hợp đồng có hiệu lực",
+   "ref": "UC-DOCS-04"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "Người duyệt mở hộp việc chờ duyệt và ra quyết định",
+   "ref": "UC-DOCS-06"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "Founder gom 6 loại tài liệu vào một bộ hồ sơ và chạy phân tích cả bộ",
+   "ref": "UC-DOCS-07"
+  },
+  {
+   "actor": "Hệ thống",
+   "step": "Trích số liệu có nguồn, đối chiếu chéo, tính điểm sẵn sàng và ráp báo cáo A–F",
+   "ref": "UC-DOCS-07"
+  }
+ ],
+ "requirements": [
+  {
+   "code": "FR-DOCS-001",
+   "title": "Thư mục phân cấp trong kho",
+   "description": "Hệ thống phải cho tạo, đổi tên, liệt kê thư mục con theo trang và xoá mềm một thư mục cùng toàn bộ nhánh con; hai thư mục cùng cấp không được trùng tên.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "API: POST /document-folders"
+  },
+  {
+   "code": "FR-DOCS-002",
+   "title": "Liệt kê và tải file trong thư mục",
+   "description": "Hệ thống phải liệt kê file của một thư mục theo trang và trả về byte gốc của file từ kho blob đánh khoá bằng SHA-256.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "API: GET /document-folders/{folder_id}/files"
+  },
+  {
+   "code": "FR-DOCS-003",
+   "title": "Ngày nghiệp vụ, cây thời gian, tìm kiếm",
+   "description": "Hệ thống phải lưu ngày nghiệp vụ và loại kỳ (ngày, tuần, tháng, quý, năm) của tài liệu, đếm tài liệu theo mốc thời gian dựa trên ngày nghiệp vụ hoặc ngày tải lên, và tìm tài liệu theo tên, loại, trạng thái, khoảng ngày; giao diện hiện chưa có chỗ sửa ngày nghiệp vụ.",
+   "priority": "Should",
+   "status": "Một phần",
+   "source": "services/ai-orchestrator/routers/document_repository.py"
+  },
+  {
+   "code": "FR-DOCS-004",
+   "title": "Mẫu loại tài liệu",
+   "description": "Hệ thống phải cho tenant tạo, nhân bản và sửa mẫu loại tài liệu gồm metadata_schema, section_outline, nhãn mặc định; mẫu toàn cục chỉ đọc và trả 403 khi sửa.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "API: POST /document-templates"
+  },
+  {
+   "code": "FR-DOCS-005",
+   "title": "Dựng bản nháp mẫu từ file",
+   "description": "Hệ thống phải nhận một file đã tải lên và dựng bản nháp mẫu loại tài liệu ở chế độ nền, trả 202 ngay.",
+   "priority": "Could",
+   "status": "Đã có",
+   "source": "API: POST /document-templates/from-file"
+  },
+  {
+   "code": "FR-DOCS-006",
+   "title": "Trang nghiệp vụ của thư mục",
+   "description": "Hệ thống phải lưu cho mỗi thư mục một trang gồm nội dung Markdown, mẫu gắn kèm và file mẫu; mỗi lần lưu thêm một dòng document_folder_version và khôi phục bản cũ tạo ra phiên bản mới.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "API: PATCH /document-folders/{folder_id}/page"
+  },
+  {
+   "code": "FR-DOCS-007",
+   "title": "Thuộc tính tài liệu theo mẫu",
+   "description": "Hệ thống phải lưu thuộc tính của tài liệu theo metadata_schema của mẫu và trả cảnh báo thay vì từ chối khi giá trị chưa hợp lệ.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "API: PATCH /document-repository/{doc_id}/metadata"
+  },
+  {
+   "code": "FR-DOCS-008",
+   "title": "Bảng chỉ mục tự sinh",
+   "description": "Hệ thống phải dựng bảng chỉ mục tài liệu của một thư mục với các cột lấy từ metadata_schema của mẫu.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "API: GET /document-repository/index"
+  },
+  {
+   "code": "FR-DOCS-009",
+   "title": "Soạn tài liệu trong hệ thống",
+   "description": "Hệ thống phải cho tạo tài liệu soạn theo bộ khung của mẫu, tuỳ chọn để AI soạn nháp ở chế độ nền, và mỗi lần lưu nội dung tạo một phiên bản mới kèm lịch sử thay đổi tự sinh.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "API: POST /document-repository/authored"
+  },
+  {
+   "code": "FR-DOCS-010",
+   "title": "Ghi chú theo tài liệu",
+   "description": "Hệ thống phải cho thêm, liệt kê và xoá mềm ghi chú gắn với một tài liệu, dùng chung cho mọi phiên bản của tài liệu đó.",
+   "priority": "Could",
+   "status": "Đã có",
+   "source": "API: POST /document-repository/{doc_id}/notes"
+  },
+  {
+   "code": "FR-DOCS-011",
+   "title": "Phân tích nhóm tài liệu",
+   "description": "Hệ thống phải nhận yêu cầu phân tích một nhóm hoặc một thư mục tài liệu, trả 202 kèm insight_id, tính thống kê từ thuộc tính có kiểu và để AI chỉ tổng hợp trên thống kê đó.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "API: POST /document-repository/insights"
+  },
+  {
+   "code": "FR-DOCS-012",
+   "title": "Chấm độ sạch file bảng",
+   "description": "Hệ thống phải chấm một file bảng là sạch hay chưa sạch bằng quy tắc tất định theo ngưỡng cấu hình được; AI chỉ viết nhận xét và không quyết định kết quả.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "services/ai-orchestrator/reasoning/doc_cleanliness.py"
+  },
+  {
+   "code": "FR-DOCS-013",
+   "title": "Yêu cầu tài liệu theo bước workflow",
+   "description": "Hệ thống phải cho khai báo cho mỗi bước workflow các tài liệu cần có, phân theo ba lớp input, output, reference, và trả về cây tài liệu workflow → bước → lớp.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "API: POST /workflows/{workflow_id}/nodes/{node_id}/doc-requirements"
+  },
+  {
+   "code": "FR-DOCS-014",
+   "title": "Vòng đời bảy trạng thái của tài liệu",
+   "description": "Hệ thống phải chuyển tài liệu của bước workflow qua bảy trạng thái (chờ nộp, đã nộp, đang xem xét, đã duyệt, từ chối, yêu cầu bổ sung, hết hạn), từ chối bước chuyển không hợp lệ bằng 409 và cho nộp phiên bản mới thay bản cũ; giao diện chưa gọi các endpoint classify, transition, new-version.",
+   "priority": "Must",
+   "status": "Một phần",
+   "source": "API: POST /workflow-documents/{attachment_id}/transition"
+  },
+  {
+   "code": "FR-DOCS-015",
+   "title": "Phân tích một tài liệu",
+   "description": "Hệ thống phải phân tích một tài liệu đã nộp ở chế độ nền và trả về tóm tắt, các trường chính và danh sách rủi ro; rủi ro lấy từ quét từ khoá tất định và vẫn có khi model không chạy.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "API: POST /workflow-documents/{attachment_id}/analyze"
+  },
+  {
+   "code": "FR-DOCS-016",
+   "title": "Tạo hợp đồng nhiều bên",
+   "description": "Hệ thống phải tạo hợp đồng ở trạng thái nháp kèm danh sách các bên và thứ tự ký, tự cấp số hợp đồng dạng HD-năm-số thứ tự, với chế độ ký all hoặc threshold.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "API: POST /contracts"
+  },
+  {
+   "code": "FR-DOCS-017",
+   "title": "Gửi ký, ký nội bộ và từ chối",
+   "description": "Hệ thống phải chuyển hợp đồng nháp sang chờ ký, ghi mỗi chữ ký thành một dòng gồm người ký, thời điểm, IP và SHA-256 của văn bản, chuyển hợp đồng sang hiệu lực khi đủ chữ ký, và chuyển sang từ chối khi một bên từ chối.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "API: POST /contracts/{contract_id}/sign"
+  },
+  {
+   "code": "FR-DOCS-018",
+   "title": "Hết hạn và thanh lý hợp đồng",
+   "description": "Hệ thống phải chuyển hợp đồng đang hiệu lực sang hết hạn hoặc thanh lý; hai trạng thái này đã khai trong máy trạng thái nhưng chưa có endpoint hay tác vụ nào thực hiện bước chuyển.",
+   "priority": "Should",
+   "status": "Chưa có",
+   "source": "services/ai-orchestrator/workflow_runtime/contract_lifecycle.py"
+  },
+  {
+   "code": "FR-DOCS-019",
+   "title": "Chuỗi phê duyệt nhiều cấp",
+   "description": "Hệ thống phải cho tạo chuỗi phê duyệt và thêm các cấp, mỗi cấp có danh sách vai trò duyệt, chế độ quyết định one, all hoặc majority, thời hạn SLA và cách xử lý khi quá hạn.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "API: POST /approval-chains/{chain_id}/levels"
+  },
+  {
+   "code": "FR-DOCS-020",
+   "title": "Hộp việc chờ duyệt",
+   "description": "Hệ thống phải liệt kê các yêu cầu đang chờ người gọi duyệt trên mọi lần chạy, kèm tên workflow, bước, cấp trong chuỗi và thời gian SLA còn lại.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "API: GET /approval-inbox"
+  },
+  {
+   "code": "FR-DOCS-021",
+   "title": "Uỷ quyền duyệt khi vắng mặt",
+   "description": "Hệ thống phải cho tạo, liệt kê và thu hồi uỷ quyền duyệt từ một người sang người khác; bản ghi uỷ quyền hiện chưa được dùng khi xét quyền duyệt và chưa có giao diện.",
+   "priority": "Should",
+   "status": "Một phần",
+   "source": "API: POST /approval-delegations"
+  },
+  {
+   "code": "FR-DOCS-022",
+   "title": "Vai trò chức năng theo phòng ban",
+   "description": "Hệ thống phải cho gán và gỡ một trong năm vai trò chức năng (executor, reviewer, approver, dept_manager, admin) cho người dùng trong một phòng ban và dùng ma trận quyền cố định để xét bảy thao tác trên tài liệu.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "API: POST /user-department-roles"
+  },
+  {
+   "code": "FR-DOCS-023",
+   "title": "Bộ hồ sơ gọi vốn sáu loại tài liệu",
+   "description": "Hệ thống phải cho tạo bộ hồ sơ theo giai đoạn gọi vốn và gắn tài liệu của kho vào đúng một trong sáu loại đã khoá; mỗi loại giữ đúng một tài liệu hiện hành.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "API: POST /dossiers/{dossier_id}/members"
+  },
+  {
+   "code": "FR-DOCS-024",
+   "title": "Phân tích cả bộ và bắt mâu thuẫn chéo",
+   "description": "Hệ thống phải phân tích bộ hồ sơ ở chế độ nền và trả báo cáo sáu phần (bản đồ hồ sơ, mâu thuẫn chéo, rủi ro, SWOT, đường đi, chỗ chưa đủ căn cứ) kèm trích dẫn nguồn; phần mâu thuẫn tính bằng mã, không dùng LLM.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "API: POST /dossiers/{dossier_id}/analyze"
+  }
+ ],
+ "rules": [
+  {
+   "code": "RULE-DOCS-01",
+   "rule": "Mẫu loại tài liệu toàn cục (enterprise_id rỗng) chỉ đọc đối với tenant; muốn chỉnh phải nhân bản thành mẫu riêng.",
+   "source": "services/ai-orchestrator/routers/document_templates.py"
+  },
+  {
+   "code": "RULE-DOCS-02",
+   "rule": "Lưu trang thư mục hoặc nội dung tài liệu soạn luôn tạo phiên bản mới; khôi phục bản cũ cũng là một phiên bản mới, không ghi đè lịch sử.",
+   "source": "services/ai-orchestrator/routers/document_templates.py"
+  },
+  {
+   "code": "RULE-DOCS-03",
+   "rule": "Chỉ tài liệu soạn trong hệ thống mới sửa được nội dung trực tiếp; tài liệu là file tải lên trả 409 khi sửa nội dung.",
+   "source": "services/ai-orchestrator/routers/document_templates.py"
+  },
+  {
+   "code": "RULE-DOCS-04",
+   "rule": "Chuyển tài liệu sang trạng thái từ chối hoặc yêu cầu bổ sung bắt buộc nhập lý do.",
+   "source": "services/ai-orchestrator/workflow_runtime/doc_status.py"
+  },
+  {
+   "code": "RULE-DOCS-05",
+   "rule": "Kiểm soát quyền theo vai trò chức năng là tuỳ chọn theo phòng ban: phòng ban chưa gán vai trò nào thì bỏ qua kiểm tra; đã gán ít nhất một vai trò thì ma trận quyền được áp dụng và người không có vai trò bị 403.",
+   "source": "services/ai-orchestrator/shared/rbac_guard.py"
+  },
+  {
+   "code": "RULE-DOCS-06",
+   "rule": "Các bên ký theo sign_order tăng dần; bên có cùng sign_order ký song song; bên chưa đến lượt ký bị 409.",
+   "source": "services/ai-orchestrator/workflow_runtime/contract_lifecycle.py"
+  },
+  {
+   "code": "RULE-DOCS-07",
+   "rule": "Hợp đồng chỉ đi theo các bước: nháp → chờ ký → hiệu lực hoặc từ chối; hiệu lực → hết hạn hoặc thanh lý; từ chối → nháp.",
+   "source": "services/ai-orchestrator/workflow_runtime/contract_lifecycle.py"
+  },
+  {
+   "code": "RULE-DOCS-08",
+   "rule": "Cấp duyệt chế độ one qua khi có một người duyệt; all cần mọi người duyệt và một lần từ chối là hỏng; majority cần quá nửa.",
+   "source": "services/ai-orchestrator/workflow_runtime/approval_chain.py"
+  },
+  {
+   "code": "RULE-DOCS-09",
+   "rule": "LLM chỉ trích nguyên văn giá trị từ tài liệu; việc đổi ra số và so sánh do mã thực hiện. Hai giá trị khác đơn vị tiền không bị kết luận là mâu thuẫn mà xếp vào phần chưa đủ căn cứ.",
+   "source": "services/ai-orchestrator/reasoning/dossier/contradictions.py"
+  },
+  {
+   "code": "RULE-DOCS-10",
+   "rule": "Task dossier_claims và dossier_swot cố ý không có rule trong llm_task_routing, nên bộ hồ sơ gọi vốn luôn được xử lý bằng model nội bộ kể cả khi tenant đã bật gửi ra ngoài.",
+   "source": "services/ai-orchestrator/routers/dossier.py"
+  }
+ ],
+ "use_cases": [
+  {
+   "code": "UC-DOCS-01",
+   "name": "Nộp tài liệu vào kho",
+   "actor": "MANAGER, OPERATOR",
+   "goal": "Đưa một file vào đúng thư mục của kho để tra cứu và phân tích về sau.",
+   "trigger": "Người dùng chọn thư mục và bấm tải file lên.",
+   "preconditions": "Đã có thư mục đích; người dùng đã đăng nhập.",
+   "postconditions": "File có trong danh sách của thư mục, tải xuống được, và là bản hiện hành.",
+   "main": [
+    "Người dùng mở kho tài liệu và chọn thư mục trên cây.",
+    "Người dùng chọn file và tải lên.",
+    "Giao diện gửi file qua POST /upload của data-pipeline kèm thư mục đích.",
+    "Hệ thống lưu byte theo SHA-256 và ghi dòng tài liệu trong thư mục.",
+    "Trang thư mục tải lại danh sách file."
+   ],
+   "alt": [
+    "AF-01: Chưa có thư mục → người dùng tạo thư mục mới trước.",
+    "AF-02: File là bảng (csv, xlsx) → người dùng bấm chấm độ sạch; chưa sạch thì hệ thống đề nghị chạy 5 bước làm sạch."
+   ],
+   "exceptions": [
+    "EX-01: Tạo thư mục trùng tên ở cùng cấp → 409 'Đã có thư mục cùng tên ở cấp này'.",
+    "EX-02: Thư mục cha không tồn tại → 404.",
+    "EX-03: Tải xuống file mà blob không còn → 409."
+   ],
+   "requirements": [
+    "FR-DOCS-001",
+    "FR-DOCS-002",
+    "FR-DOCS-012"
+   ],
+   "screens": [
+    "/p2/documents"
+   ]
+  },
+  {
+   "code": "UC-DOCS-02",
+   "name": "Thiết lập mẫu loại tài liệu cho thư mục",
+   "actor": "MANAGER",
+   "goal": "Chuẩn hoá thuộc tính và bố cục cho một loại tài liệu để mọi tài liệu cùng loại điền giống nhau.",
+   "trigger": "MANAGER mở màn quản lý mẫu loại tài liệu.",
+   "preconditions": "Có ít nhất các mẫu toàn cục do hệ thống seed.",
+   "postconditions": "Tenant có mẫu riêng; thư mục gắn mẫu hiển thị form thuộc tính và bảng chỉ mục theo mẫu.",
+   "main": [
+    "Hệ thống liệt kê mẫu toàn cục và mẫu của tenant.",
+    "MANAGER nhân bản một mẫu toàn cục hoặc tạo mẫu mới.",
+    "MANAGER sửa danh sách trường thuộc tính, bố cục mục và nhãn mặc định rồi lưu.",
+    "MANAGER mở trang thư mục trong kho và gắn mẫu cho thư mục.",
+    "Người dùng điền thuộc tính cho từng tài liệu; bảng chỉ mục của thư mục hiện các cột theo mẫu."
+   ],
+   "alt": [
+    "AF-01: MANAGER tải một file mẫu lên → hệ thống dựng bản nháp mẫu ở chế độ nền (202) để MANAGER chỉnh tiếp.",
+    "AF-02: MANAGER tắt một mẫu (is_active=false) → mẫu không còn trong danh sách chọn."
+   ],
+   "exceptions": [
+    "EX-01: Sửa trực tiếp mẫu toàn cục → 403 'Mẫu hệ thống chỉ đọc — hãy nhân bản (clone) để tùy chỉnh'.",
+    "EX-02: type_key đã tồn tại trong tenant → 409.",
+    "EX-03: Giá trị thuộc tính chưa hợp lệ → hệ thống vẫn lưu và trả cảnh báo."
+   ],
+   "requirements": [
+    "FR-DOCS-004",
+    "FR-DOCS-005",
+    "FR-DOCS-006",
+    "FR-DOCS-007",
+    "FR-DOCS-008"
+   ],
+   "screens": [
+    "/p2/document-templates",
+    "/p2/documents"
+   ]
+  },
+  {
+   "code": "UC-DOCS-03",
+   "name": "Soạn tài liệu theo mẫu",
+   "actor": "MANAGER, OPERATOR",
+   "goal": "Viết một tài liệu ngay trong hệ thống theo bộ khung của mẫu, có lịch sử phiên bản.",
+   "trigger": "Người dùng bấm tạo tài liệu mới trong trang thư mục.",
+   "preconditions": "Thư mục đã gắn mẫu loại tài liệu hoặc người dùng chọn mẫu khi tạo.",
+   "postconditions": "Có tài liệu soạn trong thư mục; mỗi lần lưu là một phiên bản mới.",
+   "main": [
+    "Người dùng nhập tên tài liệu và chọn tạo.",
+    "Hệ thống tạo tài liệu với các mục theo section_outline của mẫu.",
+    "Người dùng viết nội dung từng mục và lưu.",
+    "Hệ thống tạo phiên bản mới và cập nhật lịch sử thay đổi.",
+    "Người dùng thêm ghi chú cho tài liệu nếu cần."
+   ],
+   "alt": [
+    "AF-01: Người dùng nhập yêu cầu cho AI → hệ thống soạn nháp ở chế độ nền, tài liệu ở trạng thái generating cho tới khi xong.",
+    "AF-02: Bản nháp AI chưa đạt → người dùng bấm soạn lại (202)."
+   ],
+   "exceptions": [
+    "EX-01: Đã có tài liệu cùng tên trong thư mục → 409 'Đã có tài liệu cùng tên trong thư mục — mở tài liệu đó để sửa'.",
+    "EX-02: Yêu cầu AI soạn lại cho file tải lên hoặc bản không phải hiện hành → 409.",
+    "EX-03: Sửa nội dung của file tải lên → 409 'Tài liệu file upload không sửa nội dung trực tiếp được'."
+   ],
+   "requirements": [
+    "FR-DOCS-009",
+    "FR-DOCS-010"
+   ],
+   "screens": [
+    "/p2/documents"
+   ]
+  },
+  {
+   "code": "UC-DOCS-04",
+   "name": "Tạo và ký hợp đồng",
+   "actor": "MANAGER, OPERATOR",
+   "goal": "Lập hợp đồng với các bên và thu đủ chữ ký để hợp đồng có hiệu lực.",
+   "trigger": "Người dùng bấm tạo hợp đồng trên màn Hợp đồng.",
+   "preconditions": "Đã có phòng ban sở hữu hợp đồng.",
+   "postconditions": "Hợp đồng ở trạng thái hiệu lực; mỗi chữ ký là một dòng contract_signatures không sửa được.",
+   "main": [
+    "Người dùng nhập tiêu đề, loại hợp đồng, phòng ban và bên ký.",
+    "Hệ thống tạo hợp đồng nháp và cấp số HD-năm-số thứ tự.",
+    "Người dùng bấm gửi ký; hợp đồng chuyển sang chờ ký.",
+    "Bên đến lượt bấm ký; hệ thống ghi người ký, thời điểm, IP, SHA-256 văn bản.",
+    "Khi đủ chữ ký theo sign_mode, hệ thống chuyển hợp đồng sang hiệu lực."
+   ],
+   "alt": [
+    "AF-01: Hợp đồng sinh ra từ node contract của một lần chạy workflow → khi hợp đồng có hiệu lực, hệ thống cho lần chạy đó chạy tiếp.",
+    "AF-02: sign_mode=threshold → hợp đồng có hiệu lực khi đạt số chữ ký required_signatures."
+   ],
+   "exceptions": [
+    "EX-01: sign_mode không phải all hoặc threshold → 400.",
+    "EX-02: Gửi ký khi hợp đồng không ở trạng thái nháp → 409.",
+    "EX-03: Bên chưa đến lượt bấm ký → 409 'chưa đến lượt bên này ký (ký tuần tự)'.",
+    "EX-04: Bên đã ký bấm ký lần nữa → 409 'bên này đã ký'.",
+    "EX-05: Một bên từ chối khi đang chờ ký → hợp đồng chuyển sang từ chối; người từ chối cần quyền approve trong phòng ban nếu phòng ban đã cấu hình vai trò."
+   ],
+   "requirements": [
+    "FR-DOCS-016",
+    "FR-DOCS-017"
+   ],
+   "screens": [
+    "/p2/contracts"
+   ]
+  },
+  {
+   "code": "UC-DOCS-05",
+   "name": "Cấu hình chuỗi phê duyệt",
+   "actor": "MANAGER",
+   "goal": "Định nghĩa ai duyệt, theo mấy cấp và trong bao lâu, để gắn vào cổng phê duyệt của workflow.",
+   "trigger": "MANAGER mở thẻ chuỗi phê duyệt trên màn Duyệt & Phân quyền.",
+   "preconditions": "Đã có phòng ban.",
+   "postconditions": "Chuỗi phê duyệt có ít nhất một cấp và chọn được trong builder workflow.",
+   "main": [
+    "MANAGER tạo chuỗi phê duyệt với tên.",
+    "MANAGER thêm cấp 1: vai trò duyệt, chế độ quyết định, SLA.",
+    "MANAGER thêm các cấp tiếp theo nếu cần.",
+    "MANAGER mở thẻ vai trò và gán vai trò chức năng cho người dùng trong phòng ban."
+   ],
+   "alt": [
+    "AF-01: MANAGER gỡ một vai trò chức năng đã gán."
+   ],
+   "exceptions": [
+    "EX-01: Thêm cấp có số thứ tự đã tồn tại trong chuỗi → 409.",
+    "EX-02: Vai trò chức năng không thuộc năm vai trò cho phép → 400.",
+    "EX-03: Người dùng đã có vai trò đó trong phòng ban → 409."
+   ],
+   "requirements": [
+    "FR-DOCS-019",
+    "FR-DOCS-022"
+   ],
+   "screens": [
+    "/p2/approvals"
+   ]
+  },
+  {
+   "code": "UC-DOCS-06",
+   "name": "Duyệt yêu cầu đang chờ",
+   "actor": "MANAGER, approver",
+   "goal": "Xem các yêu cầu đang chờ mình và ra quyết định duyệt hoặc từ chối.",
+   "trigger": "Người duyệt mở thẻ hộp việc trên màn Duyệt & Phân quyền.",
+   "preconditions": "Có lần chạy workflow đang dừng ở cổng phê duyệt mà vai trò của người gọi nằm trong approver_roles hoặc người gọi là người được chỉ định.",
+   "postconditions": "Yêu cầu được ghi quyết định; lần chạy chạy tiếp, chuyển sang cấp sau, hoặc thất bại vì bị từ chối.",
+   "main": [
+    "Hệ thống liệt kê các yêu cầu chờ duyệt kèm workflow, bước, cấp và SLA còn lại.",
+    "Người duyệt chọn một yêu cầu và bấm duyệt.",
+    "Hệ thống kiểm tra vai trò của người duyệt với approver_roles của yêu cầu.",
+    "Nếu là cấp cuối, hệ thống ghi approved và cho lần chạy chạy tiếp."
+   ],
+   "alt": [
+    "AF-01: Chuỗi còn cấp sau → hệ thống chuyển yêu cầu sang cấp kế tiếp, đặt lại đồng hồ SLA, lần chạy vẫn dừng.",
+    "AF-02: Người duyệt từ chối → hệ thống ghi rejected và đánh dấu lần chạy thất bại với lý do approval_rejected."
+   ],
+   "exceptions": [
+    "EX-01: Vai trò của người gọi không nằm trong approver_roles → 403.",
+    "EX-02: Yêu cầu được chỉ định cho người khác → 403.",
+    "EX-03: Lần chạy không còn yêu cầu đang chờ → 404."
+   ],
+   "requirements": [
+    "FR-DOCS-020",
+    "FR-DOCS-019",
+    "FR-DOCS-021"
+   ],
+   "screens": [
+    "/p2/approvals"
+   ]
+  },
+  {
+   "code": "UC-DOCS-07",
+   "name": "Phân tích bộ hồ sơ gọi vốn",
+   "actor": "MANAGER",
+   "goal": "Biết bộ hồ sơ gọi vốn còn thiếu gì và các tài liệu có mâu thuẫn số liệu với nhau ở đâu trước khi gửi nhà đầu tư.",
+   "trigger": "Founder tạo bộ hồ sơ trên màn Bộ hồ sơ.",
+   "preconditions": "Tài liệu đã được nộp vào kho và đã trích được văn bản.",
+   "postconditions": "Bộ hồ sơ ở trạng thái ready và có báo cáo A–F mới nhất.",
+   "main": [
+    "Founder tạo bộ hồ sơ với tên và giai đoạn gọi vốn.",
+    "Founder gắn tài liệu của kho vào từng loại trong sáu loại.",
+    "Founder bấm phân tích; hệ thống trả 202 và chuyển bộ hồ sơ sang analyzing.",
+    "Hệ thống trích các con số có nguồn từ từng tài liệu bằng model nội bộ.",
+    "Hệ thống đối chiếu cùng một chỉ số giữa các tài liệu và kiểm tra số học trong bộ.",
+    "Hệ thống tính điểm sẵn sàng, ráp báo cáo A–F và chuyển bộ hồ sơ sang ready.",
+    "Founder mở báo cáo và xem từng mâu thuẫn kèm trích dẫn."
+   ],
+   "alt": [
+    "AF-01: Gắn tài liệu mới cho loại đã có → tài liệu mới thay tài liệu cũ của loại đó.",
+    "AF-02: Model nội bộ không chạy → báo cáo vẫn ra, thiếu phần SWOT và mang cờ degraded=true."
+   ],
+   "exceptions": [
+    "EX-01: doc_kind không thuộc sáu loại → 422.",
+    "EX-02: Tài liệu không có trong kho hoặc không phải bản hiện hành → 404 'Không tìm thấy tài liệu trong Kho'.",
+    "EX-03: Bấm phân tích khi bộ hồ sơ chưa có tài liệu nào → 409 'Bộ hồ sơ chưa có tài liệu nào để phân tích'.",
+    "EX-04: Mở báo cáo khi chưa phân tích lần nào → 404 kèm gợi ý chạy phân tích trước.",
+    "EX-05: Phân tích nền gặp lỗi → bộ hồ sơ chuyển sang failed."
+   ],
+   "requirements": [
+    "FR-DOCS-023",
+    "FR-DOCS-024"
+   ],
+   "screens": [
+    "/p2/dossiers",
+    "/p2/dossiers/[id]"
+   ]
+  }
+ ],
+ "screens": [
+  {
+   "route": "/p2/documents",
+   "name": "Kho tài liệu",
+   "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+   "goal": "Duyệt cây thư mục, nộp và tải file, soạn tài liệu, điền thuộc tính, xem bảng chỉ mục, ghi chú và phân tích nhóm tài liệu.",
+   "state": "wired",
+   "apis": [
+    "GET /document-folders",
+    "POST /document-folders",
+    "DELETE /document-folders/{folder_id}",
+    "GET /document-folders/{folder_id}/breadcrumb",
+    "GET /document-folders/{folder_id}/files",
+    "GET /document-folders/{folder_id}/page",
+    "PATCH /document-folders/{folder_id}/page",
+    "GET /document-folders/{folder_id}/page/versions",
+    "POST /document-folders/{folder_id}/page/restore",
+    "GET /document-repository/search",
+    "GET /document-repository/timeline",
+    "GET /document-repository/index",
+    "GET /document-repository/{doc_id}/download",
+    "GET /document-repository/files/{file_id}/download",
+    "POST /document-repository/{doc_id}/cleanliness",
+    "PATCH /document-repository/{doc_id}/metadata",
+    "POST /document-repository/authored",
+    "GET /document-repository/{doc_id}/content",
+    "PATCH /document-repository/{doc_id}/content",
+    "GET /document-repository/{doc_id}/history",
+    "POST /document-repository/{doc_id}/regenerate",
+    "GET /document-repository/{doc_id}/notes",
+    "POST /document-repository/{doc_id}/notes",
+    "DELETE /document-repository/{doc_id}/notes/{note_id}",
+    "POST /document-repository/insights",
+    "GET /document-repository/insights/{insight_id}",
+    "GET /document-templates"
+   ],
+   "notes": "Component gốc: frontend/components/p2/templates/70-document-repository.tsx, dùng các component trong frontend/components/p2/dms/. Tải file lên đi qua POST /upload của data-pipeline (không có trong OpenAPI của orchestrator)."
+  },
+  {
+   "route": "/p2/document-templates",
+   "name": "Quản lý mẫu loại tài liệu",
+   "actor": "MANAGER",
+   "goal": "Tạo, nhân bản, sửa, tắt mẫu loại tài liệu và dựng mẫu từ file.",
+   "state": "wired",
+   "apis": [
+    "GET /document-templates",
+    "POST /document-templates",
+    "PATCH /document-templates/{template_id}",
+    "POST /document-templates/from-file"
+   ],
+   "notes": "Component: frontend/components/p2/dms/template-manager.tsx. Màn này không có mục trong sidebar."
+  },
+  {
+   "route": "/p2/contracts",
+   "name": "Hợp đồng",
+   "actor": "MANAGER, OPERATOR",
+   "goal": "Liệt kê hợp đồng theo trạng thái, tạo hợp đồng, gửi ký, ký và từ chối.",
+   "state": "wired",
+   "apis": [
+    "GET /contracts",
+    "POST /contracts",
+    "GET /contracts/{contract_id}",
+    "POST /contracts/{contract_id}/send",
+    "POST /contracts/{contract_id}/sign",
+    "POST /contracts/{contract_id}/reject"
+   ],
+   "notes": "Component: frontend/components/p2/templates/61-contracts.tsx. Form tạo hiện chỉ nhập một bên ký."
+  },
+  {
+   "route": "/p2/approvals",
+   "name": "Duyệt & Phân quyền",
+   "actor": "MANAGER, approver",
+   "goal": "Xem hộp việc chờ duyệt và ra quyết định; cấu hình chuỗi phê duyệt; gán vai trò chức năng theo phòng ban.",
+   "state": "wired",
+   "apis": [
+    "GET /approval-inbox",
+    "POST /workflow-runs/{run_id}/approve",
+    "GET /approval-chains",
+    "POST /approval-chains",
+    "GET /approval-chains/{chain_id}",
+    "POST /approval-chains/{chain_id}/levels",
+    "GET /user-department-roles",
+    "POST /user-department-roles",
+    "DELETE /user-department-roles/{role_id}"
+   ],
+   "notes": "Component: frontend/components/p2/templates/62-approvals-config.tsx, ba thẻ inbox, chains, roles. Chưa có thẻ uỷ quyền."
+  },
+  {
+   "route": "/p2/dossiers",
+   "name": "Bộ hồ sơ gọi vốn",
+   "actor": "MANAGER",
+   "goal": "Liệt kê và tạo bộ hồ sơ gọi vốn.",
+   "state": "wired",
+   "apis": [
+    "GET /dossiers",
+    "POST /dossiers",
+    "GET /dossier-kinds"
+   ],
+   "notes": "Component: frontend/components/p2/templates/fnew-dossier-hub.tsx."
+  },
+  {
+   "route": "/p2/dossiers/[id]",
+   "name": "Chi tiết bộ hồ sơ",
+   "actor": "MANAGER",
+   "goal": "Gắn tài liệu vào sáu loại, chạy phân tích cả bộ và đọc báo cáo A–F.",
+   "state": "wired",
+   "apis": [
+    "GET /dossiers/{dossier_id}",
+    "GET /dossier-kinds",
+    "POST /dossiers/{dossier_id}/members",
+    "DELETE /dossiers/{dossier_id}/members/{doc_kind}",
+    "POST /dossiers/{dossier_id}/analyze",
+    "GET /dossiers/{dossier_id}/report"
+   ],
+   "notes": "Component: frontend/components/p2/templates/fnew-dossier-detail.tsx."
+  }
+ ],
+ "api_tags": [
+  "Document Repository / DMS (ADR-0039)",
+  "Document Templates & Pages (ADR-0042)",
+  "Workflow Documents (Tier-3)",
+  "Contracts (Tier-3)",
+  "Approval Chains & RBAC (Tier-3)",
+  "Bộ hồ sơ gọi vốn (re-core 2026-08-03)"
+ ],
+ "tables": [
+  "document_folder",
+  "document_folder_version",
+  "document_repository_file",
+  "document_type_template",
+  "document_note",
+  "document_collection_insight",
+  "document_analysis",
+  "workflow_step_documents",
+  "workflow_step_document_requirements",
+  "contracts",
+  "contract_parties",
+  "contract_signatures",
+  "approval_chains",
+  "approval_levels",
+  "approval_delegations",
+  "user_department_roles",
+  "dossier",
+  "dossier_member",
+  "dossier_report"
+ ],
+ "open_questions": [
+  "Uỷ quyền duyệt (GAP-026 đã có giải pháp): người được uỷ quyền được duyệt mọi yêu cầu của người uỷ quyền hay chỉ trong phạm vi phòng ban?",
+  "Ký hợp đồng hiện là thao tác bấm của người dùng nội bộ; bên ngoài (external_name, external_email) không có cách tự ký. Có cần gửi liên kết ký cho bên ngoài hoặc tích hợp nhà cung cấp chữ ký số không?",
+  "Kiểm soát quyền theo vai trò chức năng chỉ áp dụng khi phòng ban đã gán vai trò, và mới áp cho quyết định duyệt tài liệu và từ chối hợp đồng. Các thao tác xem, tải, nộp, sửa, xoá có phải áp cùng ma trận không?",
+  "Vòng đời bảy trạng thái của tài liệu bước workflow có backend nhưng giao diện chưa có nút chuyển trạng thái, phân loại hay nộp phiên bản mới. Ai thao tác các bước này và ở màn nào?",
+  "Bộ hồ sơ khoá ở sáu loại tài liệu cho founder gọi vốn. Có cần loại bộ hồ sơ khác (vay ngân hàng, đấu thầu) dùng chung cơ chế đối chiếu chéo không?",
+  "Màn quản lý mẫu loại tài liệu không có trong sidebar. Người dùng vào từ đâu và vai trò nào được sửa mẫu? API hiện không kiểm tra vai trò.",
+  "Ngày nghiệp vụ của tài liệu có API sửa nhưng giao diện chưa có chỗ nhập. Ngày này do người dùng nhập tay hay hệ thống đọc từ nội dung tài liệu?"
+ ]
+}

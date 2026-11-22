@@ -1,0 +1,706 @@
+[
+ {
+  "name": "ANALYSIS_RUN_STALE_MIN",
+  "default": "30",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/legacy_analytics/watchdog.py"
+  ]
+ },
+ {
+  "name": "ANALYSIS_WATCHDOG_INTERVAL_S",
+  "default": "300",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/legacy_analytics/watchdog.py"
+  ]
+ },
+ {
+  "name": "KAORI_ADVISOR_BOTTLENECK_MS",
+  "default": "30000",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/workflow_advisor/detectors.py"
+  ]
+ },
+ {
+  "name": "KAORI_ADVISOR_FAILURE_RATE",
+  "default": "0.3",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/workflow_advisor/detectors.py"
+  ]
+ },
+ {
+  "name": "KAORI_ADVISOR_MIN_RUNS_FOR_DEAD",
+  "default": "3",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/workflow_advisor/detectors.py"
+  ]
+ },
+ {
+  "name": "KAORI_AI_PREF_TTL_S",
+  "default": "60",
+  "services": [
+   "llm-gateway"
+  ],
+  "files": [
+   "services/llm-gateway/preferences.py"
+  ]
+ },
+ {
+  "name": "KAORI_AI_PROBE_TIMEOUT_S",
+  "default": "60",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/routers/ai_preferences.py"
+  ]
+ },
+ {
+  "name": "KAORI_BIAS_DOMINANT_SHARE",
+  "default": "0.8",
+  "services": [
+   "data-pipeline"
+  ],
+  "files": [
+   "services/data-pipeline/data_plane/silver/bias.py"
+  ]
+ },
+ {
+  "name": "KAORI_BIAS_MIN_ROWS",
+  "default": "30",
+  "services": [
+   "data-pipeline"
+  ],
+  "files": [
+   "services/data-pipeline/data_plane/silver/bias.py"
+  ]
+ },
+ {
+  "name": "KAORI_BOT_PROVIDER",
+  "default": null,
+  "services": [
+   "notification-service"
+  ],
+  "files": [
+   "services/notification-service/bot/__init__.py"
+  ]
+ },
+ {
+  "name": "KAORI_CB_FAILS",
+  "default": "5",
+  "services": [
+   "llm-gateway"
+  ],
+  "files": [
+   "services/llm-gateway/providers.py"
+  ]
+ },
+ {
+  "name": "KAORI_CB_OPEN_S",
+  "default": "60",
+  "services": [
+   "llm-gateway"
+  ],
+  "files": [
+   "services/llm-gateway/providers.py"
+  ]
+ },
+ {
+  "name": "KAORI_CHATTY_PATHS",
+  "default": "",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/shared/kaori_sampler.py"
+  ]
+ },
+ {
+  "name": "KAORI_CLEAN_CHUNK_ROWS",
+  "default": "100000",
+  "services": [
+   "data-pipeline"
+  ],
+  "files": [
+   "services/data-pipeline/routers/clean.py"
+  ]
+ },
+ {
+  "name": "KAORI_CLEAN_MEM_HIGH_WATER",
+  "default": "0.85",
+  "services": [
+   "data-pipeline"
+  ],
+  "files": [
+   "services/data-pipeline/data_plane/silver/memory_guard.py"
+  ]
+ },
+ {
+  "name": "KAORI_CLEAN_MIN_CHUNK_ROWS",
+  "default": "5000",
+  "services": [
+   "data-pipeline"
+  ],
+  "files": [
+   "services/data-pipeline/data_plane/silver/memory_guard.py"
+  ]
+ },
+ {
+  "name": "KAORI_DATE_DAYFIRST_DEFAULT",
+  "default": "true",
+  "services": [
+   "data-pipeline"
+  ],
+  "files": [
+   "services/data-pipeline/data_plane/silver/rule_catalog.py"
+  ]
+ },
+ {
+  "name": "KAORI_DB_ACQUIRE_TIMEOUT_S",
+  "default": "30",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/shared/db.py"
+  ]
+ },
+ {
+  "name": "KAORI_DOCGEN_MAX_ROWS",
+  "default": "12",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/document_author.py"
+  ]
+ },
+ {
+  "name": "KAORI_DOCGEN_MAX_TOKENS",
+  "default": "600",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/document_author.py"
+  ]
+ },
+ {
+  "name": "KAORI_DOCINS_MAX_DOCS",
+  "default": "200",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/collection_insight.py"
+  ]
+ },
+ {
+  "name": "KAORI_DOCMETA_MAX_LONG_TEXT_LEN",
+  "default": "20000",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/shared/doc_metadata.py"
+  ]
+ },
+ {
+  "name": "KAORI_DOCMETA_MAX_TEXT_LEN",
+  "default": "4000",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/shared/doc_metadata.py"
+  ]
+ },
+ {
+  "name": "KAORI_DOCSAGE_TOPK",
+  "default": "5",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/rag/engines/docsage/corpus_select.py"
+  ]
+ },
+ {
+  "name": "KAORI_DOCSAGE_WARM_MAX",
+  "default": "20",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/rag/engines/docsage/warm.py"
+  ]
+ },
+ {
+  "name": "KAORI_DOC_CLEAN_LLM_TIMEOUT_S",
+  "default": "18",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/routers/workflow_documents.py"
+  ]
+ },
+ {
+  "name": "KAORI_DOC_CLEAN_NULL_RATE",
+  "default": "0.3",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/doc_cleanliness.py"
+  ]
+ },
+ {
+  "name": "KAORI_DOC_CLEAN_THRESHOLD",
+  "default": "0.8",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/doc_cleanliness.py"
+  ]
+ },
+ {
+  "name": "KAORI_EXPORT_MAX_ROWS",
+  "default": "2000000",
+  "services": [
+   "data-pipeline"
+  ],
+  "files": [
+   "services/data-pipeline/data_plane/export.py"
+  ]
+ },
+ {
+  "name": "KAORI_EXT_COST_PER_1K_COMPLETION",
+  "default": "0.015",
+  "services": [
+   "llm-gateway"
+  ],
+  "files": [
+   "services/llm-gateway/external_budget.py"
+  ]
+ },
+ {
+  "name": "KAORI_EXT_COST_PER_1K_PROMPT",
+  "default": "0.003",
+  "services": [
+   "llm-gateway"
+  ],
+  "files": [
+   "services/llm-gateway/external_budget.py"
+  ]
+ },
+ {
+  "name": "KAORI_EXT_PRICING_TTL_SECONDS",
+  "default": "300",
+  "services": [
+   "llm-gateway"
+  ],
+  "files": [
+   "services/llm-gateway/external_budget.py"
+  ]
+ },
+ {
+  "name": "KAORI_FORCE_SAMPLE_TENANTS",
+  "default": "",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/shared/kaori_sampler.py"
+  ]
+ },
+ {
+  "name": "KAORI_HIGH_VALUE_PATHS",
+  "default": "",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/shared/kaori_sampler.py"
+  ]
+ },
+ {
+  "name": "KAORI_INSIGHTS_CACHE_TTL_S",
+  "default": "86400",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/routers/dashboard.py"
+  ]
+ },
+ {
+  "name": "KAORI_INSIGHTS_LLM_DEADLINE_S",
+  "default": "180",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/routers/dashboard.py"
+  ]
+ },
+ {
+  "name": "KAORI_INSIGHTS_LOCK_TTL_S",
+  "default": "300",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/routers/dashboard.py"
+  ]
+ },
+ {
+  "name": "KAORI_INTERNAL_SVC_TOKEN",
+  "default": null,
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/routers/sso.py"
+  ]
+ },
+ {
+  "name": "KAORI_KB_GROUND_ANALYZE",
+  "default": "true",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/knowledge/inject.py"
+  ]
+ },
+ {
+  "name": "KAORI_KB_GROUND_TOPK",
+  "default": "5",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/knowledge/inject.py"
+  ]
+ },
+ {
+  "name": "KAORI_KB_REINFORCE_GLOBAL",
+  "default": "true",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/knowledge/inject.py"
+  ]
+ },
+ {
+  "name": "KAORI_LLM_RETRY_MAX_ATTEMPTS",
+  "default": "",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/engine/llm_router.py"
+  ]
+ },
+ {
+  "name": "KAORI_MFA_KEY",
+  "default": null,
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/routers/auth_security.py"
+  ]
+ },
+ {
+  "name": "KAORI_MODEL_PROVIDER_TTL_S",
+  "default": "300",
+  "services": [
+   "llm-gateway"
+  ],
+  "files": [
+   "services/llm-gateway/routing.py"
+  ]
+ },
+ {
+  "name": "KAORI_NARRATIVE_MAX_TOKENS",
+  "default": "400",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/engine/llm_router.py"
+  ]
+ },
+ {
+  "name": "KAORI_PLATFORM_KEYS_ALLOWED",
+  "default": "true",
+  "services": [
+   "llm-gateway"
+  ],
+  "files": [
+   "services/llm-gateway/tenant_keys.py"
+  ]
+ },
+ {
+  "name": "KAORI_PROFILE",
+  "default": "dev",
+  "services": [
+   "ai-orchestrator",
+   "data-pipeline",
+   "llm-gateway",
+   "notification-service"
+  ],
+  "files": [
+   "services/ai-orchestrator/routers/auth_security.py",
+   "services/ai-orchestrator/shared/crypto.py",
+   "services/ai-orchestrator/shared/kaori_vault.py",
+   "services/data-pipeline/shared/kaori_vault.py",
+   "services/llm-gateway/crypto.py",
+   "services/llm-gateway/kaori_vault.py",
+   "services/llm-gateway/tenant_keys.py",
+   "services/notification-service/kaori_vault.py"
+  ]
+ },
+ {
+  "name": "KAORI_RAG_EMBED_TIMEOUT_S",
+  "default": "120.0",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/rag/engines/docsage/engine.py",
+   "services/ai-orchestrator/reasoning/rag/engines/pgvector_real.py"
+  ]
+ },
+ {
+  "name": "KAORI_RAG_INFER_TIMEOUT_S",
+  "default": "180.0",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/rag/engines/pgvector_real.py"
+  ]
+ },
+ {
+  "name": "KAORI_RAG_NODE_TIMEOUT_S",
+  "default": "300.0",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/workflow_runtime/executors/ai.py"
+  ]
+ },
+ {
+  "name": "KAORI_SILVER_WRITE_BATCH",
+  "default": "5000",
+  "services": [
+   "data-pipeline"
+  ],
+  "files": [
+   "services/data-pipeline/routers/clean.py"
+  ]
+ },
+ {
+  "name": "KAORI_TELEGRAM_API_BASE",
+  "default": "https://api.telegram.org",
+  "services": [
+   "notification-service"
+  ],
+  "files": [
+   "services/notification-service/bot/telegram.py"
+  ]
+ },
+ {
+  "name": "KAORI_TELEGRAM_BOT_TOKEN",
+  "default": "",
+  "services": [
+   "notification-service"
+  ],
+  "files": [
+   "services/notification-service/bot/telegram.py",
+   "services/notification-service/main.py"
+  ]
+ },
+ {
+  "name": "KAORI_TELEGRAM_DEFAULT_ENTERPRISE_ID",
+  "default": null,
+  "services": [
+   "notification-service"
+  ],
+  "files": [
+   "services/notification-service/main.py"
+  ]
+ },
+ {
+  "name": "KAORI_TELEGRAM_TIMEOUT_SECONDS",
+  "default": "10",
+  "services": [
+   "notification-service"
+  ],
+  "files": [
+   "services/notification-service/bot/telegram.py"
+  ]
+ },
+ {
+  "name": "KAORI_TELEGRAM_WEBHOOK_SECRET",
+  "default": "",
+  "services": [
+   "notification-service"
+  ],
+  "files": [
+   "services/notification-service/bot/telegram.py",
+   "services/notification-service/main.py"
+  ]
+ },
+ {
+  "name": "KAORI_TENANT_KEY_MISS_TTL_S",
+  "default": "30",
+  "services": [
+   "llm-gateway"
+  ],
+  "files": [
+   "services/llm-gateway/tenant_keys.py"
+  ]
+ },
+ {
+  "name": "KAORI_TENANT_KEY_TTL_S",
+  "default": "300",
+  "services": [
+   "llm-gateway"
+  ],
+  "files": [
+   "services/llm-gateway/tenant_keys.py"
+  ]
+ },
+ {
+  "name": "KAORI_TPLGEN_MAX_CHARS",
+  "default": "7000",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/template_author.py"
+  ]
+ },
+ {
+  "name": "KAORI_TPLGEN_MAX_TOKENS",
+  "default": "800",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/template_author.py"
+  ]
+ },
+ {
+  "name": "KAORI_USE_FLAT_SAMPLER",
+  "default": "false",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/shared/tracing.py"
+  ]
+ },
+ {
+  "name": "KAORI_WF_REPO_ROOT",
+  "default": "Hồ sơ quy trình",
+  "services": [
+   "data-pipeline"
+  ],
+  "files": [
+   "services/data-pipeline/data_plane/bronze/ingestor.py"
+  ]
+ },
+ {
+  "name": "KAORI_ZALO_API_BASE",
+  "default": "https://openapi.zalo.me",
+  "services": [
+   "notification-service"
+  ],
+  "files": [
+   "services/notification-service/bot/zalo.py"
+  ]
+ },
+ {
+  "name": "KAORI_ZALO_OA_ID",
+  "default": "",
+  "services": [
+   "notification-service"
+  ],
+  "files": [
+   "services/notification-service/bot/zalo.py"
+  ]
+ },
+ {
+  "name": "KAORI_ZALO_OA_SECRET",
+  "default": "",
+  "services": [
+   "notification-service"
+  ],
+  "files": [
+   "services/notification-service/bot/zalo.py"
+  ]
+ },
+ {
+  "name": "KAORI_ZALO_TIMEOUT_SECONDS",
+  "default": "10",
+  "services": [
+   "notification-service"
+  ],
+  "files": [
+   "services/notification-service/bot/zalo.py"
+  ]
+ },
+ {
+  "name": "NARRATIVE_TIMEOUT_S",
+  "default": "35",
+  "services": [
+   "ai-orchestrator"
+  ],
+  "files": [
+   "services/ai-orchestrator/reasoning/legacy_analytics/runner.py",
+   "services/ai-orchestrator/reasoning/maturity/narrative.py"
+  ]
+ },
+ {
+  "name": "PIPELINE_RUN_STALE_MIN",
+  "default": "60",
+  "services": [
+   "data-pipeline"
+  ],
+  "files": [
+   "services/data-pipeline/data_plane/silver/watchdog.py"
+  ]
+ },
+ {
+  "name": "PIPELINE_WATCHDOG_INTERVAL_S",
+  "default": "300",
+  "services": [
+   "data-pipeline"
+  ],
+  "files": [
+   "services/data-pipeline/data_plane/silver/watchdog.py"
+  ]
+ }
+]

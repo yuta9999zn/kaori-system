@@ -1,0 +1,14 @@
+[
+ {"code": "STK-001", "name": "Product Owner", "category": "Người quyết định", "interest": "Cao", "influence": "Cao", "needs": "Định hướng sản phẩm; duyệt tài liệu, change request và các quyết định kiến trúc"},
+ {"code": "STK-002", "name": "Chủ doanh nghiệp, ban giám đốc của khách", "category": "Khách hàng: người mua", "interest": "Cao", "influence": "Cao", "needs": "Biết doanh nghiệp đang ở đâu, quyết định nhanh hơn dựa trên số liệu, thấy giá trị thu được so với chi phí"},
+ {"code": "STK-003", "name": "Quản lý phòng ban (MANAGER)", "category": "Khách hàng: người dùng chính", "interest": "Cao", "influence": "Trung bình", "needs": "Số liệu của phòng mình, cảnh báo sớm, quy trình và tài liệu gọn, duyệt việc nhanh"},
+ {"code": "STK-004", "name": "Nhân viên vận hành (OPERATOR)", "category": "Khách hàng: người dùng", "interest": "Trung bình", "influence": "Thấp", "needs": "Nạp dữ liệu và làm việc theo quy trình mà không cần kiến thức kỹ thuật"},
+ {"code": "STK-005", "name": "Chuyên viên phân tích (ANALYST)", "category": "Khách hàng: người dùng", "interest": "Cao", "influence": "Trung bình", "needs": "Dữ liệu sạch có nguồn gốc, công cụ phân tích minh bạch về phương pháp và độ tin cậy"},
+ {"code": "STK-006", "name": "Người xem (VIEWER)", "category": "Khách hàng: người dùng", "interest": "Thấp", "influence": "Thấp", "needs": "Xem báo cáo và dashboard được chia sẻ"},
+ {"code": "STK-007", "name": "Lãnh đạo tập đoàn, lãnh đạo mảng", "category": "Khách hàng: doanh nghiệp nhiều pháp nhân", "interest": "Cao", "influence": "Cao", "needs": "Xem hợp nhất nhiều pháp nhân và chi nhánh, đúng phạm vi được cấp"},
+ {"code": "STK-008", "name": "Bộ phận công nghệ thông tin và an ninh của khách", "category": "Khách hàng: thẩm định", "interest": "Trung bình", "influence": "Cao", "needs": "Bằng chứng về cách ly dữ liệu, nơi lưu dữ liệu, đăng nhập một lần, nhật ký kiểm toán"},
+ {"code": "STK-009", "name": "Bộ phận pháp chế và tuân thủ của khách", "category": "Khách hàng: thẩm định", "interest": "Trung bình", "influence": "Cao", "needs": "Tuân thủ quy định về dữ liệu cá nhân và về AI; hồ sơ kỹ thuật khi cần"},
+ {"code": "STK-010", "name": "Nhân viên Kaori: quản trị nền tảng, hỗ trợ, chăm sóc khách hàng", "category": "Nội bộ", "interest": "Cao", "influence": "Trung bình", "needs": "Quản lý workspace, gói cước, hạn mức; tra cứu sự cố theo mã lỗi"},
+ {"code": "STK-011", "name": "Đội phát triển và các agent AI viết mã", "category": "Nội bộ", "interest": "Cao", "influence": "Trung bình", "needs": "Tài liệu đã duyệt làm căn cứ; hợp đồng API và bất biến rõ ràng"},
+ {"code": "STK-012", "name": "Nhà cung cấp hạ tầng và mô hình AI", "category": "Bên ngoài", "interest": "Thấp", "influence": "Trung bình", "needs": "Điều khoản sử dụng; hệ thống phải thay được nhà cung cấp mà không viết lại"}
+]

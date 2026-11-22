@@ -1,0 +1,175 @@
+---
+code: ERR-LOG
+title: "Xử lý exception và ghi log"
+doc_type: architecture
+section: 3
+order: 7
+---
+> Đặc tả cho bản Rust. Phần nền đã viết ở lát S0 (`backend/crates/kaori-core`, `kaori-infra`, `kaori-server`), có kiểm thử, nằm ở PR #461 chưa gộp vào nhánh chính; mục 8 ghi rõ phần nào đã có và phần nào chưa.
+
+## 1. Vì sao phải làm lại
+
+Ba sự cố thật của hệ thống cũ, cùng một kiểu sai: lỗi xảy ra nhưng không ai biết.
+
+| Sự cố | Điều đã xảy ra | Gốc rễ |
+|---|---|---|
+| Watchdog hỏng | Việc quét định kỳ lỗi ở mọi lượt; riêng một service ghi 91 dòng log lỗi mà không ai thấy | Lỗi ghi ở mức cảnh báo, không có báo động, không có số đo "việc định kỳ còn chạy không" |
+| Trang admin báo "Có lỗi xảy ra" | Lỗi cơ sở dữ liệu bị chuyển thành mã 403 với thân rỗng | Exception đi qua một đường xử lý chung và bị quy tắc bảo mật trả lời thay; người dùng không có mã lỗi để báo |
+| Phân tích kẹt "đang chạy" | Tiến trình bị dừng vì hết bộ nhớ; trạng thái không bao giờ được cập nhật | Việc nặng chạy trong tiến trình phục vụ request, không có hàng đợi và thử lại |
+
+Từ đó rút ra bốn yêu cầu:
+
+1. Mọi lỗi tới tay người gọi có **cùng một hình dạng** và một **mã lỗi tra cứu được**.
+2. Nguyên nhân gốc **luôn vào log**, **không bao giờ vào phản hồi**.
+3. Mỗi lỗi được ghi **đúng một lần**, kèm đủ ngữ cảnh để tìm ra request.
+4. Việc chạy nền có **nhịp tim**: im lặng cũng là một báo động.
+
+## 2. Chín lớp lỗi
+
+Lớp lỗi quyết định mã HTTP, có thử lại được không, ghi log ở mức nào và có báo động không. Mã lỗi cụ thể chỉ để phân biệt trong một lớp.
+
+| Lớp | HTTP | Thử lại | Lỗi của ai | Mức log | Báo động |
+|---|---|---|---|---|---|
+| `validation` | 422 | Không | Người gọi | info | Không |
+| `unauthenticated` | 401 | Không | Người gọi | info | Khi tăng đột biến |
+| `forbidden` | 403 | Không | Người gọi | info | Khi tăng đột biến |
+| `not_found` | 404 | Không | Người gọi | info | Không |
+| `conflict` | 409 | Không | Người gọi | info | Không |
+| `rate_limited` | 429 | Có, sau thời gian chờ | Người gọi | info | Không |
+| `unavailable` | 503 | Có | Phụ thuộc ngoài | warn | Khi kéo dài |
+| `timeout` | 504 | Có | Hệ thống hoặc phụ thuộc | warn | Khi kéo dài |
+| `internal` | 500 | Không | Hệ thống | error | Luôn luôn |
+
+Hai trường hợp của giao thức dùng mã HTTP riêng nhưng vẫn thuộc lớp `validation`: sai phương thức (405) và thân request không đọc được (400).
+
+`not_found` còn dùng khi tài nguyên có tồn tại nhưng thuộc tenant khác: không tiết lộ sự tồn tại (K-1, K-12).
+
+## 3. Hình dạng của một lỗi
+
+Mọi lỗi trả `application/problem+json` theo RFC 7807 (K-14):
+
+```json
+{
+  "type": "/docs/errors/user-invalid",
+  "title": "Validation failed",
+  "status": 422,
+  "code": "USER.INVALID",
+  "detail": "Dữ liệu chưa hợp lệ.",
+  "instance": "/api/v1/users",
+  "error_id": "01a203065d0b7003a4732f055b4b2c3c",
+  "trace_id": "01a203065d0a7064b383bdc2f04651fe",
+  "retryable": false,
+  "errors": [{"field": "email", "code": "FORMAT", "message": "Email không đúng định dạng."}]
+}
+```
+
+| Trường | Nghĩa | Ai dùng |
+|---|---|---|
+| `code` | Mã ổn định dạng `MIỀN.LÝ_DO` | Giao diện dịch thông báo theo mã này |
+| `detail` | Câu giải thích, an toàn để hiển thị | Người dùng |
+| `error_id` | Mã duy nhất của lần lỗi này | Người dùng đọc cho bộ phận hỗ trợ; bộ phận hỗ trợ tìm trong log |
+| `trace_id` | Mã dấu vết của request qua các thành phần | Người vận hành |
+| `retryable`, `retry_after_s` | Gửi lại có ích không, nên chờ bao lâu | Giao diện và client tự động |
+| `errors` | Lỗi của từng trường | Giao diện tô đỏ đúng ô |
+| `instance` | Đường dẫn của request, không kèm tham số | Người vận hành |
+
+Với lớp `internal`, `detail` luôn là một câu chung kèm lời dặn gửi mã lỗi. Thông điệp của cơ sở dữ liệu, tên máy, đường dẫn tệp, câu SQL không bao giờ xuất hiện.
+
+## 4. Quy tắc xử lý theo tầng
+
+```mermaid
+flowchart LR
+    D["Mã nghiệp vụ<br/>trả lỗi có kiểu của miền"] --> P["Chuyển thành Problem<br/>chọn lớp, mã, câu giải thích"]
+    P --> H["Handler trả ApiResult, dùng ?"]
+    H --> L["Lớp cửa vào<br/>ghi log một lần, dựng problem+json"]
+    X["Panic"] --> L
+    T["Quá hạn"] --> L
+    N["Địa chỉ không có, sai phương thức, thân hỏng"] --> L
+```
+
+| Tầng | Quy tắc |
+|---|---|
+| Mã nghiệp vụ | Trả lỗi có kiểu. Không ghi log lỗi ở đây: tầng này không biết request nào đang chạy |
+| Chuyển đổi | Mỗi lỗi của miền được gán một lớp và một mã. Lỗi không lường trước thành `internal` kèm nguyên nhân gốc |
+| Handler | Trả `ApiResult<T>` và dùng `?`. Không tự dựng phản hồi lỗi, không tự ghi log |
+| Lớp cửa vào | Nơi **duy nhất** ghi log lỗi của request và dựng phản hồi |
+| Panic | Bị bắt ở lớp cửa vào, thành lỗi 500 có `error_id`. Kết nối không rơi, thông điệp panic chỉ vào log |
+| Cơ sở dữ liệu | Trùng khoá thành `conflict`; không thấy dòng (kể cả do RLS) thành `not_found`; xung đột giao dịch được thử lại rồi mới thành `unavailable` |
+| Phụ thuộc ngoài (LLM, kho tệp, thư) | Có thời hạn, có thử lại với khoảng chờ tăng dần, có circuit breaker; hết cách thì `unavailable` kèm `retry_after_s` |
+| Việc chạy nền | Thử lại theo `side_effect_class` (K-17); quá số lần thì vào hàng đợi lỗi (DLQ) và trạng thái việc chuyển sang lỗi kèm `error_id`. Không có việc nào được kẹt ở "đang chạy" |
+
+Cấm: bắt lỗi rồi bỏ qua; bắt lỗi rồi trả giá trị mặc định mà không ghi nhận; chuyển lỗi của hệ thống thành lỗi của người gọi.
+
+## 5. Ghi log
+
+Mỗi sự kiện là một dòng JSON ra `stdout`. Nền tảng chạy thu `stdout`; ứng dụng không tự quản tệp log.
+
+```json
+{"ts":"2026-11-22T11:31:18.411Z","level":"error","event":"http.request.failed",
+ "service":"kaori-server","env":"production","version":"0.1.0","cell":"apne1-a",
+ "request_id":"…","trace_id":"…","tenant_id":"…","method":"GET","route":"/api/v1/workspaces/{id}",
+ "status":500,"latency_ms":12,"error_class":"internal","error_code":"INTERNAL.UNEXPECTED",
+ "error_id":"…","cause":"không đọc được workspace: connection refused"}
+```
+
+| Nhóm trường | Trường | Nguồn |
+|---|---|---|
+| Luôn có | `ts`, `level`, `event`, `service`, `env`, `version`, `cell` | Bộ ghi log |
+| Của request | `request_id`, `trace_id`, `tenant_id`, `user_id`, `method`, `route` | Span của lớp cửa vào; tự có ở mọi dòng log bên trong request (K-19) |
+| Của sự kiện | Tuỳ sự kiện | Nơi ghi |
+
+Quy tắc:
+
+- **Tên sự kiện** dạng `miền.hành_động.kết_quả`, ví dụ `pipeline.clean.done`, `llm.call.retry`. Không viết câu văn tự do.
+- **`route` là khuôn đường dẫn** (`/users/{id}`), không phải đường dẫn thật, để gom nhóm được và không ghi mã của khách.
+- **Không ghi tham số trên địa chỉ và không ghi thân request**: chúng có thể chứa dữ liệu cá nhân.
+- **Mỗi request đúng một dòng truy cập**: `http.request.done`, `http.request.rejected` (lỗi của người gọi), `http.request.degraded` (phụ thuộc ngoài, quá hạn) hoặc `http.request.failed` (lỗi của hệ thống).
+- **Che thông tin nhạy cảm ở bộ ghi log**, không dựa vào người viết (K-5): trường có tên nhạy cảm (`password`, `token`, `authorization`, `api_key`…) bị thay bằng `[redacted]`; email, số điện thoại, token nằm lẫn trong chuỗi bị thay bằng nhãn.
+
+| Mức | Dùng khi | Có người phải xem? |
+|---|---|---|
+| error | Hệ thống sai: lỗi `internal`, việc nền thất bại hẳn | Có, luôn luôn |
+| warn | Hệ thống vẫn chạy nhưng kém đi: thử lại, phụ thuộc ngoài lỗi, quá hạn | Khi lặp lại |
+| info | Diễn biến bình thường, kể cả lỗi của người gọi | Không |
+| debug | Chi tiết để dò lỗi; tắt ở production | Không |
+
+**Log vận hành khác audit log.** Log vận hành để dò sự cố, có thời hạn lưu, được phép lấy mẫu. Audit log (K-6, K-15) ghi ai làm gì với dữ liệu nào, nằm trong cơ sở dữ liệu, chỉ ghi thêm, không lấy mẫu và không bị xoá theo thời hạn của log vận hành.
+
+## 6. Số đo và báo động
+
+| Số đo | Báo động khi |
+|---|---|
+| Tỉ lệ request kết thúc bằng lỗi `internal` | Vượt ngưỡng trong 5 phút |
+| Thời gian phản hồi ở phân vị 95 theo `route` | Vượt ngưỡng trong 10 phút |
+| Số lần `unavailable` theo phụ thuộc | Kéo dài |
+| Độ dài hàng đợi việc và tuổi của việc cũ nhất | Tăng liên tục |
+| Số việc trong hàng đợi lỗi (DLQ) | Khác không |
+| **Nhịp tim của mỗi việc định kỳ**: thời điểm lần chạy thành công gần nhất | Quá hai chu kỳ không có lần thành công |
+
+Dòng cuối là bài học của watchdog: báo động theo sự **vắng mặt** của thành công, không chỉ theo sự có mặt của lỗi.
+
+## 7. Phía giao diện
+
+| Việc | Cách làm |
+|---|---|
+| Đọc lỗi | Một hàm duy nhất của client đọc `problem+json` thành một kiểu lỗi |
+| Hiển thị | Thông báo dịch theo `code`; không có bản dịch thì dùng `detail`. Lỗi `internal` hiện kèm `error_id` để người dùng sao chép |
+| Lỗi theo trường | `errors[]` gắn vào đúng ô nhập |
+| Thử lại | Chỉ tự thử lại khi `retryable` là đúng, chờ theo `retry_after_s` |
+| Lỗi khi vẽ màn hình | Ranh giới lỗi của từng trang: hiện thông báo, không trắng trang; gửi lỗi về backend kèm `trace_id` |
+| Nối dấu vết | Mỗi request gửi header `traceparent`; backend dùng lại mã dấu vết đó |
+
+## 8. Đã triển khai và chưa triển khai
+
+| Hạng mục | Trạng thái | Ở đâu |
+|---|---|---|
+| Kiểu lỗi `Problem`, chín lớp, `error_id`, tách nguyên nhân gốc | Đã có, 9 kiểm thử | `kaori-core/src/error.rs` |
+| Ghi log JSON, ngữ cảnh span, che thông tin nhạy cảm | Đã có, 6 kiểm thử | `kaori-core/src/telemetry.rs` |
+| Lớp cửa vào: `request_id`, `trace_id`, một dòng truy cập, bắt panic, quá hạn, địa chỉ không có, sai phương thức, thân hỏng | Đã có, 15 kiểm thử | `kaori-server/src/http.rs`; kiểm thử ở `kaori-server/tests/http_errors.rs` |
+| `tenant_id` và `user_id` trong span | Có chỗ sẵn; được điền khi có xác thực | Lát S1 |
+| Ánh xạ lỗi cơ sở dữ liệu | Chưa | Lát S0, cùng `kaori-db` |
+| Thử lại, circuit breaker cho phụ thuộc ngoài | Chưa | Lát S5 |
+| Vòng chạy việc nền: thử lại có giới hạn, hàng đợi lỗi, thời hạn mỗi việc, nhịp tim, log mang mã việc và tenant | Đã có với hàng đợi trong bộ nhớ; 12 kiểm thử (6 vòng chạy, 6 hợp đồng cổng) | `kaori-infra/src/worker.rs`; kiểm thử ở `kaori-infra/tests/` |
+| Hàng đợi bền vững nối hai tiến trình | Chưa | Cùng `kaori-db` |
+| Số đo và báo động | Chưa | Cùng hạ tầng AWS, xem [[page:DEPLOY-AWS]] |
+| Phía giao diện | Chưa | Mỗi lát cắt nối các màn hình của lát đó |

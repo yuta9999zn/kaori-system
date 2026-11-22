@@ -13,10 +13,19 @@ Kaori là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định
 
 | Anh/chị cần | Đọc |
 |---|---|
-| Hiểu bộ tài liệu vận hành thế nào, sửa ở đâu | [[page:DOC-CONTROL]] |
+| Kaori là gì, giúp doanh nghiệp chuyển đổi số thế nào | [[page:PRINCIPLES]] |
+| Yêu cầu nghiệp vụ, phạm vi, các bên liên quan | [[page:BRD]] |
+| Làm gì trước, làm gì sau | [[page:PLAN]] |
+| Một phân hệ làm gì: quy trình, tính năng, quy tắc, dữ liệu | [[page:FDD]] |
+| Người dùng làm gì qua màn hình nào | [[page:PRD]], [[page:UC]] |
+| Yêu cầu nào đã có use case, màn hình và ca kiểm thử | [[page:RTM]] |
+| Chỗ nào nghiệp vụ còn chưa rõ | [[page:BA-REVIEW]] |
+| Kiến trúc để sau này lên cloud nhanh | [[page:ARCH]] |
 | Kế hoạch xây lại hệ thống bằng Rust và Next.js | [[page:REBUILD-RUST]] |
 | Đưa lên AWS, scale, doanh nghiệp nhiều pháp nhân ở nhiều nước | [[page:DEPLOY-AWS]] |
 | Hệ thống xử lý exception và ghi log thế nào | [[page:ERR-LOG]] |
+| Kiểm thử, an ninh, triển khai | [[page:TEST]], [[page:SEC]], [[page:ROLLOUT]] |
+| Hiểu bộ tài liệu vận hành thế nào, sửa ở đâu | [[page:DOC-CONTROL]] |
 | Những điều không bao giờ được phá | [[page:INV]] |
 | Vì sao kiến trúc như hiện nay | [[page:ADR]] |
 | API có những gì | [[page:API]] |
@@ -28,6 +37,10 @@ Kaori là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định
 ## Quy mô hiện tại
 
 {{macro:stats}}
+
+## Hiện trạng theo phân hệ
+
+{{macro:status-summary}}
 
 Các số ở bảng trên và ở [[page:MIG]], [[page:API]], [[page:KNOB]] được công cụ đọc thẳng từ mã nguồn mỗi lần dựng, không chép tay.
 

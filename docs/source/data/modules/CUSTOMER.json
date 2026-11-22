@@ -1,0 +1,204 @@
+{
+  "code": "CUSTOMER",
+  "name": "Khách hàng và đối tác",
+  "name_en": "Customers and Partners",
+  "description": "Phân hệ giữ hồ sơ khách hàng, nhà cung cấp và hợp đồng với từng bên, đồng thời liệt kê các khách hàng có nguy cơ rời bỏ kèm doanh thu có nguy cơ mất để đội kinh doanh xử lý. Chỉ số North Star của sản phẩm được tính từ chính danh sách này.",
+  "purpose": "Insight về churn chỉ có giá trị khi có người hành động trên từng khách hàng cụ thể. Phân hệ biến kết quả tầng Gold thành một danh sách việc cần làm: khách nào đang có doanh thu có nguy cơ mất, ai đã xử lý, lúc nào. Tổng doanh thu có nguy cơ của các khách đã được xử lý là chỉ số North Star, dùng để đo giá trị hệ thống mang lại cho doanh nghiệp. Hồ sơ khách hàng, nhà cung cấp và hợp đồng cho người dùng một nơi tra cứu thống nhất thay cho bảng tính rời rạc.",
+  "scope_in": [
+    "Danh sách và chi tiết khách hàng (hồ sơ, năng lực, hạng quan hệ) kèm hợp đồng của khách hàng",
+    "Danh sách và chi tiết nhà cung cấp (hồ sơ, hạng tin cậy) kèm hợp đồng của nhà cung cấp",
+    "Danh sách hợp đồng đối tác gộp hai tab: hợp đồng khách hàng và hợp đồng nhà cung cấp",
+    "Thẻ chỉ số North Star: tổng doanh thu có nguy cơ, phần đã xử lý, tỷ lệ xử lý, 5 lần xử lý gần nhất",
+    "Danh sách khách hàng có rủi ro (revenue_at_risk > 0) phân trang cursor, lọc theo đã/chưa xử lý",
+    "Đánh dấu / bỏ đánh dấu khách hàng đã được xử lý, lưu người và thời điểm, phát event kaori.feedback.actions"
+  ],
+  "scope_out": [
+    "Tạo, sửa, lưu trữ khách hàng / nhà cung cấp / hợp đồng trên giao diện — hoãn có chủ đích, bản thử nghiệm chỉ đọc để kiểm tra hình dạng dữ liệu",
+    "Mô hình phân loại churn có nhãn HIGH riêng — v0 dùng revenue_at_risk > 0 làm đại diện",
+    "Các màn hình chăm sóc khách hàng (hộp thư ticket, chi tiết ticket, NPS, hoàn tiền, churn save) — mới có khung giao diện, chưa có backend /cs/*",
+    "Hợp đồng ký số nhiều bên của workflow (bảng contracts, màn hình /p2/contracts) — thuộc phân hệ quy trình và tài liệu (ADR-0037)",
+    "Tính revenue_at_risk và tầng Gold — do data-pipeline thực hiện, phân hệ này chỉ đọc gold_features",
+    "Số khách hàng tính phí hàng tháng (COUNT DISTINCT customer_external_id) — thuộc phân hệ billing"
+  ],
+  "actors": [
+    {"role": "MANAGER", "can": "Xem khách hàng, nhà cung cấp, hợp đồng; xem chỉ số North Star; đánh dấu khách hàng có rủi ro đã được xử lý"},
+    {"role": "OPERATOR", "can": "Xem danh sách khách hàng có rủi ro và đánh dấu đã xử lý sau khi liên hệ khách; tra cứu hồ sơ khách hàng, nhà cung cấp, hợp đồng"},
+    {"role": "ANALYST", "can": "Tra cứu hồ sơ và hợp đồng; xem chỉ số North Star và danh sách rủi ro để phân tích"},
+    {"role": "VIEWER", "can": "Xem hồ sơ khách hàng, nhà cung cấp, hợp đồng và chỉ số North Star"}
+  ],
+  "process": [
+    {"actor": "Hệ thống", "step": "Tầng Gold tính revenue_at_risk cho từng customer_external_id từ dữ liệu Silver và ghi vào gold_features", "ref": "UC-CUSTOMER-04"},
+    {"actor": "Người dùng", "step": "Mở màn hình khách hàng có rủi ro, xem thẻ North Star và danh sách sắp theo doanh thu có nguy cơ giảm dần", "ref": "/p2/customers/at-risk"},
+    {"actor": "Người dùng", "step": "Liên hệ, chăm sóc khách hàng ngoài hệ thống theo thứ tự ưu tiên trên danh sách", "ref": "UC-CUSTOMER-05"},
+    {"actor": "Người dùng", "step": "Đánh dấu khách hàng đã được xử lý", "ref": "UC-CUSTOMER-05"},
+    {"actor": "Hệ thống", "step": "Lưu is_actioned, thời điểm, người xử lý; phát event customer.actioned; cập nhật chỉ số North Star", "ref": "UC-CUSTOMER-05"},
+    {"actor": "Người dùng", "step": "Tra cứu hồ sơ khách hàng hoặc nhà cung cấp và các hợp đồng liên quan khi cần ngữ cảnh", "ref": "/p2/customers/[id]"},
+    {"actor": "Người dùng", "step": "Theo dõi hợp đồng đối tác theo trạng thái và loại hợp đồng", "ref": "/p2/contracts/partners"}
+  ],
+  "requirements": [
+    {"code": "FR-CUSTOMER-001", "title": "Danh sách khách hàng", "description": "Hệ thống phải trả danh sách khách hàng của tenant, lọc được theo status, customer_type, relationship_tier, tối đa 500 dòng mỗi lần gọi (mặc định 200).", "priority": "Must", "status": "Đã có", "source": "API: GET /customers"},
+    {"code": "FR-CUSTOMER-002", "title": "Chi tiết khách hàng kèm hợp đồng", "description": "Hệ thống phải trả hồ sơ một khách hàng cùng danh sách hợp đồng của khách hàng đó trong một lần gọi, và trả 404 khi không tìm thấy.", "priority": "Must", "status": "Đã có", "source": "API: GET /customers/{customer_id}"},
+    {"code": "FR-CUSTOMER-003", "title": "Danh sách nhà cung cấp", "description": "Hệ thống phải trả danh sách nhà cung cấp của tenant, lọc được theo status, vendor_type, reliability_tier, tối đa 500 dòng mỗi lần gọi.", "priority": "Must", "status": "Đã có", "source": "API: GET /vendors"},
+    {"code": "FR-CUSTOMER-004", "title": "Chi tiết nhà cung cấp kèm hợp đồng", "description": "Hệ thống phải trả hồ sơ một nhà cung cấp cùng danh sách hợp đồng của nhà cung cấp đó, và trả 404 khi không tìm thấy.", "priority": "Must", "status": "Đã có", "source": "API: GET /vendors/{vendor_id}"},
+    {"code": "FR-CUSTOMER-005", "title": "Danh sách hợp đồng khách hàng", "description": "Hệ thống phải trả danh sách hợp đồng khách hàng kèm mã và tên khách hàng, lọc được theo customer_id, status, contract_type.", "priority": "Must", "status": "Đã có", "source": "API: GET /customer-contracts"},
+    {"code": "FR-CUSTOMER-006", "title": "Danh sách hợp đồng nhà cung cấp", "description": "Hệ thống phải trả danh sách hợp đồng nhà cung cấp kèm mã và tên nhà cung cấp, lọc được theo vendor_id, status, contract_type.", "priority": "Must", "status": "Đã có", "source": "API: GET /vendor-contracts"},
+    {"code": "FR-CUSTOMER-007", "title": "Tạo và sửa hồ sơ đối tác", "description": "Hệ thống phải cho tạo, sửa, lưu trữ khách hàng, nhà cung cấp và hợp đồng từ giao diện; hiện chỉ có API đọc, dữ liệu vào bằng migration seed.", "priority": "Should", "status": "Hoãn", "source": "services/ai-orchestrator/routers/customers_vendors.py"},
+    {"code": "FR-CUSTOMER-008", "title": "Tính doanh thu có nguy cơ mất", "description": "Hệ thống phải tính revenue_at_risk cho từng customer_external_id từ dữ liệu Silver chuẩn hoá và ghi vào gold_features.", "priority": "Must", "status": "Đã có", "source": "services/data-pipeline/data_plane/gold/aggregator.py"},
+    {"code": "FR-CUSTOMER-009", "title": "Chỉ số North Star", "description": "Hệ thống phải trả tổng doanh thu có nguy cơ, phần đã được xử lý, tỷ lệ xử lý (%), số khách có rủi ro, số khách đã xử lý và 5 lần xử lý gần nhất của tenant.", "priority": "Must", "status": "Đã có", "source": "API: GET /dashboard/north-star"},
+    {"code": "FR-CUSTOMER-010", "title": "Danh sách khách hàng có rủi ro", "description": "Hệ thống phải trả danh sách khách hàng có revenue_at_risk > 0 theo cursor, sắp theo doanh thu có nguy cơ giảm dần, lọc được theo đã hoặc chưa xử lý.", "priority": "Must", "status": "Đã có", "source": "API: GET /customers/at-risk"},
+    {"code": "FR-CUSTOMER-011", "title": "Đánh dấu khách hàng đã xử lý", "description": "Hệ thống phải cho bật hoặc tắt cờ is_actioned của một khách hàng trong gold_features kèm ghi chú tối đa 2.000 ký tự, và phát event customer.actioned hoặc customer.unactioned.", "priority": "Must", "status": "Đã có", "source": "API: POST /customers/{customer_external_id}/action"},
+    {"code": "FR-CUSTOMER-012", "title": "Lưu vết người và thời điểm xử lý", "description": "Hệ thống phải lưu actioned_at và actioned_by_user khi một khách hàng được đánh dấu đã xử lý, và xoá hai giá trị này khi bỏ đánh dấu.", "priority": "Should", "status": "Đã có", "source": "infrastructure/postgres/migrations/032_gold_features_action_audit.sql"},
+    {"code": "FR-CUSTOMER-013", "title": "Nhãn rủi ro churn riêng", "description": "Hệ thống phải phân loại khách hàng theo nhãn churn_risk_label và chỉ tính khách HIGH vào North Star; hiện dùng điều kiện revenue_at_risk > 0 thay cho nhãn.", "priority": "Should", "status": "Chưa có", "source": "services/ai-orchestrator/routers/north_star.py"},
+    {"code": "FR-CUSTOMER-014", "title": "Hộp thư và chi tiết ticket CSKH", "description": "Hệ thống phải hiển thị hàng chờ ticket theo priority, SLA, kênh; cho assign, snooze, resolve, escalate và trả lời ticket có gợi ý của AI.", "priority": "Could", "status": "Chưa có", "source": "frontend/components/p2/templates/77-cs-ticket-inbox.tsx"},
+    {"code": "FR-CUSTOMER-015", "title": "Bảng NPS và quy tắc follow-up", "description": "Hệ thống phải hiển thị NPS theo phân khúc và cho đặt quy tắc tự động follow-up theo điểm NPS.", "priority": "Could", "status": "Chưa có", "source": "frontend/components/p2/templates/79-cs-nps-dashboard.tsx"},
+    {"code": "FR-CUSTOMER-016", "title": "Hàng chờ duyệt hoàn tiền", "description": "Hệ thống phải liệt kê yêu cầu hoàn tiền chờ duyệt kèm kết quả đối chiếu chính sách của AI và cho duyệt hoặc từ chối có ghi audit.", "priority": "Could", "status": "Chưa có", "source": "frontend/components/p2/templates/80-cs-refund-queue.tsx"},
+    {"code": "FR-CUSTOMER-017", "title": "Không gian giữ chân khách hàng", "description": "Hệ thống phải hiển thị danh mục khách hàng rủi ro churn dạng kanban, cho chọn playbook can thiệp và đo hiệu quả sau can thiệp.", "priority": "Could", "status": "Chưa có", "source": "frontend/components/p2/templates/81-cs-churn-save.tsx"}
+  ],
+  "rules": [
+    {"code": "RULE-CUSTOMER-01", "rule": "Khách hàng, nhà cung cấp và hợp đồng thuộc về tenant sở hữu mối quan hệ (enterprise_id) và chỉ đọc được trong tenant đó qua RLS.", "source": "infrastructure/postgres/migrations/062_customers_vendors_contracts.sql"},
+    {"code": "RULE-CUSTOMER-02", "rule": "Mã khách hàng, mã nhà cung cấp và số hợp đồng là duy nhất trong phạm vi một tenant.", "source": "infrastructure/postgres/migrations/062_customers_vendors_contracts.sql"},
+    {"code": "RULE-CUSTOMER-03", "rule": "Khách hàng: customer_type thuộc individual / SMB / enterprise / strategic; status thuộc active / inactive / archived / blacklisted; relationship_tier (nếu có) thuộc platinum / gold / silver / bronze.", "source": "infrastructure/postgres/migrations/062_customers_vendors_contracts.sql"},
+    {"code": "RULE-CUSTOMER-04", "rule": "Nhà cung cấp: vendor_type thuộc supplier / platform / consultant / agency / contractor; reliability_tier (nếu có) thuộc platinum / gold / silver / bronze.", "source": "infrastructure/postgres/migrations/062_customers_vendors_contracts.sql"},
+    {"code": "RULE-CUSTOMER-05", "rule": "Hợp đồng: status thuộc draft / under_review / active / expired / closed / terminated; renewal_type (nếu có) thuộc manual / auto_renew / one_off.", "source": "infrastructure/postgres/migrations/062_customers_vendors_contracts.sql"},
+    {"code": "RULE-CUSTOMER-06", "rule": "revenue_at_risk = 0 nếu khách mua trong 90 ngày gần nhất; ngược lại bằng giá trị nhỏ hơn giữa giá trị mua trung bình và tổng mua trong 12 tháng gần nhất.", "source": "services/data-pipeline/data_plane/gold/aggregator.py"},
+    {"code": "RULE-CUSTOMER-07", "rule": "North Star = tổng revenue_at_risk của các khách hàng có rủi ro đã được đánh dấu xử lý (is_actioned = true); tỷ lệ xử lý = phần đã xử lý / tổng doanh thu có nguy cơ.", "source": "services/ai-orchestrator/routers/north_star.py"},
+    {"code": "RULE-CUSTOMER-08", "rule": "Chỉ đánh dấu được khách hàng đã có dòng trong gold_features; khách chưa qua tầng Gold trả 404.", "source": "services/ai-orchestrator/routers/north_star.py"},
+    {"code": "RULE-CUSTOMER-09", "rule": "Lỗi phát event Kafka không làm huỷ thay đổi is_actioned đã lưu; event được phát cả khi giá trị không đổi.", "source": "services/ai-orchestrator/routers/north_star.py"}
+  ],
+  "use_cases": [
+    {
+      "code": "UC-CUSTOMER-01", "name": "Tra cứu hồ sơ khách hàng", "actor": "OPERATOR",
+      "goal": "Tìm một khách hàng và xem hồ sơ cùng các hợp đồng đã ký với khách đó.",
+      "trigger": "Người dùng cần ngữ cảnh về một khách hàng trước khi liên hệ.",
+      "preconditions": "Đã đăng nhập; tenant có dữ liệu trong bảng customers.",
+      "postconditions": "Hồ sơ và danh sách hợp đồng của khách hàng được hiển thị; không có dữ liệu nào thay đổi.",
+      "main": [
+        "Người dùng mở /p2/customers; hệ thống gọi GET /customers với status mặc định là active.",
+        "Người dùng lọc theo loại khách hàng hoặc hạng quan hệ.",
+        "Người dùng bấm vào mã hoặc tên một khách hàng.",
+        "Hệ thống gọi GET /customers/{customer_id} và hiển thị hồ sơ bên trái, danh sách hợp đồng bên phải."
+      ],
+      "alt": [
+        "AF-01: Người dùng bỏ bộ lọc status → hệ thống trả cả khách hàng inactive, archived, blacklisted."
+      ],
+      "exceptions": [
+        "EX-01: customer_id không tồn tại hoặc thuộc tenant khác → hệ thống trả 404 'customer not found'.",
+        "EX-02: Lỗi tải danh sách → màn hình hiển thị trạng thái lỗi thay cho bảng."
+      ],
+      "requirements": ["FR-CUSTOMER-001", "FR-CUSTOMER-002"],
+      "screens": ["/p2/customers", "/p2/customers/[id]"]
+    },
+    {
+      "code": "UC-CUSTOMER-02", "name": "Tra cứu hồ sơ nhà cung cấp", "actor": "OPERATOR",
+      "goal": "Tìm một nhà cung cấp và xem hồ sơ cùng các hợp đồng với nhà cung cấp đó.",
+      "trigger": "Người dùng cần kiểm tra thông tin hoặc hợp đồng của một nhà cung cấp.",
+      "preconditions": "Đã đăng nhập; tenant có dữ liệu trong bảng vendors.",
+      "postconditions": "Hồ sơ và danh sách hợp đồng của nhà cung cấp được hiển thị.",
+      "main": [
+        "Người dùng mở /p2/vendors; hệ thống gọi GET /vendors.",
+        "Người dùng lọc theo trạng thái, loại nhà cung cấp hoặc hạng tin cậy.",
+        "Người dùng bấm vào một nhà cung cấp.",
+        "Hệ thống gọi GET /vendors/{vendor_id} và hiển thị hồ sơ cùng hợp đồng."
+      ],
+      "alt": [
+        "AF-01: Người dùng đi từ một dòng hợp đồng nhà cung cấp trên /p2/contracts/partners sang thẳng chi tiết nhà cung cấp."
+      ],
+      "exceptions": [
+        "EX-01: vendor_id không tồn tại hoặc thuộc tenant khác → hệ thống trả 404 'vendor not found'."
+      ],
+      "requirements": ["FR-CUSTOMER-003", "FR-CUSTOMER-004"],
+      "screens": ["/p2/vendors", "/p2/vendors/[id]"]
+    },
+    {
+      "code": "UC-CUSTOMER-03", "name": "Theo dõi hợp đồng đối tác", "actor": "MANAGER",
+      "goal": "Nắm các hợp đồng đang hiệu lực hoặc đang xem xét với khách hàng và nhà cung cấp.",
+      "trigger": "Người dùng mở danh sách hợp đồng đối tác.",
+      "preconditions": "Đã đăng nhập; tenant có hợp đồng trong customer_contracts hoặc vendor_contracts.",
+      "postconditions": "Danh sách hợp đồng theo tab và bộ lọc được hiển thị.",
+      "main": [
+        "Người dùng mở /p2/contracts/partners; tab hợp đồng khách hàng được chọn sẵn.",
+        "Hệ thống gọi GET /customer-contracts theo bộ lọc trạng thái và loại hợp đồng.",
+        "Người dùng chuyển sang tab hợp đồng nhà cung cấp; hệ thống gọi GET /vendor-contracts.",
+        "Người dùng bấm tên đối tác trên một dòng để mở chi tiết khách hàng hoặc nhà cung cấp tương ứng."
+      ],
+      "alt": [
+        "AF-01: Người dùng xem hợp đồng của riêng một khách hàng ngay trong màn hình chi tiết khách hàng."
+      ],
+      "exceptions": [
+        "EX-01: Lỗi tải danh sách → màn hình hiển thị trạng thái lỗi của tab đang mở.",
+        "EX-02: Người dùng muốn tạo hoặc sửa hợp đồng → chưa hỗ trợ, dữ liệu chỉ đọc."
+      ],
+      "requirements": ["FR-CUSTOMER-005", "FR-CUSTOMER-006", "FR-CUSTOMER-007"],
+      "screens": ["/p2/contracts/partners", "/p2/customers/[id]", "/p2/vendors/[id]"]
+    },
+    {
+      "code": "UC-CUSTOMER-04", "name": "Xem khách hàng có rủi ro và chỉ số North Star", "actor": "MANAGER",
+      "goal": "Biết doanh nghiệp đang có bao nhiêu doanh thu có nguy cơ mất, đã xử lý được bao nhiêu và khách nào cần ưu tiên.",
+      "trigger": "Người dùng mở mục 'Khách hàng → Rủi ro & ROI'.",
+      "preconditions": "Pipeline đã chạy tới tầng Gold, gold_features có dòng của tenant.",
+      "postconditions": "Thẻ North Star và danh sách khách hàng có rủi ro được hiển thị.",
+      "main": [
+        "Người dùng mở /p2/customers/at-risk.",
+        "Hệ thống gọi GET /dashboard/north-star và hiển thị bốn thẻ số liệu cùng 5 lần xử lý gần nhất.",
+        "Hệ thống gọi GET /customers/at-risk và hiển thị danh sách sắp theo doanh thu có nguy cơ giảm dần.",
+        "Người dùng lọc theo đã xử lý hoặc chưa xử lý.",
+        "Người dùng tải thêm; hệ thống dùng cursor để lấy trang kế."
+      ],
+      "alt": [
+        "AF-01: Tenant chưa có khách hàng nào có revenue_at_risk > 0 → các thẻ hiển thị 0 và danh sách rỗng."
+      ],
+      "exceptions": [
+        "EX-01: cursor không hợp lệ → hệ thống trả 400 'Invalid cursor'.",
+        "EX-02: Lỗi gọi API → màn hình hiển thị thông báo lỗi dạng problem details."
+      ],
+      "requirements": ["FR-CUSTOMER-008", "FR-CUSTOMER-009", "FR-CUSTOMER-010"],
+      "screens": ["/p2/customers/at-risk"]
+    },
+    {
+      "code": "UC-CUSTOMER-05", "name": "Đánh dấu khách hàng đã được xử lý", "actor": "OPERATOR",
+      "goal": "Ghi nhận rằng một khách hàng có rủi ro đã được liên hệ hoặc chăm sóc, để doanh thu của khách đó được tính vào North Star.",
+      "trigger": "Người dùng đã thực hiện hành động giữ chân với một khách hàng trong danh sách.",
+      "preconditions": "Khách hàng có dòng trong gold_features của tenant.",
+      "postconditions": "is_actioned = true, actioned_at và actioned_by_user được lưu; event customer.actioned được phát; thẻ North Star tăng tương ứng.",
+      "main": [
+        "Người dùng bấm nút đánh dấu trên dòng khách hàng ở /p2/customers/at-risk.",
+        "Hệ thống gọi POST /customers/{customer_external_id}/action với is_actioned = true.",
+        "Hệ thống cập nhật gold_features và phát event lên kaori.feedback.actions.",
+        "Màn hình cập nhật dòng khách hàng và tải lại thẻ North Star."
+      ],
+      "alt": [
+        "AF-01: Người dùng bỏ đánh dấu (đánh nhầm) → hệ thống đặt is_actioned = false, xoá actioned_at và actioned_by_user, phát event customer.unactioned."
+      ],
+      "exceptions": [
+        "EX-01: Khách hàng không có trong gold_features → hệ thống trả 404 và nhắc chạy tầng Gold trước.",
+        "EX-02: Kafka không sẵn sàng → hệ thống vẫn lưu thay đổi, chỉ ghi log lỗi phát event."
+      ],
+      "requirements": ["FR-CUSTOMER-011", "FR-CUSTOMER-012"],
+      "screens": ["/p2/customers/at-risk"]
+    }
+  ],
+  "screens": [
+    {"route": "/p2/customers", "name": "Danh sách khách hàng", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Tra cứu khách hàng, lọc theo trạng thái, loại, hạng quan hệ.", "state": "wired", "apis": ["GET /customers"], "notes": "Trên nhánh main tệp nguồn là frontend/app/(app)/customers/page.tsx (route cũ /customers), đang được chuyển sang /p2/customers. Chỉ đọc."},
+    {"route": "/p2/customers/[id]", "name": "Chi tiết khách hàng", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem hồ sơ, năng lực, danh hiệu của khách hàng và danh sách hợp đồng.", "state": "wired", "apis": ["GET /customers/{customer_id}"], "notes": "Tệp nguồn trên main: frontend/app/(app)/customers/[id]/page.tsx."},
+    {"route": "/p2/vendors", "name": "Danh sách nhà cung cấp", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Tra cứu nhà cung cấp, lọc theo trạng thái, loại, hạng tin cậy.", "state": "wired", "apis": ["GET /vendors"], "notes": "Tệp nguồn trên main: frontend/app/(app)/vendors/page.tsx. Chỉ đọc."},
+    {"route": "/p2/vendors/[id]", "name": "Chi tiết nhà cung cấp", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem hồ sơ nhà cung cấp và danh sách hợp đồng.", "state": "wired", "apis": ["GET /vendors/{vendor_id}"], "notes": "Tệp nguồn trên main: frontend/app/(app)/vendors/[id]/page.tsx."},
+    {"route": "/p2/contracts/partners", "name": "Hợp đồng đối tác", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem hợp đồng khách hàng và hợp đồng nhà cung cấp trong hai tab, lọc theo trạng thái và loại.", "state": "wired", "apis": ["GET /customer-contracts", "GET /vendor-contracts"], "notes": "Tệp nguồn trên main: frontend/app/(app)/contracts/page.tsx. Khác với /p2/contracts (hợp đồng ký số của workflow)."},
+    {"route": "/p2/customers/at-risk", "name": "Khách hàng có rủi ro và North Star", "actor": "MANAGER, OPERATOR, ANALYST", "goal": "Xem doanh thu có nguy cơ mất, tỷ lệ đã xử lý và đánh dấu từng khách hàng đã được xử lý.", "state": "wired", "apis": ["GET /dashboard/north-star", "GET /customers/at-risk", "POST /customers/{customer_external_id}/action"], "notes": "Component f060-customers-at-risk.tsx. Mục duy nhất của nhóm 'Khách hàng' trên sidebar hiện tại."},
+    {"route": "/p2/cs/inbox", "name": "Hộp thư ticket CSKH", "actor": "OPERATOR", "goal": "Phân loại và xử lý hàng chờ ticket chăm sóc khách hàng.", "state": "mock", "apis": [], "notes": "Component 77-cs-ticket-inbox.tsx: khung giao diện, mảng ticket rỗng viết cứng, chưa gọi API; backend /cs/* chưa có. Không có trên sidebar."},
+    {"route": "/p2/cs/tickets/[id]", "name": "Chi tiết ticket CSKH", "actor": "OPERATOR", "goal": "Xem hội thoại của ticket, ngữ cảnh khách hàng và soạn phản hồi.", "state": "mock", "apis": [], "notes": "Component 78-cs-ticket-detail.tsx: chưa gọi API. Không có trên sidebar."},
+    {"route": "/p2/cs/nps", "name": "Bảng NPS và follow-up", "actor": "MANAGER, VIEWER", "goal": "Xem NPS theo phân khúc và đặt quy tắc follow-up.", "state": "mock", "apis": [], "notes": "Component 79-cs-nps-dashboard.tsx: chưa gọi API. Không có trên sidebar."},
+    {"route": "/p2/cs/refunds", "name": "Hàng chờ duyệt hoàn tiền", "actor": "MANAGER, OPERATOR", "goal": "Xem và duyệt yêu cầu hoàn tiền.", "state": "mock", "apis": [], "notes": "Component 80-cs-refund-queue.tsx: chưa gọi API. Không có trên sidebar."},
+    {"route": "/p2/cs/churn-save", "name": "Không gian giữ chân khách hàng", "actor": "OPERATOR", "goal": "Xem danh mục khách hàng rủi ro churn và chạy playbook can thiệp.", "state": "mock", "apis": [], "notes": "Component 81-cs-churn-save.tsx: chưa gọi API. Không có trên sidebar."}
+  ],
+  "api_tags": ["Customers & Vendors", "North Star"],
+  "tables": ["customers", "vendors", "customer_contracts", "vendor_contracts"],
+  "open_questions": [
+    "Bảng customers (hồ sơ đối tác, khoá customer_id / code) và gold_features (khách hàng có rủi ro, khoá customer_external_id) hiện không liên kết với nhau. Có cần nối hai nguồn để từ danh sách rủi ro mở được hồ sơ khách hàng không, và khoá nối là gì?",
+    "North Star theo định nghĩa chỉ tính khách có churn_risk_label = 'HIGH', nhưng mã nguồn dùng revenue_at_risk > 0 làm đại diện. Khi nào thay bằng nhãn từ mô hình churn, và ngưỡng HIGH do ai quyết định?",
+    "Endpoint đánh dấu khách hàng đã xử lý không kiểm tra vai trò. Vai trò nào được phép đánh dấu và bỏ đánh dấu, vì thao tác này thay đổi trực tiếp chỉ số North Star?",
+    "'Đã xử lý' hiện chỉ là một cờ bật/tắt kèm ghi chú. Có cần ghi loại hành động (gọi điện, ưu đãi…) và kết quả giữ chân để đo hiệu quả thật không?",
+    "Dữ liệu khách hàng, nhà cung cấp, hợp đồng hiện chỉ vào bằng migration seed cho tenant demo. Doanh nghiệp thật nhập dữ liệu bằng cách nào: nhập tay, import tệp hay đồng bộ từ pipeline?",
+    "Nhóm màn hình chăm sóc khách hàng (/p2/cs/*) mới có khung giao diện và không có trên sidebar. Giữ trong lộ trình hay gỡ khỏi bản phát hành hiện tại?",
+    "Ngưỡng 90 ngày không mua hàng để tính revenue_at_risk đang viết cứng. Có cho mỗi doanh nghiệp tự chỉnh theo chu kỳ mua hàng của ngành không?"
+  ]
+}

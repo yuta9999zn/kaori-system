@@ -2,11 +2,11 @@
 code: GLOSSARY
 title: "Thuật ngữ và chú giải"
 doc_type: glossary
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/governance/GLOSSARY.md
-hash: sha256:62cfa0ebc30de993f9c026a728393af67ec914cd2290e278e18a5c0215bc850a
+hash: sha256:5d44e9dd8c29b87c530b340819b30bdd3342e994e6eeac32b737b2188a795f77
 ---
 
 # Thuật ngữ và chú giải
@@ -158,10 +158,20 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | Thuật ngữ | Tiếng Anh đầy đủ | Nghĩa |
 |---|---|---|
 | **baseline** | baseline | Bản tài liệu đã duyệt toàn bộ, dùng làm mốc để so sánh mọi thay đổi về sau. |
+| **BRD** | Business Requirements Document | Tài liệu yêu cầu nghiệp vụ: vì sao làm, cho ai, phạm vi, yêu cầu và tiêu chí chấp nhận ở mức kinh doanh. |
 | **CHG** | change record | Một bản ghi trong nhật ký thay đổi của bộ tài liệu: ai đổi, đổi gì, tài liệu nào tăng phiên bản. |
 | **CR** | Change Request | Đề nghị thay đổi nghiệp vụ hoặc phạm vi, cần được duyệt trước khi làm. |
+| **FDD** | Functional Design Document | Tài liệu thiết kế chức năng của một phân hệ: quy trình, vai trò, tính năng, quy tắc, dữ liệu. |
 | **front-matter** | front matter | Khối khai báo ở đầu tệp Markdown: mã, tiêu đề, loại và lớp của tài liệu. |
 | **macro** | macro | Dòng lệnh trong trang tài liệu, được công cụ thay bằng bảng dữ liệu lấy từ sổ đăng ký. |
+| **NFR** | Non-Functional Requirement | Yêu cầu phi chức năng: hệ thống phải tốt đến đâu (an toàn, nhanh, sẵn sàng), khác với hệ thống phải làm gì. |
+| **PRD** | Product Requirements Document | Tài liệu yêu cầu sản phẩm của một phân hệ: tính năng, user story, use case kèm luồng. |
+| **RAID** | Risks, Assumptions, Issues, Dependencies | Sổ rủi ro, giả định, vấn đề và phụ thuộc của dự án. |
+| **RTM** | Requirements Traceability Matrix | Ma trận truy vết: mỗi yêu cầu nối tới use case, màn hình và ca kiểm thử. |
+| **SRD** | Screen Requirements Document | Tài liệu đặc tả màn hình: màn hình để làm gì, ai dùng, gọi API nào. |
+| **SRS** | Software Requirements Specification | Đặc tả phần mềm tổng hợp: nối yêu cầu nghiệp vụ với thiết kế. |
+| **use case** | use case | Một việc người dùng làm với hệ thống để đạt một mục tiêu, kèm các bước và các tình huống ngoại lệ. |
+| **user story** | user story | Một câu nêu nhu cầu: là ai, muốn làm gì, để đạt điều gì. |
 
 ### Triển khai trên AWS
 
@@ -187,3 +197,13 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | **SQS** | Amazon Simple Queue Service | Hàng đợi tin nhắn của AWS; nối tiến trình nhận request với tiến trình làm việc nặng. |
 | **Terraform** | Terraform | Công cụ khai báo hạ tầng bằng mã, để dựng lại y hệt ở vùng khác. |
 | **WAF** | Web Application Firewall | Tường lửa lọc request độc hại trước khi tới ứng dụng. |
+
+### Chung
+
+| Thuật ngữ | Tiếng Anh đầy đủ | Nghĩa |
+|---|---|---|
+| **dashboard** | dashboard | Bảng điều khiển: màn hình gom các chỉ số và biểu đồ chính. |
+| **DBI** | Digital Business Indicators | Bộ chỉ số đánh giá mức độ chuyển đổi số doanh nghiệp do Bộ Thông tin và Truyền thông Việt Nam ban hành. |
+| **North Star** | North Star metric | Chỉ số duy nhất đo giá trị cốt lõi sản phẩm mang lại. Của Kaori: doanh thu có nguy cơ mất đã được xử lý. |
+| **OKR** | Objectives and Key Results | Cách đặt mục tiêu kèm kết quả then chốt đo được. |
+| **onboarding** | onboarding | Các bước đầu tiên đưa một khách hàng mới vào sử dụng hệ thống. |

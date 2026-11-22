@@ -1,0 +1,831 @@
+{
+  "code": "WORKFLOW",
+  "name": "Quy trình",
+  "name_en": "Workflow",
+  "description": "Phân hệ cho doanh nghiệp mô tả quy trình nghiệp vụ thành workflow gồm các bước và nhánh, bắt đầu từ mẫu theo ngành, rồi chạy workflow đó có kiểm soát: mỗi bước khai báo loại tác động, có cổng phê duyệt của con người, có bù trừ khi lỗi và có lệnh dừng.",
+  "purpose": "Doanh nghiệp vừa và nhỏ thường vận hành theo thói quen, quy trình không được ghi lại nên không đo được và không tự động hoá được. Phân hệ đưa quy trình về dạng có cấu trúc theo phòng ban, dựng sẵn từ mẫu ngành để người dùng không phải bắt đầu từ trang trắng. Khi chạy, mỗi bước phải khai báo nó có ghi dữ liệu hay gọi ra bên ngoài hay không, để hệ thống biết bước nào chạy lại được, bước nào cần chống trùng và bước nào cần bù trừ. Các bước khó đảo ngược của workflow rủi ro cao phải có người duyệt trước khi chạy, và người có thể dừng một lần chạy bất cứ lúc nào. Cách làm này giữ quyền quyết định ở con người trong khi vẫn tự động hoá phần lặp lại.",
+  "scope_in": [
+    "Thư viện workflow theo phòng ban và tạo workflow trống hoặc từ mẫu",
+    "Builder: bước (node), cạnh (edge), nhánh điều kiện, sơ đồ BPMN 2.0 và đồng bộ BPMN sang bước",
+    "Danh mục loại node kèm side_effect_class, config_schema, ui_schema, type_version, is_trigger",
+    "Cạnh có kiểu cổng nối (main, ai_tool, ai_memory, ai_model)",
+    "Kiểm tra trước khi chuyển workflow sang trạng thái chạy và chạy thử khô (dry-run)",
+    "Runtime: lần chạy (run), trạng thái từng bước, idempotency, bù trừ saga, dừng",
+    "Cổng phê duyệt của con người và cổng giám sát theo EU AI Act",
+    "Mẫu theo ngành 3 tầng (ngành → phòng ban → workflow) và bootstrap vào tenant",
+    "Phòng ban, workflow theo phòng ban và liên kết chéo giữa các workflow",
+    "Cố vấn workflow (rà soát theo quy tắc, tuỳ chọn có diễn giải của Qwen)",
+    "Cộng tác (người sửa, bình luận, khoá sửa), nhập/xuất YAML, bảng điều khiển DLQ"
+  ],
+  "scope_out": [
+    "Cấu hình chuỗi phê duyệt, hộp việc chờ duyệt và tài liệu gắn với bước (thuộc phân hệ Tài liệu, hợp đồng và phê duyệt)",
+    "Phân loại rủi ro AI của workflow theo EU AI Act (thuộc phân hệ tuân thủ; phân hệ này chỉ đọc risk_tier)",
+    "Chạy workflow trên Temporal: mã worker đã có nhưng tắt mặc định (TEMPORAL_ENABLE_WORKER=false); hiện runner chạy trong tiến trình ai-orchestrator",
+    "Tự kích hoạt workflow theo lịch, webhook, email: cờ is_trigger chỉ dùng cho builder, chưa có tác dụng lúc chạy",
+    "Tự kích hoạt workflow đích qua liên kết chéo: liên kết hiện chỉ được ghi nhận",
+    "Process Mining và chấm điểm adoption của workflow (phân hệ khác)"
+  ],
+  "actors": [
+    {
+      "role": "MANAGER",
+      "can": "Tạo phòng ban, bootstrap theo ngành, tạo và sửa workflow, chuyển trạng thái, chạy workflow, duyệt cổng phê duyệt và cổng giám sát EU AI Act"
+    },
+    {
+      "role": "OPERATOR",
+      "can": "Tạo và sửa workflow, chạy workflow, nộp dữ liệu form cho bước đọc form"
+    },
+    {
+      "role": "ANALYST",
+      "can": "Xem workflow, chạy thử khô, xem cố vấn workflow và thống kê"
+    },
+    {
+      "role": "VIEWER",
+      "can": "Xem thư viện workflow, mẫu theo ngành và chi tiết workflow"
+    },
+    {
+      "role": "SUPER_ADMIN",
+      "can": "Xem và xử lý mục chết trong bảng điều khiển DLQ qua API"
+    },
+    {
+      "role": "ADMIN",
+      "can": "Xem và xử lý mục chết trong bảng điều khiển DLQ qua API"
+    },
+    {
+      "role": "Hệ thống",
+      "can": "Runner sắp thứ tự và chạy các bước, ghi trạng thái, dừng ở cổng phê duyệt, chạy bù trừ khi lỗi"
+    }
+  ],
+  "process": [
+    {
+      "actor": "Người dùng",
+      "step": "MANAGER chọn ngành, xem trước rồi bootstrap phòng ban và workflow mẫu vào doanh nghiệp",
+      "ref": "UC-WORKFLOW-01"
+    },
+    {
+      "actor": "Người dùng",
+      "step": "Mở thư viện workflow, tạo workflow trống hoặc nhân bản từ mẫu",
+      "ref": "/p2/workflows"
+    },
+    {
+      "actor": "Người dùng",
+      "step": "Thêm bước, nối cạnh, cấu hình nhánh và cổng phê duyệt trong builder",
+      "ref": "UC-WORKFLOW-03"
+    },
+    {
+      "actor": "Hệ thống",
+      "step": "Gán side_effect_class cho từng bước theo loại node",
+      "ref": "UC-WORKFLOW-03"
+    },
+    {
+      "actor": "Người dùng",
+      "step": "Chạy thử khô với một bản ghi mẫu để xem đường đi qua các nhánh",
+      "ref": "UC-WORKFLOW-04"
+    },
+    {
+      "actor": "Người dùng",
+      "step": "Chuyển workflow sang TESTING hoặc ACTIVE_BASELINE",
+      "ref": "UC-WORKFLOW-04"
+    },
+    {
+      "actor": "Hệ thống",
+      "step": "Kiểm tra AI use bị cấm, nhánh chưa nối và cổng phê duyệt chưa có người duyệt trước khi cho chuyển",
+      "ref": "UC-WORKFLOW-04"
+    },
+    {
+      "actor": "Người dùng",
+      "step": "Bấm chạy workflow",
+      "ref": "UC-WORKFLOW-05"
+    },
+    {
+      "actor": "Hệ thống",
+      "step": "Tạo run, chạy các bước theo thứ tự tô-pô, ghi trạng thái từng bước",
+      "ref": "UC-WORKFLOW-05"
+    },
+    {
+      "actor": "Hệ thống",
+      "step": "Dừng ở cổng phê duyệt hoặc cổng giám sát EU AI Act và chờ người quyết định",
+      "ref": "UC-WORKFLOW-06"
+    },
+    {
+      "actor": "Người dùng",
+      "step": "Người duyệt chấp thuận để chạy tiếp, hoặc dừng lần chạy",
+      "ref": "UC-WORKFLOW-06"
+    },
+    {
+      "actor": "Hệ thống",
+      "step": "Khi một bước thất bại hoặc run bị dừng, chạy bù trừ ngược cho các bước đã có tác động",
+      "ref": "UC-WORKFLOW-07"
+    }
+  ],
+  "requirements": [
+    {
+      "code": "FR-WORKFLOW-001",
+      "title": "Thư viện và tạo workflow",
+      "description": "Hệ thống phải liệt kê workflow của tenant, lọc theo phòng ban, và cho tạo workflow trống gắn với một phòng ban thuộc cùng workspace.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "API: POST /workflows"
+    },
+    {
+      "code": "FR-WORKFLOW-002",
+      "title": "Tạo workflow từ mẫu",
+      "description": "Hệ thống phải liệt kê các mẫu workflow toàn cục và nhân bản một mẫu đang hoạt động thành workflow thật kèm đủ bước và cạnh.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "API: POST /workflows/from-template"
+    },
+    {
+      "code": "FR-WORKFLOW-003",
+      "title": "Sửa bước và cạnh trong builder",
+      "description": "Hệ thống phải cho thêm, sửa, xoá bước và cạnh của workflow, từ chối cạnh nối một bước với chính nó, và trả về cây workflow → bước → cạnh cho giao diện.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "API: POST /workflows/{workflow_id}/nodes"
+    },
+    {
+      "code": "FR-WORKFLOW-004",
+      "title": "Sơ đồ BPMN 2.0",
+      "description": "Hệ thống phải lưu sơ đồ BPMN của workflow sau khi kiểm tra đúng chuẩn BPMN 2.0, dựng sơ đồ từ các bước đang có, và đồng bộ sơ đồ thành bước và cạnh bằng cách thay thế toàn bộ.",
+      "priority": "Should",
+      "status": "Đã có",
+      "source": "API: POST /workflows/{workflow_id}/bpmn/sync"
+    },
+    {
+      "code": "FR-WORKFLOW-005",
+      "title": "Danh mục loại node",
+      "description": "Hệ thống phải trả về danh mục loại node gồm side_effect_class, config_schema, ui_schema, type_version và is_trigger để builder dựng form cấu hình; giao diện hiện chưa gọi endpoint này.",
+      "priority": "Should",
+      "status": "Một phần",
+      "source": "API: GET /workflow-node-types"
+    },
+    {
+      "code": "FR-WORKFLOW-006",
+      "title": "Khai báo loại tác động của bước",
+      "description": "Hệ thống phải gắn cho mỗi bước một side_effect_class thuộc năm loại pure, read_only, write_idempotent, write_non_idempotent, external; khi người dùng không chọn thì suy ra từ loại node, và YAML nhập vào thiếu trường này bị từ chối.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "services/ai-orchestrator/workflow_runtime/side_effect.py"
+    },
+    {
+      "code": "FR-WORKFLOW-007",
+      "title": "Cạnh có kiểu cổng nối",
+      "description": "Hệ thống phải lưu port_type của mỗi cạnh (main, ai_tool, ai_memory, ai_model); runner chỉ dùng cạnh main để sắp thứ tự chạy, các cạnh còn lại nối tool, bộ nhớ, model vào node agent.",
+      "priority": "Should",
+      "status": "Đã có",
+      "source": "services/ai-orchestrator/workflow_runtime/runner.py"
+    },
+    {
+      "code": "FR-WORKFLOW-008",
+      "title": "Node trigger",
+      "description": "Hệ thống phải đánh dấu các loại node vào (scheduled_trigger, read_webhook, read_form_submission, read_email) là trigger để builder hiển thị điểm bắt đầu; cờ này chưa làm workflow tự chạy, lần chạy vẫn phải gọi POST /workflows/{workflow_id}/run.",
+      "priority": "Should",
+      "status": "Một phần",
+      "source": "infrastructure/postgres/migrations/114_workflow_typed_ports_triggers.sql"
+    },
+    {
+      "code": "FR-WORKFLOW-009",
+      "title": "Kiểm tra trước khi kích hoạt",
+      "description": "Hệ thống phải từ chối chuyển workflow sang TESTING hoặc ACTIVE_BASELINE khi còn nhánh quyết định chưa nối hoặc cổng phê duyệt chưa có chuỗi duyệt lẫn vai trò duyệt, và trả danh sách lỗi theo RFC 7807.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "API: PUT /workflows/{workflow_id}"
+    },
+    {
+      "code": "FR-WORKFLOW-010",
+      "title": "Chặn AI use bị cấm",
+      "description": "Hệ thống phải trả 403 mã COMPLIANCE.PROHIBITED_USE khi chuyển sang trạng thái chạy hoặc khởi chạy một workflow có risk_tier là prohibited trong ai_use_risk_register.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "services/ai-orchestrator/routers/workflow_builder.py"
+    },
+    {
+      "code": "FR-WORKFLOW-011",
+      "title": "Chạy thử khô",
+      "description": "Hệ thống phải mô phỏng một bản ghi mẫu đi qua workflow, đánh giá các node quyết định như lúc chạy thật, và trả về các bước đã đi qua cùng cạnh đã chọn mà không thực thi bước nào.",
+      "priority": "Should",
+      "status": "Đã có",
+      "source": "API: POST /workflows/{workflow_id}/dry-run"
+    },
+    {
+      "code": "FR-WORKFLOW-012",
+      "title": "Khởi chạy workflow",
+      "description": "Hệ thống phải tạo một lần chạy và trả 202, sau khi kiểm tra mọi loại node đều có executor (thiếu thì 422) và trừ hạn mức workflow_concurrent (vượt thì 429); cùng Idempotency-Key thì trả lại lần chạy đã có.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "API: POST /workflows/{workflow_id}/run"
+    },
+    {
+      "code": "FR-WORKFLOW-013",
+      "title": "Theo dõi lần chạy",
+      "description": "Hệ thống phải trả trạng thái của một lần chạy, trạng thái từng bước kèm side_effect_class, và danh sách lần chạy của một workflow; giao diện hiện chỉ khởi chạy, chưa có màn theo dõi lần chạy.",
+      "priority": "Must",
+      "status": "Một phần",
+      "source": "API: GET /workflow-runs/{run_id}/nodes"
+    },
+    {
+      "code": "FR-WORKFLOW-014",
+      "title": "Chống trùng tác động theo bước",
+      "description": "Hệ thống phải lưu khoá idempotency của bước gọi API ngoài vào workflow_idempotency_records để lần chạy lại sau khi worker khởi động lại trả kết quả đã lưu thay vì gọi lại đối tác.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "services/ai-orchestrator/workflow_runtime/idempotency_store.py"
+    },
+    {
+      "code": "FR-WORKFLOW-015",
+      "title": "Bù trừ saga khi lỗi",
+      "description": "Hệ thống phải, khi một bước thất bại, duyệt ngược các bước đã hoàn thành có side_effect_class external hoặc write_non_idempotent và gọi hành động bù trừ đã đăng ký cho từng bước.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "services/ai-orchestrator/workflow_runtime/compensation.py"
+    },
+    {
+      "code": "FR-WORKFLOW-016",
+      "title": "Cổng phê duyệt của con người",
+      "description": "Hệ thống phải dừng lần chạy ở node approval_gate với trạng thái awaiting_approval và chỉ chạy tiếp khi người có vai trò trong approver_roles chấp thuận; cổng có chuỗi nhiều cấp thì chuyển sang cấp kế tiếp cho tới cấp cuối.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "API: POST /workflow-runs/{run_id}/approve"
+    },
+    {
+      "code": "FR-WORKFLOW-017",
+      "title": "Cổng giám sát EU AI Act",
+      "description": "Hệ thống phải dừng lần chạy của workflow có risk_tier high trước mọi bước có side_effect_class write_non_idempotent hoặc external và tạo yêu cầu duyệt loại eu_ai_act_oversight cho vai trò MANAGER.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "services/ai-orchestrator/workflow_runtime/oversight.py"
+    },
+    {
+      "code": "FR-WORKFLOW-018",
+      "title": "Dừng lần chạy",
+      "description": "Hệ thống phải cho dừng một lần chạy đang queued, running hoặc awaiting_approval: huỷ các yêu cầu duyệt đang chờ, đặt trạng thái cancelled và chạy bù trừ; giao diện chưa có nút gọi endpoint này.",
+      "priority": "Must",
+      "status": "Một phần",
+      "source": "API: POST /workflow-runs/{run_id}/stop"
+    },
+    {
+      "code": "FR-WORKFLOW-019",
+      "title": "Mẫu theo ngành và bootstrap",
+      "description": "Hệ thống phải liệt kê ngành, phòng ban mẫu và workflow mẫu của ngành, cho xem trước số lượng sẽ tạo (dry_run) và nhân bản cấu hình ngành vào tenant.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "API: POST /enterprises/{enterprise_id}/bootstrap-from-industry"
+    },
+    {
+      "code": "FR-WORKFLOW-020",
+      "title": "Phiên bản và chế độ chỉnh sửa",
+      "description": "Hệ thống phải ghi mỗi lần tuỳ chỉnh workflow thành một phiên bản và lưu chế độ chỉnh sửa mặc định của doanh nghiệp (simple, advanced, developer); giao diện chưa gọi các endpoint này.",
+      "priority": "Could",
+      "status": "Một phần",
+      "source": "API: POST /workflows/{workflow_id}/customize"
+    },
+    {
+      "code": "FR-WORKFLOW-021",
+      "title": "Phòng ban và liên kết chéo",
+      "description": "Hệ thống phải cho tạo phòng ban, xem workflow của một phòng ban, và khai báo liên kết phụ thuộc giữa hai workflow khác nhau; giao diện chỉ hiển thị liên kết chéo, chưa có chỗ tạo.",
+      "priority": "Should",
+      "status": "Một phần",
+      "source": "API: POST /workflow-cross-links"
+    },
+    {
+      "code": "FR-WORKFLOW-022",
+      "title": "Cố vấn workflow",
+      "description": "Hệ thống phải rà soát một workflow bằng bộ quy tắc ở chế độ nền, lưu kết quả vào workflow_review ngay, rồi bổ sung phần diễn giải của Qwen nếu có.",
+      "priority": "Should",
+      "status": "Đã có",
+      "source": "API: POST /workflows/{workflow_id}/advisor/run"
+    },
+    {
+      "code": "FR-WORKFLOW-023",
+      "title": "Cộng tác trên workflow",
+      "description": "Hệ thống phải cho gán người sửa, bình luận theo bước và giữ khoá sửa có thời hạn cho một workflow; giao diện chưa gọi các endpoint này.",
+      "priority": "Could",
+      "status": "Một phần",
+      "source": "API: POST /workflows/{workflow_id}/lock"
+    },
+    {
+      "code": "FR-WORKFLOW-024",
+      "title": "Nhập và xuất workflow dạng YAML",
+      "description": "Hệ thống phải xuất một workflow thành YAML và tạo workflow từ YAML sau khi đối chiếu từng node với danh mục loại node; giao diện chưa gọi các endpoint này.",
+      "priority": "Could",
+      "status": "Một phần",
+      "source": "API: POST /workflows/import"
+    },
+    {
+      "code": "FR-WORKFLOW-025",
+      "title": "Bảng điều khiển DLQ",
+      "description": "Hệ thống phải đếm và liệt kê các mục chết theo nguồn (thông báo, tin nhắn chat, lần chạy thất bại, email và webhook bị từ chối) và cho thử lại, chạy lại hoặc xếp hàng lại từng mục, chỉ cho vai trò SUPER_ADMIN hoặc ADMIN; chưa có màn hình.",
+      "priority": "Should",
+      "status": "Một phần",
+      "source": "API: GET /admin/dlq"
+    }
+  ],
+  "rules": [
+    {
+      "code": "RULE-WORKFLOW-01",
+      "rule": "Mỗi bước thuộc đúng một trong năm loại tác động: pure, read_only, write_idempotent, write_non_idempotent, external.",
+      "source": "services/ai-orchestrator/workflow_runtime/side_effect.py"
+    },
+    {
+      "code": "RULE-WORKFLOW-02",
+      "rule": "Workflow chỉ được chuyển sang TESTING hoặc ACTIVE_BASELINE khi mọi node quyết định đã nối đủ nhánh và mọi cổng phê duyệt có chuỗi duyệt có cấp hoặc có approver_role.",
+      "source": "services/ai-orchestrator/routers/workflow_builder.py"
+    },
+    {
+      "code": "RULE-WORKFLOW-03",
+      "rule": "Workflow có risk_tier prohibited không được kích hoạt và không được chạy.",
+      "source": "services/ai-orchestrator/routers/workflow_builder.py"
+    },
+    {
+      "code": "RULE-WORKFLOW-04",
+      "rule": "Cổng giám sát chỉ áp dụng khi đồng thời: risk_tier là high, bước thuộc loại write_non_idempotent hoặc external, và bước đó chưa được chấp thuận trong lần chạy này.",
+      "source": "services/ai-orchestrator/workflow_runtime/oversight.py"
+    },
+    {
+      "code": "RULE-WORKFLOW-05",
+      "rule": "Chỉ người có vai trò nằm trong approver_roles của yêu cầu, hoặc đúng người được chỉ định, mới được duyệt; từ chối ở bất kỳ cấp nào làm lần chạy thất bại.",
+      "source": "services/ai-orchestrator/routers/workflow_builder.py"
+    },
+    {
+      "code": "RULE-WORKFLOW-06",
+      "rule": "Chỉ dừng được lần chạy đang ở trạng thái queued, running hoặc awaiting_approval; dừng lần chạy đã cancelled trả lại trạng thái hiện có.",
+      "source": "services/ai-orchestrator/routers/workflow_builder.py"
+    },
+    {
+      "code": "RULE-WORKFLOW-07",
+      "rule": "Runner chỉ sắp thứ tự chạy theo cạnh có port_type main; cạnh ai_tool, ai_memory, ai_model không tạo thứ tự chạy.",
+      "source": "services/ai-orchestrator/workflow_runtime/runner.py"
+    },
+    {
+      "code": "RULE-WORKFLOW-08",
+      "rule": "Mỗi doanh nghiệp chỉ bootstrap theo ngành một lần; gọi lại trả 409 trừ khi truyền force=true, khi đó bản ghi bootstrap cũ bị xoá và tạo lại.",
+      "source": "services/ai-orchestrator/routers/industry_bootstrap.py"
+    },
+    {
+      "code": "RULE-WORKFLOW-09",
+      "rule": "Sơ đồ BPMN là nguồn chuẩn khi đồng bộ: đồng bộ thay toàn bộ bước và cạnh của workflow bằng nội dung sơ đồ.",
+      "source": "services/ai-orchestrator/routers/workflow_builder.py"
+    },
+    {
+      "code": "RULE-WORKFLOW-10",
+      "rule": "Bảng điều khiển DLQ chỉ nhận vai trò SUPER_ADMIN hoặc ADMIN; vai trò khác bị 403.",
+      "source": "services/ai-orchestrator/routers/dlq_console.py"
+    }
+  ],
+  "use_cases": [
+    {
+      "code": "UC-WORKFLOW-01",
+      "name": "Bootstrap quy trình theo ngành",
+      "actor": "MANAGER",
+      "goal": "Có sẵn phòng ban và workflow mẫu của ngành mình thay vì dựng từ trang trắng.",
+      "trigger": "MANAGER mở thư viện mẫu theo ngành và chọn một ngành.",
+      "preconditions": "Doanh nghiệp chưa bootstrap; danh mục ngành đã được seed.",
+      "postconditions": "Tenant có phòng ban, workflow, KPI mẫu của ngành và một dòng enterprise_industry_bootstrap.",
+      "main": [
+        "Hệ thống liệt kê các ngành có mẫu.",
+        "MANAGER mở một ngành để xem phòng ban và workflow mẫu.",
+        "MANAGER bấm bootstrap; hệ thống gọi với dry_run=true và hiện số phòng ban, số workflow sẽ tạo.",
+        "MANAGER bỏ chọn phòng ban không cần rồi xác nhận.",
+        "Hệ thống nhân bản cấu hình ngành vào tenant và tạo chuỗi duyệt mặc định một cấp MANAGER cho phòng ban chưa có."
+      ],
+      "alt": [
+        "AF-01: MANAGER chỉ xem trước rồi thoát → không có gì được ghi."
+      ],
+      "exceptions": [
+        "EX-01: Doanh nghiệp đã bootstrap → 409, phải truyền force=true mới làm lại.",
+        "EX-02: enterprise_id trên đường dẫn khác tenant trong JWT → 403."
+      ],
+      "requirements": [
+        "FR-WORKFLOW-019"
+      ],
+      "screens": [
+        "/p2/templates/industries",
+        "/p2/onboarding/bootstrap-preview"
+      ]
+    },
+    {
+      "code": "UC-WORKFLOW-02",
+      "name": "Tạo workflow",
+      "actor": "MANAGER, OPERATOR",
+      "goal": "Có một workflow nháp gắn với phòng ban để bắt đầu chỉnh sửa.",
+      "trigger": "Người dùng bấm tạo workflow trong thư viện.",
+      "preconditions": "Doanh nghiệp có ít nhất một phòng ban.",
+      "postconditions": "Workflow mới ở trạng thái DRAFT và mở được trong builder.",
+      "main": [
+        "Người dùng mở thư viện workflow.",
+        "Người dùng chọn một mẫu và phòng ban.",
+        "Hệ thống nhân bản mẫu thành workflow kèm bước và cạnh.",
+        "Giao diện chuyển sang màn chi tiết workflow."
+      ],
+      "alt": [
+        "AF-01: Người dùng chọn tạo trống → nhập tên và phòng ban ở màn tạo mới, hệ thống tạo workflow không có bước.",
+        "AF-02: Chưa có phòng ban → người dùng tạo phòng ban ở màn Phòng ban trước."
+      ],
+      "exceptions": [
+        "EX-01: Mẫu không tồn tại hoặc đã tắt → 404.",
+        "EX-02: Phòng ban thuộc workspace khác → 403.",
+        "EX-03: Phòng ban không tồn tại → 404."
+      ],
+      "requirements": [
+        "FR-WORKFLOW-001",
+        "FR-WORKFLOW-002",
+        "FR-WORKFLOW-021"
+      ],
+      "screens": [
+        "/p2/workflows",
+        "/p2/workflows/new",
+        "/p2/departments"
+      ]
+    },
+    {
+      "code": "UC-WORKFLOW-03",
+      "name": "Chỉnh sửa workflow trong builder",
+      "actor": "MANAGER, OPERATOR",
+      "goal": "Mô tả đúng các bước, nhánh và người duyệt của quy trình.",
+      "trigger": "Người dùng mở một workflow ở thẻ builder.",
+      "preconditions": "Workflow tồn tại và thuộc tenant của người dùng.",
+      "postconditions": "Bước và cạnh được lưu; mỗi bước có side_effect_class.",
+      "main": [
+        "Người dùng thêm một bước và chọn loại bước.",
+        "Hệ thống lưu bước và suy ra side_effect_class theo loại node.",
+        "Người dùng nối cạnh giữa các bước và đặt điều kiện cho nhánh.",
+        "Người dùng cấu hình cổng phê duyệt bằng cách chọn chuỗi phê duyệt.",
+        "Người dùng khai báo tài liệu cần có cho từng bước."
+      ],
+      "alt": [
+        "AF-01: Người dùng chuyển sang thẻ BPMN, vẽ sơ đồ và lưu → hệ thống kiểm tra BPMN 2.0 rồi lưu XML.",
+        "AF-02: Người dùng bấm đồng bộ từ BPMN → hệ thống thay toàn bộ bước và cạnh theo sơ đồ.",
+        "AF-03: Người dùng bấm chạy cố vấn → hệ thống rà soát theo quy tắc ở chế độ nền và hiển thị kết quả."
+      ],
+      "exceptions": [
+        "EX-01: Nối một bước với chính nó → 400.",
+        "EX-02: XML không đúng BPMN 2.0 → 400 mã WORKFLOW.INVALID_BPMN.",
+        "EX-03: Dựng BPMN khi workflow chưa có bước → 422.",
+        "EX-04: Bước hoặc workflow không tồn tại → 404."
+      ],
+      "requirements": [
+        "FR-WORKFLOW-003",
+        "FR-WORKFLOW-004",
+        "FR-WORKFLOW-006",
+        "FR-WORKFLOW-007",
+        "FR-WORKFLOW-022"
+      ],
+      "screens": [
+        "/p2/workflows/[id]"
+      ]
+    },
+    {
+      "code": "UC-WORKFLOW-04",
+      "name": "Chạy thử và kích hoạt workflow",
+      "actor": "MANAGER",
+      "goal": "Đưa workflow sang trạng thái chạy sau khi chắc chắn không còn chỗ hở.",
+      "trigger": "MANAGER bấm chuyển trạng thái trên màn chi tiết workflow.",
+      "preconditions": "Workflow ở trạng thái DRAFT hoặc TESTING và có ít nhất một bước.",
+      "postconditions": "Workflow ở trạng thái TESTING hoặc ACTIVE_BASELINE.",
+      "main": [
+        "MANAGER chạy thử khô với một bản ghi mẫu.",
+        "Hệ thống trả về các bước đi qua và cạnh đã chọn; builder tô sáng đường đi.",
+        "MANAGER bấm chuyển sang TESTING.",
+        "Hệ thống kiểm tra AI use bị cấm, nhánh chưa nối, cổng phê duyệt chưa có người duyệt.",
+        "Hệ thống cập nhật trạng thái workflow."
+      ],
+      "alt": [
+        "AF-01: Workflow đang TESTING → MANAGER chuyển tiếp sang ACTIVE_BASELINE với cùng các kiểm tra."
+      ],
+      "exceptions": [
+        "EX-01: risk_tier là prohibited → 403 mã COMPLIANCE.PROHIBITED_USE.",
+        "EX-02: Còn node quyết định thiếu nhánh → 400 mã WORKFLOW.DANGLING_BRANCH kèm danh sách.",
+        "EX-03: Cổng phê duyệt không có chuỗi duyệt lẫn vai trò duyệt → 400 mã WORKFLOW.EMPTY_APPROVAL_GATE.",
+        "EX-04: Chạy thử khô khi workflow chưa có bước → 404."
+      ],
+      "requirements": [
+        "FR-WORKFLOW-009",
+        "FR-WORKFLOW-010",
+        "FR-WORKFLOW-011"
+      ],
+      "screens": [
+        "/p2/workflows/[id]"
+      ]
+    },
+    {
+      "code": "UC-WORKFLOW-05",
+      "name": "Chạy workflow",
+      "actor": "MANAGER, OPERATOR",
+      "goal": "Thực thi các bước của workflow trên dữ liệu thật.",
+      "trigger": "Người dùng bấm chạy trên màn chi tiết workflow đang ACTIVE_BASELINE.",
+      "preconditions": "Workflow có bước và mọi loại node đều có executor đã đăng ký.",
+      "postconditions": "Có một dòng workflow_runs và các dòng workflow_run_nodes; lần chạy kết thúc ở completed, failed, cancelled hoặc dừng ở awaiting_approval.",
+      "main": [
+        "Người dùng bấm chạy; giao diện gửi kèm Idempotency-Key.",
+        "Hệ thống kiểm tra AI use bị cấm, executor của từng node và hạn mức workflow_concurrent.",
+        "Hệ thống tạo lần chạy, trả 202 và chạy nền.",
+        "Runner sắp các bước theo thứ tự tô-pô trên cạnh main và chạy lần lượt.",
+        "Runner ghi trạng thái và side_effect_class của từng bước."
+      ],
+      "alt": [
+        "AF-01: Gửi lại cùng Idempotency-Key → hệ thống trả lần chạy đã có, không tạo mới.",
+        "AF-02: Gặp node approval_gate hoặc cổng giám sát → lần chạy dừng ở awaiting_approval."
+      ],
+      "exceptions": [
+        "EX-01: Workflow không có bước → 422.",
+        "EX-02: Có loại node chưa có executor → 422 kèm danh sách loại node thiếu.",
+        "EX-03: Vượt hạn mức workflow_concurrent → 429, không tạo lần chạy.",
+        "EX-04: Một bước thất bại → lần chạy chuyển sang failed và hệ thống chạy bù trừ."
+      ],
+      "requirements": [
+        "FR-WORKFLOW-012",
+        "FR-WORKFLOW-013",
+        "FR-WORKFLOW-014",
+        "FR-WORKFLOW-010"
+      ],
+      "screens": [
+        "/p2/workflows/[id]"
+      ]
+    },
+    {
+      "code": "UC-WORKFLOW-06",
+      "name": "Duyệt cổng giám sát của workflow rủi ro cao",
+      "actor": "MANAGER",
+      "goal": "Con người quyết định trước khi workflow rủi ro cao thực hiện bước khó đảo ngược.",
+      "trigger": "Runner gặp bước write_non_idempotent hoặc external trong workflow có risk_tier high.",
+      "preconditions": "Workflow đã được phân loại high trong ai_use_risk_register; lần chạy đang running.",
+      "postconditions": "Bước được chạy sau khi có chấp thuận, hoặc lần chạy bị dừng và bù trừ.",
+      "main": [
+        "Runner tạo yêu cầu duyệt loại eu_ai_act_oversight cho vai trò MANAGER và chuyển lần chạy sang awaiting_approval.",
+        "Hệ thống ghi một dòng ai_decision_audit loại human_oversight_gate.",
+        "MANAGER mở hộp việc chờ duyệt và chấp thuận.",
+        "Hệ thống cho lần chạy chạy tiếp; bước đã được chấp thuận không bị hỏi lại."
+      ],
+      "alt": [
+        "AF-01: MANAGER từ chối → lần chạy chuyển sang failed với lý do approval_rejected.",
+        "AF-02: MANAGER gọi lệnh dừng → xem UC-WORKFLOW-07."
+      ],
+      "exceptions": [
+        "EX-01: Người duyệt không có vai trò MANAGER → 403.",
+        "EX-02: Không đọc được risk_tier do lỗi truy vấn → hệ thống ghi cảnh báo oversight.check_failed."
+      ],
+      "requirements": [
+        "FR-WORKFLOW-017",
+        "FR-WORKFLOW-016"
+      ],
+      "screens": [
+        "/p2/approvals"
+      ]
+    },
+    {
+      "code": "UC-WORKFLOW-07",
+      "name": "Dừng một lần chạy",
+      "actor": "MANAGER",
+      "goal": "Ngừng ngay một lần chạy và hoàn tác các tác động đã xảy ra.",
+      "trigger": "Client gọi POST /workflow-runs/{run_id}/stop kèm lý do.",
+      "preconditions": "Lần chạy ở trạng thái queued, running hoặc awaiting_approval.",
+      "postconditions": "Lần chạy ở trạng thái cancelled; các yêu cầu duyệt đang chờ bị huỷ; bù trừ đã được gọi; có dòng ai_decision_audit loại human_oversight_stop.",
+      "main": [
+        "Hệ thống kiểm tra trạng thái lần chạy.",
+        "Hệ thống huỷ các yêu cầu duyệt đang chờ và đặt lần chạy sang cancelled.",
+        "Hệ thống chạy chuỗi bù trừ ngược từ bước kết thúc gần nhất.",
+        "Hệ thống ghi nhật ký và trả trạng thái lần chạy."
+      ],
+      "alt": [
+        "AF-01: Lần chạy đã cancelled → hệ thống trả trạng thái hiện có, không làm gì thêm.",
+        "AF-02: Lần chạy chưa có bước nào chạy → bỏ qua bù trừ."
+      ],
+      "exceptions": [
+        "EX-01: Lần chạy không tồn tại → 404.",
+        "EX-02: Lần chạy đã completed hoặc failed → 409."
+      ],
+      "requirements": [
+        "FR-WORKFLOW-018",
+        "FR-WORKFLOW-015"
+      ],
+      "screens": []
+    },
+    {
+      "code": "UC-WORKFLOW-08",
+      "name": "Xử lý mục chết trong DLQ",
+      "actor": "SUPER_ADMIN, ADMIN",
+      "goal": "Thấy các mục bị kẹt ở một chỗ và đưa chúng chạy lại.",
+      "trigger": "Admin gọi GET /admin/dlq.",
+      "preconditions": "Người gọi có vai trò SUPER_ADMIN hoặc ADMIN.",
+      "postconditions": "Mục được chọn quay lại hàng chờ hoặc lần chạy được chạy lại.",
+      "main": [
+        "Hệ thống trả số mục chết theo từng nguồn.",
+        "Admin mở một nguồn để xem danh sách mục.",
+        "Admin thử lại một thông báo hoặc tin nhắn chat, chạy lại một lần chạy thất bại, hoặc xếp hàng lại một email hay webhook bị từ chối.",
+        "Hệ thống đổi trạng thái mục và lưu kết quả theo Idempotency-Key."
+      ],
+      "alt": [
+        "AF-01: Admin loại bỏ một thông báo chết thay vì thử lại."
+      ],
+      "exceptions": [
+        "EX-01: Vai trò khác SUPER_ADMIN, ADMIN → 403.",
+        "EX-02: Tên nguồn không thuộc năm nguồn được hỗ trợ → 404."
+      ],
+      "requirements": [
+        "FR-WORKFLOW-025"
+      ],
+      "screens": []
+    }
+  ],
+  "screens": [
+    {
+      "route": "/p2/workflows",
+      "name": "Tất cả workflow",
+      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+      "goal": "Xem thư viện workflow theo phòng ban, tạo workflow từ mẫu.",
+      "state": "wired",
+      "apis": [
+        "GET /workflows",
+        "GET /departments",
+        "GET /workflow-templates",
+        "POST /workflows/from-template"
+      ],
+      "notes": "Component: frontend/components/p2/templates/59-workflow-hub.tsx."
+    },
+    {
+      "route": "/p2/workflows/hub",
+      "name": "Tất cả workflow (đường dẫn thứ hai)",
+      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+      "goal": "Cùng nội dung với /p2/workflows.",
+      "state": "wired",
+      "apis": [
+        "GET /workflows",
+        "GET /departments",
+        "GET /workflow-templates",
+        "POST /workflows/from-template"
+      ],
+      "notes": "Render cùng component 59-workflow-hub.tsx."
+    },
+    {
+      "route": "/p2/workflows/new",
+      "name": "Tạo workflow trống",
+      "actor": "MANAGER, OPERATOR",
+      "goal": "Nhập tên, chọn phòng ban và tạo workflow không có bước.",
+      "state": "wired",
+      "apis": [
+        "GET /workflows",
+        "POST /workflows"
+      ],
+      "notes": "Danh sách phòng ban lấy từ /enterprises/{id}/org-detail, endpoint này không có trong OpenAPI của orchestrator."
+    },
+    {
+      "route": "/p2/workflows/[id]",
+      "name": "Chi tiết workflow và builder",
+      "actor": "MANAGER, OPERATOR, ANALYST",
+      "goal": "Sửa bước và cạnh, vẽ BPMN, xem cây tài liệu và báo cáo, chạy thử khô, chuyển trạng thái, chạy workflow, xem cố vấn.",
+      "state": "wired",
+      "apis": [
+        "PUT /workflows/{workflow_id}",
+        "GET /workflows/{workflow_id}/tree",
+        "POST /workflows/{workflow_id}/nodes",
+        "PUT /workflows/{workflow_id}/nodes/{node_id}",
+        "DELETE /workflows/{workflow_id}/nodes/{node_id}",
+        "POST /workflows/{workflow_id}/edges",
+        "DELETE /workflows/{workflow_id}/edges/{edge_id}",
+        "GET /workflows/{workflow_id}/bpmn",
+        "PUT /workflows/{workflow_id}/bpmn",
+        "POST /workflows/{workflow_id}/bpmn/from-steps",
+        "POST /workflows/{workflow_id}/bpmn/sync",
+        "POST /workflows/{workflow_id}/dry-run",
+        "POST /workflows/{workflow_id}/run",
+        "GET /workflows/{workflow_id}/stats",
+        "GET /workflows/{workflow_id}/advisor",
+        "POST /workflows/{workflow_id}/advisor/run",
+        "GET /workflow-cross-links",
+        "GET /approval-chains",
+        "GET /workflows/{workflow_id}/document-tree",
+        "GET /workflows/{workflow_id}/nodes/{node_id}/doc-requirements",
+        "POST /workflows/{workflow_id}/nodes/{node_id}/doc-requirements",
+        "PUT /doc-requirements/{requirement_id}",
+        "DELETE /doc-requirements/{requirement_id}",
+        "GET /workflow-documents/{attachment_id}/download",
+        "POST /workflow-documents/{attachment_id}/cleanliness",
+        "POST /workflow-documents/{attachment_id}/analyze",
+        "GET /workflow-documents/{attachment_id}/analysis",
+        "GET /document-folders",
+        "GET /document-templates"
+      ],
+      "notes": "Component: frontend/components/p2/templates/60-workflow-detail.tsx cùng frontend/components/bpmn/BpmnPanel.tsx và frontend/components/p2/workflow/LinearBuilderView.tsx. Bốn thẻ: builder, bpmn, tree, reports. Chưa có phần theo dõi lần chạy và nút dừng. Thẻ cây tài liệu gọi các API tài liệu bước của phân hệ Tài liệu; tải file đi qua POST /upload của data-pipeline."
+    },
+    {
+      "route": "/p2/workflows/detail",
+      "name": "Chi tiết workflow (đường dẫn cũ)",
+      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+      "goal": "Chuyển hướng về /p2/workflows để không hỏng liên kết cũ.",
+      "state": "wired",
+      "apis": [],
+      "notes": "Trang chỉ gọi redirect('/p2/workflows'), không có nội dung riêng."
+    },
+    {
+      "route": "/p2/workflows/id-test",
+      "name": "Chạy thử workflow",
+      "actor": "MANAGER, OPERATOR",
+      "goal": "Mô phỏng chạy từng bước của workflow trong sandbox.",
+      "state": "mock",
+      "apis": [],
+      "notes": "Component: frontend/components/p2/templates/61-workflow-id-test.tsx; các bước và kết quả viết cứng, mô phỏng bằng độ trễ. Chức năng chạy thử thật nằm ở nút dry-run của màn chi tiết."
+    },
+    {
+      "route": "/p2/departments",
+      "name": "Phòng ban",
+      "actor": "MANAGER",
+      "goal": "Liệt kê và tạo phòng ban của doanh nghiệp.",
+      "state": "wired",
+      "apis": [
+        "GET /departments",
+        "POST /departments"
+      ],
+      "notes": "Mã trang nằm trực tiếp trong page.tsx."
+    },
+    {
+      "route": "/p2/departments/[deptId]/workflows",
+      "name": "Workflow của phòng ban",
+      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+      "goal": "Xem workflow và liên kết chéo của một phòng ban.",
+      "state": "wired",
+      "apis": [
+        "GET /departments/{department_id}",
+        "GET /workflows",
+        "GET /workflow-cross-links"
+      ],
+      "notes": "Component: frontend/components/p2/templates/fnew-department-workflows.tsx."
+    },
+    {
+      "route": "/p2/templates/industries",
+      "name": "Thư viện mẫu theo ngành",
+      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+      "goal": "Xem các ngành có mẫu và chi tiết phòng ban, workflow mẫu của từng ngành.",
+      "state": "wired",
+      "apis": [
+        "GET /industries",
+        "GET /industries/{industry_id}"
+      ],
+      "notes": "Component: frontend/components/p2/templates/75-industry-template-library.tsx. Màn này không có mục trong sidebar."
+    },
+    {
+      "route": "/p2/onboarding/bootstrap-preview",
+      "name": "Xem trước bootstrap theo ngành",
+      "actor": "MANAGER",
+      "goal": "Xem số phòng ban và workflow sẽ tạo, bỏ bớt phòng ban, rồi xác nhận bootstrap.",
+      "state": "wired",
+      "apis": [
+        "GET /industries/{industry_id}",
+        "POST /enterprises/{enterprise_id}/bootstrap-from-industry"
+      ],
+      "notes": "Component: frontend/components/p2/templates/76-bootstrap-preview.tsx; đọc industry_id từ query string."
+    }
+  ],
+  "api_tags": [
+    "Workflow Builder",
+    "Workflow Collaboration",
+    "Workflow YAML",
+    "Workflow Advisor (ADR-0040)",
+    "Industry Template",
+    "DLQ Console"
+  ],
+  "tables": [
+    "workflows",
+    "workflow_nodes",
+    "workflow_edges",
+    "workflow_templates",
+    "node_type_catalog",
+    "workflow_runs",
+    "workflow_run_nodes",
+    "workflow_node_execution_state",
+    "workflow_events",
+    "workflow_event_sequencer",
+    "workflow_idempotency_records",
+    "idempotency_records",
+    "workflow_approvals",
+    "workflow_cross_links",
+    "workflow_form_submissions",
+    "workflow_step_folders",
+    "workflow_review",
+    "workflow_editors",
+    "workflow_comments",
+    "workflow_locks",
+    "workflow_customizations",
+    "customer_workflow_versions",
+    "enterprise_workflow_mode",
+    "enterprise_industry_bootstrap",
+    "industry_templates",
+    "industry_department_templates",
+    "industry_workflow_links",
+    "industry_kpi_templates",
+    "industry_data_schema_templates",
+    "industry_role_permission_templates",
+    "departments",
+    "workflow_chat_outbox",
+    "workflow_email_intake",
+    "workflow_webhook_intake"
+  ],
+  "open_questions": [
+    "Nhóm 'Quy trình' trên sidebar đã bị ẩn khi tái định vị sản phẩm ngày 2026-08-03; trong mã hiện tại HIDDEN_NAV_GROUPS đang rỗng (ghi chú 2026-11-13 mở lại đủ tính năng) nên nhóm này đang hiển thị. Nhóm Quy trình có ở lại trong sản phẩm chính thức không, hay sẽ ẩn lại?",
+    "Backend có theo dõi lần chạy, trạng thái từng bước và lệnh dừng, nhưng giao diện chỉ có nút chạy. Người dùng theo dõi và dừng một lần chạy ở màn nào, và vai trò nào được dừng?",
+    "Node trigger (lịch, webhook, email) mới là nhãn trong builder, workflow chưa tự chạy. Loại trigger nào cần chạy thật trước, và ai chịu trách nhiệm khi workflow tự chạy sai?",
+    "Runner hiện chạy trong tiến trình ai-orchestrator, lần chạy bị kẹt ở running nếu tiến trình chết. Khi nào bật Temporal worker, và trước đó có cần tác vụ tự dọn lần chạy mồ côi không?",
+    "Các API của builder không kiểm tra vai trò MANAGER/OPERATOR/VIEWER; quyền hiện chỉ dựa vào tenant và phòng ban. Vai trò nào được sửa, kích hoạt và chạy workflow?",
+    "Cổng giám sát EU AI Act giao cố định cho vai trò MANAGER với SLA 240 phút. Có cho cấu hình người duyệt và SLA theo workflow không, và quá SLA thì xử lý thế nào?",
+    "Màn /p2/workflows/id-test là dữ liệu giả trong khi chạy thử khô thật đã có ở màn chi tiết. Xoá màn này hay nối nó vào endpoint dry-run?",
+    "Bảng điều khiển DLQ, cộng tác (người sửa, bình luận, khoá sửa), nhập/xuất YAML và phiên bản tuỳ chỉnh đều chỉ có API. Phần nào cần màn hình trong giai đoạn tới?"
+  ]
+}

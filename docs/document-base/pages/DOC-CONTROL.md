@@ -2,11 +2,11 @@
 code: DOC-CONTROL
 title: "Quy trình tài liệu: nguồn, phiên bản, duyệt, cập nhật"
 doc_type: governance
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/governance/DOC-CONTROL.md
-hash: sha256:fbdd1143ae8aedf123b068a932b089ffeff90f46c69368fb7dedc2ba3b38db9d
+hash: sha256:eeaef79a05f74e8882c83be733bb2fdd79f2d7f34130b165d0bb272be10f457e
 ---
 
 # Quy trình tài liệu: nguồn, phiên bản, duyệt, cập nhật
@@ -26,7 +26,11 @@ hash: sha256:fbdd1143ae8aedf123b068a932b089ffeff90f46c69368fb7dedc2ba3b38db9d
 ```text
 docs/
 ├── source/                       NGUỒN — chỉ sửa ở đây
+│   ├── project.json              hồ sơ sản phẩm, thứ tự các phân hệ
 │   ├── pages/**/*.md             tài liệu viết tay, có front-matter và macro
+│   ├── templates/*.md            khuôn của sáu tài liệu sinh cho mỗi phân hệ: fdd, prd, srd, ent, api, tc
+│   ├── data/modules/<MÃ>.json    dữ liệu nghiệp vụ của một phân hệ: yêu cầu, quy tắc, use case, màn hình
+│   ├── data/*.json               sổ dùng chung: nguyên tắc, bên liên quan, RAID, yêu cầu mức BRD, CR, thông báo, ràng buộc
 │   ├── data/glossary.json        sổ thuật ngữ: tiếng Anh đầy đủ + nghĩa tiếng Việt
 │   ├── data/invariants.json      26 bất biến K
 │   ├── doc_versions.json         phiên bản, trạng thái, băm, lịch sử của từng tài liệu (công cụ ghi)
@@ -43,6 +47,23 @@ Sổ sinh từ mã nguồn, không có tệp nguồn riêng:
 | Migration | `infrastructure/postgres/migrations/*.sql` | [MIG](MIG.md) |
 | API | `docs/api-specs/*.openapi.json` | [API](API.md) |
 | Knob cấu hình | các lời gọi `os.getenv(...)` trong `services/` | [KNOB](KNOB.md) |
+
+## 2a. Tài liệu sinh theo phân hệ
+
+Mỗi phân hệ có một tệp dữ liệu `docs/source/data/modules/<MÃ>.json` (khuôn ở `_SCHEMA.md` cùng thư mục). Từ một tệp đó công cụ sinh sáu tài liệu: FDD (thiết kế chức năng), PRD (yêu cầu sản phẩm, use case kèm luồng), SRD (đặc tả màn hình), ENT (thực thể dữ liệu), API (endpoint), TC (ca kiểm thử sinh từ luồng).
+
+Dữ liệu viết tay nên công cụ đối chiếu từng dẫn chiếu với repo. `sync` và `check` báo lỗi khi:
+
+| Trường | Phải là |
+|---|---|
+| `source` của yêu cầu và quy tắc | Tệp có thật trong repo, hoặc một endpoint có trong đặc tả OpenAPI |
+| `route` của màn hình, `screens` của use case | Trang có thật của frontend |
+| `apis` của màn hình | Endpoint có trong OpenAPI (endpoint của service chưa xuất đặc tả thì không đối chiếu được) |
+| `tables` | Bảng có trong ảnh chụp schema |
+| `api_tags` | Nhóm có trong OpenAPI |
+| `requirements` của use case | Mã yêu cầu có trong cùng phân hệ |
+
+Nhờ vậy tài liệu nghiệp vụ không thể nói về thứ không tồn tại trong mã. Lần đối chiếu đầu tiên đã bắt được một trang có trên máy lập trình nhưng chưa từng được commit.
 
 ## 3. Một trang tài liệu
 

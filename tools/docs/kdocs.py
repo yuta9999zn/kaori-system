@@ -37,7 +37,7 @@ SYNC_HINT = 'python tools/docs/kdocs.py sync -m "<lý do thay đổi>" --by "<t�
 
 
 def problems(ctx):
-    errs = ctx.broken_refs() + V.chain_errors(ctx.journal)
+    errs = ctx.broken_refs() + ctx.data_errors() + V.chain_errors(ctx.journal)
     for code in ctx.changed:
         errs.append(f"{code}: " + ("tài liệu mới, chưa ghi phiên bản" if code not in ctx.versions
                                    else f"nội dung đã đổi so với phiên bản {ctx.ver(code)['version']} đang ghi"))
@@ -63,7 +63,7 @@ def cmd_check(a):
 
 def cmd_sync(a):
     ctx = B.Ctx()
-    errs = ctx.broken_refs() + V.chain_errors(ctx.journal)
+    errs = ctx.broken_refs() + ctx.data_errors() + V.chain_errors(ctx.journal)
     if errs:
         print(f"Không ghi gì — {len(errs)} lỗi phải sửa trước:")
         for e in errs[:60]:
@@ -73,8 +73,7 @@ def cmd_sync(a):
     for code, h in sorted(ctx.changed.items()):
         cur = ctx.versions.get(code)
         if not cur:
-            fm, _ = front_matter(read_text(ROOT / ctx.m.page_by[code]["source"]))
-            plan.append((code, None, "0.1.0", fm.get("status", "in_review"), h))
+            plan.append((code, None, "0.1.0", ctx.m.page_by[code].get("status") or "in_review", h))
         else:
             status = cur["status"] if a.level == "patch" or cur["status"] != "approved" else "in_review"
             plan.append((code, cur["version"], V.bump_version(cur["version"], a.level), status, h))

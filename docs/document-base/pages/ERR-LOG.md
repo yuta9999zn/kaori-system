@@ -2,11 +2,11 @@
 code: ERR-LOG
 title: "Xử lý exception và ghi log"
 doc_type: architecture
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/architecture/ERR-LOG.md
-hash: sha256:9b9f1fdec94f2ec64e9903d480c44896a92b3a1a8bb9708014562ed3d47d62e6
+hash: sha256:7e27a7406f90ef56cef87a56570124127ab0f9edf90f3477bd72356fb184ec25
 ---
 
 # Xử lý exception và ghi log
@@ -169,12 +169,13 @@ Dòng cuối là bài học của watchdog: báo động theo sự **vắng mặ
 
 | Hạng mục | Trạng thái | Ở đâu |
 |---|---|---|
-| Kiểu lỗi `Problem`, chín lớp, `error_id`, tách nguyên nhân gốc | Đã có, 8 kiểm thử | `kaori-core/src/error.rs` |
+| Kiểu lỗi `Problem`, chín lớp, `error_id`, tách nguyên nhân gốc | Đã có, 9 kiểm thử | `kaori-core/src/error.rs` |
 | Ghi log JSON, ngữ cảnh span, che thông tin nhạy cảm | Đã có, 6 kiểm thử | `kaori-core/src/telemetry.rs` |
 | Lớp cửa vào: `request_id`, `trace_id`, một dòng truy cập, bắt panic, quá hạn, địa chỉ không có, sai phương thức, thân hỏng | Đã có, 15 kiểm thử | `kaori-server/src/http.rs` |
 | `tenant_id` và `user_id` trong span | Có chỗ sẵn; được điền khi có xác thực | Lát S1 |
 | Ánh xạ lỗi cơ sở dữ liệu | Chưa | Lát S0, cùng `kaori-db` |
 | Thử lại, circuit breaker cho phụ thuộc ngoài | Chưa | Lát S5 |
-| Hàng đợi việc, hàng đợi lỗi, nhịp tim | Chưa | Lát S4 |
+| Vòng chạy việc nền: thử lại có giới hạn, hàng đợi lỗi, thời hạn mỗi việc, nhịp tim, log mang mã việc và tenant | Đã có với hàng đợi trong bộ nhớ, 12 kiểm thử | `kaori-infra/src/worker.rs` |
+| Hàng đợi bền vững nối hai tiến trình | Chưa | Cùng `kaori-db` |
 | Số đo và báo động | Chưa | Cùng hạ tầng AWS, xem [DEPLOY-AWS](DEPLOY-AWS.md) |
 | Phía giao diện | Chưa | Mỗi lát cắt nối các màn hình của lát đó |

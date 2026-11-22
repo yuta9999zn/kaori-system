@@ -671,6 +671,30 @@
   "updated": "2026-11-22",
   "hash": "d27e6efac14b6e4a2051a623a44463586d7218e5062210b1f93eb4071c840a1b"
  },
+ "AGENT-OPS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "f480aa93975f3ef5f65767a495ba4202a687d7d256ea9737a41f0fda43990ae9"
+ },
  "API": {
   "history": [
    {
@@ -680,44 +704,212 @@
     "by": "Kaori (Claude)",
     "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
     "change": "CHG-0001"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "abc46dfccccd8c236c3a1d3df7d6d343c53c64280d6739d16c19be43b309c803"
+  "hash": "373fb48079d9dcd00602e2c7f3ad7b6999f9697b9e67a06c058e1e9c45648676"
  },
- "API-ORCH": {
+ "API-AI": {
   "history": [
    {
     "version": "0.1.0",
     "status": "in_review",
     "date": "2026-11-22",
     "by": "Kaori (Claude)",
-    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
-    "change": "CHG-0001"
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
    }
   ],
   "version": "0.1.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "053d517dce5843132f96520f4e09ae1e3bfd54100ad70fd1070b8e0ac1680249"
+  "hash": "e815e42f33e9de22b8363ecc334892552fb6b6b835f30423c1d7771256aeeaa0"
  },
- "API-PIPE": {
+ "API-ANALYSIS": {
   "history": [
    {
     "version": "0.1.0",
     "status": "in_review",
     "date": "2026-11-22",
     "by": "Kaori (Claude)",
-    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
-    "change": "CHG-0001"
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
    }
   ],
   "version": "0.1.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "6813a68342ab817f217b4fb2e770f8dea377b1f635021fa33dd300673a7b7bd9"
+  "hash": "cd323a669417f10c3ab2ce4d5d4b98894ded8d29a3369eb4251ae451277951de"
+ },
+ "API-COMPLIANCE": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "5c868d9b8bc8dd1803b9ce366efc83b5b1a1350a6b1052c95360eb30f9950819"
+ },
+ "API-CUSTOMER": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "70dce5762c8df35788f35dbd284d8b966e20510fb43730361c2a7e01155a302e"
+ },
+ "API-DATA": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "e073e9ae48920dbaf2abebe2929f758d6bd0c5a86e53581e1911d54f2edf38e0"
+ },
+ "API-DECISION": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "d565711c9d8aa9e04244a9bc8071665729d8231ff812ea9e67f8780c7efb1832"
+ },
+ "API-DOCS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "13a3c1981f72769ba3c4d51660727e447073a112652ca6980c261a92945136b6"
+ },
+ "API-IDENTITY": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "024a6ad8b5b7ea49004ca55e868a873943427558ea0d2eedc05eded988faf506"
+ },
+ "API-ORG": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "c1a983a2aa079b06f851a087803f9c823898abb469cb995063b76c4957ca5d6c"
+ },
+ "API-PLATFORM": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "7c41fe76aa21fa9dfed3fff3bfe98369115a7358fa03372ec25bb9ef4b931cde"
+ },
+ "API-WORKFLOW": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "f334b406af38678bca76539a2c724bd6ecaec4dfa78095d98fddfa3c07c47873"
+ },
+ "ARCH": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "67e54acf9071ccd8c80ee66db69eb13bb5793832490573228352888423bc3f23"
  },
  "ARCH-DOCS-PROPOSAL": {
   "history": [
@@ -734,6 +926,70 @@
   "status": "in_review",
   "updated": "2026-11-22",
   "hash": "b320cc3802c878879157857003bf0cbf5a8301b0497157f5253fde0b5440e850"
+ },
+ "BA-REVIEW": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "07ddc22e35e6396029f70bf52ed5c44b2dbf4e0560f487c934d887b9a26f7424"
+ },
+ "BRD": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "c7b9a279cc470d915d540ac4370dba7c6f29cd1486c37768df94d3d2ba287468"
+ },
+ "CR": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "580e99ff54d48b9bcb40a63a3219ad45059787c128055c8ecd3069edc2bcb413"
  },
  "DEPLOY-AWS": {
   "history": [
@@ -760,12 +1016,212 @@
     "by": "Kaori (Claude)",
     "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
     "change": "CHG-0001"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.2.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "eeaef79a05f74e8882c83be733bb2fdd79f2d7f34130b165d0bb272be10f457e"
+ },
+ "DOMAIN": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
    }
   ],
   "version": "0.1.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "fbdd1143ae8aedf123b068a932b089ffeff90f46c69368fb7dedc2ba3b38db9d"
+  "hash": "257a31156a2c9417730b1dbb2f6c5ec0478d7ba0ce383d4fde282c83dad4bde4"
+ },
+ "ENT-AI": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "40b84d6f36576a2b5cb51375c8b8583f00486ef5f0aa32d72bb1517adb85264c"
+ },
+ "ENT-ANALYSIS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "028fe3f0c863cb403d75cd2335083501bfc1b3037bb7788e9983ace294b9c40c"
+ },
+ "ENT-COMPLIANCE": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "d595eb31592f8ca12ff2e591f507a5bbbf203cbbcf489b1281c98320557ff493"
+ },
+ "ENT-CUSTOMER": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "93041d74ebe78e7832435bce4fe08c90755c328a5003468e97c6c9a66ea02ff3"
+ },
+ "ENT-DATA": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "fbbcaa13101092446e46b7409ea4dbf1ee9d5a452c934f8a06b5427f16641dd7"
+ },
+ "ENT-DECISION": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "6a806aeca396b82d0994ed368f3371e35eaf3681a0d5d471dbc11941fbcfcdbc"
+ },
+ "ENT-DOCS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "1aa827206172c36144af7e10004259aa080bf49a884f0807bb2d655d568fb665"
+ },
+ "ENT-IDENTITY": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "308afcdc54590a5b8a776f2ae380f2db305cfbf282b423f031a83a93b7361266"
+ },
+ "ENT-ORG": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "1f54a330f86974ff56d0ce835739d92ed43dc767ab83fd3ba82e64efee780f06"
+ },
+ "ENT-PLATFORM": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "1196a67d9b5cae687f218083082438c589c033587510d0bea482a713a8ef88aa"
+ },
+ "ENT-WORKFLOW": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "fc0318ff6648f433cf2e78f87660eb46dcaeb9ea1791aa8e80c2d032b30eac0b"
  },
  "ERR-LOG": {
   "history": [
@@ -776,12 +1232,300 @@
     "by": "Kaori (Claude)",
     "note": "Thêm DEPLOY-AWS và ERR-LOG; chốt R1–R5; bổ sung thuật ngữ AWS",
     "change": "CHG-0002"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.2.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "7e27a7406f90ef56cef87a56570124127ab0f9edf90f3477bd72356fb184ec25"
+ },
+ "FDD": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
    }
   ],
   "version": "0.1.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "9b9f1fdec94f2ec64e9903d480c44896a92b3a1a8bb9708014562ed3d47d62e6"
+  "hash": "eab9e6668a513e69edd718046d0ad8edb13c6eeb7d75569a88789a8d9c1827cb"
+ },
+ "FDD-AI": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "f5b81460eb46d1d36f7dc0100c25b4a7a8822dd482b0457178b2a407f9c6e92e"
+ },
+ "FDD-ANALYSIS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "22b99c26cc9d49e63af1603d981a94cf5dcaf1641eb273ca64c967360f13b37b"
+ },
+ "FDD-COMPLIANCE": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "f477035a260c674c31c6fb3acebfff5c86e3e73747ae9fab507ec51690697b9e"
+ },
+ "FDD-CUSTOMER": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "b4a3762b4c36e14dd38ca422596a26f81e50a26cd34c2cb510cae70eda82e8bf"
+ },
+ "FDD-DATA": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "1016037354ba2edf4a203ce611d0529c4ad082dd910c9a78a50c5fde8d2482b0"
+ },
+ "FDD-DECISION": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "f95e10de84733aee53121c1bf8cdc2705280a10e62e067646b8b0163ba2b7bf6"
+ },
+ "FDD-DOCS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "ca42d50cec6d42917dc28ccf6b1cb6ba7e5da5ca55575d2c056facaef74d1824"
+ },
+ "FDD-IDENTITY": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "06671da312b53775608aff0c3b56670ad254ce52761ff40fe72eb98b0862d5d3"
+ },
+ "FDD-ORG": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "666cf338a08a2547317f3f27fdbe420e7eb6781fe97d8161c440227d50192a95"
+ },
+ "FDD-PLATFORM": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "eab5a8ea11da5910ae55c5aadf1ec1985f590882ee5c09cea97ff80296f8cddc"
+ },
+ "FDD-WORKFLOW": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "1591181602e3fd599ca5fef739f3f3d96afae00249a4bd6ca3baf96b7b066e7f"
  },
  "GLOSSARY": {
   "history": [
@@ -800,12 +1544,20 @@
     "by": "Kaori (Claude)",
     "note": "Thêm DEPLOY-AWS và ERR-LOG; chốt R1–R5; bổ sung thuật ngữ AWS",
     "change": "CHG-0002"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "62cfa0ebc30de993f9c026a728393af67ec914cd2290e278e18a5c0215bc850a"
+  "hash": "5d44e9dd8c29b87c530b340819b30bdd3342e994e6eeac32b737b2188a795f77"
  },
  "HISTORY": {
   "history": [
@@ -840,12 +1592,28 @@
     "by": "Kaori (Claude)",
     "note": "Thêm DEPLOY-AWS và ERR-LOG; chốt R1–R5; bổ sung thuật ngữ AWS",
     "change": "CHG-0002"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.3.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.1",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "e9a821db5d256f6f89bc3e5069347b21f0bbaebeeb56172200aaa442f2e1d8e2"
+  "hash": "b60fe00d18128bdd1a6068f3620d3e14c249d1cb5eaf0ec78248ea49deb76282"
  },
  "INV": {
   "history": [
@@ -895,6 +1663,270 @@
   "updated": "2026-11-22",
   "hash": "244cb9f1337ffeece1108283938527af5633aa57a5a28d4ec1004a0ee366a09d"
  },
+ "MSG": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "00a3c46b8607065ae80909f711444892d4f559dc93fc6f1d602c4d314a084c9a"
+ },
+ "PLAN": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "aad7f1f20bc878c89624389f4eec9ed278a57f95f990a4003458b76814b4d83f"
+ },
+ "PRD": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "31108e2b0bf98921ffbb2b3edc2c8c461e7f5bdf7e5bb9decbb8f71d5413c40e"
+ },
+ "PRD-AI": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "ffeb46f9c2fe7820e0da748c86a0144d447d24542be18abddaf10bd473961a68"
+ },
+ "PRD-ANALYSIS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "02a925c89b6995e7f523e23e0a33ebc7996102d570d30210dfe6f05d7f014858"
+ },
+ "PRD-COMPLIANCE": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "facc0f4f060606bdfdb6cbcd42d9dd77ad8a47f08318833435f5775d168efde2"
+ },
+ "PRD-CUSTOMER": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "338581e285aa935567c3d5ef53c70e7acc17d86fe237aa1a807a132c17c55665"
+ },
+ "PRD-DATA": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "bd50c64dfa30404e9fa55345fac719527a7ca20bb935f3919e3b969654a2fba8"
+ },
+ "PRD-DECISION": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "56ff89f2b3fa1adb55d3cdae1d1ef4c675df0f063434d6b9bd5f09d28523c5ef"
+ },
+ "PRD-DOCS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "67ef2b60b1050460a1f4e27bc818aea47d0daaa9353b483eb3b24e7428f861ca"
+ },
+ "PRD-IDENTITY": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "84ce056aac9c087584cb98988c3578314ac18c17b2ecfea0d71c0685f9e06d49"
+ },
+ "PRD-ORG": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "f227c431b60c42ffd8da0fd7e33965e3b08bbdd7003143f144d232a6d1123e2c"
+ },
+ "PRD-PLATFORM": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "4c077f99f07366c380428274418f44a4a3908045f69b2d7a90d3fb4ca8620934"
+ },
+ "PRD-WORKFLOW": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "c7f84099f33a6c3918f31b005acac2e6072e3afc5fd9f84a586c8faba61872a8"
+ },
+ "PRINCIPLES": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "e58dc14688c7753417a983e759a7c1792317a19ce2c2d9eea80022c06034f573"
+ },
+ "RAID": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "3f7892488ec4c718c8ca4cd86d9d7aaa891d40fdf6645746bb9015fcaf19c2d3"
+ },
  "REBUILD-RUST": {
   "history": [
    {
@@ -918,5 +1950,717 @@
   "status": "in_review",
   "updated": "2026-11-22",
   "hash": "7734db36202a3cd8f4d7bb78b80f885558f04aa2985aebe590564acef33fa1d3"
+ },
+ "RELEASES": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "4e9089aa3fcded74bd61db71252ccfe581db05427dc9f07a7bf116ab644dbc80"
+ },
+ "ROLLOUT": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "0f72151777d1071a61f106fb45342ca40792c3c1809de94520ec766afdd396bd"
+ },
+ "RTM": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "ddda6c98bc899b5db81f56cb0882663397c9ba9cd1fb81d3f4c3633f0b54ad47"
+ },
+ "SEC": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "c2a6369715992f458bff8a4e347d6afb38015b8db5b9c2f2533ea3a858cbefa3"
+ },
+ "SRD-AI": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "a366bef2a48c5255f97917d269e77f1d38d3f33d42f377f8dd58460c26c6e505"
+ },
+ "SRD-ANALYSIS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "53f3069231a903f6c90fde43429af462f269452a8a3035744948844ae429cc1c"
+ },
+ "SRD-COMPLIANCE": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "4d269ca717bcbef4faf411b4e43fcc2e07de6bb2f01cae4cc52fac4215a7da0d"
+ },
+ "SRD-CUSTOMER": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "91fd09c430f0f45e229c1902aa1b8a807359c612403a5fbeb75e3e922ff9884b"
+ },
+ "SRD-DATA": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "593ad6a8bcdac77d2b79a873c95114ad09695b71010fb273eabfceb0add8217e"
+ },
+ "SRD-DECISION": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "1420216a1536f3018a2855ea096deb9c971eaf90619c12d9e6437491649b12af"
+ },
+ "SRD-DOCS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "7521eb4fb59ce4ce69cd05f1525099eee9ae9c2703ee8caebe87328b1fbe7fa6"
+ },
+ "SRD-IDENTITY": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "5a1de502042f32d3a19586c45b5a6510e37c6823151f071c7b4c74e5df8817f9"
+ },
+ "SRD-ORG": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "9ee867ae7116e010d9bc42b75366e58823362dd4744074e605cb4353dbf78526"
+ },
+ "SRD-PLATFORM": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "fadda5cd2279107da6a6382232386d67dc03b29cf5f22594e18517df3b659b61"
+ },
+ "SRD-WORKFLOW": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "b03b5ed217f9398b754996b9df0f6fccca329a0eeab85b090bf510155deccd51"
+ },
+ "SRS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   },
+   {
+    "version": "0.1.1",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
+    "change": "CHG-0004"
+   }
+  ],
+  "version": "0.1.1",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "4c4f1183a4eea0760ec09bc82e58c1f1856330da3a9bda8f40a4f1fc05cea4ad"
+ },
+ "STAKEHOLDERS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "ca2176756822d24cebfc7928640c8694fba8c082cabfa77dc047095d4feb2a23"
+ },
+ "TC": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "e3eea1723e4829f97cd5e0a4f0212cf55809fd24a15b6964791f6d3aa1776e7e"
+ },
+ "TC-AI": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "f32fe8e76f455d8d77944c352d9c131089b6a732624c56f0ccd7739a7fc16e1e"
+ },
+ "TC-ANALYSIS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "8ef470a4225ba6e63f5b0e76e96c1a8234e30b14f34352d8ac9315519a586120"
+ },
+ "TC-COMPLIANCE": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "5311b2071161b2d97a7f2b40c7bca51f14a6141c06d165f5b7d3ec5b762857a1"
+ },
+ "TC-CUSTOMER": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "3f32c3c2f9c26013616faaefe6ecd4f94a1df10235c35d343bfacacb9843ae8f"
+ },
+ "TC-DATA": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "98b18e4c5b8996e950b18be9d48269e5a850890862d7f8b388feb299e49f80a4"
+ },
+ "TC-DECISION": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "b11abdc41f9d6af0654d7c8372d1c32a1af97d810c6d8d20a5c639a921b5bd3d"
+ },
+ "TC-DOCS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "a3dd2e6bc20edb716d588e66b0e3315310b88c3719f340b0266989fa1468683f"
+ },
+ "TC-IDENTITY": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "dcc5664a4d127d30852126cf7d31f43259c4ddeed6d5ce1dd611f60fdb4154fa"
+ },
+ "TC-ORG": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "db3f59e62534e51308551c91bc55b6b431845320a0d7ced66394f8ea72e55a0f"
+ },
+ "TC-PLATFORM": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "2622ee54d9cd666b988bd4a48211537c6bc95223bdba12fa7e016f4580110413"
+ },
+ "TC-WORKFLOW": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "896e73746715cf0e2184f95f516b56dc831d5ad9988446ba3949bdafdd79098f"
+ },
+ "TEST": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "90d23e73c2cb9a1b76c2cbf90bcd8f70b51aae8cddd32a9b3382d37aec65b150"
+ },
+ "TEST-AI": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "6d6b8334f8b2ec8f170f9e041eca006d234fcd9c8aac73234ce9294208dbaabd"
+ },
+ "TEST-API": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "6f81dbbb3feef9a748c675fa6847f56f41a1f7da909210257901206e7730c6bb"
+ },
+ "TEST-DEFECT": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "6f04490577ec498e59e978d549fcfa131a891a8c72dd34cec46d90d1544fb82f"
+ },
+ "TEST-IMPL": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "b2bde28e8e49c5f1c90d2ef4509ef36e7aa1d92525f6cb25362ae8a2633905fc"
+ },
+ "TEST-INT": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "922623a135b80ca37fe8af2f9842d8b62e30c17c4b963a2c2f333c3ad4038210"
+ },
+ "TEST-NFR": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "ece4ab2613794328b8ac14f045cd4cad67f02a3d14b02b9e0bfb2958b5a9ef72"
+ },
+ "TEST-REG": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "e8c7f5bb2c4e81b551759773aa5df2a28da2e6d7b2171ace0ecca2d40d59dff5"
+ },
+ "TEST-RULES": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "cadba2da85b7cad57c35fced8dd3cd1c9ca700f1ba96f299429ab43dd8678a06"
+ },
+ "TEST-SEC": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "2ae31e0e9c86531c572f4d67ca2c31b5c5ab5887a0203c911fc0d4937cc491f3"
+ },
+ "TEST-UNIT": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "12016925dfb8b0303788d4d711ed18c4c670dcfce9c1da25ee6c2489a0ea3deb"
+ },
+ "UC": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "eb43bc7daf772bbba5d36bad14c18e0039e398384410468675d1f9b345e72cc4"
+ },
+ "VR": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "ce7ed6f26fde06406ce2853b8a37b5fe1a055b3510f67be423e974afbf61df1d"
+ },
+ "VULN": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "d12c39772cb21ed26d8c35feb145a8600865017285bec0d4038341a1e39a0706"
+ },
+ "WEB": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
+    "change": "CHG-0003"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "904448d8afdc29ca5733839b5d5b76de5d925a04a98dc436645271582b723d16"
  }
 }

@@ -1,0 +1,359 @@
+{
+  "code": "PLATFORM",
+  "name": "Quản trị nền tảng",
+  "name_en": "Platform Administration",
+  "description": "Cổng /platform dành cho nhân viên Kaori: đăng nhập có MFA, tạo và quản lý workspace của khách hàng, cấp activation key, quản lý tài khoản admin, theo dõi billing và quota, quản lý phiên đăng nhập và tinh chỉnh tham số AI của nền tảng.",
+  "purpose": "Kaori bán theo mô hình có nhân viên hỗ trợ: khách hàng không tự đăng ký mà được nhân viên Kaori tạo workspace, chọn gói và gửi activation key. Phân hệ này là công cụ để đội vận hành làm việc đó, đồng thời theo dõi mức dùng so với hạn mức của từng doanh nghiệp để nhắc nâng cấp và xuất số liệu tính phí. Vì tài khoản admin nhìn được dữ liệu của mọi khách hàng, cổng này tách hẳn khỏi cổng doanh nghiệp: bảng tài khoản riêng, token riêng (token_kind=platform), phiên có thời hạn và thu hồi được, MFA TOTP. Tham số AI dùng chung (RAG, bộ nhớ, embedding) cũng được chỉnh tại đây để không phải triển khai lại khi cần thay ngưỡng.",
+  "scope_in": [
+    "Đăng nhập cổng platform bằng email và mật khẩu, bước hai MFA TOTP khi tài khoản đã bật MFA",
+    "Bật MFA, xem và thu hồi phiên đăng nhập của chính mình",
+    "Tạo, xem, sửa, ngừng workspace; xem billing và nhật ký audit của từng workspace",
+    "Mời, đổi vai trò, gỡ thành viên doanh nghiệp của một workspace từ phía platform",
+    "Sinh và thu hồi activation key cho workspace",
+    "Mời platform admin, đổi vai trò, vô hiệu hoá, gửi email đặt lại mật khẩu",
+    "Tổng quan billing toàn nền tảng, danh sách quota theo doanh nghiệp, chi tiết một doanh nghiệp, xuất CSV",
+    "Bảng số liệu tổng hợp của nền tảng trên trang chủ /platform",
+    "Xem và sửa tham số AI trong bảng platform_ai_config"
+  ],
+  "scope_out": [
+    "Đăng nhập và phân quyền của người dùng doanh nghiệp (thuộc phân hệ IDENTITY)",
+    "Màn hình gói cước, hạn mức và yêu cầu nâng cấp phía doanh nghiệp (thuộc phân hệ ORG)",
+    "Pilot Conversion Tracking (FR-PLT-04) và Subscription Plan Config (FR-PLT-06): có trong tài liệu BA, chưa có mã nguồn",
+    "Danh mục khách hàng cho CSM (FR-PLT-07): vai trò CSM chưa có trong mã nguồn, gateway chỉ nhận SUPER_ADMIN, ADMIN, SUPPORT",
+    "Thanh toán và hoá đơn điện tử (FR-BIL-01, FR-BIL-02): chưa có mã nguồn",
+    "Quản lý nhà cung cấp LLM và API key theo tenant: endpoint /platform/llm/api-keys và /platform/llm/catalog/providers không có màn hình trong /platform",
+    "Giám sát hạ tầng, DLQ console, observability: không nằm trong cây route /platform hiện tại"
+  ],
+  "actors": [
+    {"role": "SUPER_ADMIN", "can": "Dùng toàn bộ cổng platform; là vai trò được hiện mục tạo workspace, quản lý admin và tinh chỉnh AI trên sidebar"},
+    {"role": "ADMIN", "can": "Gọi được mọi API /api/v1/platform/** và sửa tham số AI; sidebar ẩn các mục gắn nhãn SUPER_ADMIN"},
+    {"role": "SUPPORT", "can": "Đăng nhập cổng platform và gọi được API /api/v1/platform/** ở tầng gateway; không sửa được tham số AI"},
+    {"role": "Hệ thống (auth-service, api-gateway)", "can": "Kiểm tra vai trò và token_kind ở gateway, kiểm tra hạn phiên ở mỗi request, chạy tổng hợp billing hằng ngày"}
+  ],
+  "process": [
+    {"actor": "Người dùng", "step": "Admin đăng nhập tại cổng platform; nếu tài khoản đã bật MFA thì nhập thêm mã TOTP 6 chữ số", "ref": "UC-PLATFORM-01"},
+    {"actor": "Người dùng", "step": "Admin tạo workspace cho khách hàng mới với tên, gói cước và ngành", "ref": "/platform/workspaces/new"},
+    {"actor": "Hệ thống", "step": "Lưu workspace ở trạng thái active và tạo bản ghi doanh nghiệp gắn với workspace khi có khai báo ngành", "ref": "UC-PLATFORM-03"},
+    {"actor": "Người dùng", "step": "Admin sinh activation key cho workspace và gửi key cho khách hàng", "ref": "/platform/workspaces/[id]/keys"},
+    {"actor": "Hệ thống", "step": "Hiện key gốc đúng một lần, chỉ lưu băm SHA-256 và ghi sự kiện vào nhật ký audit của workspace", "ref": "UC-PLATFORM-03"},
+    {"actor": "Người dùng", "step": "Khách hàng dùng key để kích hoạt workspace và tạo tài khoản MANAGER đầu tiên (luồng của phân hệ IDENTITY)", "ref": "UC-PLATFORM-03"},
+    {"actor": "Hệ thống", "step": "Hằng ngày tổng hợp số khách hàng duy nhất theo tháng của từng doanh nghiệp và phân loại mức dùng normal, warn, critical, overage", "ref": "UC-PLATFORM-07"},
+    {"actor": "Người dùng", "step": "Admin theo dõi doanh nghiệp sắp chạm hạn mức và xuất CSV billing của tháng", "ref": "/platform/billing/quota"}
+  ],
+  "requirements": [
+    {"code": "FR-PLATFORM-001", "title": "Đăng nhập riêng cho platform admin", "description": "Hệ thống phải xác thực platform admin qua POST /auth/platform/login trên bảng platform_admins, tạo một phiên trong admin_sessions và cấp token mang token_kind=platform cùng session_id.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformAuthController.java"},
+    {"code": "FR-PLATFORM-002", "title": "Bước hai MFA khi đăng nhập", "description": "Hệ thống phải trả mfa_challenge_token thay cho phiên khi admin đã bật MFA, và chỉ tạo phiên sau khi POST /auth/platform/mfa/verify nhận đúng mã TOTP 6 chữ số.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAuthService.java"},
+    {"code": "FR-PLATFORM-003", "title": "Bật MFA TOTP cho admin", "description": "Hệ thống phải sinh secret TOTP cùng otpauth URL, và chỉ bật MFA sau khi admin xác minh một mã đúng; sau 5 lần sai phải khoá xác minh 900 giây và trả mã 423.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java"},
+    {"code": "FR-PLATFORM-004", "title": "Bắt buộc MFA với SUPER_ADMIN", "description": "Hệ thống phải từ chối phiên của SUPER_ADMIN chưa bật MFA (FR-PLT-02); mã nguồn hiện chỉ hỏi MFA khi admin đã tự bật, tài khoản mới mời có mfa_enabled=false vẫn đăng nhập được.", "priority": "Must", "status": "Chưa có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAdminService.java"},
+    {"code": "FR-PLATFORM-005", "title": "Xem và thu hồi phiên đăng nhập", "description": "Hệ thống phải cho admin liệt kê các phiên đang hoạt động của mình, thu hồi một phiên và thu hồi mọi phiên khác ngoài phiên hiện tại.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java"},
+    {"code": "FR-PLATFORM-006", "title": "Phiên tự hết hạn", "description": "Hệ thống phải tự thu hồi phiên admin không hoạt động quá 1800 giây hoặc tồn tại quá 86400 giây, và trả 401 cho request dùng phiên đã thu hồi.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/SessionValidator.java"},
+    {"code": "FR-PLATFORM-007", "title": "Làm mới token platform có xoay vòng", "description": "Hệ thống phải cấp cặp token mới qua POST /auth/platform/refresh khi phiên còn sống, và trả mã AUTH.TOKEN_REPLAYED khi cùng một refresh token được dùng lần thứ hai.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformAuthController.java"},
+    {"code": "FR-PLATFORM-008", "title": "Chặn API platform theo vai trò", "description": "Hệ thống phải trả 403 cho mọi request tới /api/v1/platform/** khi vai trò không thuộc SUPER_ADMIN, ADMIN, SUPPORT hoặc token không có token_kind=platform.", "priority": "Must", "status": "Đã có", "source": "services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java"},
+    {"code": "FR-PLATFORM-009", "title": "Tạo và liệt kê workspace", "description": "Hệ thống phải cho tạo workspace với name, plan_code, industry và liệt kê workspace theo cursor với limit tối đa 500.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/WorkspaceController.java"},
+    {"code": "FR-PLATFORM-010", "title": "Sửa và ngừng workspace", "description": "Hệ thống phải cho đổi tên, gói cước, trạng thái của workspace, và xử lý lệnh xoá bằng cách chuyển trạng thái sang inactive thay vì xoá dữ liệu.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java"},
+    {"code": "FR-PLATFORM-011", "title": "Quản lý thành viên workspace", "description": "Hệ thống phải cho admin liệt kê, mời, đổi vai trò và gỡ người dùng doanh nghiệp của một workspace; giao diện hiện có liệt kê, mời và gỡ, chưa có thao tác đổi vai trò.", "priority": "Should", "status": "Một phần", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceMemberService.java"},
+    {"code": "FR-PLATFORM-012", "title": "Sinh và thu hồi activation key", "description": "Hệ thống phải sinh key dạng KAORI-XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX, trả key gốc đúng một lần, chỉ lưu băm SHA-256, và cho thu hồi key theo workspace.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java"},
+    {"code": "FR-PLATFORM-013", "title": "Nhật ký audit của workspace", "description": "Hệ thống phải ghi sự kiện mời, đổi vai trò, gỡ thành viên, sinh và thu hồi key vào workspace_audit_log và cho xem theo cursor.", "priority": "Should", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceKeyService.java"},
+    {"code": "FR-PLATFORM-014", "title": "Billing theo từng workspace", "description": "Hệ thống phải trả tóm tắt mức dùng, hạn mức, overage và trạng thái của workspace trong tháng qua GET /api/v1/platform/workspaces/{id}/billing.", "priority": "Should", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/WorkspaceController.java"},
+    {"code": "FR-PLATFORM-015", "title": "Mời và quản lý platform admin", "description": "Hệ thống phải cho liệt kê, xem, mời admin mới với vai trò SUPER_ADMIN, ADMIN hoặc SUPPORT, đổi tên, đổi vai trò và bật tắt trạng thái hoạt động.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformAdminController.java"},
+    {"code": "FR-PLATFORM-016", "title": "Admin đặt mật khẩu qua email", "description": "Hệ thống phải cho admin được mời hoặc được reset đặt mật khẩu qua liên kết email; hiện token được ghi vào platform_admin_password_resets và email được gửi, nhưng không có endpoint nào tiêu thụ token này.", "priority": "Must", "status": "Một phần", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAdminService.java"},
+    {"code": "FR-PLATFORM-017", "title": "Tổng quan billing nền tảng", "description": "Hệ thống phải trả số liệu billing tổng hợp của tháng hiện tại cho toàn nền tảng qua GET /api/v1/platform/billing/overview.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformBillingController.java"},
+    {"code": "FR-PLATFORM-018", "title": "Danh sách quota theo doanh nghiệp", "description": "Hệ thống phải liệt kê mức dùng của từng doanh nghiệp theo cursor, lọc được theo plan và status, và cho xem chi tiết một doanh nghiệp.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformBillingService.java"},
+    {"code": "FR-PLATFORM-019", "title": "Xuất CSV billing", "description": "Hệ thống phải xuất billing của một tháng thành tệp CSV UTF-8 có BOM, xuống dòng CRLF, tên tệp kaori-billing-<tháng>.csv, lọc được theo plan và status.", "priority": "Should", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformBillingController.java"},
+    {"code": "FR-PLATFORM-020", "title": "Chạy tổng hợp billing thủ công", "description": "Hệ thống phải cho chạy ngay phép tổng hợp billing hằng ngày qua POST /api/v1/platform/billing/aggregate-now và trả 409 khi một lượt khác đang chạy; chưa có nút trên giao diện.", "priority": "Could", "status": "Một phần", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformBillingController.java"},
+    {"code": "FR-PLATFORM-021", "title": "Bảng số liệu nền tảng", "description": "Hệ thống phải trả tổng số workspace, workspace active, người dùng, lượt chạy, lượt chạy hôm nay và trạng thái Ollama; hai trường kafka_lag và p95_latency_ms hiện là giá trị cố định.", "priority": "Should", "status": "Một phần", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformStatsService.java"},
+    {"code": "FR-PLATFORM-022", "title": "Tinh chỉnh tham số AI", "description": "Hệ thống phải cho SUPER_ADMIN hoặc ADMIN xem và sửa từng tham số trong platform_ai_config, kiểm tra kiểu và khoảng giá trị khai báo trên chính dòng tham số.", "priority": "Should", "status": "Đã có", "source": "API: PATCH /platform/llm/config/{config_key}"},
+    {"code": "FR-PLATFORM-023", "title": "Ghi audit hành động của admin", "description": "Hệ thống phải ghi sự kiện bật MFA, xác minh MFA, thách thức MFA khi đăng nhập và thu hồi phiên vào platform_admin_audit_log; chưa có endpoint hay màn hình để đọc nhật ký này.", "priority": "Should", "status": "Một phần", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAdminAuditService.java"},
+    {"code": "FR-PLATFORM-024", "title": "Cấu hình gói cước", "description": "Hệ thống phải cho tạo và sửa gói cước mà vẫn giữ lịch sử (FR-PLT-06); mã nguồn chỉ đọc bảng subscription_plans, không có API ghi.", "priority": "Could", "status": "Chưa có", "source": "docs/ba/2.2_FRD_Functional_Requirements_Document.md"},
+    {"code": "FR-PLATFORM-025", "title": "Theo dõi chuyển đổi pilot", "description": "Hệ thống phải hiện danh sách khách pilot, nhắc ngày 25, đề nghị nâng cấp ngày 30 và nâng cấp một bước (FR-PLT-04); chưa có API hay màn hình.", "priority": "Could", "status": "Chưa có", "source": "docs/ba/2.2_FRD_Functional_Requirements_Document.md"}
+  ],
+  "rules": [
+    {"code": "RULE-PLATFORM-01", "rule": "Mọi đường dẫn /api/v1/platform/** chỉ nhận JWT có vai trò SUPER_ADMIN, ADMIN hoặc SUPPORT và token_kind=platform; token của người dùng doanh nghiệp bị từ chối với mã AUTH.FORBIDDEN_ROLE hoặc AUTH.WRONG_TOKEN_KIND.", "source": "services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java"},
+    {"code": "RULE-PLATFORM-02", "rule": "Activation key gốc chỉ hiển thị một lần khi sinh; hệ thống chỉ lưu băm SHA-256 nên không thể xem lại key.", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java"},
+    {"code": "RULE-PLATFORM-03", "rule": "Mỗi workspace sinh tối đa 20 activation key trong một giờ; vượt ngưỡng trả mã 429.", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java"},
+    {"code": "RULE-PLATFORM-04", "rule": "Workspace chỉ có ba trạng thái active, inactive, suspended. Xoá workspace là xoá mềm: trạng thái chuyển sang inactive, dữ liệu giữ nguyên.", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java"},
+    {"code": "RULE-PLATFORM-05", "rule": "plan_code của workspace phải tồn tại trong bảng subscription_plans; mã không tồn tại bị từ chối với lỗi invalid-plan-code.", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java"},
+    {"code": "RULE-PLATFORM-06", "rule": "Bản ghi doanh nghiệp chỉ được tạo cùng workspace khi có khai báo ngành. Workspace chưa có bản ghi doanh nghiệp thì không mời được thành viên (409 enterprise-not-provisioned) và activation key của nó không kích hoạt được.", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java"},
+    {"code": "RULE-PLATFORM-07", "rule": "MFA challenge token có hiệu lực 5 phút, cho tối đa 5 lần nhập mã và chỉ dùng được một lần; hết hạn hoặc hết lượt thì admin phải đăng nhập lại từ đầu.", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAuthService.java"},
+    {"code": "RULE-PLATFORM-08", "rule": "Admin chỉ xem và thu hồi được phiên của chính mình; lệnh thu hồi lọc theo cả session_id và admin_id.", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java"},
+    {"code": "RULE-PLATFORM-09", "rule": "Trạng thái mức dùng xếp theo thứ tự: có overage thì là overage; từ 95% hạn mức là critical; từ 80% là warn; còn lại là normal. Cùng một hàm dùng cho trang billing nền tảng và tab billing của workspace.", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingMath.java"},
+    {"code": "RULE-PLATFORM-10", "rule": "Không gỡ hoặc hạ vai trò MANAGER cuối cùng của một workspace từ phía platform; hệ thống trả 409 last-manager.", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceMemberService.java"}
+  ],
+  "use_cases": [
+    {
+      "code": "UC-PLATFORM-01",
+      "name": "Đăng nhập cổng platform",
+      "actor": "SUPER_ADMIN, ADMIN, SUPPORT",
+      "goal": "Vào được cổng /platform với một phiên có thể thu hồi",
+      "trigger": "Admin mở /platform/login",
+      "preconditions": "Tài khoản tồn tại trong platform_admins và đang hoạt động",
+      "postconditions": "Có một dòng admin_sessions mới; trình duyệt giữ access token và refresh token loại platform",
+      "main": [
+        "Admin nhập email và mật khẩu",
+        "Hệ thống kiểm tra email không bị khoá và đối chiếu mật khẩu",
+        "Tài khoản chưa bật MFA: hệ thống tạo phiên và trả cặp token",
+        "Giao diện lưu token và chuyển tới /platform"
+      ],
+      "alt": [
+        "AF-01: Tài khoản đã bật MFA → hệ thống trả mfa_challenge_token, giao diện chuyển tới /platform/login/mfa",
+        "AF-02: Admin nhập đúng mã TOTP 6 chữ số → hệ thống đánh dấu challenge đã dùng, tạo phiên và trả cặp token"
+      ],
+      "exceptions": [
+        "EX-01: Sai email, sai mật khẩu hoặc tài khoản đã bị vô hiệu hoá → 401 AUTH.INVALID_CREDENTIALS với cùng một thông báo",
+        "EX-02: Đủ 5 lần sai → 423 kèm lockout_remaining_seconds",
+        "EX-03: Challenge quá 5 phút → 401 AUTH.MFA_CHALLENGE_EXPIRED, giao diện đưa về trang đăng nhập",
+        "EX-04: Mã TOTP sai → 401 AUTH.MFA_INVALID_CODE; sai đủ 5 lần thì challenge bị đóng"
+      ],
+      "requirements": ["FR-PLATFORM-001", "FR-PLATFORM-002", "FR-PLATFORM-008"],
+      "screens": ["/platform/login", "/platform/login/mfa"]
+    },
+    {
+      "code": "UC-PLATFORM-02",
+      "name": "Bật MFA cho tài khoản admin",
+      "actor": "SUPER_ADMIN, ADMIN, SUPPORT",
+      "goal": "Tài khoản của mình yêu cầu mã TOTP ở các lần đăng nhập sau",
+      "trigger": "Admin mở /platform/security/mfa và bấm bật MFA",
+      "preconditions": "Admin đã đăng nhập; có ứng dụng xác thực TOTP",
+      "postconditions": "mfa_enabled của admin là true; sự kiện được ghi vào platform_admin_audit_log",
+      "main": [
+        "Admin bấm bật MFA",
+        "Hệ thống sinh secret, lưu dạng mã hoá và trả secret cùng otpauth URL",
+        "Admin thêm tài khoản vào ứng dụng xác thực và nhập mã 6 chữ số",
+        "Hệ thống kiểm tra mã và bật MFA cho tài khoản"
+      ],
+      "alt": [
+        "AF-01: Admin rời trang trước khi xác minh → secret đã lưu nhưng MFA chưa bật, lần đăng nhập sau chưa bị hỏi mã"
+      ],
+      "exceptions": [
+        "EX-01: Gọi xác minh khi chưa khởi tạo → 409 mfa-not-initiated",
+        "EX-02: Mã sai hoặc hết hạn → 400 invalid-code",
+        "EX-03: Sai đủ 5 lần → 423 kèm lockout_remaining_seconds, khoá xác minh 900 giây"
+      ],
+      "requirements": ["FR-PLATFORM-003", "FR-PLATFORM-004", "FR-PLATFORM-023"],
+      "screens": ["/platform/security/mfa"]
+    },
+    {
+      "code": "UC-PLATFORM-03",
+      "name": "Tạo workspace và cấp activation key",
+      "actor": "SUPER_ADMIN, ADMIN",
+      "goal": "Khách hàng mới có workspace và một key để tự kích hoạt",
+      "trigger": "Admin mở /platform/workspaces/new",
+      "preconditions": "Admin đã đăng nhập; gói cước cần gán đã có trong subscription_plans",
+      "postconditions": "Có workspace trạng thái active, bản ghi doanh nghiệp gắn với workspace (khi có ngành) và một activation key chưa dùng",
+      "main": [
+        "Admin nhập tên workspace, chọn gói cước và nhập ngành",
+        "Hệ thống kiểm tra plan_code, lưu workspace và tạo bản ghi doanh nghiệp",
+        "Giao diện chuyển tới trang tổng quan của workspace",
+        "Admin mở tab key, nhập nhãn tuỳ chọn và bấm sinh key",
+        "Hệ thống trả key gốc một lần và ghi sự kiện key.generated",
+        "Admin sao chép key và gửi cho khách hàng qua kênh ngoài hệ thống"
+      ],
+      "alt": [
+        "AF-01: Admin thu hồi một key chưa dùng trên cùng tab; hệ thống kiểm tra key thuộc đúng workspace trên đường dẫn",
+        "AF-02: Admin bỏ trống ngành → workspace được tạo nhưng chưa có bản ghi doanh nghiệp"
+      ],
+      "exceptions": [
+        "EX-01: plan_code không tồn tại → 400 invalid-plan-code",
+        "EX-02: Sinh quá 20 key trong một giờ cho cùng workspace → 429 rate-limit-exceeded",
+        "EX-03: Thu hồi key không thuộc workspace hoặc đã thu hồi → 404 key-not-found"
+      ],
+      "requirements": ["FR-PLATFORM-009", "FR-PLATFORM-012", "FR-PLATFORM-013"],
+      "screens": ["/platform/workspaces/new", "/platform/workspaces/[id]", "/platform/workspaces/[id]/keys"]
+    },
+    {
+      "code": "UC-PLATFORM-04",
+      "name": "Cập nhật hoặc ngừng workspace",
+      "actor": "SUPER_ADMIN, ADMIN",
+      "goal": "Thông tin và trạng thái workspace khớp với hợp đồng hiện tại của khách hàng",
+      "trigger": "Admin mở /platform/workspaces/[id]/edit",
+      "preconditions": "Workspace tồn tại",
+      "postconditions": "Tên, gói cước hoặc trạng thái của workspace được cập nhật",
+      "main": [
+        "Hệ thống tải thông tin workspace",
+        "Admin sửa tên, gói cước hoặc trạng thái và bấm lưu",
+        "Hệ thống kiểm tra plan_code và trạng thái hợp lệ rồi lưu",
+        "Giao diện quay về trang tổng quan của workspace"
+      ],
+      "alt": [
+        "AF-01: Admin bấm xoá → hệ thống chuyển trạng thái sang inactive và giao diện quay về danh sách workspace"
+      ],
+      "exceptions": [
+        "EX-01: Workspace không tồn tại → 404 workspace-not-found",
+        "EX-02: Request không có trường nào → 400 Empty update",
+        "EX-03: plan_code không tồn tại → 400 invalid-plan-code"
+      ],
+      "requirements": ["FR-PLATFORM-010"],
+      "screens": ["/platform/workspaces", "/platform/workspaces/[id]/edit"]
+    },
+    {
+      "code": "UC-PLATFORM-05",
+      "name": "Quản lý thành viên workspace",
+      "actor": "SUPER_ADMIN, ADMIN",
+      "goal": "Hỗ trợ khách hàng thêm hoặc gỡ người dùng khi họ không tự làm được",
+      "trigger": "Admin mở /platform/workspaces/[id]/members",
+      "preconditions": "Workspace đã có bản ghi doanh nghiệp",
+      "postconditions": "Thành viên được thêm hoặc gỡ; sự kiện được ghi vào workspace_audit_log",
+      "main": [
+        "Hệ thống tải danh sách thành viên của workspace",
+        "Admin nhập email và chọn một trong bốn vai trò doanh nghiệp",
+        "Hệ thống tạo người dùng với mật khẩu ngẫu nhiên và gửi email mời kèm liên kết đặt mật khẩu",
+        "Giao diện cập nhật danh sách"
+      ],
+      "alt": [
+        "AF-01: Admin gỡ một thành viên khỏi workspace",
+        "AF-02: Đổi vai trò thành viên qua PATCH /api/v1/platform/workspaces/{id}/members/{userId}; giao diện chưa có thao tác này"
+      ],
+      "exceptions": [
+        "EX-01: Workspace chưa có bản ghi doanh nghiệp → 409 enterprise-not-provisioned",
+        "EX-02: Email đã là thành viên → 409 member-already-exists",
+        "EX-03: Gỡ hoặc hạ vai trò MANAGER cuối cùng → 409 last-manager"
+      ],
+      "requirements": ["FR-PLATFORM-011", "FR-PLATFORM-013"],
+      "screens": ["/platform/workspaces/[id]/members", "/platform/workspaces/[id]/audit"]
+    },
+    {
+      "code": "UC-PLATFORM-06",
+      "name": "Mời và quản lý platform admin",
+      "actor": "SUPER_ADMIN",
+      "goal": "Đúng người trong đội Kaori có tài khoản admin với đúng vai trò",
+      "trigger": "SUPER_ADMIN mở /platform/admins/invite",
+      "preconditions": "Người thực hiện đã đăng nhập cổng platform",
+      "postconditions": "Có tài khoản admin mới ở trạng thái hoạt động với mật khẩu ngẫu nhiên, hoặc tài khoản hiện có được đổi vai trò hay trạng thái",
+      "main": [
+        "SUPER_ADMIN nhập email, họ tên và chọn vai trò",
+        "Hệ thống tạo tài khoản với mật khẩu ngẫu nhiên, tạo token đặt mật khẩu và gửi email mời",
+        "Giao diện chuyển tới trang chi tiết của admin vừa tạo"
+      ],
+      "alt": [
+        "AF-01: Trên trang chi tiết, SUPER_ADMIN đổi họ tên, vai trò hoặc bật tắt trạng thái hoạt động",
+        "AF-02: SUPER_ADMIN gửi email đặt lại mật khẩu cho một admin tại /platform/admins/[id]/reset-password"
+      ],
+      "exceptions": [
+        "EX-01: Email đã tồn tại → 409 admin-already-exists",
+        "EX-02: Vai trò ngoài ba giá trị cho phép hoặc họ tên trống → 400 invalid-request",
+        "EX-03: Admin nhận email nhưng không đặt được mật khẩu vì chưa có endpoint tiêu thụ token của platform_admin_password_resets"
+      ],
+      "requirements": ["FR-PLATFORM-015", "FR-PLATFORM-016"],
+      "screens": ["/platform/admins", "/platform/admins/invite", "/platform/admins/[id]", "/platform/admins/[id]/reset-password"]
+    },
+    {
+      "code": "UC-PLATFORM-07",
+      "name": "Theo dõi quota và xuất billing",
+      "actor": "SUPER_ADMIN, ADMIN, SUPPORT",
+      "goal": "Biết doanh nghiệp nào sắp chạm hoặc đã vượt hạn mức và có số liệu để tính phí",
+      "trigger": "Admin mở /platform/billing/overview",
+      "preconditions": "Phép tổng hợp billing hằng ngày đã chạy cho tháng hiện tại",
+      "postconditions": "Admin có danh sách doanh nghiệp theo trạng thái mức dùng hoặc một tệp CSV của tháng",
+      "main": [
+        "Hệ thống hiện số liệu tổng hợp của tháng hiện tại",
+        "Admin mở danh sách quota và lọc theo gói hoặc trạng thái",
+        "Admin mở chi tiết một doanh nghiệp để xem mức dùng theo tháng",
+        "Admin mở trang xuất, chọn tháng và bộ lọc rồi tải CSV"
+      ],
+      "alt": [
+        "AF-01: Admin xem billing của một workspace cụ thể tại tab billing của workspace đó"
+      ],
+      "exceptions": [
+        "EX-01: Tham số month sai định dạng → 400 invalid-month",
+        "EX-02: plan hoặc status ngoài danh sách cho phép → 400 invalid-plan-code hoặc invalid-status",
+        "EX-03: enterprise_id không tồn tại → 404 enterprise-not-found"
+      ],
+      "requirements": ["FR-PLATFORM-014", "FR-PLATFORM-017", "FR-PLATFORM-018", "FR-PLATFORM-019"],
+      "screens": ["/platform/billing/overview", "/platform/billing/quota", "/platform/billing/enterprises/[id]", "/platform/billing/export", "/platform/workspaces/[id]/billing"]
+    },
+    {
+      "code": "UC-PLATFORM-08",
+      "name": "Thu hồi phiên đăng nhập",
+      "actor": "SUPER_ADMIN, ADMIN, SUPPORT",
+      "goal": "Chấm dứt phiên trên thiết bị không còn dùng hoặc đáng ngờ",
+      "trigger": "Admin mở /platform/security/sessions",
+      "preconditions": "Admin đã đăng nhập",
+      "postconditions": "Phiên được chọn có revoked_at; request tiếp theo dùng phiên đó nhận 401",
+      "main": [
+        "Hệ thống liệt kê các phiên đang hoạt động của admin",
+        "Admin chọn một phiên và bấm thu hồi",
+        "Hệ thống thu hồi phiên thuộc đúng admin đó và ghi sự kiện admin.session.revoked"
+      ],
+      "alt": [
+        "AF-01: Admin bấm thu hồi tất cả phiên khác; hệ thống giữ lại phiên hiện tại"
+      ],
+      "exceptions": [
+        "EX-01: session_id không phải UUID → 400 invalid-id",
+        "EX-02: Phiên không tồn tại hoặc thuộc admin khác → 404 session-not-found"
+      ],
+      "requirements": ["FR-PLATFORM-005", "FR-PLATFORM-006"],
+      "screens": ["/platform/security/sessions"]
+    },
+    {
+      "code": "UC-PLATFORM-09",
+      "name": "Tinh chỉnh tham số AI",
+      "actor": "SUPER_ADMIN, ADMIN",
+      "goal": "Đổi một ngưỡng AI dùng chung mà không phải triển khai lại",
+      "trigger": "Admin mở /platform/llm-config",
+      "preconditions": "Admin có vai trò SUPER_ADMIN hoặc ADMIN",
+      "postconditions": "Giá trị mới được lưu trong platform_ai_config; bộ đệm cấu hình bị xoá nên giá trị có hiệu lực sau vài giây",
+      "main": [
+        "Hệ thống liệt kê các tham số, tham số đang được áp dụng xếp trước",
+        "Admin sửa giá trị của một tham số và lưu",
+        "Hệ thống kiểm tra kiểu và khoảng giá trị khai báo trên dòng tham số rồi lưu"
+      ],
+      "alt": [
+        "AF-01: Tham số có applied=false vẫn hiển thị nhưng chưa được mã nguồn sử dụng"
+      ],
+      "exceptions": [
+        "EX-01: Vai trò SUPPORT → 403",
+        "EX-02: Giá trị sai kiểu hoặc ngoài khoảng min, max → 400"
+      ],
+      "requirements": ["FR-PLATFORM-022"],
+      "screens": ["/platform/llm-config"]
+    }
+  ],
+  "screens": [
+    {"route": "/platform/login", "name": "Đăng nhập platform", "actor": "SUPER_ADMIN, ADMIN, SUPPORT", "goal": "Đăng nhập bằng email và mật khẩu", "state": "wired", "apis": ["POST /auth/platform/login"]},
+    {"route": "/platform/login/mfa", "name": "Xác minh MFA khi đăng nhập", "actor": "SUPER_ADMIN, ADMIN, SUPPORT", "goal": "Nhập mã TOTP 6 chữ số để hoàn tất đăng nhập", "state": "wired", "apis": ["POST /auth/platform/mfa/verify"]},
+    {"route": "/platform", "name": "Bảng điều khiển nền tảng", "actor": "SUPER_ADMIN, ADMIN, SUPPORT", "goal": "Xem số liệu tổng hợp của nền tảng", "state": "wired", "apis": ["GET /api/v1/platform/stats"], "notes": "kafka_lag và p95_latency_ms do backend trả là giá trị cố định."},
+    {"route": "/platform/workspaces", "name": "Danh sách workspace", "actor": "SUPER_ADMIN, ADMIN, SUPPORT", "goal": "Tìm và mở một workspace", "state": "wired", "apis": ["GET /api/v1/platform/workspaces"]},
+    {"route": "/platform/workspaces/new", "name": "Tạo workspace", "actor": "SUPER_ADMIN", "goal": "Tạo workspace cho khách hàng mới", "state": "wired", "apis": ["POST /api/v1/platform/workspaces"], "notes": "Mục sidebar chỉ hiện với SUPER_ADMIN; backend không kiểm tra riêng vai trò này."},
+    {"route": "/platform/workspaces/[id]", "name": "Tổng quan workspace", "actor": "SUPER_ADMIN, ADMIN, SUPPORT", "goal": "Xem thông tin chung của workspace", "state": "wired", "apis": ["GET /api/v1/platform/workspaces/{id}"]},
+    {"route": "/platform/workspaces/[id]/edit", "name": "Sửa workspace", "actor": "SUPER_ADMIN, ADMIN", "goal": "Đổi tên, gói cước, trạng thái hoặc ngừng workspace", "state": "wired", "apis": ["GET /api/v1/platform/workspaces/{id}", "PATCH /api/v1/platform/workspaces/{id}", "DELETE /api/v1/platform/workspaces/{id}"]},
+    {"route": "/platform/workspaces/[id]/members", "name": "Thành viên workspace", "actor": "SUPER_ADMIN, ADMIN", "goal": "Xem, mời và gỡ thành viên", "state": "wired", "apis": ["GET /api/v1/platform/workspaces/{id}/members", "POST /api/v1/platform/workspaces/{id}/members", "DELETE /api/v1/platform/workspaces/{id}/members/{userId}"], "notes": "Chưa có thao tác đổi vai trò dù backend có PATCH."},
+    {"route": "/platform/workspaces/[id]/keys", "name": "Activation key của workspace", "actor": "SUPER_ADMIN, ADMIN", "goal": "Sinh, xem và thu hồi activation key", "state": "wired", "apis": ["GET /api/v1/platform/workspaces/{id}/keys", "POST /api/v1/platform/workspaces/{id}/keys", "DELETE /api/v1/platform/workspaces/{id}/keys/{keyId}"]},
+    {"route": "/platform/workspaces/[id]/billing", "name": "Billing của workspace", "actor": "SUPER_ADMIN, ADMIN, SUPPORT", "goal": "Xem mức dùng và hạn mức của workspace", "state": "wired", "apis": ["GET /api/v1/platform/workspaces/{id}/billing"]},
+    {"route": "/platform/workspaces/[id]/audit", "name": "Nhật ký audit của workspace", "actor": "SUPER_ADMIN, ADMIN, SUPPORT", "goal": "Xem các sự kiện thành viên và key", "state": "wired", "apis": ["GET /api/v1/platform/workspaces/{id}/audit"]},
+    {"route": "/platform/admins", "name": "Danh sách platform admin", "actor": "SUPER_ADMIN", "goal": "Xem các tài khoản admin, vai trò và trạng thái MFA", "state": "wired", "apis": ["GET /api/v1/platform/admins"]},
+    {"route": "/platform/admins/invite", "name": "Mời platform admin", "actor": "SUPER_ADMIN", "goal": "Tạo tài khoản admin mới và gửi email mời", "state": "wired", "apis": ["POST /api/v1/platform/admins"]},
+    {"route": "/platform/admins/[id]", "name": "Chi tiết platform admin", "actor": "SUPER_ADMIN", "goal": "Xem và sửa họ tên, vai trò, trạng thái hoạt động", "state": "wired", "apis": ["GET /api/v1/platform/admins/{id}", "PATCH /api/v1/platform/admins/{id}"]},
+    {"route": "/platform/admins/[id]/reset-password", "name": "Đặt lại mật khẩu admin", "actor": "SUPER_ADMIN", "goal": "Gửi email đặt lại mật khẩu cho một admin", "state": "wired", "apis": ["GET /api/v1/platform/admins/{id}", "POST /api/v1/platform/admins/{id}/reset-password"], "notes": "Email được gửi nhưng liên kết trong email chưa có endpoint xử lý token của admin."},
+    {"route": "/platform/billing/overview", "name": "Tổng quan billing", "actor": "SUPER_ADMIN, ADMIN, SUPPORT", "goal": "Xem số liệu billing tổng hợp của tháng", "state": "wired", "apis": ["GET /api/v1/platform/billing/overview"], "notes": "Địa chỉ /platform/billing chuyển hướng về đây."},
+    {"route": "/platform/billing/quota", "name": "Hạn mức theo doanh nghiệp", "actor": "SUPER_ADMIN, ADMIN, SUPPORT", "goal": "Liệt kê và lọc doanh nghiệp theo gói và trạng thái mức dùng", "state": "wired", "apis": ["GET /api/v1/platform/billing/quota"]},
+    {"route": "/platform/billing/enterprises/[id]", "name": "Billing của một doanh nghiệp", "actor": "SUPER_ADMIN, ADMIN, SUPPORT", "goal": "Xem chi tiết mức dùng của một doanh nghiệp", "state": "wired", "apis": ["GET /api/v1/platform/billing/enterprises/{id}"]},
+    {"route": "/platform/billing/export", "name": "Xuất CSV billing", "actor": "SUPER_ADMIN, ADMIN, SUPPORT", "goal": "Tải tệp CSV billing theo tháng và bộ lọc", "state": "wired", "apis": ["GET /api/v1/platform/billing/export"]},
+    {"route": "/platform/security/mfa", "name": "Thiết lập MFA", "actor": "SUPER_ADMIN, ADMIN, SUPPORT", "goal": "Bật MFA TOTP cho tài khoản của mình", "state": "wired", "apis": ["POST /api/v1/platform/security/mfa/enable", "POST /api/v1/platform/security/mfa/verify"], "notes": "Địa chỉ /platform/security chuyển hướng về đây."},
+    {"route": "/platform/security/sessions", "name": "Phiên đăng nhập", "actor": "SUPER_ADMIN, ADMIN, SUPPORT", "goal": "Xem và thu hồi phiên đăng nhập của mình", "state": "wired", "apis": ["GET /api/v1/platform/security/sessions", "DELETE /api/v1/platform/security/sessions/{sessionId}", "POST /api/v1/platform/security/sessions/revoke-others"]},
+    {"route": "/platform/llm-config", "name": "Tinh chỉnh AI", "actor": "SUPER_ADMIN, ADMIN", "goal": "Xem và sửa tham số AI dùng chung", "state": "wired", "apis": ["GET /platform/llm/config", "PATCH /platform/llm/config/{config_key}"], "notes": "Mục sidebar chỉ hiện với SUPER_ADMIN; backend nhận cả ADMIN."}
+  ],
+  "api_tags": ["LLM Operations"],
+  "tables": [
+    "workspaces",
+    "workspace_keys",
+    "workspace_audit_log",
+    "platform_admins",
+    "platform_admin_password_resets",
+    "platform_admin_audit_log",
+    "admin_sessions",
+    "mfa_challenges",
+    "subscription_plans",
+    "enterprise_monthly_billing",
+    "platform_ai_config"
+  ],
+  "open_questions": [
+    "Tài liệu BA yêu cầu bắt buộc MFA với SUPER_ADMIN, nhưng mã nguồn chỉ hỏi MFA khi admin đã tự bật. Có chặn đăng nhập của SUPER_ADMIN chưa bật MFA không, và từ khi nào?",
+    "Admin được mời hoặc được reset nhận email có liên kết /reset-password?token=...&platform=1, nhưng không có endpoint nào tiêu thụ token trong platform_admin_password_resets. Admin mới đặt mật khẩu bằng cách nào?",
+    "Gateway và SecurityConfig cho cả ba vai trò SUPER_ADMIN, ADMIN, SUPPORT gọi mọi API /api/v1/platform/**, trong khi ghi chú trong mã nguồn nói SUPPORT chỉ đọc và quản lý admin chỉ dành cho SUPER_ADMIN. Ma trận quyền chính thức theo vai trò là gì?",
+    "Sửa platform admin không có kiểm tra tự vô hiệu hoá chính mình hay hạ vai trò SUPER_ADMIN cuối cùng. Có cần ràng buộc tương tự quy tắc MANAGER cuối cùng không?",
+    "Workspace tạo không có ngành thì không có bản ghi doanh nghiệp, nên activation key của nó không kích hoạt được. Ngành có nên là trường bắt buộc khi tạo workspace?",
+    "workspace_audit_log lấy email người thực hiện từ header X-User-Email, nhưng gateway không sinh header này. Người thực hiện cần được ghi nhận bằng thông tin nào?",
+    "Vai trò CSM có trong tài liệu BA và danh mục màn hình nhưng không có trong mã nguồn. CSM có phải một vai trò platform riêng không?",
+    "Đăng xuất trên giao diện /platform chỉ xoá token ở trình duyệt, không gọi POST /auth/logout nên phiên trong admin_sessions vẫn sống tới khi hết hạn idle. Có cần thu hồi phiên ngay khi đăng xuất không?"
+  ]
+}

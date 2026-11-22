@@ -1,0 +1,33 @@
+{
+ "code": "KAORI",
+ "name": "Kaori",
+ "tagline": "Biến dữ liệu kinh doanh thành quyết định",
+ "description": "Kaori là nền tảng SaaS B2B giúp doanh nghiệp chuyển đổi số theo một vòng khép kín: đưa dữ liệu rời rạc về một nơi, làm sạch và chuẩn hoá, số hoá quy trình và tài liệu, để AI cùng người quản lý ra quyết định dựa trên dữ liệu, rồi đo giá trị thu được.",
+ "market": "Doanh nghiệp tại Việt Nam và doanh nghiệp có chi nhánh trong và ngoài nước",
+ "owner": "Product Owner",
+ "portals": [
+  {
+   "code": "P2",
+   "route": "/p2",
+   "users": "Doanh nghiệp khách hàng: MANAGER, OPERATOR, ANALYST, VIEWER"
+  },
+  {
+   "code": "P1",
+   "route": "/platform",
+   "users": "Nhân viên Kaori: SUPER_ADMIN, ADMIN, SUPPORT, CSM"
+  }
+ ],
+ "module_order": [
+  "IDENTITY",
+  "ORG",
+  "DATA",
+  "ANALYSIS",
+  "AI",
+  "DOCS",
+  "WORKFLOW",
+  "DECISION",
+  "CUSTOMER",
+  "COMPLIANCE",
+  "PLATFORM"
+ ]
+}

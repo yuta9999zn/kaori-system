@@ -1,0 +1,265 @@
+{
+  "code": "COMPLIANCE",
+  "name": "Tuân thủ và kiểm toán",
+  "name_en": "Compliance and Audit",
+  "description": "Phân hệ thực thi các kiểm soát theo EU AI Act (phân loại rủi ro AI-use, giám sát của con người, công bố nội dung do AI tạo, model card, sổ sự cố, kiểm tra thiên lệch dữ liệu) và giữ các nhật ký kiểm toán: lời gọi AI, truy cập chéo tenant, khoá mã hoá trường theo tenant.",
+  "purpose": "Doanh nghiệp dùng AI để ra quyết định cần chứng minh được với khách hàng, kiểm toán và cơ quan quản lý rằng AI được dùng đúng mức rủi ro, có con người giám sát và mọi lời gọi đều để lại dấu vết. Phân hệ biến các nghĩa vụ đó thành quy tắc mà hệ thống tự thực thi (chặn, tạm dừng chờ duyệt, gắn nhãn AI) thay vì chỉ là tài liệu. Kaori chọn hướng 'trust-first, conformity-ready' theo ADR-0041: làm ngay các kiểm soát có giá trị kỹ thuật, để sẵn điểm nâng cấp lên tuân thủ đầy đủ khi bán vào EU. Nhật ký bất biến và mã hoá theo tenant là nền để các phân hệ khác được tin cậy.",
+  "scope_in": [
+    "Phân loại rủi ro AI-use / workflow theo 4 mức (prohibited, high, limited, minimal) và sổ đăng ký AI-use của tenant (K-22)",
+    "Tự suy ra danh sách kiểm soát bắt buộc theo mức rủi ro",
+    "Chặn workflow bị phân loại prohibited khi cập nhật và khi chạy",
+    "Cổng giám sát của con người trước bước có tác động của workflow rủi ro cao; dừng run có bù trừ saga (K-23)",
+    "Gắn disclosure 'do AI tạo' vào mọi kết quả sinh ở llm-gateway; chatbot tự nhận là AI (K-24)",
+    "Model card Annex IV-lite theo model + version và đánh giá độ đầy đủ (K-25)",
+    "Sổ sự cố AI và tổng hợp giám sát sau triển khai (K-26)",
+    "Kiểm tra thiên lệch đại diện trên cột nhạy cảm ở cổng chất lượng Stage 4 (Art 10)",
+    "Nhật ký lời gọi AI bất biến (ai_decision_audit)",
+    "Nhật ký truy cập chéo tenant (cross_tenant_attempts)",
+    "Khoá mã hoá trường theo tenant: mã hoá AES-256-GCM, xoay khoá, mã hoá lại, lịch sử phiên bản khoá"
+  ],
+  "scope_out": [
+    "Đánh giá hợp quy đầy đủ, CE marking, đại diện uỷ quyền tại EU, tài liệu kỹ thuật Annex IV đầy đủ — chưa làm vì chưa bán vào EU (ADR-0041)",
+    "Nghĩa vụ GPAI (Art 53-55) của nhà cung cấp mô hình — thuộc bên cung cấp mô hình, Kaori chỉ theo dõi",
+    "Tự động ghi sự cố từ run lỗi hoặc quyết định độ tin cậy thấp — bản hiện tại chỉ ghi tay qua API",
+    "Màn hình cho sổ sự cố, model card, nhật ký lời gọi AI, nhật ký chéo tenant, khoá mã hoá — chưa có giao diện",
+    "Nhật ký sự kiện phân quyền RBAC/ABAC (/p2/authz/audits) — màn hình mẫu, endpoint chưa tồn tại",
+    "Nhật ký quyết định nghiệp vụ decision_audit_log và màn hình tra cứu — thuộc phân hệ DECISION",
+    "Hộp thư duyệt và chuỗi phê duyệt — thuộc phân hệ workflow; phân hệ này chỉ tạo yêu cầu duyệt loại eu_ai_act_oversight",
+    "MFA và khoá chính TOTP — thuộc phân hệ xác thực"
+  ],
+  "actors": [
+    {"role": "MANAGER", "can": "Phân loại rủi ro cho AI-use / workflow, xem sổ đăng ký AI-use; phê duyệt hoặc dừng bước có tác động của workflow rủi ro cao"},
+    {"role": "OPERATOR", "can": "Xem sổ đăng ký AI-use và mức rủi ro của workflow mình vận hành"},
+    {"role": "ANALYST", "can": "Xem sổ đăng ký AI-use; xem báo cáo thiên lệch dữ liệu trong scorecard chất lượng"},
+    {"role": "VIEWER", "can": "Xem sổ đăng ký AI-use"},
+    {"role": "ADMIN", "can": "Ghi nhận sự cố AI, cập nhật trạng thái sự cố, xem tổng hợp giám sát sau triển khai (API /admin/incidents yêu cầu SUPER_ADMIN hoặc ADMIN)"},
+    {"role": "SUPER_ADMIN", "can": "Như ADMIN đối với sổ sự cố AI"}
+  ],
+  "process": [
+    {"actor": "Người dùng", "step": "Khai báo một AI-use hoặc workflow và chọn mức rủi ro theo EU AI Act", "ref": "/p2/compliance"},
+    {"actor": "Hệ thống", "step": "Suy ra các kiểm soát bắt buộc theo mức rủi ro, lưu vào sổ đăng ký và ghi audit", "ref": "UC-COMPLIANCE-01"},
+    {"actor": "Hệ thống", "step": "Nếu mức là prohibited: đặt trạng thái blocked và từ chối cập nhật, chạy workflow đó", "ref": "UC-COMPLIANCE-03"},
+    {"actor": "Hệ thống", "step": "Nếu mức là high: khi run tới bước write_non_idempotent hoặc external, tạm dừng và tạo yêu cầu duyệt eu_ai_act_oversight", "ref": "UC-COMPLIANCE-04"},
+    {"actor": "Người dùng", "step": "Phê duyệt để run chạy tiếp, hoặc dừng run", "ref": "/p2/approvals"},
+    {"actor": "AI", "step": "Mỗi kết quả sinh qua llm-gateway mang kèm disclosure (model, cách gọi, thông báo do AI tạo)", "ref": "UC-COMPLIANCE-05"},
+    {"actor": "Hệ thống", "step": "Ghi một dòng ai_decision_audit cho mỗi lời gọi AI và mỗi sự kiện tuân thủ", "ref": "UC-COMPLIANCE-05"},
+    {"actor": "Người dùng", "step": "Quản trị viên ghi nhận sự cố AI và theo dõi tới khi resolved", "ref": "UC-COMPLIANCE-06"}
+  ],
+  "requirements": [
+    {"code": "FR-COMPLIANCE-001", "title": "Phân loại rủi ro AI-use", "description": "Hệ thống phải cho ghi một AI-use (tuỳ chọn gắn workflow_id) với risk_tier thuộc prohibited, high, limited, minimal, kèm danh mục Annex III và lý do, và trả 422 khi risk_tier không hợp lệ.", "priority": "Must", "status": "Đã có", "source": "API: POST /compliance/ai-uses"},
+    {"code": "FR-COMPLIANCE-002", "title": "Suy ra kiểm soát theo mức rủi ro", "description": "Hệ thống phải tự gán danh sách kiểm soát bắt buộc cho mỗi phân loại dựa trên risk_tier và lưu cùng dòng phân loại.", "priority": "Must", "status": "Đã có", "source": "services/ai-orchestrator/reasoning/compliance_controls.py"},
+    {"code": "FR-COMPLIANCE-003", "title": "Sổ đăng ký AI-use của tenant", "description": "Hệ thống phải trả toàn bộ sổ đăng ký AI-use của tenant, mới nhất trước, lọc được theo risk_tier, tối đa 500 dòng.", "priority": "Must", "status": "Đã có", "source": "API: GET /compliance/ai-uses/register"},
+    {"code": "FR-COMPLIANCE-004", "title": "Tra phân loại mới nhất của workflow", "description": "Hệ thống phải trả phân loại rủi ro mới nhất của một workflow theo workflow_id, hoặc null nếu chưa phân loại.", "priority": "Should", "status": "Đã có", "source": "API: GET /compliance/ai-uses"},
+    {"code": "FR-COMPLIANCE-005", "title": "Chặn workflow bị cấm", "description": "Hệ thống phải từ chối cập nhật và chạy workflow có phân loại mới nhất là prohibited bằng lỗi 403 problem+json mã COMPLIANCE.PROHIBITED_USE.", "priority": "Must", "status": "Đã có", "source": "services/ai-orchestrator/routers/workflow_builder.py"},
+    {"code": "FR-COMPLIANCE-006", "title": "Cổng giám sát của con người", "description": "Hệ thống phải tạm dừng run của workflow rủi ro cao trước mỗi node có side_effect_class là write_non_idempotent hoặc external và tạo yêu cầu duyệt gate_kind = eu_ai_act_oversight.", "priority": "Must", "status": "Đã có", "source": "services/ai-orchestrator/workflow_runtime/runner.py"},
+    {"code": "FR-COMPLIANCE-007", "title": "Dừng run dưới giám sát con người", "description": "Hệ thống phải cho dừng một run đang queued, running hoặc awaiting_approval, huỷ các yêu cầu duyệt đang chờ, chạy bù trừ saga và ghi audit; backend đã có nhưng chưa màn hình nào gọi.", "priority": "Must", "status": "Một phần", "source": "API: POST /workflow-runs/{run_id}/stop"},
+    {"code": "FR-COMPLIANCE-008", "title": "Disclosure cho nội dung do AI tạo", "description": "Hệ thống phải gắn vào mọi kết quả sinh của llm-gateway một disclosure gồm generated_by_ai, model, method và thông báo tiếng Việt, tiếng Anh.", "priority": "Must", "status": "Đã có", "source": "services/llm-gateway/models.py"},
+    {"code": "FR-COMPLIANCE-009", "title": "Chatbot tự nhận là AI", "description": "Hệ thống phải phát một sự kiện SSE loại disclosure ở đầu mỗi lượt trả lời của trợ lý chat để người dùng biết đang trò chuyện với AI.", "priority": "Must", "status": "Đã có", "source": "services/ai-orchestrator/chat/agent.py"},
+    {"code": "FR-COMPLIANCE-010", "title": "Soạn model card", "description": "Hệ thống phải cho ghi model card theo cặp model + version gồm mục đích sử dụng, năng lực, giới hạn, tóm tắt dữ liệu huấn luyện, tóm tắt đánh giá, biện pháp giảm rủi ro; backend đã có nhưng chưa có màn hình.", "priority": "Should", "status": "Một phần", "source": "API: POST /compliance/model-cards"},
+    {"code": "FR-COMPLIANCE-011", "title": "Đánh giá độ đầy đủ model card", "description": "Hệ thống phải tính và lưu cùng model card danh sách các mục bắt buộc còn thiếu và cờ complete.", "priority": "Should", "status": "Đã có", "source": "services/ai-orchestrator/reasoning/compliance_controls.py"},
+    {"code": "FR-COMPLIANCE-012", "title": "Tra cứu model card", "description": "Hệ thống phải trả danh sách model card của tenant và model card mới nhất của một cặp model + version; backend đã có nhưng chưa có màn hình.", "priority": "Should", "status": "Một phần", "source": "API: GET /compliance/model-cards/lookup"},
+    {"code": "FR-COMPLIANCE-013", "title": "Ghi nhận sự cố AI", "description": "Hệ thống phải cho quản trị viên ghi một sự cố AI với loại, mức độ, tiêu đề và liên kết tuỳ chọn tới decision, run, workflow; backend đã có nhưng chưa có màn hình.", "priority": "Must", "status": "Một phần", "source": "API: POST /admin/incidents"},
+    {"code": "FR-COMPLIANCE-014", "title": "Theo dõi vòng đời sự cố", "description": "Hệ thống phải cho liệt kê sự cố theo status và severity, và chuyển trạng thái sự cố kèm ghi chú xử lý; chưa có màn hình.", "priority": "Must", "status": "Một phần", "source": "API: PATCH /admin/incidents/{incident_id}"},
+    {"code": "FR-COMPLIANCE-015", "title": "Tổng hợp giám sát sau triển khai", "description": "Hệ thống phải trả số sự cố chưa đóng theo mức độ, số run lỗi và số lời gọi AI có độ tin cậy dưới ngưỡng trong cửa sổ 1–90 ngày; chưa có màn hình.", "priority": "Should", "status": "Một phần", "source": "API: GET /admin/incidents/summary"},
+    {"code": "FR-COMPLIANCE-016", "title": "Kiểm tra thiên lệch dữ liệu", "description": "Hệ thống phải kiểm tra mất cân bằng đại diện trên các cột nhạy cảm ở Stage 4 và đính báo cáo bias riêng vào scorecard chất lượng.", "priority": "Should", "status": "Đã có", "source": "services/data-pipeline/data_plane/silver/bias.py"},
+    {"code": "FR-COMPLIANCE-017", "title": "Nhật ký lời gọi AI", "description": "Hệ thống phải ghi một dòng ai_decision_audit sau mỗi lời gọi LLM gồm model_version, prompt_hash, output_hash, confidence, consent_external, pii_redacted, độ trễ, số token và chi phí.", "priority": "Must", "status": "Đã có", "source": "services/llm-gateway/ai_governance.py"},
+    {"code": "FR-COMPLIANCE-018", "title": "Nhật ký lời gọi AI bất biến", "description": "Hệ thống phải chặn xoá và chặn sửa các trường lõi của ai_decision_audit ở tầng cơ sở dữ liệu, chỉ cho cập nhật các trường ghi đè của con người.", "priority": "Must", "status": "Đã có", "source": "infrastructure/postgres/migrations/098_ai_governance_audit.sql"},
+    {"code": "FR-COMPLIANCE-019", "title": "Tra cứu và xuất nhật ký lời gọi AI", "description": "Hệ thống phải cho tra cứu và xuất nhật ký lời gọi AI của tenant; hiện chỉ có hàm đọc nội bộ, chưa có endpoint và màn hình.", "priority": "Should", "status": "Một phần", "source": "services/ai-orchestrator/shared/ai_governance.py"},
+    {"code": "FR-COMPLIANCE-020", "title": "Nhật ký truy cập chéo tenant", "description": "Hệ thống phải ghi vào cross_tenant_attempts mỗi lần RLS từ chối ghi chéo tenant và mỗi lần admin vượt RLS; bảng và hàm ghi đã có nhưng chưa nơi nào trong mã nghiệp vụ gọi hàm ghi.", "priority": "Must", "status": "Một phần", "source": "services/ai-orchestrator/shared/db.py"},
+    {"code": "FR-COMPLIANCE-021", "title": "Nhật ký sự kiện phân quyền", "description": "Hệ thống phải cho xem và xuất các sự kiện phân quyền (bị từ chối, đổi vai trò, truy cập chéo workspace, khớp chính sách ABAC).", "priority": "Could", "status": "Chưa có", "source": "frontend/components/p2/templates/72-authz-audits.tsx"},
+    {"code": "FR-COMPLIANCE-022", "title": "Mã hoá trường theo khoá tenant", "description": "Hệ thống phải mã hoá và giải mã từng trường nhạy cảm bằng AES-256-GCM với khoá riêng của tenant, và giải mã được dữ liệu cũ bằng lịch sử khoá.", "priority": "Must", "status": "Đã có", "source": "services/ai-orchestrator/shared/crypto.py"},
+    {"code": "FR-COMPLIANCE-023", "title": "Xoay khoá mã hoá trường", "description": "Hệ thống phải cho xoay khoá mã hoá của tenant, tăng version, lưu khoá cũ vào lịch sử và trả trạng thái khoá hiện tại; chưa có màn hình.", "priority": "Must", "status": "Một phần", "source": "API: POST /p2/auth/field-key/rotate"},
+    {"code": "FR-COMPLIANCE-024", "title": "Mã hoá lại sau khi xoay khoá", "description": "Hệ thống phải mã hoá lại mọi cột đã đăng ký theo khoá hiện tại, bỏ qua dòng đã ở khoá mới, và trả trạng thái tiến trình; chưa có màn hình.", "priority": "Should", "status": "Một phần", "source": "API: POST /p2/auth/field-key/reencrypt"}
+  ],
+  "rules": [
+    {"code": "RULE-COMPLIANCE-01", "rule": "risk_tier chỉ nhận một trong bốn giá trị: prohibited, high, limited, minimal. Phân loại mới nhất theo classified_at là phân loại có hiệu lực của workflow.", "source": "infrastructure/postgres/migrations/134_ai_use_risk_register.sql"},
+    {"code": "RULE-COMPLIANCE-02", "rule": "Kiểm soát theo mức: high → K-23 giám sát con người, K-25 model card, K-26 giám sát sau triển khai, K-6 audit log; limited → K-24 minh bạch, K-6 audit log; minimal và prohibited → không có kiểm soát runtime.", "source": "services/ai-orchestrator/reasoning/compliance_controls.py"},
+    {"code": "RULE-COMPLIANCE-03", "rule": "AI-use mức prohibited được lưu với status = blocked; workflow gắn với nó không được cập nhật hay chạy (403 COMPLIANCE.PROHIBITED_USE).", "source": "services/ai-orchestrator/routers/workflow_builder.py"},
+    {"code": "RULE-COMPLIANCE-04", "rule": "Cổng giám sát chỉ kích hoạt khi đủ ba điều kiện: workflow mức high, node có side_effect_class là write_non_idempotent hoặc external, và node đó chưa được duyệt trong run này. Lỗi khi kiểm tra thì cho chạy tiếp (fail-open).", "source": "services/ai-orchestrator/workflow_runtime/oversight.py"},
+    {"code": "RULE-COMPLIANCE-05", "rule": "Yêu cầu duyệt eu_ai_act_oversight mặc định giao cho vai trò MANAGER với SLA 240 phút.", "source": "services/ai-orchestrator/workflow_runtime/runner.py"},
+    {"code": "RULE-COMPLIANCE-06", "rule": "Model card có sáu mục bắt buộc (intended_purpose, capabilities, limitations, training_data_summary, evaluation_summary, risk_mitigations). Card thiếu mục vẫn được lưu và gắn cờ, không bị chặn. Ghi lại là thêm dòng mới; bản mới nhất có hiệu lực.", "source": "services/ai-orchestrator/routers/compliance_model_card.py"},
+    {"code": "RULE-COMPLIANCE-07", "rule": "Sự cố AI: severity thuộc low / medium / high / serious, trong đó serious là mức phải báo cáo theo Art 73; status thuộc open / investigating / resolved. Chỉ SUPER_ADMIN và ADMIN được ghi, xem, cập nhật.", "source": "services/ai-orchestrator/reasoning/incident_rules.py"},
+    {"code": "RULE-COMPLIANCE-08", "rule": "Thiên lệch dữ liệu: cột nhạy cảm nhận diện theo tên (giới tính, tuổi, vùng, dân tộc, tôn giáo…); gắn cờ khi một giá trị chiếm quá 0,8 số dòng (mức high khi quá 0,95); bỏ qua cột có dưới 30 dòng; ngưỡng chỉnh qua KAORI_BIAS_*. Báo cáo bias không tính vào điểm chất lượng 7 chiều.", "source": "services/data-pipeline/data_plane/silver/bias.py"},
+    {"code": "RULE-COMPLIANCE-09", "rule": "Ghi audit không được làm hỏng nghiệp vụ chính: lỗi khi ghi ai_decision_audit cho phân loại, model card, sự cố hay dừng run chỉ được log.", "source": "services/ai-orchestrator/routers/compliance_risk.py"},
+    {"code": "RULE-COMPLIANCE-10", "rule": "Ở profile production, khoá mã hoá trường phải nằm trong Vault (key_ref dạng vault:<path>); khoá inline và biến môi trường bị từ chối, xoay khoá thất bại nếu không ghi được Vault.", "source": "services/ai-orchestrator/shared/crypto.py"}
+  ],
+  "use_cases": [
+    {
+      "code": "UC-COMPLIANCE-01", "name": "Phân loại rủi ro một AI-use", "actor": "MANAGER",
+      "goal": "Ghi nhận mức rủi ro theo EU AI Act của một ứng dụng AI hoặc workflow để hệ thống áp đúng kiểm soát.",
+      "trigger": "Doanh nghiệp đưa một workflow hoặc ứng dụng AI mới vào sử dụng.",
+      "preconditions": "Đã đăng nhập vào workspace.",
+      "postconditions": "Một dòng mới trong ai_use_risk_register với controls_required và status; một dòng ai_decision_audit loại risk_classification.",
+      "main": [
+        "Người dùng mở /p2/compliance và đọc mô tả bốn mức rủi ro.",
+        "Người dùng nhập tên AI-use, chọn mức rủi ro, tuỳ chọn nhập danh mục Annex III và lý do.",
+        "Hệ thống gọi POST /compliance/ai-uses.",
+        "Hệ thống suy ra danh sách kiểm soát, lưu phân loại và ghi audit.",
+        "Màn hình tải lại sổ đăng ký, hiển thị dòng mới kèm mức rủi ro và các kiểm soát."
+      ],
+      "alt": [
+        "AF-01: Chọn mức prohibited → hệ thống lưu với status = blocked và danh sách kiểm soát rỗng.",
+        "AF-02: Phân loại lại cùng workflow → hệ thống thêm dòng mới; dòng mới nhất có hiệu lực."
+      ],
+      "exceptions": [
+        "EX-01: risk_tier không thuộc bốn giá trị cho phép → hệ thống trả 422.",
+        "EX-02: Ghi audit lỗi → hệ thống vẫn trả phân loại đã lưu, chỉ ghi log cảnh báo."
+      ],
+      "requirements": ["FR-COMPLIANCE-001", "FR-COMPLIANCE-002"],
+      "screens": ["/p2/compliance"]
+    },
+    {
+      "code": "UC-COMPLIANCE-02", "name": "Rà soát sổ đăng ký AI-use", "actor": "ANALYST",
+      "goal": "Xem doanh nghiệp đang có những AI-use nào, mức rủi ro và kiểm soát bắt buộc của từng cái.",
+      "trigger": "Chuẩn bị cho kiểm toán nội bộ hoặc yêu cầu của khách hàng.",
+      "preconditions": "Đã đăng nhập; tenant đã có phân loại.",
+      "postconditions": "Sổ đăng ký được hiển thị; không có dữ liệu nào thay đổi.",
+      "main": [
+        "Người dùng mở /p2/compliance.",
+        "Hệ thống gọi GET /compliance/ai-uses/register và hiển thị bảng, mới nhất trước.",
+        "Người dùng xem mức rủi ro, trạng thái và các kiểm soát bắt buộc của từng dòng."
+      ],
+      "alt": [
+        "AF-01: Tenant chưa có phân loại nào → màn hình hiển thị trạng thái rỗng."
+      ],
+      "exceptions": [
+        "EX-01: Tham số risk_tier không hợp lệ → hệ thống trả 422.",
+        "EX-02: Lỗi tải sổ đăng ký → màn hình hiển thị thông báo lỗi và nút tải lại."
+      ],
+      "requirements": ["FR-COMPLIANCE-003", "FR-COMPLIANCE-004"],
+      "screens": ["/p2/compliance"]
+    },
+    {
+      "code": "UC-COMPLIANCE-03", "name": "Chặn workflow bị phân loại cấm", "actor": "Hệ thống",
+      "goal": "Không để một AI-use bị cấm theo Art 5 được đưa vào vận hành.",
+      "trigger": "Người dùng cập nhật hoặc chạy một workflow có phân loại mới nhất là prohibited.",
+      "preconditions": "Workflow đã được phân loại prohibited trong ai_use_risk_register.",
+      "postconditions": "Workflow không được cập nhật, không có run nào được tạo.",
+      "main": [
+        "Người dùng gửi yêu cầu cập nhật hoặc chạy workflow.",
+        "Hệ thống đọc phân loại mới nhất của workflow trong phạm vi tenant.",
+        "Hệ thống thấy risk_tier = prohibited và trả 403 problem+json mã COMPLIANCE.PROHIBITED_USE.",
+        "Giao diện hiển thị thông báo workflow bị chặn theo phân loại EU AI Act."
+      ],
+      "alt": [
+        "AF-01: Workflow được phân loại lại sang mức khác → yêu cầu tiếp theo được xử lý bình thường."
+      ],
+      "exceptions": [
+        "EX-01: Bảng ai_use_risk_register chưa có trên bản triển khai rút gọn → hệ thống coi như không bị cấm và cho qua."
+      ],
+      "requirements": ["FR-COMPLIANCE-005"],
+      "screens": ["/p2/compliance"]
+    },
+    {
+      "code": "UC-COMPLIANCE-04", "name": "Phê duyệt bước có tác động của workflow rủi ro cao", "actor": "MANAGER",
+      "goal": "Bảo đảm có người chịu trách nhiệm xem xét trước khi AI thực hiện hành động khó đảo ngược.",
+      "trigger": "Run của workflow mức high tới node write_non_idempotent hoặc external.",
+      "preconditions": "Workflow có phân loại mới nhất là high; node chưa được duyệt trong run này.",
+      "postconditions": "Run chạy tiếp sau khi được duyệt, hoặc ở trạng thái cancelled sau khi bị dừng.",
+      "main": [
+        "Hệ thống tạm dừng run trước node, tạo yêu cầu duyệt gate_kind = eu_ai_act_oversight giao cho MANAGER.",
+        "Hệ thống chuyển run sang awaiting_approval.",
+        "Người dùng mở /p2/approvals, xem yêu cầu và lý do.",
+        "Người dùng phê duyệt; hệ thống gọi POST /workflow-runs/{run_id}/approve.",
+        "Run chạy tiếp và thực thi node đó."
+      ],
+      "alt": [
+        "AF-01: Người có thẩm quyền dừng run qua POST /workflow-runs/{run_id}/stop → hệ thống huỷ yêu cầu duyệt đang chờ, đặt run = cancelled, chạy bù trừ saga cho các node đã chạy và ghi audit human_oversight_stop.",
+        "AF-02: Node thuộc loại pure, read_only hoặc write_idempotent → không cần duyệt, run chạy thẳng."
+      ],
+      "exceptions": [
+        "EX-01: Lỗi cơ sở dữ liệu khi kiểm tra điều kiện giám sát → hệ thống cho node chạy (fail-open) và ghi log cảnh báo.",
+        "EX-02: Dừng một run đã kết thúc → hệ thống trả 409; dừng một run đã cancelled → trả lại trạng thái hiện tại.",
+        "EX-03: run_id không tồn tại trong tenant → hệ thống trả 404."
+      ],
+      "requirements": ["FR-COMPLIANCE-006", "FR-COMPLIANCE-007"],
+      "screens": ["/p2/approvals"]
+    },
+    {
+      "code": "UC-COMPLIANCE-05", "name": "Gắn nhãn và ghi vết nội dung do AI tạo", "actor": "Hệ thống",
+      "goal": "Người nhận luôn biết nội dung do AI tạo và mọi lời gọi AI đều truy vết được.",
+      "trigger": "Một dịch vụ gọi llm-gateway để sinh nội dung, hoặc người dùng mở chat với trợ lý.",
+      "preconditions": "Lời gọi đi qua llm-gateway (K-3).",
+      "postconditions": "Kết quả trả về có trường disclosure; một dòng ai_decision_audit được thêm.",
+      "main": [
+        "Dịch vụ gửi yêu cầu sinh nội dung tới llm-gateway.",
+        "llm-gateway chọn mô hình và nhận kết quả.",
+        "llm-gateway gắn disclosure gồm generated_by_ai, model, method và thông báo hai ngôn ngữ.",
+        "llm-gateway ghi một dòng ai_decision_audit với hash của prompt và output, độ trễ, số token, chi phí.",
+        "Kết quả kèm disclosure được trả về dịch vụ gọi."
+      ],
+      "alt": [
+        "AF-01: Người dùng mở chat → trợ lý phát sự kiện SSE disclosure 'Bạn đang trò chuyện với trợ lý AI của Kaori' trước nội dung trả lời."
+      ],
+      "exceptions": [
+        "EX-01: Ghi ai_decision_audit lỗi → llm-gateway vẫn trả kết quả, lỗi chỉ được log."
+      ],
+      "requirements": ["FR-COMPLIANCE-008", "FR-COMPLIANCE-009", "FR-COMPLIANCE-017", "FR-COMPLIANCE-018"],
+      "screens": []
+    },
+    {
+      "code": "UC-COMPLIANCE-06", "name": "Ghi nhận và theo dõi sự cố AI", "actor": "ADMIN",
+      "goal": "Có sổ sự cố để giám sát sau triển khai và nhận ra sự cố phải báo cáo.",
+      "trigger": "Phát hiện AI cho kết quả sai nghiêm trọng, run lỗi lặp lại hoặc khiếu nại của khách hàng.",
+      "preconditions": "Người gọi có vai trò SUPER_ADMIN hoặc ADMIN.",
+      "postconditions": "Một dòng ai_incident với public_ref; một dòng ai_decision_audit ghi sự kiện.",
+      "main": [
+        "Quản trị viên gọi POST /admin/incidents với loại, mức độ, tiêu đề, mô tả và liên kết tới decision / run / workflow nếu có.",
+        "Hệ thống kiểm tra mức độ, lưu sự cố ở trạng thái open và ghi audit.",
+        "Quản trị viên gọi GET /admin/incidents để xem danh sách theo trạng thái hoặc mức độ.",
+        "Quản trị viên gọi PATCH /admin/incidents/{incident_id} để chuyển sang investigating rồi resolved kèm ghi chú xử lý.",
+        "Quản trị viên gọi GET /admin/incidents/summary để xem tổng hợp giám sát trong cửa sổ thời gian."
+      ],
+      "alt": [
+        "AF-01: Sự cố mức serious → được đánh dấu là mức phải báo cáo theo Art 73; việc báo cáo ra bên ngoài thực hiện ngoài hệ thống."
+      ],
+      "exceptions": [
+        "EX-01: Vai trò không phải SUPER_ADMIN hoặc ADMIN → hệ thống trả 403.",
+        "EX-02: severity hoặc status không hợp lệ → hệ thống trả 422.",
+        "EX-03: incident_id không tồn tại trong tenant → hệ thống trả 404."
+      ],
+      "requirements": ["FR-COMPLIANCE-013", "FR-COMPLIANCE-014", "FR-COMPLIANCE-015"],
+      "screens": []
+    },
+    {
+      "code": "UC-COMPLIANCE-07", "name": "Xoay khoá mã hoá trường của tenant", "actor": "ADMIN",
+      "goal": "Thay khoá mã hoá định kỳ hoặc sau sự cố mà không mất khả năng đọc dữ liệu cũ.",
+      "trigger": "Đến kỳ xoay khoá hoặc nghi ngờ khoá bị lộ.",
+      "preconditions": "Ở production, Vault sẵn sàng để ghi khoá mới.",
+      "postconditions": "tenant_field_keys có version mới; khoá cũ nằm trong tenant_field_key_versions; dữ liệu được mã hoá lại theo khoá mới sau khi chạy reencrypt.",
+      "main": [
+        "Người vận hành gọi POST /p2/auth/field-key/rotate kèm Idempotency-Key.",
+        "Hệ thống sinh khoá 32 byte mới, ghi vào Vault (production) và tăng version.",
+        "Hệ thống lưu khoá cũ và khoá mới vào lịch sử, đặt trạng thái mã hoá lại là pending.",
+        "Người vận hành gọi POST /p2/auth/field-key/reencrypt; hệ thống mã hoá lại các cột đã đăng ký.",
+        "Người vận hành gọi GET /p2/auth/field-key/reencrypt/status để xác nhận hoàn tất."
+      ],
+      "alt": [
+        "AF-01: Tenant chưa có khoá → lần gọi rotate đầu tiên tạo version 1, không đặt trạng thái pending.",
+        "AF-02: Gọi lại với cùng Idempotency-Key → hệ thống trả kết quả lần trước, không xoay thêm."
+      ],
+      "exceptions": [
+        "EX-01: Production không ghi được Vault → hệ thống trả 500 và không xoay khoá.",
+        "EX-02: Tenant chưa có khoá khi hỏi trạng thái → hệ thống trả lỗi không tìm thấy khoá."
+      ],
+      "requirements": ["FR-COMPLIANCE-022", "FR-COMPLIANCE-023", "FR-COMPLIANCE-024"],
+      "screens": []
+    }
+  ],
+  "screens": [
+    {"route": "/p2/compliance", "name": "Tuân thủ EU AI Act", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem bốn mức rủi ro, phân loại một AI-use mới và xem sổ đăng ký AI-use của tenant kèm kiểm soát bắt buộc.", "state": "wired", "apis": ["GET /compliance/ai-uses/register", "POST /compliance/ai-uses"], "notes": "Trang frontend/app/(app)/p2/compliance/page.tsx qua hook frontend/lib/hooks/use-compliance.ts. Chưa có tab model card và sổ sự cố dù backend đã có."},
+    {"route": "/p2/authz/audits", "name": "Nhật ký phân quyền", "actor": "MANAGER", "goal": "Xem và xuất các sự kiện phân quyền RBAC/ABAC.", "state": "mock", "apis": [], "notes": "Component 72-authz-audits.tsx gọi /api/v2/enterprise/authz/audit — endpoint chưa tồn tại ở backend nên màn hình chỉ hiển thị lỗi. Đã ẩn khỏi sidebar."}
+  ],
+  "api_tags": ["Compliance (EU AI Act, ADR-0041)", "Incidents (EU AI Act, ADR-0041)", "Auth Security"],
+  "tables": ["ai_use_risk_register", "ai_incident", "ai_model_card", "ai_decision_audit", "cross_tenant_attempts", "tenant_field_keys", "tenant_field_key_versions"],
+  "open_questions": [
+    "Endpoint phân loại rủi ro và soạn model card không kiểm tra vai trò. Vai trò nào được phân loại AI-use, và có cần người thứ hai duyệt khi hạ mức rủi ro của một workflow không?",
+    "Cổng giám sát fail-open khi lỗi kiểm tra, và một workflow chưa phân loại thì không bị cổng nào chặn. Có bắt buộc phân loại trước khi publish workflow, và có chấp nhận fail-open với workflow mức high không?",
+    "docs/K_RULES_INDEX.md ghi K-25 là 'planned — not yet enforced' trong khi mã nguồn đã có model card (mig 137, /compliance/model-cards). Model card thiếu mục hiện chỉ bị gắn cờ: có cần chặn chạy workflow mức high khi model card chưa đầy đủ?",
+    "Sổ sự cố, model card, nhật ký lời gọi AI và khoá mã hoá chỉ có API, chưa có màn hình. Đặt các màn hình này ở cổng doanh nghiệp (/p2) hay cổng quản trị (/platform), và ai là người dùng chính?",
+    "API sổ sự cố yêu cầu SUPER_ADMIN/ADMIN (vai trò nền tảng) nhưng dữ liệu theo tenant. MANAGER của doanh nghiệp có được tự ghi và xem sự cố của mình không?",
+    "Hàm ghi cross_tenant_attempts chưa được gọi ở đâu trong mã nghiệp vụ. Có nối vào acquire_for_tenant để tự ghi mọi lần RLS từ chối không, và ai rà soát nhật ký này?",
+    "Endpoint xoay khoá và mã hoá lại không kiểm tra vai trò. Chỉ SUPER_ADMIN hay cả MANAGER của tenant được xoay khoá?",
+    "Sự cố mức serious phải báo cáo theo Art 73 trong thời hạn luật định. Quy trình báo cáo ra bên ngoài và người chịu trách nhiệm là ai khi Kaori bán vào EU?"
+  ]
+}

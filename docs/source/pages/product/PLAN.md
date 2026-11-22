@@ -1,0 +1,42 @@
+---
+code: PLAN
+title: "Kế hoạch tổng thể"
+doc_type: plan
+section: 1
+order: 20
+---
+Thứ tự làm từ nay tới khi bản xây lại thay hết hệ thống cũ. Nguyên tắc sắp thứ tự: tài liệu của một lát cắt được duyệt trước khi viết mã của lát đó (CON-007); mỗi lát cắt kết thúc bằng nghiệm thu trên màn hình thật.
+
+## 1. Ba luồng việc song song
+
+| Luồng | Nội dung | Tài liệu |
+|---|---|---|
+| A. Tài liệu | Hoàn thiện bộ tài liệu, duyệt thành mốc gốc 1.0, chuyển tài liệu cũ vào lưu trữ | [[page:DOC-CONTROL]] |
+| B. Backend Rust | Tám lát cắt, mỗi lát thay một phần hệ thống cũ | [[page:REBUILD-RUST]] |
+| C. Frontend | Dọn dẹp, nối màn hình còn là bản dựng tĩnh theo từng lát cắt | [[page:WEB]] |
+
+## 2. Các mốc
+
+| Mốc | Điều kiện đạt | Trạng thái |
+|---|---|---|
+| M0. Ổn định hệ thống cũ | Sửa lỗi cách ly tenant ở việc nền và trang admin; chỉ còn giao diện ver 2 | Đã có PR, chờ gộp |
+| M1. Bộ tài liệu bản đầu | Đủ các loại tài liệu; công cụ đối chiếu với mã; CI kiểm | Đang làm |
+| M2. Mốc gốc tài liệu 1.0 | Product Owner duyệt PRN, BRD, ARCH, INV và FDD của các phân hệ thuộc lát S1 tới S3 | Chưa |
+| M3. Nền backend (S0) | Lỗi, log, cấu hình, các cổng, `TenantTx`, bộ kiểm thử bất biến, image chạy trên máy chủ đơn | Đang làm |
+| M4. Đăng nhập và quản trị (S1, S2) | `/login` và toàn bộ `/platform` chạy với backend Rust; xoá api-gateway và auth-service | Chưa |
+| M5. Doanh nghiệp và dữ liệu (S3, S4) | Người dùng, tổ chức, pipeline dữ liệu chạy với backend Rust; xoá data-pipeline | Chưa |
+| M6. AI, tài liệu, quy trình (S5, S6) | Trợ lý AI, kho tài liệu, quy trình chạy với backend Rust; xoá llm-gateway và notification-service | Chưa |
+| M7. Quyết định và tuân thủ (S7) | Xoá ai-orchestrator trừ phần phân tích | Chưa |
+| M8. Phân tích | Product Owner đặt thời điểm khi M5 đạt | Hoãn |
+| M9. Lên AWS | Khi có hạ tầng; danh sách việc ở [[page:ARCH]] mục 7 | Chưa |
+
+## 3. Thứ tự duyệt tài liệu
+
+1. [[page:PRINCIPLES]], [[page:BRD]], [[page:INV]], [[page:ARCH]], [[page:ERR-LOG]].
+2. FDD, PRD và SRD của phân hệ IDENTITY, PLATFORM, ORG (phục vụ S1 tới S3).
+3. FDD, PRD và SRD của DATA (S4).
+4. Các phân hệ còn lại theo thứ tự lát cắt.
+
+## 4. Quyết định đang chờ
+
+Quyết định A1 tới A5 ở [[page:DEPLOY-AWS]]; câu hỏi mở ở [[page:BA-REVIEW]] và [[page:RAID]].

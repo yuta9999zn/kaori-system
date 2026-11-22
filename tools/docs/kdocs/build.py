@@ -43,6 +43,10 @@ class Ctx:
                     "journal": self.journal[-1]["hash"] if self.journal else "",
                     "glossary": self.m.glossary, "invariants": self.m.invariants})
 
+    def data_errors(self):
+        from .ba import data_errors
+        return data_errors(self.m)
+
     def broken_refs(self):
         errs = []
         for p in self.m.pages:

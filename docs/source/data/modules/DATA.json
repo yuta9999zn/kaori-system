@@ -1,0 +1,345 @@
+{
+  "code": "DATA",
+  "name": "Dữ liệu và pipeline",
+  "name_en": "Data & Pipeline",
+  "description": "Phân hệ nhận file dữ liệu bảng của doanh nghiệp, lưu bản gốc ở Bronze, nhận diện cột, làm sạch thành Silver, chấm điểm chất lượng và tổng hợp Gold. Người dùng đi qua wizard 5 bước, xem lại lịch sử chạy, dấu vết làm sạch và tải dữ liệu đã sạch về máy.",
+  "purpose": "Doanh nghiệp vừa và nhỏ thường giữ dữ liệu trong Excel/CSV với tên cột, định dạng ngày và số tiền không thống nhất, và không có data engineer. Phân hệ này biến các file đó thành dữ liệu có cấu trúc, truy vết được, mà người dùng không phải viết code. Bản gốc được giữ nguyên ở Bronze để luôn chạy lại được; mọi thay đổi khi làm sạch đều có dấu vết theo từng luật. Dữ liệu Silver và Gold do phân hệ này tạo ra là đầu vào của phân tích, insight và chỉ số North Star.",
+  "scope_in": [
+    "Tải file dữ liệu bảng (Excel, CSV, TSV, ODS, ZIP, TXT, SQL) qua POST /upload, xử lý nền và poll trạng thái",
+    "Lưu Bronze append-only theo từng sheet, chống trùng file bằng SHA-256 trong phạm vi một doanh nghiệp",
+    "Nhận diện cột 3 bước (khớp chính xác, khớp mờ, LLM dự phòng) và cho người dùng xác nhận, ghi đè ánh xạ",
+    "Gợi ý và áp luật làm sạch (UNIVERSAL, BY_TYPE, BY_PURPOSE) để ghi Silver",
+    "Scorecard chất lượng 7 chiều và kiểm tra thiên lệch đại diện ở bước làm sạch",
+    "Tổng hợp Gold theo khách hàng (gold_features, gold_aggregates) sau sự kiện silver.complete",
+    "Dấu vết làm sạch từng luật và truy vết một file từ Bronze qua Silver tới Gold",
+    "Tải Silver và Gold về máy dạng CSV hoặc Parquet",
+    "Data Explorer: tổng quan 3 tầng, duyệt Bronze, Silver, Gold kèm xem mẫu",
+    "Lịch sử lần chạy pipeline và wizard 5 bước (màn hình bước 1–5)",
+    "Watchdog đóng các run làm sạch bị mồ côi"
+  ],
+  "scope_out": [
+    "Engine phân tích chạy ở bước 4–5 của wizard (mẫu thống kê, churn, clustering) — thuộc phân hệ ANALYSIS; ở đây chỉ có màn hình wizard",
+    "Tài liệu phi cấu trúc (pdf, docx, ảnh, pptx, md) — chỉ nhận qua thẻ workflow hoặc Kho tài liệu, thuộc phân hệ tài liệu",
+    "Connector Process Mining (Gmail/Outlook, Calendar, Slack/Teams, SharePoint, webhook) trong services/data-pipeline/routers/process_mining.py — thuộc phân hệ Process Mining",
+    "Auto Database Design (FR-ENT-09): 4 màn hình /p2/auto-db là mockup, không có endpoint backend, đã gỡ khỏi sidebar",
+    "Quản lý nguồn dữ liệu (CRUD data_sources) — chưa có endpoint hay màn hình riêng; nguồn mặc định được tạo cùng phòng ban",
+    "Silver trên ClickHouse và Bronze trên MinIO theo ADR-0012 — hạ tầng chưa bật; Bronze/Silver hiện là bảng bronze_rows/silver_rows trong Postgres",
+    "Upload chia khúc, tiếp tục khi rớt mạng (mô tả trong PIPELINE_UNIFIED) — chưa có trong mã nguồn"
+  ],
+  "actors": [
+    {"role": "MANAGER", "can": "Tải file, xác nhận ánh xạ cột, chọn luật làm sạch, xem lịch sử chạy, dấu vết làm sạch, duyệt và tải Bronze/Silver/Gold"},
+    {"role": "OPERATOR", "can": "Tải file, xác nhận ánh xạ cột, chọn áp dụng hoặc bỏ qua từng luật làm sạch (theo URD)"},
+    {"role": "ANALYST", "can": "Như OPERATOR; dùng Data Explorer và tải Silver/Gold để phân tích ngoài hệ thống"},
+    {"role": "VIEWER", "can": "Chỉ xem lịch sử chạy và dữ liệu (theo URD); backend hiện chưa kiểm tra role trên các endpoint của phân hệ"},
+    {"role": "Hệ thống", "can": "Ingest nền, chấm scorecard, phát sự kiện silver.complete, tổng hợp Gold, đóng run làm sạch mồ côi"}
+  ],
+  "process": [
+    {"actor": "Người dùng", "step": "Mở trang tạo pipeline, đọc 5 bước và bấm bắt đầu", "ref": "/p2/pipelines/new"},
+    {"actor": "Người dùng", "step": "Kéo thả một hoặc nhiều file; mỗi file được gửi thành một request riêng", "ref": "/p2/pipelines/new/upload"},
+    {"actor": "Hệ thống", "step": "Kiểm tra đuôi file và kích thước, tính SHA-256, dùng lại run cũ nếu trùng, nếu không trả 202 và ingest nền vào Bronze", "ref": "UC-DATA-01"},
+    {"actor": "Hệ thống", "step": "Lấy mẫu 200 dòng mỗi sheet, ánh xạ cột về trường chuẩn kèm độ tin cậy, ghi decision_audit_log", "ref": "UC-DATA-02"},
+    {"actor": "Người dùng", "step": "Trả lời 'Đây là thông tin gì?' cho từng cột, sửa đề xuất sai rồi xác nhận", "ref": "/p2/pipelines/[id]/step-2-columns"},
+    {"actor": "Hệ thống", "step": "Liệt kê luật làm sạch áp dụng được theo kiểu cột và mục đích sheet, kèm số đo thật cho luật ngoại lai và luật thành tiền", "ref": "UC-DATA-03"},
+    {"actor": "Người dùng", "step": "Chọn luật và bấm áp dụng", "ref": "/p2/pipelines/[id]/step-3-clean"},
+    {"actor": "Hệ thống", "step": "Áp luật theo từng file, ghi Silver theo lô, chấm scorecard 7 chiều, ghi audit từng luật, đặt trạng thái silver_complete", "ref": "UC-DATA-03"},
+    {"actor": "Hệ thống", "step": "Phát kaori.pipeline.silver.complete; consumer Gold tính lại gold_features và gold_aggregates của doanh nghiệp", "ref": "UC-DATA-03"},
+    {"actor": "Người dùng", "step": "Chọn mẫu phân tích và xem kết quả (engine thuộc phân hệ ANALYSIS)", "ref": "/p2/pipelines/[id]/step-4-analyze"},
+    {"actor": "Người dùng", "step": "Xem dấu vết làm sạch, duyệt dữ liệu 3 tầng hoặc tải Silver/Gold về máy", "ref": "UC-DATA-07"}
+  ],
+  "requirements": [
+    {"code": "FR-DATA-001", "title": "Tải file dữ liệu bảng", "description": "Hệ thống phải nhận file có đuôi .xlsx, .xlsm, .xlsb, .xls, .csv, .tsv, .ods, .zip, .txt, .sql qua POST /upload và trả 400 khi đuôi không hỗ trợ hoặc file lớn hơn UPLOAD_MAX_SIZE_MB (mặc định 100 MB).", "priority": "Must", "status": "Đã có", "source": "API: POST /upload"},
+    {"code": "FR-DATA-002", "title": "Upload nền và poll trạng thái", "description": "Hệ thống phải trả 202 kèm run_id ngay sau khi nhận file, ingest ở tác vụ nền và cho phép poll GET /upload/{run_id}/status đến khi run đạt bronze_complete, silver_complete, unstructured_pending hoặc failed.", "priority": "Must", "status": "Đã có", "source": "API: GET /upload/{run_id}/status"},
+    {"code": "FR-DATA-003", "title": "Chống trùng file bằng SHA-256", "description": "Hệ thống phải tính SHA-256 của nội dung file và, nếu doanh nghiệp đã có run cùng hash chưa failed/cancelled, trả 200 với run_id cũ và is_duplicate=true thay vì ingest lại.", "priority": "Must", "status": "Đã có", "source": "services/data-pipeline/routers/upload.py"},
+    {"code": "FR-DATA-004", "title": "Lưu Bronze theo từng sheet", "description": "Hệ thống phải ghi mỗi sheet thành một dòng bronze_files và từng dòng dữ liệu gốc vào bronze_rows kèm row_hash, đồng thời ghi ngôn ngữ và mục đích sheet phát hiện được.", "priority": "Must", "status": "Đã có", "source": "services/data-pipeline/data_plane/bronze/ingestor.py"},
+    {"code": "FR-DATA-005", "title": "Nhận diện cột ba bước", "description": "Hệ thống phải ánh xạ mỗi cột nguồn về một trường chuẩn theo thứ tự khớp chính xác, khớp mờ, rồi LLM dự phòng, và trả kèm độ tin cậy, cờ không chắc chắn, giá trị mẫu, tỉ lệ rỗng và kiểu dữ liệu suy từ giá trị.", "priority": "Must", "status": "Đã có", "source": "API: POST /schema"},
+    {"code": "FR-DATA-006", "title": "Từ vựng trường chuẩn", "description": "Hệ thống phải trả danh sách trường chuẩn (mã, nhãn tiếng Việt, kiểu dữ liệu, mô tả) lấy từ language_dictionary để màn hình bước 2 không viết cứng danh sách trường.", "priority": "Should", "status": "Đã có", "source": "API: GET /schema/fields"},
+    {"code": "FR-DATA-007", "title": "Xác nhận và ghi đè ánh xạ", "description": "Hệ thống phải lưu ánh xạ người dùng ghi đè vào canonical_schemas với user_confirmed=true, confidence 1.0, và ghi mỗi quyết định ánh xạ tự động vào decision_audit_log.", "priority": "Must", "status": "Đã có", "source": "API: POST /schema/confirm"},
+    {"code": "FR-DATA-008", "title": "Gợi ý luật làm sạch", "description": "Hệ thống phải trả danh sách luật áp dụng được theo kiểu cột và mục đích sheet, kèm số đo thật trên dữ liệu cho luật OUTLIER_FLAG và DERIVE_LINE_TOTAL để người dùng quyết định.", "priority": "Must", "status": "Đã có", "source": "API: POST /clean/suggestions"},
+    {"code": "FR-DATA-009", "title": "Áp luật và ghi Silver", "description": "Hệ thống phải trả 202, áp các luật đã chọn ở tác vụ nền, ghi kết quả vào silver_rows và chuyển run qua cleaning tới silver_complete hoặc failed kèm error_message.", "priority": "Must", "status": "Đã có", "source": "API: POST /clean/apply"},
+    {"code": "FR-DATA-010", "title": "Làm sạch có canh bộ nhớ", "description": "Hệ thống phải đọc Bronze theo trang, ghi Silver theo lô, tự giảm cỡ lô khi bộ nhớ container gần trần và ghi đỉnh bộ nhớ vào pipeline_runs.metrics.", "priority": "Should", "status": "Đã có", "source": "services/data-pipeline/data_plane/silver/memory_guard.py"},
+    {"code": "FR-DATA-011", "title": "Scorecard chất lượng 7 chiều", "description": "Hệ thống phải chấm 7 chiều (completeness, validity, uniqueness, consistency, timeliness, accuracy, integrity) cho từng file sau làm sạch và lưu điểm tổng cùng điểm từng chiều của run vào pipeline_runs; hiện màn hình /p2 chỉ hiển thị điểm tổng, chưa có màn xem chi tiết 7 chiều.", "priority": "Must", "status": "Một phần", "source": "services/data-pipeline/data_plane/silver/quality.py"},
+    {"code": "FR-DATA-012", "title": "Kiểm tra thiên lệch đại diện", "description": "Hệ thống phải phát hiện cột nhạy cảm theo tên và gắn cờ khi một giá trị chiếm quá KAORI_BIAS_DOMINANT_SHARE (mặc định 0,8); hiện báo cáo bias chỉ tồn tại ở scorecard từng file, bị bỏ khi gộp lên run nên không được lưu hay hiển thị.", "priority": "Should", "status": "Một phần", "source": "services/data-pipeline/data_plane/silver/bias.py"},
+    {"code": "FR-DATA-013", "title": "Cổng chất lượng trước Gold", "description": "Hệ thống phải dừng pipeline ở Silver khi điểm chất lượng dưới 80% và hiện scorecard; mã nguồn hiện không có bước chặn này.", "priority": "Should", "status": "Chưa có", "source": "docs/ba/2.1_URD_User_Requirements_Document.md"},
+    {"code": "FR-DATA-014", "title": "Che PII ở tầng Silver", "description": "Hệ thống phải phát hiện và che PII (số điện thoại, email, tên) khi ghi Silver; danh mục luật làm sạch hiện không có luật che PII, module ingestion/pii.py chỉ dùng cho connector.", "priority": "Should", "status": "Chưa có", "source": "docs/strategic/PIPELINE_UNIFIED.md"},
+    {"code": "FR-DATA-015", "title": "Dấu vết làm sạch từng luật", "description": "Hệ thống phải trả, theo đúng thứ tự chạy của lần làm sạch mới nhất, luật nào chạm bao nhiêu dòng ở cột nào, mất bao lâu, kèm tối đa 3 mẫu trước/sau.", "priority": "Must", "status": "Đã có", "source": "API: GET /pipelines/{run_id}/lineage"},
+    {"code": "FR-DATA-016", "title": "Tổng hợp Gold theo khách hàng", "description": "Hệ thống phải, khi nhận sự kiện silver.complete, tính lại gold_features theo từng customer_external_id (gồm revenue_at_risk) và các chỉ số gold_aggregates của doanh nghiệp.", "priority": "Must", "status": "Đã có", "source": "services/data-pipeline/data_plane/gold/aggregator.py"},
+    {"code": "FR-DATA-017", "title": "Lịch sử lần chạy pipeline", "description": "Hệ thống phải liệt kê các run của doanh nghiệp theo thứ tự mới nhất, phân trang bằng cursor (tối đa 500 dòng mỗi trang) và lọc được theo trạng thái và khoảng thời gian.", "priority": "Must", "status": "Đã có", "source": "API: GET /pipelines"},
+    {"code": "FR-DATA-018", "title": "Luồng trạng thái thời gian thực", "description": "Hệ thống phải phát mỗi lần đổi trạng thái của một run qua Server-Sent Events; endpoint đã có nhưng màn lịch sử chạy đang tắt SSE và các bước wizard dùng poll.", "priority": "Could", "status": "Một phần", "source": "API: GET /pipelines/{run_id}/events"},
+    {"code": "FR-DATA-019", "title": "Tổng quan ba tầng dữ liệu", "description": "Hệ thống phải trả trong một lần gọi số file Bronze, số dòng Silver kèm điểm chất lượng trung bình, số feature Gold và 5 hoạt động gần nhất của doanh nghiệp.", "priority": "Should", "status": "Đã có", "source": "API: GET /data/explorer"},
+    {"code": "FR-DATA-020", "title": "Duyệt Bronze và Silver", "description": "Hệ thống phải liệt kê file Bronze và dataset Silver có phân trang cursor và cho xem mẫu tối đa 200 dòng của từng file.", "priority": "Should", "status": "Đã có", "source": "API: GET /data/bronze/files"},
+    {"code": "FR-DATA-021", "title": "Duyệt Gold theo khách hàng", "description": "Hệ thống phải liệt kê gold_features theo khách hàng có phân trang cursor và lọc được theo trạng thái đã xử lý (actioned).", "priority": "Should", "status": "Đã có", "source": "API: GET /data/gold/customers"},
+    {"code": "FR-DATA-022", "title": "Tải Silver và Gold về máy", "description": "Hệ thống phải stream toàn bộ một dataset Silver hoặc danh sách Gold dạng CSV hoặc Parquet, với kiểu cột Parquet lấy từ canonical_schemas.", "priority": "Should", "status": "Đã có", "source": "API: GET /data/silver/datasets/{file_id}/export"},
+    {"code": "FR-DATA-023", "title": "Truy vết file qua ba tầng", "description": "Hệ thống phải trả, cho một file Bronze, thông tin run gốc, số dòng Silver cùng luật đã áp, và số khách hàng mà file đóng góp vào Gold.", "priority": "Should", "status": "Đã có", "source": "API: GET /data/lineage"},
+    {"code": "FR-DATA-024", "title": "Đóng run làm sạch mồ côi", "description": "Hệ thống phải quét định kỳ và chuyển các run ở trạng thái cleaning quá PIPELINE_RUN_STALE_MIN phút (mặc định 60) sang failed kèm thông báo dễ hiểu, không đụng tới Bronze.", "priority": "Must", "status": "Đã có", "source": "services/data-pipeline/data_plane/silver/watchdog.py"},
+    {"code": "FR-DATA-025", "title": "Auto Database Design", "description": "Hệ thống phải đề xuất lược đồ bảng, sinh form CRUD và theo dõi xu hướng chất lượng theo dataset; hiện chỉ có 4 màn hình mockup, không có endpoint backend.", "priority": "Could", "status": "Chưa có", "source": "docs/ba/2.2_FRD_Functional_Requirements_Document.md"}
+  ],
+  "rules": [
+    {"code": "RULE-DATA-01", "rule": "Bronze là append-only: làm sạch và watchdog không bao giờ sửa hay xoá bronze_files, bronze_rows; mọi biến đổi chỉ ghi sang Silver.", "source": "services/data-pipeline/routers/clean.py"},
+    {"code": "RULE-DATA-02", "rule": "Trong một doanh nghiệp, cùng một SHA-256 chỉ có một run chưa failed/cancelled; run failed không chặn việc tải lại cùng file.", "source": "services/data-pipeline/routers/upload.py"},
+    {"code": "RULE-DATA-03", "rule": "Doanh nghiệp (tenant) chỉ lấy từ header X-Enterprise-ID do gateway gắn từ JWT, không nhận qua query hay body; mọi truy vấn đi qua acquire_for_tenant để RLS lọc theo tenant.", "source": "services/data-pipeline/routers/enterprise_pipelines.py"},
+    {"code": "RULE-DATA-04", "rule": "Đường upload cơ bản chỉ nhận định dạng bảng; tài liệu phi cấu trúc chỉ được nhận khi request gắn bước workflow, thư mục Kho tài liệu hoặc cờ phân tích mẫu.", "source": "services/data-pipeline/routers/upload.py"},
+    {"code": "RULE-DATA-05", "rule": "Chỉ được làm sạch khi run ở schema_review, bronze_complete hoặc cleaning_pending và đã có lược đồ; run đang cleaning trả 409, trạng thái khác trả 400.", "source": "API: POST /clean/apply"},
+    {"code": "RULE-DATA-06", "rule": "Luật có safe=false (OUTLIER_FLAG, DEDUP_BY_PHONE, DEDUP_TRANSACTIONS, DERIVE_LINE_TOTAL) không tự áp dụng; chỉ chạy khi người dùng chọn, và OUTLIER_FLAG chỉ được gợi ý khi đo thấy có giá trị cực đoan.", "source": "services/data-pipeline/data_plane/silver/rule_catalog.py"},
+    {"code": "RULE-DATA-07", "rule": "Điểm chất lượng tổng = trung bình có trọng số: completeness 25%, validity 20%, uniqueness 15%, consistency 15%, timeliness 10%, accuracy 10%, integrity 5%; chiều không áp dụng được thì trọng số chia lại cho các chiều còn lại; điểm run gộp theo số dòng của từng file.", "source": "services/data-pipeline/data_plane/silver/quality.py"},
+    {"code": "RULE-DATA-08", "rule": "Làm sạch lại một run xoá silver_rows cũ của run rồi ghi mới, nhưng giữ audit cũ; mỗi lần làm sạch có apply_id riêng và màn dấu vết chỉ hiện lần mới nhất.", "source": "services/data-pipeline/routers/clean.py"},
+    {"code": "RULE-DATA-09", "rule": "Gold chỉ đọc trường chuẩn customer_external_id, date và revenue (hoặc amount), không lùi về cột khác; khách mua trong 90 ngày gần nhất có revenue_at_risk = 0, còn lại = min(giá trị mua trung bình, tổng mua 12 tháng gần nhất).", "source": "services/data-pipeline/data_plane/gold/aggregator.py"},
+    {"code": "RULE-DATA-10", "rule": "Tải về quá KAORI_EXPORT_MAX_ROWS dòng (mặc định 2 triệu) trả 413, không cắt bớt âm thầm; cột khai kiểu số/ngày mà dữ liệu không khớp bị hạ về chuỗi cho cả cột và được báo ở header X-Kaori-Export-Demoted.", "source": "services/data-pipeline/data_plane/export.py"}
+  ],
+  "use_cases": [
+    {
+      "code": "UC-DATA-01",
+      "name": "Tải file dữ liệu lên Bronze",
+      "actor": "OPERATOR",
+      "goal": "Đưa file Excel/CSV thô vào hệ thống mà không cần code",
+      "trigger": "Người dùng kéo thả file vào màn hình bước 1",
+      "preconditions": "Đã đăng nhập; doanh nghiệp có phòng ban và nguồn mặc định",
+      "postconditions": "Có một pipeline_run ở bronze_complete, dữ liệu gốc nằm trong bronze_files và bronze_rows",
+      "main": [
+        "Người dùng chọn một hoặc nhiều file trên /p2/pipelines/new/upload",
+        "Trình duyệt tính SHA-256 để báo trước khả năng trùng và gửi từng file bằng POST /upload",
+        "Hệ thống kiểm tra đuôi file, kích thước, tính lại SHA-256 và tra run cũ cùng hash",
+        "Hệ thống trả 202 kèm run_id và ingest file ở tác vụ nền",
+        "Màn hình poll GET /upload/{run_id}/status đến khi run đạt bronze_complete",
+        "Người dùng bấm tiếp tục sang bước 2 của run vừa tạo"
+      ],
+      "alt": [
+        "AF-01: File trùng hash với run cũ còn hợp lệ → hệ thống trả 200 với is_duplicate=true, màn hình đánh dấu 'trùng' và dẫn tới run cũ",
+        "AF-02: Request gắn bước workflow hoặc thư mục Kho tài liệu → hệ thống ingest đồng bộ và trả kết quả ngay (luồng của phân hệ tài liệu)"
+      ],
+      "exceptions": [
+        "EX-01: Đuôi file không hỗ trợ → 400 kèm danh sách đuôi được nhận",
+        "EX-02: File vượt UPLOAD_MAX_SIZE_MB → 400, thông báo trần và hướng dẫn chia nhỏ file",
+        "EX-03: Ingest nền lỗi → run chuyển failed kèm error_message, màn hình hiện lỗi thay vì quay mãi"
+      ],
+      "requirements": ["FR-DATA-001", "FR-DATA-002", "FR-DATA-003", "FR-DATA-004"],
+      "screens": ["/p2/pipelines/new", "/p2/pipelines/new/upload", "/p2/pipelines/[id]/step-1-upload"]
+    },
+    {
+      "code": "UC-DATA-02",
+      "name": "Xác nhận ánh xạ cột",
+      "actor": "OPERATOR",
+      "goal": "Cho hệ thống biết mỗi cột trong file là thông tin gì",
+      "trigger": "Người dùng mở bước 2 của một run ở bronze_complete hoặc schema_review",
+      "preconditions": "Run đã có dữ liệu Bronze",
+      "postconditions": "canonical_schemas có ánh xạ cho mọi cột; run ở schema_review",
+      "main": [
+        "Màn hình gọi GET /schema/fields để lấy danh sách trường chuẩn",
+        "Màn hình gọi POST /schema; hệ thống lấy mẫu 200 dòng mỗi sheet và ánh xạ cột theo 3 bước",
+        "Hệ thống lưu ánh xạ tự động và ghi decision_audit_log",
+        "Người dùng xem từng cột theo nhóm cần xác nhận, kiểm tra nhanh, đã chuẩn và chọn lại trường nếu đề xuất sai",
+        "Người dùng bấm xác nhận; màn hình gọi POST /schema/confirm với các ánh xạ ghi đè"
+      ],
+      "alt": [
+        "AF-01: Người dùng bấm 'Xác nhận tất cả đề xuất AI' → gửi danh sách ghi đè rỗng, hệ thống giữ ánh xạ tự động",
+        "AF-02: LLM dự phòng tắt hoặc hết ngân sách 12 giây → cột chưa khớp giữ tên gốc và nằm trong nhóm cần xác nhận"
+      ],
+      "exceptions": [
+        "EX-01: Run đã ở silver_complete hoặc analysis_complete (file trùng) → 400, thông báo dùng lại kết quả đã làm sạch",
+        "EX-02: Run chưa xong bước tải → 400, thông báo cần hoàn tất tải dữ liệu",
+        "EX-03: Run không thuộc doanh nghiệp → 404"
+      ],
+      "requirements": ["FR-DATA-005", "FR-DATA-006", "FR-DATA-007"],
+      "screens": ["/p2/pipelines/[id]/step-2-columns"]
+    },
+    {
+      "code": "UC-DATA-03",
+      "name": "Làm sạch dữ liệu thành Silver",
+      "actor": "OPERATOR",
+      "goal": "Có dữ liệu sạch, đúng kiểu để phân tích",
+      "trigger": "Người dùng mở bước 3 sau khi xác nhận ánh xạ cột",
+      "preconditions": "Run có lược đồ trong canonical_schemas và ở trạng thái cho phép làm sạch",
+      "postconditions": "silver_rows có dữ liệu sạch; run ở silver_complete với quality_score; cleaning_rules_applied có audit; sự kiện silver.complete đã phát",
+      "main": [
+        "Màn hình gọi POST /clean/suggestions; hệ thống trả các luật áp dụng được",
+        "Màn hình chọn sẵn luật an toàn và luật được gợi ý; người dùng bật/tắt từng luật",
+        "Người dùng bấm áp dụng; màn hình gọi POST /clean/apply và nhận 202",
+        "Hệ thống đặt run sang cleaning, áp luật theo từng file và ghi Silver theo lô",
+        "Hệ thống chấm scorecard, ghi audit từng luật kèm mẫu trước/sau, đặt run sang silver_complete",
+        "Màn hình poll GET /upload/{run_id}/status và chuyển người dùng sang bước 4"
+      ],
+      "alt": [
+        "AF-01: Người dùng mở 'Dấu vết làm sạch' sau khi xong → chuyển tới /p2/pipelines/[id]/lineage",
+        "AF-02: Làm sạch lại cùng run → hệ thống xoá Silver cũ, ghi lại và tạo apply_id mới"
+      ],
+      "exceptions": [
+        "EX-01: Chưa có lược đồ → 400 'confirm schema first'",
+        "EX-02: Run đang cleaning → 409, thông báo đang chạy",
+        "EX-03: Tác vụ nền lỗi → run failed kèm error_message",
+        "EX-04: Tiến trình bị kill giữa chừng → watchdog đóng run sau ngưỡng (UC-DATA-08)"
+      ],
+      "requirements": ["FR-DATA-008", "FR-DATA-009", "FR-DATA-010", "FR-DATA-011", "FR-DATA-012", "FR-DATA-016"],
+      "screens": ["/p2/pipelines/[id]/step-3-clean"]
+    },
+    {
+      "code": "UC-DATA-04",
+      "name": "Xem dấu vết làm sạch",
+      "actor": "ANALYST",
+      "goal": "Biết luật nào đã đổi gì trên dữ liệu trước khi tin kết quả",
+      "trigger": "Người dùng bấm 'Dấu vết làm sạch' ở bước 3",
+      "preconditions": "Run đã được làm sạch ít nhất một lần",
+      "postconditions": "Không đổi dữ liệu",
+      "main": [
+        "Màn hình gọi GET /pipelines/{run_id}/lineage",
+        "Hệ thống lấy lần làm sạch mới nhất theo apply_id và trả các bước theo thứ tự chạy",
+        "Màn hình hiện tổng số bước, số luật, số dòng bị chạm, thời gian, và từng bước kèm mẫu trước/sau"
+      ],
+      "alt": [
+        "AF-01: Run làm sạch trước migration 151 → hệ thống trả legacy=true, các bước không có mẫu và màn hình nói rõ là thiếu"
+      ],
+      "exceptions": [
+        "EX-01: Run không tồn tại hoặc không thuộc doanh nghiệp → 404"
+      ],
+      "requirements": ["FR-DATA-015"],
+      "screens": ["/p2/pipelines/[id]/lineage"]
+    },
+    {
+      "code": "UC-DATA-05",
+      "name": "Theo dõi lịch sử pipeline",
+      "actor": "MANAGER",
+      "goal": "Biết file nào đã chạy, đang ở bước nào, lỗi gì",
+      "trigger": "Người dùng mở mục Pipelines > Lịch sử chạy",
+      "preconditions": "Đã đăng nhập",
+      "postconditions": "Không đổi dữ liệu",
+      "main": [
+        "Màn hình gọi GET /pipelines?limit=50",
+        "Hệ thống trả các run mới nhất kèm cursor trang kế",
+        "Người dùng bấm một run; trang /p2/pipelines/[id] đọc trạng thái run và chuyển tới đúng bước của wizard"
+      ],
+      "alt": [
+        "AF-01: Người dùng bấm tải thêm → màn hình gọi lại với cursor",
+        "AF-02: Run ở failed → dòng hiện error_message của run"
+      ],
+      "exceptions": [
+        "EX-01: Giá trị status lọc không hợp lệ → 400",
+        "EX-02: Cursor sai định dạng → 400"
+      ],
+      "requirements": ["FR-DATA-017", "FR-DATA-018"],
+      "screens": ["/p2/pipelines", "/p2/pipelines/[id]"]
+    },
+    {
+      "code": "UC-DATA-06",
+      "name": "Khám phá dữ liệu ba tầng",
+      "actor": "ANALYST",
+      "goal": "Xem doanh nghiệp đang có dữ liệu gì ở Bronze, Silver, Gold và nguồn gốc của nó",
+      "trigger": "Người dùng mở mục Dữ liệu > Khám phá",
+      "preconditions": "Đã đăng nhập",
+      "postconditions": "Không đổi dữ liệu",
+      "main": [
+        "Màn hình gọi GET /data/explorer và hiện 3 thẻ Bronze, Silver, Gold cùng hoạt động gần nhất",
+        "Người dùng mở Bronze hoặc Silver; màn hình gọi danh sách file/dataset có phân trang",
+        "Người dùng bấm xem mẫu; hệ thống trả tối đa 200 dòng của file",
+        "Người dùng bấm truy vết; màn hình gọi GET /data/lineage và hiện đường đi Bronze, Silver, Gold của file"
+      ],
+      "alt": [
+        "AF-01: Người dùng mở Gold → màn hình gọi GET /data/gold/customers, lọc được theo đã xử lý/chưa xử lý",
+        "AF-02: File chưa làm sạch → phần Silver của truy vết trả null"
+      ],
+      "exceptions": [
+        "EX-01: file_id không thuộc doanh nghiệp → 404",
+        "EX-02: Doanh nghiệp chưa có dữ liệu → các thẻ hiện số 0 và lối tắt tới /p2/pipelines/new"
+      ],
+      "requirements": ["FR-DATA-019", "FR-DATA-020", "FR-DATA-021", "FR-DATA-023"],
+      "screens": ["/p2/data", "/p2/data/bronze", "/p2/data/silver", "/p2/data/gold"]
+    },
+    {
+      "code": "UC-DATA-07",
+      "name": "Tải Silver hoặc Gold về máy",
+      "actor": "ANALYST",
+      "goal": "Dùng dữ liệu đã sạch trong công cụ khác",
+      "trigger": "Người dùng bấm tải CSV hoặc Parquet trên màn Silver hoặc Gold",
+      "preconditions": "Dataset Silver đã được làm sạch, hoặc doanh nghiệp đã có gold_features",
+      "postconditions": "Trình duyệt nhận file; dữ liệu trong hệ thống không đổi",
+      "main": [
+        "Người dùng chọn định dạng csv hoặc parquet",
+        "Hệ thống đếm số dòng, lập danh sách cột từ canonical_schemas và mẫu khoá Silver",
+        "Hệ thống kiểm tra cột khai kiểu số/ngày có giá trị không khớp hay không",
+        "Hệ thống stream file theo lô 50.000 dòng về trình duyệt"
+      ],
+      "alt": [
+        "AF-01: Có cột không khớp kiểu → cột bị hạ về chuỗi và tên cột nằm trong header X-Kaori-Export-Demoted",
+        "AF-02: Tải Gold với bộ lọc actioned → file chỉ gồm khách hàng khớp bộ lọc"
+      ],
+      "exceptions": [
+        "EX-01: Dataset chưa từng làm sạch hoặc không thuộc doanh nghiệp → 404",
+        "EX-02: Số dòng vượt KAORI_EXPORT_MAX_ROWS → 413 kèm hướng dẫn chia nhỏ"
+      ],
+      "requirements": ["FR-DATA-022"],
+      "screens": ["/p2/data/silver", "/p2/data/gold"]
+    },
+    {
+      "code": "UC-DATA-08",
+      "name": "Đóng run làm sạch mồ côi",
+      "actor": "Hệ thống",
+      "goal": "Không để người dùng chờ vô hạn khi tiến trình làm sạch chết đột ngột",
+      "trigger": "Dịch vụ data-pipeline khởi động và sau đó mỗi PIPELINE_WATCHDOG_INTERVAL_S giây (mặc định 300)",
+      "preconditions": "Migration 150 đã áp dụng (có trạng thái cleaning và cột cleaning_started_at)",
+      "postconditions": "Mọi run cleaning quá ngưỡng chuyển sang failed kèm thông báo; Bronze giữ nguyên",
+      "main": [
+        "Watchdog mở kết nối xuyên tenant",
+        "Watchdog cập nhật các run cleaning có cleaning_started_at cũ hơn ngưỡng sang failed kèm thông báo tiếng Việt",
+        "Watchdog ghi log số run đã đóng và chờ chu kỳ kế tiếp"
+      ],
+      "alt": [
+        "AF-01: Không có run quá ngưỡng → không làm gì"
+      ],
+      "exceptions": [
+        "EX-01: Lượt quét lỗi → ghi cảnh báo và thử lại ở chu kỳ sau, vòng lặp không dừng"
+      ],
+      "requirements": ["FR-DATA-024"],
+      "screens": ["/p2/pipelines"]
+    }
+  ],
+  "screens": [
+    {"route": "/p2/pipelines", "name": "Lịch sử chạy pipeline", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem danh sách run, trạng thái, lỗi và mở lại wizard của một run", "state": "wired", "apis": ["GET /pipelines"], "notes": "SSE bị tắt trong component (SSE_ENABLED=false) vì nó trỏ tới /pipelines/stream/token và /pipelines/events không tồn tại ở backend; danh sách chỉ làm mới thủ công."},
+    {"route": "/p2/pipelines/new", "name": "Tạo pipeline mới", "actor": "MANAGER, OPERATOR, ANALYST", "goal": "Giới thiệu 5 bước và chọn loại nguồn trước khi vào wizard", "state": "mock", "apis": [], "notes": "Trang tĩnh, không gọi API: pipeline_run chỉ được tạo bởi POST /upload ở bước 1. Có 3 lựa chọn nguồn (upload, silver, template) nhưng bước 1 không đọc tham số source, nên chỉ luồng upload hoạt động. Sidebar 'Pipelines > Tạo mới' trỏ vào đây."},
+    {"route": "/p2/pipelines/new/upload", "name": "Bước 1 — Tải file", "actor": "MANAGER, OPERATOR, ANALYST", "goal": "Kéo thả file, theo dõi tiến độ và nhận run_id", "state": "wired", "apis": ["POST /upload", "GET /upload/{run_id}/status", "GET /workflows/{workflow_id}/tree"], "notes": "GET /workflows/{workflow_id}/tree chỉ gọi khi mở từ một bước workflow."},
+    {"route": "/p2/pipelines/[id]", "name": "Điều hướng wizard theo trạng thái", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Đọc trạng thái run và chuyển tới đúng bước", "state": "wired", "apis": ["GET /upload/{run_id}/status"], "notes": "Bảng ánh xạ có nhánh analyzing và analysis_complete, nhưng không đoạn mã nào ghi hai trạng thái này vào pipeline_runs."},
+    {"route": "/p2/pipelines/[id]/step-1-upload", "name": "Bước 1 — Tóm tắt file đã tải", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem tên file gốc, số dòng Bronze/Silver và điểm chất lượng của run có sẵn", "state": "wired", "apis": ["GET /upload/{run_id}/status"]},
+    {"route": "/p2/pipelines/[id]/step-2-columns", "name": "Bước 2 — Xác nhận cột", "actor": "MANAGER, OPERATOR, ANALYST", "goal": "Xác nhận hoặc sửa ánh xạ cột về trường chuẩn", "state": "wired", "apis": ["POST /schema", "GET /schema/fields", "POST /schema/confirm"]},
+    {"route": "/p2/pipelines/[id]/step-3-clean", "name": "Bước 3 — Làm sạch", "actor": "MANAGER, OPERATOR, ANALYST", "goal": "Chọn luật làm sạch và áp dụng để tạo Silver", "state": "wired", "apis": ["POST /clean/suggestions", "POST /clean/apply", "GET /upload/{run_id}/status"]},
+    {"route": "/p2/pipelines/[id]/step-4-analyze", "name": "Bước 4 — Chọn phân tích", "actor": "MANAGER, OPERATOR, ANALYST", "goal": "Chọn mẫu phân tích, tham số cột và bật/tắt AI ngoài", "state": "wired", "apis": ["GET /analytics/templates", "POST /analytics/runs"], "notes": "Engine phân tích thuộc phân hệ ANALYSIS."},
+    {"route": "/p2/pipelines/[id]/step-5-results", "name": "Bước 5 — Kết quả", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem tóm tắt, KPI, biểu đồ và nhận xét AI của lần phân tích", "state": "partial", "apis": ["GET /analytics/runs/{analysis_run_id}", "GET /analytics/templates"], "notes": "Cần tham số ?run_id= là mã analysis run. Nút tải CSV gọi /analytics/runs/{id}/export.csv — endpoint này không có ở backend nên nút báo lỗi."},
+    {"route": "/p2/pipelines/[id]/lineage", "name": "Dấu vết làm sạch", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem từng luật đã chạm bao nhiêu dòng, ở cột nào, kèm mẫu trước/sau", "state": "wired", "apis": ["GET /pipelines/{run_id}/lineage"]},
+    {"route": "/p2/data", "name": "Khám phá dữ liệu", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem tổng quan Bronze, Silver, Gold và hoạt động gần nhất", "state": "wired", "apis": ["GET /data/explorer"]},
+    {"route": "/p2/data/bronze", "name": "Bronze — file gốc", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Duyệt file Bronze, xem mẫu dòng gốc và truy vết file", "state": "wired", "apis": ["GET /data/bronze/files", "GET /data/bronze/files/{file_id}/sample", "GET /data/lineage"]},
+    {"route": "/p2/data/silver", "name": "Silver — dữ liệu đã sạch", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Duyệt dataset Silver, xem mẫu, truy vết và tải CSV/Parquet", "state": "wired", "apis": ["GET /data/silver/datasets", "GET /data/silver/datasets/{file_id}/sample", "GET /data/silver/datasets/{file_id}/export", "GET /data/lineage"]},
+    {"route": "/p2/data/gold", "name": "Gold — theo khách hàng", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Duyệt gold_features theo khách hàng, lọc theo đã xử lý và tải về", "state": "wired", "apis": ["GET /data/gold/customers", "GET /data/gold/customers/export"]},
+    {"route": "/p2/auto-db", "name": "Auto DB — trung tâm", "actor": "MANAGER, ANALYST", "goal": "Xem tổng quan lược đồ, đề xuất và form đã sinh", "state": "mock", "apis": [], "notes": "Component gọi /auto-db/summary nhưng backend không có endpoint nào dưới /auto-db, nên màn hình chỉ hiện lỗi. Không có trong sidebar (nhóm Auto DB đã gỡ)."},
+    {"route": "/p2/auto-db/schema-suggestion", "name": "Auto DB — đề xuất lược đồ", "actor": "MANAGER, ANALYST", "goal": "Xem và duyệt lược đồ bảng do AI đề xuất", "state": "mock", "apis": [], "notes": "Dữ liệu bảng đề xuất viết cứng trong component; nút commit gọi endpoint không tồn tại. Không có trong sidebar."},
+    {"route": "/p2/auto-db/form-generate", "name": "Auto DB — sinh form", "actor": "MANAGER, ANALYST", "goal": "Sinh form CRUD từ một lược đồ", "state": "mock", "apis": [], "notes": "Danh sách lược đồ viết cứng; chỉ xem trước và sao chép mã mẫu. Không có trong sidebar."},
+    {"route": "/p2/auto-db/quality-trend", "name": "Auto DB — xu hướng chất lượng", "actor": "MANAGER, ANALYST", "goal": "Theo dõi điểm chất lượng theo dataset trong 30 ngày", "state": "mock", "apis": [], "notes": "Toàn bộ số liệu viết cứng trong component, không gọi API. Không có trong sidebar."}
+  ],
+  "api_tags": [
+    "Bronze — Upload",
+    "Canonical — Schema",
+    "Silver — Cleaning",
+    "Gold — Analysis",
+    "Results",
+    "Pipelines",
+    "Data Explorer",
+    "Lineage"
+  ],
+  "tables": [
+    "pipeline_runs",
+    "bronze_files",
+    "bronze_rows",
+    "canonical_schemas",
+    "cleaning_rules_applied",
+    "silver_rows",
+    "gold_features",
+    "gold_aggregates",
+    "data_lineage_edges",
+    "data_sources",
+    "mapping_templates"
+  ],
+  "open_questions": [
+    "URD ghi VIEWER bị 403 khi tải file hoặc sửa ánh xạ, OPERATOR chỉ được Apply/Skip luật; backend hiện không kiểm tra role trên bất kỳ endpoint nào của phân hệ. Bản xây lại có áp phân quyền này không, và theo role hay theo permission claim?",
+    "URD và CLAUDE.md yêu cầu cổng chất lượng Silver ≥ 80% trước khi lên Gold; mã hiện tại luôn phát silver.complete bất kể điểm. Có giữ cổng này không, ngưỡng theo tenant hay cố định?",
+    "PIPELINE_UNIFIED mô tả che PII ở Silver, và mã export ghi chú rằng Silver đã được che PII, nhưng danh mục luật làm sạch không có luật che PII nào. Silver/Gold tải về hiện chứa PII nguyên văn — có chấp nhận không?",
+    "URD cho phép file tới 500 MB (gói ENT MID); mã giới hạn theo UPLOAD_MAX_SIZE_MB, mặc định 100 MB, không phân biệt gói. Trần đúng là bao nhiêu và có theo gói cước không?",
+    "Không đoạn mã nào ghi trạng thái analysis_complete (hay analyzing) vào pipeline_runs, trong khi màn điều hướng wizard, dashboard và bộ lọc ?status= đều dựa vào nó; bộ lọc của GET /pipelines cũng chưa nhận cleaning và unstructured_pending. Vòng đời trạng thái chuẩn của một run gồm những gì?",
+    "Báo cáo bias (EU AI Act Art 10, K-26) được tính nhưng không lưu và không hiển thị. Cần lưu ở đâu và ai là người xem?",
+    "Auto Database Design (FR-ENT-09) có còn trong phạm vi không? Nếu không, 4 trang /p2/auto-db nên xoá.",
+    "Nút tải CSV kết quả ở bước 5 và luồng SSE ở màn lịch sử chạy trỏ tới endpoint chưa tồn tại — làm tiếp hay gỡ khỏi giao diện?"
+  ]
+}

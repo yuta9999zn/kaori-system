@@ -8,16 +8,33 @@ Hai loại sổ:
 """
 import re
 from .core import ROOT, SRC, read_json, read_text, front_matter, natural
+from . import ba
 
 MIG_DIR = ROOT / "infrastructure" / "postgres" / "migrations"
 API_DIR = ROOT / "docs" / "api-specs"
 SERVICES = ROOT / "services"
 KNOB = re.compile(r"""os\.(?:getenv|environ\.get)\(\s*['"]([A-Z][A-Z0-9_]{2,})['"]\s*(?:,\s*(['"])(.*?)\2)?""")
+WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"{d}{i}" for d in ("COM", "LPT") for i in range(1, 10)}
+# loại tài liệu sinh cho mỗi phân hệ: (tiêu đề, doc_type, lớp, tài liệu cha)
+MODULE_DOCS = {
+    "FDD": ("Thiết kế chức năng", "fdd", "2", "FDD"),
+    "PRD": ("Yêu cầu sản phẩm", "prd", "5", "PRD"),
+    "SRD": ("Đặc tả màn hình", "srd", "5", "PRD-{code}"),
+    "ENT": ("Thực thể dữ liệu", "entity", "4", "DOMAIN"),
+    "API": ("API", "registry", "4", "API"),
+    "TC": ("Ca kiểm thử", "test", "6", "TC"),
+}
 API_SERVICES = {"orchestrator": ("ORCH", "AI Orchestrator"), "pipeline": ("PIPE", "Data Pipeline")}
 
 
 class Model:
     def __init__(self):
+        self.project = read_json(SRC / "project.json", {})
+        self.modules = ba.load_modules(self.project.get("module_order", []))
+        self.module_by = {m["code"]: m for m in self.modules}
+        self.entities = ba.load_entities()
+        self.routes = ba.load_routes()
+        self.db = ba.load_databases()
         self.pages = self._pages()
         self.page_by = {p["code"]: p for p in self.pages}
         self.glossary = read_json(SRC / "data" / "glossary.json", [])
@@ -37,10 +54,15 @@ class Model:
                 "code": fm["code"], "title": fm.get("title", fm["code"]), "doc_type": fm.get("doc_type", "guide"),
                 "section": str(fm.get("section", "8")), "order": float(fm.get("order", 100)), "parent": fm.get("parent", ""),
                 "source": f.relative_to(ROOT).as_posix(), "body": body.strip() + "\n",
-                "origin": fm.get("origin", ""),
+                "origin": fm.get("origin", ""), "status": fm.get("status", ""),
             })
+        pages += self._module_pages()
         seen = {}
         for p in pages:
+            # Mã trang thành tên tệp. Windows dành riêng các tên này cho thiết bị:
+            # tệp `PRN.md` tạo được nhưng git không mở được.
+            if p["code"].upper() in WINDOWS_RESERVED:
+                raise SystemExit(f"{p['source']}: mã tài liệu `{p['code']}` là tên thiết bị dành riêng của Windows; chọn mã khác")
             if p["code"] in seen:
                 raise SystemExit(f"Trùng mã tài liệu {p['code']}: {seen[p['code']]} và {p['source']}")
             seen[p["code"]] = p["source"]
@@ -48,6 +70,25 @@ class Model:
         for i, p in enumerate(pages, 1):
             p["num"] = f"{i:03d}"
         return pages
+
+    def _module_pages(self):
+        """Sáu tài liệu sinh từ khuôn cho mỗi phân hệ: FDD, PRD, SRD, ENT, API, TC."""
+        out = []
+        for kind, (title, typ, section, parent) in MODULE_DOCS.items():
+            tpl = SRC / "templates" / f"{kind.lower()}.md"
+            if not tpl.exists():
+                continue
+            _, body = front_matter(read_text(tpl))
+            for i, m in enumerate(self.modules):
+                text = body
+                for k in ("code", "name", "name_en", "description", "purpose"):
+                    text = text.replace("{{doc." + k + "}}", str(m.get(k, "")))
+                out.append({
+                    "code": f"{kind}-{m['code']}", "title": f"{title}: {m.get('name', m['code'])}", "doc_type": typ, "section": section,
+                    "order": 100 + i, "parent": parent.replace("{code}", m["code"]), "origin": "", "status": "",
+                    "source": f"{tpl.relative_to(ROOT).as_posix()} + {m['_file']}", "body": text.strip() + "\n",
+                })
+        return out
 
     # ------------------------------------------------------------ sổ sinh từ code
     def _migrations(self):
@@ -124,6 +165,22 @@ class Model:
             reg[f"k:{k['code']}"] = {"kind": "k", "title": k["title"], "href": f"INV.html#{k['code']}"}
         for m in self.migrations:
             reg[f"mig:{m['code']}"] = {"kind": "mig", "title": m["name"], "href": f"MIG.html#{m['code']}"}
+        for m in self.modules:
+            c = m["code"]
+            for r in m.get("requirements", []):
+                reg[f"req:{r['code']}"] = {"kind": "req", "title": r.get("title", ""), "href": f"FDD-{c}.html#{r['code']}"}
+            for r in m.get("rules", []):
+                reg[f"rule:{r['code']}"] = {"kind": "rule", "title": r.get("rule", "")[:90], "href": f"FDD-{c}.html#{r['code']}"}
+            for u in m.get("use_cases", []):
+                reg[f"uc:{u['code']}"] = {"kind": "uc", "title": u.get("name", ""), "href": f"PRD-{c}.html#{u['code']}"}
+            for sc in m.get("screens", []):
+                reg[f"scr:{sc['code']}"] = {"kind": "scr", "title": sc.get("name", ""), "href": f"SRD-{c}.html#{sc['code']}"}
+        hrefs = {"principles": ("prn", "PRINCIPLES"), "stakeholders": ("stk", "STAKEHOLDERS"), "raid": ("raid", "RAID"), "requirements": ("req", "BRD"),
+                 "changes": ("cr", "CR"), "acceptance": ("ac", "BRD"), "messages": ("msg", "MSG"), "validation_rules": ("vr", "VR")}
+        for name, (kind, pg) in hrefs.items():
+            for item in self.db[name]:
+                reg[f"{kind}:{item['code']}"] = {"kind": kind, "title": str(item.get("title") or item.get("name") or item.get("message") or "")[:90],
+                                                 "href": f"{pg}.html#{item['code']}"}
         for g in self.glossary:
             reg[f"term:{g['term']}"] = {"kind": "term", "title": g.get("en") or g["term"],
                                          "href": f"GLOSSARY.html#{term_id(g['term'])}"}

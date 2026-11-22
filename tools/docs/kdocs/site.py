@@ -68,7 +68,7 @@ def nav_html(ctx, cur):
     def item(p):
         cls = ' class="cur"' if p["code"] == cur else ""
         a = f'<a href="{href(p)}"{cls} title="{escape(p["code"])}">{escape(p["title"])}</a>'
-        ch = sorted(kids.get(p["code"], []), key=lambda q: natural(q["code"]))
+        ch = sorted(kids.get(p["code"], []), key=lambda q: (q["order"], natural(q["code"])))
         if not ch:
             return f'<div class="leaf">{a}</div>'
         return f'<details><summary>{a}</summary><div class="kids">' + "".join(item(c) for c in ch) + "</div></details>"

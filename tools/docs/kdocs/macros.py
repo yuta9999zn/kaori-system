@@ -35,7 +35,7 @@ def doc_index(ctx, page, a):
 
 def children(ctx, page, a):
     kids = [p for p in ctx.m.pages if p["parent"] == page["code"]]
-    kids.sort(key=lambda p: natural(p["code"]))
+    kids.sort(key=lambda p: (p["order"], natural(p["code"])))
     rows = []
     for p in kids:
         v = ctx.ver(p["code"])
@@ -85,9 +85,10 @@ def api(ctx, page, a):
 def api_summary(ctx, page, a):
     by = {}
     for x in ctx.m.apis:
-        by.setdefault((x["service"], x["service_label"]), []).append(x)
-    rows = [[f"[[page:API-{s}]]", label, len(v), len({x['tag'] for x in v})] for (s, label), v in sorted(by.items())]
-    return table(["Tài liệu", "Service", "Số endpoint", "Số nhóm"], rows)
+        by.setdefault(x["service_label"], []).append(x)
+    rows = [[label, len(v), len({x["tag"] for x in v})] for label, v in sorted(by.items())]
+    rows.append(["**Tổng**", sum(r[1] for r in rows), sum(r[2] for r in rows)])
+    return table(["Service hiện tại", "Số endpoint", "Số nhóm"], rows)
 
 
 def knobs(ctx, page, a):
@@ -117,14 +118,16 @@ def stats(ctx, page, a):
     return table(["Hạng mục", "Số lượng"], rows)
 
 
-MACROS = {"doc-index": doc_index, "children": children, "invariants": invariants, "glossary": glossary,
+from .macros_ba import MACROS as _BA  # noqa: E402
+
+MACROS = {**_BA, "doc-index": doc_index, "children": children, "invariants": invariants, "glossary": glossary,
           "migrations": migrations, "api": api, "api-summary": api_summary, "knobs": knobs, "history": history,
           "stats": stats}
 
 
 # Macro chiếu trạng thái của CHÍNH bộ tài liệu (phiên bản, nhật ký, số đếm). Nếu tính
 # vào băm thì mỗi lần ghi nhật ký lại làm đổi băm của trang chứa nó — vòng lặp vô tận.
-VOLATILE = {"history", "doc-index", "children", "stats"}
+VOLATILE = {"history", "doc-index", "children", "stats", "modules", "status-summary"}
 
 
 def expand(ctx, page, for_hash=False):

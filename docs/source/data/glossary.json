@@ -131,5 +131,20 @@
  {"term": "panic", "en": "panic", "vi": "Lỗi nghiêm trọng làm một đoạn chương trình Rust dừng đột ngột. Lớp cửa vào bắt lại và trả lỗi 500.", "category": "Bản xây lại bằng Rust", "ci": true},
  {"term": "handler", "en": "request handler", "vi": "Hàm xử lý một endpoint: nhận request, trả phản hồi.", "category": "Bản xây lại bằng Rust", "ci": true},
  {"term": "stdout", "en": "standard output", "vi": "Đầu ra chuẩn của một tiến trình; nền tảng chạy thu dòng log từ đây.", "category": "Vận hành"},
- {"term": "heartbeat", "en": "heartbeat", "vi": "Nhịp tim: tín hiệu định kỳ cho biết một việc chạy nền vẫn còn sống.", "category": "Vận hành", "ci": true}
+ {"term": "heartbeat", "en": "heartbeat", "vi": "Nhịp tim: tín hiệu định kỳ cho biết một việc chạy nền vẫn còn sống.", "category": "Vận hành", "ci": true},
+ {"term": "BRD", "en": "Business Requirements Document", "vi": "Tài liệu yêu cầu nghiệp vụ: vì sao làm, cho ai, phạm vi, yêu cầu và tiêu chí chấp nhận ở mức kinh doanh.", "category": "Quy trình tài liệu"},
+ {"term": "FDD", "en": "Functional Design Document", "vi": "Tài liệu thiết kế chức năng của một phân hệ: quy trình, vai trò, tính năng, quy tắc, dữ liệu.", "category": "Quy trình tài liệu"},
+ {"term": "PRD", "en": "Product Requirements Document", "vi": "Tài liệu yêu cầu sản phẩm của một phân hệ: tính năng, user story, use case kèm luồng.", "category": "Quy trình tài liệu"},
+ {"term": "SRD", "en": "Screen Requirements Document", "vi": "Tài liệu đặc tả màn hình: màn hình để làm gì, ai dùng, gọi API nào.", "category": "Quy trình tài liệu"},
+ {"term": "SRS", "en": "Software Requirements Specification", "vi": "Đặc tả phần mềm tổng hợp: nối yêu cầu nghiệp vụ với thiết kế.", "category": "Quy trình tài liệu"},
+ {"term": "RTM", "en": "Requirements Traceability Matrix", "vi": "Ma trận truy vết: mỗi yêu cầu nối tới use case, màn hình và ca kiểm thử.", "category": "Quy trình tài liệu"},
+ {"term": "RAID", "en": "Risks, Assumptions, Issues, Dependencies", "vi": "Sổ rủi ro, giả định, vấn đề và phụ thuộc của dự án.", "category": "Quy trình tài liệu"},
+ {"term": "NFR", "en": "Non-Functional Requirement", "vi": "Yêu cầu phi chức năng: hệ thống phải tốt đến đâu (an toàn, nhanh, sẵn sàng), khác với hệ thống phải làm gì.", "category": "Quy trình tài liệu"},
+ {"term": "use case", "en": "use case", "vi": "Một việc người dùng làm với hệ thống để đạt một mục tiêu, kèm các bước và các tình huống ngoại lệ.", "category": "Quy trình tài liệu", "ci": true},
+ {"term": "user story", "en": "user story", "vi": "Một câu nêu nhu cầu: là ai, muốn làm gì, để đạt điều gì.", "category": "Quy trình tài liệu", "ci": true},
+ {"term": "North Star", "en": "North Star metric", "vi": "Chỉ số duy nhất đo giá trị cốt lõi sản phẩm mang lại. Của Kaori: doanh thu có nguy cơ mất đã được xử lý.", "category": "Chung"},
+ {"term": "OKR", "en": "Objectives and Key Results", "vi": "Cách đặt mục tiêu kèm kết quả then chốt đo được.", "category": "Chung"},
+ {"term": "DBI", "en": "Digital Business Indicators", "vi": "Bộ chỉ số đánh giá mức độ chuyển đổi số doanh nghiệp do Bộ Thông tin và Truyền thông Việt Nam ban hành.", "category": "Chung"},
+ {"term": "dashboard", "en": "dashboard", "vi": "Bảng điều khiển: màn hình gom các chỉ số và biểu đồ chính.", "category": "Chung", "ci": true},
+ {"term": "onboarding", "en": "onboarding", "vi": "Các bước đầu tiên đưa một khách hàng mới vào sử dụng hệ thống.", "category": "Chung", "ci": true}
 ]

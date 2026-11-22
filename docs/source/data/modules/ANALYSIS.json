@@ -1,0 +1,355 @@
+{
+  "code": "ANALYSIS",
+  "name": "Phân tích và insight",
+  "name_en": "Analysis & Insights",
+  "description": "Phân hệ chạy các mẫu phân tích trên dữ liệu Silver (thống kê, chuỗi thời gian, phân nhóm, dự báo rời bỏ, hồi quy), sinh khung phân tích bằng LLM (SWOT, 6W, 2H, Fishbone) và trình bày kết quả thành biểu đồ, trang chủ, insight, bản đồ sức khoẻ doanh nghiệp và giá trị AI (NOV). Mỗi kết quả đi kèm chẩn đoán độ tin cậy.",
+  "purpose": "Dữ liệu đã sạch chưa tự trả lời được câu hỏi kinh doanh. Phân hệ này biến Silver/Gold thành con số, biểu đồ và nhận định mà người quản lý đọc được, không cần chuyên viên phân tích. Điểm khác biệt là hệ thống tự kiểm chứng: backtest mô hình rời bỏ so với RFM, báo số dòng bị loại vì thiếu dữ liệu, đánh dấu ngoại lai, cảnh báo khi trung bình không đại diện hoặc khi nhóm khách hàng không tách thật. Khi dữ liệu chưa đủ tín hiệu, hệ thống nói rõ thay vì đưa ra con số trông chắc chắn. Kết quả phân tích là nguồn cho insight, bản đồ sức khoẻ và chỉ số North Star trên trang chủ.",
+  "scope_in": [
+    "10 mẫu phân tích dùng chung và điều kiện đủ theo dữ liệu của từng run",
+    "Chạy nhiều mẫu trên một run Silver, lưu kết quả theo mẫu, nhận xét AI best-effort",
+    "Dự báo rời bỏ RFM và backtest mô hình ML, khối 'Kiểm chứng mô hình'",
+    "Phân nhóm (K-Means) kèm quét số nhóm và độ tách nhóm",
+    "Chẩn đoán chất lượng trong phân tích: dữ liệu thiếu, ngoại lai, phân phối lệch, biến trùng lặp, học vẹt/học thiếu",
+    "Phân tích theo ba tầng basic/intermediate/advanced, duyệt lần chạy nâng cao",
+    "Khung phân tích SWOT, 6W, 2H, Fishbone sinh bằng LLM với output có schema",
+    "Biểu đồ render phía trình duyệt (chart-registry)",
+    "Trang chủ doanh nghiệp, ô North Star, insight từ lần phân tích gần nhất",
+    "Đánh giá sức khoẻ doanh nghiệp 5 trục",
+    "Xem NOV theo tháng và trạng thái ROI-Hybrid"
+  ],
+  "scope_out": [
+    "Tải file, nhận diện cột, làm sạch, tổng hợp Gold — thuộc phân hệ DATA",
+    "Knowledge Base tại /p2/insights/knowledge-base — thuộc phân hệ tri thức/RAG dù nằm dưới đường dẫn insights",
+    "Danh sách khách hàng có nguy cơ và thao tác đánh dấu đã xử lý (GET /customers/at-risk, POST /customers/{customer_external_id}/action) — thuộc phân hệ khách hàng; ở đây chỉ đọc ô North Star",
+    "Đăng ký/huỷ ROI-Hybrid và dòng hoá đơn ROI (tag ROI Billing) — thuộc phân hệ billing; ở đây chỉ hiển thị trạng thái",
+    "Tính NOV hằng tháng (Temporal workflow nov_monthly_digest) và các endpoint ước tính doanh thu/chi phí — phân hệ này chỉ đọc nov_monthly_digests",
+    "Báo cáo, chiến lược/OKR, nhật ký quyết định",
+    "Phân tích gộp nhiều workspace: tầng advanced hiện chỉ dùng workspace đang đăng nhập",
+    "Engine phân tích Python (pandas/sklearn) trong bản xây lại bằng Rust — hoãn theo quyết định ngày 2026-11-22"
+  ],
+  "actors": [
+    {"role": "MANAGER", "can": "Chạy mọi tầng phân tích, duyệt lần chạy nâng cao đang chờ, xem trang chủ, insight, sức khoẻ doanh nghiệp, NOV và ROI"},
+    {"role": "ANALYST", "can": "Chạy mẫu phân tích, phân tích theo tầng, sinh khung phân tích; được tính là thành viên có thể đưa workspace vào phân tích nâng cao"},
+    {"role": "OPERATOR", "can": "Chạy mẫu phân tích ở bước 4 của wizard và xem kết quả (theo URD)"},
+    {"role": "VIEWER", "can": "Chỉ xem kết quả, trang chủ và insight (theo URD); backend hiện không chặn VIEWER tạo lần chạy"},
+    {"role": "AI", "can": "Viết nhận xét cho từng mẫu và tổng quan, sinh khung phân tích, insight và nhận định sức khoẻ qua llm-gateway"},
+    {"role": "Hệ thống", "can": "Chạy engine, backtest, chẩn đoán độ tin cậy, đóng lần chạy mồ côi, sinh insight ở tác vụ nền"}
+  ],
+  "process": [
+    {"actor": "Người dùng", "step": "Chọn mẫu phân tích và tham số cột trên dữ liệu Silver của một run", "ref": "/p2/pipelines/[id]/step-4-analyze"},
+    {"actor": "Hệ thống", "step": "Tạo analysis_run ở queued, trả 202 và chạy các mẫu đồng thời trên cùng một DataFrame Silver", "ref": "UC-ANALYSIS-01"},
+    {"actor": "Hệ thống", "step": "Mỗi engine tính số liệu kèm chẩn đoán (dòng bị loại, ngoại lai, độ lệch, độ tách nhóm, backtest) và ghi analysis_results", "ref": "UC-ANALYSIS-02"},
+    {"actor": "AI", "step": "Viết nhận xét cho từng mẫu và tổng quan; lỗi hoặc quá thời gian thì số liệu vẫn được giữ", "ref": "UC-ANALYSIS-01"},
+    {"actor": "Người dùng", "step": "Đọc tóm tắt, biểu đồ, khối 'Kiểm chứng mô hình' và các cảnh báo độ tin cậy", "ref": "/p2/pipelines/[id]/step-5-results"},
+    {"actor": "Người dùng", "step": "Đặt câu hỏi kinh doanh và chọn một khung (SWOT, 6W, 2H, Fishbone) trên một hoặc nhiều nguồn", "ref": "UC-ANALYSIS-05"},
+    {"actor": "AI", "step": "Sinh nội dung khung theo schema; hệ thống lưu framework_runs hoặc analysis_runs và màn hình poll tới khi xong", "ref": "UC-ANALYSIS-03"},
+    {"actor": "Hệ thống", "step": "Sinh insight từ lần phân tích gần nhất ở tác vụ nền, đối chiếu số trong insight với số đo, lưu cache", "ref": "UC-ANALYSIS-06"},
+    {"actor": "Người dùng", "step": "Xem trang chủ: North Star, NOV, lần phân tích gần nhất, insight", "ref": "/p2/dashboard/overview"},
+    {"actor": "Người dùng", "step": "Chạy đánh giá sức khoẻ doanh nghiệp để biết đang ở giai đoạn nào và nên bổ sung gì", "ref": "UC-ANALYSIS-07"}
+  ],
+  "requirements": [
+    {"code": "FR-ANALYSIS-001", "title": "Danh mục mẫu và điều kiện đủ", "description": "Hệ thống phải trả 10 mẫu phân tích kèm cờ eligible tính từ dữ liệu Silver của run (kiểu cột, mục đích, số dòng tối thiểu) và form tham số cột (cột chỉ tiêu, cột thời gian, cột nhóm) với gợi ý mặc định.", "priority": "Must", "status": "Đã có", "source": "API: GET /analytics/templates"},
+    {"code": "FR-ANALYSIS-002", "title": "Chạy nhiều mẫu trên Silver", "description": "Hệ thống phải tạo analysis_run ở trạng thái queued, trả 202 và chạy các mẫu đã chọn đồng thời trên dữ liệu Silver của run, kết thúc ở done hoặc error.", "priority": "Must", "status": "Đã có", "source": "API: POST /analytics/runs"},
+    {"code": "FR-ANALYSIS-003", "title": "Xem kết quả theo từng mẫu", "description": "Hệ thống phải trả trạng thái lần chạy, tổng quan và kết quả từng mẫu (các khối số liệu, biểu đồ, nhận xét) cùng cờ consent_external của chính lần chạy đó.", "priority": "Must", "status": "Đã có", "source": "API: GET /analytics/runs/{analysis_run_id}"},
+    {"code": "FR-ANALYSIS-004", "title": "Nhận xét AI không chặn số liệu", "description": "Hệ thống phải giới hạn thời gian mỗi lần gọi LLM viết nhận xét (NARRATIVE_TIMEOUT_S) và khi lỗi hoặc quá hạn vẫn lưu đủ số liệu, thay nhận xét bằng thông báo tạm chưa khả dụng.", "priority": "Must", "status": "Đã có", "source": "services/ai-orchestrator/reasoning/legacy_analytics/runner.py"},
+    {"code": "FR-ANALYSIS-005", "title": "Dự báo rời bỏ và backtest", "description": "Hệ thống phải xếp nguy cơ rời bỏ của từng khách bằng điểm RFM, backtest mô hình ML trên hai cửa sổ thời gian không nhìn trước tương lai và báo AUC, precision, recall của cả hai cách trên cùng tập kiểm chứng.", "priority": "Must", "status": "Đã có", "source": "services/ai-orchestrator/reasoning/legacy_analytics/engines/churn_ml.py"},
+    {"code": "FR-ANALYSIS-006", "title": "Khối Kiểm chứng mô hình", "description": "Hệ thống phải hiển thị, ở trang kết quả phân tích và bước 5 của wizard, cách đang dùng (RFM hay ML), các mốc thời gian học/kiểm chứng, tỉ lệ rời bỏ thật, precision/recall của hai cách và ghi chú tin cậy, đọc thẳng từ khối model_report.", "priority": "Must", "status": "Đã có", "source": "frontend/components/p2/backtest-panel.tsx"},
+    {"code": "FR-ANALYSIS-007", "title": "Phân nhóm kèm độ tách nhóm", "description": "Hệ thống phải phân nhóm bằng K-Means sau khi chuẩn hoá bền với ngoại lai, quét số nhóm từ 2 đến tối đa 8, chọn phương án có silhouette cao nhất và báo các nhóm có tách thật hay chồng lấn.", "priority": "Must", "status": "Đã có", "source": "services/ai-orchestrator/reasoning/legacy_analytics/engines/ml.py"},
+    {"code": "FR-ANALYSIS-008", "title": "Báo cáo dữ liệu thiếu", "description": "Hệ thống phải báo số dòng vào, số dòng còn dùng và cột gây mất nhiều nhất mỗi khi loại dòng vì thiếu dữ liệu, và chỉ loại theo các cột thực sự đưa vào mô hình.", "priority": "Must", "status": "Đã có", "source": "services/ai-orchestrator/reasoning/legacy_analytics/missing_data.py"},
+    {"code": "FR-ANALYSIS-009", "title": "Chính sách ngoại lai dùng chung", "description": "Hệ thống phải phát hiện giá trị cực đoan bằng modified z-score theo MAD (lùi về hàng rào IQR khi MAD bằng 0) thống nhất cho mọi mẫu phân tích và trả mặt nạ đánh dấu thay vì xoá dòng.", "priority": "Must", "status": "Đã có", "source": "services/ai-orchestrator/reasoning/legacy_analytics/outliers.py"},
+    {"code": "FR-ANALYSIS-010", "title": "Cảnh báo phân phối lệch", "description": "Hệ thống phải đo độ lệch của từng cột số và, khi trị tuyệt đối độ lệch lớn hơn 1, ghi chú rằng trung bình không đại diện và dùng trung vị cho biểu đồ thống kê tổng quan.", "priority": "Should", "status": "Đã có", "source": "services/ai-orchestrator/reasoning/legacy_analytics/engines/statistical.py"},
+    {"code": "FR-ANALYSIS-011", "title": "Chẩn đoán mô hình hồi quy", "description": "Hệ thống phải bỏ dần biến có VIF trên 10 trước khi fit và so r² trên tập huấn luyện với tập kiểm tra để phân loại kết quả là dùng được, học vẹt hay học thiếu.", "priority": "Should", "status": "Đã có", "source": "services/ai-orchestrator/reasoning/legacy_analytics/fit_diagnostics.py"},
+    {"code": "FR-ANALYSIS-012", "title": "Phân tích theo ba tầng", "description": "Hệ thống phải nhận lần chạy tầng basic (một pipeline run và danh sách mẫu), intermediate (2–5 nguồn Silver/Gold, một khung, một câu hỏi) và advanced (như intermediate, bắt buộc consent_external=true), trả 202 và chạy nền.", "priority": "Must", "status": "Đã có", "source": "API: POST /analysis/runs"},
+    {"code": "FR-ANALYSIS-013", "title": "Duyệt lần chạy nâng cao", "description": "Hệ thống phải giữ lần chạy advanced ở trạng thái chờ duyệt khi doanh nghiệp chưa bật đồng ý AI ngoài ở cấp tenant và chỉ cho role MANAGER duyệt để bắt đầu chạy.", "priority": "Must", "status": "Đã có", "source": "API: POST /analysis/runs/{run_id}/approve"},
+    {"code": "FR-ANALYSIS-014", "title": "Danh sách và chi tiết lần chạy", "description": "Hệ thống phải liệt kê lần chạy theo tầng có phân trang cursor và trả chi tiết gồm tầng, phạm vi, khung, câu hỏi, nguồn, trạng thái duyệt, tổng quan và kết quả từng mẫu.", "priority": "Must", "status": "Đã có", "source": "API: GET /analysis/runs/{run_id}"},
+    {"code": "FR-ANALYSIS-015", "title": "Chính sách phạm vi phân tích", "description": "Hệ thống phải cho MANAGER cấu hình phạm vi dữ liệu được phép cho từng tầng phân tích; hiện chỉ có màn hình với giá trị mặc định viết cứng, không có endpoint lưu.", "priority": "Could", "status": "Một phần", "source": "frontend/components/p2/templates/39-analyst-scope.tsx"},
+    {"code": "FR-ANALYSIS-016", "title": "Khung SWOT, 6W, 2H, Fishbone", "description": "Hệ thống phải nhận câu hỏi và mã khung (swot, 6w, 2h, fishbone), gọi LLM với output_schema của khung, lưu nội dung có cấu trúc và nhận xét, và chuyển lần chạy sang ready hoặc failed.", "priority": "Must", "status": "Đã có", "source": "API: POST /frameworks/generate"},
+    {"code": "FR-ANALYSIS-017", "title": "Khung MoM/YoY và khung tuỳ biến", "description": "Hệ thống phải so sánh một chỉ số theo tháng/năm và cho người dùng tự định nghĩa khung; hiện chỉ có hai màn hình gọi endpoint /api/v2 không tồn tại, backend chưa có.", "priority": "Could", "status": "Một phần", "source": "frontend/components/p2/templates/45-frameworks-mom-yoy-analysis.tsx"},
+    {"code": "FR-ANALYSIS-018", "title": "Biểu đồ render phía trình duyệt", "description": "Hệ thống phải vẽ các khối kết quả phân tích bằng chart-registry ở trình duyệt, không có endpoint render phía server; trang chọn biểu đồ độc lập chưa có nguồn dữ liệu backend.", "priority": "Should", "status": "Một phần", "source": "frontend/components/charts/chart-registry.tsx"},
+    {"code": "FR-ANALYSIS-019", "title": "Trang chủ doanh nghiệp", "description": "Hệ thống phải hiển thị trang chủ bằng dữ liệu thật của tenant (trạng thái pipeline, North Star, hạn mức, NOV theo tháng, lần phân tích gần nhất, insight), mỗi ô truy vấn độc lập và ô chưa có dữ liệu phải nói rõ là chưa có.", "priority": "Must", "status": "Đã có", "source": "API: GET /dashboard/state"},
+    {"code": "FR-ANALYSIS-020", "title": "Tuỳ chỉnh bố cục dashboard", "description": "Hệ thống phải cho người dùng thêm, bớt, sắp xếp và đổi cỡ widget trang chủ rồi lưu lại; hiện chỉ có màn hình với bố cục mặc định, endpoint /dashboard/preferences không tồn tại và trang chủ không đọc bố cục này.", "priority": "Could", "status": "Một phần", "source": "frontend/components/p2/templates/10-dashboard-customize.tsx"},
+    {"code": "FR-ANALYSIS-021", "title": "Ô North Star", "description": "Hệ thống phải trả tổng doanh thu có nguy cơ, phần đã được xử lý, số khách có nguy cơ và số khách đã xử lý của doanh nghiệp, đọc từ gold_features.", "priority": "Must", "status": "Đã có", "source": "API: GET /dashboard/north-star"},
+    {"code": "FR-ANALYSIS-022", "title": "Insight từ lần phân tích gần nhất", "description": "Hệ thống phải trả các thẻ insight (tiêu đề, nội dung, loại trend/anomaly/opportunity/risk) sinh từ lần phân tích done gần nhất, kèm kết quả đối chiếu số liệu và câu nhắc kiểm tra trước khi hành động.", "priority": "Must", "status": "Đã có", "source": "API: GET /insights/feed"},
+    {"code": "FR-ANALYSIS-023", "title": "Tạo insight và chi tiết insight", "description": "Hệ thống phải cho người dùng tạo insight theo câu hỏi, xem chi tiết 3 tuyến (chuyện gì, vì sao, nên làm gì) và chuyển insight thành quyết định; hiện chỉ có màn hình, các endpoint /insights/generate và /insights/{id} chưa có ở backend.", "priority": "Should", "status": "Một phần", "source": "frontend/components/p2/templates/27-insights-generate.tsx"},
+    {"code": "FR-ANALYSIS-024", "title": "Đánh giá sức khoẻ doanh nghiệp", "description": "Hệ thống phải chấm 5 trục (doanh thu, khách hàng, chất lượng dữ liệu, tri thức, vận hành) từ dữ liệu đã có, xác định giai đoạn, viết nhận định và gợi ý, lưu từng kỳ để so sánh.", "priority": "Should", "status": "Đã có", "source": "API: POST /maturity/assess"},
+    {"code": "FR-ANALYSIS-025", "title": "NOV theo tháng và trạng thái ROI", "description": "Hệ thống phải trả bản NOV mới nhất (doanh thu, chi phí theo nhóm, NOV, phân loại dương/âm), chuỗi NOV tối đa 24 tháng và trạng thái đăng ký ROI-Hybrid của doanh nghiệp.", "priority": "Should", "status": "Đã có", "source": "API: GET /economics/nov/current"}
+  ],
+  "rules": [
+    {"code": "RULE-ANALYSIS-01", "rule": "Một mẫu chỉ đủ điều kiện khi dữ liệu đạt số dòng tối thiểu, có kiểu cột yêu cầu và đúng mục đích: ví dụ churn và cohort cần cột ngày, mục đích customer_master hoặc transaction_list và từ 100 dòng; clustering cần từ 50 dòng; bank_classify cần đồng thời cột tiền và cột văn bản.", "source": "services/ai-orchestrator/reasoning/legacy_analytics/template_registry.py"},
+    {"code": "RULE-ANALYSIS-02", "rule": "Khách được coi là rời bỏ khi không mua trong 90 ngày sau mốc cắt (KAORI_CHURN_HORIZON_DAYS). ML chỉ thay RFM khi AUC cao hơn RFM ít nhất 0,03; khi AUC tốt nhất dưới 0,60 thì nhóm nguy cơ chỉ mang tính tham khảo; không backtest được thì giữ RFM và nêu đúng lý do.", "source": "services/ai-orchestrator/reasoning/legacy_analytics/engines/churn_ml.py"},
+    {"code": "RULE-ANALYSIS-03", "rule": "Ngoại lai chỉ được đánh dấu, không bao giờ bị xoá khỏi phép tính tổng; ngưỡng modified z-score mặc định 3,5 (KAORI_OUTLIER_MAD_Z).", "source": "services/ai-orchestrator/reasoning/legacy_analytics/outliers.py"},
+    {"code": "RULE-ANALYSIS-04", "rule": "Cột thiếu trên 20% giá trị thì bỏ cột thay vì bỏ dòng; nếu tổng số dòng bị loại vượt 30% (KAORI_MISSING_MAX_DROP_PCT) thì kết quả bị gắn cờ chỉ đại diện một phần dữ liệu.", "source": "services/ai-orchestrator/reasoning/legacy_analytics/missing_data.py"},
+    {"code": "RULE-ANALYSIS-05", "rule": "Phân nhóm chỉ được gọi là có nhóm thật khi silhouette từ 0,50 trở lên; hồi quy chỉ được gọi là dùng được khi r² từ 0,30 trở lên (KAORI_FIT_MIN_SILHOUETTE, KAORI_FIT_MIN_R2).", "source": "services/ai-orchestrator/reasoning/legacy_analytics/fit_diagnostics.py"},
+    {"code": "RULE-ANALYSIS-06", "rule": "Lần chạy chỉ ở trạng thái error khi mọi mẫu đều lỗi; nhận xét AI lỗi hoặc quá thời gian không làm đổi trạng thái lần chạy.", "source": "services/ai-orchestrator/reasoning/legacy_analytics/runner.py"},
+    {"code": "RULE-ANALYSIS-07", "rule": "Tầng intermediate và advanced cần đúng một khung trong swot/6w/2h/fishbone, một câu hỏi và từ 2 đến 5 nguồn; advanced bắt buộc consent_external=true và chỉ MANAGER được duyệt lần chạy đang chờ.", "source": "services/ai-orchestrator/routers/multi_tier.py"},
+    {"code": "RULE-ANALYSIS-08", "rule": "Lần chạy phân tích kẹt ở queued hoặc running quá 30 phút (ANALYSIS_RUN_STALE_MIN) bị watchdog chuyển sang error kèm lý do; kết quả các mẫu đã ghi vẫn được giữ.", "source": "services/ai-orchestrator/reasoning/legacy_analytics/watchdog.py"},
+    {"code": "RULE-ANALYSIS-09", "rule": "Request lấy insight không gọi LLM: chỉ đọc cache theo mã lần phân tích; chưa có cache thì trả generating=true và sinh ở tác vụ nền với khoá chống gọi trùng. Mọi khung và nhận xét mặc định dùng mô hình nội bộ, AI ngoài chỉ khi request đặt consent_external=true.", "source": "services/ai-orchestrator/routers/dashboard.py"},
+    {"code": "RULE-ANALYSIS-10", "rule": "Trục sức khoẻ thiếu dữ liệu được đánh dấu insufficient kèm hướng dẫn bổ sung, không chấm 0; nhãn điểm tổng theo ngưỡng 25/50/75 (Yếu, Trung bình, Khá, Tốt). North Star dùng revenue_at_risk > 0 làm dấu hiệu khách nguy cơ cao.", "source": "services/ai-orchestrator/reasoning/maturity/scorer.py"}
+  ],
+  "use_cases": [
+    {
+      "code": "UC-ANALYSIS-01",
+      "name": "Chạy phân tích theo mẫu",
+      "actor": "ANALYST",
+      "goal": "Có số liệu, biểu đồ và nhận xét từ dữ liệu vừa làm sạch",
+      "trigger": "Người dùng tới bước 4 của wizard sau khi run đạt silver_complete",
+      "preconditions": "Run có dữ liệu bảng ở Silver",
+      "postconditions": "analysis_runs ở done hoặc error; analysis_results có một dòng cho mỗi mẫu",
+      "main": [
+        "Màn hình gọi GET /analytics/templates?run_id= để lấy mẫu kèm cờ đủ điều kiện và form tham số",
+        "Người dùng chọn mẫu, chỉnh cột chỉ tiêu, cột thời gian, cột nhóm nếu cần",
+        "Người dùng bấm chạy; màn hình gọi POST /analytics/runs và nhận analysis_run_id",
+        "Hệ thống nạp Silver một lần, chạy các mẫu đồng thời và ghi kết quả từng mẫu",
+        "Hệ thống gọi LLM viết nhận xét từng mẫu và tổng quan",
+        "Màn hình bước 5 poll GET /analytics/runs/{analysis_run_id} và hiển thị kết quả"
+      ],
+      "alt": [
+        "AF-01: Người dùng bật AI ngoài ở bước 4 → cờ consent_external đi theo cấu hình lần chạy tới các lần gọi nhận xét",
+        "AF-02: Người dùng để trống tham số cột → engine tự chọn cột và ghi nguồn chọn là heuristic trong kết quả",
+        "AF-03: LLM lỗi hoặc quá thời gian → khối nhận xét hiện thông báo tạm chưa khả dụng, số liệu vẫn đầy đủ"
+      ],
+      "exceptions": [
+        "EX-01: Danh sách mẫu rỗng → 400",
+        "EX-02: Pipeline run không thuộc doanh nghiệp → 404",
+        "EX-03: Nguồn không có dữ liệu bảng ở Silver (ví dụ tài liệu văn bản) → lần chạy error kèm giải thích",
+        "EX-04: Worker dừng đột ngột → watchdog chuyển lần chạy sang error sau ngưỡng"
+      ],
+      "requirements": ["FR-ANALYSIS-001", "FR-ANALYSIS-002", "FR-ANALYSIS-003", "FR-ANALYSIS-004"],
+      "screens": ["/p2/pipelines/[id]/step-4-analyze", "/p2/pipelines/[id]/step-5-results"]
+    },
+    {
+      "code": "UC-ANALYSIS-02",
+      "name": "Kiểm chứng mô hình dự báo rời bỏ",
+      "actor": "MANAGER",
+      "goal": "Biết có nên hành động theo nhóm khách nguy cơ cao hay không",
+      "trigger": "Người dùng mở kết quả của lần chạy có mẫu churn",
+      "preconditions": "Dữ liệu có mã khách hàng, cột ngày và đủ lịch sử để backtest",
+      "postconditions": "Không đổi dữ liệu",
+      "main": [
+        "Engine tính điểm RFM và gắn nhãn nguy cơ Cao, Trung bình, Thấp cho từng khách",
+        "Engine cắt dữ liệu thành hai cửa sổ, học ở cửa sổ đầu và kiểm chứng ở cửa sổ sau",
+        "Engine so AUC của ML với RFM trên cùng tập kiểm chứng và chọn cách dùng",
+        "Engine ghi khối model_report gồm chỉ số của cả hai cách, các mốc ngày và ghi chú tin cậy",
+        "Màn hình hiện khối 'Kiểm chứng mô hình' với cách đang dùng và mức gấp mấy lần đoán bừa"
+      ],
+      "alt": [
+        "AF-01: ML thắng RFM đủ ngưỡng → hệ thống huấn luyện lại trên cửa sổ mới nhất và xếp nguy cơ theo xác suất ML",
+        "AF-02: AUC tốt nhất dưới ngưỡng tin cậy → ghi chú nói rõ dữ liệu chưa đủ tín hiệu, nhóm nguy cơ chỉ để tham khảo"
+      ],
+      "exceptions": [
+        "EX-01: Lịch sử quá ngắn, quá ít khách hoặc mọi khách cùng một kết cục → báo declined kèm lý do, giữ RFM",
+        "EX-02: Lần chạy cũ không có đủ trường trong model_report → khối hiện ghi chú cần chạy lại"
+      ],
+      "requirements": ["FR-ANALYSIS-005", "FR-ANALYSIS-006"],
+      "screens": ["/p2/analysis/runs/[id]", "/p2/pipelines/[id]/step-5-results"]
+    },
+    {
+      "code": "UC-ANALYSIS-03",
+      "name": "Chạy phân tích trung cấp theo khung",
+      "actor": "ANALYST",
+      "goal": "Trả lời một câu hỏi kinh doanh dựa trên nhiều nguồn dữ liệu",
+      "trigger": "Người dùng mở Phân tích > Trung cấp",
+      "preconditions": "Doanh nghiệp có ít nhất 2 nguồn Silver hoặc Gold",
+      "postconditions": "analysis_runs có một lần chạy tier intermediate ở done hoặc error",
+      "main": [
+        "Màn hình gọi GET /analysis/sources để liệt kê nguồn Silver và Gold",
+        "Người dùng chọn 2–5 nguồn, một khung và nhập câu hỏi",
+        "Màn hình gọi POST /analysis/runs với tier intermediate và nhận run_id",
+        "Hệ thống gọi LLM với nhãn các nguồn và schema của khung, lưu nội dung và nhận xét",
+        "Trang chi tiết poll GET /analysis/runs/{run_id} và hiển thị khung kết quả"
+      ],
+      "alt": [
+        "AF-01: Một tầng dữ liệu không liệt kê được → danh sách vẫn trả tầng còn lại kèm cảnh báo",
+        "AF-02: Tầng basic → người dùng chọn một pipeline run và danh sách mẫu, hệ thống chạy như UC-ANALYSIS-01"
+      ],
+      "exceptions": [
+        "EX-01: Thiếu khung, thiếu câu hỏi hoặc số nguồn ngoài khoảng 2–5 → 400",
+        "EX-02: LLM lỗi → lần chạy chuyển error, trang chi tiết hiện lý do"
+      ],
+      "requirements": ["FR-ANALYSIS-012", "FR-ANALYSIS-014"],
+      "screens": ["/p2/analysis", "/p2/analysis/basic", "/p2/analysis/intermediate", "/p2/analysis/runs/[id]"]
+    },
+    {
+      "code": "UC-ANALYSIS-04",
+      "name": "Chạy và duyệt phân tích nâng cao",
+      "actor": "MANAGER",
+      "goal": "Dùng AI ngoài cho câu hỏi khó trong khi vẫn kiểm soát việc dữ liệu rời hệ thống",
+      "trigger": "Người dùng mở Phân tích > Nâng cao",
+      "preconditions": "Người dùng đồng ý dùng AI ngoài cho lần chạy này",
+      "postconditions": "Lần chạy tier advanced ở awaiting_approval, done hoặc error; người duyệt và thời điểm duyệt được lưu",
+      "main": [
+        "Màn hình gọi GET /analysis/cross-workspaces, GET /analysis/quota/external-ai và GET /analysis/sources",
+        "Người dùng chọn nguồn, khung, nhập câu hỏi và bật đồng ý AI ngoài",
+        "Màn hình gọi POST /analysis/runs với tier advanced",
+        "Hệ thống kiểm tra cài đặt đồng ý AI ngoài của tenant để quyết định có cần duyệt",
+        "MANAGER mở chi tiết lần chạy và bấm duyệt; màn hình gọi POST /analysis/runs/{run_id}/approve",
+        "Hệ thống bắt đầu chạy và trang chi tiết poll tới khi xong"
+      ],
+      "alt": [
+        "AF-01: Tenant đã bật đồng ý AI ngoài ở cấp doanh nghiệp → lần chạy vào hàng đợi ngay, không cần duyệt",
+        "AF-02: Danh sách workspace chỉ có workspace hiện tại → lần chạy chỉ dùng dữ liệu của workspace đó"
+      ],
+      "exceptions": [
+        "EX-01: consent_external=false → 400",
+        "EX-02: Người duyệt không có role MANAGER → 403",
+        "EX-03: Lần chạy không tồn tại hoặc đã được xử lý → 404"
+      ],
+      "requirements": ["FR-ANALYSIS-012", "FR-ANALYSIS-013", "FR-ANALYSIS-014"],
+      "screens": ["/p2/analysis/advanced", "/p2/analysis/runs/[id]"]
+    },
+    {
+      "code": "UC-ANALYSIS-05",
+      "name": "Sinh khung phân tích",
+      "actor": "ANALYST",
+      "goal": "Có bản SWOT, 6W, 2H hoặc Fishbone cho một câu hỏi cụ thể",
+      "trigger": "Người dùng chọn một khung trên trang Khung phân tích",
+      "preconditions": "Đã đăng nhập",
+      "postconditions": "framework_runs có lần chạy ở ready hoặc failed",
+      "main": [
+        "Trang tổng quan gọi GET /frameworks/templates và GET /frameworks để hiện danh mục và lần chạy gần đây",
+        "Người dùng mở trang của khung, nhập câu hỏi và tuỳ chọn một pipeline run làm nguồn tham chiếu",
+        "Màn hình gọi POST /frameworks/generate và nhận run_id",
+        "Hệ thống gọi LLM với schema của khung, lưu nội dung và nhận xét",
+        "Màn hình poll GET /frameworks/{run_id} và vẽ khung kết quả"
+      ],
+      "alt": [
+        "AF-01: Người dùng bật AI ngoài → request gửi consent_external=true cho riêng lần gọi này",
+        "AF-02: Output của LLM sai schema → llm-gateway sửa một vòng trước khi báo lỗi"
+      ],
+      "exceptions": [
+        "EX-01: Mã khung không hợp lệ hoặc câu hỏi ngắn hơn 3 ký tự → 400",
+        "EX-02: LLM lỗi hoặc output vẫn sai schema → lần chạy failed kèm last_error"
+      ],
+      "requirements": ["FR-ANALYSIS-016", "FR-ANALYSIS-017"],
+      "screens": ["/p2/frameworks", "/p2/frameworks/swot", "/p2/frameworks/6w", "/p2/frameworks/2h", "/p2/frameworks/fishbone-ishikawa"]
+    },
+    {
+      "code": "UC-ANALYSIS-06",
+      "name": "Xem trang chủ và insight",
+      "actor": "MANAGER",
+      "goal": "Nắm tình hình doanh nghiệp và các nhận định đáng chú ý trong một màn",
+      "trigger": "Người dùng đăng nhập hoặc mở Tổng quan > Bảng điều khiển",
+      "preconditions": "Đã đăng nhập",
+      "postconditions": "Có thể một tác vụ nền sinh insight được khởi động; dữ liệu nghiệp vụ không đổi",
+      "main": [
+        "Trang chủ gọi độc lập trạng thái pipeline, North Star, hạn mức, NOV theo tháng, lần phân tích gần nhất, widget và insight",
+        "Hệ thống trả từng phần từ bảng thật của tenant",
+        "Với insight, hệ thống đọc cache của lần phân tích done gần nhất và trả ngay nếu có",
+        "Người dùng mở Insight > Tất cả Insight để xem và lọc danh sách thẻ"
+      ],
+      "alt": [
+        "AF-01: Chưa có cache insight → hệ thống trả generating=true và sinh ở tác vụ nền; lần mở sau sẽ có",
+        "AF-02: Doanh nghiệp chưa có lần phân tích nào → danh sách insight rỗng kèm gợi ý chạy phân tích",
+        "AF-03: Doanh nghiệp chưa tải dữ liệu → trạng thái no_data, trang chủ dẫn tới tải file"
+      ],
+      "exceptions": [
+        "EX-01: Một ô lỗi → chỉ ô đó hiện lỗi, các ô khác vẫn hiển thị",
+        "EX-02: Sinh insight nền lỗi → khoá được nhả để lần mở trang sau thử lại"
+      ],
+      "requirements": ["FR-ANALYSIS-019", "FR-ANALYSIS-021", "FR-ANALYSIS-022"],
+      "screens": ["/p2/dashboard/overview", "/p2/insights/list"]
+    },
+    {
+      "code": "UC-ANALYSIS-07",
+      "name": "Đánh giá sức khoẻ doanh nghiệp",
+      "actor": "MANAGER",
+      "goal": "Biết doanh nghiệp đang ở giai đoạn nào và nên bổ sung gì",
+      "trigger": "Người dùng bấm 'Đánh giá sức khoẻ' trên màn Sức khoẻ DN",
+      "preconditions": "Đã đăng nhập; càng nhiều dữ liệu và phân tích đã chạy thì càng nhiều trục chấm được",
+      "postconditions": "maturity_assessments có một kỳ mới ở done hoặc error",
+      "main": [
+        "Màn hình gọi POST /maturity/assess và nhận assessment_id",
+        "Hệ thống gom bằng chứng từ kết quả phân tích, điểm chất lượng pipeline, kho tri thức và hoạt động vận hành",
+        "Hệ thống chấm 5 trục, xác định giai đoạn và điểm tổng",
+        "AI viết nhận định và gợi ý từ các điểm đã chấm",
+        "Màn hình poll GET /maturity/latest và hiện điểm, thay đổi so với kỳ trước, điểm mạnh, rủi ro, cảnh báo và so sánh ngành"
+      ],
+      "alt": [
+        "AF-01: Một trục thiếu dữ liệu → trục hiện 'chưa đủ dữ liệu' kèm cách bổ sung",
+        "AF-02: LLM lỗi → kỳ đánh giá vẫn hoàn tất với điểm số, không có nhận định"
+      ],
+      "exceptions": [
+        "EX-01: Chưa có kỳ nào → GET /maturity/latest trả 404 và màn hình mời chạy lần đầu",
+        "EX-02: Tác vụ nền lỗi → kỳ đánh giá chuyển error kèm error_message"
+      ],
+      "requirements": ["FR-ANALYSIS-024"],
+      "screens": ["/p2/maturity"]
+    },
+    {
+      "code": "UC-ANALYSIS-08",
+      "name": "Xem giá trị AI và ROI",
+      "actor": "MANAGER",
+      "goal": "Biết AI đang tạo ra nhiều hơn hay ít hơn chi phí vận hành",
+      "trigger": "Người dùng mở Giá trị AI > NOV & ROI",
+      "preconditions": "Đã đăng nhập",
+      "postconditions": "Không đổi dữ liệu",
+      "main": [
+        "Màn hình gọi GET /economics/nov/current, GET /economics/nov/trend và GET /economics/roi/subscription",
+        "Hệ thống đọc nov_monthly_digests của tenant và trả bản mới nhất cùng chuỗi 6 tháng",
+        "Màn hình hiện NOV, doanh thu, chi phí theo nhóm và trạng thái ROI-Hybrid bằng VND"
+      ],
+      "alt": [
+        "AF-01: Chưa có bản NOV nào → hệ thống trả current=null với classification no_data, màn hình hiện trạng thái trống",
+        "AF-02: NOV âm → màn hình hiện giá trị âm và phân loại negative"
+      ],
+      "exceptions": [
+        "EX-01: Một trong ba truy vấn lỗi → khối tương ứng hiện lỗi, các khối khác vẫn hiển thị"
+      ],
+      "requirements": ["FR-ANALYSIS-025"],
+      "screens": ["/p2/economics"]
+    }
+  ],
+  "screens": [
+    {"route": "/p2/analysis", "name": "Tổng quan phân tích", "actor": "MANAGER, ANALYST, OPERATOR, VIEWER", "goal": "Xem lại mọi lần phân tích theo 3 nhóm: pipeline, theo tầng, khung", "state": "wired", "apis": ["GET /analytics/runs", "GET /analysis/runs", "GET /frameworks"]},
+    {"route": "/p2/analysis/hub", "name": "Trung tâm phân tích theo tầng", "actor": "MANAGER, ANALYST", "goal": "Chọn tầng phân tích và xem lần chạy gần đây", "state": "wired", "apis": ["GET /analysis/runs"], "notes": "Không có trong sidebar; mục 'Phân tích > Tổng quan' trỏ tới /p2/analysis."},
+    {"route": "/p2/analysis/basic", "name": "Phân tích cơ bản", "actor": "MANAGER, ANALYST, OPERATOR", "goal": "Chọn một pipeline run và các mẫu để chạy", "state": "wired", "apis": ["GET /pipelines", "GET /analysis/templates", "POST /analysis/runs"]},
+    {"route": "/p2/analysis/intermediate", "name": "Phân tích trung cấp", "actor": "MANAGER, ANALYST", "goal": "Chọn 2–5 nguồn, một khung và đặt câu hỏi", "state": "wired", "apis": ["GET /analysis/sources", "POST /analysis/runs"]},
+    {"route": "/p2/analysis/advanced", "name": "Phân tích nâng cao", "actor": "MANAGER, ANALYST", "goal": "Chạy phân tích dùng AI ngoài, có bước duyệt của MANAGER", "state": "wired", "apis": ["GET /analysis/cross-workspaces", "GET /analysis/quota/external-ai", "GET /analysis/sources", "POST /analysis/runs"], "notes": "Danh sách workspace luôn chỉ có workspace hiện tại; trần hạn mức AI ngoài đang viết cứng 100 ở backend."},
+    {"route": "/p2/analysis/runs/[id]", "name": "Chi tiết lần phân tích", "actor": "MANAGER, ANALYST, OPERATOR, VIEWER", "goal": "Xem nhận xét, khung kết quả, số liệu từng mẫu, khối 'Kiểm chứng mô hình' và duyệt lần chạy nâng cao", "state": "wired", "apis": ["GET /analysis/runs/{run_id}", "POST /analysis/runs/{run_id}/approve"]},
+    {"route": "/p2/analysis/scope", "name": "Phạm vi phân tích", "actor": "MANAGER", "goal": "Cấu hình phạm vi dữ liệu cho từng tầng phân tích", "state": "mock", "apis": [], "notes": "Component gọi /api/v2/enterprise/analysis/scope-policy không tồn tại, rồi hiện chính sách mặc định viết cứng; nút lưu báo lỗi. Sidebar 'Phân tích > Phạm vi' trỏ vào màn hình tĩnh này."},
+    {"route": "/p2/frameworks", "name": "Khung phân tích — tổng quan", "actor": "MANAGER, ANALYST, OPERATOR, VIEWER", "goal": "Xem danh mục khung và các lần chạy gần đây", "state": "wired", "apis": ["GET /frameworks/templates", "GET /frameworks"], "notes": "Có 2 thẻ dẫn tới MoM/YoY và khung tuỳ biến, là hai màn hình chưa có backend."},
+    {"route": "/p2/frameworks/swot", "name": "Khung SWOT", "actor": "MANAGER, ANALYST", "goal": "Sinh và xem bản SWOT cho một câu hỏi", "state": "wired", "apis": ["GET /pipelines", "POST /frameworks/generate", "GET /frameworks/{run_id}"]},
+    {"route": "/p2/frameworks/6w", "name": "Khung 6W", "actor": "MANAGER, ANALYST", "goal": "Sinh và xem bản 6W cho một câu hỏi", "state": "wired", "apis": ["GET /pipelines", "POST /frameworks/generate", "GET /frameworks/{run_id}"]},
+    {"route": "/p2/frameworks/2h", "name": "Khung 2H", "actor": "MANAGER, ANALYST", "goal": "Sinh và xem bản 2H cho một câu hỏi", "state": "wired", "apis": ["GET /pipelines", "POST /frameworks/generate", "GET /frameworks/{run_id}"]},
+    {"route": "/p2/frameworks/fishbone-ishikawa", "name": "Khung Fishbone", "actor": "MANAGER, ANALYST", "goal": "Sinh và xem sơ đồ nguyên nhân gốc cho một vấn đề", "state": "wired", "apis": ["GET /pipelines", "POST /frameworks/generate", "GET /frameworks/{run_id}"]},
+    {"route": "/p2/frameworks/mom-yoy-analysis", "name": "Khung MoM/YoY", "actor": "MANAGER, ANALYST", "goal": "So sánh một chỉ số theo tháng hoặc theo năm", "state": "mock", "apis": [], "notes": "Component gọi /api/v2/enterprise/frameworks/mom-yoy/metrics và /api/v2/enterprise/frameworks/generate, cả hai không tồn tại; màn hình chỉ hiện lỗi. Không có trong sidebar, vào được từ trang tổng quan khung."},
+    {"route": "/p2/frameworks/custom-analyst", "name": "Khung tuỳ biến", "actor": "MANAGER, ANALYST", "goal": "Tự định nghĩa các mục của một khung phân tích", "state": "mock", "apis": [], "notes": "Form chạy phía trình duyệt; nút lưu gọi /api/v2/enterprise/frameworks/custom không tồn tại. Không có trong sidebar."},
+    {"route": "/p2/charts/picker", "name": "Chọn biểu đồ", "actor": "MANAGER, ANALYST", "goal": "Chọn loại biểu đồ cho một nguồn Gold và thêm vào dashboard", "state": "mock", "apis": [], "notes": "15 loại biểu đồ viết cứng trong component. Nguồn dữ liệu gọi /data/gold/features và nút thêm gọi POST /dashboard/widgets, cả hai không có ở backend, nên danh sách nguồn luôn rỗng. Sidebar 'Biểu đồ > Chọn biểu đồ' trỏ vào đây; /p2/charts chỉ redirect tới trang này."},
+    {"route": "/p2/charts/categories", "name": "Biểu đồ theo loại", "actor": "MANAGER, ANALYST, OPERATOR, VIEWER", "goal": "Tra cứu các loại biểu đồ theo mục đích phân tích", "state": "mock", "apis": [], "notes": "Trang tham khảo tĩnh, không gọi API. Sidebar 'Biểu đồ > Theo loại' trỏ vào đây."},
+    {"route": "/p2/dashboard/overview", "name": "Trang chủ doanh nghiệp", "actor": "MANAGER, ANALYST, OPERATOR, VIEWER", "goal": "Xem North Star, NOV, hạn mức, lần phân tích gần nhất, cảnh báo và insight", "state": "wired", "apis": ["GET /dashboard/state", "GET /dashboard/north-star", "GET /billing/summary", "GET /insights/feed", "GET /economics/nov/trend", "GET /dossiers", "GET /analysis/runs", "GET /dashboard/widgets"], "notes": "Sidebar 'Tổng quan > Bảng điều khiển' trỏ /p2/dashboard, trang đó chỉ redirect tới đây."},
+    {"route": "/p2/dashboard/customize", "name": "Tuỳ chỉnh dashboard", "actor": "MANAGER", "goal": "Thêm, bớt, sắp xếp widget của trang chủ", "state": "mock", "apis": [], "notes": "Component gọi /dashboard/preferences (GET và PATCH) không tồn tại ở backend: luôn hiện bố cục mặc định viết cứng, nút lưu báo lỗi, và trang chủ không đọc bố cục này. Sidebar 'Tổng quan > Tuỳ chỉnh' trỏ vào màn hình tĩnh này."},
+    {"route": "/p2/insights/list", "name": "Tất cả insight", "actor": "MANAGER, ANALYST, OPERATOR, VIEWER", "goal": "Xem và lọc các thẻ insight của lần phân tích gần nhất", "state": "wired", "apis": ["GET /insights/feed", "GET /dashboard/north-star"], "notes": "Backend chỉ trả tiêu đề, nội dung, loại; mức ảnh hưởng suy từ loại, còn trạng thái, giá trị chỉ số và doanh thu rủi ro là giá trị mặc định ở trình duyệt. Lọc chạy phía trình duyệt, không phân trang. Sidebar 'Insight > Tất cả Insight' trỏ /p2/insights, trang đó redirect tới đây."},
+    {"route": "/p2/insights/generate", "name": "Tạo insight", "actor": "MANAGER, ANALYST", "goal": "Tạo insight theo câu hỏi trên một nguồn Gold hoặc một pipeline run", "state": "partial", "apis": ["GET /pipelines"], "notes": "Wizard 4 bước. Bước gửi gọi POST /insights/generate và danh sách nguồn Gold gọi /data/gold/features — cả hai không có ở backend; danh sách run đọc khoá items trong khi GET /pipelines trả khoá data, nên cũng rỗng. Sidebar 'Insight > Tạo Insight' trỏ vào màn hình chưa dùng được này."},
+    {"route": "/p2/insights/id-detail", "name": "Chi tiết insight", "actor": "MANAGER, ANALYST", "goal": "Xem insight theo 3 tuyến và chuyển thành quyết định", "state": "mock", "apis": [], "notes": "Component gọi /insights/{id} (GET, PATCH) và /insights/{id}/convert, đều không tồn tại ở backend; màn hình chỉ hiện lỗi. Không có route /p2/insights/[id] mà trang tạo insight chuyển tới."},
+    {"route": "/p2/maturity", "name": "Bản đồ sức khoẻ doanh nghiệp", "actor": "MANAGER, ANALYST, VIEWER", "goal": "Chạy và xem đánh giá 5 trục, giai đoạn, nhận định và so sánh ngành", "state": "wired", "apis": ["POST /maturity/assess", "GET /maturity/latest"]},
+    {"route": "/p2/economics", "name": "Giá trị AI — NOV và ROI", "actor": "MANAGER", "goal": "Xem NOV tháng mới nhất, xu hướng 6 tháng và trạng thái ROI-Hybrid", "state": "wired", "apis": ["GET /economics/nov/current", "GET /economics/nov/trend", "GET /economics/roi/subscription"]}
+  ],
+  "api_tags": [
+    "Analytics",
+    "Multi-tier Analysis",
+    "Frameworks",
+    "Dashboard & Insights",
+    "Dashboard widgets (NEXUS 2026-08-04)",
+    "North Star",
+    "Maturity (GĐ1b)",
+    "Operational Economics"
+  ],
+  "tables": [
+    "analysis_runs",
+    "analysis_results",
+    "framework_runs",
+    "maturity_assessments",
+    "industry_benchmark_snapshot",
+    "nov_monthly_digests"
+  ],
+  "open_questions": [
+    "Bản xây lại bằng Rust (quyết định 2026-11-22) hoãn engine Python trong services/ai-orchestrator/reasoning/legacy_analytics/. Các yêu cầu FR-ANALYSIS-001 đến FR-ANALYSIS-011 và tầng basic của FR-ANALYSIS-012 hiện 'Đã có' nhưng sẽ bị hoãn. Bước 4–5 của wizard hiển thị gì trong thời gian đó?",
+    "Insight (FR-ANALYSIS-022), hai trục doanh thu và khách hàng của bản đồ sức khoẻ (FR-ANALYSIS-024) và ô lần phân tích gần nhất trên trang chủ đều đọc analysis_results do engine Python ghi. Khi engine bị hoãn, các màn này lấy dữ liệu từ đâu?",
+    "Cờ tin cậy của backtest rời bỏ chỉ dựa trên AUC: khi gần như mọi khách đều rời đi, AUC vẫn có thể vượt ngưỡng dù nhóm nguy cơ cao không tốt hơn đoán bừa. Có cần thêm ngưỡng hiệu quả so với tỉ lệ rời bỏ nền không?",
+    "Điểm RFM lùi về điểm trung tính khi một chiều không chia được thành 5 nhóm (ví dụ đa số khách chỉ mua một lần), có thể khiến không khách nào được gắn nguy cơ cao. Đây là hành vi chấp nhận được hay phải sửa?",
+    "Watchdog lần chạy mồ côi mở kết nối xuyên tenant chỉ bằng cờ app.is_admin; đã ghi nhận trường hợp lượt quét lỗi vì biến tenant rỗng trên kết nối tái dùng và bản vá chưa nằm trên nhánh main. Bản xây lại bảo đảm lần chạy mồ côi luôn được đóng bằng cách nào?",
+    "North Star theo định nghĩa là tổng doanh thu rủi ro của khách có nhãn nguy cơ HIGH đã được xử lý; mã hiện dùng revenue_at_risk > 0 thay cho nhãn HIGH và lấy revenue_at_risk từ luật 90 ngày của tầng Gold, không từ mô hình rời bỏ. Định nghĩa nào là chuẩn?",
+    "Sidebar đang trỏ tới 5 màn hình chưa dùng được: Phân tích > Phạm vi, Tổng quan > Tuỳ chỉnh, Biểu đồ > Chọn biểu đồ, Biểu đồ > Theo loại, Insight > Tạo Insight. Làm backend cho chúng hay ẩn khỏi menu?",
+    "FRD liệt kê khung MoM và 5Why (FR-ENT-11); backend chỉ có swot, 6w, 2h, fishbone và ràng buộc DB cũng chỉ cho 4 mã này. MoM/YoY, 5Why và khung tuỳ biến có còn trong phạm vi không?"
+  ]
+}

@@ -15,6 +15,8 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0011 | 2026-11-23 00:28 | Kaori (Claude) | BASE: B1 xong (schema lõi 0153, lệnh migrate) | BASE 0.1.0→0.2.0 |
+| CHG-0010 | 2026-11-23 00:21 | Kaori (Claude) | CR-011: kế hoạch nền dựng module (BASE); thứ tự S1–S7 thay bằng nền + module theo nhu cầu khách | BASE ∅→0.1.0, CR 0.5.0→0.6.0, HOME 0.5.0→0.6.0, REBUILD-RUST 0.4.0→0.5.0 |
 | CHG-0009 | 2026-11-22 23:55 | Kaori (Claude) | CR-010 bước 1–2 xong (kaori-db, hàng đợi Postgres, PR #461); GAP-039 ghi bốn chỗ lớp truy cập dữ liệu còn dựa vào kỷ luật | BA-REVIEW 0.4.0→0.5.0, GAPS 0.4.0→0.5.0, PLAN-GAPS 0.3.0→0.4.0 |
 | CHG-0008 | 2026-11-22 23:26 | Kaori (Claude) | CR-010 đã duyệt: thứ tự thực hiện (PLAN-GAPS mục 5); dọn chữ 'hoãn' còn sót về phần phân tích (REBUILD-RUST, GAP-022, R-02, ANALYSIS) | BRD 0.4.0→0.5.0, CR 0.4.0→0.5.0, FDD-ANALYSIS 0.4.0→0.5.0, GAPS 0.3.0→0.4.0, PLAN-GAPS 0.2.0→0.3.0, RAID 0.3.0→0.4.0, REBUILD-RUST 0.3.0→0.4.0 |
 | CHG-0007 | 2026-11-22 23:08 | Kaori (Claude) | Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038 | ADR-0010 0.1.0→0.2.0, ADR-0016 0.1.0→0.2.0, ADR-0038 0.1.0→0.2.0, ADR-0043 ∅→0.1.0, ADR-0044 ∅→0.1.0, ARCH 0.2.0→0.3.0, BA-REVIEW 0.3.0→0.4.0, BRD 0.3.0→0.4.0 … (+26) |

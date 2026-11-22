@@ -7,11 +7,11 @@
    "doc_type": "home",
    "section": "0",
    "parent": "",
-   "version": "0.5.0",
+   "version": "0.6.0",
    "status": "in_review",
    "path": "pages/HOME.md",
    "source": "docs/source/pages/HOME.md",
-   "hash": "913449d9613c38558407f0d151f490db74cc76aba10524d6780d569e8a14dd9b"
+   "hash": "9b53ff81751cd0a52e2a2f4be7c692bdfacba6f98dcf9081ac14562c49615396"
   },
   {
    "code": "PRINCIPLES",
@@ -139,11 +139,11 @@
    "doc_type": "business",
    "section": "2",
    "parent": "",
-   "version": "0.5.0",
+   "version": "0.6.0",
    "status": "in_review",
    "path": "pages/CR.md",
    "source": "docs/source/pages/business/CR.md",
-   "hash": "eaa3bd89d31a7219b1e19d0e4a19cb19b2a06c69ea4275a6049eb415518941d5"
+   "hash": "c3f0f309bc43cd5da9523126a9362c69325fd1ef4289044974c66925a3c6e9c3"
   },
   {
    "code": "GAPS",
@@ -343,11 +343,23 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.4.0",
+   "version": "0.5.0",
    "status": "in_review",
    "path": "pages/REBUILD-RUST.md",
    "source": "docs/source/pages/architecture/REBUILD-RUST.md",
-   "hash": "748c6bd962477cd1309a8533f0d07b182e74ca24ac0ca4d1faf00c950bb54c21"
+   "hash": "74107a54fe11c95f6a3f836ad8fff5048b2265e1d6c48f45afb3895030283bba"
+  },
+  {
+   "code": "BASE",
+   "title": "Nền dựng module: vào doanh nghiệp là xây được ngay",
+   "doc_type": "plan",
+   "section": "3",
+   "parent": "",
+   "version": "0.2.0",
+   "status": "in_review",
+   "path": "pages/BASE.md",
+   "source": "docs/source/pages/architecture/BASE.md",
+   "hash": "868329160c1e3367ed1174e1d06a2893dab17daa7cc79d6aadb7ba08e73c3e5a"
   },
   {
    "code": "DEPLOY-AWS",

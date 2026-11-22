@@ -2,16 +2,18 @@
 code: REBUILD-RUST
 title: "Kế hoạch xây lại: backend Rust, frontend Next.js"
 doc_type: plan
-version: 0.4.0
+version: 0.5.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/pages/architecture/REBUILD-RUST.md
-hash: sha256:748c6bd962477cd1309a8533f0d07b182e74ca24ac0ca4d1faf00c950bb54c21
+hash: sha256:74107a54fe11c95f6a3f836ad8fff5048b2265e1d6c48f45afb3895030283bba
 ---
 
 # Kế hoạch xây lại: backend Rust, frontend Next.js
 
 > Quyết định của Product Owner ngày 22/11/2026: xây lại mới hoàn toàn bằng Rust và Next.js, không dùng Java hay Python. Phần phân tích hiện viết bằng Python được xây lại sau, và trong lúc đó vẫn phục vụ khách (CR-009). Năm lựa chọn ở mục 8 đã được Product Owner chốt cùng ngày. Lát S0 đã bắt đầu: phần nền lỗi và log nằm ở `backend/`, xem [ERR-LOG](ERR-LOG.md). Cách triển khai trên AWS, scale và phục vụ doanh nghiệp nhiều pháp nhân: [DEPLOY-AWS](DEPLOY-AWS.md).
+>
+> **Cập nhật 23/11/2026 (CR-011):** thứ tự ở mục 4 được thay bằng [BASE](BASE.md) cho phần nền: dựng nền và bộ dựng module trước, các lát nghiệp vụ S4–S7 trở thành module dựng theo nhu cầu khách.
 
 ## 1. Hiện trạng phải thay
 

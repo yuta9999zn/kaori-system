@@ -2,11 +2,11 @@
 code: FDD-ORG
 title: "Thiết kế chức năng: Tổ chức doanh nghiệp"
 doc_type: fdd
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/ORG.json
-hash: sha256:666cf338a08a2547317f3f27fdbe420e7eb6781fe97d8161c440227d50192a95
+hash: sha256:7827b579814174a14b94830ad2b683688bf3ad621a26f86183553eae5620e4af
 ---
 
 # Thiết kế chức năng: Tổ chức doanh nghiệp
@@ -224,7 +224,14 @@ flowchart LR
 | SRD-ORG-10 | `/p2/subscription/upgrade` | Nâng cấp gói cước | MANAGER | Bản dựng tĩnh | 0 |
 | SRD-ORG-11 | `/p2/onboarding/bootstrap-preview` | Xem trước bootstrap theo ngành | MANAGER | Đã nối API | 2 |
 | SRD-ORG-12 | `/p2/settings` | Cài đặt doanh nghiệp | MANAGER, OPERATOR, ANALYST, VIEWER | Đã nối API | 2 |
-## 9. Câu hỏi mở
+## 9. Khoảng trống và giải pháp
+
+Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm giải pháp đề xuất và lát cắt sẽ làm. Sổ đầy đủ: [GAPS](GAPS.md).
+
+| Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
+|---|---|---|---|---|---|---|
+| GAP-009 | **Chưa mô hình hoá được doanh nghiệp ở nhiều nước**<br>Pháp nhân chưa có cột quốc gia, tiền tệ hạch toán, nơi lưu dữ liệu. Quyền chỉ có hai mức: một pháp nhân, hoặc quản trị toàn hệ thống. | Cao | Thêm `country_code`, `base_currency`, `locale`, `home_cell` cho pháp nhân; bảng tỉ giá theo ngày. Phiên làm việc mang phạm vi pháp nhân lấy từ quyền đã cấp; policy RLS so với phạm vi đó. Báo cáo hợp nhất chỉ đọc số liệu tổng hợp. | S1 (phạm vi trong token) · S3 (cột và quyền) | Đề xuất | Đã kiểm trong mã |
+## 10. Câu hỏi mở
 
 - Sidebar trỏ tới /p2/users và /p2/subscription nhưng hai địa chỉ này không có trang; trang thật là /p2/users/manager và /p2/subscription/quota-screen. Địa chỉ chính thức của hai màn hình này là gì?
 - Hai màn hình gói cước /p2 gọi /api/v1/subscription/* chưa tồn tại, trong khi backend phục vụ ở /api/v1/enterprises/me/subscription. Sửa giao diện theo backend hay thêm đường dẫn mới?

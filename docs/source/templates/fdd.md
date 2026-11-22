@@ -53,6 +53,12 @@ Luồng chi tiết của từng use case: [[page:PRD-{{doc.code}}]].
 
 {{macro:screens module={{doc.code}}}}
 
-## 9. Câu hỏi mở
+## 9. Khoảng trống và giải pháp
+
+Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm giải pháp đề xuất và lát cắt sẽ làm. Sổ đầy đủ: [[page:GAPS]].
+
+{{macro:gaps module={{doc.code}}}}
+
+## 10. Câu hỏi mở
 
 {{macro:open-questions module={{doc.code}}}}

@@ -2,11 +2,11 @@
 code: FDD-DATA
 title: "Thiết kế chức năng: Dữ liệu và pipeline"
 doc_type: fdd
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/DATA.json
-hash: sha256:1016037354ba2edf4a203ce611d0529c4ad082dd910c9a78a50c5fde8d2482b0
+hash: sha256:adbd0a3be8ee53b8f824cf77e4625dfc2b84e27038081683a5bf7d4162a1a570
 ---
 
 # Thiết kế chức năng: Dữ liệu và pipeline
@@ -266,7 +266,14 @@ flowchart LR
 | SRD-DATA-16 | `/p2/auto-db/schema-suggestion` | Auto DB — đề xuất lược đồ | MANAGER, ANALYST | Bản dựng tĩnh | 0 |
 | SRD-DATA-17 | `/p2/auto-db/form-generate` | Auto DB — sinh form | MANAGER, ANALYST | Bản dựng tĩnh | 0 |
 | SRD-DATA-18 | `/p2/auto-db/quality-trend` | Auto DB — xu hướng chất lượng | MANAGER, ANALYST | Bản dựng tĩnh | 0 |
-## 9. Câu hỏi mở
+## 9. Khoảng trống và giải pháp
+
+Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm giải pháp đề xuất và lát cắt sẽ làm. Sổ đầy đủ: [GAPS](GAPS.md).
+
+| Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
+|---|---|---|---|---|---|---|
+| GAP-024 | **Dữ liệu chỉ vào được bằng tệp tải lên**<br>Chưa có kết nối trực tiếp tới phần mềm kế toán, bán hàng, quản lý khách hàng của doanh nghiệp. | Trung bình | Thêm cổng `Connector`: mỗi nguồn là một bộ nối đưa dữ liệu vào tầng Bronze theo đúng đường của tệp tải lên. Bắt đầu bằng nhập qua API và webhook; kết nối theo từng phần mềm làm theo nhu cầu của khách. | Sau S4 · kaori-pipeline | Đề xuất | Theo tài liệu |
+## 10. Câu hỏi mở
 
 - URD ghi VIEWER bị 403 khi tải file hoặc sửa ánh xạ, OPERATOR chỉ được Apply/Skip luật; backend hiện không kiểm tra role trên bất kỳ endpoint nào của phân hệ. Bản xây lại có áp phân quyền này không, và theo role hay theo permission claim?
 - URD và CLAUDE.md yêu cầu cổng chất lượng Silver ≥ 80% trước khi lên Gold; mã hiện tại luôn phát silver.complete bất kể điểm. Có giữ cổng này không, ngưỡng theo tenant hay cố định?

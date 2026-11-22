@@ -2,11 +2,11 @@
 code: FDD-AI
 title: "Thiết kế chức năng: Trợ lý AI và cửa LLM"
 doc_type: fdd
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/AI.json
-hash: sha256:f5b81460eb46d1d36f7dc0100c25b4a7a8822dd482b0457178b2a407f9c6e92e
+hash: sha256:4cefd2600af8ffa6ded46328d36274c39a08468c1b87bf83f5f511ad6d641701
 ---
 
 # Thiết kế chức năng: Trợ lý AI và cửa LLM
@@ -204,7 +204,20 @@ flowchart LR
 | SRD-AI-2 | `/p2/insights/knowledge-base` | Knowledge Base (kho tri thức) | MANAGER, OPERATOR, ANALYST, VIEWER | Đã nối API | 3 |
 | SRD-AI-3 | `/p2/dashboard/overview` | Bảng điều khiển — cột Trợ lý Kaori | MANAGER, OPERATOR, ANALYST, VIEWER | Đã nối API | 1 |
 | SRD-AI-4 | `/platform/llm-config` | Cấu hình tham số AI | SUPER_ADMIN, ADMIN | Đã nối API | 2 |
-## 9. Câu hỏi mở
+## 9. Khoảng trống và giải pháp
+
+Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm giải pháp đề xuất và lát cắt sẽ làm. Sổ đầy đủ: [GAPS](GAPS.md).
+
+| Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
+|---|---|---|---|---|---|---|
+| GAP-013 | **Cờ lưu dữ liệu trong nước không được đọc khi chọn mô hình**<br>Tên cờ `data_residency_strict` chỉ xuất hiện trong chú thích của cửa LLM, không có trong logic định tuyến. | Cao | Chính sách chọn mô hình là một hàm thuần: đầu vào gồm cờ lưu trong nước, consent của tenant, lựa chọn của lượt gọi, có dữ liệu cá nhân hay không; đầu ra là nhà cung cấp. Cờ lưu trong nước thắng mọi thứ. Kiểm thử bảng chân trị mang mã K-4. | S5 · kaori-llm | Đề xuất | Đã kiểm trong mã |
+| GAP-014 | **Không có lựa chọn dùng mô hình ngoài cho từng lượt gọi**<br>Tài liệu kiến trúc mô tả consent hai tầng (tenant và từng lượt gọi) nhưng mã không có trường `prefer_external`. | Trung bình | Thêm trường lựa chọn của lượt gọi vào yêu cầu suy luận; mặc định là không. Gọi ra ngoài chỉ khi cả hai tầng cùng đồng ý. | S5 · kaori-llm | Đề xuất | Đã kiểm trong mã |
+| GAP-015 | **Hai nơi ghi ngân sách AI, chỉ một nơi được ép**<br>Màn hình cài đặt AI ghi `monthly_budget_cents`; việc chặn khi hết ngân sách lại đọc hạn mức `llm_budget_cents_external`. Số người dùng đặt có thể không có tác dụng. | Trung bình | Một nguồn ngân sách duy nhất cho mỗi tenant. Màn hình cài đặt đọc và ghi đúng nguồn đó; hết ngân sách thì chuyển về mô hình nội bộ và báo cho người dùng. | S5 · kaori-llm | Đề xuất | Đã kiểm trong mã |
+| GAP-016 | **Che dữ liệu cá nhân trước khi gọi ra ngoài chưa đủ**<br>Việc che chỉ đi một chiều (không khôi phục khi nhận trả lời) và chưa che họ tên. | Cao | Che theo từng lượt gọi có bảng ánh xạ: thay bằng nhãn trước khi gửi, khôi phục khi nhận. Bộ nhận diện gồm thư điện tử, số điện thoại, số giấy tờ, họ tên tiếng Việt. Kiểm thử mang mã K-5 chặn và đọc lượt gọi ra ngoài. | S5 · kaori-llm | Đề xuất | Agent báo, chưa kiểm lại |
+| GAP-017 | **Nhãn công bố nội dung AI chưa tới người dùng ở trợ lý**<br>Backend phát sự kiện công bố nhưng giao diện trợ lý không xử lý; khung trợ lý chưa gắn vào cổng doanh nghiệp. | Trung bình | Giao diện hiển thị nhãn AI từ sự kiện công bố ở mọi câu trả lời; khung trợ lý là thành phần của khung cổng doanh nghiệp. Ca kiểm thử giao diện mang mã K-24. | S5 · frontend | Đề xuất | Agent báo, chưa kiểm lại |
+| GAP-018 | **Bộ kiểm tra an toàn đầu vào và đầu ra không nằm trên đường suy luận chính**<br>Có mô-đun kiểm tra an toàn nhưng endpoint suy luận chính không gọi tới. | Trung bình | Một đường ống cố định cho mọi lượt gọi: kiểm đầu vào, chọn mô hình, che dữ liệu, gọi, kiểm lược đồ đầu ra, kiểm đầu ra, ghi kiểm toán. Không có đường tắt. | S5 · kaori-llm | Đề xuất | Agent báo, chưa kiểm lại |
+| GAP-019 | **Nhánh từ chối khi thiếu căn cứ gần như không bao giờ chạy**<br>Điểm phủ tri thức cộng dồn độ tương đồng của nhiều trích dẫn, nên nhiều trích dẫn yếu vẫn vượt ngưỡng. | Cao | Đặt ngưỡng tối thiểu cho từng trích dẫn và lấy trích dẫn tốt nhất làm căn cứ. Bộ câu hỏi ngoài kho tri thức trong kiểm thử AI phải bị từ chối toàn bộ. | S5 · kaori-llm | Đề xuất | Theo tài liệu |
+## 10. Câu hỏi mở
 
 - Ngân sách tháng nhập ở màn Cài đặt AI (monthly_budget_cents) chưa được gateway dùng; trần đang có hiệu lực là llm_budget_cents_external trong tenant_quotas, tính trên toàn bộ thời gian. Trần nào là chuẩn, và khi chạm trần thì hạ về Qwen im lặng hay phải báo cho MANAGER?
 - Tài liệu ghi tenant có data_residency_strict=true luôn chạy Qwen kể cả khi đã consent, nhưng gateway chưa có nhánh định tuyến nào đọc cờ này. Có cần bổ sung, và cờ lưu ở bảng nào?

@@ -3,7 +3,7 @@
 import re
 from collections import Counter
 from .core import table, cell
-from .ba import SCREEN_STATE, REQ_STATUS, PENDING_ROUTE_MOVES
+from .ba import SCREEN_STATE, REQ_STATUS
 
 
 def _mod(ctx, a):
@@ -258,8 +258,7 @@ def coverage(ctx, page, a):
         rest = sorted(t for t in ctx.m.entities if t not in used)
         return (f"Còn **{len(rest)}** bảng chưa gán phân hệ:\n\n" + ", ".join(f"`{t}`" for t in rest)) if rest else "_Mọi bảng đã thuộc một phân hệ._"
     used = {s.get("route") for m in ctx.m.modules for s in m.get("screens", [])}
-    moved = set(PENDING_ROUTE_MOVES)
-    rest = sorted(r for r in ctx.m.routes if r not in used and r not in moved and (r.startswith(("/p2", "/platform")) or r in ("/login", "/register")))
+    rest = sorted(r for r in ctx.m.routes if r not in used and (r.startswith(("/p2", "/platform")) or r in ("/login", "/register")))
     return (f"Còn **{len(rest)}** trang chưa có trong đặc tả màn hình:\n\n" + ", ".join(f"`{r}`" for r in rest)) if rest else "_Mọi trang đã có đặc tả._"
 
 
@@ -317,7 +316,28 @@ def validation_rules(ctx, page, a):
     return table(["Mã", "Trường", "Kiểu", "Độ dài", "Cấu trúc", "Quy tắc", "Không hợp lệ khi", "Thông báo"], rows)
 
 
+def gaps(ctx, page, a):
+    """Khoảng trống và giải pháp. `module=X`: của một phân hệ; `area=CHUNG`: phần dùng chung; `summary=1`: bảng đếm."""
+    items = ctx.m.db["gaps"]
+    if a.get("summary"):
+        areas = ["CHUNG"] + [m["code"] for m in ctx.m.modules]
+        rows = []
+        for ar in areas:
+            mine = [g for g in items if g["area"] == ar]
+            if mine:
+                rows.append([ar, len(mine)] + [sum(1 for g in mine if g["impact"] == lv) for lv in ("Cao", "Trung bình", "Thấp")]
+                            + [sum(1 for g in mine if g["status"].startswith(("Đã có", "Đã sửa")))])
+        rows.append(["**Tổng**"] + [sum(r[i] for r in rows) for i in range(1, 6)])
+        return table(["Phạm vi", "Số khoảng trống", "Tác động cao", "Trung bình", "Thấp", "Đã có giải pháp chạy được"], rows)
+    area = a.get("module") or a.get("area")
+    mine = [g for g in items if not area or g["area"] == area]
+    rows = [[g["code"], f"**{g['title']}**<br>{g['current']}", g["impact"], g["solution"], g["where"], g["status"], g["verified"]] for g in mine]
+    return table(["Mã", "Khoảng trống và hiện trạng", "Tác động", "Giải pháp", "Làm ở", "Trạng thái", "Căn cứ"], rows,
+                 empty="_Chưa ghi nhận khoảng trống nào cho phạm vi này._")
+
+
 MACROS = {
+    "gaps": gaps,
     "modules": modules, "module-process": module_process, "actors": actors, "scope": scope, "features": features, "rules": rules,
     "use-cases": use_cases, "user-stories": user_stories, "uc-flows": uc_flows, "screens": screens, "screen-specs": screen_specs,
     "nav-map": nav_map, "entities": entities, "entity-specs": entity_specs, "erd": erd, "module-apis": apis,

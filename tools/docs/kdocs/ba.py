@@ -17,18 +17,9 @@ from .core import ROOT, SRC, read_json, read_text
 SNAPSHOT = ROOT / "infrastructure" / "postgres" / "schema_snapshot.txt"
 FE_APP = ROOT / "frontend" / "app"
 
-# Bốn nhóm trang của giao diện ver 1 đang được chuyển sang /p2 (PR #458).
-# Gỡ bảng này khi PR đó đã vào nhánh chính: lúc ấy trang nằm sẵn dưới /p2.
-PENDING_ROUTE_MOVES = {
-    "/customers": "/p2/customers", "/customers/[id]": "/p2/customers/[id]",
-    "/vendors": "/p2/vendors", "/vendors/[id]": "/p2/vendors/[id]",
-    "/contracts": "/p2/contracts/partners", "/settings": "/p2/settings", "/settings/ai": "/p2/settings/ai",
-}
-# Trang có trên máy nhưng chưa vào nhánh chính: thư mục `log/` từng bị .gitignore chặn (sửa ở PR #458).
-PENDING_ROUTES = {"/p2/decisions/log"}
 # Endpoint của các service chưa xuất OpenAPI (auth-service, llm-gateway): không đối chiếu được.
 UNLISTED_API_PREFIXES = ("/auth/", "/auth", "/platform", "/enterprises", "/users", "/workspaces", "/settings", "/v1/")
-DATABASES = ("principles", "stakeholders", "raid", "requirements", "changes", "acceptance", "messages", "validation_rules")
+DATABASES = ("principles", "stakeholders", "raid", "requirements", "changes", "acceptance", "messages", "validation_rules", "gaps")
 REQ_STATUS = ("Đã có", "Một phần", "Chưa có", "Hoãn")
 SCREEN_STATE = {"wired": "Đã nối API", "partial": "Nối một phần", "mock": "Bản dựng tĩnh"}
 
@@ -73,8 +64,8 @@ def load_routes():
     for f in FE_APP.rglob("page.tsx"):
         parts = [s for s in f.relative_to(FE_APP).parts[:-1] if not (s.startswith("(") and s.endswith(")"))]
         r = "/" + "/".join(parts)
-        routes.add(PENDING_ROUTE_MOVES.get(r, r))
-    return routes | PENDING_ROUTES
+        routes.add(r)
+    return routes
 
 
 def load_modules(order):
@@ -171,7 +162,14 @@ def data_errors(model):
         for t in m.get("api_tags", []):
             if t not in tags:
                 errs.append(f"{mc}: tag API `{t}` không có trong OpenAPI")
-    for name, pattern in (("principles", r"^PRN-\d{2}$"), ("stakeholders", r"^STK-\d{3}$"), ("raid", r"^[RADQI]-\d{2}$"),
+    areas = {m.get("code") for m in model.modules} | {"CHUNG"}
+    for g in model.db["gaps"]:
+        if g.get("area") not in areas:
+            errs.append(f"gaps/{g.get('code')}: `area` phải là mã một phân hệ hoặc CHUNG")
+        for field in ("title", "current", "verified", "impact", "solution", "where", "status"):
+            if not str(g.get(field, "")).strip():
+                errs.append(f"gaps/{g.get('code')}: thiếu `{field}` — khoảng trống nào cũng phải có hiện trạng và giải pháp")
+    for name, pattern in (("gaps", r"^GAP-\d{3}$"), ("principles", r"^PRN-\d{2}$"), ("stakeholders", r"^STK-\d{3}$"), ("raid", r"^[RADQI]-\d{2}$"),
                           ("requirements", r"^(BR|NFR|CON)-\d{3}$"), ("changes", r"^CR-\d{3}$"), ("acceptance", r"^AC-\d{3}$"),
                           ("validation_rules", r"^VR-\d{3}$"), ("messages", r"^(SYS-ERR|USR-ERR|BIZ-ERR|CFM|SUC|INF|WRN|HLP)-?\d+$")):
         for item in model.db[name]:

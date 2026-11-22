@@ -15,26 +15,15 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 
 {{macro:raid type=Question}}
 
-## 3. Phát hiện khi chuyển sổ thông báo và quy tắc ràng buộc
+## 3. Khoảng trống đã có giải pháp
 
-| # | Phát hiện | Cần quyết định |
-|---|---|---|
-| 1 | Mật khẩu, số điện thoại và ngày giờ mỗi thứ được định nghĩa hai lần với giới hạn khác nhau trong tài liệu cũ | Chọn một định nghĩa cho mỗi trường |
-| 2 | Một số quy tắc dẫn tới mã thông báo không tồn tại | Bổ sung thông báo hoặc sửa dẫn chiếu |
-| 3 | Biểu thức kiểm UUID trong tài liệu cũ chỉ nhận UUIDv4, trái với K-21 (UUIDv7) | Sửa quy tắc để nhận UUIDv7 |
-| 4 | Không thông báo nào có bản tiếng Anh trong sổ; bản dịch nằm rải trong mã frontend | Đưa bản dịch về sổ thông báo |
-| 5 | Hai mã lỗi của cửa LLM có trong danh mục nhưng mã nguồn không bao giờ phát ra | Bỏ khỏi danh mục hoặc cài đặt |
-| 6 | Backend dùng một mã lỗi nghiệp vụ cho trạng thái 503 | Theo [[page:ERR-LOG]], 503 thuộc lớp `unavailable` |
+Những chỗ còn thiếu đã có hướng giải quyết được ghi ở [[page:GAPS]], mỗi chỗ một mã, kèm hiện trạng, giải pháp và lát cắt sẽ làm. Ba khoảng trống đang chờ quyết định của Product Owner: GAP-020 (ngưỡng tin cậy của dự đoán), GAP-022 (thời điểm xây lại phần phân tích), GAP-031 (chọn một định nghĩa cho các trường bị định nghĩa hai lần).
 
-## 4. Khoảng trống so với mục tiêu chuyển đổi số
+{{macro:gaps summary=1}}
 
-| # | Khoảng trống | Liên quan |
-|---|---|---|
-| 1 | Đánh giá mức trưởng thành chưa đối chiếu được với bộ chỉ số DBI | [[page:PRINCIPLES]] mục 2, BR-008 |
-| 2 | Chưa có kết nối trực tiếp tới phần mềm kế toán và bán hàng; dữ liệu vào bằng tệp | BR-001 |
-| 3 | Vòng "quyết định rồi đo kết quả" mới ghi được quyết định, chưa tự đo kết quả sau đó | PRN-01, BR-004 |
-| 4 | Cờ tin cậy của dự đoán chỉ dựa vào khả năng xếp hạng | PRN-03, I-02 |
-| 5 | Chưa có cột quốc gia, tiền tệ, nơi lưu dữ liệu cho pháp nhân | PRN-08, [[page:DEPLOY-AWS]] |
+## 4. Quyết định về hạ tầng đang chờ
+
+Năm quyết định A1 tới A5 ở [[page:DEPLOY-AWS]] mục 7, và các câu hỏi pháp lý ở [[page:LEGAL]] mục 4.
 
 ## 5. Độ phủ của bộ tài liệu
 

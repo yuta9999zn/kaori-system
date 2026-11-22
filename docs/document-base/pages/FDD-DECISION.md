@@ -2,11 +2,11 @@
 code: FDD-DECISION
 title: "Thiết kế chức năng: Quyết định, rủi ro, chiến lược và báo cáo"
 doc_type: fdd
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/DECISION.json
-hash: sha256:f95e10de84733aee53121c1bf8cdc2705280a10e62e067646b8b0163ba2b7bf6
+hash: sha256:045dd42bd04823f5c0204f60a8ac93bc604439f8eca31a7c33e678c5efd3792a
 ---
 
 # Thiết kế chức năng: Quyết định, rủi ro, chiến lược và báo cáo
@@ -251,7 +251,14 @@ flowchart LR
 | SRD-DECISION-16 | `/p2/reports/builder` | Trình dựng báo cáo | MANAGER, ANALYST | Bản dựng tĩnh | 0 |
 | SRD-DECISION-17 | `/p2/reports/template` | Thư viện mẫu báo cáo | MANAGER, ANALYST | Bản dựng tĩnh | 0 |
 | SRD-DECISION-18 | `/p2/reports/distribution` | Phân phối báo cáo | MANAGER | Đã nối API | 4 |
-## 9. Câu hỏi mở
+## 9. Khoảng trống và giải pháp
+
+Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm giải pháp đề xuất và lát cắt sẽ làm. Sổ đầy đủ: [GAPS](GAPS.md).
+
+| Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
+|---|---|---|---|---|---|---|
+| GAP-025 | **Ghi được quyết định nhưng chưa đo được kết quả của nó**<br>Sổ quyết định lưu ai quyết định gì; chưa có bước tự đo lại chỉ số sau khi hành động. | Cao | Mỗi hành động theo một phát hiện khai chỉ số theo dõi và kỳ đo lại. Việc định kỳ đo chỉ số ở cuối kỳ và ghi kết quả cạnh quyết định. Báo cáo giá trị lấy từ đó. | S7 · sau lát phân tích | Đề xuất | Theo tài liệu |
+## 10. Câu hỏi mở
 
 - OKR đang có hai bản song song: auth-service (bảng okr_objectives / okr_key_results, màn hình đang dùng) và ai-orchestrator /p2/strategy/okr (bảng okrs / key_results / workflow_okr_links, chưa màn hình nào dùng). Bản nào là chuẩn, bản nào bỏ?
 - Các endpoint ghi đè, thu hồi ghi đè và đánh dấu đã hành động không kiểm tra vai trò. Vai trò nào được phép ghi đè quyết định của AI — chỉ MANAGER hay cả OPERATOR/ANALYST?

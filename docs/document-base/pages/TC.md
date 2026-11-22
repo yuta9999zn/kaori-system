@@ -15,7 +15,7 @@ Ca kiểm thử chức năng sinh từ luồng của use case, mỗi phân hệ 
 
 | Mã | Tài liệu | Phiên bản | Trạng thái |
 |---|---|---|---|
-| [TC-IDENTITY](TC-IDENTITY.md) | Ca kiểm thử: Định danh và truy cập | 0.1.0 | Đang duyệt |
+| [TC-IDENTITY](TC-IDENTITY.md) | Ca kiểm thử: Định danh và truy cập | 0.2.0 | Đang duyệt |
 | [TC-ORG](TC-ORG.md) | Ca kiểm thử: Tổ chức doanh nghiệp | 0.1.0 | Đang duyệt |
 | [TC-DATA](TC-DATA.md) | Ca kiểm thử: Dữ liệu và pipeline | 0.1.0 | Đang duyệt |
 | [TC-ANALYSIS](TC-ANALYSIS.md) | Ca kiểm thử: Phân tích và insight | 0.1.0 | Đang duyệt |

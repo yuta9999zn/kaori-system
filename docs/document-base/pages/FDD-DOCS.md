@@ -2,11 +2,11 @@
 code: FDD-DOCS
 title: "Thiết kế chức năng: Tài liệu, hợp đồng và phê duyệt"
 doc_type: fdd
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/DOCS.json
-hash: sha256:ca42d50cec6d42917dc28ccf6b1cb6ba7e5da5ca55575d2c056facaef74d1824
+hash: sha256:88c2d7c8e59d2fd47acc6fd3f42cc6a653ae985672e7ceb68d861568285d4653
 ---
 
 # Thiết kế chức năng: Tài liệu, hợp đồng và phê duyệt
@@ -228,7 +228,15 @@ flowchart LR
 | SRD-DOCS-4 | `/p2/approvals` | Duyệt & Phân quyền | MANAGER, approver | Đã nối API | 9 |
 | SRD-DOCS-5 | `/p2/dossiers` | Bộ hồ sơ gọi vốn | MANAGER | Đã nối API | 3 |
 | SRD-DOCS-6 | `/p2/dossiers/[id]` | Chi tiết bộ hồ sơ | MANAGER | Đã nối API | 6 |
-## 9. Câu hỏi mở
+## 9. Khoảng trống và giải pháp
+
+Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm giải pháp đề xuất và lát cắt sẽ làm. Sổ đầy đủ: [GAPS](GAPS.md).
+
+| Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
+|---|---|---|---|---|---|---|
+| GAP-026 | **Uỷ quyền duyệt không được xét khi duyệt**<br>Có chức năng tạo uỷ quyền duyệt nhưng bước xác định người duyệt không tính tới uỷ quyền đang hiệu lực. | Trung bình | Hàm xác định người được duyệt trả cả người được uỷ quyền còn hiệu lực; bản ghi duyệt ghi rõ duyệt thay ai. Ca kiểm thử cho uỷ quyền hết hạn và bị thu hồi. | S6 · kaori-documents | Đề xuất | Agent báo, chưa kiểm lại |
+| GAP-027 | **Hợp đồng không có bước hết hạn và chấm dứt**<br>Vòng đời hợp đồng dừng ở ký; không có endpoint hay việc định kỳ cho hết hạn và chấm dứt. | Trung bình | Bổ sung trạng thái hết hạn và chấm dứt; việc định kỳ chuyển trạng thái theo ngày hiệu lực và nhắc trước hạn. | S6 · kaori-documents | Đề xuất | Agent báo, chưa kiểm lại |
+## 10. Câu hỏi mở
 
 - Uỷ quyền duyệt đã lưu được nhưng chưa được xét khi duyệt và chưa có màn hình. Người được uỷ quyền có được duyệt mọi yêu cầu của người uỷ quyền hay chỉ theo phòng ban, và có cần ghi rõ 'duyệt thay' trong nhật ký không?
 - Hợp đồng chưa có cách chuyển sang hết hạn hay thanh lý. Hết hạn tính theo trường nào, ai được thanh lý, và có cần nhắc trước ngày hết hạn không?

@@ -7,7 +7,7 @@ CAND = re.compile(r"(<a\b.*?</a>|<code>.*?</code>|<[^>]+>)|(?<![\w/#.-])((?:SYS-
 REF = re.compile(r"\[\[(\w+):([^\]|]+)(?:\|([^\]]*))?\]\]")
 COLORS = {"grey", "blue", "green", "yellow", "red", "purple"}
 # Loại đối tượng được tự liên kết khi mã của nó xuất hiện trong văn bản (Kaori).
-AUTO_KINDS = ("k", "adr", "mig", "req", "rule", "uc", "scr", "msg", "vr", "prn", "raid", "stk", "ac", "cr", "chg", "page")
+AUTO_KINDS = ("k", "adr", "mig", "gap", "req", "rule", "uc", "scr", "msg", "vr", "prn", "raid", "stk", "ac", "cr", "chg", "page")
 
 
 def slug(text):

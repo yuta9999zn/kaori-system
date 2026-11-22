@@ -2,11 +2,11 @@
 code: TC-IDENTITY
 title: "Ca kiểm thử: Định danh và truy cập"
 doc_type: test
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/tc.md + docs/source/data/modules/IDENTITY.json
-hash: sha256:dcc5664a4d127d30852126cf7d31f43259c4ddeed6d5ce1dd611f60fdb4154fa
+hash: sha256:f37e7122d3752bea8b39c4508396fbca7941ed409856206dc1a29d60446e4f6a
 ---
 
 # Ca kiểm thử: Định danh và truy cập
@@ -102,3 +102,25 @@ Ca kiểm thử sinh từ luồng của use case: một ca cho luồng chính, m
 | TC-IDENTITY-07-AF01 | Luồng phụ | Người dùng được mời đổi mật khẩu ngay lần đăng nhập đầu; luồng này cần màn hình riêng, hiện chưa có | Theo mô tả của nhánh |
 | TC-IDENTITY-07-EX01 | Ngoại lệ | Mật khẩu hiện tại sai | hệ thống trả 400 INVALID_PASSWORD |
 | TC-IDENTITY-07-EX02 | Ngoại lệ | Request không đi qua gateway nên thiếu X-User-ID | hệ thống trả 401 UNAUTHENTICATED |
+
+### UC-IDENTITY-08 · Đồng ý chính sách khi đăng ký
+
+Điều kiện trước: Có khoá kích hoạt hợp lệ; hai văn bản đã có phiên bản hiện hành
+
+| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
+|---|---|---|---|
+| TC-IDENTITY-08-MAIN | Luồng chính | Người dùng điền thông tin đăng ký → Người dùng mở và đọc toàn văn từng văn bản → Người dùng tự đánh dấu hai ô đồng ý → Người dùng bấm đăng ký → Hệ thống kiểm phiên bản đã đồng ý là bản hiện hành → Hệ thống tạo tài khoản và hai bản ghi đồng ý trong cùng một giao dịch | Tài khoản được tạo cùng hai bản ghi đồng ý |
+| TC-IDENTITY-08-AF01 | Luồng phụ | Người dùng đổi ngôn ngữ giao diện | toàn văn hiển thị bằng ngôn ngữ mới, các ô đồng ý trở về chưa đánh dấu |
+| TC-IDENTITY-08-EX01 | Ngoại lệ | Thiếu một trong hai ô | nút đăng ký không bật; gọi thẳng API thì nhận lỗi POLICY.CONSENT_MISSING, không tài khoản nào được tạo |
+| TC-IDENTITY-08-EX02 | Ngoại lệ | Chính sách vừa có phiên bản mới trong lúc người dùng điền form | hệ thống trả POLICY.VERSION_OUTDATED, giao diện tải bản mới và yêu cầu đồng ý lại |
+
+### UC-IDENTITY-09 · Đồng ý lại khi đăng nhập
+
+Điều kiện trước: Tài khoản hợp lệ
+
+| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
+|---|---|---|---|
+| TC-IDENTITY-09-MAIN | Luồng chính | Người dùng đăng nhập → Hệ thống báo còn thiếu sự đồng ý và danh sách phiên bản → Giao diện hiện điều đã thay đổi và toàn văn → Người dùng đánh dấu và bấm đồng ý → Hệ thống ghi bản ghi đồng ý → Người dùng vào hệ thống | Có bản ghi đồng ý cho bản hiện hành; người dùng vào được hệ thống |
+| TC-IDENTITY-09-AF01 | Luồng phụ | Người dùng được mời hoặc đăng nhập một lần lần đầu | cùng màn hình, không có phần điều đã thay đổi |
+| TC-IDENTITY-09-EX01 | Ngoại lệ | Người dùng không đồng ý | hệ thống đăng xuất; tài khoản giữ nguyên nhưng chưa dùng được |
+| TC-IDENTITY-09-EX02 | Ngoại lệ | Token chưa đồng ý gọi một endpoint nghiệp vụ | lỗi 403 POLICY.CONSENT_REQUIRED |

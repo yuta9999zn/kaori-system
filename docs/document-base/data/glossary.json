@@ -414,7 +414,7 @@
  {
   "term": "consent",
   "en": "consent",
-  "vi": "Sự đồng ý của khách cho phép gửi dữ liệu tới nhà cung cấp AI bên ngoài.",
+  "vi": "Sự đồng ý. Hai nghĩa trong Kaori: (1) người dùng đồng ý Điều khoản sử dụng và Chính sách bảo vệ dữ liệu cá nhân trước khi có tài khoản; (2) doanh nghiệp cho phép gửi dữ liệu tới nhà cung cấp AI bên ngoài.",
   "category": "AI và phân tích",
   "ci": true
  },

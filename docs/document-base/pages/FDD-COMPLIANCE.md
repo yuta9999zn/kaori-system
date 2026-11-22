@@ -2,11 +2,11 @@
 code: FDD-COMPLIANCE
 title: "Thiết kế chức năng: Tuân thủ và kiểm toán"
 doc_type: fdd
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/COMPLIANCE.json
-hash: sha256:f477035a260c674c31c6fb3acebfff5c86e3e73747ae9fab507ec51690697b9e
+hash: sha256:f48c2860014a4586e7eb90e0ae94ed33539c5a7bf03169c2d3778ba590f051c6
 ---
 
 # Thiết kế chức năng: Tuân thủ và kiểm toán
@@ -175,7 +175,12 @@ flowchart LR
 |---|---|---|---|---|---|
 | SRD-COMPLIANCE-1 | `/p2/compliance` | Tuân thủ EU AI Act | MANAGER, OPERATOR, ANALYST, VIEWER | Đã nối API | 2 |
 | SRD-COMPLIANCE-2 | `/p2/authz/audits` | Nhật ký phân quyền | MANAGER | Bản dựng tĩnh | 0 |
-## 9. Câu hỏi mở
+## 9. Khoảng trống và giải pháp
+
+Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm giải pháp đề xuất và lát cắt sẽ làm. Sổ đầy đủ: [GAPS](GAPS.md).
+
+_Chưa ghi nhận khoảng trống nào cho phạm vi này._
+## 10. Câu hỏi mở
 
 - Endpoint phân loại rủi ro và soạn model card không kiểm tra vai trò. Vai trò nào được phân loại AI-use, và có cần người thứ hai duyệt khi hạ mức rủi ro của một workflow không?
 - Cổng giám sát fail-open khi lỗi kiểm tra, và một workflow chưa phân loại thì không bị cổng nào chặn. Có bắt buộc phân loại trước khi publish workflow, và có chấp nhận fail-open với workflow mức high không?

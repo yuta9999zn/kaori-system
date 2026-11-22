@@ -2,11 +2,11 @@
 code: PRD-IDENTITY
 title: "Yêu cầu sản phẩm: Định danh và truy cập"
 doc_type: prd
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/prd.md + docs/source/data/modules/IDENTITY.json
-hash: sha256:84ce056aac9c087584cb98988c3578314ac18c17b2ecfea0d71c0685f9e06d49
+hash: sha256:f9182f31941523ad875a567e8a7830c2dcbd9e3b03e361b12e7e32651efdb746
 ---
 
 # Yêu cầu sản phẩm: Định danh và truy cập
@@ -49,6 +49,13 @@ Phân hệ xác thực người dùng doanh nghiệp (mật khẩu, SSO, activat
 | FR-IDENTITY-023 | **Vai trò tuỳ chỉnh** | Hệ thống phải cho doanh nghiệp tự định nghĩa vai trò hẹp hơn bốn vai trò chuẩn; hiện chỉ có màn hình khung gọi /api/v2/enterprise/authz/custom-roles chưa tồn tại ở backend. | Could | Chưa có | `frontend/components/p2/templates/69-authz-custom-role.tsx` |
 | FR-IDENTITY-024 | **Nhật ký sự kiện phân quyền** | Hệ thống phải cho xem và xuất CSV các sự kiện phân quyền (bị từ chối, nâng quyền, truy cập chéo workspace); hiện chỉ có màn hình khung gọi /api/v2/enterprise/authz/audit chưa tồn tại ở backend. | Could | Chưa có | `frontend/components/p2/templates/72-authz-audits.tsx` |
 | FR-IDENTITY-025 | **Permission Claims trong JWT** | Hệ thống phải đưa danh sách claim quyền (FR-CLM-01..08) vào JWT khi cấp token và kiểm tra claim ở backend; JwtUtil hiện không ghi claim permissions. | Could | Chưa có | `docs/ba/2.2_FRD_Functional_Requirements_Document.md` |
+| FR-IDENTITY-026 | **Đồng ý chính sách khi đăng ký** | Hệ thống phải từ chối tạo tài khoản khi request đăng ký không kèm phiên bản hiện hành của Điều khoản sử dụng và Chính sách bảo vệ dữ liệu cá nhân mà người dùng đã đồng ý. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-IDENTITY-027 | **Đồng ý ở lần đăng nhập đầu** | Hệ thống phải yêu cầu người dùng được mời và người dùng đăng nhập một lần đồng ý hai văn bản bắt buộc trước khi vào hệ thống. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-IDENTITY-028 | **Chặn tài khoản chưa đồng ý** | Hệ thống phải chỉ cho tài khoản chưa đồng ý bản hiện hành gọi các endpoint xem chính sách, đồng ý và đăng xuất; endpoint khác trả lỗi POLICY.CONSENT_REQUIRED. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-IDENTITY-029 | **Đồng ý lại khi chính sách đổi** | Hệ thống phải yêu cầu mọi tài khoản đồng ý lại ở lần đăng nhập kế tiếp sau khi một phiên bản mới có thay đổi nghĩa được phát hành. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-IDENTITY-030 | **Lưu bằng chứng đồng ý** | Hệ thống phải ghi một bản ghi chỉ ghi thêm cho mỗi lần đồng ý: người dùng, phiên bản, băm nội dung, thời điểm, cách thức, ngôn ngữ, địa chỉ mạng, trình duyệt. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-IDENTITY-031 | **Rút lại sự đồng ý** | Hệ thống phải cho người dùng rút lại sự đồng ý sau khi nêu rõ hệ quả, rồi thu hồi mọi phiên đăng nhập của người đó. | Should | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-IDENTITY-032 | **Xem toàn văn chính sách công khai** | Hệ thống phải cho xem toàn văn phiên bản hiện hành của từng văn bản mà không cần đăng nhập, bằng ngôn ngữ giao diện đang dùng. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
 ## 3. User story
 
 | Mã | User story | Use case |
@@ -60,6 +67,8 @@ Phân hệ xác thực người dùng doanh nghiệp (mật khẩu, SSO, activat
 | US-IDENTITY-05 | Là **MANAGER, OPERATOR, ANALYST, VIEWER**, tôi muốn Làm việc liên tục quá 15 phút mà không phải đăng nhập lại, và thoát an toàn khi xong. | UC-IDENTITY-05 |
 | US-IDENTITY-06 | Là **MANAGER**, tôi muốn Mỗi thành viên có đúng vai trò cần cho công việc của họ. | UC-IDENTITY-06 |
 | US-IDENTITY-07 | Là **MANAGER, OPERATOR, ANALYST, VIEWER**, tôi muốn Thay mật khẩu đang dùng bằng mật khẩu mới mà không cần email đặt lại. | UC-IDENTITY-07 |
+| US-IDENTITY-08 | Là **Người đăng ký**, tôi muốn tạo được tài khoản sau khi đã đọc và đồng ý hai văn bản bắt buộc. | UC-IDENTITY-08 |
+| US-IDENTITY-09 | Là **Người dùng đã có tài khoản**, tôi muốn tiếp tục dùng hệ thống sau khi chính sách thay đổi hoặc ở lần đăng nhập đầu. | UC-IDENTITY-09 |
 ## 4. Use case và luồng
 
 Mỗi use case có luồng chính, luồng phụ và luồng ngoại lệ. Ca kiểm thử ở [TC-IDENTITY](TC-IDENTITY.md) sinh từ chính các luồng này.
@@ -274,6 +283,66 @@ Mỗi use case có luồng chính, luồng phụ và luồng ngoại lệ. Ca ki
 - EX-01: Mật khẩu hiện tại sai → hệ thống trả 400 INVALID_PASSWORD
 - EX-02: Request không đi qua gateway nên thiếu X-User-ID → hệ thống trả 401 UNAUTHENTICATED
 
+### UC-IDENTITY-08 · Đồng ý chính sách khi đăng ký
+
+| Mục | Nội dung |
+|---|---|
+| Tác nhân | Người đăng ký |
+| Mục tiêu | tạo được tài khoản sau khi đã đọc và đồng ý hai văn bản bắt buộc |
+| Kích hoạt | Người dùng mở form đăng ký |
+| Điều kiện trước | Có khoá kích hoạt hợp lệ; hai văn bản đã có phiên bản hiện hành |
+| Kết quả sau | Tài khoản được tạo cùng hai bản ghi đồng ý |
+| Yêu cầu | FR-IDENTITY-026, FR-IDENTITY-030, FR-IDENTITY-032 |
+| Màn hình | `/register` |
+
+**Luồng chính**
+
+1. Người dùng điền thông tin đăng ký
+2. Người dùng mở và đọc toàn văn từng văn bản
+3. Người dùng tự đánh dấu hai ô đồng ý
+4. Người dùng bấm đăng ký
+5. Hệ thống kiểm phiên bản đã đồng ý là bản hiện hành
+6. Hệ thống tạo tài khoản và hai bản ghi đồng ý trong cùng một giao dịch
+
+**Luồng phụ**
+
+- AF-01: Người dùng đổi ngôn ngữ giao diện → toàn văn hiển thị bằng ngôn ngữ mới, các ô đồng ý trở về chưa đánh dấu
+
+**Luồng ngoại lệ**
+
+- EX-01: Thiếu một trong hai ô → nút đăng ký không bật; gọi thẳng API thì nhận lỗi POLICY.CONSENT_MISSING, không tài khoản nào được tạo
+- EX-02: Chính sách vừa có phiên bản mới trong lúc người dùng điền form → hệ thống trả POLICY.VERSION_OUTDATED, giao diện tải bản mới và yêu cầu đồng ý lại
+
+### UC-IDENTITY-09 · Đồng ý lại khi đăng nhập
+
+| Mục | Nội dung |
+|---|---|
+| Tác nhân | Người dùng đã có tài khoản |
+| Mục tiêu | tiếp tục dùng hệ thống sau khi chính sách thay đổi hoặc ở lần đăng nhập đầu |
+| Kích hoạt | Đăng nhập thành công nhưng chưa đồng ý bản hiện hành |
+| Điều kiện trước | Tài khoản hợp lệ |
+| Kết quả sau | Có bản ghi đồng ý cho bản hiện hành; người dùng vào được hệ thống |
+| Yêu cầu | FR-IDENTITY-027, FR-IDENTITY-028, FR-IDENTITY-029, FR-IDENTITY-030 |
+| Màn hình | `/login` |
+
+**Luồng chính**
+
+1. Người dùng đăng nhập
+2. Hệ thống báo còn thiếu sự đồng ý và danh sách phiên bản
+3. Giao diện hiện điều đã thay đổi và toàn văn
+4. Người dùng đánh dấu và bấm đồng ý
+5. Hệ thống ghi bản ghi đồng ý
+6. Người dùng vào hệ thống
+
+**Luồng phụ**
+
+- AF-01: Người dùng được mời hoặc đăng nhập một lần lần đầu → cùng màn hình, không có phần điều đã thay đổi
+
+**Luồng ngoại lệ**
+
+- EX-01: Người dùng không đồng ý → hệ thống đăng xuất; tài khoản giữ nguyên nhưng chưa dùng được
+- EX-02: Token chưa đồng ý gọi một endpoint nghiệp vụ → lỗi 403 POLICY.CONSENT_REQUIRED
+
 ## 5. Màn hình
 
 | Mã | Địa chỉ | Màn hình | Tác nhân | Hiện trạng | Số API |
@@ -319,3 +388,10 @@ Mỗi use case có luồng chính, luồng phụ và luồng ngoại lệ. Ca ki
 | FR-IDENTITY-023 | Vai trò tuỳ chỉnh | Chưa có | **chưa có use case** | — | — |
 | FR-IDENTITY-024 | Nhật ký sự kiện phân quyền | Chưa có | **chưa có use case** | — | — |
 | FR-IDENTITY-025 | Permission Claims trong JWT | Chưa có | **chưa có use case** | — | — |
+| FR-IDENTITY-026 | Đồng ý chính sách khi đăng ký | Chưa có | UC-IDENTITY-08 | `/register` | 4 |
+| FR-IDENTITY-027 | Đồng ý ở lần đăng nhập đầu | Chưa có | UC-IDENTITY-09 | `/login` | 4 |
+| FR-IDENTITY-028 | Chặn tài khoản chưa đồng ý | Chưa có | UC-IDENTITY-09 | `/login` | 4 |
+| FR-IDENTITY-029 | Đồng ý lại khi chính sách đổi | Chưa có | UC-IDENTITY-09 | `/login` | 4 |
+| FR-IDENTITY-030 | Lưu bằng chứng đồng ý | Chưa có | UC-IDENTITY-08, UC-IDENTITY-09 | `/login`<br>`/register` | 8 |
+| FR-IDENTITY-031 | Rút lại sự đồng ý | Chưa có | **chưa có use case** | — | — |
+| FR-IDENTITY-032 | Xem toàn văn chính sách công khai | Chưa có | UC-IDENTITY-08 | `/register` | 4 |

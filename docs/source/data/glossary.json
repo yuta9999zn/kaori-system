@@ -62,7 +62,7 @@
  {"term": "embedding", "en": "embedding", "vi": "Dãy số biểu diễn nghĩa của một đoạn văn; hai đoạn gần nghĩa có dãy số gần nhau.", "category": "AI và phân tích", "ci": true},
  {"term": "prompt", "en": "prompt", "vi": "Đoạn chỉ dẫn và ngữ cảnh gửi cho mô hình.", "category": "AI và phân tích", "ci": true},
  {"term": "token", "en": "token", "vi": "Hai nghĩa tuỳ ngữ cảnh: (1) đơn vị văn bản mà LLM đọc và tính tiền; (2) thẻ đăng nhập, xem JWT.", "category": "AI và phân tích", "ci": true},
- {"term": "consent", "en": "consent", "vi": "Sự đồng ý của khách cho phép gửi dữ liệu tới nhà cung cấp AI bên ngoài.", "category": "AI và phân tích", "ci": true},
+ {"term": "consent", "en": "consent", "vi": "Sự đồng ý. Hai nghĩa trong Kaori: (1) người dùng đồng ý Điều khoản sử dụng và Chính sách bảo vệ dữ liệu cá nhân trước khi có tài khoản; (2) doanh nghiệp cho phép gửi dữ liệu tới nhà cung cấp AI bên ngoài.", "category": "AI và phân tích", "ci": true},
  {"term": "drift", "en": "drift", "vi": "Sự trôi lệch dần theo thời gian: mô hình đổi hành vi, hoặc tài liệu lệch khỏi code.", "category": "AI và phân tích", "ci": true},
  {"term": "OCR", "en": "Optical Character Recognition", "vi": "Nhận dạng chữ trong ảnh hoặc bản quét.", "category": "AI và phân tích"},
  {"term": "MCP", "en": "Model Context Protocol", "vi": "Giao thức để mô hình AI gọi công cụ và đọc dữ liệu bên ngoài theo cách chuẩn hoá.", "category": "AI và phân tích"},

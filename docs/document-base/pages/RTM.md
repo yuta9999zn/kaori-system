@@ -2,11 +2,11 @@
 code: RTM
 title: "Ma trận truy vết yêu cầu"
 doc_type: test
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/test/RTM.md
-hash: sha256:ddda6c98bc899b5db81f56cb0882663397c9ba9cd1fb81d3f4c3633f0b54ad47
+hash: sha256:d58b6800b816829031654b4343e747eebcb4b902992f2c173959808fbebe0287
 ---
 
 # Ma trận truy vết yêu cầu
@@ -42,6 +42,13 @@ Mỗi yêu cầu chức năng được nối tới use case thực hiện nó, m
 | FR-IDENTITY-023 | Vai trò tuỳ chỉnh | Chưa có | **chưa có use case** | — | — |
 | FR-IDENTITY-024 | Nhật ký sự kiện phân quyền | Chưa có | **chưa có use case** | — | — |
 | FR-IDENTITY-025 | Permission Claims trong JWT | Chưa có | **chưa có use case** | — | — |
+| FR-IDENTITY-026 | Đồng ý chính sách khi đăng ký | Chưa có | UC-IDENTITY-08 | `/register` | 4 |
+| FR-IDENTITY-027 | Đồng ý ở lần đăng nhập đầu | Chưa có | UC-IDENTITY-09 | `/login` | 4 |
+| FR-IDENTITY-028 | Chặn tài khoản chưa đồng ý | Chưa có | UC-IDENTITY-09 | `/login` | 4 |
+| FR-IDENTITY-029 | Đồng ý lại khi chính sách đổi | Chưa có | UC-IDENTITY-09 | `/login` | 4 |
+| FR-IDENTITY-030 | Lưu bằng chứng đồng ý | Chưa có | UC-IDENTITY-08, UC-IDENTITY-09 | `/login`<br>`/register` | 8 |
+| FR-IDENTITY-031 | Rút lại sự đồng ý | Chưa có | **chưa có use case** | — | — |
+| FR-IDENTITY-032 | Xem toàn văn chính sách công khai | Chưa có | UC-IDENTITY-08 | `/register` | 4 |
 
 ### ORG · Tổ chức doanh nghiệp
 
@@ -331,3 +338,5 @@ Mỗi yêu cầu chức năng được nối tới use case thực hiện nó, m
 | FR-PLATFORM-023 | Ghi audit hành động của admin | Một phần | UC-PLATFORM-02 | `/platform/security/mfa` | 5 |
 | FR-PLATFORM-024 | Cấu hình gói cước | Chưa có | **chưa có use case** | — | — |
 | FR-PLATFORM-025 | Theo dõi chuyển đổi pilot | Chưa có | **chưa có use case** | — | — |
+| FR-PLATFORM-026 | Phát hành phiên bản chính sách | Chưa có | **chưa có use case** | — | — |
+| FR-PLATFORM-027 | Xuất bằng chứng đồng ý | Chưa có | **chưa có use case** | — | — |

@@ -7,11 +7,11 @@
    "doc_type": "home",
    "section": "0",
    "parent": "",
-   "version": "0.3.1",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/HOME.md",
    "source": "docs/source/pages/HOME.md",
-   "hash": "b60fe00d18128bdd1a6068f3620d3e14c249d1cb5eaf0ec78248ea49deb76282"
+   "hash": "b945ebbfbf976a70751fc1a95ef5c28443bd02d7ebd033fe141cc67ef3314f87"
   },
   {
    "code": "PRINCIPLES",
@@ -24,6 +24,18 @@
    "path": "pages/PRINCIPLES.md",
    "source": "docs/source/pages/product/PRINCIPLES.md",
    "hash": "e58dc14688c7753417a983e759a7c1792317a19ce2c2d9eea80022c06034f573"
+  },
+  {
+   "code": "LEGAL",
+   "title": "Căn cứ pháp lý về dữ liệu và chuyển đổi số",
+   "doc_type": "foundation",
+   "section": "1",
+   "parent": "",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/LEGAL.md",
+   "source": "docs/source/pages/product/LEGAL.md",
+   "hash": "08157d10691e4c34dc63fc674a4a07f2d1b09a6d8e9716876d946c411fa6f297"
   },
   {
    "code": "PLAN",
@@ -43,11 +55,11 @@
    "doc_type": "brd",
    "section": "2",
    "parent": "",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/BRD.md",
    "source": "docs/source/pages/business/BRD.md",
-   "hash": "c7b9a279cc470d915d540ac4370dba7c6f29cd1486c37768df94d3d2ba287468"
+   "hash": "a7f7fdc07de4958b01fadb558d88464c4ffb448d46622d2cdc087316016bdbf5"
   },
   {
    "code": "STAKEHOLDERS",
@@ -79,11 +91,11 @@
    "doc_type": "business",
    "section": "2",
    "parent": "",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/UC.md",
    "source": "docs/source/pages/business/UC.md",
-   "hash": "eb43bc7daf772bbba5d36bad14c18e0039e398384410468675d1f9b345e72cc4"
+   "hash": "6ab9354a6edbbae04c7806503d089714d7dcc07a8d40aeb7fc2ed2f66e54b182"
   },
   {
    "code": "RAID",
@@ -103,11 +115,23 @@
    "doc_type": "business",
    "section": "2",
    "parent": "",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/CR.md",
    "source": "docs/source/pages/business/CR.md",
-   "hash": "580e99ff54d48b9bcb40a63a3219ad45059787c128055c8ecd3069edc2bcb413"
+   "hash": "136475cadb889d605c5e996743b0b416b89053a6a489dbc7b4d373d5a64e6859"
+  },
+  {
+   "code": "GAPS",
+   "title": "Sổ khoảng trống và giải pháp",
+   "doc_type": "business",
+   "section": "2",
+   "parent": "",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/GAPS.md",
+   "source": "docs/source/pages/business/GAPS.md",
+   "hash": "8ff2084c4b9e47f871e8e768eacca597e76f233d5b9e7ddf485edbe701a47615"
   },
   {
    "code": "BA-REVIEW",
@@ -115,11 +139,35 @@
    "doc_type": "business",
    "section": "2",
    "parent": "",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/BA-REVIEW.md",
    "source": "docs/source/pages/business/BA-REVIEW.md",
-   "hash": "07ddc22e35e6396029f70bf52ed5c44b2dbf4e0560f487c934d887b9a26f7424"
+   "hash": "81b6aba6ba066c55702e30cf94d9bfd267c7ecdfcf41f0386f015342e7d1ea09"
+  },
+  {
+   "code": "POLICY-TERMS",
+   "title": "Điều khoản sử dụng (bản nháp)",
+   "doc_type": "policy",
+   "section": "2",
+   "parent": "",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/POLICY-TERMS.md",
+   "source": "docs/source/pages/business/POLICY-TERMS.md",
+   "hash": "cb411fdd2c0bb49891c7f734772042132b6efe38eb7d2b11bd931bc8c5bd5a42"
+  },
+  {
+   "code": "POLICY-PRIVACY",
+   "title": "Chính sách bảo vệ dữ liệu cá nhân (bản nháp)",
+   "doc_type": "policy",
+   "section": "2",
+   "parent": "",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/POLICY-PRIVACY.md",
+   "source": "docs/source/pages/business/POLICY-PRIVACY.md",
+   "hash": "1487370b63a845680025cf8773a317ef004b1885f43e43b0025bd2a7c2c8d093"
   },
   {
    "code": "FDD-IDENTITY",
@@ -127,11 +175,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/FDD-IDENTITY.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/IDENTITY.json",
-   "hash": "06671da312b53775608aff0c3b56670ad254ce52761ff40fe72eb98b0862d5d3"
+   "hash": "88f71c8007deabe727916f06f2e33eee2b8f2e9926c6058fc1b8b7a00a01f52d"
   },
   {
    "code": "FDD-ORG",
@@ -139,11 +187,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/FDD-ORG.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/ORG.json",
-   "hash": "666cf338a08a2547317f3f27fdbe420e7eb6781fe97d8161c440227d50192a95"
+   "hash": "7827b579814174a14b94830ad2b683688bf3ad621a26f86183553eae5620e4af"
   },
   {
    "code": "FDD-DATA",
@@ -151,11 +199,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/FDD-DATA.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/DATA.json",
-   "hash": "1016037354ba2edf4a203ce611d0529c4ad082dd910c9a78a50c5fde8d2482b0"
+   "hash": "adbd0a3be8ee53b8f824cf77e4625dfc2b84e27038081683a5bf7d4162a1a570"
   },
   {
    "code": "FDD-ANALYSIS",
@@ -163,11 +211,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/FDD-ANALYSIS.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/ANALYSIS.json",
-   "hash": "22b99c26cc9d49e63af1603d981a94cf5dcaf1641eb273ca64c967360f13b37b"
+   "hash": "08afd9e222871ee1f2f6c8c4e324d6b4cba707ddce9949505dffbc9e00b4bba5"
   },
   {
    "code": "FDD-AI",
@@ -175,11 +223,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/FDD-AI.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/AI.json",
-   "hash": "f5b81460eb46d1d36f7dc0100c25b4a7a8822dd482b0457178b2a407f9c6e92e"
+   "hash": "4cefd2600af8ffa6ded46328d36274c39a08468c1b87bf83f5f511ad6d641701"
   },
   {
    "code": "FDD-DOCS",
@@ -187,11 +235,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/FDD-DOCS.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/DOCS.json",
-   "hash": "ca42d50cec6d42917dc28ccf6b1cb6ba7e5da5ca55575d2c056facaef74d1824"
+   "hash": "88c2d7c8e59d2fd47acc6fd3f42cc6a653ae985672e7ceb68d861568285d4653"
   },
   {
    "code": "FDD-WORKFLOW",
@@ -199,11 +247,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/FDD-WORKFLOW.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/WORKFLOW.json",
-   "hash": "1591181602e3fd599ca5fef739f3f3d96afae00249a4bd6ca3baf96b7b066e7f"
+   "hash": "9017f5a1a00bbbc4a237b8b909b2ac2c11d2623a617d2629090554cfed1b4c5d"
   },
   {
    "code": "FDD-DECISION",
@@ -211,11 +259,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/FDD-DECISION.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/DECISION.json",
-   "hash": "f95e10de84733aee53121c1bf8cdc2705280a10e62e067646b8b0163ba2b7bf6"
+   "hash": "045dd42bd04823f5c0204f60a8ac93bc604439f8eca31a7c33e678c5efd3792a"
   },
   {
    "code": "FDD-CUSTOMER",
@@ -223,11 +271,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/FDD-CUSTOMER.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/CUSTOMER.json",
-   "hash": "b4a3762b4c36e14dd38ca422596a26f81e50a26cd34c2cb510cae70eda82e8bf"
+   "hash": "346b5d1c9d6d94af7aed857897c59c220198fafc5ffdf50cc8d4776c886ed137"
   },
   {
    "code": "FDD-COMPLIANCE",
@@ -235,11 +283,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/FDD-COMPLIANCE.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/COMPLIANCE.json",
-   "hash": "f477035a260c674c31c6fb3acebfff5c86e3e73747ae9fab507ec51690697b9e"
+   "hash": "f48c2860014a4586e7eb90e0ae94ed33539c5a7bf03169c2d3778ba590f051c6"
   },
   {
    "code": "FDD-PLATFORM",
@@ -247,11 +295,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/FDD-PLATFORM.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/PLATFORM.json",
-   "hash": "eab5a8ea11da5910ae55c5aadf1ec1985f590882ee5c09cea97ff80296f8cddc"
+   "hash": "117d8ea66dbc48b22d3b517a7f936a777445d788f73f2d6e958e46bcfce4bbe7"
   },
   {
    "code": "ARCH",
@@ -1142,6 +1190,18 @@
    "hash": "4c4f1183a4eea0760ec09bc82e58c1f1856330da3a9bda8f40a4f1fc05cea4ad"
   },
   {
+   "code": "SRS-CONSENT",
+   "title": "Đặc tả: đồng ý chính sách trước khi có tài khoản",
+   "doc_type": "srs",
+   "section": "5",
+   "parent": "",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/SRS-CONSENT.md",
+   "source": "docs/source/pages/spec/SRS-CONSENT.md",
+   "hash": "c6db6cda54a46a75d99c531abb9e36befd76a72d3bf4a55309b97cf5df411077"
+  },
+  {
    "code": "WEB",
    "title": "Quy ước frontend",
    "doc_type": "spec",
@@ -1195,11 +1255,11 @@
    "doc_type": "prd",
    "section": "5",
    "parent": "PRD",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/PRD-IDENTITY.md",
    "source": "docs/source/templates/prd.md + docs/source/data/modules/IDENTITY.json",
-   "hash": "84ce056aac9c087584cb98988c3578314ac18c17b2ecfea0d71c0685f9e06d49"
+   "hash": "f9182f31941523ad875a567e8a7830c2dcbd9e3b03e361b12e7e32651efdb746"
   },
   {
    "code": "SRD-IDENTITY",
@@ -1207,11 +1267,11 @@
    "doc_type": "srd",
    "section": "5",
    "parent": "PRD-IDENTITY",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/SRD-IDENTITY.md",
    "source": "docs/source/templates/srd.md + docs/source/data/modules/IDENTITY.json",
-   "hash": "5a1de502042f32d3a19586c45b5a6510e37c6823151f071c7b4c74e5df8817f9"
+   "hash": "0177c7cd2806f002ea9767775fef8ef7d8b2c91476d7f1f6330f168ec19f1c96"
   },
   {
    "code": "PRD-ORG",
@@ -1435,11 +1495,11 @@
    "doc_type": "prd",
    "section": "5",
    "parent": "PRD",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/PRD-PLATFORM.md",
    "source": "docs/source/templates/prd.md + docs/source/data/modules/PLATFORM.json",
-   "hash": "4c077f99f07366c380428274418f44a4a3908045f69b2d7a90d3fb4ca8620934"
+   "hash": "0b913c98281a6eb6a6cc27131e0e20998215c1f4d95a1dea72708c57b1670713"
   },
   {
    "code": "SRD-PLATFORM",
@@ -1591,11 +1651,11 @@
    "doc_type": "test",
    "section": "6",
    "parent": "",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/RTM.md",
    "source": "docs/source/pages/test/RTM.md",
-   "hash": "ddda6c98bc899b5db81f56cb0882663397c9ba9cd1fb81d3f4c3633f0b54ad47"
+   "hash": "d58b6800b816829031654b4343e747eebcb4b902992f2c173959808fbebe0287"
   },
   {
    "code": "TC",
@@ -1615,11 +1675,11 @@
    "doc_type": "test",
    "section": "6",
    "parent": "TC",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/TC-IDENTITY.md",
    "source": "docs/source/templates/tc.md + docs/source/data/modules/IDENTITY.json",
-   "hash": "dcc5664a4d127d30852126cf7d31f43259c4ddeed6d5ce1dd611f60fdb4154fa"
+   "hash": "f37e7122d3752bea8b39c4508396fbca7941ed409856206dc1a29d60446e4f6a"
   },
   {
    "code": "TC-ORG",
@@ -1783,11 +1843,11 @@
    "doc_type": "guide",
    "section": "7",
    "parent": "",
-   "version": "0.1.1",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/AGENT-OPS.md",
    "source": "docs/source/pages/ops/AGENT-OPS.md",
-   "hash": "f480aa93975f3ef5f65767a495ba4202a687d7d256ea9737a41f0fda43990ae9"
+   "hash": "cfe4c733471249271e5ba052ebd2da6959e714696b404e5e20f5c2df75e534c4"
   },
   {
    "code": "DOC-CONTROL",
@@ -1807,11 +1867,11 @@
    "doc_type": "glossary",
    "section": "8",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/GLOSSARY.md",
    "source": "docs/source/pages/governance/GLOSSARY.md",
-   "hash": "5d44e9dd8c29b87c530b340819b30bdd3342e994e6eeac32b737b2188a795f77"
+   "hash": "e7905a1968dcaf923c0351983a39db6fa85b9234990075e8bf2f01b34483b283"
   },
   {
    "code": "HISTORY",

@@ -15,10 +15,12 @@ Kaori là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định
 |---|---|
 | Kaori là gì, giúp doanh nghiệp chuyển đổi số thế nào | [[page:PRINCIPLES]] |
 | Yêu cầu nghiệp vụ, phạm vi, các bên liên quan | [[page:BRD]] |
+| Căn cứ pháp lý về dữ liệu; đồng ý chính sách khi đăng ký | [[page:LEGAL]], [[page:SRS-CONSENT]] |
 | Làm gì trước, làm gì sau | [[page:PLAN]] |
 | Một phân hệ làm gì: quy trình, tính năng, quy tắc, dữ liệu | [[page:FDD]] |
 | Người dùng làm gì qua màn hình nào | [[page:PRD]], [[page:UC]] |
 | Yêu cầu nào đã có use case, màn hình và ca kiểm thử | [[page:RTM]] |
+| Hệ thống còn thiếu gì, giải pháp là gì, làm ở đâu | [[page:GAPS]] |
 | Chỗ nào nghiệp vụ còn chưa rõ | [[page:BA-REVIEW]] |
 | Kiến trúc để sau này lên cloud nhanh | [[page:ARCH]] |
 | Kế hoạch xây lại hệ thống bằng Rust và Next.js | [[page:REBUILD-RUST]] |

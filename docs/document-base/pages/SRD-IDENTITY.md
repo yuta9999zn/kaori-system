@@ -2,11 +2,11 @@
 code: SRD-IDENTITY
 title: "Đặc tả màn hình: Định danh và truy cập"
 doc_type: srd
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/srd.md + docs/source/data/modules/IDENTITY.json
-hash: sha256:5a1de502042f32d3a19586c45b5a6510e37c6823151f071c7b4c74e5df8817f9
+hash: sha256:0177c7cd2806f002ea9767775fef8ef7d8b2c91476d7f1f6330f168ec19f1c96
 ---
 
 # Đặc tả màn hình: Định danh và truy cập
@@ -43,7 +43,7 @@ Mỗi mục dưới đây là một màn hình: địa chỉ, ai dùng, để l�
 | Mục tiêu | Đăng nhập bằng email và mật khẩu hoặc bắt đầu luồng SSO |
 | Hiện trạng | Đã nối API |
 | API dùng | `POST /auth/login`<br>`GET /p2/auth/sso/{provider}/start` |
-| Use case | UC-IDENTITY-01, UC-IDENTITY-02, UC-IDENTITY-05 |
+| Use case | UC-IDENTITY-01, UC-IDENTITY-02, UC-IDENTITY-05, UC-IDENTITY-09 |
 | Ghi chú | Hiện nút Google và Microsoft; có bộ chọn ngôn ngữ. Chưa xử lý cờ mustChangePassword. Địa chỉ /p2/login và /p2/auth/login được chuyển hướng về đây. |
 
 ### SRD-IDENTITY-2 · Quên mật khẩu
@@ -91,7 +91,7 @@ Mỗi mục dưới đây là một màn hình: địa chỉ, ai dùng, để l�
 | Mục tiêu | Nhập activation key và tạo tài khoản MANAGER đầu tiên |
 | Hiện trạng | Đã nối API |
 | API dùng | `POST /auth/workspace/activate` |
-| Use case | UC-IDENTITY-04 |
+| Use case | UC-IDENTITY-04, UC-IDENTITY-08 |
 | Ghi chú | Hai bước: nhập key, rồi nhập email, mật khẩu, tên. Địa chỉ /onboarding chỉ chuyển hướng về đây. |
 
 ### SRD-IDENTITY-6 · Phân quyền RBAC

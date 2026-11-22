@@ -2,11 +2,11 @@
 code: FDD-CUSTOMER
 title: "Thiết kế chức năng: Khách hàng và đối tác"
 doc_type: fdd
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/CUSTOMER.json
-hash: sha256:b4a3762b4c36e14dd38ca422596a26f81e50a26cd34c2cb510cae70eda82e8bf
+hash: sha256:346b5d1c9d6d94af7aed857897c59c220198fafc5ffdf50cc8d4776c886ed137
 ---
 
 # Thiết kế chức năng: Khách hàng và đối tác
@@ -173,7 +173,12 @@ flowchart LR
 | SRD-CUSTOMER-9 | `/p2/cs/nps` | Bảng NPS và follow-up | MANAGER, VIEWER | Bản dựng tĩnh | 0 |
 | SRD-CUSTOMER-10 | `/p2/cs/refunds` | Hàng chờ duyệt hoàn tiền | MANAGER, OPERATOR | Bản dựng tĩnh | 0 |
 | SRD-CUSTOMER-11 | `/p2/cs/churn-save` | Không gian giữ chân khách hàng | OPERATOR | Bản dựng tĩnh | 0 |
-## 9. Câu hỏi mở
+## 9. Khoảng trống và giải pháp
+
+Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm giải pháp đề xuất và lát cắt sẽ làm. Sổ đầy đủ: [GAPS](GAPS.md).
+
+_Chưa ghi nhận khoảng trống nào cho phạm vi này._
+## 10. Câu hỏi mở
 
 - Bảng customers (hồ sơ đối tác, khoá customer_id / code) và gold_features (khách hàng có rủi ro, khoá customer_external_id) hiện không liên kết với nhau. Có cần nối hai nguồn để từ danh sách rủi ro mở được hồ sơ khách hàng không, và khoá nối là gì?
 - North Star theo định nghĩa chỉ tính khách có churn_risk_label = 'HIGH', nhưng mã nguồn dùng revenue_at_risk > 0 làm đại diện. Khi nào thay bằng nhãn từ mô hình churn, và ngưỡng HIGH do ai quyết định?

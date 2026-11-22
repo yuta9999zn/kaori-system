@@ -2,11 +2,11 @@
 code: BRD
 title: "Yêu cầu nghiệp vụ (BRD)"
 doc_type: brd
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/BRD.md
-hash: sha256:c7b9a279cc470d915d540ac4370dba7c6f29cd1486c37768df94d3d2ba287468
+hash: sha256:a7f7fdc07de4958b01fadb558d88464c4ffb448d46622d2cdc087316016bdbf5
 ---
 
 # Yêu cầu nghiệp vụ (BRD)
@@ -61,7 +61,7 @@ Vòng chuyển đổi số sáu bước ở [PRINCIPLES](PRINCIPLES.md) mục 3 
 
 | Mã | Phân hệ | Phân hệ làm gì | Yêu cầu | Use case | Màn hình | Tài liệu |
 |---|---|---|---|---|---|---|
-| **IDENTITY** | Định danh và truy cập | Phân hệ xác thực người dùng doanh nghiệp (mật khẩu, SSO, activation key), cấp và kiểm tra JWT, và phân quyền theo vai trò (RBAC) cho cổng /p2. | 25 | 7 | 10 | [FDD-IDENTITY](FDD-IDENTITY.md) · [PRD-IDENTITY](PRD-IDENTITY.md) · [SRD-IDENTITY](SRD-IDENTITY.md) · [ENT-IDENTITY](ENT-IDENTITY.md) · [API-IDENTITY](API-IDENTITY.md) · [TC-IDENTITY](TC-IDENTITY.md) |
+| **IDENTITY** | Định danh và truy cập | Phân hệ xác thực người dùng doanh nghiệp (mật khẩu, SSO, activation key), cấp và kiểm tra JWT, và phân quyền theo vai trò (RBAC) cho cổng /p2. | 32 | 9 | 10 | [FDD-IDENTITY](FDD-IDENTITY.md) · [PRD-IDENTITY](PRD-IDENTITY.md) · [SRD-IDENTITY](SRD-IDENTITY.md) · [ENT-IDENTITY](ENT-IDENTITY.md) · [API-IDENTITY](API-IDENTITY.md) · [TC-IDENTITY](TC-IDENTITY.md) |
 | **ORG** | Tổ chức doanh nghiệp | Phân hệ mô tả cấu trúc của doanh nghiệp trong Kaori (tập đoàn, mảng kinh doanh, doanh nghiệp, chi nhánh, phòng ban), quản lý người dùng của doanh nghiệp, cài đặt, thương hiệu, gói cước và bước khởi tạo tổ chức theo mẫu ngành. | 24 | 8 | 12 | [FDD-ORG](FDD-ORG.md) · [PRD-ORG](PRD-ORG.md) · [SRD-ORG](SRD-ORG.md) · [ENT-ORG](ENT-ORG.md) · [API-ORG](API-ORG.md) · [TC-ORG](TC-ORG.md) |
 | **DATA** | Dữ liệu và pipeline | Phân hệ nhận file dữ liệu bảng của doanh nghiệp, lưu bản gốc ở Bronze, nhận diện cột, làm sạch thành Silver, chấm điểm chất lượng và tổng hợp Gold. Người dùng đi qua wizard 5 bước, xem lại lịch sử chạy, dấu vết làm sạch và tải dữ liệu đã sạch về máy. | 25 | 8 | 18 | [FDD-DATA](FDD-DATA.md) · [PRD-DATA](PRD-DATA.md) · [SRD-DATA](SRD-DATA.md) · [ENT-DATA](ENT-DATA.md) · [API-DATA](API-DATA.md) · [TC-DATA](TC-DATA.md) |
 | **ANALYSIS** | Phân tích và insight | Phân hệ chạy các mẫu phân tích trên dữ liệu Silver (thống kê, chuỗi thời gian, phân nhóm, dự báo rời bỏ, hồi quy), sinh khung phân tích bằng LLM (SWOT, 6W, 2H, Fishbone) và trình bày kết quả thành biểu đồ, trang chủ, insight, bản đồ sức khoẻ doanh nghiệp và giá trị AI (NOV). Mỗi kết quả đi kèm chẩn đoán độ tin cậy. | 25 | 8 | 23 | [FDD-ANALYSIS](FDD-ANALYSIS.md) · [PRD-ANALYSIS](PRD-ANALYSIS.md) · [SRD-ANALYSIS](SRD-ANALYSIS.md) · [ENT-ANALYSIS](ENT-ANALYSIS.md) · [API-ANALYSIS](API-ANALYSIS.md) · [TC-ANALYSIS](TC-ANALYSIS.md) |
@@ -71,7 +71,7 @@ Vòng chuyển đổi số sáu bước ở [PRINCIPLES](PRINCIPLES.md) mục 3 
 | **DECISION** | Quyết định, rủi ro, chiến lược và báo cáo | Phân hệ ghi lại và cho tra cứu mọi quyết định tự động của hệ thống, cho phép con người ghi đè và đánh dấu đã hành động. Kèm theo là sổ đăng ký rủi ro, quy tắc cảnh báo, OKR theo quý và báo cáo do AI sinh. | 25 | 9 | 18 | [FDD-DECISION](FDD-DECISION.md) · [PRD-DECISION](PRD-DECISION.md) · [SRD-DECISION](SRD-DECISION.md) · [ENT-DECISION](ENT-DECISION.md) · [API-DECISION](API-DECISION.md) · [TC-DECISION](TC-DECISION.md) |
 | **CUSTOMER** | Khách hàng và đối tác | Phân hệ giữ hồ sơ khách hàng, nhà cung cấp và hợp đồng với từng bên, đồng thời liệt kê các khách hàng có nguy cơ rời bỏ kèm doanh thu có nguy cơ mất để đội kinh doanh xử lý. Chỉ số North Star của sản phẩm được tính từ chính danh sách này. | 17 | 5 | 11 | [FDD-CUSTOMER](FDD-CUSTOMER.md) · [PRD-CUSTOMER](PRD-CUSTOMER.md) · [SRD-CUSTOMER](SRD-CUSTOMER.md) · [ENT-CUSTOMER](ENT-CUSTOMER.md) · [API-CUSTOMER](API-CUSTOMER.md) · [TC-CUSTOMER](TC-CUSTOMER.md) |
 | **COMPLIANCE** | Tuân thủ và kiểm toán | Phân hệ thực thi các kiểm soát theo EU AI Act (phân loại rủi ro AI-use, giám sát của con người, công bố nội dung do AI tạo, model card, sổ sự cố, kiểm tra thiên lệch dữ liệu) và giữ các nhật ký kiểm toán: lời gọi AI, truy cập chéo tenant, khoá mã hoá trường theo tenant. | 24 | 7 | 2 | [FDD-COMPLIANCE](FDD-COMPLIANCE.md) · [PRD-COMPLIANCE](PRD-COMPLIANCE.md) · [SRD-COMPLIANCE](SRD-COMPLIANCE.md) · [ENT-COMPLIANCE](ENT-COMPLIANCE.md) · [API-COMPLIANCE](API-COMPLIANCE.md) · [TC-COMPLIANCE](TC-COMPLIANCE.md) |
-| **PLATFORM** | Quản trị nền tảng | Cổng /platform dành cho nhân viên Kaori: đăng nhập có MFA, tạo và quản lý workspace của khách hàng, cấp activation key, quản lý tài khoản admin, theo dõi billing và quota, quản lý phiên đăng nhập và tinh chỉnh tham số AI của nền tảng. | 25 | 9 | 22 | [FDD-PLATFORM](FDD-PLATFORM.md) · [PRD-PLATFORM](PRD-PLATFORM.md) · [SRD-PLATFORM](SRD-PLATFORM.md) · [ENT-PLATFORM](ENT-PLATFORM.md) · [API-PLATFORM](API-PLATFORM.md) · [TC-PLATFORM](TC-PLATFORM.md) |
+| **PLATFORM** | Quản trị nền tảng | Cổng /platform dành cho nhân viên Kaori: đăng nhập có MFA, tạo và quản lý workspace của khách hàng, cấp activation key, quản lý tài khoản admin, theo dõi billing và quota, quản lý phiên đăng nhập và tinh chỉnh tham số AI của nền tảng. | 27 | 9 | 22 | [FDD-PLATFORM](FDD-PLATFORM.md) · [PRD-PLATFORM](PRD-PLATFORM.md) · [SRD-PLATFORM](SRD-PLATFORM.md) · [ENT-PLATFORM](ENT-PLATFORM.md) · [API-PLATFORM](API-PLATFORM.md) · [TC-PLATFORM](TC-PLATFORM.md) |
 ## 6. Yêu cầu nghiệp vụ
 
 | Mã | Yêu cầu | Mô tả | Ưu tiên | Nguồn |
@@ -90,6 +90,7 @@ Vòng chuyển đổi số sáu bước ở [PRINCIPLES](PRINCIPLES.md) mục 3 
 | BR-012 | **Tuân thủ quy định về AI và dữ liệu** | Phân loại rủi ro của từng cách dùng AI, giám sát của con người, minh bạch, hồ sơ mô hình, sổ sự cố. | Must | PRN-04, PRN-05 |
 | BR-013 | **Tính cước theo mức sử dụng thật** | Đơn vị tính cước là số khách hàng duy nhất mỗi tháng của doanh nghiệp; có hạn mức theo gói. | Must | K-11 |
 | BR-014 | **Quản trị nền tảng** | Nhân viên Kaori quản lý workspace, gói cước, hạn mức, cấu hình mô hình AI và an ninh. | Must | docs/ba/1.2_BRD_Business_Requirements_Document.md |
+| BR-015 | **Đồng ý chính sách trước khi có tài khoản** | Không tài khoản nào dùng được hệ thống khi chưa đồng ý phiên bản hiện hành của Điều khoản sử dụng và Chính sách bảo vệ dữ liệu cá nhân; hệ thống lưu bằng chứng của từng lần đồng ý. | Must | CR-007, SRS-CONSENT |
 Yêu cầu chức năng chi tiết (mã `FR-<PHÂN HỆ>-nnn`) nằm ở FDD của từng phân hệ; ma trận truy vết ở [RTM](RTM.md).
 
 ## 7. Quy tắc nghiệp vụ
@@ -108,6 +109,9 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 | RULE-IDENTITY-08 | State của luồng SSO có hiệu lực 600 giây; sso_code có hiệu lực 60 giây và chỉ đổi được một lần. SSO không tự tạo tài khoản: email phải đã có trong enterprise_users. | `services/ai-orchestrator/routers/sso.py` | IDENTITY |
 | RULE-IDENTITY-09 | Chỉ access token mới gọi được API; refresh token hoặc MFA challenge token gửi ở header Authorization bị từ chối với mã AUTH.TOKEN_INVALID. Sai lệch đồng hồ được chấp nhận tối đa 30 giây. | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` | IDENTITY |
 | RULE-IDENTITY-10 | Chỉ vai trò MANAGER được mời, đổi vai trò, tạm ngừng hoặc xoá thành viên; các vai trò khác nhận mã 403. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseUserController.java` | IDENTITY |
+| RULE-IDENTITY-11 | Ô đồng ý không được đánh dấu sẵn; mỗi văn bản một ô riêng; im lặng không phải là đồng ý. | `docs/source/pages/spec/SRS-CONSENT.md` | IDENTITY |
+| RULE-IDENTITY-12 | Tài khoản tự đăng ký và bản ghi đồng ý của nó được tạo trong cùng một giao dịch. | `docs/source/pages/spec/SRS-CONSENT.md` | IDENTITY |
+| RULE-IDENTITY-13 | Backend quyết định việc đã đồng ý hay chưa; kiểm ở giao diện chỉ để phản hồi nhanh. | `docs/source/pages/spec/SRS-CONSENT.md` | IDENTITY |
 | RULE-ORG-01 | Mỗi doanh nghiệp luôn có ít nhất một MANAGER đang active. Hạ vai trò, tạm ngừng hoặc xoá MANAGER cuối cùng bị từ chối với mã 409 last-manager. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` | ORG |
 | RULE-ORG-02 | Chỉ MANAGER được mời, sửa, xoá người dùng, sửa cài đặt doanh nghiệp và gửi yêu cầu nâng cấp. Các vai trò khác chỉ đọc và nhận 403 khi ghi. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java` | ORG |
 | RULE-ORG-03 | Doanh nghiệp của người gọi lấy từ header X-Enterprise-ID do gateway ghi từ JWT, không nhận từ query hay body. Với bootstrap, enterprise_id trên đường dẫn phải trùng header, sai thì 403. | `services/ai-orchestrator/routers/industry_bootstrap.py` | ORG |
@@ -207,6 +211,7 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 | RULE-PLATFORM-08 | Admin chỉ xem và thu hồi được phiên của chính mình; lệnh thu hồi lọc theo cả session_id và admin_id. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java` | PLATFORM |
 | RULE-PLATFORM-09 | Trạng thái mức dùng xếp theo thứ tự: có overage thì là overage; từ 95% hạn mức là critical; từ 80% là warn; còn lại là normal. Cùng một hàm dùng cho trang billing nền tảng và tab billing của workspace. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingMath.java` | PLATFORM |
 | RULE-PLATFORM-10 | Không gỡ hoặc hạ vai trò MANAGER cuối cùng của một workspace từ phía platform; hệ thống trả 409 last-manager. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceMemberService.java` | PLATFORM |
+| RULE-PLATFORM-11 | Phiên bản chính sách đã phát hành chỉ ghi thêm; sửa nội dung là phát hành phiên bản mới. | `docs/source/pages/spec/SRS-CONSENT.md` | PLATFORM |
 ## 8. Yêu cầu phi chức năng và ràng buộc
 
 | Mã | Yêu cầu | Mô tả | Ưu tiên | Nguồn |
@@ -225,6 +230,7 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 | NFR-012 | **Nhiều múi giờ và tiền tệ** | Ngày giờ hiển thị theo múi giờ của chi nhánh; số liệu hợp nhất quy về một tiền tệ có ghi tỉ giá. | Should | DEPLOY-AWS |
 | NFR-013 | **Khôi phục sau sự cố** | Có sao lưu và quy trình khôi phục; mục tiêu thời gian và mức mất dữ liệu do Product Owner đặt. | Must | DEPLOY-AWS |
 | NFR-014 | **Một kho bí mật** | Bí mật ở môi trường production chỉ nằm trong kho bí mật, không nằm trong biến môi trường hay mã nguồn. | Must | K-18 |
+| NFR-015 | **Bằng chứng đồng ý không sửa được** | Bản ghi đồng ý và các phiên bản chính sách đã phát hành chỉ ghi thêm; không sửa, không xoá. | Must | SRS-CONSENT |
 | Mã | Yêu cầu | Mô tả | Ưu tiên | Nguồn |
 |---|---|---|---|---|
 | CON-001 | **Backend viết bằng Rust** | Toàn bộ backend xây lại bằng Rust; không dùng Java hay Python. | Must | CR-002 |
@@ -278,6 +284,14 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 - Thêm migration, endpoint hoặc trang mà không cập nhật tài liệu thì CI báo lỗi
 - Mọi yêu cầu chức năng truy được tới use case và màn hình
 
+**AC-008 · Đồng ý chính sách**
+
+- Gọi thẳng API đăng ký không kèm phiên bản chính sách đã đồng ý thì không tài khoản nào được tạo
+- Tài khoản chưa đồng ý bản hiện hành chỉ gọi được endpoint xem chính sách, đồng ý và đăng xuất
+- Phát hành phiên bản mới có bắt đồng ý lại thì mọi tài khoản phải đồng ý ở lần đăng nhập kế tiếp
+- Với một người dùng bất kỳ, xuất được họ đã đồng ý văn bản nào, phiên bản nào, lúc nào, bằng cách nào
+- Ô đồng ý không bao giờ được đánh dấu sẵn
+
 ## 10. Use case
 
 Danh mục đầy đủ ở [UC](UC.md).
@@ -288,7 +302,7 @@ Bảng dưới đếm yêu cầu chức năng theo hiện trạng trong mã ngu�
 
 | Phân hệ | Tên | Yêu cầu: Đã có | Yêu cầu: Một phần | Yêu cầu: Chưa có | Yêu cầu: Hoãn | Màn hình: đã nối API | Nối một phần | Bản dựng tĩnh |
 |---|---|---|---|---|---|---|---|---|
-| [FDD-IDENTITY](FDD-IDENTITY.md) | Định danh và truy cập | 14 | 7 | 4 | 0 | 6 | 0 | 4 |
+| [FDD-IDENTITY](FDD-IDENTITY.md) | Định danh và truy cập | 14 | 7 | 11 | 0 | 6 | 0 | 4 |
 | [FDD-ORG](FDD-ORG.md) | Tổ chức doanh nghiệp | 12 | 8 | 4 | 0 | 7 | 0 | 5 |
 | [FDD-DATA](FDD-DATA.md) | Dữ liệu và pipeline | 19 | 3 | 3 | 0 | 12 | 1 | 5 |
 | [FDD-ANALYSIS](FDD-ANALYSIS.md) | Phân tích và insight | 20 | 5 | 0 | 0 | 15 | 1 | 7 |
@@ -298,8 +312,8 @@ Bảng dưới đếm yêu cầu chức năng theo hiện trạng trong mã ngu�
 | [FDD-DECISION](FDD-DECISION.md) | Quyết định, rủi ro, chiến lược và báo cáo | 17 | 4 | 4 | 0 | 11 | 1 | 6 |
 | [FDD-CUSTOMER](FDD-CUSTOMER.md) | Khách hàng và đối tác | 11 | 0 | 5 | 1 | 6 | 0 | 5 |
 | [FDD-COMPLIANCE](FDD-COMPLIANCE.md) | Tuân thủ và kiểm toán | 13 | 10 | 1 | 0 | 1 | 0 | 1 |
-| [FDD-PLATFORM](FDD-PLATFORM.md) | Quản trị nền tảng | 17 | 5 | 3 | 0 | 22 | 0 | 0 |
-| **Tổng** |  | 177 | 61 | 25 | 1 | 99 | 3 | 34 |
+| [FDD-PLATFORM](FDD-PLATFORM.md) | Quản trị nền tảng | 17 | 5 | 5 | 0 | 22 | 0 | 0 |
+| **Tổng** |  | 177 | 61 | 34 | 1 | 99 | 3 | 34 |
 ## 12. Rủi ro, giả định, phụ thuộc
 
 | Mã | Nội dung | Mô tả | Tác động | Cách xử lý | Chủ trì |

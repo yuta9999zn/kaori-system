@@ -30,7 +30,7 @@ DOC_TYPES = {
     "spec": "Đặc tả tính năng", "runbook": "Hướng dẫn vận hành", "strategy": "Chiến lược", "business": "Nghiệp vụ",
     "test": "Kiểm thử", "glossary": "Thuật ngữ", "archive": "Lưu trữ", "guide": "Hướng dẫn",
     "fdd": "Thiết kế chức năng (FDD)", "prd": "Yêu cầu sản phẩm (PRD)", "srd": "Đặc tả màn hình (SRD)", "entity": "Thực thể dữ liệu",
-    "brd": "Yêu cầu nghiệp vụ (BRD)", "srs": "Đặc tả phần mềm (SRS)", "security": "An ninh", "foundation": "Nền móng sản phẩm",
+    "policy": "Chính sách (bản nháp)", "brd": "Yêu cầu nghiệp vụ (BRD)", "srs": "Đặc tả phần mềm (SRS)", "security": "An ninh", "foundation": "Nền móng sản phẩm",
 }
 STATUS_VI = {"draft": "Bản nháp", "in_review": "Đang duyệt", "approved": "Đã duyệt", "superseded": "Đã thay thế",
              "archived": "Lưu trữ"}

@@ -2,11 +2,11 @@
 code: FDD-ANALYSIS
 title: "Thiết kế chức năng: Phân tích và insight"
 doc_type: fdd
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/ANALYSIS.json
-hash: sha256:22b99c26cc9d49e63af1603d981a94cf5dcaf1641eb273ca64c967360f13b37b
+hash: sha256:08afd9e222871ee1f2f6c8c4e324d6b4cba707ddce9949505dffbc9e00b4bba5
 ---
 
 # Thiết kế chức năng: Phân tích và insight
@@ -238,7 +238,17 @@ flowchart LR
 | SRD-ANALYSIS-21 | `/p2/insights/id-detail` | Chi tiết insight | MANAGER, ANALYST | Bản dựng tĩnh | 0 |
 | SRD-ANALYSIS-22 | `/p2/maturity` | Bản đồ sức khoẻ doanh nghiệp | MANAGER, ANALYST, VIEWER | Đã nối API | 2 |
 | SRD-ANALYSIS-23 | `/p2/economics` | Giá trị AI — NOV và ROI | MANAGER | Đã nối API | 3 |
-## 9. Câu hỏi mở
+## 9. Khoảng trống và giải pháp
+
+Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm giải pháp đề xuất và lát cắt sẽ làm. Sổ đầy đủ: [GAPS](GAPS.md).
+
+| Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
+|---|---|---|---|---|---|---|
+| GAP-020 | **Cờ tin cậy của dự đoán tự mâu thuẫn**<br>Cờ chỉ dựa vào khả năng xếp hạng. Trên dữ liệu thật, giao diện báo đủ tin trong khi mô hình chỉ ngang đoán bừa. | Cao | Cờ tin cậy cần đồng thời hai điều kiện: khả năng xếp hạng đạt ngưỡng, và tỉ lệ đúng trong nhóm được gắn cờ hơn đoán bừa một mức tối thiểu. Ngưỡng do Product Owner chốt. | Lát phân tích | Chờ quyết định | Đã gặp khi chạy thật |
+| GAP-021 | **Chấm điểm khách hàng sập khi dữ liệu trùng nhiều**<br>Khi một giá trị chiếm quá một phần năm số khách, mọi khách nhận cùng điểm giữa ở chiều đó và không ai bị xếp nguy cơ cao. | Trung bình | Chấm theo hạng phần trăm, khách bằng nhau lấy hạng trung bình. Đã sửa ở hệ thống hiện tại; mang đúng cách chấm này sang bản mới. | Lát phân tích | Đã sửa ở hệ thống cũ | Đã gặp khi chạy thật |
+| GAP-022 | **Các động cơ phân tích bị hoãn trong bản xây lại**<br>Dự đoán rời bỏ, phân nhóm, thống kê hiện viết bằng Python và không nằm trong tám lát cắt đầu. | Cao | Endpoint phân tích vẫn có trong hợp đồng và trả lỗi có mã `ANALYSIS.NOT_AVAILABLE`; giao diện hiện thông báo rõ. Product Owner đặt thời điểm cho lát phân tích khi lát dữ liệu xong. | S4 (thông báo) · lát phân tích | Chờ quyết định | Theo tài liệu |
+| GAP-023 | **Đánh giá mức trưởng thành chưa đối chiếu được với chuẩn quốc gia**<br>Phân hệ đánh giá theo năm trục riêng; chưa có ánh xạ sang sáu trụ cột của bộ chỉ số DBI. | Trung bình | Lập bảng ánh xạ từng trục của Kaori sang trụ cột DBI; xuất được báo cáo theo khung DBI từ cùng dữ liệu đánh giá. Cần đối chiếu văn bản gốc của Quyết định 2158/QĐ-BTTTT. | Sau S4 | Đề xuất | Theo tài liệu |
+## 10. Câu hỏi mở
 
 - Bản xây lại bằng Rust (quyết định 2026-11-22) hoãn engine Python trong services/ai-orchestrator/reasoning/legacy_analytics/. Các yêu cầu FR-ANALYSIS-001 đến FR-ANALYSIS-011 và tầng basic của FR-ANALYSIS-012 hiện 'Đã có' nhưng sẽ bị hoãn. Bước 4–5 của wizard hiển thị gì trong thời gian đó?
 - Insight (FR-ANALYSIS-022), hai trục doanh thu và khách hàng của bản đồ sức khoẻ (FR-ANALYSIS-024) và ô lần phân tích gần nhất trên trang chủ đều đọc analysis_results do engine Python ghi. Khi engine bị hoãn, các màn này lấy dữ liệu từ đâu?

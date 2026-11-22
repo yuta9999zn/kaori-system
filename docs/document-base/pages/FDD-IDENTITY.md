@@ -2,11 +2,11 @@
 code: FDD-IDENTITY
 title: "Thiết kế chức năng: Định danh và truy cập"
 doc_type: fdd
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/IDENTITY.json
-hash: sha256:06671da312b53775608aff0c3b56670ad254ce52761ff40fe72eb98b0862d5d3
+hash: sha256:88f71c8007deabe727916f06f2e33eee2b8f2e9926c6058fc1b8b7a00a01f52d
 ---
 
 # Thiết kế chức năng: Định danh và truy cập
@@ -113,6 +113,13 @@ Cột "Hiện trạng" phản ánh mã nguồn của hệ thống hiện tại, 
 | FR-IDENTITY-023 | **Vai trò tuỳ chỉnh** | Hệ thống phải cho doanh nghiệp tự định nghĩa vai trò hẹp hơn bốn vai trò chuẩn; hiện chỉ có màn hình khung gọi /api/v2/enterprise/authz/custom-roles chưa tồn tại ở backend. | Could | Chưa có | `frontend/components/p2/templates/69-authz-custom-role.tsx` |
 | FR-IDENTITY-024 | **Nhật ký sự kiện phân quyền** | Hệ thống phải cho xem và xuất CSV các sự kiện phân quyền (bị từ chối, nâng quyền, truy cập chéo workspace); hiện chỉ có màn hình khung gọi /api/v2/enterprise/authz/audit chưa tồn tại ở backend. | Could | Chưa có | `frontend/components/p2/templates/72-authz-audits.tsx` |
 | FR-IDENTITY-025 | **Permission Claims trong JWT** | Hệ thống phải đưa danh sách claim quyền (FR-CLM-01..08) vào JWT khi cấp token và kiểm tra claim ở backend; JwtUtil hiện không ghi claim permissions. | Could | Chưa có | `docs/ba/2.2_FRD_Functional_Requirements_Document.md` |
+| FR-IDENTITY-026 | **Đồng ý chính sách khi đăng ký** | Hệ thống phải từ chối tạo tài khoản khi request đăng ký không kèm phiên bản hiện hành của Điều khoản sử dụng và Chính sách bảo vệ dữ liệu cá nhân mà người dùng đã đồng ý. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-IDENTITY-027 | **Đồng ý ở lần đăng nhập đầu** | Hệ thống phải yêu cầu người dùng được mời và người dùng đăng nhập một lần đồng ý hai văn bản bắt buộc trước khi vào hệ thống. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-IDENTITY-028 | **Chặn tài khoản chưa đồng ý** | Hệ thống phải chỉ cho tài khoản chưa đồng ý bản hiện hành gọi các endpoint xem chính sách, đồng ý và đăng xuất; endpoint khác trả lỗi POLICY.CONSENT_REQUIRED. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-IDENTITY-029 | **Đồng ý lại khi chính sách đổi** | Hệ thống phải yêu cầu mọi tài khoản đồng ý lại ở lần đăng nhập kế tiếp sau khi một phiên bản mới có thay đổi nghĩa được phát hành. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-IDENTITY-030 | **Lưu bằng chứng đồng ý** | Hệ thống phải ghi một bản ghi chỉ ghi thêm cho mỗi lần đồng ý: người dùng, phiên bản, băm nội dung, thời điểm, cách thức, ngôn ngữ, địa chỉ mạng, trình duyệt. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-IDENTITY-031 | **Rút lại sự đồng ý** | Hệ thống phải cho người dùng rút lại sự đồng ý sau khi nêu rõ hệ quả, rồi thu hồi mọi phiên đăng nhập của người đó. | Should | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-IDENTITY-032 | **Xem toàn văn chính sách công khai** | Hệ thống phải cho xem toàn văn phiên bản hiện hành của từng văn bản mà không cần đăng nhập, bằng ngôn ngữ giao diện đang dùng. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
 ## 5. Quy tắc nghiệp vụ
 
 | Mã | Quy tắc | Nguồn |
@@ -127,6 +134,9 @@ Cột "Hiện trạng" phản ánh mã nguồn của hệ thống hiện tại, 
 | RULE-IDENTITY-08 | State của luồng SSO có hiệu lực 600 giây; sso_code có hiệu lực 60 giây và chỉ đổi được một lần. SSO không tự tạo tài khoản: email phải đã có trong enterprise_users. | `services/ai-orchestrator/routers/sso.py` |
 | RULE-IDENTITY-09 | Chỉ access token mới gọi được API; refresh token hoặc MFA challenge token gửi ở header Authorization bị từ chối với mã AUTH.TOKEN_INVALID. Sai lệch đồng hồ được chấp nhận tối đa 30 giây. | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` |
 | RULE-IDENTITY-10 | Chỉ vai trò MANAGER được mời, đổi vai trò, tạm ngừng hoặc xoá thành viên; các vai trò khác nhận mã 403. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseUserController.java` |
+| RULE-IDENTITY-11 | Ô đồng ý không được đánh dấu sẵn; mỗi văn bản một ô riêng; im lặng không phải là đồng ý. | `docs/source/pages/spec/SRS-CONSENT.md` |
+| RULE-IDENTITY-12 | Tài khoản tự đăng ký và bản ghi đồng ý của nó được tạo trong cùng một giao dịch. | `docs/source/pages/spec/SRS-CONSENT.md` |
+| RULE-IDENTITY-13 | Backend quyết định việc đã đồng ý hay chưa; kiểm ở giao diện chỉ để phản hồi nhanh. | `docs/source/pages/spec/SRS-CONSENT.md` |
 ## 6. Dữ liệu
 
 | Bảng | Số cột | RLS | Khoá chính | Tham chiếu tới |
@@ -167,6 +177,8 @@ Chi tiết từng cột: [ENT-IDENTITY](ENT-IDENTITY.md).
 | UC-IDENTITY-05 | Duy trì và kết thúc phiên làm việc | MANAGER, OPERATOR, ANALYST, VIEWER | Làm việc liên tục quá 15 phút mà không phải đăng nhập lại, và thoát an toàn khi xong | FR-IDENTITY-004, FR-IDENTITY-005, FR-IDENTITY-014, FR-IDENTITY-015 |
 | UC-IDENTITY-06 | Quản lý vai trò thành viên | MANAGER | Mỗi thành viên có đúng vai trò cần cho công việc của họ | FR-IDENTITY-017, FR-IDENTITY-018 |
 | UC-IDENTITY-07 | Đổi mật khẩu khi đang đăng nhập | MANAGER, OPERATOR, ANALYST, VIEWER | Thay mật khẩu đang dùng bằng mật khẩu mới mà không cần email đặt lại | FR-IDENTITY-008, FR-IDENTITY-009 |
+| UC-IDENTITY-08 | Đồng ý chính sách khi đăng ký | Người đăng ký | tạo được tài khoản sau khi đã đọc và đồng ý hai văn bản bắt buộc | FR-IDENTITY-026, FR-IDENTITY-030, FR-IDENTITY-032 |
+| UC-IDENTITY-09 | Đồng ý lại khi đăng nhập | Người dùng đã có tài khoản | tiếp tục dùng hệ thống sau khi chính sách thay đổi hoặc ở lần đăng nhập đầu | FR-IDENTITY-027, FR-IDENTITY-028, FR-IDENTITY-029, FR-IDENTITY-030 |
 Luồng chi tiết của từng use case: [PRD-IDENTITY](PRD-IDENTITY.md).
 
 ## 8. Bản đồ màn hình
@@ -196,7 +208,17 @@ flowchart LR
 | SRD-IDENTITY-8 | `/p2/authz/abac-builder` | Soạn chính sách ABAC | MANAGER | Bản dựng tĩnh | 0 |
 | SRD-IDENTITY-9 | `/p2/authz/simulate` | Mô phỏng chính sách ABAC | MANAGER | Bản dựng tĩnh | 0 |
 | SRD-IDENTITY-10 | `/p2/authz/audits` | Nhật ký phân quyền | MANAGER | Bản dựng tĩnh | 0 |
-## 9. Câu hỏi mở
+## 9. Khoảng trống và giải pháp
+
+Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm giải pháp đề xuất và lát cắt sẽ làm. Sổ đầy đủ: [GAPS](GAPS.md).
+
+| Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
+|---|---|---|---|---|---|---|
+| GAP-005 | **Không có bước đồng ý chính sách khi tạo tài khoản**<br>Form đăng ký không có ô đồng ý; liên kết Chính sách bảo mật ở trang đăng nhập chưa trỏ tới đâu; không có bảng lưu bằng chứng đồng ý. | Cao | Hai văn bản bắt buộc có phiên bản; backend từ chối đăng ký thiếu sự đồng ý; token chưa đồng ý chỉ gọi được endpoint chính sách; bản ghi đồng ý chỉ ghi thêm; đồng ý lại khi chính sách đổi. | S1 · kaori-auth | Đã có đặc tả | Đã kiểm trong mã |
+| GAP-006 | **Hai cổng dùng chung kho đăng nhập của trình duyệt**<br>Đăng nhập cổng quản trị ở một tab làm tab doanh nghiệp bị đăng xuất. | Thấp | Mỗi cổng một kho token riêng (khoá lưu khác nhau) và một hàm làm mới token riêng; token của cổng này không dùng được ở cổng kia (đã được backend kiểm theo loại token). | S1 · frontend | Đề xuất | Đã gặp khi chạy thật |
+| GAP-007 | **Xác thực nhiều lớp của người dùng doanh nghiệp chưa hoạt động trọn vẹn**<br>Có endpoint thiết lập xác thực nhiều lớp cho người dùng doanh nghiệp nhưng cửa vào chưa định tuyến, và bước đăng nhập không kiểm. | Trung bình | Đăng nhập hai bước dùng chung cho cả hai cổng. Doanh nghiệp đặt chính sách: bắt buộc với `MANAGER`, tuỳ chọn với vai khác. Product Owner chốt mặc định. | S1 · kaori-auth | Đề xuất | Agent báo, chưa kiểm lại |
+| GAP-008 | **Đăng xuất không thu hồi được token**<br>Đăng xuất chỉ xoá token ở trình duyệt; token truy cập vẫn dùng được tới khi hết hạn. | Trung bình | Mỗi lần đăng nhập là một phiên có mã; token mang mã phiên; đăng xuất và rút lại sự đồng ý thu hồi phiên; lớp cửa vào kiểm phiên qua bộ đệm. | S1 · kaori-auth | Đề xuất | Agent báo, chưa kiểm lại |
+## 10. Câu hỏi mở
 
 - MFA cho người dùng doanh nghiệp: endpoint /p2/auth/mfa/* đã có nhưng gateway chưa định tuyến và POST /auth/login không kiểm tra MFA. Vai trò nào bắt buộc MFA và khi nào bật?
 - Người dùng được mời có cờ must_change_password nhưng /login không xử lý cờ. Có cần màn hình đổi mật khẩu bắt buộc, hay chỉ dựa vào liên kết đặt lại trong email mời?
@@ -206,3 +228,5 @@ flowchart LR
 - Các endpoint /auth/* của người dùng doanh nghiệp trả ErrorResponse thay vì RFC 7807 như gateway và cổng platform. Có chuẩn hoá về một dạng lỗi không?
 - Bốn màn hình /p2/authz/custom-role, abac-builder, simulate, audits gọi /api/v2 chưa tồn tại. Giữ route chờ Phase 2 hay gỡ khỏi bản phát hành?
 - Permission Claims (FR-CLM-01..08) được tài liệu BA ghi là đã áp dụng cho một số route, nhưng JWT hiện không có claim permissions. Phạm vi và thời điểm triển khai thực tế là gì?
+- CR-007: người dùng không đồng ý phiên bản mới thì dữ liệu tài khoản được giữ bao lâu trước khi xoá?
+- CR-007: trang đăng ký và đăng nhập hiện chưa có ô đồng ý; liên kết Chính sách bảo mật ở trang đăng nhập chưa trỏ tới đâu.

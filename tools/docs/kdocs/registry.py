@@ -175,7 +175,7 @@ class Model:
                 reg[f"uc:{u['code']}"] = {"kind": "uc", "title": u.get("name", ""), "href": f"PRD-{c}.html#{u['code']}"}
             for sc in m.get("screens", []):
                 reg[f"scr:{sc['code']}"] = {"kind": "scr", "title": sc.get("name", ""), "href": f"SRD-{c}.html#{sc['code']}"}
-        hrefs = {"principles": ("prn", "PRINCIPLES"), "stakeholders": ("stk", "STAKEHOLDERS"), "raid": ("raid", "RAID"), "requirements": ("req", "BRD"),
+        hrefs = {"gaps": ("gap", "GAPS"), "principles": ("prn", "PRINCIPLES"), "stakeholders": ("stk", "STAKEHOLDERS"), "raid": ("raid", "RAID"), "requirements": ("req", "BRD"),
                  "changes": ("cr", "CR"), "acceptance": ("ac", "BRD"), "messages": ("msg", "MSG"), "validation_rules": ("vr", "VR")}
         for name, (kind, pg) in hrefs.items():
             for item in self.db[name]:

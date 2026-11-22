@@ -2,11 +2,11 @@
 code: UC
 title: "Danh mục use case"
 doc_type: business
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/UC.md
-hash: sha256:eb43bc7daf772bbba5d36bad14c18e0039e398384410468675d1f9b345e72cc4
+hash: sha256:6ab9354a6edbbae04c7806503d089714d7dcc07a8d40aeb7fc2ed2f66e54b182
 ---
 
 # Danh mục use case
@@ -22,6 +22,8 @@ Toàn bộ use case của hệ thống. Luồng chi tiết của mỗi use case 
 | UC-IDENTITY-05 | Duy trì và kết thúc phiên làm việc | MANAGER, OPERATOR, ANALYST, VIEWER | Làm việc liên tục quá 15 phút mà không phải đăng nhập lại, và thoát an toàn khi xong | FR-IDENTITY-004, FR-IDENTITY-005, FR-IDENTITY-014, FR-IDENTITY-015 |
 | UC-IDENTITY-06 | Quản lý vai trò thành viên | MANAGER | Mỗi thành viên có đúng vai trò cần cho công việc của họ | FR-IDENTITY-017, FR-IDENTITY-018 |
 | UC-IDENTITY-07 | Đổi mật khẩu khi đang đăng nhập | MANAGER, OPERATOR, ANALYST, VIEWER | Thay mật khẩu đang dùng bằng mật khẩu mới mà không cần email đặt lại | FR-IDENTITY-008, FR-IDENTITY-009 |
+| UC-IDENTITY-08 | Đồng ý chính sách khi đăng ký | Người đăng ký | tạo được tài khoản sau khi đã đọc và đồng ý hai văn bản bắt buộc | FR-IDENTITY-026, FR-IDENTITY-030, FR-IDENTITY-032 |
+| UC-IDENTITY-09 | Đồng ý lại khi đăng nhập | Người dùng đã có tài khoản | tiếp tục dùng hệ thống sau khi chính sách thay đổi hoặc ở lần đăng nhập đầu | FR-IDENTITY-027, FR-IDENTITY-028, FR-IDENTITY-029, FR-IDENTITY-030 |
 | UC-ORG-01 | Xem cây tổ chức | MANAGER, OPERATOR, ANALYST, VIEWER | Thấy doanh nghiệp của mình nằm ở đâu trong tập đoàn và gồm những chi nhánh, phòng ban nào | FR-ORG-001, FR-ORG-005 |
 | UC-ORG-02 | Chuyển doanh nghiệp trong cây tổ chức | MANAGER | Đặt một công ty con về đúng mảng kinh doanh | FR-ORG-004 |
 | UC-ORG-03 | Tạo phòng ban | MANAGER | Có phòng ban để gắn dữ liệu tải lên và workflow | FR-ORG-007, FR-ORG-008 |

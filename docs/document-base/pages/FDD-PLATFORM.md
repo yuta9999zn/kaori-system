@@ -2,11 +2,11 @@
 code: FDD-PLATFORM
 title: "Thiết kế chức năng: Quản trị nền tảng"
 doc_type: fdd
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/PLATFORM.json
-hash: sha256:eab5a8ea11da5910ae55c5aadf1ec1985f590882ee5c09cea97ff80296f8cddc
+hash: sha256:117d8ea66dbc48b22d3b517a7f936a777445d788f73f2d6e958e46bcfce4bbe7
 ---
 
 # Thiết kế chức năng: Quản trị nền tảng
@@ -113,6 +113,8 @@ Cột "Hiện trạng" phản ánh mã nguồn của hệ thống hiện tại, 
 | FR-PLATFORM-023 | **Ghi audit hành động của admin** | Hệ thống phải ghi sự kiện bật MFA, xác minh MFA, thách thức MFA khi đăng nhập và thu hồi phiên vào platform_admin_audit_log; chưa có endpoint hay màn hình để đọc nhật ký này. | Should | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAdminAuditService.java` |
 | FR-PLATFORM-024 | **Cấu hình gói cước** | Hệ thống phải cho tạo và sửa gói cước mà vẫn giữ lịch sử (FR-PLT-06); mã nguồn chỉ đọc bảng subscription_plans, không có API ghi. | Could | Chưa có | `docs/ba/2.2_FRD_Functional_Requirements_Document.md` |
 | FR-PLATFORM-025 | **Theo dõi chuyển đổi pilot** | Hệ thống phải hiện danh sách khách pilot, nhắc ngày 25, đề nghị nâng cấp ngày 30 và nâng cấp một bước (FR-PLT-04); chưa có API hay màn hình. | Could | Chưa có | `docs/ba/2.2_FRD_Functional_Requirements_Document.md` |
+| FR-PLATFORM-026 | **Phát hành phiên bản chính sách** | Hệ thống phải cho SUPER_ADMIN phát hành phiên bản mới của một văn bản chính sách, kèm tóm tắt thay đổi và lựa chọn có bắt đồng ý lại hay không; phiên bản đã phát hành không sửa được. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-PLATFORM-027 | **Xuất bằng chứng đồng ý** | Hệ thống phải cho nhân viên Kaori có thẩm quyền xuất bằng chứng đồng ý của một người dùng khi có yêu cầu hợp lệ. | Should | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
 ## 5. Quy tắc nghiệp vụ
 
 | Mã | Quy tắc | Nguồn |
@@ -127,6 +129,7 @@ Cột "Hiện trạng" phản ánh mã nguồn của hệ thống hiện tại, 
 | RULE-PLATFORM-08 | Admin chỉ xem và thu hồi được phiên của chính mình; lệnh thu hồi lọc theo cả session_id và admin_id. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java` |
 | RULE-PLATFORM-09 | Trạng thái mức dùng xếp theo thứ tự: có overage thì là overage; từ 95% hạn mức là critical; từ 80% là warn; còn lại là normal. Cùng một hàm dùng cho trang billing nền tảng và tab billing của workspace. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingMath.java` |
 | RULE-PLATFORM-10 | Không gỡ hoặc hạ vai trò MANAGER cuối cùng của một workspace từ phía platform; hệ thống trả 409 last-manager. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceMemberService.java` |
+| RULE-PLATFORM-11 | Phiên bản chính sách đã phát hành chỉ ghi thêm; sửa nội dung là phát hành phiên bản mới. | `docs/source/pages/spec/SRS-CONSENT.md` |
 ## 6. Dữ liệu
 
 | Bảng | Số cột | RLS | Khoá chính | Tham chiếu tới |
@@ -242,7 +245,12 @@ flowchart LR
 | SRD-PLATFORM-20 | `/platform/security/mfa` | Thiết lập MFA | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 2 |
 | SRD-PLATFORM-21 | `/platform/security/sessions` | Phiên đăng nhập | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 3 |
 | SRD-PLATFORM-22 | `/platform/llm-config` | Tinh chỉnh AI | SUPER_ADMIN, ADMIN | Đã nối API | 2 |
-## 9. Câu hỏi mở
+## 9. Khoảng trống và giải pháp
+
+Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm giải pháp đề xuất và lát cắt sẽ làm. Sổ đầy đủ: [GAPS](GAPS.md).
+
+_Chưa ghi nhận khoảng trống nào cho phạm vi này._
+## 10. Câu hỏi mở
 
 - Tài liệu BA yêu cầu bắt buộc MFA với SUPER_ADMIN, nhưng mã nguồn chỉ hỏi MFA khi admin đã tự bật. Có chặn đăng nhập của SUPER_ADMIN chưa bật MFA không, và từ khi nào?
 - Admin được mời hoặc được reset nhận email có liên kết /reset-password?token=...&platform=1, nhưng không có endpoint nào tiêu thụ token trong platform_admin_password_resets. Admin mới đặt mật khẩu bằng cách nào?
@@ -252,3 +260,4 @@ flowchart LR
 - workspace_audit_log lấy email người thực hiện từ header X-User-Email, nhưng gateway không sinh header này. Người thực hiện cần được ghi nhận bằng thông tin nào?
 - Vai trò CSM có trong tài liệu BA và danh mục màn hình nhưng không có trong mã nguồn. CSM có phải một vai trò platform riêng không?
 - Đăng xuất trên giao diện /platform chỉ xoá token ở trình duyệt, không gọi POST /auth/logout nên phiên trong admin_sessions vẫn sống tới khi hết hạn idle. Có cần thu hồi phiên ngay khi đăng xuất không?
+- CR-007: nhân viên Kaori dùng chung Điều khoản sử dụng hay cần văn bản riêng?

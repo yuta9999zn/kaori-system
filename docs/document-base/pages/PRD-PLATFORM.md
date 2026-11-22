@@ -2,11 +2,11 @@
 code: PRD-PLATFORM
 title: "Yêu cầu sản phẩm: Quản trị nền tảng"
 doc_type: prd
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/prd.md + docs/source/data/modules/PLATFORM.json
-hash: sha256:4c077f99f07366c380428274418f44a4a3908045f69b2d7a90d3fb4ca8620934
+hash: sha256:0b913c98281a6eb6a6cc27131e0e20998215c1f4d95a1dea72708c57b1670713
 ---
 
 # Yêu cầu sản phẩm: Quản trị nền tảng
@@ -49,6 +49,8 @@ Cổng /platform dành cho nhân viên Kaori: đăng nhập có MFA, tạo và q
 | FR-PLATFORM-023 | **Ghi audit hành động của admin** | Hệ thống phải ghi sự kiện bật MFA, xác minh MFA, thách thức MFA khi đăng nhập và thu hồi phiên vào platform_admin_audit_log; chưa có endpoint hay màn hình để đọc nhật ký này. | Should | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAdminAuditService.java` |
 | FR-PLATFORM-024 | **Cấu hình gói cước** | Hệ thống phải cho tạo và sửa gói cước mà vẫn giữ lịch sử (FR-PLT-06); mã nguồn chỉ đọc bảng subscription_plans, không có API ghi. | Could | Chưa có | `docs/ba/2.2_FRD_Functional_Requirements_Document.md` |
 | FR-PLATFORM-025 | **Theo dõi chuyển đổi pilot** | Hệ thống phải hiện danh sách khách pilot, nhắc ngày 25, đề nghị nâng cấp ngày 30 và nâng cấp một bước (FR-PLT-04); chưa có API hay màn hình. | Could | Chưa có | `docs/ba/2.2_FRD_Functional_Requirements_Document.md` |
+| FR-PLATFORM-026 | **Phát hành phiên bản chính sách** | Hệ thống phải cho SUPER_ADMIN phát hành phiên bản mới của một văn bản chính sách, kèm tóm tắt thay đổi và lựa chọn có bắt đồng ý lại hay không; phiên bản đã phát hành không sửa được. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-PLATFORM-027 | **Xuất bằng chứng đồng ý** | Hệ thống phải cho nhân viên Kaori có thẩm quyền xuất bằng chứng đồng ý của một người dùng khi có yêu cầu hợp lệ. | Should | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
 ## 3. User story
 
 | Mã | User story | Use case |
@@ -386,3 +388,5 @@ Mỗi use case có luồng chính, luồng phụ và luồng ngoại lệ. Ca ki
 | FR-PLATFORM-023 | Ghi audit hành động của admin | Một phần | UC-PLATFORM-02 | `/platform/security/mfa` | 5 |
 | FR-PLATFORM-024 | Cấu hình gói cước | Chưa có | **chưa có use case** | — | — |
 | FR-PLATFORM-025 | Theo dõi chuyển đổi pilot | Chưa có | **chưa có use case** | — | — |
+| FR-PLATFORM-026 | Phát hành phiên bản chính sách | Chưa có | **chưa có use case** | — | — |
+| FR-PLATFORM-027 | Xuất bằng chứng đồng ý | Chưa có | **chưa có use case** | — | — |

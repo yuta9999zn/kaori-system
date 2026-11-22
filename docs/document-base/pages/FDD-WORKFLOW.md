@@ -2,11 +2,11 @@
 code: FDD-WORKFLOW
 title: "Thiết kế chức năng: Quy trình"
 doc_type: fdd
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/WORKFLOW.json
-hash: sha256:1591181602e3fd599ca5fef739f3f3d96afae00249a4bd6ca3baf96b7b066e7f
+hash: sha256:9017f5a1a00bbbc4a237b8b909b2ac2c11d2623a617d2629090554cfed1b4c5d
 ---
 
 # Thiết kế chức năng: Quy trình
@@ -291,7 +291,14 @@ flowchart LR
 | SRD-WORKFLOW-8 | `/p2/departments/[deptId]/workflows` | Workflow của phòng ban | MANAGER, OPERATOR, ANALYST, VIEWER | Đã nối API | 3 |
 | SRD-WORKFLOW-9 | `/p2/templates/industries` | Thư viện mẫu theo ngành | MANAGER, OPERATOR, ANALYST, VIEWER | Đã nối API | 2 |
 | SRD-WORKFLOW-10 | `/p2/onboarding/bootstrap-preview` | Xem trước bootstrap theo ngành | MANAGER | Đã nối API | 2 |
-## 9. Câu hỏi mở
+## 9. Khoảng trống và giải pháp
+
+Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm giải pháp đề xuất và lát cắt sẽ làm. Sổ đầy đủ: [GAPS](GAPS.md).
+
+| Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
+|---|---|---|---|---|---|---|
+| GAP-028 | **Vận hành quy trình chỉ có API, chưa có màn hình**<br>Theo dõi lần chạy, dừng lần chạy, hàng đợi lỗi, danh mục node có endpoint nhưng không có màn hình tương ứng. | Trung bình | Màn hình vận hành quy trình: danh sách lần chạy, trạng thái từng bước, nút dừng, việc trong hàng đợi lỗi kèm lý do và nút chạy lại. | S6 · frontend | Đề xuất | Agent báo, chưa kiểm lại |
+## 10. Câu hỏi mở
 
 - Nhóm 'Quy trình' trên sidebar đã bị ẩn khi tái định vị sản phẩm ngày 2026-08-03; trong mã hiện tại HIDDEN_NAV_GROUPS đang rỗng (ghi chú 2026-11-13 mở lại đủ tính năng) nên nhóm này đang hiển thị. Nhóm Quy trình có ở lại trong sản phẩm chính thức không, hay sẽ ẩn lại?
 - Backend có theo dõi lần chạy, trạng thái từng bước và lệnh dừng, nhưng giao diện chỉ có nút chạy. Người dùng theo dõi và dừng một lần chạy ở màn nào, và vai trò nào được dừng?

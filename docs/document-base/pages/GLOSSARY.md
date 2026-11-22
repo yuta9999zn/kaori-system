@@ -2,11 +2,11 @@
 code: GLOSSARY
 title: "Thuật ngữ và chú giải"
 doc_type: glossary
-version: 0.3.0
+version: 0.4.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/governance/GLOSSARY.md
-hash: sha256:5d44e9dd8c29b87c530b340819b30bdd3342e994e6eeac32b737b2188a795f77
+hash: sha256:e7905a1968dcaf923c0351983a39db6fa85b9234990075e8bf2f01b34483b283
 ---
 
 # Thuật ngữ và chú giải
@@ -95,7 +95,7 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | **AUC** | Area Under the ROC Curve | Thước đo mô hình xếp đúng thứ tự nguy cơ đến đâu: 50% là tung đồng xu, 100% là hoàn hảo. |
 | **backtest** | backtest | Kiểm chứng mô hình bằng cách cho nó đoán lại một giai đoạn trong quá khứ đã biết kết quả. |
 | **churn** | customer churn | Khách rời bỏ: không quay lại mua trong một khoảng thời gian định trước. |
-| **consent** | consent | Sự đồng ý của khách cho phép gửi dữ liệu tới nhà cung cấp AI bên ngoài. |
+| **consent** | consent | Sự đồng ý. Hai nghĩa trong Kaori: (1) người dùng đồng ý Điều khoản sử dụng và Chính sách bảo vệ dữ liệu cá nhân trước khi có tài khoản; (2) doanh nghiệp cho phép gửi dữ liệu tới nhà cung cấp AI bên ngoài. |
 | **drift** | drift | Sự trôi lệch dần theo thời gian: mô hình đổi hành vi, hoặc tài liệu lệch khỏi code. |
 | **embedding** | embedding | Dãy số biểu diễn nghĩa của một đoạn văn; hai đoạn gần nghĩa có dãy số gần nhau. |
 | **KPI** | Key Performance Indicator | Chỉ số đo kết quả chính của một hoạt động. |

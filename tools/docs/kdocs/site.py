@@ -147,6 +147,12 @@ def write(ctx):
         write_text(SITE / href(p), page_html(ctx, p, body, r.toc, prev, nxt))
     index = [{"c": p["code"], "t": p["title"][:110], "k": DOC_TYPES.get(p["doc_type"], "Tài liệu"), "h": href(p)} for p in m.pages]
     index += [{"c": k["code"], "t": k["title"][:110], "k": "Bất biến", "h": f"INV.html#{k['code']}"} for k in m.invariants]
+    index += [{"c": g["code"], "t": g["title"][:110], "k": "Khoảng trống", "h": f"GAPS.html#{g['code']}"} for g in m.db["gaps"]]
+    for mod in m.modules:
+        c = mod["code"]
+        index += [{"c": r["code"], "t": r.get("title", "")[:110], "k": "Yêu cầu", "h": f"FDD-{c}.html#{r['code']}"} for r in mod.get("requirements", [])]
+        index += [{"c": u["code"], "t": u.get("name", "")[:110], "k": "Use case", "h": f"PRD-{c}.html#{u['code']}"} for u in mod.get("use_cases", [])]
+        index += [{"c": s["code"], "t": s.get("name", "")[:110], "k": "Màn hình", "h": f"SRD-{c}.html#{s['code']}"} for s in mod.get("screens", [])]
     index += [{"c": g["term"], "t": (g.get("en") or g.get("vi", ""))[:110], "k": "Thuật ngữ", "h": f"GLOSSARY.html#{term_id(g['term'])}"} for g in m.glossary]
     index += [{"c": x["code"], "t": x["name"][:110], "k": "Migration", "h": f"MIG.html#{x['code']}"} for x in m.migrations]
     index += [{"c": k["name"], "t": ", ".join(k["services"]), "k": "Knob", "h": "KNOB.html"} for k in m.knobs]

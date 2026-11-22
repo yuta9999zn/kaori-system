@@ -15,6 +15,7 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0005 | 2026-11-22 22:43 | Kaori (Claude) | CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát | AGENT-OPS 0.1.1→0.2.0, BA-REVIEW 0.1.1→0.2.0, BRD 0.1.1→0.2.0, CR 0.1.0→0.2.0, FDD-AI 0.1.1→0.2.0, FDD-ANALYSIS 0.1.1→0.2.0, FDD-COMPLIANCE 0.1.1→0.2.0, FDD-CUSTOMER 0.1.1→0.2.0 … (+20) |
 | CHG-0004 | 2026-11-22 22:18 | Kaori (Claude) | Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows) | AGENT-OPS 0.1.0→0.1.1, BA-REVIEW 0.1.0→0.1.1, BRD 0.1.0→0.1.1, FDD-AI 0.1.0→0.1.1, FDD-ANALYSIS 0.1.0→0.1.1, FDD-COMPLIANCE 0.1.0→0.1.1, FDD-CUSTOMER 0.1.0→0.1.1, FDD-DATA 0.1.0→0.1.1 … (+11) |
 | CHG-0003 | 2026-11-22 22:17 | Kaori (Claude) | CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud | AGENT-OPS ∅→0.1.0, API 0.1.0→0.2.0, API-AI ∅→0.1.0, API-ANALYSIS ∅→0.1.0, API-COMPLIANCE ∅→0.1.0, API-CUSTOMER ∅→0.1.0, API-DATA ∅→0.1.0, API-DECISION ∅→0.1.0 … (+99) |
 | CHG-0002 | 2026-11-22 18:34 | Kaori (Claude) | Thêm DEPLOY-AWS và ERR-LOG; chốt R1–R5; bổ sung thuật ngữ AWS | DEPLOY-AWS ∅→0.1.0, ERR-LOG ∅→0.1.0, GLOSSARY 0.1.0→0.2.0, HOME 0.1.0→0.2.0, REBUILD-RUST 0.1.0→0.2.0 |

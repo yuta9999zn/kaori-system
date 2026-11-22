@@ -2,11 +2,11 @@
 code: BA-REVIEW
 title: "Rà soát nghiệp vụ và câu hỏi mở"
 doc_type: business
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/BA-REVIEW.md
-hash: sha256:07ddc22e35e6396029f70bf52ed5c44b2dbf4e0560f487c934d887b9a26f7424
+hash: sha256:81b6aba6ba066c55702e30cf94d9bfd267c7ecdfcf41f0386f015342e7d1ea09
 ---
 
 # Rà soát nghiệp vụ và câu hỏi mở
@@ -25,6 +25,8 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 - Các endpoint /auth/* của người dùng doanh nghiệp trả ErrorResponse thay vì RFC 7807 như gateway và cổng platform. Có chuẩn hoá về một dạng lỗi không?
 - Bốn màn hình /p2/authz/custom-role, abac-builder, simulate, audits gọi /api/v2 chưa tồn tại. Giữ route chờ Phase 2 hay gỡ khỏi bản phát hành?
 - Permission Claims (FR-CLM-01..08) được tài liệu BA ghi là đã áp dụng cho một số route, nhưng JWT hiện không có claim permissions. Phạm vi và thời điểm triển khai thực tế là gì?
+- CR-007: người dùng không đồng ý phiên bản mới thì dữ liệu tài khoản được giữ bao lâu trước khi xoá?
+- CR-007: trang đăng ký và đăng nhập hiện chưa có ô đồng ý; liên kết Chính sách bảo mật ở trang đăng nhập chưa trỏ tới đâu.
 
 **ORG · Tổ chức doanh nghiệp**
 
@@ -133,6 +135,7 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 - workspace_audit_log lấy email người thực hiện từ header X-User-Email, nhưng gateway không sinh header này. Người thực hiện cần được ghi nhận bằng thông tin nào?
 - Vai trò CSM có trong tài liệu BA và danh mục màn hình nhưng không có trong mã nguồn. CSM có phải một vai trò platform riêng không?
 - Đăng xuất trên giao diện /platform chỉ xoá token ở trình duyệt, không gọi POST /auth/logout nên phiên trong admin_sessions vẫn sống tới khi hết hạn idle. Có cần thu hồi phiên ngay khi đăng xuất không?
+- CR-007: nhân viên Kaori dùng chung Điều khoản sử dụng hay cần văn bản riêng?
 
 ## 2. Câu hỏi mở cấp dự án
 
@@ -141,26 +144,25 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 | Q-01 | **Vùng cloud đầu tiên và mục tiêu khôi phục** | Các quyết định A1 tới A5 ở tài liệu triển khai chưa chốt. | Trung bình | Product Owner trả lời | Product Owner |
 | Q-02 | **Ngưỡng tin cậy của dự đoán** | Cờ tin cậy hiện chỉ dựa vào khả năng xếp hạng; cần thêm điều kiện về hiệu quả so với đoán bừa. | Trung bình | Chốt khi xây lại phần phân tích | Product Owner |
 | Q-03 | **Thứ tự ưu tiên giữa các phân hệ sau lát dữ liệu** | Quy trình, tài liệu hay trợ lý AI làm trước. | Trung bình | Product Owner chốt theo nhu cầu của khách đầu tiên | Product Owner |
-## 3. Phát hiện khi chuyển sổ thông báo và quy tắc ràng buộc
+## 3. Khoảng trống đã có giải pháp
 
-| # | Phát hiện | Cần quyết định |
-|---|---|---|
-| 1 | Mật khẩu, số điện thoại và ngày giờ mỗi thứ được định nghĩa hai lần với giới hạn khác nhau trong tài liệu cũ | Chọn một định nghĩa cho mỗi trường |
-| 2 | Một số quy tắc dẫn tới mã thông báo không tồn tại | Bổ sung thông báo hoặc sửa dẫn chiếu |
-| 3 | Biểu thức kiểm UUID trong tài liệu cũ chỉ nhận UUIDv4, trái với K-21 (UUIDv7) | Sửa quy tắc để nhận UUIDv7 |
-| 4 | Không thông báo nào có bản tiếng Anh trong sổ; bản dịch nằm rải trong mã frontend | Đưa bản dịch về sổ thông báo |
-| 5 | Hai mã lỗi của cửa LLM có trong danh mục nhưng mã nguồn không bao giờ phát ra | Bỏ khỏi danh mục hoặc cài đặt |
-| 6 | Backend dùng một mã lỗi nghiệp vụ cho trạng thái 503 | Theo [ERR-LOG](ERR-LOG.md), 503 thuộc lớp `unavailable` |
+Những chỗ còn thiếu đã có hướng giải quyết được ghi ở [GAPS](GAPS.md), mỗi chỗ một mã, kèm hiện trạng, giải pháp và lát cắt sẽ làm. Ba khoảng trống đang chờ quyết định của Product Owner: GAP-020 (ngưỡng tin cậy của dự đoán), GAP-022 (thời điểm xây lại phần phân tích), GAP-031 (chọn một định nghĩa cho các trường bị định nghĩa hai lần).
 
-## 4. Khoảng trống so với mục tiêu chuyển đổi số
+| Phạm vi | Số khoảng trống | Tác động cao | Trung bình | Thấp | Đã có giải pháp chạy được |
+|---|---|---|---|---|---|
+| CHUNG | 11 | 6 | 4 | 1 | 1 |
+| IDENTITY | 4 | 1 | 2 | 1 | 1 |
+| ORG | 1 | 1 | 0 | 0 | 0 |
+| DATA | 1 | 0 | 1 | 0 | 0 |
+| ANALYSIS | 4 | 2 | 2 | 0 | 1 |
+| AI | 7 | 3 | 4 | 0 | 0 |
+| DOCS | 2 | 0 | 2 | 0 | 0 |
+| WORKFLOW | 1 | 0 | 1 | 0 | 0 |
+| DECISION | 1 | 1 | 0 | 0 | 0 |
+| **Tổng** | 32 | 14 | 16 | 2 | 3 |
+## 4. Quyết định về hạ tầng đang chờ
 
-| # | Khoảng trống | Liên quan |
-|---|---|---|
-| 1 | Đánh giá mức trưởng thành chưa đối chiếu được với bộ chỉ số DBI | [PRINCIPLES](PRINCIPLES.md) mục 2, BR-008 |
-| 2 | Chưa có kết nối trực tiếp tới phần mềm kế toán và bán hàng; dữ liệu vào bằng tệp | BR-001 |
-| 3 | Vòng "quyết định rồi đo kết quả" mới ghi được quyết định, chưa tự đo kết quả sau đó | PRN-01, BR-004 |
-| 4 | Cờ tin cậy của dự đoán chỉ dựa vào khả năng xếp hạng | PRN-03, I-02 |
-| 5 | Chưa có cột quốc gia, tiền tệ, nơi lưu dữ liệu cho pháp nhân | PRN-08, [DEPLOY-AWS](DEPLOY-AWS.md) |
+Năm quyết định A1 tới A5 ở [DEPLOY-AWS](DEPLOY-AWS.md) mục 7, và các câu hỏi pháp lý ở [LEGAL](LEGAL.md) mục 4.
 
 ## 5. Độ phủ của bộ tài liệu
 

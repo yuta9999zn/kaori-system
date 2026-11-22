@@ -33,7 +33,7 @@ pub struct LogContext {
     /// `local`, `staging`, `production`.
     pub env: String,
     pub version: String,
-    /// Cụm triển khai (vùng + ngăn) đang phục vụ, ví dụ `apse1-a`.
+    /// Cụm triển khai (vùng + ngăn) đang phục vụ, ví dụ `apne1-a`.
     pub cell: String,
 }
 

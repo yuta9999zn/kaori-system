@@ -126,7 +126,7 @@ def page_html(ctx, p, body, toc, prev, nxt):
 
 
 def write(ctx):
-    from .build import fhash
+    from .build import write_stamp
     m = ctx.m
     if SITE.exists():
         shutil.rmtree(SITE)
@@ -157,6 +157,4 @@ def write(ctx):
     write_text(SITE / "assets" / "glossary.js", js("KAORI_GLOSSARY", gl.data()))
     write_text(SITE / "assets" / "kaori.css", read_text(ASSETS / "kaori.css").strip() + "\n" + EXTRA_CSS)
     write_text(SITE / "assets" / "kaori.js", read_text(ASSETS / "kaori.js").strip() + "\n" + EXTRA_JS)
-    files = {f.relative_to(SITE).as_posix(): fhash(f) for f in sorted(SITE.rglob("*")) if f.is_file()}
-    write_json(SITE / "build-stamp.json", {"source_state": ctx.source_state(), "files": files,
-                                           "note": "Bản HTML dựng từ nguồn; lệnh check so băm này với nguồn hiện tại."})
+    write_stamp(ctx, SITE, "Bản HTML dựng từ nguồn; lệnh check so băm này với nguồn hiện tại.")

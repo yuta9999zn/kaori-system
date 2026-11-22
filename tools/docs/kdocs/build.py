@@ -59,6 +59,23 @@ def fhash(path):
     return sha(read_text(path))
 
 
+def outputs(root):
+    """(băm gộp, số tệp) của một thư mục sinh ra, không tính tệp dấu.
+
+    Tệp dấu chỉ lưu MỘT băm gộp. Bản đầu lưu băm từng tệp theo tên tệp, và máy
+    quét bí mật (gitleaks, luật generic-api-key) báo nhầm các dòng kiểu
+    "pages/API.md": "<64 ký tự hex>" là khoá API.
+    """
+    files = {f.relative_to(root).as_posix(): fhash(f) for f in sorted(root.rglob("*"))
+             if f.is_file() and f.name != "build-stamp.json"}
+    return sha(files), len(files)
+
+
+def write_stamp(ctx, root, note):
+    digest, count = outputs(root)
+    write_json(root / "build-stamp.json", {"source_state": ctx.source_state(), "outputs": digest, "count": count, "note": note})
+
+
 def _agent_md(ctx, p):
     v = ctx.ver(p["code"])
 
@@ -74,7 +91,7 @@ def _agent_md(ctx, p):
 def write_base(ctx):
     if BASE.exists():
         shutil.rmtree(BASE)
-    m, files = ctx.m, {}
+    m = ctx.m
     for p in m.pages:
         write_text(BASE / "pages" / f"{p['code']}.md", _agent_md(ctx, p))
     for name, data in (("glossary", m.glossary), ("invariants", m.invariants), ("migrations", m.migrations),
@@ -109,11 +126,7 @@ Thư mục này SINH TỰ ĐỘNG từ `docs/source/` bằng `python tools/docs/
     write_text(BASE / "llms.txt", "# Kaori — bộ tài liệu\n\n" + "\n".join(
         f"- [{p['code']} · {p['title']}](pages/{p['code']}.md): {DOC_TYPES.get(p['doc_type'], p['doc_type'])}, "
         f"v{ctx.ver(p['code'])['version']}, {STATUS_VI.get(ctx.ver(p['code'])['status'], '')}" for p in m.pages) + "\n")
-    for f in sorted(BASE.rglob("*")):
-        if f.is_file():
-            files[f.relative_to(BASE).as_posix()] = fhash(f)
-    write_json(BASE / "build-stamp.json", {"source_state": ctx.source_state(), "files": files,
-                                           "note": "Bản sinh từ nguồn; lệnh check so băm này với nguồn hiện tại."})
+    write_stamp(ctx, BASE, "Bản sinh từ nguồn; lệnh check so băm này với nguồn hiện tại.")
 
 
 def build(verbose=True):
@@ -138,7 +151,7 @@ def stale(ctx):
         if stamp["source_state"] != ctx.source_state():
             errs.append(f"{name}: đã cũ so với nguồn")
             continue
-        bad = [f for f, h in stamp["files"].items() if not (root / f).exists() or fhash(root / f) != h]
-        if bad:
-            errs.append(f"{name}: {len(bad)} tệp sinh ra bị sửa tay hoặc thiếu, ví dụ {bad[0]}")
+        digest, count = outputs(root)
+        if stamp.get("outputs") != digest:
+            errs.append(f"{name}: tệp sinh ra bị sửa tay hoặc thiếu ({count} tệp, dấu ghi {stamp.get('count')}); chạy lại build rồi xem git diff")
     return errs

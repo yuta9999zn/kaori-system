@@ -179,6 +179,17 @@ jobs:
         run: |
           python scripts/check-kafka-contracts.py
 
+      # ─── G11: bộ tài liệu khớp nguồn và khớp code ──────────────────
+      # docs/source là nguồn duy nhất; docs/document-base (Markdown cho
+      # agent) và docs/site (HTML cho người) sinh từ đó. Sổ migration, API
+      # và knob đọc thẳng từ repo, nên thêm migration/endpoint/knob mà
+      # không chạy `kdocs sync` sẽ đỏ ở đây. Xem docs/site/DOC-CONTROL.html.
+      - name: G11 - Docs in sync with source and code (kdocs)
+        continue-on-error: false
+        run: |
+          python -m unittest discover -s tools/docs/tests -p "test_*.py"
+          python tools/docs/kdocs.py check
+
       # ─── Summary line for PR reviewers ─────────────────────────────
       - name: Summary
         if: always()

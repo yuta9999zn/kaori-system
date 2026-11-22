@@ -1,0 +1,866 @@
+{
+ "ADR": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "fea63413452f792ab5956936953cbd98898e400b9666b6e6806b040783ffac6d"
+ },
+ "ADR-0001": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "053aa3ce11dc38f35c030e41d3b62ae5aed2d70b2665a5dccc09b0eb06dcc72d"
+ },
+ "ADR-0002": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "9e311b0802a3f71d6707e00de7d3a01de6341b8dcf58f059c93c0b8d6265f4e1"
+ },
+ "ADR-0003": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "942d6bc154bd4af43c4571d6a5a51a54f1eb5eb43bb9838ae9ca9589e0216ccb"
+ },
+ "ADR-0004": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "4f19c99593309aedef06958d0617fd1b91a6f9b13b1e4ef25289ebff4653d6d3"
+ },
+ "ADR-0005": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "bea320c1afc3f4847bf2c3553777ec97d205e542d8ee5a9000960f77db68038b"
+ },
+ "ADR-0006": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "ede3f3e92ce79ad335d950a3c9b102ec3d9d2c54c14f26a559e5e4dc427fb5ba"
+ },
+ "ADR-0007": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "9c14fe428e799fb210dd200b3a1f2dedbab801107a3ccd28cfa99575b007789c"
+ },
+ "ADR-0008": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "ea8f22b1f8b8b6358ae234cdc6fef94e4069c90f9f5179c1427660712b9d6b0e"
+ },
+ "ADR-0009": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "5f065a421526f20da9d37365cb0af354a7eb9a3803d1af5d80c6bed2c1bf90c0"
+ },
+ "ADR-0010": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "546455efc7d2905df7baf9142c4c6acb81f3ac74957b988d4f5b23bbaa3f9e65"
+ },
+ "ADR-0011": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "da408dbdb997a7912baed041b59169219f2610cc27286dbd6152f5f546a89a51"
+ },
+ "ADR-0012": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "946adbcaf1cf160775ebb9bc5af484828ec240570b19c3900ad2c48b4764e597"
+ },
+ "ADR-0013": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "fddcea0460b992755b5d00ef13de426e29f9fe492efe6bd851386c3da9dd9e3c"
+ },
+ "ADR-0014": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "7122a3ac733c8e9831f2775c51d6655de3580ad5feed3773f4e88909e2f51ab8"
+ },
+ "ADR-0015": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "9b7e6609ae2ef7639e9d5e73e702f8dae258be4cb2130924a68c19b9e43a6a36"
+ },
+ "ADR-0016": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "2d0bd0134405cfa204039d3df3a25b1299d27eac2c57d9efa08b3f6799954183"
+ },
+ "ADR-0017": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "2e67bebbe573f61d0f751a397682d0c87f75ee9eeb06cb90584f9690deb85864"
+ },
+ "ADR-0018": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "1ff14d3f62baf3551a9bb64da6d991a03f62fef14ad56be21119b11fa4f2a606"
+ },
+ "ADR-0019": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "22f3388e16d0d82e3620b3a3138ce80371ba4c021282b50c3e666a5d23065207"
+ },
+ "ADR-0020": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "162909aa3fbf2eee57b490e9ff0f9ed574f96cc8cd7019cfb4a6b70f53437316"
+ },
+ "ADR-0021": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "5a7f334f2a7108377be288c7744809722118250b8359bc99f7725fdb0eb09076"
+ },
+ "ADR-0022": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "1aa6cb72ac255963952d5f672941bd30e0ee0bfbffed412b99c9d6c62165b453"
+ },
+ "ADR-0023": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "2a7892f8d6d7c9a4bf0c3a48f9834abf26fb59c4376485999cedbe28bdffbd01"
+ },
+ "ADR-0024": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "656bf41d95228f37a24612da2a8956fc3e928eeb6973850cb88327ae1db8d2f8"
+ },
+ "ADR-0025": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "d7950a8d2727c1da77fc52735017841cad5ad4fcfb77240308fd9d37c5c08352"
+ },
+ "ADR-0026": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "caf4b95faaae907b4d2ebb7013cfd69425ad9106f3273e13a427bf6a36b37d12"
+ },
+ "ADR-0027": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "3f567fdc3df962e42021b4fa117fa9851fd1883aa3d794725d672819a454640b"
+ },
+ "ADR-0028": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "dab93af4be5081fcad85ee83004003e7d0fd20d9fdb3f94fbc498cb8b7d41dd4"
+ },
+ "ADR-0029": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "39aff3c62a950bdccbd4d05a49557c0007057f3f475cdde71bece6718293eb33"
+ },
+ "ADR-0030": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "bfc20fdbe56b4404ea024ed8f217fa2fb5ca935c1f6ab194e22aaf2dea55fcc1"
+ },
+ "ADR-0032": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "91cc3d22f6f1c09f328ee871a0235bde26842fe5aade7a095d7ffa3c715527eb"
+ },
+ "ADR-0033": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "a8e26696f849fee41aeea4e13fbef3d9f285b731fa1f57e86e14c62a98d3d3db"
+ },
+ "ADR-0034": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "cc9d536006e201a8b2d478eb4fc219e4bdc500194a04ca849eeead70d5ea3fc5"
+ },
+ "ADR-0035": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "64025834c0fd66e818f6703f362cc08d6da207e7e0f57dab63591a79347f5af2"
+ },
+ "ADR-0036": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "ada5d7ea4ebb2a0aaa55c89a0ca105ab5306680afd977f2f79f1599fb2d2b35a"
+ },
+ "ADR-0037": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "d2baa797580674b74005fc0ad6d8ab1353330b6fdca636f9d1072e0e70528024"
+ },
+ "ADR-0038": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "b3ce941f5d5fef92046c96cf0769fd34c34b0244abefbd87e08b02fcef297f0a"
+ },
+ "ADR-0039": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "d4fd4bc2e44cf317933c7f80b8fc736c27ad4fba71ca6c0790ac45ac2c68580e"
+ },
+ "ADR-0040": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "71b5a62c4b81a884eb680bb5f13e70e734d079432a039ba35215e5c704849b30"
+ },
+ "ADR-0041": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "45c1ead7325672ded16e81e3d465e09a31acd9b2ff73ffb05cf1904198873b82"
+ },
+ "ADR-0042": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "d27e6efac14b6e4a2051a623a44463586d7218e5062210b1f93eb4071c840a1b"
+ },
+ "API": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "abc46dfccccd8c236c3a1d3df7d6d343c53c64280d6739d16c19be43b309c803"
+ },
+ "API-ORCH": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "053d517dce5843132f96520f4e09ae1e3bfd54100ad70fd1070b8e0ac1680249"
+ },
+ "API-PIPE": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "6813a68342ab817f217b4fb2e770f8dea377b1f635021fa33dd300673a7b7bd9"
+ },
+ "ARCH-DOCS-PROPOSAL": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "b320cc3802c878879157857003bf0cbf5a8301b0497157f5253fde0b5440e850"
+ },
+ "DOC-CONTROL": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "fbdd1143ae8aedf123b068a932b089ffeff90f46c69368fb7dedc2ba3b38db9d"
+ },
+ "GLOSSARY": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "b9a3cba20fd6cb368d2cdad7a0b79cb2e2dec30744b223e35a99307003535d5b"
+ },
+ "HISTORY": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "5faf2fd5bcde6d09ef34a6b97123c9e0f2156e77f607101ad3ac9a47529674da"
+ },
+ "HOME": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "f5ce0097e8a3a4709df22b256711004ff88b21b953433845cfa4a160d59c19f1"
+ },
+ "INV": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "8c5c84e293918be8dc27732b27b8e29c540e74fbd80de9192509f41e61a5e333"
+ },
+ "KNOB": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "fa3dc8f698554ad81c924d43877edaed59f75d8bff64a606433fd0fc76e7c06f"
+ },
+ "MIG": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "244cb9f1337ffeece1108283938527af5633aa57a5a28d4ec1004a0ee366a09d"
+ },
+ "REBUILD-RUST": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
+    "change": "CHG-0001"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "69f119df9ea38d5e762671fa1a6583ae8597d5bee4180e6e022504fb0590061c"
+ }
+}

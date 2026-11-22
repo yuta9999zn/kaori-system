@@ -1,5 +1,9 @@
 # Kaori AI — Docs Index
 
+> **Từ 22/11/2026 bộ tài liệu chuyển sang hệ `kdocs` (một nguồn, hai bản đọc).**
+> Nguồn: `docs/source/` · bản HTML cho người: `docs/site/index.html` (hoặc `python tools/docs/kdocs.py serve`) · bản Markdown cho agent: `docs/document-base/AGENT.md`.
+> Quy trình: `docs/source/pages/governance/DOC-CONTROL.md`. Các thư mục còn lại dưới `docs/` là tài liệu cũ, đang được chuyển dần theo từng lớp; ADR đã chuyển vào `docs/source/pages/adr/`.
+
 > Navigation map for `docs/`. Read this first.
 > Last reorganized: **2026-05-17** (Phase 1.5 closeout cleanup — sprint artefacts archived, v3 architecture + v3 tasks moved to `archive/`); 2026-06-03 EU AI Act compliance landed (ADR-0041, K-22..K-26, migs 134-136); 2026-06-04 docs indices added (`adr/README.md` backfilled to 0041, new `uat/README.md` + `audit/README.md` + `K_RULES_INDEX.md`)
 > Prior reset: 2026-05-08 (v4.0 — Feature Tree v4.0 onboarded; v3 trackers archived)

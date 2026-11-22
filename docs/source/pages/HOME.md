@@ -1,0 +1,34 @@
+---
+code: HOME
+title: "Bộ tài liệu Kaori"
+doc_type: home
+section: 0
+order: 1
+---
+Kaori là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định cho doanh nghiệp, không cần data engineer. Bộ tài liệu này là **nguồn sự thật duy nhất** của dự án: sản phẩm, nghiệp vụ, kiến trúc, hợp đồng API, vận hành.
+
+> Tài liệu viết bằng tiếng Việt, giữ thuật ngữ kỹ thuật tiếng Anh. Rê chuột lên thuật ngữ có gạch chấm bên dưới để xem tên đầy đủ và nghĩa. Toàn bộ thuật ngữ nằm ở [[page:GLOSSARY]].
+
+## Bắt đầu từ đâu
+
+| Anh/chị cần | Đọc |
+|---|---|
+| Hiểu bộ tài liệu vận hành thế nào, sửa ở đâu | [[page:DOC-CONTROL]] |
+| Kế hoạch xây lại hệ thống bằng Rust và Next.js | [[page:REBUILD-RUST]] |
+| Những điều không bao giờ được phá | [[page:INV]] |
+| Vì sao kiến trúc như hiện nay | [[page:ADR]] |
+| API có những gì | [[page:API]] |
+| Cơ sở dữ liệu đã thay đổi qua những bước nào | [[page:MIG]] |
+| Tham số cấu hình chỉnh được | [[page:KNOB]] |
+| Một thuật ngữ nghĩa là gì | [[page:GLOSSARY]] |
+| Ai đã đổi gì trong tài liệu | [[page:HISTORY]] |
+
+## Quy mô hiện tại
+
+{{macro:stats}}
+
+Các số ở bảng trên và ở [[page:MIG]], [[page:API]], [[page:KNOB]] được công cụ đọc thẳng từ mã nguồn mỗi lần dựng, không chép tay.
+
+## Toàn bộ tài liệu
+
+{{macro:doc-index}}

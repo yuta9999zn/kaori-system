@@ -1,0 +1,717 @@
+[
+ {
+  "term": "tenant",
+  "en": "tenant",
+  "vi": "Một khách hàng doanh nghiệp trên hệ thống dùng chung. Dữ liệu của mỗi tenant phải tách biệt hoàn toàn với tenant khác.",
+  "category": "Kiến trúc",
+  "ci": true
+ },
+ {
+  "term": "multi-tenant",
+  "en": "multi-tenant",
+  "vi": "Một hệ thống phục vụ nhiều khách hàng doanh nghiệp cùng lúc, mỗi khách chỉ thấy dữ liệu của mình.",
+  "category": "Kiến trúc",
+  "ci": true,
+  "aliases": [
+   "multi-tenancy"
+  ]
+ },
+ {
+  "term": "workspace",
+  "en": "workspace",
+  "vi": "Không gian làm việc của một doanh nghiệp trên Kaori: người dùng, dữ liệu và cấu hình của riêng doanh nghiệp đó.",
+  "category": "Kiến trúc",
+  "ci": true
+ },
+ {
+  "term": "API",
+  "en": "Application Programming Interface",
+  "vi": "Giao diện để chương trình gọi chương trình: frontend gọi backend, service gọi service.",
+  "category": "Kiến trúc"
+ },
+ {
+  "term": "endpoint",
+  "en": "endpoint",
+  "vi": "Một địa chỉ cụ thể của API, gồm phương thức và đường dẫn, ví dụ `GET /api/v1/customers`.",
+  "category": "Kiến trúc",
+  "ci": true
+ },
+ {
+  "term": "API gateway",
+  "en": "API gateway",
+  "vi": "Cửa vào duy nhất của backend: kiểm token, giới hạn tần suất rồi chuyển request tới đúng service.",
+  "category": "Kiến trúc",
+  "ci": true,
+  "aliases": [
+   "gateway"
+  ]
+ },
+ {
+  "term": "service",
+  "en": "service",
+  "vi": "Một chương trình backend chạy độc lập, đảm nhận một nhóm việc (xác thực, pipeline dữ liệu, điều phối AI…).",
+  "category": "Kiến trúc",
+  "ci": true
+ },
+ {
+  "term": "microservices",
+  "en": "microservices",
+  "vi": "Kiểu kiến trúc chia hệ thống thành nhiều service nhỏ, triển khai riêng rẽ.",
+  "category": "Kiến trúc",
+  "ci": true
+ },
+ {
+  "term": "modular monolith",
+  "en": "modular monolith",
+  "vi": "Một khối triển khai duy nhất nhưng bên trong chia module có ranh giới rõ; dễ vận hành hơn microservices.",
+  "category": "Kiến trúc",
+  "ci": true
+ },
+ {
+  "term": "frontend",
+  "en": "frontend",
+  "vi": "Phần giao diện chạy trên trình duyệt của người dùng.",
+  "category": "Kiến trúc",
+  "ci": true
+ },
+ {
+  "term": "backend",
+  "en": "backend",
+  "vi": "Phần chạy trên máy chủ: xử lý nghiệp vụ, lưu dữ liệu, phục vụ API.",
+  "category": "Kiến trúc",
+  "ci": true
+ },
+ {
+  "term": "Next.js",
+  "en": "Next.js",
+  "vi": "Framework React để dựng frontend; Kaori dùng bản 16.",
+  "category": "Kiến trúc"
+ },
+ {
+  "term": "OpenAPI",
+  "en": "OpenAPI Specification",
+  "vi": "Định dạng mô tả API bằng máy đọc được: endpoint nào, nhận gì, trả gì. Dùng làm hợp đồng giữa frontend và backend.",
+  "category": "Kiến trúc"
+ },
+ {
+  "term": "ADR",
+  "en": "Architecture Decision Record",
+  "vi": "Bản ghi một quyết định kiến trúc: bối cảnh, lựa chọn, lý do và hệ quả.",
+  "category": "Kiến trúc"
+ },
+ {
+  "term": "SSE",
+  "en": "Server-Sent Events",
+  "vi": "Máy chủ đẩy dữ liệu từng phần về trình duyệt qua một kết nối giữ mở; dùng cho chat và tiến độ.",
+  "category": "Kiến trúc"
+ },
+ {
+  "term": "Kafka",
+  "en": "Apache Kafka",
+  "vi": "Hệ thống hàng đợi sự kiện bền vững; service này phát sự kiện, service khác nhận và xử lý sau.",
+  "category": "Kiến trúc"
+ },
+ {
+  "term": "Redis",
+  "en": "Redis",
+  "vi": "Kho dữ liệu trong bộ nhớ, rất nhanh; dùng làm cache, khoá idempotency và giới hạn tần suất.",
+  "category": "Kiến trúc"
+ },
+ {
+  "term": "Redis Streams",
+  "en": "Redis Streams",
+  "vi": "Hàng đợi sự kiện nhẹ chạy trên Redis.",
+  "category": "Kiến trúc"
+ },
+ {
+  "term": "DLQ",
+  "en": "Dead Letter Queue",
+  "vi": "Hàng đợi chứa sự kiện xử lý thất bại nhiều lần, để người vận hành xem và phát lại.",
+  "category": "Kiến trúc"
+ },
+ {
+  "term": "saga",
+  "en": "saga pattern",
+  "vi": "Cách hoàn tác một chuỗi bước đã chạy dở: mỗi bước có một bước bù (compensation) tương ứng.",
+  "category": "Kiến trúc",
+  "ci": true
+ },
+ {
+  "term": "circuit breaker",
+  "en": "circuit breaker",
+  "vi": "Cầu dao tự ngắt: khi một dịch vụ ngoài lỗi liên tục thì ngừng gọi một lúc và chuyển sang phương án dự phòng.",
+  "category": "Kiến trúc",
+  "ci": true
+ },
+ {
+  "term": "strangler pattern",
+  "en": "strangler fig pattern",
+  "vi": "Thay hệ thống cũ từng phần một sau cùng một cửa vào, thay vì viết lại rồi chuyển một lần.",
+  "category": "Kiến trúc",
+  "ci": true
+ },
+ {
+  "term": "RLS",
+  "en": "Row-Level Security",
+  "vi": "Cơ chế của Postgres lọc từng dòng theo quy tắc: mỗi tenant chỉ đọc và ghi được dòng của mình, kể cả khi câu lệnh quên điều kiện lọc.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "GUC",
+  "en": "Grand Unified Configuration",
+  "vi": "Biến cấu hình theo phiên của Postgres. Kaori đặt `app.enterprise_id` vào GUC để RLS biết phiên đang phục vụ tenant nào.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "policy",
+  "en": "RLS policy",
+  "vi": "Một quy tắc RLS gắn vào bảng, quyết định dòng nào được thấy hoặc được ghi.",
+  "category": "Dữ liệu",
+  "ci": true
+ },
+ {
+  "term": "migration",
+  "en": "database migration",
+  "vi": "Một tệp SQL đánh số, thay đổi cấu trúc cơ sở dữ liệu theo thứ tự và chỉ chạy một lần.",
+  "category": "Dữ liệu",
+  "ci": true
+ },
+ {
+  "term": "schema",
+  "en": "database schema",
+  "vi": "Cấu trúc của cơ sở dữ liệu: bảng, cột, kiểu dữ liệu, ràng buộc.",
+  "category": "Dữ liệu",
+  "ci": true
+ },
+ {
+  "term": "connection pool",
+  "en": "connection pool",
+  "vi": "Nhóm kết nối tới cơ sở dữ liệu được mở sẵn và dùng lại, để không phải mở mới cho mỗi request.",
+  "category": "Dữ liệu",
+  "ci": true
+ },
+ {
+  "term": "Medallion",
+  "en": "Medallion architecture",
+  "vi": "Cách tổ chức dữ liệu thành ba tầng Bronze, Silver, Gold với độ sạch tăng dần.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "Bronze",
+  "en": "Bronze layer",
+  "vi": "Tầng dữ liệu thô đúng như khách tải lên; chỉ ghi thêm, không sửa.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "Silver",
+  "en": "Silver layer",
+  "vi": "Tầng dữ liệu đã làm sạch, ép kiểu, che PII và khử trùng.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "Gold",
+  "en": "Gold layer",
+  "vi": "Tầng dữ liệu tổng hợp sẵn cho dashboard và phân tích.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "pipeline",
+  "en": "data pipeline",
+  "vi": "Chuỗi bước xử lý dữ liệu tự động: tải lên, nhận diện cột, làm sạch, chấm chất lượng, phân tích.",
+  "category": "Dữ liệu",
+  "ci": true
+ },
+ {
+  "term": "lineage",
+  "en": "data lineage",
+  "vi": "Dấu vết của dữ liệu: dòng này đến từ đâu, luật làm sạch nào đã chạm vào.",
+  "category": "Dữ liệu",
+  "ci": true
+ },
+ {
+  "term": "idempotent",
+  "en": "idempotent",
+  "vi": "Chạy một lần hay nhiều lần đều cho cùng kết quả; nhờ vậy thử lại không gây trùng lặp.",
+  "category": "Dữ liệu",
+  "ci": true,
+  "aliases": [
+   "idempotency"
+  ]
+ },
+ {
+  "term": "Idempotency-Key",
+  "en": "Idempotency-Key header",
+  "vi": "Mã do client gửi kèm request ghi dữ liệu; gửi lại cùng mã thì máy chủ trả kết quả cũ thay vì thực hiện lần nữa.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "UUIDv7",
+  "en": "UUID version 7",
+  "vi": "Mã định danh 128 bit có phần đầu là thời gian, nên các bản ghi mới nằm cạnh nhau trong chỉ mục.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "ULID",
+  "en": "Universally Unique Lexicographically Sortable Identifier",
+  "vi": "Mã định danh 26 ký tự, sắp xếp được theo thời gian, gọn khi đặt trên URL.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "JSONB",
+  "en": "JSON Binary",
+  "vi": "Kiểu cột của Postgres lưu dữ liệu JSON ở dạng nhị phân, truy vấn và đánh chỉ mục được.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "pgvector",
+  "en": "pgvector",
+  "vi": "Phần mở rộng của Postgres để lưu và tìm vector embedding.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "ClickHouse",
+  "en": "ClickHouse",
+  "vi": "Cơ sở dữ liệu dạng cột, rất nhanh cho truy vấn tổng hợp trên dữ liệu lớn.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "MinIO",
+  "en": "MinIO",
+  "vi": "Kho lưu tệp tương thích S3, tự vận hành; nơi giữ tệp gốc của tầng Bronze.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "Flyway",
+  "en": "Flyway",
+  "vi": "Công cụ chạy migration theo thứ tự và ghi lại tệp nào đã chạy.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "JWT",
+  "en": "JSON Web Token",
+  "vi": "Thẻ đăng nhập có chữ ký số; chứa người dùng là ai, thuộc doanh nghiệp nào, vai trò gì.",
+  "category": "Bảo mật và phân quyền"
+ },
+ {
+  "term": "RBAC",
+  "en": "Role-Based Access Control",
+  "vi": "Phân quyền theo vai trò: quyền gắn với vai trò, người dùng nhận vai trò.",
+  "category": "Bảo mật và phân quyền"
+ },
+ {
+  "term": "ABAC",
+  "en": "Attribute-Based Access Control",
+  "vi": "Phân quyền theo thuộc tính: quyết định dựa trên phòng ban, loại dữ liệu, thời điểm…",
+  "category": "Bảo mật và phân quyền"
+ },
+ {
+  "term": "PDP",
+  "en": "Policy Decision Point",
+  "vi": "Thành phần trả lời câu hỏi «người này có được làm việc này không», kèm lý do.",
+  "category": "Bảo mật và phân quyền"
+ },
+ {
+  "term": "MFA",
+  "en": "Multi-Factor Authentication",
+  "vi": "Xác thực nhiều lớp: ngoài mật khẩu còn cần mã từ điện thoại.",
+  "category": "Bảo mật và phân quyền"
+ },
+ {
+  "term": "TOTP",
+  "en": "Time-based One-Time Password",
+  "vi": "Mã 6 số đổi mỗi 30 giây do ứng dụng xác thực sinh ra.",
+  "category": "Bảo mật và phân quyền"
+ },
+ {
+  "term": "SSO",
+  "en": "Single Sign-On",
+  "vi": "Đăng nhập một lần bằng tài khoản của nhà cung cấp danh tính (ví dụ Google) để vào nhiều hệ thống.",
+  "category": "Bảo mật và phân quyền"
+ },
+ {
+  "term": "PII",
+  "en": "Personally Identifiable Information",
+  "vi": "Thông tin nhận diện cá nhân: họ tên, email, số điện thoại, số giấy tờ.",
+  "category": "Bảo mật và phân quyền"
+ },
+ {
+  "term": "IDOR",
+  "en": "Insecure Direct Object Reference",
+  "vi": "Lỗ hổng cho phép đổi một mã trên request để đọc dữ liệu của người khác.",
+  "category": "Bảo mật và phân quyền"
+ },
+ {
+  "term": "Vault",
+  "en": "HashiCorp Vault",
+  "vi": "Kho giữ bí mật (khoá, mật khẩu) tập trung, có ghi nhật ký mỗi lần đọc.",
+  "category": "Bảo mật và phân quyền"
+ },
+ {
+  "term": "BYOK",
+  "en": "Bring Your Own Key",
+  "vi": "Khách tự mang khoá API của nhà cung cấp mô hình; chi phí tính vào tài khoản của khách.",
+  "category": "Bảo mật và phân quyền"
+ },
+ {
+  "term": "RFC 7807",
+  "en": "Problem Details for HTTP APIs",
+  "vi": "Chuẩn định dạng lỗi của API: loại lỗi, tiêu đề, mã trạng thái, chi tiết.",
+  "category": "Bảo mật và phân quyền"
+ },
+ {
+  "term": "rate limit",
+  "en": "rate limit",
+  "vi": "Giới hạn số request trong một khoảng thời gian, để chống lạm dụng.",
+  "category": "Bảo mật và phân quyền",
+  "ci": true
+ },
+ {
+  "term": "audit log",
+  "en": "audit log",
+  "vi": "Nhật ký ai làm gì, lúc nào; chỉ ghi thêm, dùng để truy vết.",
+  "category": "Bảo mật và phân quyền",
+  "ci": true
+ },
+ {
+  "term": "EU AI Act",
+  "en": "European Union Artificial Intelligence Act",
+  "vi": "Luật của Liên minh châu Âu về AI: phân loại rủi ro, yêu cầu giám sát của con người, minh bạch và hồ sơ kỹ thuật.",
+  "category": "Bảo mật và phân quyền"
+ },
+ {
+  "term": "LLM",
+  "en": "Large Language Model",
+  "vi": "Mô hình ngôn ngữ lớn: sinh và hiểu văn bản (Qwen, Claude, GPT…).",
+  "category": "AI và phân tích"
+ },
+ {
+  "term": "RAG",
+  "en": "Retrieval-Augmented Generation",
+  "vi": "Tìm tài liệu liên quan trước, rồi cho mô hình trả lời dựa trên tài liệu đó, để giảm bịa.",
+  "category": "AI và phân tích"
+ },
+ {
+  "term": "embedding",
+  "en": "embedding",
+  "vi": "Dãy số biểu diễn nghĩa của một đoạn văn; hai đoạn gần nghĩa có dãy số gần nhau.",
+  "category": "AI và phân tích",
+  "ci": true
+ },
+ {
+  "term": "prompt",
+  "en": "prompt",
+  "vi": "Đoạn chỉ dẫn và ngữ cảnh gửi cho mô hình.",
+  "category": "AI và phân tích",
+  "ci": true
+ },
+ {
+  "term": "token",
+  "en": "token",
+  "vi": "Hai nghĩa tuỳ ngữ cảnh: (1) đơn vị văn bản mà LLM đọc và tính tiền; (2) thẻ đăng nhập, xem JWT.",
+  "category": "AI và phân tích",
+  "ci": true
+ },
+ {
+  "term": "consent",
+  "en": "consent",
+  "vi": "Sự đồng ý của khách cho phép gửi dữ liệu tới nhà cung cấp AI bên ngoài.",
+  "category": "AI và phân tích",
+  "ci": true
+ },
+ {
+  "term": "drift",
+  "en": "drift",
+  "vi": "Sự trôi lệch dần theo thời gian: mô hình đổi hành vi, hoặc tài liệu lệch khỏi code.",
+  "category": "AI và phân tích",
+  "ci": true
+ },
+ {
+  "term": "OCR",
+  "en": "Optical Character Recognition",
+  "vi": "Nhận dạng chữ trong ảnh hoặc bản quét.",
+  "category": "AI và phân tích"
+ },
+ {
+  "term": "MCP",
+  "en": "Model Context Protocol",
+  "vi": "Giao thức để mô hình AI gọi công cụ và đọc dữ liệu bên ngoài theo cách chuẩn hoá.",
+  "category": "AI và phân tích"
+ },
+ {
+  "term": "tool calling",
+  "en": "tool calling",
+  "vi": "Mô hình yêu cầu hệ thống chạy một hàm (tra dữ liệu, tính toán) rồi dùng kết quả để trả lời.",
+  "category": "AI và phân tích",
+  "ci": true
+ },
+ {
+  "term": "model card",
+  "en": "model card",
+  "vi": "Hồ sơ của một mô hình: dùng để làm gì, giới hạn, dữ liệu huấn luyện, kết quả đánh giá.",
+  "category": "AI và phân tích",
+  "ci": true
+ },
+ {
+  "term": "churn",
+  "en": "customer churn",
+  "vi": "Khách rời bỏ: không quay lại mua trong một khoảng thời gian định trước.",
+  "category": "AI và phân tích",
+  "ci": true
+ },
+ {
+  "term": "RFM",
+  "en": "Recency, Frequency, Monetary",
+  "vi": "Chấm điểm khách theo ba chiều: mua gần đây không, mua thường không, chi bao nhiêu.",
+  "category": "AI và phân tích"
+ },
+ {
+  "term": "backtest",
+  "en": "backtest",
+  "vi": "Kiểm chứng mô hình bằng cách cho nó đoán lại một giai đoạn trong quá khứ đã biết kết quả.",
+  "category": "AI và phân tích",
+  "ci": true
+ },
+ {
+  "term": "AUC",
+  "en": "Area Under the ROC Curve",
+  "vi": "Thước đo mô hình xếp đúng thứ tự nguy cơ đến đâu: 50% là tung đồng xu, 100% là hoàn hảo.",
+  "category": "AI và phân tích"
+ },
+ {
+  "term": "precision",
+  "en": "precision",
+  "vi": "Trong số những trường hợp mô hình gắn cờ, bao nhiêu phần trăm là đúng.",
+  "category": "AI và phân tích",
+  "ci": true
+ },
+ {
+  "term": "recall",
+  "en": "recall",
+  "vi": "Trong số những trường hợp thật sự xảy ra, mô hình bắt được bao nhiêu phần trăm.",
+  "category": "AI và phân tích",
+  "ci": true
+ },
+ {
+  "term": "lift",
+  "en": "lift",
+  "vi": "Mô hình tốt gấp mấy lần so với đoán bừa; lift 1,0 nghĩa là không hơn đoán bừa.",
+  "category": "AI và phân tích"
+ },
+ {
+  "term": "NOV",
+  "en": "Net Operational Value",
+  "vi": "Giá trị vận hành ròng mà AI mang lại: doanh thu giữ được và chi phí tiết kiệm, trừ chi phí dùng AI.",
+  "category": "AI và phân tích"
+ },
+ {
+  "term": "ROI",
+  "en": "Return on Investment",
+  "vi": "Tỉ suất hoàn vốn: thu về bao nhiêu trên mỗi đồng bỏ ra.",
+  "category": "AI và phân tích"
+ },
+ {
+  "term": "KPI",
+  "en": "Key Performance Indicator",
+  "vi": "Chỉ số đo kết quả chính của một hoạt động.",
+  "category": "AI và phân tích"
+ },
+ {
+  "term": "CI",
+  "en": "Continuous Integration",
+  "vi": "Máy tự chạy kiểm tra (test, build, các cổng kiểm) mỗi khi có thay đổi mã.",
+  "category": "Vận hành"
+ },
+ {
+  "term": "PR",
+  "en": "Pull Request",
+  "vi": "Đề nghị gộp một nhánh thay đổi vào nhánh chính, kèm mô tả và kết quả kiểm tra để xem xét.",
+  "category": "Vận hành"
+ },
+ {
+  "term": "Docker",
+  "en": "Docker",
+  "vi": "Công cụ đóng gói và chạy chương trình trong container.",
+  "category": "Vận hành"
+ },
+ {
+  "term": "container",
+  "en": "container",
+  "vi": "Môi trường chạy cô lập, chứa sẵn chương trình và mọi thứ nó cần.",
+  "category": "Vận hành",
+  "ci": true
+ },
+ {
+  "term": "image",
+  "en": "container image",
+  "vi": "Bản đóng gói sẵn của một chương trình; container được tạo ra từ image.",
+  "category": "Vận hành",
+  "ci": true
+ },
+ {
+  "term": "Docker Compose",
+  "en": "Docker Compose",
+  "vi": "Tệp khai báo để bật nhiều container cùng lúc bằng một lệnh.",
+  "category": "Vận hành"
+ },
+ {
+  "term": "profile",
+  "en": "Compose profile",
+  "vi": "Nhóm container được đặt tên trong Docker Compose; chỉ bật nhóm nào được gọi tên.",
+  "category": "Vận hành",
+  "ci": true
+ },
+ {
+  "term": "Kubernetes",
+  "en": "Kubernetes",
+  "vi": "Hệ thống điều phối container trên nhiều máy: tự khởi động lại, tự mở rộng.",
+  "category": "Vận hành"
+ },
+ {
+  "term": "OpenTelemetry",
+  "en": "OpenTelemetry",
+  "vi": "Chuẩn thu thập dấu vết, số đo và log từ mọi service để theo dõi hệ thống.",
+  "category": "Vận hành",
+  "aliases": [
+   "OTel"
+  ]
+ },
+ {
+  "term": "span",
+  "en": "trace span",
+  "vi": "Một đoạn trong dấu vết của một request: service nào xử lý, mất bao lâu.",
+  "category": "Vận hành",
+  "ci": true
+ },
+ {
+  "term": "watchdog",
+  "en": "watchdog",
+  "vi": "Tiến trình nền định kỳ quét và xử lý những việc bị treo.",
+  "category": "Vận hành",
+  "ci": true
+ },
+ {
+  "term": "worker",
+  "en": "worker process",
+  "vi": "Một tiến trình xử lý request hoặc việc nền của service.",
+  "category": "Vận hành",
+  "ci": true
+ },
+ {
+  "term": "runbook",
+  "en": "runbook",
+  "vi": "Hướng dẫn từng bước để vận hành hoặc xử lý một sự cố cụ thể.",
+  "category": "Vận hành",
+  "ci": true
+ },
+ {
+  "term": "knob",
+  "en": "configuration knob",
+  "vi": "Một tham số cấu hình chỉnh được qua biến môi trường mà không phải sửa mã.",
+  "category": "Vận hành",
+  "ci": true
+ },
+ {
+  "term": "staging",
+  "en": "staging environment",
+  "vi": "Môi trường chạy thử giống production, để kiểm trước khi đưa cho khách.",
+  "category": "Vận hành",
+  "ci": true
+ },
+ {
+  "term": "production",
+  "en": "production environment",
+  "vi": "Môi trường thật mà khách hàng đang dùng.",
+  "category": "Vận hành",
+  "ci": true
+ },
+ {
+  "term": "rollback",
+  "en": "rollback",
+  "vi": "Quay về phiên bản trước khi một lần triển khai gây lỗi.",
+  "category": "Vận hành",
+  "ci": true
+ },
+ {
+  "term": "worktree",
+  "en": "git worktree",
+  "vi": "Một bản làm việc thứ hai của cùng kho mã, để làm nhánh khác mà không đụng bản đang mở.",
+  "category": "Vận hành",
+  "ci": true
+ },
+ {
+  "term": "Rust",
+  "en": "Rust",
+  "vi": "Ngôn ngữ lập trình biên dịch, an toàn bộ nhớ, tốc độ cao; ngôn ngữ của backend Kaori bản xây lại.",
+  "category": "Bản xây lại bằng Rust"
+ },
+ {
+  "term": "Cargo",
+  "en": "Cargo",
+  "vi": "Công cụ build và quản lý thư viện của Rust.",
+  "category": "Bản xây lại bằng Rust"
+ },
+ {
+  "term": "crate",
+  "en": "crate",
+  "vi": "Một gói mã Rust: thư viện hoặc chương trình chạy được.",
+  "category": "Bản xây lại bằng Rust",
+  "ci": true
+ },
+ {
+  "term": "Cargo workspace",
+  "en": "Cargo workspace",
+  "vi": "Nhiều crate đặt chung một kho, build và kiểm thử cùng nhau.",
+  "category": "Bản xây lại bằng Rust"
+ },
+ {
+  "term": "axum",
+  "en": "axum",
+  "vi": "Framework web của Rust để viết API, chạy trên tokio.",
+  "category": "Bản xây lại bằng Rust"
+ },
+ {
+  "term": "tokio",
+  "en": "Tokio",
+  "vi": "Bộ chạy bất đồng bộ của Rust: xử lý nhiều kết nối cùng lúc trên ít luồng.",
+  "category": "Bản xây lại bằng Rust"
+ },
+ {
+  "term": "sqlx",
+  "en": "SQLx",
+  "vi": "Thư viện Rust truy vấn Postgres; kiểm câu SQL với cơ sở dữ liệu ngay lúc biên dịch.",
+  "category": "Bản xây lại bằng Rust"
+ },
+ {
+  "term": "CHG",
+  "en": "change record",
+  "vi": "Một bản ghi trong nhật ký thay đổi của bộ tài liệu: ai đổi, đổi gì, tài liệu nào tăng phiên bản.",
+  "category": "Quy trình tài liệu"
+ },
+ {
+  "term": "CR",
+  "en": "Change Request",
+  "vi": "Đề nghị thay đổi nghiệp vụ hoặc phạm vi, cần được duyệt trước khi làm.",
+  "category": "Quy trình tài liệu"
+ },
+ {
+  "term": "macro",
+  "en": "macro",
+  "vi": "Dòng lệnh trong trang tài liệu, được công cụ thay bằng bảng dữ liệu lấy từ sổ đăng ký.",
+  "category": "Quy trình tài liệu",
+  "ci": true
+ },
+ {
+  "term": "front-matter",
+  "en": "front matter",
+  "vi": "Khối khai báo ở đầu tệp Markdown: mã, tiêu đề, loại và lớp của tài liệu.",
+  "category": "Quy trình tài liệu",
+  "ci": true
+ },
+ {
+  "term": "baseline",
+  "en": "baseline",
+  "vi": "Bản tài liệu đã duyệt toàn bộ, dùng làm mốc để so sánh mọi thay đổi về sau.",
+  "category": "Quy trình tài liệu",
+  "ci": true
+ }
+]

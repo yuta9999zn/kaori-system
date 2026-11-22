@@ -1,0 +1,56 @@
+# Kaori — bộ tài liệu
+
+- [HOME · Bộ tài liệu Kaori](pages/HOME.md): Trang chủ, v0.1.0, Đang duyệt
+- [REBUILD-RUST · Kế hoạch xây lại: backend Rust, frontend Next.js](pages/REBUILD-RUST.md): Kế hoạch, v0.1.0, Đang duyệt
+- [INV · Bất biến hệ thống (K-1 tới K-26)](pages/INV.md): Kiến trúc, v0.1.0, Đang duyệt
+- [ADR · Quyết định kiến trúc (ADR)](pages/ADR.md): Kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0001 · Single-repo monolith for Phase 1](pages/ADR-0001.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0002 · Medallion (Bronze / Silver / Gold) data architecture](pages/ADR-0002.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0003 · Postgres RLS for tenant isolation](pages/ADR-0003.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0004 · Centralised LLM gateway service](pages/ADR-0004.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0005 · Append-only audit trail in `decision_audit_log`](pages/ADR-0005.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0006 · Defer standalone MCP server to Phase 2](pages/ADR-0006.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0007 · Curated chat tool registry, no generic SQL executor](pages/ADR-0007.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0008 · Stateless chat in Phase 1.5](pages/ADR-0008.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0009 · Localhost-runner pilot deployment, not Kubernetes](pages/ADR-0009.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0010 · Modular monolith Phase 1, selective microservices Phase 2+](pages/ADR-0010.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0011 · Temporal.io for workflow orchestration](pages/ADR-0011.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0012 · Postgres + ClickHouse polyglot persistence](pages/ADR-0012.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0013 · Multi-tenancy via RLS + tenant_id everywhere (v4 formalize)](pages/ADR-0013.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0014 · At-least-once delivery + idempotency, not exactly-once](pages/ADR-0014.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0015 · Qwen-first LLM with pluggable vendor adapters](pages/ADR-0015.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0016 · Vietnam region hosting (FPT Cloud / Viettel IDC)](pages/ADR-0016.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0017 · Redis Streams as event backbone Phase 1, Kafka Phase 2+](pages/ADR-0017.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0018 · Pluggable bot adapter (Telegram default Phase 1)](pages/ADR-0018.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0019 · Vectorless tree retrieval (PageIndex) + structured SQL reasoning (DocSage) for RAG](pages/ADR-0019.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0020 · Accept CDFL v10/v11 as the descriptive math framework for NNL-NTHT, port measurement primitives only](pages/ADR-0020.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0021 · Trace-augmented reasoning via T-Cube distillation](pages/ADR-0021.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0022 · Org-tree first, workflow second, data third onboarding order](pages/ADR-0022.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0023 · Heuristic tool-necessity gate to close the knowing-doing gap](pages/ADR-0023.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0024 · Mem0-inspired ports into Stage 7 Memory (don't replace, extend)](pages/ADR-0024.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0025 · Borrow MinerU patterns, do NOT vendor the library](pages/ADR-0025.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0026 · Industry Template 3-Tier Bootstrap](pages/ADR-0026.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0027 · Spring Boot 4.x + Java 25 Phase 3 Holster](pages/ADR-0027.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0028 · OpenTelemetry Forward Sync Phase 3 (1.28 / 0.49b2 holster)](pages/ADR-0028.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0029 · UUIDv7 internal + ULID external, hybrid rollout](pages/ADR-0029.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0030 · Memory trust layer (decay + verify + reinforce)](pages/ADR-0030.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0032 · Memory Palace: consolidation + associative recall](pages/ADR-0032.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0033 · Foundational knowledge: aging, version history, CDFL |OR| coupling](pages/ADR-0033.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0034 · Workflow data model: item envelope + declarative node schema](pages/ADR-0034.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0035 · Workflow typed connection ports + trigger nodes](pages/ADR-0035.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0036 · Memory: tier/type axes cleanup, classic-4-type view, memory→KB promotion](pages/ADR-0036.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0037 · Tier-3: Document Tree, Contracts, Approval Chains + RBAC (additive)](pages/ADR-0037.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0038 · Memory-safety stance: stack is already memory-safe; no Java→Rust rewrite](pages/ADR-0038.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0039 · Enterprise Document Repository (DMS) — 10-year hierarchical store (additive)](pages/ADR-0039.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0040 · Qwen Workflow Advisor (đánh giá workflow: 'bước nào ok / cần cải tiến')](pages/ADR-0040.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0041 · EU AI Act control framework (trust-first, conformity-ready)](pages/ADR-0041.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0042 · Confluence-style document structure: doc-type templates + typed metadata + labels + auto-index](pages/ADR-0042.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [API · Danh mục API](pages/API.md): Sổ đăng ký (sinh tự động), v0.1.0, Đang duyệt
+- [API-ORCH · API của AI Orchestrator](pages/API-ORCH.md): Sổ đăng ký (sinh tự động), v0.1.0, Đang duyệt
+- [API-PIPE · API của Data Pipeline](pages/API-PIPE.md): Sổ đăng ký (sinh tự động), v0.1.0, Đang duyệt
+- [MIG · Sổ migration cơ sở dữ liệu](pages/MIG.md): Sổ đăng ký (sinh tự động), v0.1.0, Đang duyệt
+- [KNOB · Sổ knob cấu hình](pages/KNOB.md): Sổ đăng ký (sinh tự động), v0.1.0, Đang duyệt
+- [DOC-CONTROL · Quy trình tài liệu: nguồn, phiên bản, duyệt, cập nhật](pages/DOC-CONTROL.md): Quản trị tài liệu, v0.1.0, Đang duyệt
+- [GLOSSARY · Thuật ngữ và chú giải](pages/GLOSSARY.md): Thuật ngữ, v0.1.0, Đang duyệt
+- [HISTORY · Nhật ký thay đổi](pages/HISTORY.md): Quản trị tài liệu, v0.1.0, Đang duyệt
+- [ARCH-DOCS-PROPOSAL · Đề xuất: hệ thống tài liệu một nguồn hai bản và cấu hình cho AI](pages/ARCH-DOCS-PROPOSAL.md): Đề xuất, v0.1.0, Đang duyệt

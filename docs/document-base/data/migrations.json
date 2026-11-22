@@ -1,0 +1,1038 @@
+[
+ {
+  "code": "MIG-001",
+  "num": 1,
+  "name": "init",
+  "file": "001_init.sql",
+  "description": "Migration 001: Core auth + tenant tables"
+ },
+ {
+  "code": "MIG-002",
+  "num": 2,
+  "name": "pipeline",
+  "file": "002_pipeline.sql",
+  "description": "Migration 002: Pipeline Bronze layer"
+ },
+ {
+  "code": "MIG-003",
+  "num": 3,
+  "name": "silver_gold",
+  "file": "003_silver_gold.sql",
+  "description": "Migration 003: Silver layer + Analysis tables"
+ },
+ {
+  "code": "MIG-004",
+  "num": 4,
+  "name": "observability",
+  "file": "004_observability.sql",
+  "description": "Migration 004: ETL run logging + observability"
+ },
+ {
+  "code": "MIG-005",
+  "num": 5,
+  "name": "rls",
+  "file": "005_rls.sql",
+  "description": "Migration 005: Row-Level Security (K-1: multi-tenant isolation)"
+ },
+ {
+  "code": "MIG-006",
+  "num": 6,
+  "name": "analysis_tables",
+  "file": "006_analysis_tables.sql",
+  "description": "Migration 006: Replace analysis tables with multi-template orchestrator schema"
+ },
+ {
+  "code": "MIG-007",
+  "num": 7,
+  "name": "seed",
+  "file": "007_seed.sql",
+  "description": "Migration 007: Seed data + decision_outcomes table"
+ },
+ {
+  "code": "MIG-008",
+  "num": 8,
+  "name": "kaori_app_grants",
+  "file": "008_kaori_app_grants.sql",
+  "description": "Migration 008: Prepare kaori_app role for DSN cutover (G4b, step 1)."
+ },
+ {
+  "code": "MIG-009",
+  "num": 9,
+  "name": "event_outbox",
+  "file": "009_event_outbox.sql",
+  "description": "Migration 009: Transactional outbox + consumer-side dedupe (G5)."
+ },
+ {
+  "code": "MIG-010",
+  "num": 10,
+  "name": "llm_gateway",
+  "file": "010_llm_gateway.sql",
+  "description": "Migration 010: LLM Gateway tables (Phase 1 P-1 scaffold)."
+ },
+ {
+  "code": "MIG-011",
+  "num": 11,
+  "name": "platform_extensions",
+  "file": "011_platform_extensions.sql",
+  "description": "Migration 011: Platform admin management (F-010) + workspace audit log (F-008 expansion)"
+ },
+ {
+  "code": "MIG-012",
+  "num": 12,
+  "name": "admin_security",
+  "file": "012_admin_security.sql",
+  "description": "Migration 012: Platform admin security — TOTP MFA + active session tracking"
+ },
+ {
+  "code": "MIG-013",
+  "num": 13,
+  "name": "admin_session_revoke_reason",
+  "file": "013_admin_session_revoke_reason.sql",
+  "description": "Migration 013: Disambiguate admin_sessions revoke causes"
+ },
+ {
+  "code": "MIG-014",
+  "num": 14,
+  "name": "admin_audit_log",
+  "file": "014_admin_audit_log.sql",
+  "description": "Migration 014: Platform admin audit log + actor_id on workspace_audit_log"
+ },
+ {
+  "code": "MIG-015",
+  "num": 15,
+  "name": "tenant_settings",
+  "file": "015_tenant_settings.sql",
+  "description": "Migration 015: tenant_settings table — F-016 Enterprise Settings (Phase 1 close-out)"
+ },
+ {
+  "code": "MIG-016",
+  "num": 16,
+  "name": "billing_alert_flags",
+  "file": "016_billing_alert_flags.sql",
+  "description": "Migration 016: alert flags + last-aggregated marker on enterprise_monthly_billing"
+ },
+ {
+  "code": "MIG-017",
+  "num": 17,
+  "name": "subscription_change_requests",
+  "file": "017_subscription_change_requests.sql",
+  "description": "Migration 017: subscription_change_requests"
+ },
+ {
+  "code": "MIG-018",
+  "num": 18,
+  "name": "gold_layer",
+  "file": "018_gold_layer.sql",
+  "description": "Migration 018: Gold layer schema (F-032, Phase 1 close-out — Sprint 4-5)"
+ },
+ {
+  "code": "MIG-019",
+  "num": 19,
+  "name": "decision_actions",
+  "file": "019_decision_actions.sql",
+  "description": "Migration 019: decision_actions — Sprint 7 PR D (North Star manual toggle)"
+ },
+ {
+  "code": "MIG-020",
+  "num": 20,
+  "name": "job_leases",
+  "file": "020_job_leases.sql",
+  "description": "Migration 020: job_leases — single-execution lease for scheduled jobs."
+ },
+ {
+  "code": "MIG-021",
+  "num": 21,
+  "name": "outbox_trace",
+  "file": "021_outbox_trace.sql",
+  "description": "Migration 021: event_outbox.trace_context — Phase 2 #2/#5 distributed tracing."
+ },
+ {
+  "code": "MIG-022",
+  "num": 22,
+  "name": "rls_phase3_tables",
+  "file": "022_rls_phase3_tables.sql",
+  "description": "Migration 022: RLS audit gap closure — Phase 2 error-handling B3 PR #7 (#9 multi-tenant leak)."
+ },
+ {
+  "code": "MIG-023",
+  "num": 23,
+  "name": "mfa_challenges",
+  "file": "023_mfa_challenges.sql",
+  "description": "Migration 023: mfa_challenges — Phase 2 error-handling B3 PR #8 (#10 auth security)."
+ },
+ {
+  "code": "MIG-024",
+  "num": 24,
+  "name": "rls_pre_cutover_prep",
+  "file": "024_rls_pre_cutover_prep.sql",
+  "description": "Migration 024: RLS pre-cutover preparation — drop policies on the two"
+ },
+ {
+  "code": "MIG-025",
+  "num": 25,
+  "name": "rls_nobypassrls_cutover",
+  "file": "025_rls_nobypassrls_cutover.sql",
+  "description": "Migration 025: NOBYPASSRLS cutover — make every dormant RLS policy real."
+ },
+ {
+  "code": "MIG-026",
+  "num": 26,
+  "name": "notification_outbox",
+  "file": "026_notification_outbox.sql",
+  "description": "Migration 026: notification_outbox — durable transactional outbox for emails."
+ },
+ {
+  "code": "MIG-027",
+  "num": 27,
+  "name": "reports",
+  "file": "027_reports.sql",
+  "description": "Migration 027: F-038 Reports — auto LLM-generated reports."
+ },
+ {
+  "code": "MIG-028",
+  "num": 28,
+  "name": "alert_rules",
+  "file": "028_alert_rules.sql",
+  "description": "Migration 028: F-037 Alert Rules — first dispatcher of notification_outbox"
+ },
+ {
+  "code": "MIG-029",
+  "num": 29,
+  "name": "report_distributions",
+  "file": "029_report_distributions.sql",
+  "description": "Migration 029: F-038 Reports — manual distribution to additional recipients."
+ },
+ {
+  "code": "MIG-030",
+  "num": 30,
+  "name": "frameworks",
+  "file": "030_frameworks.sql",
+  "description": "Migration 030: F-034 Analysis Frameworks (SWOT / 6W / 2H / Fishbone)."
+ },
+ {
+  "code": "MIG-031",
+  "num": 31,
+  "name": "decision_overrides",
+  "file": "031_decision_overrides.sql",
+  "description": "Migration 031: F-036 Decision Override — append-only override history."
+ },
+ {
+  "code": "MIG-032",
+  "num": 32,
+  "name": "gold_features_action_audit",
+  "file": "032_gold_features_action_audit.sql",
+  "description": "Migration 032: F-060 — gold_features action audit column."
+ },
+ {
+  "code": "MIG-033",
+  "num": 33,
+  "name": "risk_items",
+  "file": "033_risk_items.sql",
+  "description": "Migration 033: F-039 Risk Management — per-tenant risk register."
+ },
+ {
+  "code": "MIG-034",
+  "num": 34,
+  "name": "risk_items_category",
+  "file": "034_risk_items_category.sql",
+  "description": "Migration 034: F-039 follow-up — risk_items.category."
+ },
+ {
+  "code": "MIG-035",
+  "num": 35,
+  "name": "okr",
+  "file": "035_okr.sql",
+  "description": "Migration 035: F-040 Strategy Builder — OKR canvas (Objectives + Key Results)."
+ },
+ {
+  "code": "MIG-036",
+  "num": 36,
+  "name": "analysis_multi_tier",
+  "file": "036_analysis_multi_tier.sql",
+  "description": "Migration 036: F-033 Multi-tier Analysis (PR A — basic + intermediate)."
+ },
+ {
+  "code": "MIG-037",
+  "num": 37,
+  "name": "decision_audit_needs_user_confirm",
+  "file": "037_decision_audit_needs_user_confirm.sql",
+  "description": "Migration 037: reconcile decision_audit_log.needs_user_confirm."
+ },
+ {
+  "code": "MIG-038",
+  "num": 38,
+  "name": "agent_sessions",
+  "file": "038_agent_sessions.sql",
+  "description": "Migration 038: F-061 Agent Framework — sessions + transcripts."
+ },
+ {
+  "code": "MIG-039",
+  "num": 39,
+  "name": "must_change_password",
+  "file": "039_must_change_password.sql",
+  "description": "P1-S1 (P2-M20-007) — first-login force-change-password flow."
+ },
+ {
+  "code": "MIG-040",
+  "num": 40,
+  "name": "cross_tenant_attempts",
+  "file": "040_cross_tenant_attempts.sql",
+  "description": "P1-S2 (P1-MTNT-001) — Cross-tenant access attempt monitoring."
+ },
+ {
+  "code": "MIG-041",
+  "num": 41,
+  "name": "idempotency_records",
+  "file": "041_idempotency_records.sql",
+  "description": "P1-S6 (REL-005, K-17 + ADR-0014) — workflow node idempotency framework."
+ },
+ {
+  "code": "MIG-042",
+  "num": 42,
+  "name": "workflow_approvals",
+  "file": "042_workflow_approvals.sql",
+  "description": "REL-011 approval gate persistence (bot callback path)."
+ },
+ {
+  "code": "MIG-043",
+  "num": 43,
+  "name": "nov_monthly_digests",
+  "file": "043_nov_monthly_digests.sql",
+  "description": "NOV-CORE-013/015 persistence."
+ },
+ {
+  "code": "MIG-044",
+  "num": 44,
+  "name": "intervention_outcomes",
+  "file": "044_intervention_outcomes.sql",
+  "description": "AI-INT-021 P15-S10 D3."
+ },
+ {
+  "code": "MIG-045",
+  "num": 45,
+  "name": "pageindex_trees",
+  "file": "045_pageindex_trees.sql",
+  "description": "RAG-PAGEINDEX-001 P15-S11 persistence cache."
+ },
+ {
+  "code": "MIG-046",
+  "num": 46,
+  "name": "org_hierarchy",
+  "file": "046_org_hierarchy.sql",
+  "description": "P15-S11 Tuần 7 Build Week prep."
+ },
+ {
+  "code": "MIG-047",
+  "num": 47,
+  "name": "dept_fk_on_data_tables",
+  "file": "047_dept_fk_on_data_tables.sql",
+  "description": "P15-S11 Tuần 7 ngày 2."
+ },
+ {
+  "code": "MIG-048",
+  "num": 48,
+  "name": "mapping_templates",
+  "file": "048_mapping_templates.sql",
+  "description": "P15-S11 Tuần 7 ngày 3."
+ },
+ {
+  "code": "MIG-049",
+  "num": 49,
+  "name": "kpi_definitions_and_benchmarks",
+  "file": "049_kpi_definitions_and_benchmarks.sql",
+  "description": "P15-S11 Tuần 7 ngày 4."
+ },
+ {
+  "code": "MIG-050",
+  "num": 50,
+  "name": "bronze_indexes_and_jsonb",
+  "file": "050_bronze_indexes_and_jsonb.sql",
+  "description": "P15-S11 Tuần 7 ngày 5."
+ },
+ {
+  "code": "MIG-051",
+  "num": 51,
+  "name": "silver_per_domain_tables",
+  "file": "051_silver_per_domain_tables.sql",
+  "description": "P15-S11 Tuần 8 Step 4.3a."
+ },
+ {
+  "code": "MIG-052",
+  "num": 52,
+  "name": "per_dept_gold_views",
+  "file": "052_per_dept_gold_views.sql",
+  "description": "P15-S11 Tuần 8 Step 4.3b."
+ },
+ {
+  "code": "MIG-053",
+  "num": 53,
+  "name": "workflow_builder_tables",
+  "file": "053_workflow_builder_tables.sql",
+  "description": "P15-S11 Tuần 8 Step 5 (workflow pivot)."
+ },
+ {
+  "code": "MIG-054",
+  "num": 54,
+  "name": "workflow_templates_seed",
+  "file": "054_workflow_templates_seed.sql",
+  "description": "P15-S11 Tuần 8 Step 5 (workflow pivot)."
+ },
+ {
+  "code": "MIG-055",
+  "num": 55,
+  "name": "corporate_hierarchy",
+  "file": "055_corporate_hierarchy.sql",
+  "description": "P15-S11 Tuần 8 corporate-tree extension."
+ },
+ {
+  "code": "MIG-056",
+  "num": 56,
+  "name": "vingroup_demo_seed",
+  "file": "056_vingroup_demo_seed.sql",
+  "description": "P15-S11 Tuần 8 corporate-tree demo data."
+ },
+ {
+  "code": "MIG-057",
+  "num": 57,
+  "name": "workflow_cross_links",
+  "file": "057_workflow_cross_links.sql",
+  "description": "P15-S11 Tuần 8 cross-workflow linkage."
+ },
+ {
+  "code": "MIG-058",
+  "num": 58,
+  "name": "decision_nodes_and_folders",
+  "file": "058_decision_nodes_and_folders.sql",
+  "description": "P15-S11 Tuần 8 Phase 2 extension."
+ },
+ {
+  "code": "MIG-059",
+  "num": 59,
+  "name": "workflows_workspace_scope",
+  "file": "059_workflows_workspace_scope.sql",
+  "description": "P15-S11 live-test fix 2026-05-15."
+ },
+ {
+  "code": "MIG-060",
+  "num": 60,
+  "name": "enterprise_node_taxonomy",
+  "file": "060_enterprise_node_taxonomy.sql",
+  "description": "Path B (anh 2026-05-15 quyết định) — mở rộng workflow_nodes.node_type"
+ },
+ {
+  "code": "MIG-061",
+  "num": 61,
+  "name": "department_role_templates",
+  "file": "061_department_role_templates.sql",
+  "description": "P15-S11 — Hướng A: RBAC tĩnh per (dept_type × seniority_level)."
+ },
+ {
+  "code": "MIG-062",
+  "num": 62,
+  "name": "customers_vendors_contracts",
+  "file": "062_customers_vendors_contracts.sql",
+  "description": "P15-S11 — Persist customer + vendor + contract data per anh's"
+ },
+ {
+  "code": "MIG-063",
+  "num": 63,
+  "name": "customers_vendors_contracts_seed",
+  "file": "063_customers_vendors_contracts_seed.sql",
+  "description": "Seed demo data for customers + vendors + their contracts under the"
+ },
+ {
+  "code": "MIG-064",
+  "num": 64,
+  "name": "workflow_templates_crm_procurement",
+  "file": "064_workflow_templates_crm_procurement.sql",
+  "description": "P15-S11 — 4 new workflow templates wiring the mig 062 customer +"
+ },
+ {
+  "code": "MIG-065",
+  "num": 65,
+  "name": "quality_dimensions",
+  "file": "065_quality_dimensions.sql",
+  "description": "P15-S11 — replace single null-rate quality_score with 7-dim scorecard"
+ },
+ {
+  "code": "MIG-066",
+  "num": 66,
+  "name": "docsage_cache",
+  "file": "066_docsage_cache.sql",
+  "description": "P15-S11 D1 (per docs/sprint/P15-S11_DOCSAGE_PLAN.md §3 D1)."
+ },
+ {
+  "code": "MIG-067",
+  "num": 67,
+  "name": "memory_l3_pgvector",
+  "file": "067_memory_l3_pgvector.sql",
+  "description": "P15-S11 Phase 2 wire — Postgres + pgvector backend for the Stage 7"
+ },
+ {
+  "code": "MIG-068",
+  "num": 68,
+  "name": "node_type_catalog",
+  "file": "068_node_type_catalog.sql",
+  "description": "P2-S15 D1 — node_type_catalog table + 45-row seed per"
+ },
+ {
+  "code": "MIG-069",
+  "num": 69,
+  "name": "production_templates_seed",
+  "file": "069_production_templates_seed.sql",
+  "description": "P2-S15 D2 — 25 production templates seed (5 per vertical × 5 verticals)."
+ },
+ {
+  "code": "MIG-070",
+  "num": 70,
+  "name": "distilled_decisions_cache",
+  "file": "070_distilled_decisions_cache.sql",
+  "description": "P2-S21 D4 — cache table tracking which decision_audit_log rows have"
+ },
+ {
+  "code": "MIG-071",
+  "num": 71,
+  "name": "okr_framework",
+  "file": "071_okr_framework.sql",
+  "description": "P2-S21 D5 — P2-M212-001 OKR (Objectives + Key Results) framework."
+ },
+ {
+  "code": "MIG-072",
+  "num": 72,
+  "name": "workflow_collaboration",
+  "file": "072_workflow_collaboration.sql",
+  "description": "P2-S16 Multi-user collab — 3 tables enabling many-users-per-workflow:"
+ },
+ {
+  "code": "MIG-073",
+  "num": 73,
+  "name": "session_replay",
+  "file": "073_session_replay.sql",
+  "description": "P2-S18 OBS-023 — User session replay (opt-in)."
+ },
+ {
+  "code": "MIG-074",
+  "num": 74,
+  "name": "mfa_field_encryption",
+  "file": "074_mfa_field_encryption.sql",
+  "description": "P2-S25 D1 — MFA TOTP + per-tenant field-level encryption tables."
+ },
+ {
+  "code": "MIG-075",
+  "num": 75,
+  "name": "llm_ops",
+  "file": "075_llm_ops.sql",
+  "description": "P2-S22 D1 — LLM operations tables for MAX-tier features:"
+ },
+ {
+  "code": "MIG-076",
+  "num": 76,
+  "name": "workflow_visualization_metadata",
+  "file": "076_workflow_visualization_metadata.sql",
+  "description": "Enterprise Workflow Orchestration redesign — BE-side metadata fields"
+ },
+ {
+  "code": "MIG-080",
+  "num": 80,
+  "name": "field_key_history",
+  "file": "080_field_key_history.sql",
+  "description": "P2 retro defer item 6 — background re-encrypt worker prerequisite."
+ },
+ {
+  "code": "MIG-081",
+  "num": 81,
+  "name": "roi_billing",
+  "file": "081_roi_billing.sql",
+  "description": "P2-S23 cross-cutting SH-M59 — ROI-Hybrid billing for ENT MAX opt-in"
+ },
+ {
+  "code": "MIG-082",
+  "num": 82,
+  "name": "guardrail_violations",
+  "file": "082_guardrail_violations.sql",
+  "description": "P2-S23 SH-M56a — guardrail violations storage for llm-gateway."
+ },
+ {
+  "code": "MIG-083",
+  "num": 83,
+  "name": "sso_identities",
+  "file": "083_sso_identities.sql",
+  "description": "P2-AUTH-001 SSO via OAuth (Google + Microsoft)."
+ },
+ {
+  "code": "MIG-084",
+  "num": 84,
+  "name": "grants_phase2_tables",
+  "file": "084_grants_phase2_tables.sql",
+  "description": "Grants kaori_app role SELECT/INSERT/UPDATE/DELETE on the Phase 2 +"
+ },
+ {
+  "code": "MIG-085",
+  "num": 85,
+  "name": "node_catalog_classify_extract",
+  "file": "085_node_catalog_classify_extract.sql",
+  "description": "Phase 2.5 rollout — extend mig 068 node_type_catalog with 2 new AI"
+ },
+ {
+  "code": "MIG-086",
+  "num": 86,
+  "name": "node_catalog_summarise_sentiment_dedup",
+  "file": "086_node_catalog_summarise_sentiment_dedup.sql",
+  "description": "Phase 2.5 rollout — extend mig 068 node_type_catalog with 3 more"
+ },
+ {
+  "code": "MIG-087",
+  "num": 87,
+  "name": "node_catalog_compare_to_template",
+  "file": "087_node_catalog_compare_to_template.sql",
+  "description": "Phase 2.5 rollout item 9 (final RAG-backed AI node before Pattern 5"
+ },
+ {
+  "code": "MIG-088",
+  "num": 88,
+  "name": "workflow_runs",
+  "file": "088_workflow_runs.sql",
+  "description": "Workflow execution state — closes the \"templates are seed-only\" gap"
+ },
+ {
+  "code": "MIG-089",
+  "num": 89,
+  "name": "workflow_approvals_and_forms",
+  "file": "089_workflow_approvals_and_forms.sql",
+  "description": "Two tables supporting commit 2 of the workflow-gap closeout:"
+ },
+ {
+  "code": "MIG-090",
+  "num": 90,
+  "name": "adoption_snapshots",
+  "file": "090_adoption_snapshots.sql",
+  "description": "adoption_health_snapshots — per-tenant per-hour rolling history of"
+ },
+ {
+  "code": "MIG-091",
+  "num": 91,
+  "name": "workflow_output_tables",
+  "file": "091_workflow_output_tables.sql",
+  "description": "5 output / sink tables for wave-3 workflow executors:"
+ },
+ {
+  "code": "MIG-092",
+  "num": 92,
+  "name": "workflow_chat_and_webhook",
+  "file": "092_workflow_chat_and_webhook.sql",
+  "description": "2 new sink/source tables for wave-4 workflow executors:"
+ },
+ {
+  "code": "MIG-093",
+  "num": 93,
+  "name": "workflow_wave5_tables",
+  "file": "093_workflow_wave5_tables.sql",
+  "description": "Wave-5 closeout: add 3 new sink/source tables + extend the chat outbox"
+ },
+ {
+  "code": "MIG-094",
+  "num": 94,
+  "name": "workflow_events",
+  "file": "094_workflow_events.sql",
+  "description": "P0.1 of operational-correctness hardening (per anh's review 2026-05-19):"
+ },
+ {
+  "code": "MIG-095",
+  "num": 95,
+  "name": "workflow_idempotency_records",
+  "file": "095_workflow_idempotency_records.sql",
+  "description": "P0.3 of operational-correctness hardening (per anh's 2026-05-19 review)."
+ },
+ {
+  "code": "MIG-096",
+  "num": 96,
+  "name": "ontology_governance",
+  "file": "096_ontology_governance.sql",
+  "description": "P2.2 + P2.3 of orchestration hardening: ontology lifecycle FSM +"
+ },
+ {
+  "code": "MIG-097",
+  "num": 97,
+  "name": "data_lineage",
+  "file": "097_data_lineage.sql",
+  "description": "P1 of Phase 2.7 (per anh's 2026-05-19 assessment §1B \"Add full lineage"
+ },
+ {
+  "code": "MIG-098",
+  "num": 98,
+  "name": "ai_governance_audit",
+  "file": "098_ai_governance_audit.sql",
+  "description": "P3 of Phase 2.7 (per anh's review §3C \"AI governance layer\"). Records"
+ },
+ {
+  "code": "MIG-099",
+  "num": 99,
+  "name": "policy_engine_and_quotas",
+  "file": "099_policy_engine_and_quotas.sql",
+  "description": "P3 Policy engine + P2 Tenant quotas, batched (both need governance"
+ },
+ {
+  "code": "MIG-100",
+  "num": 100,
+  "name": "quota_fail_open_knob",
+  "file": "100_quota_fail_open_knob.sql",
+  "description": "F2 of chaos-matrix.md Phase 3 follow-up: per-quota-type fail-open knob."
+ },
+ {
+  "code": "MIG-101",
+  "num": 101,
+  "name": "industry_templates",
+  "file": "101_industry_templates.sql",
+  "description": "Phase 2.8 D1 — Industry Template Foundation"
+ },
+ {
+  "code": "MIG-102",
+  "num": 102,
+  "name": "customer_workflow_versioning",
+  "file": "102_customer_workflow_versioning.sql",
+  "description": "Phase 2.8 D2 — Customer Config"
+ },
+ {
+  "code": "MIG-103",
+  "num": 103,
+  "name": "industry_templates_seed",
+  "file": "103_industry_templates_seed.sql",
+  "description": "Phase 2.8 D3 — Industry seed"
+ },
+ {
+  "code": "MIG-104",
+  "num": 104,
+  "name": "uuid_v7_and_ulid_functions",
+  "file": "104_uuid_v7_and_ulid_functions.sql",
+  "description": "ADR-0029 — ID strategy refresh"
+ },
+ {
+  "code": "MIG-105",
+  "num": 105,
+  "name": "admin_bypass_enterprises",
+  "file": "105_admin_bypass_enterprises.sql",
+  "description": "RLS drift fix"
+ },
+ {
+  "code": "MIG-106",
+  "num": 106,
+  "name": "knowledge_documents",
+  "file": "106_knowledge_documents.sql",
+  "description": "Domain knowledge base (CR-0017)"
+ },
+ {
+  "code": "MIG-107",
+  "num": 107,
+  "name": "knowledge_seed_retail_sme",
+  "file": "107_knowledge_seed_retail_sme.sql",
+  "description": "Seed domain knowledge (CR-0017)"
+ },
+ {
+  "code": "MIG-108",
+  "num": 108,
+  "name": "platform_ai_config",
+  "file": "108_platform_ai_config.sql",
+  "description": "Platform AI tuning knobs (CR-0019 / FR-PLT-08)"
+ },
+ {
+  "code": "MIG-109",
+  "num": 109,
+  "name": "wire_ai_config_knobs",
+  "file": "109_wire_ai_config_knobs.sql",
+  "description": "flip applied=true for wired knobs (CR-0019)"
+ },
+ {
+  "code": "MIG-110",
+  "num": 110,
+  "name": "memory_trust_columns",
+  "file": "110_memory_trust_columns.sql",
+  "description": "(106-109 taken: knowledge_documents,"
+ },
+ {
+  "code": "MIG-111",
+  "num": 111,
+  "name": "knowledge_aging_versioning",
+  "file": "111_knowledge_aging_versioning.sql",
+  "description": "ADR-0033 — evolve knowledge_documents (mig 106/107) from a static"
+ },
+ {
+  "code": "MIG-112",
+  "num": 112,
+  "name": "node_type_ui_schema",
+  "file": "112_node_type_ui_schema.sql",
+  "description": "ADR-0034 (B4) — declarative node schema drives the builder UI."
+ },
+ {
+  "code": "MIG-113",
+  "num": 113,
+  "name": "node_type_version",
+  "file": "113_node_type_version.sql",
+  "description": "ADR-0034 (B3) — node type_version. K-20 (\"no silent vendor upgrade\")"
+ },
+ {
+  "code": "MIG-114",
+  "num": 114,
+  "name": "workflow_typed_ports_triggers",
+  "file": "114_workflow_typed_ports_triggers.sql",
+  "description": "ADR-0035 — typed connection ports (B5) + trigger nodes (B6), borrowed"
+ },
+ {
+  "code": "MIG-115",
+  "num": 115,
+  "name": "workflow_bpmn_xml",
+  "file": "115_workflow_bpmn_xml.sql",
+  "description": "Builder pivot 2026-05-29 (WORKFLOW_BUILDER_REDESIGN.md §11): the FE"
+ },
+ {
+  "code": "MIG-116",
+  "num": 116,
+  "name": "workflow_bpmn_node_metadata",
+  "file": "116_workflow_bpmn_node_metadata.sql",
+  "description": "Builder pivot 2026-05-29 (WORKFLOW_BUILDER_REDESIGN.md §11, option 2):"
+ },
+ {
+  "code": "MIG-117",
+  "num": 117,
+  "name": "workflow_node_executor_key_alignment",
+  "file": "117_workflow_node_executor_key_alignment.sql",
+  "description": "\"Làm rõ — không hardcode mơ hồ\" (anh 2026-05-29). Fixes a latent"
+ },
+ {
+  "code": "MIG-118",
+  "num": 118,
+  "name": "ai_config_kb_promote_knobs",
+  "file": "118_ai_config_kb_promote_knobs.sql",
+  "description": "memory→KB promotion gate knobs (ADR-0036)"
+ },
+ {
+  "code": "MIG-119",
+  "num": 119,
+  "name": "workflow_doc_requirements",
+  "file": "119_workflow_doc_requirements.sql",
+  "description": "Tier-3 Document Tree, Phase 1 (ADR-0037)"
+ },
+ {
+  "code": "MIG-120",
+  "num": 120,
+  "name": "workflow_doc_instance_lifecycle",
+  "file": "120_workflow_doc_instance_lifecycle.sql",
+  "description": "Tier-3 Document Tree, Phase 1 (ADR-0037)"
+ },
+ {
+  "code": "MIG-121",
+  "num": 121,
+  "name": "approval_chains",
+  "file": "121_approval_chains.sql",
+  "description": "Tier-3 Phase 2 (ADR-0037): multi-level approval chains"
+ },
+ {
+  "code": "MIG-122",
+  "num": 122,
+  "name": "approval_chain_wiring_delegations",
+  "file": "122_approval_chain_wiring_delegations.sql",
+  "description": "Tier-3 Phase 2 (ADR-0037)"
+ },
+ {
+  "code": "MIG-123",
+  "num": 123,
+  "name": "user_department_roles",
+  "file": "123_user_department_roles.sql",
+  "description": "Tier-3 Phase 2 (ADR-0037): functional RBAC"
+ },
+ {
+  "code": "MIG-124",
+  "num": 124,
+  "name": "contracts",
+  "file": "124_contracts.sql",
+  "description": "Tier-3 Phase 3 (ADR-0037): business contracts + e-sign"
+ },
+ {
+  "code": "MIG-125",
+  "num": 125,
+  "name": "node_catalog_contract",
+  "file": "125_node_catalog_contract.sql",
+  "description": "Tier-3 Phase 3 (ADR-0037): contract node type"
+ },
+ {
+  "code": "MIG-126",
+  "num": 126,
+  "name": "abac_dept_restrictive",
+  "file": "126_abac_dept_restrictive.sql",
+  "description": "Tier-3 (ADR-0037): make ABAC dept-scope ENFORCE"
+ },
+ {
+  "code": "MIG-127",
+  "num": 127,
+  "name": "approval_gate_chain_binding",
+  "file": "127_approval_gate_chain_binding.sql",
+  "description": "ADR-0037 follow-up — wire the workflow approval_gate node to the multi-level"
+ },
+ {
+  "code": "MIG-128",
+  "num": 128,
+  "name": "node_catalog_loop",
+  "file": "128_node_catalog_loop.sql",
+  "description": "#7 Loop/for-each — register the two control nodes that bound a loop region:"
+ },
+ {
+  "code": "MIG-129",
+  "num": 129,
+  "name": "node_type_loop_constraint",
+  "file": "129_node_type_loop_constraint.sql",
+  "description": "#7 Loop/for-each — widen workflow_nodes.chk_node_type (mig 060) to allow the"
+ },
+ {
+  "code": "MIG-130",
+  "num": 130,
+  "name": "workflow_review",
+  "file": "130_workflow_review.sql",
+  "description": "Qwen Workflow Advisor (ADR-0040)"
+ },
+ {
+  "code": "MIG-131",
+  "num": 131,
+  "name": "document_analysis",
+  "file": "131_document_analysis.sql",
+  "description": "Document analyzer (ADR-0040 follow-up / Option 1)"
+ },
+ {
+  "code": "MIG-132",
+  "num": 132,
+  "name": "document_repository",
+  "file": "132_document_repository.sql",
+  "description": "Enterprise Document Repository / DMS (ADR-0039)"
+ },
+ {
+  "code": "MIG-133",
+  "num": 133,
+  "name": "bronze_file_embeddings",
+  "file": "133_bronze_file_embeddings.sql",
+  "description": "stored embeddings for the RAG corpus"
+ },
+ {
+  "code": "MIG-134",
+  "num": 134,
+  "name": "ai_use_risk_register",
+  "file": "134_ai_use_risk_register.sql",
+  "description": "EU AI Act Layer 2 (ADR-0041, K-22)"
+ },
+ {
+  "code": "MIG-135",
+  "num": 135,
+  "name": "workflow_approval_gate_kind",
+  "file": "135_workflow_approval_gate_kind.sql",
+  "description": "EU AI Act Layer 3 (ADR-0041, K-23)"
+ },
+ {
+  "code": "MIG-136",
+  "num": 136,
+  "name": "ai_incident",
+  "file": "136_ai_incident.sql",
+  "description": "EU AI Act Layer 3 (ADR-0041, K-26)"
+ },
+ {
+  "code": "MIG-137",
+  "num": 137,
+  "name": "ai_model_card",
+  "file": "137_ai_model_card.sql",
+  "description": "EU AI Act Layer 2 (ADR-0041, K-25)"
+ },
+ {
+  "code": "MIG-138",
+  "num": 138,
+  "name": "document_doc_date",
+  "file": "138_document_doc_date.sql",
+  "description": "Kho tài liệu: business date + period kind"
+ },
+ {
+  "code": "MIG-139",
+  "num": 139,
+  "name": "document_type_templates",
+  "file": "139_document_type_templates.sql",
+  "description": "ADR-0042: Confluence-style document"
+ },
+ {
+  "code": "MIG-140",
+  "num": 140,
+  "name": "authored_documents",
+  "file": "140_authored_documents.sql",
+  "description": "ADR-0042 Phase 2: tài liệu SOẠN trong Kaori"
+ },
+ {
+  "code": "MIG-141",
+  "num": 141,
+  "name": "document_notes",
+  "file": "141_document_notes.sql",
+  "description": "Ghi chú/bình luận trên tài liệu (ADR-0042 P2)"
+ },
+ {
+  "code": "MIG-142",
+  "num": 142,
+  "name": "llm_routing_narrative_tasks",
+  "file": "142_llm_routing_narrative_tasks.sql",
+  "description": "route pipeline narrative tasks"
+ },
+ {
+  "code": "MIG-143",
+  "num": 143,
+  "name": "workflow_timeline_deadlines",
+  "file": "143_workflow_timeline_deadlines.sql",
+  "description": "thước timeline + deadline (11/07)"
+ },
+ {
+  "code": "MIG-144",
+  "num": 144,
+  "name": "requirement_doc_template_link",
+  "file": "144_requirement_doc_template_link.sql",
+  "description": "slot tài liệu ở bước workflow"
+ },
+ {
+  "code": "MIG-145",
+  "num": 145,
+  "name": "dossier",
+  "file": "145_dossier.sql",
+  "description": "\"Bộ hồ sơ\" (dossier) + báo cáo mâu thuẫn chéo"
+ },
+ {
+  "code": "MIG-146",
+  "num": 146,
+  "name": "maturity_assessments",
+  "file": "146_maturity_assessments.sql",
+  "description": "GĐ1b bản đồ sức khoẻ doanh nghiệp"
+ },
+ {
+  "code": "MIG-147",
+  "num": 147,
+  "name": "maturity_overall_and_benchmark",
+  "file": "147_maturity_overall_and_benchmark.sql",
+  "description": "màn Sức khoẻ DN theo thiết kế"
+ },
+ {
+  "code": "MIG-148",
+  "num": 148,
+  "name": "tenant_ai_preferences",
+  "file": "148_tenant_ai_preferences.sql",
+  "description": "L3 của spec"
+ },
+ {
+  "code": "MIG-149",
+  "num": 149,
+  "name": "llm_model_registry_and_base_url",
+  "file": "149_llm_model_registry_and_base_url.sql",
+  "description": "L5 của spec + mục 3.1"
+ },
+ {
+  "code": "MIG-150",
+  "num": 150,
+  "name": "pipeline_cleaning_state",
+  "file": "150_pipeline_cleaning_state.sql",
+  "description": "W5 (spec 2026-09-03), lỗi CHẶN #2"
+ },
+ {
+  "code": "MIG-151",
+  "num": 151,
+  "name": "cleaning_rule_lineage",
+  "file": "151_cleaning_rule_lineage.sql",
+  "description": "W2 (spec 2026-09-03): dấu vết làm sạch"
+ }
+]

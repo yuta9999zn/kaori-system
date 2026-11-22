@@ -713,5 +713,154 @@
   "vi": "Bản tài liệu đã duyệt toàn bộ, dùng làm mốc để so sánh mọi thay đổi về sau.",
   "category": "Quy trình tài liệu",
   "ci": true
+ },
+ {
+  "term": "AWS",
+  "en": "Amazon Web Services",
+  "vi": "Nền tảng điện toán đám mây của Amazon; nơi Kaori sẽ được triển khai.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "cell",
+  "en": "deployment cell",
+  "vi": "Một cụm triển khai trọn vẹn của hệ thống tại một vùng. Mỗi tenant có một cell nhà; dữ liệu gốc không rời cell đó.",
+  "category": "Triển khai trên AWS",
+  "ci": true
+ },
+ {
+  "term": "data residency",
+  "en": "data residency",
+  "vi": "Yêu cầu dữ liệu phải được lưu trong một quốc gia hoặc khu vực nhất định.",
+  "category": "Triển khai trên AWS",
+  "ci": true
+ },
+ {
+  "term": "ECS",
+  "en": "Amazon Elastic Container Service",
+  "vi": "Dịch vụ của AWS để chạy container.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "Fargate",
+  "en": "AWS Fargate",
+  "vi": "Cách chạy container trên AWS mà không phải quản máy chủ.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "EKS",
+  "en": "Amazon Elastic Kubernetes Service",
+  "vi": "Kubernetes do AWS quản lý.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "ALB",
+  "en": "Application Load Balancer",
+  "vi": "Bộ cân bằng tải của AWS: chia request cho nhiều bản đang chạy của ứng dụng.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "Aurora",
+  "en": "Amazon Aurora",
+  "vi": "Cơ sở dữ liệu tương thích Postgres do AWS quản lý: tự sao lưu, có bản đọc, khôi phục theo thời điểm.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "ElastiCache",
+  "en": "Amazon ElastiCache",
+  "vi": "Redis do AWS quản lý.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "SQS",
+  "en": "Amazon Simple Queue Service",
+  "vi": "Hàng đợi tin nhắn của AWS; nối tiến trình nhận request với tiến trình làm việc nặng.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "S3",
+  "en": "Amazon Simple Storage Service",
+  "vi": "Kho lưu tệp của AWS.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "KMS",
+  "en": "AWS Key Management Service",
+  "vi": "Dịch vụ quản lý khoá mã hoá của AWS.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "Secrets Manager",
+  "en": "AWS Secrets Manager",
+  "vi": "Kho giữ bí mật (mật khẩu, khoá) của AWS, có xoay vòng và ghi nhật ký truy cập.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "CloudFront",
+  "en": "Amazon CloudFront",
+  "vi": "Mạng phân phối nội dung của AWS: phục vụ người dùng từ điểm gần họ nhất.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "WAF",
+  "en": "Web Application Firewall",
+  "vi": "Tường lửa lọc request độc hại trước khi tới ứng dụng.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "Route 53",
+  "en": "Amazon Route 53",
+  "vi": "Dịch vụ tên miền của AWS; định tuyến người dùng tới đúng vùng.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "CloudWatch",
+  "en": "Amazon CloudWatch",
+  "vi": "Dịch vụ thu log, số đo và báo động của AWS.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "Bedrock",
+  "en": "Amazon Bedrock",
+  "vi": "Dịch vụ của AWS cho phép gọi các mô hình LLM của nhiều nhà cung cấp.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "Terraform",
+  "en": "Terraform",
+  "vi": "Công cụ khai báo hạ tầng bằng mã, để dựng lại y hệt ở vùng khác.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "GPU",
+  "en": "Graphics Processing Unit",
+  "vi": "Bộ xử lý đồ hoạ; phần cứng cần để tự chạy mô hình LLM.",
+  "category": "Triển khai trên AWS"
+ },
+ {
+  "term": "panic",
+  "en": "panic",
+  "vi": "Lỗi nghiêm trọng làm một đoạn chương trình Rust dừng đột ngột. Lớp cửa vào bắt lại và trả lỗi 500.",
+  "category": "Bản xây lại bằng Rust",
+  "ci": true
+ },
+ {
+  "term": "handler",
+  "en": "request handler",
+  "vi": "Hàm xử lý một endpoint: nhận request, trả phản hồi.",
+  "category": "Bản xây lại bằng Rust",
+  "ci": true
+ },
+ {
+  "term": "stdout",
+  "en": "standard output",
+  "vi": "Đầu ra chuẩn của một tiến trình; nền tảng chạy thu dòng log từ đây.",
+  "category": "Vận hành"
+ },
+ {
+  "term": "heartbeat",
+  "en": "heartbeat",
+  "vi": "Nhịp tim: tín hiệu định kỳ cho biết một việc chạy nền vẫn còn sống.",
+  "category": "Vận hành",
+  "ci": true
  }
 ]

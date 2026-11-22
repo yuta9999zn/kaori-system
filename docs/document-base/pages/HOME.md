@@ -2,11 +2,11 @@
 code: HOME
 title: "Bộ tài liệu Kaori"
 doc_type: home
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/HOME.md
-hash: sha256:f5ce0097e8a3a4709df22b256711004ff88b21b953433845cfa4a160d59c19f1
+hash: sha256:e9a821db5d256f6f89bc3e5069347b21f0bbaebeeb56172200aaa442f2e1d8e2
 ---
 
 # Bộ tài liệu Kaori
@@ -21,6 +21,8 @@ Kaori là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định
 |---|---|
 | Hiểu bộ tài liệu vận hành thế nào, sửa ở đâu | [DOC-CONTROL](DOC-CONTROL.md) |
 | Kế hoạch xây lại hệ thống bằng Rust và Next.js | [REBUILD-RUST](REBUILD-RUST.md) |
+| Đưa lên AWS, scale, doanh nghiệp nhiều pháp nhân ở nhiều nước | [DEPLOY-AWS](DEPLOY-AWS.md) |
+| Hệ thống xử lý exception và ghi log thế nào | [ERR-LOG](ERR-LOG.md) |
 | Những điều không bao giờ được phá | [INV](INV.md) |
 | Vì sao kiến trúc như hiện nay | [ADR](ADR.md) |
 | API có những gì | [API](API.md) |
@@ -33,9 +35,9 @@ Kaori là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định
 
 | Hạng mục | Số lượng |
 |---|---|
-| Tài liệu | 54 |
+| Tài liệu | 56 |
 | Bất biến (K) | 26 |
-| Thuật ngữ có chú giải | 109 |
+| Thuật ngữ có chú giải | 133 |
 | Migration | 148 |
 | Endpoint API | 322 |
 | Knob cấu hình | 69 |
@@ -47,7 +49,9 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
-| [REBUILD-RUST](REBUILD-RUST.md) | Kế hoạch xây lại: backend Rust, frontend Next.js | Kế hoạch | 0.1.0 | Đang duyệt |
+| [REBUILD-RUST](REBUILD-RUST.md) | Kế hoạch xây lại: backend Rust, frontend Next.js | Kế hoạch | 0.2.0 | Đang duyệt |
+| [DEPLOY-AWS](DEPLOY-AWS.md) | Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân | Kiến trúc | 0.1.0 | Đang duyệt |
+| [ERR-LOG](ERR-LOG.md) | Xử lý exception và ghi log | Kiến trúc | 0.1.0 | Đang duyệt |
 | [INV](INV.md) | Bất biến hệ thống (K-1 tới K-26) | Kiến trúc | 0.1.0 | Đang duyệt |
 | [ADR](ADR.md) | Quyết định kiến trúc (ADR) (41 tài liệu con) | Kiến trúc | 0.1.0 | Đang duyệt |
 
@@ -64,6 +68,6 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
 | [DOC-CONTROL](DOC-CONTROL.md) | Quy trình tài liệu: nguồn, phiên bản, duyệt, cập nhật | Quản trị tài liệu | 0.1.0 | Đang duyệt |
-| [GLOSSARY](GLOSSARY.md) | Thuật ngữ và chú giải | Thuật ngữ | 0.1.0 | Đang duyệt |
+| [GLOSSARY](GLOSSARY.md) | Thuật ngữ và chú giải | Thuật ngữ | 0.2.0 | Đang duyệt |
 | [HISTORY](HISTORY.md) | Nhật ký thay đổi | Quản trị tài liệu | 0.1.0 | Đang duyệt |
 | [ARCH-DOCS-PROPOSAL](ARCH-DOCS-PROPOSAL.md) | Đề xuất: hệ thống tài liệu một nguồn hai bản và cấu hình cho AI | Đề xuất | 0.1.0 | Đang duyệt |

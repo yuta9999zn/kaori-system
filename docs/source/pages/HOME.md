@@ -15,6 +15,8 @@ Kaori là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định
 |---|---|
 | Hiểu bộ tài liệu vận hành thế nào, sửa ở đâu | [[page:DOC-CONTROL]] |
 | Kế hoạch xây lại hệ thống bằng Rust và Next.js | [[page:REBUILD-RUST]] |
+| Đưa lên AWS, scale, doanh nghiệp nhiều pháp nhân ở nhiều nước | [[page:DEPLOY-AWS]] |
+| Hệ thống xử lý exception và ghi log thế nào | [[page:ERR-LOG]] |
 | Những điều không bao giờ được phá | [[page:INV]] |
 | Vì sao kiến trúc như hiện nay | [[page:ADR]] |
 | API có những gì | [[page:API]] |

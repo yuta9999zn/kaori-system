@@ -7,11 +7,11 @@
    "doc_type": "home",
    "section": "0",
    "parent": "",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/HOME.md",
    "source": "docs/source/pages/HOME.md",
-   "hash": "f5ce0097e8a3a4709df22b256711004ff88b21b953433845cfa4a160d59c19f1"
+   "hash": "e9a821db5d256f6f89bc3e5069347b21f0bbaebeeb56172200aaa442f2e1d8e2"
   },
   {
    "code": "REBUILD-RUST",
@@ -19,11 +19,35 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/REBUILD-RUST.md",
    "source": "docs/source/pages/architecture/REBUILD-RUST.md",
-   "hash": "69f119df9ea38d5e762671fa1a6583ae8597d5bee4180e6e022504fb0590061c"
+   "hash": "7734db36202a3cd8f4d7bb78b80f885558f04aa2985aebe590564acef33fa1d3"
+  },
+  {
+   "code": "DEPLOY-AWS",
+   "title": "Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân",
+   "doc_type": "architecture",
+   "section": "3",
+   "parent": "",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/DEPLOY-AWS.md",
+   "source": "docs/source/pages/architecture/DEPLOY-AWS.md",
+   "hash": "76be0a9aae198d0999e90e1f4a2e3553f251556176d5e17ce3ff8c1efc033370"
+  },
+  {
+   "code": "ERR-LOG",
+   "title": "Xử lý exception và ghi log",
+   "doc_type": "architecture",
+   "section": "3",
+   "parent": "",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/ERR-LOG.md",
+   "source": "docs/source/pages/architecture/ERR-LOG.md",
+   "hash": "9b9f1fdec94f2ec64e9903d480c44896a92b3a1a8bb9708014562ed3d47d62e6"
   },
   {
    "code": "INV",
@@ -619,11 +643,11 @@
    "doc_type": "glossary",
    "section": "8",
    "parent": "",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/GLOSSARY.md",
    "source": "docs/source/pages/governance/GLOSSARY.md",
-   "hash": "b9a3cba20fd6cb368d2cdad7a0b79cb2e2dec30744b223e35a99307003535d5b"
+   "hash": "62cfa0ebc30de993f9c026a728393af67ec914cd2290e278e18a5c0215bc850a"
   },
   {
    "code": "HISTORY",

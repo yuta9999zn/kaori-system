@@ -2,16 +2,16 @@
 code: REBUILD-RUST
 title: "Kế hoạch xây lại: backend Rust, frontend Next.js"
 doc_type: plan
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/architecture/REBUILD-RUST.md
-hash: sha256:69f119df9ea38d5e762671fa1a6583ae8597d5bee4180e6e022504fb0590061c
+hash: sha256:7734db36202a3cd8f4d7bb78b80f885558f04aa2985aebe590564acef33fa1d3
 ---
 
 # Kế hoạch xây lại: backend Rust, frontend Next.js
 
-> Quyết định của Product Owner ngày 22/11/2026: xây lại mới hoàn toàn bằng Rust và Next.js, không dùng Java hay Python. Phần phân tích hiện viết bằng Python được xây sau. Tài liệu này là kế hoạch; chưa có dòng mã Rust nào. Các lựa chọn ở mục 8 là mặc định đề xuất, cần Product Owner xác nhận trước khi viết mã.
+> Quyết định của Product Owner ngày 22/11/2026: xây lại mới hoàn toàn bằng Rust và Next.js, không dùng Java hay Python. Phần phân tích hiện viết bằng Python được xây sau. Năm lựa chọn ở mục 8 đã được Product Owner chốt cùng ngày. Lát S0 đã bắt đầu: phần nền lỗi và log nằm ở `backend/`, xem [ERR-LOG](ERR-LOG.md). Cách triển khai trên AWS, scale và phục vụ doanh nghiệp nhiều pháp nhân: [DEPLOY-AWS](DEPLOY-AWS.md).
 
 ## 1. Hiện trạng phải thay
 
@@ -169,12 +169,14 @@ Mỗi thay đổi ở bảng này cần một ADR mới trước khi viết mã 
 | Làm sạch dữ liệu bằng polars cho kết quả khác pandas | Bộ tệp mẫu chạy qua cả hai, so từng dòng trước khi thay |
 | Phần phân tích bị hoãn quá lâu, khách mất tính năng đang dùng | Product Owner chốt mốc cho lát "Sau" khi S4 xong |
 
-## 8. Quyết định cần Product Owner xác nhận
+## 8. Quyết định đã chốt (22/11/2026)
 
-| # | Câu hỏi | Mặc định đề xuất |
+Product Owner chốt theo đề xuất:
+
+| # | Câu hỏi | Quyết định |
 |---|---|---|
-| R1 | Mã Rust đặt ở đâu? | Cùng repo, thư mục mới `backend/`; `services/` bị xoá dần theo lát cắt |
-| R2 | Một tiến trình hay nhiều service? | Một tiến trình (modular monolith): ít thứ phải vận hành, ranh giới giữ bằng crate |
-| R3 | Có giữ Kafka không? | Bỏ. Sự kiện đi qua bảng hàng đợi trong Postgres và Redis Streams; bớt hai container |
+| R1 | Mã Rust đặt ở đâu? | Cùng repo, thư mục `backend/`; `services/` bị xoá dần theo lát cắt |
+| R2 | Một tiến trình hay nhiều service? | Một chương trình (modular monolith), ranh giới giữ bằng crate. Khi triển khai, cùng một image chạy ở hai vai `api` và `worker`; xem [DEPLOY-AWS](DEPLOY-AWS.md) |
+| R3 | Có giữ Kafka không? | Bỏ. Sự kiện đi qua bảng hàng đợi trong Postgres, Redis Streams, và SQS khi lên AWS |
 | R4 | Schema: giữ 148 tệp migration hay gộp? | Gộp thành một bản gốc tại MIG-151 cho hệ thống mới; tệp cũ đưa vào lưu trữ |
-| R5 | Phần phân tích xây sau bằng gì? | Rust với polars; quyết định cuối cùng khi tới lát đó |
+| R5 | Phần phân tích xây sau bằng gì? | Rust với polars; xác nhận lại khi tới lát đó |

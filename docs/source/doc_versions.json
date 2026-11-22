@@ -735,6 +735,22 @@
   "updated": "2026-11-22",
   "hash": "b320cc3802c878879157857003bf0cbf5a8301b0497157f5253fde0b5440e850"
  },
+ "DEPLOY-AWS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Thêm DEPLOY-AWS và ERR-LOG; chốt R1–R5; bổ sung thuật ngữ AWS",
+    "change": "CHG-0002"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "76be0a9aae198d0999e90e1f4a2e3553f251556176d5e17ce3ff8c1efc033370"
+ },
  "DOC-CONTROL": {
   "history": [
    {
@@ -751,6 +767,22 @@
   "updated": "2026-11-22",
   "hash": "fbdd1143ae8aedf123b068a932b089ffeff90f46c69368fb7dedc2ba3b38db9d"
  },
+ "ERR-LOG": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Thêm DEPLOY-AWS và ERR-LOG; chốt R1–R5; bổ sung thuật ngữ AWS",
+    "change": "CHG-0002"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "9b9f1fdec94f2ec64e9903d480c44896a92b3a1a8bb9708014562ed3d47d62e6"
+ },
  "GLOSSARY": {
   "history": [
    {
@@ -760,12 +792,20 @@
     "by": "Kaori (Claude)",
     "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
     "change": "CHG-0001"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Thêm DEPLOY-AWS và ERR-LOG; chốt R1–R5; bổ sung thuật ngữ AWS",
+    "change": "CHG-0002"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "b9a3cba20fd6cb368d2cdad7a0b79cb2e2dec30744b223e35a99307003535d5b"
+  "hash": "62cfa0ebc30de993f9c026a728393af67ec914cd2290e278e18a5c0215bc850a"
  },
  "HISTORY": {
   "history": [
@@ -792,12 +832,20 @@
     "by": "Kaori (Claude)",
     "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
     "change": "CHG-0001"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Thêm DEPLOY-AWS và ERR-LOG; chốt R1–R5; bổ sung thuật ngữ AWS",
+    "change": "CHG-0002"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "f5ce0097e8a3a4709df22b256711004ff88b21b953433845cfa4a160d59c19f1"
+  "hash": "e9a821db5d256f6f89bc3e5069347b21f0bbaebeeb56172200aaa442f2e1d8e2"
  },
  "INV": {
   "history": [
@@ -856,11 +904,19 @@
     "by": "Kaori (Claude)",
     "note": "Dựng bộ tài liệu kdocs: khung, sổ sinh từ code, thuật ngữ, 41 ADR, kế hoạch Rust",
     "change": "CHG-0001"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "Thêm DEPLOY-AWS và ERR-LOG; chốt R1–R5; bổ sung thuật ngữ AWS",
+    "change": "CHG-0002"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "69f119df9ea38d5e762671fa1a6583ae8597d5bee4180e6e022504fb0590061c"
+  "hash": "7734db36202a3cd8f4d7bb78b80f885558f04aa2985aebe590564acef33fa1d3"
  }
 }

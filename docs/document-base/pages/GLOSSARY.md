@@ -2,11 +2,11 @@
 code: GLOSSARY
 title: "Thuật ngữ và chú giải"
 doc_type: glossary
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/governance/GLOSSARY.md
-hash: sha256:b9a3cba20fd6cb368d2cdad7a0b79cb2e2dec30744b223e35a99307003535d5b
+hash: sha256:62cfa0ebc30de993f9c026a728393af67ec914cd2290e278e18a5c0215bc850a
 ---
 
 # Thuật ngữ và chú giải
@@ -122,6 +122,7 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | **container** | container | Môi trường chạy cô lập, chứa sẵn chương trình và mọi thứ nó cần. |
 | **Docker** | Docker | Công cụ đóng gói và chạy chương trình trong container. |
 | **Docker Compose** | Docker Compose | Tệp khai báo để bật nhiều container cùng lúc bằng một lệnh. |
+| **heartbeat** | heartbeat | Nhịp tim: tín hiệu định kỳ cho biết một việc chạy nền vẫn còn sống. |
 | **image** | container image | Bản đóng gói sẵn của một chương trình; container được tạo ra từ image. |
 | **knob** | configuration knob | Một tham số cấu hình chỉnh được qua biến môi trường mà không phải sửa mã. |
 | **Kubernetes** | Kubernetes | Hệ thống điều phối container trên nhiều máy: tự khởi động lại, tự mở rộng. |
@@ -133,6 +134,7 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | **runbook** | runbook | Hướng dẫn từng bước để vận hành hoặc xử lý một sự cố cụ thể. |
 | **span** | trace span | Một đoạn trong dấu vết của một request: service nào xử lý, mất bao lâu. |
 | **staging** | staging environment | Môi trường chạy thử giống production, để kiểm trước khi đưa cho khách. |
+| **stdout** | standard output | Đầu ra chuẩn của một tiến trình; nền tảng chạy thu dòng log từ đây. |
 | **watchdog** | watchdog | Tiến trình nền định kỳ quét và xử lý những việc bị treo. |
 | **worker** | worker process | Một tiến trình xử lý request hoặc việc nền của service. |
 | **worktree** | git worktree | Một bản làm việc thứ hai của cùng kho mã, để làm nhánh khác mà không đụng bản đang mở. |
@@ -145,6 +147,8 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | **Cargo** | Cargo | Công cụ build và quản lý thư viện của Rust. |
 | **Cargo workspace** | Cargo workspace | Nhiều crate đặt chung một kho, build và kiểm thử cùng nhau. |
 | **crate** | crate | Một gói mã Rust: thư viện hoặc chương trình chạy được. |
+| **handler** | request handler | Hàm xử lý một endpoint: nhận request, trả phản hồi. |
+| **panic** | panic | Lỗi nghiêm trọng làm một đoạn chương trình Rust dừng đột ngột. Lớp cửa vào bắt lại và trả lỗi 500. |
 | **Rust** | Rust | Ngôn ngữ lập trình biên dịch, an toàn bộ nhớ, tốc độ cao; ngôn ngữ của backend Kaori bản xây lại. |
 | **sqlx** | SQLx | Thư viện Rust truy vấn Postgres; kiểm câu SQL với cơ sở dữ liệu ngay lúc biên dịch. |
 | **tokio** | Tokio | Bộ chạy bất đồng bộ của Rust: xử lý nhiều kết nối cùng lúc trên ít luồng. |
@@ -158,3 +162,28 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | **CR** | Change Request | Đề nghị thay đổi nghiệp vụ hoặc phạm vi, cần được duyệt trước khi làm. |
 | **front-matter** | front matter | Khối khai báo ở đầu tệp Markdown: mã, tiêu đề, loại và lớp của tài liệu. |
 | **macro** | macro | Dòng lệnh trong trang tài liệu, được công cụ thay bằng bảng dữ liệu lấy từ sổ đăng ký. |
+
+### Triển khai trên AWS
+
+| Thuật ngữ | Tiếng Anh đầy đủ | Nghĩa |
+|---|---|---|
+| **ALB** | Application Load Balancer | Bộ cân bằng tải của AWS: chia request cho nhiều bản đang chạy của ứng dụng. |
+| **Aurora** | Amazon Aurora | Cơ sở dữ liệu tương thích Postgres do AWS quản lý: tự sao lưu, có bản đọc, khôi phục theo thời điểm. |
+| **AWS** | Amazon Web Services | Nền tảng điện toán đám mây của Amazon; nơi Kaori sẽ được triển khai. |
+| **Bedrock** | Amazon Bedrock | Dịch vụ của AWS cho phép gọi các mô hình LLM của nhiều nhà cung cấp. |
+| **cell** | deployment cell | Một cụm triển khai trọn vẹn của hệ thống tại một vùng. Mỗi tenant có một cell nhà; dữ liệu gốc không rời cell đó. |
+| **CloudFront** | Amazon CloudFront | Mạng phân phối nội dung của AWS: phục vụ người dùng từ điểm gần họ nhất. |
+| **CloudWatch** | Amazon CloudWatch | Dịch vụ thu log, số đo và báo động của AWS. |
+| **data residency** | data residency | Yêu cầu dữ liệu phải được lưu trong một quốc gia hoặc khu vực nhất định. |
+| **ECS** | Amazon Elastic Container Service | Dịch vụ của AWS để chạy container. |
+| **EKS** | Amazon Elastic Kubernetes Service | Kubernetes do AWS quản lý. |
+| **ElastiCache** | Amazon ElastiCache | Redis do AWS quản lý. |
+| **Fargate** | AWS Fargate | Cách chạy container trên AWS mà không phải quản máy chủ. |
+| **GPU** | Graphics Processing Unit | Bộ xử lý đồ hoạ; phần cứng cần để tự chạy mô hình LLM. |
+| **KMS** | AWS Key Management Service | Dịch vụ quản lý khoá mã hoá của AWS. |
+| **Route 53** | Amazon Route 53 | Dịch vụ tên miền của AWS; định tuyến người dùng tới đúng vùng. |
+| **S3** | Amazon Simple Storage Service | Kho lưu tệp của AWS. |
+| **Secrets Manager** | AWS Secrets Manager | Kho giữ bí mật (mật khẩu, khoá) của AWS, có xoay vòng và ghi nhật ký truy cập. |
+| **SQS** | Amazon Simple Queue Service | Hàng đợi tin nhắn của AWS; nối tiến trình nhận request với tiến trình làm việc nặng. |
+| **Terraform** | Terraform | Công cụ khai báo hạ tầng bằng mã, để dựng lại y hệt ở vùng khác. |
+| **WAF** | Web Application Firewall | Tường lửa lọc request độc hại trước khi tới ứng dụng. |

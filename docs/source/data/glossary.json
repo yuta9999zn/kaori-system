@@ -21,7 +21,6 @@
  {"term": "saga", "en": "saga pattern", "vi": "Cách hoàn tác một chuỗi bước đã chạy dở: mỗi bước có một bước bù (compensation) tương ứng.", "category": "Kiến trúc", "ci": true},
  {"term": "circuit breaker", "en": "circuit breaker", "vi": "Cầu dao tự ngắt: khi một dịch vụ ngoài lỗi liên tục thì ngừng gọi một lúc và chuyển sang phương án dự phòng.", "category": "Kiến trúc", "ci": true},
  {"term": "strangler pattern", "en": "strangler fig pattern", "vi": "Thay hệ thống cũ từng phần một sau cùng một cửa vào, thay vì viết lại rồi chuyển một lần.", "category": "Kiến trúc", "ci": true},
-
  {"term": "RLS", "en": "Row-Level Security", "vi": "Cơ chế của Postgres lọc từng dòng theo quy tắc: mỗi tenant chỉ đọc và ghi được dòng của mình, kể cả khi câu lệnh quên điều kiện lọc.", "category": "Dữ liệu"},
  {"term": "GUC", "en": "Grand Unified Configuration", "vi": "Biến cấu hình theo phiên của Postgres. Kaori đặt `app.enterprise_id` vào GUC để RLS biết phiên đang phục vụ tenant nào.", "category": "Dữ liệu"},
  {"term": "policy", "en": "RLS policy", "vi": "Một quy tắc RLS gắn vào bảng, quyết định dòng nào được thấy hoặc được ghi.", "category": "Dữ liệu", "ci": true},
@@ -43,7 +42,6 @@
  {"term": "ClickHouse", "en": "ClickHouse", "vi": "Cơ sở dữ liệu dạng cột, rất nhanh cho truy vấn tổng hợp trên dữ liệu lớn.", "category": "Dữ liệu"},
  {"term": "MinIO", "en": "MinIO", "vi": "Kho lưu tệp tương thích S3, tự vận hành; nơi giữ tệp gốc của tầng Bronze.", "category": "Dữ liệu"},
  {"term": "Flyway", "en": "Flyway", "vi": "Công cụ chạy migration theo thứ tự và ghi lại tệp nào đã chạy.", "category": "Dữ liệu"},
-
  {"term": "JWT", "en": "JSON Web Token", "vi": "Thẻ đăng nhập có chữ ký số; chứa người dùng là ai, thuộc doanh nghiệp nào, vai trò gì.", "category": "Bảo mật và phân quyền"},
  {"term": "RBAC", "en": "Role-Based Access Control", "vi": "Phân quyền theo vai trò: quyền gắn với vai trò, người dùng nhận vai trò.", "category": "Bảo mật và phân quyền"},
  {"term": "ABAC", "en": "Attribute-Based Access Control", "vi": "Phân quyền theo thuộc tính: quyết định dựa trên phòng ban, loại dữ liệu, thời điểm…", "category": "Bảo mật và phân quyền"},
@@ -59,7 +57,6 @@
  {"term": "rate limit", "en": "rate limit", "vi": "Giới hạn số request trong một khoảng thời gian, để chống lạm dụng.", "category": "Bảo mật và phân quyền", "ci": true},
  {"term": "audit log", "en": "audit log", "vi": "Nhật ký ai làm gì, lúc nào; chỉ ghi thêm, dùng để truy vết.", "category": "Bảo mật và phân quyền", "ci": true},
  {"term": "EU AI Act", "en": "European Union Artificial Intelligence Act", "vi": "Luật của Liên minh châu Âu về AI: phân loại rủi ro, yêu cầu giám sát của con người, minh bạch và hồ sơ kỹ thuật.", "category": "Bảo mật và phân quyền"},
-
  {"term": "LLM", "en": "Large Language Model", "vi": "Mô hình ngôn ngữ lớn: sinh và hiểu văn bản (Qwen, Claude, GPT…).", "category": "AI và phân tích"},
  {"term": "RAG", "en": "Retrieval-Augmented Generation", "vi": "Tìm tài liệu liên quan trước, rồi cho mô hình trả lời dựa trên tài liệu đó, để giảm bịa.", "category": "AI và phân tích"},
  {"term": "embedding", "en": "embedding", "vi": "Dãy số biểu diễn nghĩa của một đoạn văn; hai đoạn gần nghĩa có dãy số gần nhau.", "category": "AI và phân tích", "ci": true},
@@ -81,7 +78,6 @@
  {"term": "NOV", "en": "Net Operational Value", "vi": "Giá trị vận hành ròng mà AI mang lại: doanh thu giữ được và chi phí tiết kiệm, trừ chi phí dùng AI.", "category": "AI và phân tích"},
  {"term": "ROI", "en": "Return on Investment", "vi": "Tỉ suất hoàn vốn: thu về bao nhiêu trên mỗi đồng bỏ ra.", "category": "AI và phân tích"},
  {"term": "KPI", "en": "Key Performance Indicator", "vi": "Chỉ số đo kết quả chính của một hoạt động.", "category": "AI và phân tích"},
-
  {"term": "CI", "en": "Continuous Integration", "vi": "Máy tự chạy kiểm tra (test, build, các cổng kiểm) mỗi khi có thay đổi mã.", "category": "Vận hành"},
  {"term": "PR", "en": "Pull Request", "vi": "Đề nghị gộp một nhánh thay đổi vào nhánh chính, kèm mô tả và kết quả kiểm tra để xem xét.", "category": "Vận hành"},
  {"term": "Docker", "en": "Docker", "vi": "Công cụ đóng gói và chạy chương trình trong container.", "category": "Vận hành"},
@@ -100,7 +96,6 @@
  {"term": "production", "en": "production environment", "vi": "Môi trường thật mà khách hàng đang dùng.", "category": "Vận hành", "ci": true},
  {"term": "rollback", "en": "rollback", "vi": "Quay về phiên bản trước khi một lần triển khai gây lỗi.", "category": "Vận hành", "ci": true},
  {"term": "worktree", "en": "git worktree", "vi": "Một bản làm việc thứ hai của cùng kho mã, để làm nhánh khác mà không đụng bản đang mở.", "category": "Vận hành", "ci": true},
-
  {"term": "Rust", "en": "Rust", "vi": "Ngôn ngữ lập trình biên dịch, an toàn bộ nhớ, tốc độ cao; ngôn ngữ của backend Kaori bản xây lại.", "category": "Bản xây lại bằng Rust"},
  {"term": "Cargo", "en": "Cargo", "vi": "Công cụ build và quản lý thư viện của Rust.", "category": "Bản xây lại bằng Rust"},
  {"term": "crate", "en": "crate", "vi": "Một gói mã Rust: thư viện hoặc chương trình chạy được.", "category": "Bản xây lại bằng Rust", "ci": true},
@@ -108,10 +103,33 @@
  {"term": "axum", "en": "axum", "vi": "Framework web của Rust để viết API, chạy trên tokio.", "category": "Bản xây lại bằng Rust"},
  {"term": "tokio", "en": "Tokio", "vi": "Bộ chạy bất đồng bộ của Rust: xử lý nhiều kết nối cùng lúc trên ít luồng.", "category": "Bản xây lại bằng Rust"},
  {"term": "sqlx", "en": "SQLx", "vi": "Thư viện Rust truy vấn Postgres; kiểm câu SQL với cơ sở dữ liệu ngay lúc biên dịch.", "category": "Bản xây lại bằng Rust"},
-
  {"term": "CHG", "en": "change record", "vi": "Một bản ghi trong nhật ký thay đổi của bộ tài liệu: ai đổi, đổi gì, tài liệu nào tăng phiên bản.", "category": "Quy trình tài liệu"},
  {"term": "CR", "en": "Change Request", "vi": "Đề nghị thay đổi nghiệp vụ hoặc phạm vi, cần được duyệt trước khi làm.", "category": "Quy trình tài liệu"},
  {"term": "macro", "en": "macro", "vi": "Dòng lệnh trong trang tài liệu, được công cụ thay bằng bảng dữ liệu lấy từ sổ đăng ký.", "category": "Quy trình tài liệu", "ci": true},
  {"term": "front-matter", "en": "front matter", "vi": "Khối khai báo ở đầu tệp Markdown: mã, tiêu đề, loại và lớp của tài liệu.", "category": "Quy trình tài liệu", "ci": true},
- {"term": "baseline", "en": "baseline", "vi": "Bản tài liệu đã duyệt toàn bộ, dùng làm mốc để so sánh mọi thay đổi về sau.", "category": "Quy trình tài liệu", "ci": true}
+ {"term": "baseline", "en": "baseline", "vi": "Bản tài liệu đã duyệt toàn bộ, dùng làm mốc để so sánh mọi thay đổi về sau.", "category": "Quy trình tài liệu", "ci": true},
+ {"term": "AWS", "en": "Amazon Web Services", "vi": "Nền tảng điện toán đám mây của Amazon; nơi Kaori sẽ được triển khai.", "category": "Triển khai trên AWS"},
+ {"term": "cell", "en": "deployment cell", "vi": "Một cụm triển khai trọn vẹn của hệ thống tại một vùng. Mỗi tenant có một cell nhà; dữ liệu gốc không rời cell đó.", "category": "Triển khai trên AWS", "ci": true},
+ {"term": "data residency", "en": "data residency", "vi": "Yêu cầu dữ liệu phải được lưu trong một quốc gia hoặc khu vực nhất định.", "category": "Triển khai trên AWS", "ci": true},
+ {"term": "ECS", "en": "Amazon Elastic Container Service", "vi": "Dịch vụ của AWS để chạy container.", "category": "Triển khai trên AWS"},
+ {"term": "Fargate", "en": "AWS Fargate", "vi": "Cách chạy container trên AWS mà không phải quản máy chủ.", "category": "Triển khai trên AWS"},
+ {"term": "EKS", "en": "Amazon Elastic Kubernetes Service", "vi": "Kubernetes do AWS quản lý.", "category": "Triển khai trên AWS"},
+ {"term": "ALB", "en": "Application Load Balancer", "vi": "Bộ cân bằng tải của AWS: chia request cho nhiều bản đang chạy của ứng dụng.", "category": "Triển khai trên AWS"},
+ {"term": "Aurora", "en": "Amazon Aurora", "vi": "Cơ sở dữ liệu tương thích Postgres do AWS quản lý: tự sao lưu, có bản đọc, khôi phục theo thời điểm.", "category": "Triển khai trên AWS"},
+ {"term": "ElastiCache", "en": "Amazon ElastiCache", "vi": "Redis do AWS quản lý.", "category": "Triển khai trên AWS"},
+ {"term": "SQS", "en": "Amazon Simple Queue Service", "vi": "Hàng đợi tin nhắn của AWS; nối tiến trình nhận request với tiến trình làm việc nặng.", "category": "Triển khai trên AWS"},
+ {"term": "S3", "en": "Amazon Simple Storage Service", "vi": "Kho lưu tệp của AWS.", "category": "Triển khai trên AWS"},
+ {"term": "KMS", "en": "AWS Key Management Service", "vi": "Dịch vụ quản lý khoá mã hoá của AWS.", "category": "Triển khai trên AWS"},
+ {"term": "Secrets Manager", "en": "AWS Secrets Manager", "vi": "Kho giữ bí mật (mật khẩu, khoá) của AWS, có xoay vòng và ghi nhật ký truy cập.", "category": "Triển khai trên AWS"},
+ {"term": "CloudFront", "en": "Amazon CloudFront", "vi": "Mạng phân phối nội dung của AWS: phục vụ người dùng từ điểm gần họ nhất.", "category": "Triển khai trên AWS"},
+ {"term": "WAF", "en": "Web Application Firewall", "vi": "Tường lửa lọc request độc hại trước khi tới ứng dụng.", "category": "Triển khai trên AWS"},
+ {"term": "Route 53", "en": "Amazon Route 53", "vi": "Dịch vụ tên miền của AWS; định tuyến người dùng tới đúng vùng.", "category": "Triển khai trên AWS"},
+ {"term": "CloudWatch", "en": "Amazon CloudWatch", "vi": "Dịch vụ thu log, số đo và báo động của AWS.", "category": "Triển khai trên AWS"},
+ {"term": "Bedrock", "en": "Amazon Bedrock", "vi": "Dịch vụ của AWS cho phép gọi các mô hình LLM của nhiều nhà cung cấp.", "category": "Triển khai trên AWS"},
+ {"term": "Terraform", "en": "Terraform", "vi": "Công cụ khai báo hạ tầng bằng mã, để dựng lại y hệt ở vùng khác.", "category": "Triển khai trên AWS"},
+ {"term": "GPU", "en": "Graphics Processing Unit", "vi": "Bộ xử lý đồ hoạ; phần cứng cần để tự chạy mô hình LLM.", "category": "Triển khai trên AWS"},
+ {"term": "panic", "en": "panic", "vi": "Lỗi nghiêm trọng làm một đoạn chương trình Rust dừng đột ngột. Lớp cửa vào bắt lại và trả lỗi 500.", "category": "Bản xây lại bằng Rust", "ci": true},
+ {"term": "handler", "en": "request handler", "vi": "Hàm xử lý một endpoint: nhận request, trả phản hồi.", "category": "Bản xây lại bằng Rust", "ci": true},
+ {"term": "stdout", "en": "standard output", "vi": "Đầu ra chuẩn của một tiến trình; nền tảng chạy thu dòng log từ đây.", "category": "Vận hành"},
+ {"term": "heartbeat", "en": "heartbeat", "vi": "Nhịp tim: tín hiệu định kỳ cho biết một việc chạy nền vẫn còn sống.", "category": "Vận hành", "ci": true}
 ]

@@ -57,6 +57,8 @@ pub struct Config {
     pub adapters: Adapters,
     /// Thư mục gốc của kho tệp khi `object_store = fs`.
     pub object_root: PathBuf,
+    /// Số kết nối tối đa tới cơ sở dữ liệu của một tiến trình.
+    pub db_max_connections: u32,
 }
 
 /// Cấu hình không hợp lệ. Thông báo nêu tên biến, giá trị nhận được và giá trị hợp lệ.
@@ -130,6 +132,16 @@ impl Config {
                     "KAORI_REQUEST_TIMEOUT_S={timeout_s:?} không hợp lệ; cần số giây nguyên dương"
                 ))
             })?;
+        let db_max = var("KAORI_DB_MAX_CONNECTIONS", "10");
+        let db_max_connections = db_max
+            .parse::<u32>()
+            .ok()
+            .filter(|n| (1..=500).contains(n))
+            .ok_or_else(|| {
+                ConfigError(format!(
+                    "KAORI_DB_MAX_CONNECTIONS={db_max:?} không hợp lệ; cần số nguyên từ 1 tới 500"
+                ))
+            })?;
         let adapters = Adapters {
             queue: name_of(
                 "KAORI_QUEUE",
@@ -161,6 +173,7 @@ impl Config {
             request_timeout,
             adapters,
             object_root: PathBuf::from(var("KAORI_OBJECT_ROOT", "./.data/objects")),
+            db_max_connections,
         })
     }
 
@@ -250,6 +263,18 @@ mod tests {
         assert!(e.0.contains("KAORI_REQUEST_TIMEOUT_S"), "{e}");
         let e = err(&[("KAORI_OBJECT_STORE", "gcs")]);
         assert!(e.0.contains("fs, s3"), "{e}");
+    }
+
+    #[test]
+    fn the_database_pool_size_has_a_sane_default_and_bounds() {
+        let c = cfg(&[]).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(c.db_max_connections, 10);
+        let c = cfg(&[("KAORI_DB_MAX_CONNECTIONS", "40")]).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(c.db_max_connections, 40);
+        for bad in ["0", "501", "-1", "nhiều"] {
+            let e = err(&[("KAORI_DB_MAX_CONNECTIONS", bad)]);
+            assert!(e.0.contains("KAORI_DB_MAX_CONNECTIONS"), "{e}");
+        }
     }
 
     #[test]

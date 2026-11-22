@@ -26,10 +26,10 @@ docker run -d --name kaori-db-test -p 127.0.0.1:55432:5432   -e POSTGRES_USER=ow
 docker exec kaori-db-test psql -U owner -d kaori_test   -c "CREATE ROLE kaori_app LOGIN PASSWORD '<mật khẩu khác>' NOSUPERUSER NOBYPASSRLS;"
 export KAORI_TEST_DATABASE_URL=postgresql://owner:<mật khẩu>@127.0.0.1:55432/kaori_test
 export KAORI_TEST_APP_DATABASE_URL=postgresql://kaori_app:<mật khẩu khác>@127.0.0.1:55432/kaori_test
-cargo test -p kaori-db
+cargo test --workspace -- --include-ignored
 ```
 
-Thiếu hai biến thì kiểm thử của `kaori-db` tự bỏ qua trên máy lập trình. CI đặt `KAORI_REQUIRE_DB_TESTS=1`, nên trên CI thiếu cơ sở dữ liệu là lỗi.
+Kiểm thử cần Postgres mang `#[ignore]`: `cargo test` thường báo chúng là "bỏ qua". Chạy với `--include-ignored` mà thiếu hai biến thì chúng hỏng. CI luôn chạy với `--include-ignored`.
 
 ## Cấu hình
 

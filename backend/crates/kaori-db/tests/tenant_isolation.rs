@@ -1,22 +1,23 @@
 //! Kiểm thử trên Postgres thật (TR-09): RLS, biến phiên và kết nối dùng lại
 //! chỉ kiểm được trên cơ sở dữ liệu thật, không kiểm được bằng đối tượng giả.
 //!
-//! Cần hai biến môi trường; thiếu thì các kiểm thử tự bỏ qua, trừ khi đặt
-//! `KAORI_REQUIRE_DB_TESTS=1` (CI đặt biến này, nên trên CI thiếu cơ sở dữ
-//! liệu là lỗi chứ không phải bỏ qua):
+//! Các kiểm thử cần Postgres bị đánh dấu `ignore` để `cargo test` trên máy
+//! không có Postgres báo đúng là "bỏ qua". Chạy chúng:
 //!
-//! - `KAORI_TEST_DATABASE_URL`: tài khoản có quyền tạo bảng (dựng dữ liệu thử).
-//! - `KAORI_TEST_APP_DATABASE_URL`: tài khoản ứng dụng, KHÔNG có quyền vượt RLS
-//!   (giống `kaori_app` của hệ thống thật). Đây là tài khoản mà `Db` dùng.
+//! ```text
+//! KAORI_TEST_DATABASE_URL=...      # tài khoản có quyền tạo schema
+//! KAORI_TEST_APP_DATABASE_URL=...  # tài khoản ứng dụng, KHÔNG vượt được RLS
+//! cargo test -p kaori-db -- --include-ignored
+//! ```
+//!
+//! CI chạy với `--include-ignored`. Đã chạy mà thiếu biến thì kiểm thử hỏng.
 //!
 //! Mỗi kiểm thử dựng một schema riêng có bảng và chính sách giống mẫu của hệ
 //! thống thật (policy tenant ép `current_setting(...)::uuid`, policy quản trị
 //! theo `app.is_admin`), rồi xoá schema khi xong.
 
-use std::time::Duration;
-
 use kaori_core::ErrorClass;
-use kaori_db::{map_error, Db, DbConfig, TenantContext};
+use kaori_db::{map_error, AdminGrant, Db, DbConfig, TenantContext};
 use sqlx::{Connection, PgConnection};
 use uuid::Uuid;
 
@@ -24,53 +25,39 @@ struct Fixture {
     owner_url: String,
     schema: String,
     db: Db,
+    grant: AdminGrant,
 }
 
-fn urls() -> Option<(String, String)> {
-    let get = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
-    match (get("KAORI_TEST_DATABASE_URL"), get("KAORI_TEST_APP_DATABASE_URL")) {
-        (Some(owner), Some(app)) => Some((owner, app)),
-        _ if get("KAORI_REQUIRE_DB_TESTS").as_deref() == Some("1") => {
-            panic!("KAORI_REQUIRE_DB_TESTS=1 nhưng thiếu KAORI_TEST_DATABASE_URL hoặc KAORI_TEST_APP_DATABASE_URL")
-        }
-        _ => None,
-    }
+fn urls() -> (String, String) {
+    let get = |k: &str| {
+        std::env::var(k)
+            .ok()
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| panic!("thiếu biến môi trường {k} (xem đầu tệp)"))
+    };
+    (get("KAORI_TEST_DATABASE_URL"), get("KAORI_TEST_APP_DATABASE_URL"))
 }
 
-/// Dựng schema thử; `max_connections = 1` để chắc chắn các giao dịch nối tiếp dùng lại đúng một kết nối.
-///
-/// Trả `None` CHỈ khi chưa đặt biến môi trường. Đã đặt mà dựng thất bại thì
-/// panic kèm lỗi: một kiểm thử im lặng bỏ qua trông giống hệt một kiểm thử đạt.
-async fn fixture() -> Option<Fixture> {
-    let (owner_url, app_url) = urls()?;
-    Some(
-        build(owner_url, app_url)
-            .await
-            .unwrap_or_else(|e| panic!("không dựng được dữ liệu thử: {e}")),
-    )
-}
-
-async fn build(owner_url: String, app_url: String) -> Result<Fixture, String> {
+/// Dựng schema thử; `max_connections = 1` để các giao dịch nối tiếp dùng lại đúng một kết nối.
+async fn fixture() -> Fixture {
+    let (owner_url, app_url) = urls();
     let schema = format!("kaori_db_test_{}", Uuid::now_v7().simple());
     let mut app = PgConnection::connect(&app_url)
         .await
-        .map_err(|e| format!("kết nối tài khoản ứng dụng: {e}"))?;
-    let app_role: String = sqlx::query_scalar("SELECT current_user::text")
-        .fetch_one(&mut app)
-        .await
-        .map_err(|e| format!("đọc tên tài khoản ứng dụng: {e}"))?;
-    let bypass: bool = sqlx::query_scalar("SELECT rolbypassrls OR rolsuper FROM pg_roles WHERE rolname = current_user")
-        .fetch_one(&mut app)
-        .await
-        .map_err(|e| format!("đọc quyền tài khoản ứng dụng: {e}"))?;
-    if bypass {
-        return Err(format!(
-            "tài khoản `{app_role}` vượt được RLS; kiểm thử cần tài khoản ứng dụng không có quyền đó"
-        ));
-    }
+        .unwrap_or_else(|e| panic!("kết nối tài khoản ứng dụng: {e}"));
+    let (app_role, bypass): (String, bool) = sqlx::query_as(
+        "SELECT current_user::text, rolbypassrls OR rolsuper FROM pg_roles WHERE rolname = current_user",
+    )
+    .fetch_one(&mut app)
+    .await
+    .unwrap_or_else(|e| panic!("đọc quyền tài khoản ứng dụng: {e}"));
+    assert!(
+        !bypass,
+        "tài khoản `{app_role}` vượt được RLS; kiểm thử cần tài khoản ứng dụng không có quyền đó"
+    );
     let mut owner = PgConnection::connect(&owner_url)
         .await
-        .map_err(|e| format!("kết nối tài khoản chủ: {e}"))?;
+        .unwrap_or_else(|e| panic!("kết nối tài khoản chủ: {e}"));
     let ddl = format!(
         r#"
         CREATE SCHEMA {s};
@@ -80,12 +67,13 @@ async fn build(owner_url: String, app_url: String) -> Result<Fixture, String> {
             note text NOT NULL,
             CONSTRAINT note_not_blank CHECK (length(note) > 0)
         );
-        CREATE INDEX items_enterprise_idx ON {s}.items (enterprise_id);
         ALTER TABLE {s}.items ENABLE ROW LEVEL SECURITY;
         CREATE POLICY tenant_items ON {s}.items
             USING (enterprise_id = (current_setting('app.enterprise_id', true))::uuid);
         CREATE POLICY admin_bypass_items ON {s}.items
             USING (current_setting('app.is_admin', true) = 'true');
+        -- Bảng không cấp quyền: thiếu quyền là lỗi cấu hình, không phải lỗi của người dùng.
+        CREATE TABLE {s}.noperm (id int);
         GRANT USAGE ON SCHEMA {s} TO "{r}";
         GRANT SELECT, INSERT, UPDATE, DELETE ON {s}.items TO "{r}";
         "#,
@@ -95,15 +83,16 @@ async fn build(owner_url: String, app_url: String) -> Result<Fixture, String> {
     sqlx::raw_sql(&ddl)
         .execute(&mut owner)
         .await
-        .map_err(|e| format!("dựng bảng thử: {e}"))?;
-    let db = Db::connect(&DbConfig {
-        url: app_url,
-        max_connections: 1,
-        acquire_timeout: Duration::from_secs(5),
-    })
-    .await
-    .map_err(|e| format!("mở kho kết nối: {e:?}"))?;
-    Ok(Fixture { owner_url, schema, db })
+        .unwrap_or_else(|e| panic!("dựng bảng thử: {e}"));
+    let (db, grant) = Db::connect(&DbConfig::new(app_url, 1))
+        .await
+        .unwrap_or_else(|e| panic!("mở kho kết nối: {e:?}"));
+    Fixture {
+        owner_url,
+        schema,
+        db,
+        grant,
+    }
 }
 
 impl Fixture {
@@ -111,30 +100,28 @@ impl Fixture {
         format!("{}.items", self.schema)
     }
 
+    async fn owner_conn(&self) -> PgConnection {
+        PgConnection::connect(&self.owner_url)
+            .await
+            .unwrap_or_else(|e| panic!("{e}"))
+    }
+
     async fn drop_schema(&self) {
         self.db.close().await;
-        if let Ok(mut c) = PgConnection::connect(&self.owner_url).await {
-            let _ = sqlx::raw_sql(&format!("DROP SCHEMA {} CASCADE", self.schema))
-                .execute(&mut c)
-                .await;
-        }
+        let mut c = self.owner_conn().await;
+        sqlx::raw_sql(&format!("DROP SCHEMA {} CASCADE", self.schema))
+            .execute(&mut c)
+            .await
+            .unwrap_or_else(|e| panic!("xoá schema thử: {e}"));
     }
 }
 
-macro_rules! fixture_or_skip {
-    () => {
-        match fixture().await {
-            Some(f) => f,
-            None => {
-                eprintln!("bỏ qua: cần KAORI_TEST_DATABASE_URL và KAORI_TEST_APP_DATABASE_URL");
-                return;
-            }
-        }
-    };
+fn ctx(id: Uuid) -> TenantContext {
+    TenantContext::enterprise(id).unwrap_or_else(|e| panic!("{e:?}"))
 }
 
-async fn insert(f: &Fixture, ctx: &TenantContext, owner: Uuid, note: &str) -> Result<(), kaori_core::Problem> {
-    let mut tx = f.db.tenant(ctx).await?;
+async fn insert(f: &Fixture, c: &TenantContext, owner: Uuid, note: &str) -> Result<(), kaori_core::Problem> {
+    let mut tx = f.db.tenant(c).await?;
     sqlx::query(&format!(
         "INSERT INTO {} (id, enterprise_id, note) VALUES ($1, $2, $3)",
         f.table()
@@ -148,84 +135,181 @@ async fn insert(f: &Fixture, ctx: &TenantContext, owner: Uuid, note: &str) -> Re
     tx.commit().await
 }
 
-async fn count_as_tenant(f: &Fixture, ctx: &TenantContext) -> i64 {
-    let mut tx = f.db.tenant(ctx).await.unwrap_or_else(|e| panic!("{e:?}"));
+async fn count_as_tenant(f: &Fixture, c: &TenantContext) -> i64 {
+    let mut tx = f.db.tenant(c).await.unwrap_or_else(|e| panic!("{e:?}"));
     let n: i64 = sqlx::query_scalar(&format!("SELECT count(*) FROM {}", f.table()))
         .fetch_one(tx.conn())
         .await
         .unwrap_or_else(|e| panic!("{e}"));
-    let _ = tx.commit().await;
+    tx.commit().await.unwrap_or_else(|e| panic!("{e:?}"));
     n
 }
 
-#[tokio::test]
-async fn k1_each_tenant_sees_only_its_own_rows() {
-    let f = fixture_or_skip!();
-    let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
-    let (ca, cb) = (TenantContext::enterprise(a), TenantContext::enterprise(b));
-    assert!(insert(&f, &ca, a, "của A").await.is_ok());
-    assert!(insert(&f, &ca, a, "của A lần hai").await.is_ok());
-    assert!(insert(&f, &cb, b, "của B").await.is_ok());
+async fn pid(conn: &mut PgConnection) -> i32 {
+    sqlx::query_scalar("SELECT pg_backend_pid()")
+        .fetch_one(conn)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"))
+}
 
-    assert_eq!(count_as_tenant(&f, &ca).await, 2);
-    assert_eq!(count_as_tenant(&f, &cb).await, 1);
+#[test]
+fn a_nil_id_is_not_a_tenant() {
+    assert!(TenantContext::enterprise(Uuid::nil()).is_err());
+    assert!(TenantContext::new(Uuid::now_v7(), None, Some(Uuid::nil())).is_err());
+    assert!(TenantContext::new(Uuid::now_v7(), Some(Uuid::now_v7()), None).is_ok());
+}
+
+#[test]
+fn the_connection_string_never_appears_in_debug_output() {
+    let cfg = DbConfig::new("postgresql://kaori_app:hunter2@db.internal:5432/kaori", 5);
+    let shown = format!("{cfg:?}");
+    assert!(!shown.contains("hunter2") && !shown.contains("db.internal"), "{shown}");
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn k1_each_tenant_sees_only_its_own_rows() {
+    let f = fixture().await;
+    let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
+    assert!(insert(&f, &ctx(a), a, "của A").await.is_ok());
+    assert!(insert(&f, &ctx(a), a, "của A lần hai").await.is_ok());
+    assert!(insert(&f, &ctx(b), b, "của B").await.is_ok());
+    assert_eq!(count_as_tenant(&f, &ctx(a)).await, 2);
+    assert_eq!(count_as_tenant(&f, &ctx(b)).await, 1);
     f.drop_schema().await;
 }
 
 #[tokio::test]
-async fn k12_writing_a_row_for_another_tenant_is_refused_as_forbidden() {
-    let f = fixture_or_skip!();
+#[ignore = "cần Postgres"]
+async fn k12_writing_a_row_for_another_tenant_is_refused_and_reported_as_our_bug() {
+    // Mã chỉ lấy tenant từ ngữ cảnh, nên ghi trái RLS là lỗi của Kaori:
+    // `internal` để báo động bắt được, không phải 403 đổ cho người dùng.
+    let f = fixture().await;
     let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
-    let Err(p) = insert(&f, &TenantContext::enterprise(a), b, "ghi hộ B").await else {
+    let Err(p) = insert(&f, &ctx(a), b, "ghi hộ B").await else {
         panic!("ghi dữ liệu cho tenant khác phải bị từ chối")
     };
-    assert_eq!((p.class, p.code.as_str()), (ErrorClass::Forbidden, "DB.TENANT_SCOPE"));
-    assert_eq!(count_as_tenant(&f, &TenantContext::enterprise(b)).await, 0);
+    assert_eq!(p.class, ErrorClass::Internal);
+    assert!(p.source_chain().unwrap_or_default().contains("row-level security"));
+    assert_eq!(count_as_tenant(&f, &ctx(b)).await, 0);
     f.drop_schema().await;
 }
 
 #[tokio::test]
+#[ignore = "cần Postgres"]
 async fn admin_tx_works_on_a_connection_that_just_served_a_tenant() {
     // Tái hiện đúng lỗi của hệ thống cũ: một kết nối, giao dịch tenant trước,
     // giao dịch quản trị sau. Biến phiên tenant khi đó đọc lại là chuỗi rỗng;
-    // Postgres vẫn tính biểu thức của chính sách tenant dù chính sách quản trị
-    // đã cho qua, nên không ghim UUID nil thì câu đếm ném
-    // "invalid input syntax for type uuid". Đã kiểm: bỏ đoạn ghim, kiểm thử này đỏ.
-    let f = fixture_or_skip!();
+    // không ghim UUID nil thì câu đếm ném "invalid input syntax for type uuid".
+    // Đã kiểm: bỏ đoạn ghim, kiểm thử này đỏ.
+    let f = fixture().await;
     let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
-    assert!(insert(&f, &TenantContext::enterprise(a), a, "A").await.is_ok());
-    assert!(insert(&f, &TenantContext::enterprise(b), b, "B").await.is_ok());
+    assert!(insert(&f, &ctx(a), a, "A").await.is_ok());
+    let mut t = f.db.tenant(&ctx(b)).await.unwrap_or_else(|e| panic!("{e:?}"));
+    sqlx::query(&format!(
+        "INSERT INTO {} (id, enterprise_id, note) VALUES ($1, $2, 'B')",
+        f.table()
+    ))
+    .bind(Uuid::now_v7())
+    .bind(b)
+    .execute(t.conn())
+    .await
+    .unwrap_or_else(|e| panic!("{e}"));
+    let tenant_pid = pid(t.conn()).await;
+    t.commit().await.unwrap_or_else(|e| panic!("{e:?}"));
 
-    let mut admin = f.db.admin("kiểm thử").await.unwrap_or_else(|e| panic!("{e:?}"));
+    let mut admin =
+        f.db.admin(&f.grant, "test.count")
+            .await
+            .unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(
+        pid(admin.conn()).await,
+        tenant_pid,
+        "kiểm thử phải chạy trên đúng kết nối vừa dùng"
+    );
     let n: i64 = sqlx::query_scalar(&format!("SELECT count(*) FROM {}", f.table()))
         .fetch_one(admin.conn())
         .await
         .unwrap_or_else(|e| panic!("giao dịch quản trị phải đọc được mọi tenant: {e}"));
     assert_eq!(n, 2);
-    assert!(admin.commit().await.is_ok());
+    admin.commit().await.unwrap_or_else(|e| panic!("{e:?}"));
     f.drop_schema().await;
 }
 
 #[tokio::test]
-async fn admin_rights_do_not_leak_into_the_next_tenant_transaction() {
-    let f = fixture_or_skip!();
+#[ignore = "cần Postgres"]
+async fn a_temp_table_made_for_one_tenant_is_gone_before_the_next_tenant_gets_the_connection() {
+    // Bảng tạm không có RLS. Không dọn phiên khi trả kết nối thì B đọc được dữ liệu của A.
+    let f = fixture().await;
     let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
-    assert!(insert(&f, &TenantContext::enterprise(a), a, "A").await.is_ok());
-    assert!(insert(&f, &TenantContext::enterprise(b), b, "B").await.is_ok());
+    let mut ta = f.db.tenant(&ctx(a)).await.unwrap_or_else(|e| panic!("{e:?}"));
+    sqlx::raw_sql("CREATE TEMP TABLE staging (note text); INSERT INTO staging VALUES ('bí mật của A')")
+        .execute(ta.conn())
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    let pid_a = pid(ta.conn()).await;
+    ta.commit().await.unwrap_or_else(|e| panic!("{e:?}"));
 
-    let admin = f.db.admin("kiểm thử").await.unwrap_or_else(|e| panic!("{e:?}"));
-    assert!(admin.commit().await.is_ok());
-    // Cùng kết nối, ngay sau giao dịch quản trị: tenant A vẫn chỉ thấy dòng của mình.
-    assert_eq!(count_as_tenant(&f, &TenantContext::enterprise(a)).await, 1);
+    let mut tb = f.db.tenant(&ctx(b)).await.unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(
+        pid(tb.conn()).await,
+        pid_a,
+        "kiểm thử phải chạy trên đúng kết nối vừa dùng"
+    );
+    let leaked = sqlx::query_scalar::<_, String>("SELECT note FROM staging")
+        .fetch_all(tb.conn())
+        .await;
+    assert!(leaked.is_err(), "tenant B đọc được bảng tạm của A: {leaked:?}");
+    let _ = tb.rollback().await;
     f.drop_schema().await;
 }
 
 #[tokio::test]
-async fn a_rolled_back_tenant_transaction_leaves_nothing_behind() {
-    let f = fixture_or_skip!();
+#[ignore = "cần Postgres"]
+async fn session_settings_do_not_survive_into_the_next_transaction() {
+    let f = fixture().await;
     let a = Uuid::now_v7();
-    let ctx = TenantContext::enterprise(a);
-    let mut tx = f.db.tenant(&ctx).await.unwrap_or_else(|e| panic!("{e:?}"));
+    let mut t = f.db.tenant(&ctx(a)).await.unwrap_or_else(|e| panic!("{e:?}"));
+    sqlx::raw_sql("SELECT set_config('app.custom_flag', 'x', false); SET statement_timeout = '1h'")
+        .execute(t.conn())
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    t.commit().await.unwrap_or_else(|e| panic!("{e:?}"));
+
+    let mut t = f.db.tenant(&ctx(a)).await.unwrap_or_else(|e| panic!("{e:?}"));
+    let (flag, timeout): (Option<String>, String) =
+        sqlx::query_as("SELECT current_setting('app.custom_flag', true), current_setting('statement_timeout')")
+            .fetch_one(t.conn())
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
+    assert!(flag.unwrap_or_default().is_empty(), "biến phiên tự đặt phải bị xoá");
+    assert_eq!(timeout, "30s", "giới hạn thời gian phải về mức của kho kết nối");
+    let _ = t.rollback().await;
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn a_tenant_transaction_right_after_an_admin_one_sees_only_its_own_rows() {
+    let f = fixture().await;
+    let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
+    assert!(insert(&f, &ctx(a), a, "A").await.is_ok());
+    assert!(insert(&f, &ctx(b), b, "B").await.is_ok());
+    let admin =
+        f.db.admin(&f.grant, "test.noop")
+            .await
+            .unwrap_or_else(|e| panic!("{e:?}"));
+    admin.commit().await.unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(count_as_tenant(&f, &ctx(a)).await, 1);
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn a_rolled_back_tenant_transaction_leaves_nothing_behind() {
+    let f = fixture().await;
+    let a = Uuid::now_v7();
+    let mut tx = f.db.tenant(&ctx(a)).await.unwrap_or_else(|e| panic!("{e:?}"));
     sqlx::query(&format!(
         "INSERT INTO {} (id, enterprise_id, note) VALUES ($1, $2, 'tạm')",
         f.table()
@@ -235,20 +319,21 @@ async fn a_rolled_back_tenant_transaction_leaves_nothing_behind() {
     .execute(tx.conn())
     .await
     .unwrap_or_else(|e| panic!("{e}"));
-    assert!(tx.rollback().await.is_ok());
-    assert_eq!(count_as_tenant(&f, &ctx).await, 0);
+    tx.rollback().await.unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(count_as_tenant(&f, &ctx(a)).await, 0);
     f.drop_schema().await;
 }
 
 #[tokio::test]
+#[ignore = "cần Postgres"]
 async fn database_errors_become_the_right_problem_classes() {
-    let f = fixture_or_skip!();
+    let f = fixture().await;
     let a = Uuid::now_v7();
-    let ctx = TenantContext::enterprise(a);
+    let c = ctx(a);
 
     // Trùng khoá chính → conflict.
     let id = Uuid::now_v7();
-    let mut tx = f.db.tenant(&ctx).await.unwrap_or_else(|e| panic!("{e:?}"));
+    let mut tx = f.db.tenant(&c).await.unwrap_or_else(|e| panic!("{e:?}"));
     let sql = format!(
         "INSERT INTO {} (id, enterprise_id, note) VALUES ($1, $2, 'x')",
         f.table()
@@ -259,13 +344,13 @@ async fn database_errors_become_the_right_problem_classes() {
         .execute(tx.conn())
         .await
         .unwrap_or_else(|e| panic!("{e}"));
-    let err = sqlx::query(&sql)
+    let Err(p) = sqlx::query(&sql)
         .bind(id)
         .bind(a)
         .execute(tx.conn())
         .await
-        .map_err(map_error);
-    let Err(p) = err else {
+        .map_err(map_error)
+    else {
         panic!("trùng khoá phải lỗi")
     };
     assert_eq!((p.class, p.code.as_str()), (ErrorClass::Conflict, "DB.DUPLICATE"));
@@ -273,29 +358,82 @@ async fn database_errors_become_the_right_problem_classes() {
     let _ = tx.rollback().await;
 
     // Vi phạm ràng buộc kiểm tra → validation.
-    let Err(p) = insert(&f, &ctx, a, "").await else {
+    let Err(p) = insert(&f, &c, a, "").await else {
         panic!("ghi chú rỗng phải bị từ chối")
     };
     assert_eq!((p.class, p.code.as_str()), (ErrorClass::Validation, "DB.CONSTRAINT"));
 
     // Không thấy dòng → not_found.
-    let mut tx = f.db.tenant(&ctx).await.unwrap_or_else(|e| panic!("{e:?}"));
-    let err = sqlx::query(&format!("SELECT note FROM {} WHERE id = $1", f.table()))
+    let mut tx = f.db.tenant(&c).await.unwrap_or_else(|e| panic!("{e:?}"));
+    let Err(p) = sqlx::query(&format!("SELECT note FROM {} WHERE id = $1", f.table()))
         .bind(Uuid::now_v7())
         .fetch_one(tx.conn())
         .await
-        .map_err(map_error);
-    let Err(p) = err else {
+        .map_err(map_error)
+    else {
         panic!("phải không thấy dòng")
     };
-    assert_eq!(p.class, ErrorClass::NotFound);
+    assert_eq!((p.class, p.code.as_str()), (ErrorClass::NotFound, "DB.NOT_FOUND"));
+    let _ = tx.rollback().await;
+
+    // Thiếu quyền trên bảng → internal (lỗi cấu hình).
+    let mut tx = f.db.tenant(&c).await.unwrap_or_else(|e| panic!("{e:?}"));
+    let Err(p) = sqlx::query(&format!("SELECT * FROM {}.noperm", f.schema))
+        .execute(tx.conn())
+        .await
+        .map_err(map_error)
+    else {
+        panic!("bảng không cấp quyền phải lỗi")
+    };
+    assert_eq!(p.class, ErrorClass::Internal);
+    let _ = tx.rollback().await;
+
+    // Câu lệnh quá giới hạn thời gian → timeout.
+    let mut tx = f.db.tenant(&c).await.unwrap_or_else(|e| panic!("{e:?}"));
+    let Err(p) = sqlx::raw_sql("SET LOCAL statement_timeout = '20ms'; SELECT pg_sleep(1)")
+        .execute(tx.conn())
+        .await
+        .map_err(map_error)
+    else {
+        panic!("câu lệnh quá hạn phải bị huỷ")
+    };
+    assert_eq!((p.class, p.code.as_str()), (ErrorClass::Timeout, "DB.TIMEOUT"));
     let _ = tx.rollback().await;
     f.drop_schema().await;
 }
 
 #[tokio::test]
+#[ignore = "cần Postgres"]
+async fn a_dropped_server_connection_is_temporary_not_a_bug() {
+    // Máy chủ cơ sở dữ liệu khởi động lại hoặc chuyển dự phòng: mọi câu lệnh
+    // đang chạy nhận 57P01 hoặc mất kết nối. Đó là lỗi tạm thời, người gọi nên thử lại.
+    let f = fixture().await;
+    let mut tx =
+        f.db.tenant(&ctx(Uuid::now_v7()))
+            .await
+            .unwrap_or_else(|e| panic!("{e:?}"));
+    let victim = pid(tx.conn()).await;
+    let mut owner = f.owner_conn().await;
+    sqlx::query("SELECT pg_terminate_backend($1)")
+        .bind(victim)
+        .execute(&mut owner)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    let Err(p) = sqlx::query("SELECT 1").execute(tx.conn()).await.map_err(map_error) else {
+        panic!("kết nối đã bị đóng phải lỗi")
+    };
+    assert_eq!((p.class, p.code.as_str()), (ErrorClass::Unavailable, "DB.UNAVAILABLE"));
+    assert!(p.retry_after_s.is_some(), "lỗi tạm thời phải kèm thời gian thử lại");
+    drop(tx);
+    // Kho kết nối tự thay kết nối hỏng.
+    assert!(f.db.ping().await.is_ok());
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
 async fn ping_answers_when_the_database_is_reachable() {
-    let f = fixture_or_skip!();
+    let f = fixture().await;
     assert!(f.db.ping().await.is_ok());
     f.drop_schema().await;
 }

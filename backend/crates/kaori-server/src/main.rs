@@ -3,9 +3,11 @@ use std::sync::Arc;
 
 use kaori_core::telemetry::{self, LogContext};
 use kaori_core::Config;
+use kaori_db::{Db, DbConfig, PgQueue};
 use kaori_infra::worker::{self, Handlers, WorkerConfig};
-use kaori_infra::{JobQueue, MemoryQueue};
+use kaori_infra::{EnvSecrets, JobQueue, MemoryQueue, SecretStore};
 use kaori_server::http::HttpConfig;
+use kaori_server::AppState;
 use tokio::sync::watch;
 
 /// Số lần thử tối đa của một việc trước khi vào hàng đợi lỗi.
@@ -33,9 +35,32 @@ async fn main() -> ExitCode {
     });
 
     // Bộ nối của từng cổng được chọn ở đây, một lần. Mã nghiệp vụ chỉ thấy cổng.
-    let queue: Arc<dyn JobQueue> = match cfg.adapters.queue.as_str() {
-        "memory" => Arc::new(MemoryQueue::new(MAX_JOB_ATTEMPTS)),
+    let secrets: Arc<dyn SecretStore> = match cfg.adapters.secrets.as_str() {
+        "env" => Arc::new(EnvSecrets),
         other => {
+            tracing::error!(port = "SecretStore", adapter = other, "adapter.not_available");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    // Cơ sở dữ liệu chỉ mở khi có bộ nối cần nó. Chuỗi kết nối có mật khẩu nên
+    // đến từ kho bí mật (`db/url`), không từ cấu hình thường (K-18).
+    let db = if cfg.adapters.queue == "postgres" {
+        match connect_db(secrets.as_ref(), cfg.db_max_connections).await {
+            Ok(db) => Some(db),
+            Err(p) => {
+                tracing::error!(code = %p.code, cause = p.source_chain().unwrap_or_default(), "db.connect.failed");
+                return ExitCode::FAILURE;
+            }
+        }
+    } else {
+        None
+    };
+
+    let queue: Arc<dyn JobQueue> = match (cfg.adapters.queue.as_str(), &db) {
+        ("memory", _) => Arc::new(MemoryQueue::new(MAX_JOB_ATTEMPTS)),
+        ("postgres", Some(db)) => Arc::new(PgQueue::new(db.clone(), MAX_JOB_ATTEMPTS)),
+        (other, _) => {
             tracing::error!(port = "JobQueue", adapter = other, "adapter.not_available");
             return ExitCode::FAILURE;
         }
@@ -64,9 +89,12 @@ async fn main() -> ExitCode {
             }
         };
         tracing::info!(bind = %cfg.bind, "http.listen");
-        let app = kaori_server::app(HttpConfig {
-            request_timeout: cfg.request_timeout,
-        });
+        let app = kaori_server::app(
+            HttpConfig {
+                request_timeout: cfg.request_timeout,
+            },
+            AppState { db: db.clone() },
+        );
         if let Err(e) = axum::serve(listener, app)
             .with_graceful_shutdown(shutdown_signal())
             .await
@@ -83,8 +111,19 @@ async fn main() -> ExitCode {
     if let Some(task) = worker_task {
         let _ = task.await;
     }
+    if let Some(db) = &db {
+        db.close().await;
+    }
     tracing::info!("server.stop");
     exit
+}
+
+/// Mở kho kết nối. Quyền đọc xuyên tenant (`AdminGrant`) chưa trao cho ai:
+/// lát S1 trao nó cho vòng chạy của worker và phần dành cho nhân viên Kaori.
+async fn connect_db(secrets: &dyn SecretStore, max_connections: u32) -> Result<Db, kaori_core::Problem> {
+    let url = secrets.get("db/url").await?;
+    let (db, _admin_grant) = Db::connect(&DbConfig::new(url.expose(), max_connections)).await?;
+    Ok(db)
 }
 
 async fn shutdown_signal() {

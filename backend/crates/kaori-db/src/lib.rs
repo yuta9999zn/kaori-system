@@ -7,14 +7,21 @@
 //!   biến phiên của Postgres trong cùng giao dịch, nên chính sách RLS lọc mọi
 //!   câu lệnh (K-1). Ngữ cảnh đến từ token đã kiểm, không bao giờ từ request (K-12).
 //! - [`AdminTx`]: giao dịch đọc được nhiều tenant, cho việc nền và nhân viên
-//!   Kaori. Nó tự ghim biến phiên tenant về UUID nil.
+//!   Kaori. Mở được chỉ khi cầm [`AdminGrant`], thứ chỉ sinh ra lúc kết nối
+//!   ([`Db::connect`]) và được tiến trình trao cho đúng những chỗ được phép.
+//!   Nó tự ghim biến phiên tenant về UUID nil.
 //!
 //! Vì sao phải ghim: một biến phiên tự đặt từng bị `SET LOCAL` trên một phiên
 //! sẽ đọc lại là chuỗi rỗng (không phải NULL) khi giao dịch kết thúc. Trên kết
-//! nối được dùng lại, chính sách tenant ép `''::uuid` và ném lỗi trước khi
-//! chính sách quản trị kịp cho qua. Lỗi này từng làm hỏng việc nền ở hai
-//! service và trang quản trị ở service thứ ba của hệ thống cũ, vì mỗi nơi tự
-//! chép đoạn đặt ngữ cảnh. Ở đây đoạn đó chỉ có một chỗ.
+//! nối được dùng lại, Postgres vẫn tính biểu thức `''::uuid` của chính sách
+//! tenant dù chính sách quản trị đã cho qua, và ném lỗi. Lỗi này từng làm hỏng
+//! việc nền ở hai service và trang quản trị ở service thứ ba của hệ thống cũ,
+//! vì mỗi nơi tự chép đoạn đặt ngữ cảnh. Ở đây đoạn đó chỉ có một chỗ.
+//!
+//! Mỗi lần một kết nối trở về kho, mọi trạng thái cấp phiên bị xoá (`RESET ALL`,
+//! `DISCARD TEMP`, nhả khoá advisory). Không có bước này, một bảng tạm tạo
+//! trong giao dịch của tenant A đọc được từ giao dịch của tenant B trên cùng
+//! kết nối, vì bảng tạm không có RLS.
 //!
 //! Các biến phiên mà chính sách RLS hiện có đọc (đặt đủ, kể cả tên cũ để
 //! dùng được với các bảng đang có): `app.enterprise_id`,
@@ -25,9 +32,13 @@
 //!
 //! Lỗi của cơ sở dữ liệu được đổi sang [`Problem`] bằng [`map_error`].
 
+pub mod queue;
+
+use std::fmt;
 use std::time::Duration;
 
 use kaori_core::Problem;
+use sqlx::pool::PoolConnectionMetadata;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 use uuid::Uuid;
@@ -35,24 +46,57 @@ use uuid::Uuid;
 /// UUID không thuộc tenant nào; dùng để vô hiệu biến phiên tenant trong `AdminTx`.
 pub const NIL_TENANT: Uuid = Uuid::nil();
 
-/// Ngữ cảnh tenant của một request hoặc một việc nền. Dựng từ token đã kiểm
-/// hoặc từ bản ghi của việc trong hàng đợi; không dựng từ dữ liệu client gửi.
+pub use queue::PgQueue;
+
+/// Ngữ cảnh tenant của một request hoặc một việc nền.
+///
+/// Chỉ dựng ở hai chỗ: bộ kiểm token (từ claim đã kiểm chữ ký) và vòng chạy
+/// của worker (từ việc đã nhận khỏi hàng đợi). Không dựng từ dữ liệu client gửi.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TenantContext {
-    pub enterprise_id: Uuid,
-    pub workspace_id: Option<Uuid>,
-    /// Phòng ban đang làm việc, cho các chính sách lọc theo phòng ban. `None`: cả doanh nghiệp.
-    pub department_id: Option<Uuid>,
+    enterprise_id: Uuid,
+    workspace_id: Option<Uuid>,
+    department_id: Option<Uuid>,
 }
 
 impl TenantContext {
-    pub fn enterprise(enterprise_id: Uuid) -> Self {
-        TenantContext {
-            enterprise_id,
-            workspace_id: None,
-            department_id: None,
+    /// `department_id = None`: cả doanh nghiệp. Mã nil bị từ chối: nó là giá trị
+    /// mà `AdminTx` dùng để vô hiệu ngữ cảnh tenant, không phải một tenant.
+    pub fn new(enterprise_id: Uuid, workspace_id: Option<Uuid>, department_id: Option<Uuid>) -> Result<Self, Problem> {
+        if enterprise_id.is_nil()
+            || workspace_id.is_some_and(|w| w.is_nil())
+            || department_id.is_some_and(|d| d.is_nil())
+        {
+            return Err(Problem::internal_msg("TenantContext không nhận mã nil"));
         }
+        Ok(TenantContext {
+            enterprise_id,
+            workspace_id,
+            department_id,
+        })
     }
+
+    pub fn enterprise(enterprise_id: Uuid) -> Result<Self, Problem> {
+        Self::new(enterprise_id, None, None)
+    }
+
+    pub fn enterprise_id(&self) -> Uuid {
+        self.enterprise_id
+    }
+    pub fn workspace_id(&self) -> Option<Uuid> {
+        self.workspace_id
+    }
+    pub fn department_id(&self) -> Option<Uuid> {
+        self.department_id
+    }
+}
+
+/// Quyền mở giao dịch xuyên tenant. Chỉ [`Db::connect`] sinh ra nó; tiến trình
+/// trao nó cho vòng chạy của worker và cho phần dành cho nhân viên Kaori, không
+/// trao cho handler của doanh nghiệp.
+#[derive(Clone)]
+pub struct AdminGrant {
+    _private: (),
 }
 
 /// Kho kết nối. Không có hàm công khai nào trả kết nối trần.
@@ -61,23 +105,77 @@ pub struct Db {
     pool: PgPool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct DbConfig {
+    /// Chuỗi kết nối, có mật khẩu: lấy từ kho bí mật (K-18), không in ra log.
     pub url: String,
     pub max_connections: u32,
     pub acquire_timeout: Duration,
+    /// Câu lệnh chạy quá lâu thì Postgres tự huỷ (lỗi 57014 → `DB.TIMEOUT`).
+    pub statement_timeout: Duration,
+    /// Giao dịch mở mà bỏ không quá lâu thì Postgres đóng phiên, nhả khoá.
+    pub idle_in_transaction_timeout: Duration,
+}
+
+impl DbConfig {
+    pub fn new(url: impl Into<String>, max_connections: u32) -> Self {
+        DbConfig {
+            url: url.into(),
+            max_connections,
+            acquire_timeout: Duration::from_secs(5),
+            statement_timeout: Duration::from_secs(30),
+            idle_in_transaction_timeout: Duration::from_secs(60),
+        }
+    }
+}
+
+impl fmt::Debug for DbConfig {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("DbConfig")
+            .field("url", &"<đã che>")
+            .field("max_connections", &self.max_connections)
+            .field("acquire_timeout", &self.acquire_timeout)
+            .field("statement_timeout", &self.statement_timeout)
+            .field("idle_in_transaction_timeout", &self.idle_in_transaction_timeout)
+            .finish()
+    }
+}
+
+/// Xoá mọi trạng thái cấp phiên khi kết nối trở về kho. Không dùng `DISCARD ALL`:
+/// nó xoá cả các câu lệnh đã chuẩn bị mà sqlx đang giữ.
+const RESET_SESSION_SQL: &str = "RESET ALL; DISCARD TEMP; SELECT pg_advisory_unlock_all();";
+
+/// Chạy mỗi lần một kết nối trở về kho. Lỗi ở đây làm kết nối bị đóng thay vì
+/// quay lại kho bẩn.
+fn reset_session(
+    conn: &mut PgConnection,
+    _meta: PoolConnectionMetadata,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<bool, sqlx::Error>> + Send + '_>> {
+    Box::pin(async move {
+        sqlx::Executor::execute(&mut *conn, RESET_SESSION_SQL).await?;
+        Ok(true)
+    })
 }
 
 impl Db {
-    pub async fn connect(cfg: &DbConfig) -> Result<Db, Problem> {
-        let opts: PgConnectOptions = cfg.url.parse().map_err(map_error)?;
+    /// Mở kho kết nối. Trả kèm [`AdminGrant`]: người gọi (hàm `main`) quyết định trao nó cho ai.
+    pub async fn connect(cfg: &DbConfig) -> Result<(Db, AdminGrant), Problem> {
+        let millis = |d: Duration| d.as_millis().max(1).to_string();
+        let opts: PgConnectOptions = cfg.url.parse::<PgConnectOptions>().map_err(map_error)?.options([
+            ("statement_timeout", millis(cfg.statement_timeout)),
+            (
+                "idle_in_transaction_session_timeout",
+                millis(cfg.idle_in_transaction_timeout),
+            ),
+        ]);
         let pool = PgPoolOptions::new()
             .max_connections(cfg.max_connections.max(1))
             .acquire_timeout(cfg.acquire_timeout)
+            .after_release(reset_session)
             .connect_with(opts)
             .await
             .map_err(map_error)?;
-        Ok(Db { pool })
+        Ok((Db { pool }, AdminGrant { _private: () }))
     }
 
     /// Mở giao dịch gắn với một tenant.
@@ -103,9 +201,16 @@ impl Db {
         Ok(TenantTx { tx, ctx: *ctx })
     }
 
-    /// Mở giao dịch đọc được nhiều tenant. `reason` ghi vào log để truy được
-    /// ai đã đọc xuyên tenant và vì sao.
-    pub async fn admin(&self, reason: &str) -> Result<AdminTx, Problem> {
+    /// Mở giao dịch đọc được nhiều tenant. `reason` là hằng số mô tả việc,
+    /// ví dụ `"watchdog.sweep"`, ghi vào log để truy được ai đọc xuyên tenant
+    /// và vì sao; không đưa dữ liệu của request vào đây.
+    pub async fn admin(&self, _grant: &AdminGrant, reason: &'static str) -> Result<AdminTx, Problem> {
+        self.admin_tx(reason, true).await
+    }
+
+    /// `audit = false` chỉ dành cho mã hạ tầng trong crate này hỏi lặp lại
+    /// liên tục (hàng đợi), nơi một dòng log info mỗi lần chỉ là tiếng ồn.
+    pub(crate) async fn admin_tx(&self, reason: &'static str, audit: bool) -> Result<AdminTx, Problem> {
         let mut tx = self.pool.begin().await.map_err(map_error)?;
         let nil = NIL_TENANT.to_string();
         sqlx::query(
@@ -120,7 +225,11 @@ impl Db {
         .execute(&mut *tx)
         .await
         .map_err(map_error)?;
-        tracing::info!(reason, "db.admin_tx.begin");
+        if audit {
+            tracing::info!(reason, "db.admin_tx.begin");
+        } else {
+            tracing::debug!(reason, "db.admin_tx.begin");
+        }
         Ok(AdminTx { tx })
     }
 
@@ -187,46 +296,47 @@ impl AdminTx {
 /// |---|---|---|
 /// | 23505 trùng khoá duy nhất | conflict | `DB.DUPLICATE` |
 /// | 23503 vi phạm khoá ngoại | conflict | `DB.REFERENCE` |
-/// | 23514 vi phạm ràng buộc kiểm tra, 23502 thiếu giá trị bắt buộc | validation | `DB.CONSTRAINT` |
-/// | 42501 vi phạm chính sách RLS khi ghi | forbidden | `DB.TENANT_SCOPE` |
-/// | 42501 thiếu quyền trên bảng (lỗi cấu hình) | internal | `INTERNAL.UNEXPECTED` |
+/// | 23514 vi phạm ràng buộc kiểm tra | validation | `DB.CONSTRAINT` |
 /// | 40001 xung đột tuần tự hoá, 40P01 khoá chết | unavailable, thử lại sau 1 giây | `DB.RETRY` |
+/// | 57P01–57P03 máy chủ tắt hoặc đang khởi động, 53300 hết kết nối, 08xxx mất kết nối | unavailable, thử lại sau 2 giây | `DB.UNAVAILABLE` |
+/// | 57014 câu lệnh quá thời hạn | timeout | `DB.TIMEOUT` |
 /// | không thấy dòng | not_found | `DB.NOT_FOUND` |
 /// | hết thời gian chờ kết nối, kết nối hỏng | unavailable | `DB.UNAVAILABLE` |
-/// | còn lại | internal | `INTERNAL.UNEXPECTED` |
+/// | 42501 (ghi trái RLS hoặc thiếu quyền), 23502 thiếu giá trị bắt buộc, còn lại | internal | `INTERNAL.UNEXPECTED` |
+///
+/// 42501 và 23502 là lỗi của chính mã Kaori, không phải của người dùng: mã chỉ
+/// lấy tenant từ ngữ cảnh (K-12), và dữ liệu bắt buộc phải được kiểm trước khi
+/// ghi. Coi chúng là `internal` để báo động bắt được, thay vì trả 4xx che lỗi.
 ///
 /// Nguyên nhân gốc luôn được gắn vào `Problem` để vào log; không bao giờ vào phản hồi.
 pub fn map_error(err: sqlx::Error) -> Problem {
-    match &err {
+    let problem = match &err {
         sqlx::Error::RowNotFound => Problem::not_found("DB.NOT_FOUND", "Không tìm thấy dữ liệu."),
-        sqlx::Error::PoolTimedOut | sqlx::Error::PoolClosed | sqlx::Error::Io(_) | sqlx::Error::Tls(_) => {
-            Problem::unavailable("DB.UNAVAILABLE", "Cơ sở dữ liệu đang bận. Vui lòng thử lại.")
-                .with_retry_after(2)
-                .with_source(err)
-        }
+        sqlx::Error::PoolTimedOut | sqlx::Error::PoolClosed | sqlx::Error::Io(_) | sqlx::Error::Tls(_) => unavailable(),
         sqlx::Error::Database(db) => {
             let code = db.code().map(|c| c.to_string()).unwrap_or_default();
-            let problem = match code.as_str() {
+            match code.as_str() {
                 "23505" => Problem::conflict("DB.DUPLICATE", "Dữ liệu này đã tồn tại."),
                 "23503" => Problem::conflict(
                     "DB.REFERENCE",
                     "Dữ liệu đang được tham chiếu hoặc tham chiếu tới dữ liệu không tồn tại.",
                 ),
-                "23514" | "23502" => Problem::validation("DB.CONSTRAINT", "Dữ liệu không thoả ràng buộc."),
-                // Cùng mã 42501 cho hai việc khác hẳn nhau: ghi trái chính sách RLS
-                // (lỗi của người gọi) và thiếu quyền trên bảng (lỗi cấu hình).
-                "42501" if db.message().contains("row-level security") => Problem::forbidden(
-                    "DB.TENANT_SCOPE",
-                    "Không được ghi dữ liệu ngoài phạm vi của doanh nghiệp.",
-                ),
+                "23514" => Problem::validation("DB.CONSTRAINT", "Dữ liệu không thoả ràng buộc."),
                 "40001" | "40P01" => {
                     Problem::unavailable("DB.RETRY", "Thao tác bị xung đột với thao tác khác. Vui lòng thử lại.")
                         .with_retry_after(1)
                 }
+                "57P01" | "57P02" | "57P03" | "53300" => unavailable(),
+                c if c.starts_with("08") => unavailable(),
+                "57014" => Problem::timeout("DB.TIMEOUT", "Thao tác mất quá nhiều thời gian. Vui lòng thử lại."),
                 _ => return Problem::internal(err),
-            };
-            problem.with_source(err)
+            }
         }
-        _ => Problem::internal(err),
-    }
+        _ => return Problem::internal(err),
+    };
+    problem.with_source(err)
+}
+
+fn unavailable() -> Problem {
+    Problem::unavailable("DB.UNAVAILABLE", "Cơ sở dữ liệu đang bận. Vui lòng thử lại.").with_retry_after(2)
 }

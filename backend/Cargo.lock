@@ -779,7 +779,10 @@ dependencies = [
 name = "kaori-db"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "kaori-core",
+ "kaori-infra",
+ "serde_json",
  "sqlx",
  "tokio",
  "tracing",
@@ -804,6 +807,7 @@ dependencies = [
  "axum",
  "http-body-util",
  "kaori-core",
+ "kaori-db",
  "kaori-infra",
  "serde",
  "serde_json",

@@ -1,8 +1,19 @@
 //! Route của hệ thống. Route nghiệp vụ thêm theo từng lát cắt.
 
+use axum::extract::State;
 use axum::routing::get;
 use axum::{Json, Router};
+use kaori_db::Db;
 use serde::Serialize;
+
+use crate::http::ApiResult;
+
+/// Phụ thuộc mà các route dùng chung. Dựng một lần lúc khởi động.
+#[derive(Clone, Default)]
+pub struct AppState {
+    /// `None` khi tiến trình chạy không có cơ sở dữ liệu (máy lập trình với hàng đợi trong bộ nhớ).
+    pub db: Option<Db>,
+}
 
 #[derive(Serialize)]
 struct Health {
@@ -11,8 +22,7 @@ struct Health {
     version: &'static str,
 }
 
-/// Tiến trình còn sống. Bộ cân bằng tải gọi địa chỉ này.
-async fn health() -> Json<Health> {
+fn ok() -> Json<Health> {
     Json(Health {
         status: "ok",
         service: env!("CARGO_PKG_NAME"),
@@ -20,12 +30,25 @@ async fn health() -> Json<Health> {
     })
 }
 
-/// Tiến trình sẵn sàng nhận request. Khi có lớp cơ sở dữ liệu, địa chỉ này
-/// kiểm cả kết nối tới cơ sở dữ liệu; bộ cân bằng tải chỉ gửi request cho bản đã sẵn sàng.
-async fn ready() -> Json<Health> {
-    health().await
+/// Tiến trình còn sống. Không chạm phụ thuộc nào: cơ sở dữ liệu chậm không
+/// được làm bộ điều phối tưởng tiến trình đã chết và khởi động lại nó.
+async fn health() -> Json<Health> {
+    ok()
 }
 
-pub fn router() -> Router {
-    Router::new().route("/health", get(health)).route("/ready", get(ready))
+/// Tiến trình sẵn sàng nhận request: có cơ sở dữ liệu thì phải trả lời được.
+/// Không sẵn sàng thì trả 503 dạng problem+json, và bộ cân bằng tải ngừng gửi
+/// request cho bản này cho tới khi nó sẵn sàng lại.
+async fn ready(State(state): State<AppState>) -> ApiResult<Json<Health>> {
+    if let Some(db) = &state.db {
+        db.ping().await?;
+    }
+    Ok(ok())
+}
+
+pub fn router(state: AppState) -> Router {
+    Router::new()
+        .route("/health", get(health))
+        .route("/ready", get(ready))
+        .with_state(state)
 }

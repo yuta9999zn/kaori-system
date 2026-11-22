@@ -2,16 +2,16 @@
 code: REBUILD-RUST
 title: "Kế hoạch xây lại: backend Rust, frontend Next.js"
 doc_type: plan
-version: 0.3.0
+version: 0.4.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/architecture/REBUILD-RUST.md
-hash: sha256:74b5118eee25b898796992e4f07860bdb14ae1110815b2f4db7dbaed377620bb
+hash: sha256:748c6bd962477cd1309a8533f0d07b182e74ca24ac0ca4d1faf00c950bb54c21
 ---
 
 # Kế hoạch xây lại: backend Rust, frontend Next.js
 
-> Quyết định của Product Owner ngày 22/11/2026: xây lại mới hoàn toàn bằng Rust và Next.js, không dùng Java hay Python. Phần phân tích hiện viết bằng Python được xây sau. Năm lựa chọn ở mục 8 đã được Product Owner chốt cùng ngày. Lát S0 đã bắt đầu: phần nền lỗi và log nằm ở `backend/`, xem [ERR-LOG](ERR-LOG.md). Cách triển khai trên AWS, scale và phục vụ doanh nghiệp nhiều pháp nhân: [DEPLOY-AWS](DEPLOY-AWS.md).
+> Quyết định của Product Owner ngày 22/11/2026: xây lại mới hoàn toàn bằng Rust và Next.js, không dùng Java hay Python. Phần phân tích hiện viết bằng Python được xây lại sau, và trong lúc đó vẫn phục vụ khách (CR-009). Năm lựa chọn ở mục 8 đã được Product Owner chốt cùng ngày. Lát S0 đã bắt đầu: phần nền lỗi và log nằm ở `backend/`, xem [ERR-LOG](ERR-LOG.md). Cách triển khai trên AWS, scale và phục vụ doanh nghiệp nhiều pháp nhân: [DEPLOY-AWS](DEPLOY-AWS.md).
 
 ## 1. Hiện trạng phải thay
 
@@ -30,7 +30,7 @@ hash: sha256:74b5118eee25b898796992e4f07860bdb14ae1110815b2f4db7dbaed377620bb
 
 Vì vậy việc xây lại làm theo lát cắt, mỗi lát có nghiệm thu.
 
-## 2. Giữ, bỏ, hoãn
+## 2. Giữ, bỏ, xây sau
 
 | | Nội dung | Lý do |
 |---|---|---|

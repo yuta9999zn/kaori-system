@@ -2,11 +2,11 @@
 code: BRD
 title: "Yêu cầu nghiệp vụ (BRD)"
 doc_type: brd
-version: 0.4.0
+version: 0.5.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/BRD.md
-hash: sha256:da3cb6cb3c4263e002a2cd6b25ba8ae4b481c9ea44d1f81b15c785952fee8273
+hash: sha256:1b8219ec5bba7a5975ce241e5c9ea0ca635f1a4fe554459b7d6d26849a67ef9c
 ---
 
 # Yêu cầu nghiệp vụ (BRD)
@@ -328,7 +328,7 @@ Bảng dưới đếm yêu cầu chức năng theo hiện trạng trong mã ngu�
 | Mã | Nội dung | Mô tả | Tác động | Cách xử lý | Chủ trì |
 |---|---|---|---|---|---|
 | R-01 | **Viết lại mất hành vi nghiệp vụ** | Hành vi nằm trong khoảng 90 nghìn dòng kiểm thử của hệ thống cũ có thể không được chuyển sang. | Cao | Mỗi lát cắt chuyển ca kiểm thử nghiệp vụ của phần đó trước khi xoá service cũ; hợp đồng API là thước đo | Đội phát triển |
-| R-02 | **Phần phân tích bị hoãn quá lâu** | Khách mất tính năng đang dùng (dự đoán rời bỏ, phân nhóm). | Cao | Động cơ cũ tiếp tục phục vụ sau lớp cửa vào cho tới khi bản Rust thay xong và qua phép so tương đương (CR-009) | Product Owner |
+| R-02 | **Khách mất tính năng phân tích trong lúc xây lại** | Khách mất tính năng đang dùng (dự đoán rời bỏ, phân nhóm). | Cao | Động cơ cũ tiếp tục phục vụ sau lớp cửa vào cho tới khi bản Rust thay xong và qua phép so tương đương (CR-009) | Product Owner |
 | R-03 | **Tài liệu lệch mã** | Tài liệu viết tay lệch dần khỏi mã nguồn. | Trung bình | Sổ sinh từ mã; công cụ đối chiếu mọi dẫn chiếu; cổng kiểm trong CI | Đội phát triển |
 | R-04 | **Yêu cầu pháp lý về dữ liệu ở từng nước** | Mỗi nước có quy định riêng về lưu và chuyển dữ liệu cá nhân. | Cao | Thiết kế cell theo vùng; yêu cầu cụ thể do bộ phận pháp lý xác nhận | Product Owner |
 | R-05 | **Nhiều màn hình còn là bản dựng tĩnh** | Một phần màn hình ver 2 chưa nối API thật; khách có thể hiểu nhầm là tính năng đã có. | Trung bình | Tài liệu SRD ghi rõ hiện trạng từng màn hình; mỗi lát cắt nối màn hình của lát đó | Đội phát triển |

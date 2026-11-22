@@ -5,7 +5,7 @@ doc_type: plan
 section: 3
 order: 5
 ---
-> Quyết định của Product Owner ngày 22/11/2026: xây lại mới hoàn toàn bằng Rust và Next.js, không dùng Java hay Python. Phần phân tích hiện viết bằng Python được xây sau. Năm lựa chọn ở mục 8 đã được Product Owner chốt cùng ngày. Lát S0 đã bắt đầu: phần nền lỗi và log nằm ở `backend/`, xem [[page:ERR-LOG]]. Cách triển khai trên AWS, scale và phục vụ doanh nghiệp nhiều pháp nhân: [[page:DEPLOY-AWS]].
+> Quyết định của Product Owner ngày 22/11/2026: xây lại mới hoàn toàn bằng Rust và Next.js, không dùng Java hay Python. Phần phân tích hiện viết bằng Python được xây lại sau, và trong lúc đó vẫn phục vụ khách (CR-009). Năm lựa chọn ở mục 8 đã được Product Owner chốt cùng ngày. Lát S0 đã bắt đầu: phần nền lỗi và log nằm ở `backend/`, xem [[page:ERR-LOG]]. Cách triển khai trên AWS, scale và phục vụ doanh nghiệp nhiều pháp nhân: [[page:DEPLOY-AWS]].
 
 ## 1. Hiện trạng phải thay
 
@@ -24,7 +24,7 @@ order: 5
 
 Vì vậy việc xây lại làm theo lát cắt, mỗi lát có nghiệm thu.
 
-## 2. Giữ, bỏ, hoãn
+## 2. Giữ, bỏ, xây sau
 
 | | Nội dung | Lý do |
 |---|---|---|

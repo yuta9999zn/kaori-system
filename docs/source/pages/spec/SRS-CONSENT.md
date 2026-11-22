@@ -14,7 +14,7 @@ order: 4
 | Doanh nghiệp tự đăng ký bằng khoá kích hoạt | Trên form đăng ký, trước khi tạo tài khoản |
 | Người dùng được doanh nghiệp mời | Ở lần đăng nhập đầu tiên, trước khi vào hệ thống |
 | Người dùng đăng nhập một lần (SSO) | Ở lần đăng nhập đầu tiên qua SSO |
-| Nhân viên Kaori ở cổng quản trị | Ở lần đăng nhập đầu tiên; văn bản riêng cho nhân viên |
+| Nhân viên Kaori ở cổng quản trị | Ở lần đăng nhập đầu tiên; dùng chung hai văn bản bắt buộc |
 | Tài khoản đã có trước khi tính năng này chạy | Ở lần đăng nhập kế tiếp |
 
 Hai văn bản bắt buộc với mọi tài khoản: [[page:POLICY-TERMS]] và [[page:POLICY-PRIVACY]].
@@ -69,7 +69,7 @@ Tài khoản và bản ghi đồng ý được tạo trong cùng một giao dị
 
 | Bảng | Nội dung | Ghi chú |
 |---|---|---|
-| `policy_documents` | Một dòng cho mỗi loại văn bản: mã (`terms`, `privacy`, `staff`), tên, đối tượng áp dụng, có bắt buộc không | Dùng chung toàn hệ thống, không thuộc tenant nào |
+| `policy_documents` | Một dòng cho mỗi loại văn bản: mã (`terms`, `privacy`; thêm loại khác khi cần), tên, đối tượng áp dụng, có bắt buộc không | Dùng chung toàn hệ thống, không thuộc tenant nào |
 | `policy_versions` | Một dòng cho mỗi phiên bản đã phát hành: văn bản, số phiên bản, ngôn ngữ, nội dung, băm nội dung, ngày hiệu lực, tóm tắt thay đổi, có bắt đồng ý lại không | Chỉ ghi thêm (CS-07) |
 | `user_policy_consents` | Một dòng cho mỗi lần đồng ý hoặc rút lại: người dùng, phiên bản, hành động (`grant`, `withdraw`), thời điểm, cách thức, ngôn ngữ, địa chỉ mạng, trình duyệt | Chỉ ghi thêm (CS-05); có RLS theo doanh nghiệp của người dùng |
 
@@ -123,4 +123,4 @@ Tính năng nằm ở lớp xác thực nên được cài đặt một lần tr
 
 ## 9. Câu hỏi mở
 
-Các câu hỏi pháp lý ở [[page:LEGAL]] mục 4. Thêm: người dùng không đồng ý phiên bản mới thì dữ liệu tài khoản được giữ bao lâu trước khi xoá; nhân viên Kaori có cần văn bản riêng hay dùng chung Điều khoản sử dụng.
+Các câu hỏi pháp lý ở [[page:LEGAL]] mục 4. Thêm: người dùng không đồng ý phiên bản mới thì dữ liệu tài khoản được giữ bao lâu trước khi xoá. Đề xuất mặc định cho nhân viên Kaori: dùng chung hai văn bản bắt buộc; quy định bảo mật nội bộ của nhân viên nằm ngoài hệ thống. Product Owner đổi được khi duyệt.

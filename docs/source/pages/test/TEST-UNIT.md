@@ -38,4 +38,4 @@ Mỗi bất biến ở [[page:INV]] có ít nhất một kiểm thử mang đún
 
 ## 4. Hiện có
 
-Lát S0 có 50 kiểm thử: 23 ở `kaori-core` (cấu hình, mô hình lỗi, mã định danh, ghi log), 12 ở `kaori-infra` (hợp đồng của ba cổng, vòng chạy việc nền) và 15 ở `kaori-server` (lớp cửa vào). Trong đó có kiểm thử cho K-14, K-18 (production cấm bí mật từ biến môi trường), phần chỉ-ghi-thêm của K-2, và phần log của K-5 và K-19.
+Lát S0 có 56 kiểm thử, nằm ở PR #461 chưa gộp: 29 ở `kaori-core` (cấu hình, mô hình lỗi, mã định danh, ghi log, kiểm dữ liệu nhập theo GAP-031), 12 ở `kaori-infra` (hợp đồng của ba cổng, vòng chạy việc nền) và 15 ở `kaori-server` (lớp cửa vào). Trong đó có kiểm thử cho K-14, K-18 (production cấm bí mật từ biến môi trường), phần chỉ-ghi-thêm của K-2, và phần log của K-5 và K-19.

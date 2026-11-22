@@ -2,11 +2,11 @@
 code: PRINCIPLES
 title: "Nền móng sản phẩm: Kaori giúp doanh nghiệp chuyển đổi số thế nào"
 doc_type: foundation
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/product/PRINCIPLES.md
-hash: sha256:e58dc14688c7753417a983e759a7c1792317a19ce2c2d9eea80022c06034f573
+hash: sha256:186783179a7cb4f48ae222dd8afd3371b008a1949310074febaa2e40424873d1
 ---
 
 # Nền móng sản phẩm: Kaori giúp doanh nghiệp chuyển đổi số thế nào
@@ -68,6 +68,8 @@ flowchart LR
 | 6 | Phân tích (giá trị AI); Báo cáo | Con số chứng minh giá trị của việc chuyển đổi |
 
 Xuyên suốt cả vòng là Định danh, Tổ chức doanh nghiệp và Tuân thủ. Danh sách phân hệ: [FDD](FDD.md).
+
+Xu hướng tới 2030 và năm nguyên tắc cho tầm xa được phân tích riêng ở [TRENDS](TRENDS.md).
 
 ## 4. Chín nguyên tắc
 

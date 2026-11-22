@@ -361,7 +361,7 @@
   },
   {
    "code": "RULE-IDENTITY-03",
-   "rule": "Mật khẩu mới dài từ 8 đến 100 ký tự và được lưu dưới dạng băm BCrypt với cost 12.",
+   "rule": "Mật khẩu mới dài từ 8 đến 100 ký tự và được lưu dưới dạng băm BCrypt với cost 12. Bản xây lại thay bằng VR-003 (CR-009): 12–128 ký tự, băm argon2id.",
    "source": "services/auth-service/src/main/java/com/kaorisystem/auth/dto/AuthDtos.java"
   },
   {
@@ -827,15 +827,12 @@
   "tenant_field_key_versions"
  ],
  "open_questions": [
-  "MFA cho người dùng doanh nghiệp: endpoint /p2/auth/mfa/* đã có nhưng gateway chưa định tuyến và POST /auth/login không kiểm tra MFA. Vai trò nào bắt buộc MFA và khi nào bật?",
+  "Xác thực nhiều lớp cho người dùng doanh nghiệp (GAP-007 đã có giải pháp): vai trò nào bắt buộc, và bắt buộc từ khi nào?",
   "Người dùng được mời có cờ must_change_password nhưng /login không xử lý cờ. Có cần màn hình đổi mật khẩu bắt buộc, hay chỉ dựa vào liên kết đặt lại trong email mời?",
-  "Đăng xuất trên giao diện chỉ xoá token ở trình duyệt, không gọi POST /auth/logout, nên access token vẫn dùng được tới khi hết hạn 15 phút. Có chấp nhận rủi ro này không?",
   "Mỗi người dùng chỉ có một refresh token, nên đăng nhập trên thiết bị thứ hai làm thiết bị thứ nhất không làm mới phiên được. Đây là chủ ý hay cần hỗ trợ nhiều thiết bị?",
-  "Sau SSO, giao diện chuyển tới /dashboard của giao diện ver 1 thay vì /p2/dashboard. Đích đúng là gì?",
   "Các endpoint /auth/* của người dùng doanh nghiệp trả ErrorResponse thay vì RFC 7807 như gateway và cổng platform. Có chuẩn hoá về một dạng lỗi không?",
   "Bốn màn hình /p2/authz/custom-role, abac-builder, simulate, audits gọi /api/v2 chưa tồn tại. Giữ route chờ Phase 2 hay gỡ khỏi bản phát hành?",
   "Permission Claims (FR-CLM-01..08) được tài liệu BA ghi là đã áp dụng cho một số route, nhưng JWT hiện không có claim permissions. Phạm vi và thời điểm triển khai thực tế là gì?",
-  "CR-007: người dùng không đồng ý phiên bản mới thì dữ liệu tài khoản được giữ bao lâu trước khi xoá?",
-  "CR-007: trang đăng ký và đăng nhập hiện chưa có ô đồng ý; liên kết Chính sách bảo mật ở trang đăng nhập chưa trỏ tới đâu."
+  "CR-007: người dùng không đồng ý phiên bản mới thì dữ liệu tài khoản được giữ bao lâu trước khi xoá?"
  ]
 }

@@ -2,11 +2,11 @@
 code: FDD-DOCS
 title: "Thiết kế chức năng: Tài liệu, hợp đồng và phê duyệt"
 doc_type: fdd
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/DOCS.json
-hash: sha256:88c2d7c8e59d2fd47acc6fd3f42cc6a653ae985672e7ceb68d861568285d4653
+hash: sha256:f2c2c13b9a7ecee5570b6c1c6b7baf1b5ae79a13a3e2d14edd98609db2239444
 ---
 
 # Thiết kế chức năng: Tài liệu, hợp đồng và phê duyệt
@@ -238,8 +238,7 @@ Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm gi�
 | GAP-027 | **Hợp đồng không có bước hết hạn và chấm dứt**<br>Vòng đời hợp đồng dừng ở ký; không có endpoint hay việc định kỳ cho hết hạn và chấm dứt. | Trung bình | Bổ sung trạng thái hết hạn và chấm dứt; việc định kỳ chuyển trạng thái theo ngày hiệu lực và nhắc trước hạn. | S6 · kaori-documents | Đề xuất | Agent báo, chưa kiểm lại |
 ## 10. Câu hỏi mở
 
-- Uỷ quyền duyệt đã lưu được nhưng chưa được xét khi duyệt và chưa có màn hình. Người được uỷ quyền có được duyệt mọi yêu cầu của người uỷ quyền hay chỉ theo phòng ban, và có cần ghi rõ 'duyệt thay' trong nhật ký không?
-- Hợp đồng chưa có cách chuyển sang hết hạn hay thanh lý. Hết hạn tính theo trường nào, ai được thanh lý, và có cần nhắc trước ngày hết hạn không?
+- Uỷ quyền duyệt (GAP-026 đã có giải pháp): người được uỷ quyền được duyệt mọi yêu cầu của người uỷ quyền hay chỉ trong phạm vi phòng ban?
 - Ký hợp đồng hiện là thao tác bấm của người dùng nội bộ; bên ngoài (external_name, external_email) không có cách tự ký. Có cần gửi liên kết ký cho bên ngoài hoặc tích hợp nhà cung cấp chữ ký số không?
 - Kiểm soát quyền theo vai trò chức năng chỉ áp dụng khi phòng ban đã gán vai trò, và mới áp cho quyết định duyệt tài liệu và từ chối hợp đồng. Các thao tác xem, tải, nộp, sửa, xoá có phải áp cùng ma trận không?
 - Vòng đời bảy trạng thái của tài liệu bước workflow có backend nhưng giao diện chưa có nút chuyển trạng thái, phân loại hay nộp phiên bản mới. Ai thao tác các bước này và ở màn nào?

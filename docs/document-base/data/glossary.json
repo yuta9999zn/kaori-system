@@ -1028,5 +1028,29 @@
   "en": "Linfa",
   "vi": "Bộ thư viện học máy của Rust: hồi quy, phân nhóm.",
   "category": "Bản xây lại bằng Rust"
+ },
+ {
+  "term": "TenantTx",
+  "en": "tenant transaction",
+  "vi": "Giao dịch cơ sở dữ liệu gắn với một tenant; cách duy nhất để mã nghiệp vụ đọc ghi dữ liệu của khách trong bản Rust.",
+  "category": "Bản xây lại bằng Rust"
+ },
+ {
+  "term": "AdminTx",
+  "en": "admin transaction",
+  "vi": "Giao dịch cơ sở dữ liệu đọc được nhiều tenant, chỉ dùng cho việc nền và nhân viên Kaori; tự vô hiệu ngữ cảnh tenant.",
+  "category": "Bản xây lại bằng Rust"
+ },
+ {
+  "term": "RFC 9562",
+  "en": "RFC 9562 Universally Unique IDentifiers",
+  "vi": "Chuẩn hiện hành của UUID, gồm các phiên bản 1 tới 8.",
+  "category": "Dữ liệu"
+ },
+ {
+  "term": "SLA",
+  "en": "Service Level Agreement",
+  "vi": "Cam kết mức dịch vụ với khách hàng: thời gian hoạt động, thời gian phản hồi sự cố.",
+  "category": "Vận hành"
  }
 ]

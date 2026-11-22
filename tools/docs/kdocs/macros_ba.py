@@ -265,9 +265,10 @@ def coverage(ctx, page, a):
 # ------------------------------------------------------------ sổ dùng chung
 def requirements(ctx, page, a):
     t = a.get("type", "")
-    rows = [[r["code"], f"**{r.get('title', '')}**", r.get("description", ""), r.get("priority", ""), r.get("source", "")]
+    rows = [[r["code"], f"**{r.get('title', '')}**", r.get("description", ""), r.get("priority", ""), r.get("source", ""),
+             r.get("realized_by", "") or "**chưa có nơi thực hiện**"]
             for r in ctx.m.db["requirements"] if not t or r.get("type") == t]
-    return table(["Mã", "Yêu cầu", "Mô tả", "Ưu tiên", "Nguồn"], rows)
+    return table(["Mã", "Yêu cầu", "Mô tả", "Ưu tiên", "Nguồn", "Thực hiện ở"], rows)
 
 
 def principles(ctx, page, a):
@@ -326,9 +327,9 @@ def gaps(ctx, page, a):
             mine = [g for g in items if g["area"] == ar]
             if mine:
                 rows.append([ar, len(mine)] + [sum(1 for g in mine if g["impact"] == lv) for lv in ("Cao", "Trung bình", "Thấp")]
-                            + [sum(1 for g in mine if g["status"].startswith(("Đã có", "Đã sửa")))])
+                            + [sum(1 for g in mine if "trên nhánh chính" in g["status"])])
         rows.append(["**Tổng**"] + [sum(r[i] for r in rows) for i in range(1, 6)])
-        return table(["Phạm vi", "Số khoảng trống", "Tác động cao", "Trung bình", "Thấp", "Đã có giải pháp chạy được"], rows)
+        return table(["Phạm vi", "Số khoảng trống", "Tác động cao", "Trung bình", "Thấp", "Đã chạy trên nhánh chính"], rows)
     area = a.get("module") or a.get("area")
     mine = [g for g in items if not area or g["area"] == area]
     rows = [[g["code"], f"**{g['title']}**<br>{g['current']}", g["impact"], g["solution"], g["where"], g["status"], g["verified"]] for g in mine]

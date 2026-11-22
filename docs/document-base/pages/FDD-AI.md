@@ -2,11 +2,11 @@
 code: FDD-AI
 title: "Thiết kế chức năng: Trợ lý AI và cửa LLM"
 doc_type: fdd
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/AI.json
-hash: sha256:4cefd2600af8ffa6ded46328d36274c39a08468c1b87bf83f5f511ad6d641701
+hash: sha256:5da56df12113538017592260174ab0c64785fb516eefc0ec78bca502aebe868a
 ---
 
 # Thiết kế chức năng: Trợ lý AI và cửa LLM
@@ -219,11 +219,7 @@ Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm gi�
 | GAP-019 | **Nhánh từ chối khi thiếu căn cứ gần như không bao giờ chạy**<br>Điểm phủ tri thức cộng dồn độ tương đồng của nhiều trích dẫn, nên nhiều trích dẫn yếu vẫn vượt ngưỡng. | Cao | Đặt ngưỡng tối thiểu cho từng trích dẫn và lấy trích dẫn tốt nhất làm căn cứ. Bộ câu hỏi ngoài kho tri thức trong kiểm thử AI phải bị từ chối toàn bộ. | S5 · kaori-llm | Đề xuất | Theo tài liệu |
 ## 10. Câu hỏi mở
 
-- Ngân sách tháng nhập ở màn Cài đặt AI (monthly_budget_cents) chưa được gateway dùng; trần đang có hiệu lực là llm_budget_cents_external trong tenant_quotas, tính trên toàn bộ thời gian. Trần nào là chuẩn, và khi chạm trần thì hạ về Qwen im lặng hay phải báo cho MANAGER?
-- Tài liệu ghi tenant có data_residency_strict=true luôn chạy Qwen kể cả khi đã consent, nhưng gateway chưa có nhánh định tuyến nào đọc cờ này. Có cần bổ sung, và cờ lưu ở bảng nào?
-- Tài liệu mô tả che PII có khôi phục (nhãn <EMAIL_1>, <NAME_1>, khôi phục trong câu trả lời). Mã hiện tại che một chiều và không che tên người. Có chấp nhận câu trả lời của vendor chứa nhãn [email], [phone] hay phải làm bước khôi phục?
 - Guardrails (chặn prompt injection, giới hạn chủ đề, phát hiện bịa) có endpoint /guardrails/* riêng nhưng chưa nằm trong đường /v1/infer. Luật nào phải chặn cứng, luật nào chỉ ghi nhận?
-- Sự kiện disclosure của trợ lý chưa được giao diện hiển thị, và trong khung /p2 trợ lý chỉ xuất hiện ở trang chủ. Thông báo 'bạn đang trò chuyện với AI' hiện ở đâu, và có cần ngăn kéo hội thoại ở mọi màn /p2 cùng giao diện cho trợ lý phạm vi nền tảng không?
 - API thêm tri thức (POST /knowledge-base/documents) không kiểm tra vai trò. Vai trò nào được thêm tri thức riêng của doanh nghiệp, và có cần bước duyệt trước khi tri thức có hiệu lực không?
 - Endpoint /rag/answer chưa có màn /p2 nào gọi; trợ lý hiện dùng tool search_business_knowledge. Hỏi đáp trên tài liệu sẽ đi qua trợ lý hay có màn riêng?
 - Các node AI của workflow chưa truyền pinned_model và pinned_version. Việc ghim phiên bản model là bắt buộc cho mọi workflow hay chỉ cho workflow rủi ro cao?

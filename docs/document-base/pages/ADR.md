@@ -26,13 +26,13 @@ Các ADR dưới đây được chuyển nguyên văn từ `docs/adr/`. Nhiều 
 | [ADR-0007](ADR-0007.md) | Curated chat tool registry, no generic SQL executor | 0.1.0 | Đang duyệt |
 | [ADR-0008](ADR-0008.md) | Stateless chat in Phase 1.5 | 0.1.0 | Đang duyệt |
 | [ADR-0009](ADR-0009.md) | Localhost-runner pilot deployment, not Kubernetes | 0.1.0 | Đang duyệt |
-| [ADR-0010](ADR-0010.md) | Modular monolith Phase 1, selective microservices Phase 2+ | 0.1.0 | Đang duyệt |
+| [ADR-0010](ADR-0010.md) | Modular monolith Phase 1, selective microservices Phase 2+ | 0.2.0 | Đang duyệt |
 | [ADR-0011](ADR-0011.md) | Temporal.io for workflow orchestration | 0.1.0 | Đang duyệt |
 | [ADR-0012](ADR-0012.md) | Postgres + ClickHouse polyglot persistence | 0.1.0 | Đang duyệt |
 | [ADR-0013](ADR-0013.md) | Multi-tenancy via RLS + tenant_id everywhere (v4 formalize) | 0.1.0 | Đang duyệt |
 | [ADR-0014](ADR-0014.md) | At-least-once delivery + idempotency, not exactly-once | 0.1.0 | Đang duyệt |
 | [ADR-0015](ADR-0015.md) | Qwen-first LLM with pluggable vendor adapters | 0.1.0 | Đang duyệt |
-| [ADR-0016](ADR-0016.md) | Vietnam region hosting (FPT Cloud / Viettel IDC) | 0.1.0 | Đang duyệt |
+| [ADR-0016](ADR-0016.md) | Vietnam region hosting (FPT Cloud / Viettel IDC) | 0.2.0 | Đang duyệt |
 | [ADR-0017](ADR-0017.md) | Redis Streams as event backbone Phase 1, Kafka Phase 2+ | 0.1.0 | Đang duyệt |
 | [ADR-0018](ADR-0018.md) | Pluggable bot adapter (Telegram default Phase 1) | 0.1.0 | Đang duyệt |
 | [ADR-0019](ADR-0019.md) | Vectorless tree retrieval (PageIndex) + structured SQL reasoning (DocSage) for RAG | 0.1.0 | Đang duyệt |
@@ -53,8 +53,10 @@ Các ADR dưới đây được chuyển nguyên văn từ `docs/adr/`. Nhiều 
 | [ADR-0035](ADR-0035.md) | Workflow typed connection ports + trigger nodes | 0.1.0 | Đang duyệt |
 | [ADR-0036](ADR-0036.md) | Memory: tier/type axes cleanup, classic-4-type view, memory→KB promotion | 0.1.0 | Đang duyệt |
 | [ADR-0037](ADR-0037.md) | Tier-3: Document Tree, Contracts, Approval Chains + RBAC (additive) | 0.1.0 | Đang duyệt |
-| [ADR-0038](ADR-0038.md) | Memory-safety stance: stack is already memory-safe; no Java→Rust rewrite | 0.1.0 | Đang duyệt |
+| [ADR-0038](ADR-0038.md) | Memory-safety stance: stack is already memory-safe; no Java→Rust rewrite | 0.2.0 | Đang duyệt |
 | [ADR-0039](ADR-0039.md) | Enterprise Document Repository (DMS) — 10-year hierarchical store (additive) | 0.1.0 | Đang duyệt |
 | [ADR-0040](ADR-0040.md) | Qwen Workflow Advisor (đánh giá workflow: 'bước nào ok / cần cải tiến') | 0.1.0 | Đang duyệt |
 | [ADR-0041](ADR-0041.md) | EU AI Act control framework (trust-first, conformity-ready) | 0.1.0 | Đang duyệt |
 | [ADR-0042](ADR-0042.md) | Confluence-style document structure: doc-type templates + typed metadata + labels + auto-index | 0.1.0 | Đang duyệt |
+| [ADR-0043](ADR-0043.md) | Hạ tầng AWS: vùng chính Tokyo, vùng dự phòng Osaka | 0.1.0 | Đang duyệt |
+| [ADR-0044](ADR-0044.md) | Xây lại backend bằng Rust, một chương trình chia crate | 0.1.0 | Đang duyệt |

@@ -913,7 +913,6 @@
   "Workspace tạo không có ngành thì không có bản ghi doanh nghiệp, nên activation key của nó không kích hoạt được. Ngành có nên là trường bắt buộc khi tạo workspace?",
   "workspace_audit_log lấy email người thực hiện từ header X-User-Email, nhưng gateway không sinh header này. Người thực hiện cần được ghi nhận bằng thông tin nào?",
   "Vai trò CSM có trong tài liệu BA và danh mục màn hình nhưng không có trong mã nguồn. CSM có phải một vai trò platform riêng không?",
-  "Đăng xuất trên giao diện /platform chỉ xoá token ở trình duyệt, không gọi POST /auth/logout nên phiên trong admin_sessions vẫn sống tới khi hết hạn idle. Có cần thu hồi phiên ngay khi đăng xuất không?",
-  "CR-007: nhân viên Kaori dùng chung Điều khoản sử dụng hay cần văn bản riêng?"
+  "Đăng xuất trên giao diện /platform chỉ xoá token ở trình duyệt, không gọi POST /auth/logout nên phiên trong admin_sessions vẫn sống tới khi hết hạn idle. Có cần thu hồi phiên ngay khi đăng xuất không?"
  ]
 }

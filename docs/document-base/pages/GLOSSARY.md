@@ -2,11 +2,11 @@
 code: GLOSSARY
 title: "Thuật ngữ và chú giải"
 doc_type: glossary
-version: 0.5.0
+version: 0.6.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/governance/GLOSSARY.md
-hash: sha256:56835536ea14d540a9c24ac98a1114e88433ac882c4f8f8508a815a3fd889818
+hash: sha256:58104f342aaefcdd72f776bacaf0130517530b7a2f08c4abb42059db2edd2525
 ---
 
 # Thuật ngữ và chú giải
@@ -62,6 +62,7 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | **pgvector** | pgvector | Phần mở rộng của Postgres để lưu và tìm vector embedding. |
 | **pipeline** | data pipeline | Chuỗi bước xử lý dữ liệu tự động: tải lên, nhận diện cột, làm sạch, chấm chất lượng, phân tích. |
 | **policy** | RLS policy | Một quy tắc RLS gắn vào bảng, quyết định dòng nào được thấy hoặc được ghi. |
+| **RFC 9562** | RFC 9562 Universally Unique IDentifiers | Chuẩn hiện hành của UUID, gồm các phiên bản 1 tới 8. |
 | **RLS** | Row-Level Security | Cơ chế của Postgres lọc từng dòng theo quy tắc: mỗi tenant chỉ đọc và ghi được dòng của mình, kể cả khi câu lệnh quên điều kiện lọc. |
 | **schema** | database schema | Cấu trúc của cơ sở dữ liệu: bảng, cột, kiểu dữ liệu, ràng buộc. |
 | **Silver** | Silver layer | Tầng dữ liệu đã làm sạch, ép kiểu, che PII và khử trùng. |
@@ -138,6 +139,7 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | **RPO** | Recovery Point Objective | Sau sự cố, mất tối đa bao nhiêu phút dữ liệu. |
 | **RTO** | Recovery Time Objective | Sau sự cố, hệ thống ngừng tối đa bao lâu. |
 | **runbook** | runbook | Hướng dẫn từng bước để vận hành hoặc xử lý một sự cố cụ thể. |
+| **SLA** | Service Level Agreement | Cam kết mức dịch vụ với khách hàng: thời gian hoạt động, thời gian phản hồi sự cố. |
 | **span** | trace span | Một đoạn trong dấu vết của một request: service nào xử lý, mất bao lâu. |
 | **staging** | staging environment | Môi trường chạy thử giống production, để kiểm trước khi đưa cho khách. |
 | **stdout** | standard output | Đầu ra chuẩn của một tiến trình; nền tảng chạy thu dòng log từ đây. |
@@ -149,6 +151,7 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 
 | Thuật ngữ | Tiếng Anh đầy đủ | Nghĩa |
 |---|---|---|
+| **AdminTx** | admin transaction | Giao dịch cơ sở dữ liệu đọc được nhiều tenant, chỉ dùng cho việc nền và nhân viên Kaori; tự vô hiệu ngữ cảnh tenant. |
 | **axum** | axum | Framework web của Rust để viết API, chạy trên tokio. |
 | **Cargo** | Cargo | Công cụ build và quản lý thư viện của Rust. |
 | **Cargo workspace** | Cargo workspace | Nhiều crate đặt chung một kho, build và kiểm thử cùng nhau. |
@@ -159,6 +162,7 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | **polars** | Polars | Thư viện xử lý bảng dữ liệu viết bằng Rust, thay cho pandas. |
 | **Rust** | Rust | Ngôn ngữ lập trình biên dịch, an toàn bộ nhớ, tốc độ cao; ngôn ngữ của backend Kaori bản xây lại. |
 | **sqlx** | SQLx | Thư viện Rust truy vấn Postgres; kiểm câu SQL với cơ sở dữ liệu ngay lúc biên dịch. |
+| **TenantTx** | tenant transaction | Giao dịch cơ sở dữ liệu gắn với một tenant; cách duy nhất để mã nghiệp vụ đọc ghi dữ liệu của khách trong bản Rust. |
 | **tokio** | Tokio | Bộ chạy bất đồng bộ của Rust: xử lý nhiều kết nối cùng lúc trên ít luồng. |
 
 ### Quy trình tài liệu

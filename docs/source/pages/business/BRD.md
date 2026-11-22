@@ -15,6 +15,8 @@ order: 10
 
 Doanh nghiệp có dữ liệu ở nhiều nơi (bảng tính, phần mềm kế toán, tài liệu giấy và tệp) nhưng không biến được thành quyết định: dữ liệu không sạch, không ai chịu trách nhiệm phân tích, và kết quả phân tích không dẫn tới hành động. [[page:PRINCIPLES]] mục 2 nêu các nguyên nhân thất bại phổ biến của chuyển đổi số và cách Kaori đáp ứng.
 
+Yêu cầu nghiệp vụ dưới đây đã được đối chiếu với mười một xu hướng chuyển đổi số tới 2030 và tầm nhìn 2045 ở [[page:TRENDS]] (CR-010). Mỗi yêu cầu ghi xu hướng làm căn cứ ở cột Nguồn.
+
 **Mục tiêu kinh doanh**
 
 | # | Mục tiêu | Đo bằng |
@@ -29,7 +31,9 @@ Doanh nghiệp có dữ liệu ở nhiều nơi (bảng tính, phần mềm kế
 
 **Trong phạm vi:** mười một phân hệ ở mục 5; hai cổng web (`/p2` cho doanh nghiệp, `/platform` cho nhân viên Kaori); giao diện năm ngôn ngữ.
 
-**Ngoài phạm vi ở giai đoạn này:** ứng dụng di động; kết nối trực tiếp tới phần mềm kế toán và bán hàng của bên thứ ba; chợ ứng dụng; các động cơ phân tích (hoãn theo CR-003, hợp đồng API vẫn giữ).
+**Ngoài phạm vi ở giai đoạn này:** ứng dụng di động; chợ ứng dụng; kết nối trực tiếp tới phần mềm kế toán và bán hàng của bên thứ ba (GAP-024 đề xuất cách làm sau lát dữ liệu).
+
+Các động cơ phân tích vẫn trong phạm vi: chúng phục vụ tiếp trong lúc được xây lại theo bốn lát A1–A4 (CR-009).
 
 ## 3. Các bên liên quan
 

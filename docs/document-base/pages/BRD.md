@@ -2,11 +2,11 @@
 code: BRD
 title: "Yêu cầu nghiệp vụ (BRD)"
 doc_type: brd
-version: 0.3.0
+version: 0.4.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/BRD.md
-hash: sha256:6bf32c0e0890020597f02582830584fcd8d391c30f406a3cd0a287ab219d8950
+hash: sha256:da3cb6cb3c4263e002a2cd6b25ba8ae4b481c9ea44d1f81b15c785952fee8273
 ---
 
 # Yêu cầu nghiệp vụ (BRD)
@@ -20,6 +20,8 @@ hash: sha256:6bf32c0e0890020597f02582830584fcd8d391c30f406a3cd0a287ab219d8950
 ## 1. Bối cảnh và mục tiêu
 
 Doanh nghiệp có dữ liệu ở nhiều nơi (bảng tính, phần mềm kế toán, tài liệu giấy và tệp) nhưng không biến được thành quyết định: dữ liệu không sạch, không ai chịu trách nhiệm phân tích, và kết quả phân tích không dẫn tới hành động. [PRINCIPLES](PRINCIPLES.md) mục 2 nêu các nguyên nhân thất bại phổ biến của chuyển đổi số và cách Kaori đáp ứng.
+
+Yêu cầu nghiệp vụ dưới đây đã được đối chiếu với mười một xu hướng chuyển đổi số tới 2030 và tầm nhìn 2045 ở [TRENDS](TRENDS.md) (CR-010). Mỗi yêu cầu ghi xu hướng làm căn cứ ở cột Nguồn.
 
 **Mục tiêu kinh doanh**
 
@@ -35,7 +37,9 @@ Doanh nghiệp có dữ liệu ở nhiều nơi (bảng tính, phần mềm kế
 
 **Trong phạm vi:** mười một phân hệ ở mục 5; hai cổng web (`/p2` cho doanh nghiệp, `/platform` cho nhân viên Kaori); giao diện năm ngôn ngữ.
 
-**Ngoài phạm vi ở giai đoạn này:** ứng dụng di động; kết nối trực tiếp tới phần mềm kế toán và bán hàng của bên thứ ba; chợ ứng dụng; các động cơ phân tích (hoãn theo CR-003, hợp đồng API vẫn giữ).
+**Ngoài phạm vi ở giai đoạn này:** ứng dụng di động; chợ ứng dụng; kết nối trực tiếp tới phần mềm kế toán và bán hàng của bên thứ ba (GAP-024 đề xuất cách làm sau lát dữ liệu).
+
+Các động cơ phân tích vẫn trong phạm vi: chúng phục vụ tiếp trong lúc được xây lại theo bốn lát A1–A4 (CR-009).
 
 ## 3. Các bên liên quan
 
@@ -74,23 +78,28 @@ Vòng chuyển đổi số sáu bước ở [PRINCIPLES](PRINCIPLES.md) mục 3 
 | **PLATFORM** | Quản trị nền tảng | Cổng /platform dành cho nhân viên Kaori: đăng nhập có MFA, tạo và quản lý workspace của khách hàng, cấp activation key, quản lý tài khoản admin, theo dõi billing và quota, quản lý phiên đăng nhập và tinh chỉnh tham số AI của nền tảng. | 27 | 9 | 22 | [FDD-PLATFORM](FDD-PLATFORM.md) · [PRD-PLATFORM](PRD-PLATFORM.md) · [SRD-PLATFORM](SRD-PLATFORM.md) · [ENT-PLATFORM](ENT-PLATFORM.md) · [API-PLATFORM](API-PLATFORM.md) · [TC-PLATFORM](TC-PLATFORM.md) |
 ## 6. Yêu cầu nghiệp vụ
 
-| Mã | Yêu cầu | Mô tả | Ưu tiên | Nguồn |
-|---|---|---|---|---|
-| BR-001 | **Đưa dữ liệu rời rạc về một nơi** | Doanh nghiệp nạp được dữ liệu từ tệp bảng tính và tài liệu mà không cần kỹ sư dữ liệu. | Must | PRN-02 |
-| BR-002 | **Dữ liệu được làm sạch và chấm chất lượng** | Dữ liệu được chuẩn hoá, khử trùng, che dữ liệu cá nhân và chấm điểm chất lượng trước khi dùng. | Must | PRN-02 |
-| BR-003 | **Phát hiện và đề xuất hành động** | Hệ thống chỉ ra điều đáng chú ý trong dữ liệu và đề xuất hành động cụ thể, kèm mức tin cậy. | Must | PRN-01, PRN-03 |
-| BR-004 | **Ghi nhận quyết định và kết quả** | Mỗi quyết định theo đề xuất được ghi lại cùng người quyết định, hành động và kết quả đo được. | Must | PRN-01, PRN-04 |
-| BR-005 | **Số hoá quy trình và phê duyệt** | Quy trình nghiệp vụ được mô hình hoá, chạy và theo dõi được; bước cần duyệt có người duyệt. | Should | PRN-04 |
-| BR-006 | **Quản lý tài liệu và hợp đồng** | Tài liệu của doanh nghiệp có kho lưu, phiên bản, phân loại; hợp đồng có vòng đời và chữ ký. | Should | docs/ba/1.2_BRD_Business_Requirements_Document.md |
-| BR-007 | **Trợ lý AI trả lời dựa trên dữ liệu của doanh nghiệp** | Người dùng hỏi bằng ngôn ngữ tự nhiên và nhận câu trả lời có dẫn nguồn; thiếu nguồn thì hệ thống từ chối. | Should | PRN-03 |
-| BR-008 | **Đánh giá mức trưởng thành số** | Doanh nghiệp được đánh giá theo các trục, có điểm, khoảng cách so với ngành và lộ trình cải thiện. | Should | PRN-07 |
-| BR-009 | **Đo giá trị nền tảng mang lại** | Báo cáo doanh thu giữ được, chi phí tiết kiệm và tỉ suất hoàn vốn theo kỳ. | Should | PRN-01, PRN-07 |
-| BR-010 | **Tổ chức nhiều cấp** | Mô hình hoá tập đoàn, mảng kinh doanh, pháp nhân, chi nhánh, phòng ban; phân quyền theo từng cấp. | Must | PRN-08 |
-| BR-011 | **Xem hợp nhất theo phạm vi** | Người có thẩm quyền xem số liệu hợp nhất của các pháp nhân trong phạm vi được cấp. | Should | PRN-08 |
-| BR-012 | **Tuân thủ quy định về AI và dữ liệu** | Phân loại rủi ro của từng cách dùng AI, giám sát của con người, minh bạch, hồ sơ mô hình, sổ sự cố. | Must | PRN-04, PRN-05 |
-| BR-013 | **Tính cước theo mức sử dụng thật** | Đơn vị tính cước là số khách hàng duy nhất mỗi tháng của doanh nghiệp; có hạn mức theo gói. | Must | K-11 |
-| BR-014 | **Quản trị nền tảng** | Nhân viên Kaori quản lý workspace, gói cước, hạn mức, cấu hình mô hình AI và an ninh. | Must | docs/ba/1.2_BRD_Business_Requirements_Document.md |
-| BR-015 | **Đồng ý chính sách trước khi có tài khoản** | Không tài khoản nào dùng được hệ thống khi chưa đồng ý phiên bản hiện hành của Điều khoản sử dụng và Chính sách bảo vệ dữ liệu cá nhân; hệ thống lưu bằng chứng của từng lần đồng ý. | Must | CR-007, SRS-CONSENT |
+| Mã | Yêu cầu | Mô tả | Ưu tiên | Nguồn | Thực hiện ở |
+|---|---|---|---|---|---|
+| BR-001 | **Đưa dữ liệu rời rạc về một nơi** | Doanh nghiệp nạp được dữ liệu từ tệp bảng tính và tài liệu mà không cần kỹ sư dữ liệu. | Must | PRN-02 | [FDD-DATA](FDD-DATA.md); GAP-024 |
+| BR-002 | **Dữ liệu được làm sạch và chấm chất lượng** | Dữ liệu được chuẩn hoá, khử trùng, che dữ liệu cá nhân và chấm điểm chất lượng trước khi dùng. | Must | PRN-02 | [FDD-DATA](FDD-DATA.md); GAP-034 |
+| BR-003 | **Phát hiện và đề xuất hành động** | Hệ thống chỉ ra điều đáng chú ý trong dữ liệu và đề xuất hành động cụ thể, kèm mức tin cậy. | Must | PRN-01, PRN-03 | [FDD-ANALYSIS](FDD-ANALYSIS.md), [FDD-AI](FDD-AI.md); GAP-020 |
+| BR-004 | **Ghi nhận quyết định và kết quả** | Mỗi quyết định theo đề xuất được ghi lại cùng người quyết định, hành động và kết quả đo được. | Must | PRN-01, PRN-04 | [FDD-DECISION](FDD-DECISION.md); GAP-025 |
+| BR-005 | **Số hoá quy trình và phê duyệt** | Quy trình nghiệp vụ được mô hình hoá, chạy và theo dõi được; bước cần duyệt có người duyệt. | Should | PRN-04 | [FDD-WORKFLOW](FDD-WORKFLOW.md); GAP-028 |
+| BR-006 | **Quản lý tài liệu và hợp đồng** | Tài liệu của doanh nghiệp có kho lưu, phiên bản, phân loại; hợp đồng có vòng đời và chữ ký. | Should | docs/ba/1.2_BRD_Business_Requirements_Document.md | [FDD-DOCS](FDD-DOCS.md); GAP-026, GAP-027 |
+| BR-007 | **Trợ lý AI trả lời dựa trên dữ liệu của doanh nghiệp** | Người dùng hỏi bằng ngôn ngữ tự nhiên và nhận câu trả lời có dẫn nguồn; thiếu nguồn thì hệ thống từ chối. | Should | PRN-03 | [FDD-AI](FDD-AI.md); GAP-019 |
+| BR-008 | **Đánh giá mức trưởng thành số** | Doanh nghiệp được đánh giá mức trưởng thành số theo các trục, đối chiếu được với bộ chỉ số DBI và khung trưởng thành quản trị dữ liệu quốc gia khi ban hành; có điểm, khoảng cách so với ngành và lộ trình từng bước. | Should | PRN-07, TRENDS XH-01, XH-02 | [FDD-ANALYSIS](FDD-ANALYSIS.md); GAP-023 |
+| BR-009 | **Đo giá trị nền tảng mang lại** | Báo cáo doanh thu giữ được, chi phí tiết kiệm và tỉ suất hoàn vốn theo kỳ, đo theo từng quy trình được số hoá hoặc giao cho AI. | Should | PRN-01, PRN-07, TRENDS XH-04 | [FDD-ANALYSIS](FDD-ANALYSIS.md), [FDD-DECISION](FDD-DECISION.md); GAP-025 |
+| BR-010 | **Tổ chức nhiều cấp** | Mô hình hoá tập đoàn, mảng kinh doanh, pháp nhân, chi nhánh, phòng ban; phân quyền theo từng cấp. | Must | PRN-08 | [FDD-ORG](FDD-ORG.md); GAP-009 |
+| BR-011 | **Xem hợp nhất theo phạm vi** | Người có thẩm quyền xem số liệu hợp nhất của các pháp nhân trong phạm vi được cấp. | Should | PRN-08 | [FDD-ORG](FDD-ORG.md); GAP-009 |
+| BR-012 | **Tuân thủ quy định về AI và dữ liệu** | Phân loại rủi ro của từng cách dùng AI và từng tác tử AI, giám sát của con người, minh bạch, hồ sơ mô hình, sổ sự cố. | Must | PRN-04, PRN-05, TRENDS XH-05 | [FDD-COMPLIANCE](FDD-COMPLIANCE.md); K-22 tới K-26 |
+| BR-013 | **Tính cước theo mức sử dụng thật** | Đơn vị tính cước là số khách hàng duy nhất mỗi tháng của doanh nghiệp; có hạn mức theo gói. | Must | K-11 | [FDD-PLATFORM](FDD-PLATFORM.md); K-11 |
+| BR-014 | **Quản trị nền tảng** | Nhân viên Kaori quản lý workspace, gói cước, hạn mức, cấu hình mô hình AI và an ninh. | Must | docs/ba/1.2_BRD_Business_Requirements_Document.md | [FDD-PLATFORM](FDD-PLATFORM.md) |
+| BR-015 | **Đồng ý chính sách trước khi có tài khoản** | Không tài khoản nào dùng được hệ thống khi chưa đồng ý phiên bản hiện hành của Điều khoản sử dụng và Chính sách bảo vệ dữ liệu cá nhân; hệ thống lưu bằng chứng của từng lần đồng ý. | Must | CR-007, SRS-CONSENT | [SRS-CONSENT](SRS-CONSENT.md); GAP-005 |
+| BR-016 | **Quản trị dữ liệu doanh nghiệp** | Doanh nghiệp biết mình có những tập dữ liệu nào, ai chịu trách nhiệm, mức nhạy cảm, chất lượng theo thời gian, nguồn gốc và thời hạn lưu của từng tập. | Must | TRENDS XH-02 | [FDD-DATA](FDD-DATA.md); GAP-035 |
+| BR-017 | **Tác tử AI làm việc dưới giám sát** | AI thực hiện được các việc nhiều bước trong quy trình với quyền hạn, ngân sách và danh tính riêng; bước có tác động không đảo ngược phải có người duyệt; mọi hành động của tác tử được ghi lại. | Should | TRENDS XH-03, XH-05 | [FDD-WORKFLOW](FDD-WORKFLOW.md), [FDD-AI](FDD-AI.md); GAP-036 |
+| BR-018 | **Nhập hoá đơn điện tử và nguồn dữ liệu chuẩn** | Doanh nghiệp đưa dữ liệu vào trực tiếp từ hoá đơn điện tử và các nguồn chuẩn khác, không phải xuất bảng tính thủ công. | Should | TRENDS XH-07 | [FDD-DATA](FDD-DATA.md); GAP-024 |
+| BR-019 | **Số liệu môi trường, xã hội, quản trị (ESG)** | Doanh nghiệp gom, kiểm chất lượng và báo cáo được số liệu ESG theo chuẩn mực trong nước khi ban hành. | Could | TRENDS XH-08 | GAP-037 |
+| BR-020 | **Khả chuyển dữ liệu** | Doanh nghiệp xuất được toàn bộ dữ liệu của mình theo định dạng mở và kết nối được với hệ thống khác qua API có tài liệu. | Should | TRENDS XH-09 | [API](API.md); GAP-038 |
 Yêu cầu chức năng chi tiết (mã `FR-<PHÂN HỆ>-nnn`) nằm ở FDD của từng phân hệ; ma trận truy vết ở [RTM](RTM.md).
 
 ## 7. Quy tắc nghiệp vụ
@@ -101,7 +110,7 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 |---|---|---|---|
 | RULE-IDENTITY-01 | Danh tính và doanh nghiệp của người gọi chỉ lấy từ JWT. Gateway xoá mọi header X-User-ID, X-Enterprise-ID, X-User-Role, X-Session-Id do client gửi, kể cả trên đường dẫn công khai. | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` | IDENTITY |
 | RULE-IDENTITY-02 | Sau 5 lần đăng nhập sai của cùng một email, email đó bị khoá 900 giây. Cửa sổ đếm là cố định: thời hạn bộ đếm chỉ đặt ở lần sai đầu tiên, không gia hạn theo từng lần sai. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` | IDENTITY |
-| RULE-IDENTITY-03 | Mật khẩu mới dài từ 8 đến 100 ký tự và được lưu dưới dạng băm BCrypt với cost 12. | `services/auth-service/src/main/java/com/kaorisystem/auth/dto/AuthDtos.java` | IDENTITY |
+| RULE-IDENTITY-03 | Mật khẩu mới dài từ 8 đến 100 ký tự và được lưu dưới dạng băm BCrypt với cost 12. Bản xây lại thay bằng VR-003 (CR-009): 12–128 ký tự, băm argon2id. | `services/auth-service/src/main/java/com/kaorisystem/auth/dto/AuthDtos.java` | IDENTITY |
 | RULE-IDENTITY-04 | Mỗi người dùng doanh nghiệp chỉ có một refresh token hợp lệ tại một thời điểm; mỗi refresh token chỉ dùng được một lần và bị thay bằng token mới sau khi làm mới. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` | IDENTITY |
 | RULE-IDENTITY-05 | Yêu cầu quên mật khẩu luôn trả 200 dù email có tồn tại hay không, để không lộ danh sách email đã đăng ký. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/AuthController.java` | IDENTITY |
 | RULE-IDENTITY-06 | Activation key chỉ dùng được một lần. Tài khoản tạo ra từ lần kích hoạt luôn có vai trò MANAGER và trạng thái active. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` | IDENTITY |
@@ -133,7 +142,7 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 | RULE-DATA-09 | Gold chỉ đọc trường chuẩn customer_external_id, date và revenue (hoặc amount), không lùi về cột khác; khách mua trong 90 ngày gần nhất có revenue_at_risk = 0, còn lại = min(giá trị mua trung bình, tổng mua 12 tháng gần nhất). | `services/data-pipeline/data_plane/gold/aggregator.py` | DATA |
 | RULE-DATA-10 | Tải về quá KAORI_EXPORT_MAX_ROWS dòng (mặc định 2 triệu) trả 413, không cắt bớt âm thầm; cột khai kiểu số/ngày mà dữ liệu không khớp bị hạ về chuỗi cho cả cột và được báo ở header X-Kaori-Export-Demoted. | `services/data-pipeline/data_plane/export.py` | DATA |
 | RULE-ANALYSIS-01 | Một mẫu chỉ đủ điều kiện khi dữ liệu đạt số dòng tối thiểu, có kiểu cột yêu cầu và đúng mục đích: ví dụ churn và cohort cần cột ngày, mục đích customer_master hoặc transaction_list và từ 100 dòng; clustering cần từ 50 dòng; bank_classify cần đồng thời cột tiền và cột văn bản. | `services/ai-orchestrator/reasoning/legacy_analytics/template_registry.py` | ANALYSIS |
-| RULE-ANALYSIS-02 | Khách được coi là rời bỏ khi không mua trong 90 ngày sau mốc cắt (KAORI_CHURN_HORIZON_DAYS). ML chỉ thay RFM khi AUC cao hơn RFM ít nhất 0,03; khi AUC tốt nhất dưới 0,60 thì nhóm nguy cơ chỉ mang tính tham khảo; không backtest được thì giữ RFM và nêu đúng lý do. | `services/ai-orchestrator/reasoning/legacy_analytics/engines/churn_ml.py` | ANALYSIS |
+| RULE-ANALYSIS-02 | Khách được coi là rời bỏ khi không mua trong 90 ngày sau mốc cắt (KAORI_CHURN_HORIZON_DAYS). ML chỉ thay RFM khi AUC cao hơn RFM ít nhất 0,03; khi AUC tốt nhất dưới 0,60 thì nhóm nguy cơ chỉ mang tính tham khảo; không backtest được thì giữ RFM và nêu đúng lý do. Bản xây lại thay bằng năm điều kiện của cờ tin cậy và khoảng thời gian suy ra từ dữ liệu (CR-009, PLAN-GAPS mục 3). | `services/ai-orchestrator/reasoning/legacy_analytics/engines/churn_ml.py` | ANALYSIS |
 | RULE-ANALYSIS-03 | Ngoại lai chỉ được đánh dấu, không bao giờ bị xoá khỏi phép tính tổng; ngưỡng modified z-score mặc định 3,5 (KAORI_OUTLIER_MAD_Z). | `services/ai-orchestrator/reasoning/legacy_analytics/outliers.py` | ANALYSIS |
 | RULE-ANALYSIS-04 | Cột thiếu trên 20% giá trị thì bỏ cột thay vì bỏ dòng; nếu tổng số dòng bị loại vượt 30% (KAORI_MISSING_MAX_DROP_PCT) thì kết quả bị gắn cờ chỉ đại diện một phần dữ liệu. | `services/ai-orchestrator/reasoning/legacy_analytics/missing_data.py` | ANALYSIS |
 | RULE-ANALYSIS-05 | Phân nhóm chỉ được gọi là có nhóm thật khi silhouette từ 0,50 trở lên; hồi quy chỉ được gọi là dùng được khi r² từ 0,30 trở lên (KAORI_FIT_MIN_SILHOUETTE, KAORI_FIT_MIN_R2). | `services/ai-orchestrator/reasoning/legacy_analytics/fit_diagnostics.py` | ANALYSIS |
@@ -214,32 +223,32 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 | RULE-PLATFORM-11 | Phiên bản chính sách đã phát hành chỉ ghi thêm; sửa nội dung là phát hành phiên bản mới. | `docs/source/pages/spec/SRS-CONSENT.md` | PLATFORM |
 ## 8. Yêu cầu phi chức năng và ràng buộc
 
-| Mã | Yêu cầu | Mô tả | Ưu tiên | Nguồn |
-|---|---|---|---|---|
-| NFR-001 | **Cách ly tenant** | Không request nào đọc hoặc ghi được dữ liệu của tenant khác. Ép ở tầng cơ sở dữ liệu bằng RLS và ở kiểu dữ liệu của mã. | Must | K-1, K-12 |
-| NFR-002 | **Dữ liệu ở đúng nơi** | Dữ liệu gốc và dữ liệu cá nhân của một pháp nhân chỉ nằm ở vùng được chỉ định cho pháp nhân đó. | Must | DEPLOY-AWS |
-| NFR-003 | **Scale ngang** | Tăng số bản chạy của tiến trình mà không đổi mã; việc nặng tách khỏi đường phục vụ request. | Must | ARCH |
-| NFR-004 | **Di động giữa các môi trường** | Cùng một image chạy trên máy lập trình, một máy chủ đơn và trên cloud; khác nhau chỉ ở cấu hình. | Must | ARCH |
-| NFR-005 | **Quan sát được** | Mỗi request có một dòng log có cấu trúc kèm mã dấu vết và tenant; mỗi lỗi có mã tra cứu. | Must | ERR-LOG, K-19 |
-| NFR-006 | **Lỗi nhất quán** | Mọi lỗi trả cùng một định dạng RFC 7807; nguyên nhân gốc không lộ ra ngoài. | Must | K-14 |
-| NFR-007 | **Thử lại an toàn** | Gửi lại một request ghi dữ liệu với cùng Idempotency-Key không tạo bản ghi trùng. | Must | K-13 |
-| NFR-008 | **Bảo vệ dữ liệu cá nhân** | Dữ liệu cá nhân được che trước khi gửi ra ngoài và không xuất hiện trong log. | Must | K-5 |
-| NFR-009 | **Kiểm toán được** | Mọi quyết định tự động và mọi lượt gọi AI có bản ghi chỉ ghi thêm. | Must | K-6 |
-| NFR-010 | **Độ chính xác số liệu** | Tiền và tỉ lệ dùng số thập phân chính xác, không dùng số thực dấu phẩy động. | Must | K-9 |
-| NFR-011 | **Đa ngôn ngữ** | Giao diện có tiếng Việt, Anh, Nhật, Hàn, Trung; thông báo dịch theo mã. | Should | frontend/lib/i18n |
-| NFR-012 | **Nhiều múi giờ và tiền tệ** | Ngày giờ hiển thị theo múi giờ của chi nhánh; số liệu hợp nhất quy về một tiền tệ có ghi tỉ giá. | Should | DEPLOY-AWS |
-| NFR-013 | **Khôi phục sau sự cố** | Có sao lưu và quy trình khôi phục; mục tiêu thời gian và mức mất dữ liệu do Product Owner đặt. | Must | DEPLOY-AWS |
-| NFR-014 | **Một kho bí mật** | Bí mật ở môi trường production chỉ nằm trong kho bí mật, không nằm trong biến môi trường hay mã nguồn. | Must | K-18 |
-| NFR-015 | **Bằng chứng đồng ý không sửa được** | Bản ghi đồng ý và các phiên bản chính sách đã phát hành chỉ ghi thêm; không sửa, không xoá. | Must | SRS-CONSENT |
-| Mã | Yêu cầu | Mô tả | Ưu tiên | Nguồn |
-|---|---|---|---|---|
-| CON-001 | **Backend viết bằng Rust** | Toàn bộ backend xây lại bằng Rust; không dùng Java hay Python. | Must | CR-002 |
-| CON-002 | **Frontend là Next.js** | Giữ frontend Next.js; cổng doanh nghiệp duy nhất là /p2. | Must | CR-001, CR-002 |
-| CON-003 | **Postgres là cơ sở dữ liệu chính** | Giữ schema và RLS hiện có. | Must | REBUILD-RUST |
-| CON-004 | **Phần phân tích xây sau** | Các động cơ phân tích hiện viết bằng Python được xây lại sau, theo bốn lát A1 tới A4; trong lúc chờ, động cơ cũ tiếp tục phục vụ sau lớp cửa vào. | Must | CR-003, CR-009 |
-| CON-005 | **Chưa có hạ tầng AWS** | Hệ thống phải chạy đầy đủ không cần dịch vụ cloud nào, và chuyển lên AWS chỉ bằng đổi cấu hình và thêm bộ nối. | Must | CR-006 |
-| CON-006 | **Mô hình AI nội bộ là mặc định** | Không gọi nhà cung cấp AI bên ngoài khi khách chưa đồng ý. | Must | K-4 |
-| CON-007 | **Tài liệu đi trước mã** | Lát cắt nào của bản xây lại cũng bắt đầu từ tài liệu đã duyệt của lát đó. | Must | DOC-CONTROL |
+| Mã | Yêu cầu | Mô tả | Ưu tiên | Nguồn | Thực hiện ở |
+|---|---|---|---|---|---|
+| NFR-001 | **Cách ly tenant** | Không request nào đọc hoặc ghi được dữ liệu của tenant khác. Ép ở tầng cơ sở dữ liệu bằng RLS và ở kiểu dữ liệu của mã. | Must | K-1, K-12 | [ARCH](ARCH.md) mục 6; K-1; GAP-001 |
+| NFR-002 | **Dữ liệu ở đúng nơi** | Dữ liệu gốc và dữ liệu cá nhân của một pháp nhân chỉ nằm ở vùng được chỉ định cho pháp nhân đó. | Must | DEPLOY-AWS | [DEPLOY-AWS](DEPLOY-AWS.md) mục 5; GAP-009, GAP-033 |
+| NFR-003 | **Scale ngang** | Tăng số bản chạy của tiến trình mà không đổi mã; việc nặng tách khỏi đường phục vụ request. | Must | ARCH | [ARCH](ARCH.md) mục 3; GAP-003 |
+| NFR-004 | **Di động giữa các môi trường** | Cùng một image chạy trên máy lập trình, một máy chủ đơn và trên cloud; khác nhau chỉ ở cấu hình. | Must | ARCH | [ARCH](ARCH.md) mục 1 và 2 |
+| NFR-005 | **Quan sát được** | Mỗi request có một dòng log có cấu trúc kèm mã dấu vết và tenant; mỗi lỗi có mã tra cứu. | Must | ERR-LOG, K-19 | [ERR-LOG](ERR-LOG.md) mục 5 và 6 |
+| NFR-006 | **Lỗi nhất quán** | Mọi lỗi trả cùng một định dạng RFC 7807; nguyên nhân gốc không lộ ra ngoài. | Must | K-14 | [ERR-LOG](ERR-LOG.md) mục 2 tới 4; GAP-002 |
+| NFR-007 | **Thử lại an toàn** | Gửi lại một request ghi dữ liệu với cùng Idempotency-Key không tạo bản ghi trùng. | Must | K-13 | K-13; [TEST-UNIT](TEST-UNIT.md) |
+| NFR-008 | **Bảo vệ dữ liệu cá nhân** | Dữ liệu cá nhân được che trước khi gửi ra ngoài và không xuất hiện trong log. | Must | K-5 | K-5; GAP-016, GAP-034 |
+| NFR-009 | **Kiểm toán được** | Mọi quyết định tự động và mọi lượt gọi AI có bản ghi chỉ ghi thêm. | Must | K-6 | K-6 |
+| NFR-010 | **Độ chính xác số liệu** | Tiền và tỉ lệ dùng số thập phân chính xác, không dùng số thực dấu phẩy động. | Must | K-9 | K-9; [REBUILD-RUST](REBUILD-RUST.md) mục 3.1 |
+| NFR-011 | **Đa ngôn ngữ** | Giao diện có tiếng Việt, Anh, Nhật, Hàn, Trung; thông báo dịch theo mã. | Should | frontend/lib/i18n | [WEB](WEB.md) mục 6 |
+| NFR-012 | **Nhiều múi giờ và tiền tệ** | Ngày giờ hiển thị theo múi giờ của chi nhánh; số liệu hợp nhất quy về một tiền tệ có ghi tỉ giá. | Should | DEPLOY-AWS | [DEPLOY-AWS](DEPLOY-AWS.md) mục 5; GAP-009 |
+| NFR-013 | **Khôi phục sau sự cố** | Có sao lưu và quy trình khôi phục được diễn tập; mục tiêu theo từng loại sự cố đã chốt ở DEPLOY-AWS mục 8 (CR-008). | Must | DEPLOY-AWS | [DEPLOY-AWS](DEPLOY-AWS.md) mục 8; GAP-011 |
+| NFR-014 | **Một kho bí mật** | Bí mật ở môi trường production chỉ nằm trong kho bí mật, không nằm trong biến môi trường hay mã nguồn. | Must | K-18 | [ARCH](ARCH.md) mục 2 (`SecretStore`); K-18 |
+| NFR-015 | **Bằng chứng đồng ý không sửa được** | Bản ghi đồng ý và các phiên bản chính sách đã phát hành chỉ ghi thêm; không sửa, không xoá. | Must | SRS-CONSENT | [SRS-CONSENT](SRS-CONSENT.md) mục 2 và 4 |
+| Mã | Yêu cầu | Mô tả | Ưu tiên | Nguồn | Thực hiện ở |
+|---|---|---|---|---|---|
+| CON-001 | **Backend viết bằng Rust** | Đích cuối: toàn bộ backend viết bằng Rust, không còn Java hay Python. Trong giai đoạn chuyển, động cơ phân tích Python còn phục vụ cho tới khi lát A4 nghiệm thu (CON-004). | Must | CR-002 | [REBUILD-RUST](REBUILD-RUST.md) |
+| CON-002 | **Frontend là Next.js** | Giữ frontend Next.js; cổng doanh nghiệp duy nhất là /p2. | Must | CR-001, CR-002 | [WEB](WEB.md); CR-001 |
+| CON-003 | **Postgres là cơ sở dữ liệu chính** | Giữ schema và RLS hiện có. | Must | REBUILD-RUST | [DOMAIN](DOMAIN.md) |
+| CON-004 | **Phần phân tích xây sau** | Các động cơ phân tích hiện viết bằng Python được xây lại sau, theo bốn lát A1 tới A4; trong lúc chờ, động cơ cũ tiếp tục phục vụ sau lớp cửa vào. | Must | CR-003, CR-009 | [PLAN-GAPS](PLAN-GAPS.md) mục 2 |
+| CON-005 | **Chưa có hạ tầng AWS** | Hệ thống phải chạy đầy đủ không cần dịch vụ cloud nào, và chuyển lên AWS chỉ bằng đổi cấu hình và thêm bộ nối. | Must | CR-006 | [ARCH](ARCH.md) |
+| CON-006 | **Mô hình AI nội bộ là mặc định** | Không gọi nhà cung cấp AI bên ngoài khi khách chưa đồng ý. | Must | K-4 | K-4; GAP-013 |
+| CON-007 | **Tài liệu đi trước mã** | Lát cắt nào của bản xây lại cũng bắt đầu từ tài liệu đã duyệt của lát đó. | Must | DOC-CONTROL | [DOC-CONTROL](DOC-CONTROL.md), [AGENT-OPS](AGENT-OPS.md) |
 ## 9. Tiêu chí chấp nhận
 
 **AC-001 · Cách ly tenant**
@@ -325,7 +334,7 @@ Bảng dưới đếm yêu cầu chức năng theo hiện trạng trong mã ngu�
 | R-05 | **Nhiều màn hình còn là bản dựng tĩnh** | Một phần màn hình ver 2 chưa nối API thật; khách có thể hiểu nhầm là tính năng đã có. | Trung bình | Tài liệu SRD ghi rõ hiện trạng từng màn hình; mỗi lát cắt nối màn hình của lát đó | Đội phát triển |
 | R-06 | **Kết quả làm sạch khác giữa hai hệ** | Thư viện xử lý bảng của Rust có thể cho kết quả khác thư viện Python ở trường hợp biên. | Trung bình | Bộ tệp mẫu chạy qua cả hai và so từng dòng trước khi thay | Đội phát triển |
 | R-07 | **Một người, nhiều việc** | Khối lượng xây lại lớn so với nhân lực. | Cao | Làm theo lát cắt có nghiệm thu; một tiến trình thay vì sáu; tài liệu và agent hỗ trợ | Product Owner |
-| R-08 | **Lưu dữ liệu khách Việt Nam tại Nhật** | Vùng chính là Tokyo; đây là chuyển dữ liệu cá nhân ra nước ngoài theo pháp luật Việt Nam. | Cao | Hoàn thành thủ tục trước khi đưa dữ liệu thật lên (GAP-033); có thể thêm cell tại Việt Nam cho khách bắt buộc lưu trong nước | Product Owner |
+| R-08 | **Lưu dữ liệu khách Việt Nam tại Nhật** | Vùng chính là Tokyo; theo cách hiểu của đội sản phẩm, lưu dữ liệu cá nhân của khách Việt Nam tại đó nhiều khả năng là chuyển dữ liệu ra nước ngoài. | Cao | Hoàn thành thủ tục trước khi đưa dữ liệu thật lên (GAP-033); có thể thêm cell tại Việt Nam cho khách bắt buộc lưu trong nước | Product Owner |
 Danh sách đầy đủ: [RAID](RAID.md).
 
 ## 13. Tiêu chí thành công

@@ -1,707 +1,703 @@
 {
-  "code": "AI",
-  "name": "Trợ lý AI và cửa LLM",
-  "name_en": "AI Assistant and LLM Gateway",
-  "description": "Phân hệ gom mọi lời gọi mô hình ngôn ngữ về một cửa duy nhất (llm-gateway) và cung cấp trợ lý hội thoại, kho tri thức, RAG và bộ nhớ cho các phân hệ khác dùng chung. Mặc định mọi suy luận chạy bằng Qwen tại chỗ; vendor bên ngoài chỉ chạy khi doanh nghiệp đồng ý và lời gọi tự yêu cầu.",
-  "purpose": "Doanh nghiệp đưa dữ liệu kinh doanh vào hệ thống nên cần biết chắc dữ liệu đó được mô hình nào xử lý và có rời khỏi máy chủ hay không. Phân hệ đặt một điểm kiểm soát duy nhất cho định tuyến model, che PII, hạn mức token, ngân sách và ghi vết, để các phân hệ khác không tự gọi SDK của vendor. Trợ lý hội thoại và kho tri thức cho người dùng không chuyên hỏi số liệu bằng tiếng Việt và nhận câu trả lời có nguồn. Cổng độ phủ tri thức buộc AI từ chối khi thiếu căn cứ thay vì tự suy diễn. Màn Cài đặt AI cho MANAGER tự chọn động cơ, nhập khoá riêng và xem model thật đã chạy.",
-  "scope_in": [
-    "Cửa LLM: POST /v1/infer, /v1/embed, /v1/ocr của llm-gateway",
-    "Định tuyến model theo task, sở thích động cơ của tenant và consent gửi ra ngoài",
-    "Che PII trước khi gọi vendor; hạn mức token; trần ngân sách vendor; ghi vết ai_decision_audit",
-    "Kiểm tra đầu ra theo JSON Schema kèm một vòng sửa",
-    "Công bố nội dung do AI tạo (disclosure) và ghim phiên bản model",
-    "Trợ lý hội thoại streaming (SSE) có gọi tool, phạm vi doanh nghiệp và phạm vi nền tảng",
-    "Kho tri thức 4 tầng (knowledge_documents) và cổng độ phủ tri thức",
-    "RAG ba engine (pgvector, pageindex, docsage) qua POST /rag/answer",
-    "Bộ nhớ 4 tầng có điểm tin cậy suy giảm theo thời gian",
-    "Màn Cài đặt AI (động cơ, BYOK, ngân sách, chạy thử) và màn cấu hình tham số AI cấp nền tảng",
-    "Ghi kết quả phân tích số vào kho tri thức tầng 4 của tenant"
-  ],
-  "scope_out": [
-    "Mô hình thị giác và embedding của vendor bên ngoài (OCR và embedding chỉ chạy local; mở ra vendor cần ADR riêng)",
-    "Semantic cache cho lời gọi LLM (cache_hit luôn False, ghi chú TODO trong services/llm-gateway/router.py)",
-    "Tự lưu trữ và huấn luyện model riêng (Phase 3)",
-    "Phân loại rủi ro, model card và sổ sự cố theo EU AI Act (thuộc phân hệ tuân thủ)",
-    "Bật/tắt consent gửi dữ liệu ra ngoài (nằm ở màn Cài đặt chung, không phải màn Cài đặt AI)",
-    "Guardrails chặn prompt trong đường suy luận: bộ luật có endpoint riêng nhưng chưa được gọi từ /v1/infer"
-  ],
-  "actors": [
-    {
-      "role": "MANAGER",
-      "can": "Chọn động cơ AI, nhập và xoá khoá vendor, đặt ngân sách tháng, chạy thử một câu; hỏi trợ lý; thêm tri thức riêng của doanh nghiệp"
-    },
-    {
-      "role": "OPERATOR",
-      "can": "Hỏi trợ lý, tra cứu và thêm tri thức riêng; xem màn Cài đặt AI và chạy thử nhưng không đổi được cấu hình"
-    },
-    {
-      "role": "ANALYST",
-      "can": "Hỏi trợ lý, tra cứu kho tri thức; API thêm tri thức hiện không kiểm tra vai trò nên cũng thêm được"
-    },
-    {
-      "role": "VIEWER",
-      "can": "Hỏi trợ lý, tra cứu kho tri thức; API thêm tri thức hiện không kiểm tra vai trò nên cũng thêm được"
-    },
-    {
-      "role": "SUPER_ADMIN",
-      "can": "Chỉnh tham số AI cấp nền tảng tại /platform/llm-config; gọi trợ lý phạm vi nền tảng qua API"
-    },
-    {
-      "role": "ADMIN",
-      "can": "Chỉnh tham số AI cấp nền tảng; gọi trợ lý phạm vi nền tảng qua API"
-    },
-    {
-      "role": "SUPPORT",
-      "can": "Gọi trợ lý phạm vi nền tảng qua API"
-    },
-    {
-      "role": "Hệ thống",
-      "can": "Các service nội bộ gọi suy luận, embedding và OCR qua llm-gateway"
-    }
-  ],
-  "process": [
-    {
-      "actor": "Người dùng",
-      "step": "MANAGER mở Cài đặt AI, xem động cơ đang dùng, khoá đã nhập và chi tiêu tháng này",
-      "ref": "/p2/settings/ai"
-    },
-    {
-      "actor": "Người dùng",
-      "step": "MANAGER chọn động cơ (Qwen tại chỗ, Claude hoặc ChatGPT), nhập khoá vendor và lưu",
-      "ref": "UC-AI-02"
-    },
-    {
-      "actor": "Hệ thống",
-      "step": "Lưu sở thích vào tenant_ai_preferences, mã hoá khoá bằng khoá field của tenant, ghi decision_audit_log",
-      "ref": "UC-AI-02"
-    },
-    {
-      "actor": "Người dùng",
-      "step": "Người dùng đặt câu hỏi cho trợ lý ở cột Trợ lý Kaori",
-      "ref": "UC-AI-01"
-    },
-    {
-      "actor": "Hệ thống",
-      "step": "Orchestrator đọc consent của tenant, gửi yêu cầu sang llm-gateway kèm task và danh sách tool",
-      "ref": "UC-AI-06"
-    },
-    {
-      "actor": "Hệ thống",
-      "step": "llm-gateway chọn model, kiểm tra ngân sách và khoá, che PII nếu ra vendor, trừ hạn mức rồi gọi model",
-      "ref": "UC-AI-06"
-    },
-    {
-      "actor": "AI",
-      "step": "Model trả lời hoặc yêu cầu gọi tool; trợ lý chạy tool theo JWT của người dùng và đưa kết quả lại cho model",
-      "ref": "UC-AI-01"
-    },
-    {
-      "actor": "Hệ thống",
-      "step": "Ghi ai_decision_audit, gắn disclosure vào kết quả và trả câu trả lời theo dòng SSE",
-      "ref": "UC-AI-01"
-    },
-    {
-      "actor": "Người dùng",
-      "step": "Người dùng bổ sung tri thức riêng để các câu hỏi sau có căn cứ",
-      "ref": "/p2/insights/knowledge-base"
-    }
-  ],
-  "requirements": [
-    {
-      "code": "FR-AI-001",
-      "title": "Một cửa cho mọi lời gọi LLM",
-      "description": "Hệ thống phải gửi mọi lời gọi mô hình ngôn ngữ từ ai-orchestrator qua llm-gateway (POST /v1/infer), không gọi trực tiếp SDK của vendor.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "services/ai-orchestrator/engine/llm_router.py"
-    },
-    {
-      "code": "FR-AI-002",
-      "title": "Mặc định chạy Qwen tại chỗ",
-      "description": "Hệ thống phải dùng model nội bộ theo biến OLLAMA_MODEL (mặc định qwen2.5:14b) khi task không có rule định tuyến hoặc tenant không có sở thích động cơ.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "services/llm-gateway/routing.py"
-    },
-    {
-      "code": "FR-AI-003",
-      "title": "Vendor ngoài chỉ khi có đồng ý",
-      "description": "Hệ thống phải chỉ chuyển cờ consent_external sang gateway khi tenant_settings.consent_external_ai của tenant đang bật, và gateway phải hạ model external về model nội bộ khi cờ này là False.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "services/ai-orchestrator/engine/llm_router.py"
-    },
-    {
-      "code": "FR-AI-004",
-      "title": "Che PII trước khi gọi vendor",
-      "description": "Hệ thống phải thay email, số điện thoại Việt Nam và dãy 9–12 chữ số bằng nhãn [email], [phone], [id_number] trong prompt và trong tin nhắn vai user/system trước khi gửi ra vendor; hiện chưa che tên người và chưa khôi phục giá trị gốc trong câu trả lời.",
-      "priority": "Must",
-      "status": "Một phần",
-      "source": "services/llm-gateway/pii.py"
-    },
-    {
-      "code": "FR-AI-005",
-      "title": "Hạn mức token theo tenant",
-      "description": "Hệ thống phải trừ hạn mức llm_tokens_external hoặc llm_tokens_local trước khi gọi model và trả 429 khi vượt hạn mức; lỗi hạ tầng của bảng hạn mức không được chặn lời gọi.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "services/llm-gateway/tenant_quotas.py"
-    },
-    {
-      "code": "FR-AI-006",
-      "title": "Trần chi tiêu vendor theo tenant",
-      "description": "Hệ thống phải chuyển lời gọi external sang model nội bộ, không trả lỗi, khi tổng cost_cents của các lời gọi external trong ai_decision_audit đạt trần llm_budget_cents_external của tenant.",
-      "priority": "Should",
-      "status": "Đã có",
-      "source": "services/llm-gateway/external_budget.py"
-    },
-    {
-      "code": "FR-AI-007",
-      "title": "Kiểm tra đầu ra theo schema",
-      "description": "Hệ thống phải kiểm tra kết quả theo output_schema khi caller truyền vào, thử sửa đúng một vòng khi sai, và trả 502 nếu vòng sửa vẫn sai.",
-      "priority": "Should",
-      "status": "Đã có",
-      "source": "services/llm-gateway/output_validator.py"
-    },
-    {
-      "code": "FR-AI-008",
-      "title": "Công bố nội dung do AI tạo",
-      "description": "Hệ thống phải gắn vào mỗi kết quả suy luận một khối disclosure gồm generated_by_ai, model đã chạy, nơi chạy (internal/external) và câu thông báo tiếng Việt, tiếng Anh.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "services/llm-gateway/models.py"
-    },
-    {
-      "code": "FR-AI-009",
-      "title": "Ghim phiên bản model",
-      "description": "Hệ thống phải nhận cặp pinned_model và pinned_version cùng nhau (thiếu một trong hai trả 422) và ưu tiên model ghim hơn định tuyến theo task; hiện chỉ trace distiller truyền cặp này, các node AI của workflow chưa truyền.",
-      "priority": "Should",
-      "status": "Một phần",
-      "source": "services/llm-gateway/router.py"
-    },
-    {
-      "code": "FR-AI-010",
-      "title": "Ghi vết mỗi lời gọi AI",
-      "description": "Hệ thống phải ghi một dòng ai_decision_audit cho mỗi lời gọi suy luận, embedding và OCR, gồm phiên bản model, nhà cung cấp, consent, cờ đã che PII, độ trễ và chi phí.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "services/llm-gateway/ai_governance.py"
-    },
-    {
-      "code": "FR-AI-011",
-      "title": "Tự hạ về Qwen khi vendor lỗi",
-      "description": "Hệ thống phải gọi lại bằng model nội bộ khi vendor trả lỗi, thiếu khoá hoặc cầu dao đang mở, và phải ghi đúng model cùng nơi chạy thực tế vào kết quả, audit và disclosure.",
-      "priority": "Should",
-      "status": "Đã có",
-      "source": "services/llm-gateway/router.py"
-    },
-    {
-      "code": "FR-AI-012",
-      "title": "Embedding và OCR chỉ chạy tại chỗ",
-      "description": "Hệ thống phải chạy /v1/embed bằng BGE-M3 và /v1/ocr bằng model thị giác nội bộ, không có tham số nào cho phép gửi văn bản hay ảnh ra vendor.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "services/llm-gateway/router.py"
-    },
-    {
-      "code": "FR-AI-013",
-      "title": "Chọn động cơ AI theo doanh nghiệp",
-      "description": "Hệ thống phải cho MANAGER chọn động cơ local, anthropic hoặc openai, chọn model riêng cho phân tích, hội thoại và tài liệu, và chỉ nhận model có trong llm_models đúng nhà cung cấp.",
-      "priority": "Should",
-      "status": "Đã có",
-      "source": "API: PUT /ai-preferences"
-    },
-    {
-      "code": "FR-AI-014",
-      "title": "Tự đưa khoá vendor (BYOK)",
-      "description": "Hệ thống phải lưu khoá API của vendor do MANAGER nhập ở dạng mã hoá bằng khoá field của tenant, cho phép khai endpoint riêng, và chỉ trả về 4 ký tự cuối của khoá.",
-      "priority": "Should",
-      "status": "Đã có",
-      "source": "API: POST /ai-preferences/keys/{provider_key}"
-    },
-    {
-      "code": "FR-AI-015",
-      "title": "Chạy thử để biết model thật",
-      "description": "Hệ thống phải cho người dùng chạy thử một câu và trả về model đã chạy, nơi chạy, độ trễ và disclosure của chính lần gọi đó.",
-      "priority": "Could",
-      "status": "Đã có",
-      "source": "API: POST /ai-preferences/test"
-    },
-    {
-      "code": "FR-AI-016",
-      "title": "Ngân sách tháng cho vendor",
-      "description": "Hệ thống phải lưu ngân sách tháng (monthly_budget_cents) và hiển thị cạnh chi tiêu tháng này; giá trị này hiện chưa được gateway dùng để chặn hay hạ lời gọi.",
-      "priority": "Should",
-      "status": "Một phần",
-      "source": "services/ai-orchestrator/routers/ai_preferences.py"
-    },
-    {
-      "code": "FR-AI-017",
-      "title": "Trợ lý hội thoại trả lời theo dòng",
-      "description": "Hệ thống phải nhận câu hỏi của người dùng doanh nghiệp và trả câu trả lời dạng text/event-stream gồm các sự kiện thinking, tool_call, tool_result, message, error, done.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "API: POST /chat/enterprise/stream"
-    },
-    {
-      "code": "FR-AI-018",
-      "title": "Gọi tool có kiểm soát",
-      "description": "Hệ thống phải chạy tool của trợ lý qua một registry: lấy tenant và người dùng từ header do gateway gắn, từ chối tham số chứa định danh tenant, kiểm tra phạm vi và ghi decision_audit_log cho mỗi lần gọi.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "services/ai-orchestrator/chat/registry.py"
-    },
-    {
-      "code": "FR-AI-019",
-      "title": "Trợ lý tự giới thiệu là AI",
-      "description": "Hệ thống phải phát sự kiện SSE loại disclosure ở đầu mỗi lượt hội thoại; phía giao diện hook useChatStream chưa xử lý loại sự kiện này nên thông báo chưa hiển thị.",
-      "priority": "Must",
-      "status": "Một phần",
-      "source": "services/ai-orchestrator/chat/agent.py"
-    },
-    {
-      "code": "FR-AI-020",
-      "title": "Trợ lý cho nhân viên nền tảng",
-      "description": "Hệ thống phải cung cấp trợ lý phạm vi nền tảng chỉ cho vai trò SUPER_ADMIN, ADMIN, SUPPORT với ba tool tổng hợp nền tảng; hiện chưa có giao diện nào gọi endpoint này.",
-      "priority": "Could",
-      "status": "Một phần",
-      "source": "API: POST /chat/platform/stream"
-    },
-    {
-      "code": "FR-AI-021",
-      "title": "Kho tri thức bốn tầng",
-      "description": "Hệ thống phải cho tenant thêm tri thức riêng (tầng 4), liệt kê và tìm kiếm ngữ nghĩa trên tri thức toàn cục (tầng 1–3) cùng tri thức riêng của tenant.",
-      "priority": "Should",
-      "status": "Đã có",
-      "source": "API: POST /knowledge-base/documents"
-    },
-    {
-      "code": "FR-AI-022",
-      "title": "Cổng độ phủ tri thức",
-      "description": "Hệ thống phải tính độ phủ của tri thức nền (tầng 1 và 2) cho một câu hỏi và trả về một trong ba mức: đủ để khái quát, khái quát thận trọng, hoặc chưa đủ và không khái quát.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "services/ai-orchestrator/reasoning/knowledge/grounding.py"
-    },
-    {
-      "code": "FR-AI-023",
-      "title": "Hỏi đáp RAG kèm trích dẫn",
-      "description": "Hệ thống phải trả lời câu hỏi tự nhiên kèm danh sách trích dẫn, hỏi lại khi câu hỏi thiếu mốc thời gian, và trả 503 khi engine được chọn không sẵn sàng; chưa có màn /p2 nào gọi endpoint này.",
-      "priority": "Should",
-      "status": "Một phần",
-      "source": "API: POST /rag/answer"
-    },
-    {
-      "code": "FR-AI-024",
-      "title": "Bộ nhớ có điểm tin cậy suy giảm",
-      "description": "Hệ thống phải tính điểm tin cậy của mỗi bản ghi bộ nhớ bằng confidence nhân 0,5 mũ (tuổi/chu kỳ bán rã theo loại) và xếp mức fresh, aging, stale; tác vụ gộp và thăng hạng định kỳ chỉ chạy khi bật Temporal worker.",
-      "priority": "Should",
-      "status": "Một phần",
-      "source": "services/ai-orchestrator/reasoning/memory/types.py"
-    },
-    {
-      "code": "FR-AI-025",
-      "title": "Tham số AI cấp nền tảng",
-      "description": "Hệ thống phải cho SUPER_ADMIN hoặc ADMIN xem và sửa từng tham số trong platform_ai_config, kiểm tra giá trị theo kiểu và khoảng min/max khai trong chính dòng đó.",
-      "priority": "Should",
-      "status": "Đã có",
-      "source": "API: PATCH /platform/llm/config/{config_key}"
-    }
-  ],
-  "rules": [
-    {
-      "code": "RULE-AI-01",
-      "rule": "Không có consent_external thì mọi model external đều bị hạ về model nội bộ, ở cả ba nhánh: model_hint, sở thích của tenant và bảng llm_task_routing.",
-      "source": "services/llm-gateway/routing.py"
-    },
-    {
-      "code": "RULE-AI-02",
-      "rule": "Task có tên bắt đầu bằng chat. chỉ được ra vendor khi tenant bật riêng allow_chat_external.",
-      "source": "services/llm-gateway/routing.py"
-    },
-    {
-      "code": "RULE-AI-03",
-      "rule": "Sở thích động cơ của tenant do gateway tự đọc từ bảng tenant_ai_preferences; không nhận từ body của request. Tenant chưa có dòng nào thì chạy local.",
-      "source": "services/llm-gateway/preferences.py"
-    },
-    {
-      "code": "RULE-AI-04",
-      "rule": "Tenant chọn nhà cung cấp nhưng không chọn model thì gateway dùng fallback_model_id của task nếu cùng nhà cung cấp, nếu không thì dùng model đang active rẻ nhất của nhà cung cấp đó.",
-      "source": "services/llm-gateway/routing.py"
-    },
-    {
-      "code": "RULE-AI-05",
-      "rule": "Thứ tự lấy khoá vendor: khoá của tenant trước, khoá nền tảng sau và chỉ khi được phép (tắt ở production). Không có khoá thì hạ về Qwen, không trả lỗi 500.",
-      "source": "services/llm-gateway/tenant_keys.py"
-    },
-    {
-      "code": "RULE-AI-06",
-      "rule": "Tool của trợ lý không nhận enterprise_id, tenant_id, workspace_id, user_id, actor_id, admin_id từ tham số do model sinh ra; có một trong các khoá này thì lần gọi bị từ chối.",
-      "source": "services/ai-orchestrator/chat/registry.py"
-    },
-    {
-      "code": "RULE-AI-07",
-      "rule": "Mỗi lượt hội thoại chạy tối đa 3 vòng gọi tool, mỗi vòng tối đa 4 lần gọi tool.",
-      "source": "services/ai-orchestrator/chat/agent.py"
-    },
-    {
-      "code": "RULE-AI-08",
-      "rule": "Tenant chỉ ghi được tri thức tầng 4 của chính mình; tri thức tầng 1–3 do nền tảng seed và tenant chỉ đọc.",
-      "source": "services/ai-orchestrator/routers/knowledge_base.py"
-    },
-    {
-      "code": "RULE-AI-09",
-      "rule": "Độ phủ tri thức chỉ tính tài liệu tầng 1 và 2. Độ phủ từ 0,60 trở lên thì khái quát; từ 0,30 đến dưới 0,60 thì khái quát thận trọng; dưới 0,30 thì không khái quát. Hai ngưỡng chỉnh được bằng KAORI_KB_GEN_MIN và KAORI_KB_GEN_CAUTION.",
-      "source": "services/ai-orchestrator/reasoning/knowledge/grounding.py"
-    },
-    {
-      "code": "RULE-AI-10",
-      "rule": "Chu kỳ bán rã mặc định của bộ nhớ: SEMANTIC và PROCEDURAL 365 ngày, DECISION và OPERATIONAL 60 ngày, EPISODIC 30 ngày. Điểm từ 0,66 là fresh, từ 0,33 là aging, thấp hơn là stale.",
-      "source": "services/ai-orchestrator/reasoning/memory/types.py"
-    }
-  ],
-  "use_cases": [
-    {
-      "code": "UC-AI-01",
-      "name": "Hỏi trợ lý Kaori",
-      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
-      "goal": "Nhận câu trả lời bằng tiếng Việt dựa trên số liệu thật của doanh nghiệp.",
-      "trigger": "Người dùng gõ câu hỏi hoặc bấm một câu gợi ý ở cột Trợ lý Kaori.",
-      "preconditions": "Người dùng đã đăng nhập; gateway gắn X-Enterprise-ID, X-User-ID, X-User-Role từ JWT.",
-      "postconditions": "Câu trả lời hiển thị theo dòng; mỗi lần gọi tool có một dòng decision_audit_log; lời gọi model có một dòng ai_decision_audit.",
-      "main": [
-        "Người dùng gửi câu hỏi.",
-        "Hệ thống mở luồng SSE và phát sự kiện thinking, sau đó disclosure.",
-        "Hệ thống chấm điểm câu hỏi có cần tool hay không và gửi câu hỏi kèm danh sách tool phạm vi doanh nghiệp sang llm-gateway.",
-        "Model yêu cầu gọi tool; hệ thống chạy tool với tenant lấy từ JWT và phát tool_call, tool_result.",
-        "Hệ thống đưa kết quả tool lại cho model và nhận câu trả lời cuối.",
-        "Hệ thống phát sự kiện message rồi done."
-      ],
-      "alt": [
-        "AF-01: Model trả lời ngay không cần tool → hệ thống phát message và done.",
-        "AF-02: Câu hỏi có điểm cần-tool cao → hệ thống ép tool_choice=required để model phải gọi tool."
-      ],
-      "exceptions": [
-        "EX-01: Model xin quá 4 tool trong một vòng → hệ thống cắt bớt và báo lại cho model phần bị bỏ.",
-        "EX-02: Hết 3 vòng gọi tool → hệ thống dừng và trả phần văn bản model đã có.",
-        "EX-03: Tham số tool chứa định danh tenant → registry từ chối lần gọi đó.",
-        "EX-04: Không mở được luồng → giao diện hiện 'Lỗi khi mở stream.'"
-      ],
-      "requirements": [
-        "FR-AI-017",
-        "FR-AI-018",
-        "FR-AI-019",
-        "FR-AI-001"
-      ],
-      "screens": [
-        "/p2/dashboard/overview"
-      ]
-    },
-    {
-      "code": "UC-AI-02",
-      "name": "Chọn động cơ AI và nhập khoá vendor",
-      "actor": "MANAGER",
-      "goal": "Quyết định doanh nghiệp dùng Qwen tại chỗ hay vendor bên ngoài, bằng khoá của chính mình.",
-      "trigger": "MANAGER mở màn Cài đặt AI.",
-      "preconditions": "Người dùng có vai trò MANAGER (hoặc SUPER_ADMIN, ADMIN).",
-      "postconditions": "tenant_ai_preferences và tenant_llm_api_keys được cập nhật; mỗi thay đổi có một dòng decision_audit_log.",
-      "main": [
-        "Hệ thống hiển thị động cơ hiện tại, trạng thái khoá từng nhà cung cấp (4 ký tự cuối), danh sách model và chi tiêu tháng này.",
-        "MANAGER nhập khoá API cho nhà cung cấp muốn dùng, tuỳ chọn khai endpoint riêng.",
-        "Hệ thống mã hoá khoá bằng khoá field của tenant và lưu.",
-        "MANAGER chọn động cơ, model theo loại việc, cho phép hội thoại ra vendor hay không, ngân sách tháng, rồi lưu.",
-        "Hệ thống kiểm tra model thuộc đúng nhà cung cấp rồi lưu sở thích."
-      ],
-      "alt": [
-        "AF-01: MANAGER chọn lại Qwen tại chỗ → hệ thống lưu engine=local, các lời gọi sau chạy nội bộ.",
-        "AF-02: MANAGER xoá khoá của một nhà cung cấp → hệ thống xoá khoá; lời gọi external tới nhà cung cấp đó hạ về Qwen."
-      ],
-      "exceptions": [
-        "EX-01: Người dùng không phải MANAGER → 403 'Chỉ MANAGER mới đổi được cài đặt AI của doanh nghiệp.'",
-        "EX-02: Chọn vendor khi tenant chưa bật consent gửi ra ngoài → hệ thống vẫn lưu nhưng trả effective_local=true và màn hình cảnh báo chưa có hiệu lực.",
-        "EX-03: Chọn model không có trong llm_models, không còn active hoặc sai nhà cung cấp → 422, không lưu."
-      ],
-      "requirements": [
-        "FR-AI-013",
-        "FR-AI-014",
-        "FR-AI-016",
-        "FR-AI-003"
-      ],
-      "screens": [
-        "/p2/settings/ai",
-        "/p2/settings"
-      ]
-    },
-    {
-      "code": "UC-AI-03",
-      "name": "Chạy thử một câu",
-      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
-      "goal": "Biết chắc câu hỏi của mình đang được model nào xử lý và ở đâu.",
-      "trigger": "Người dùng bấm nút chạy thử trên màn Cài đặt AI.",
-      "preconditions": "llm-gateway đang chạy.",
-      "postconditions": "Màn hình hiện model_used, nơi chạy, độ trễ và disclosure của lần gọi.",
-      "main": [
-        "Người dùng bấm chạy thử.",
-        "Hệ thống gửi một prompt cố định sang llm-gateway với consent hiện tại của tenant.",
-        "Gateway định tuyến như một lời gọi thật và trả kết quả.",
-        "Hệ thống hiển thị model đã chạy, nơi chạy và độ trễ."
-      ],
-      "alt": [
-        "AF-01: Đã chọn vendor nhưng thiếu khoá hoặc thiếu consent → kết quả cho thấy model nội bộ đã chạy."
-      ],
-      "exceptions": [
-        "EX-01: Gateway lỗi hoặc không trả lời trong thời gian chờ (KAORI_AI_PROBE_TIMEOUT_S, mặc định 60 giây) → 502 'Không gọi được động cơ AI. Thử lại sau ít phút.'"
-      ],
-      "requirements": [
-        "FR-AI-015",
-        "FR-AI-008",
-        "FR-AI-011"
-      ],
-      "screens": [
-        "/p2/settings/ai"
-      ]
-    },
-    {
-      "code": "UC-AI-04",
-      "name": "Thêm tri thức riêng của doanh nghiệp",
-      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
-      "goal": "Đưa quy trình, mục tiêu, quy định nội bộ vào kho để AI có căn cứ khi trả lời.",
-      "trigger": "Người dùng mở form thêm tri thức trên màn Knowledge Base.",
-      "preconditions": "Người dùng đã đăng nhập; dịch vụ embedding nội bộ đang chạy.",
-      "postconditions": "Một dòng knowledge_documents tầng 4 của tenant được tạo, đã có vector và tìm được ngay.",
-      "main": [
-        "Người dùng nhập tiêu đề, nội dung, danh mục, nguồn, thẻ.",
-        "Hệ thống tạo embedding bằng BGE-M3 nội bộ.",
-        "Hệ thống lưu tài liệu với tier=4 và tenant_id của người gọi.",
-        "Màn hình tải lại danh sách và hiện tài liệu mới."
-      ],
-      "alt": [
-        "AF-01: Người dùng lọc danh sách theo danh mục trước khi thêm."
-      ],
-      "exceptions": [
-        "EX-01: Thiếu tiêu đề hoặc nội dung → hệ thống trả 422.",
-        "EX-02: Embedding thất bại → hệ thống trả 503 và không lưu tài liệu."
-      ],
-      "requirements": [
-        "FR-AI-021",
-        "FR-AI-012"
-      ],
-      "screens": [
-        "/p2/insights/knowledge-base"
-      ]
-    },
-    {
-      "code": "UC-AI-05",
-      "name": "Tra cứu kho tri thức",
-      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
-      "goal": "Tìm tri thức liên quan tới một câu hỏi theo ngữ nghĩa.",
-      "trigger": "Người dùng nhập câu tìm kiếm trên màn Knowledge Base.",
-      "preconditions": "Kho có tri thức toàn cục hoặc tri thức riêng của tenant.",
-      "postconditions": "Danh sách kết quả hiển thị kèm tầng, phạm vi và độ tương đồng.",
-      "main": [
-        "Người dùng nhập câu hỏi và bấm tìm.",
-        "Hệ thống tạo embedding cho câu hỏi.",
-        "Hệ thống tìm theo khoảng cách cosine trên tri thức toàn cục và tri thức của tenant.",
-        "Hệ thống trả tối đa 20 kết quả kèm similarity."
-      ],
-      "alt": [
-        "AF-01: Người dùng giới hạn tìm kiếm theo danh mục."
-      ],
-      "exceptions": [
-        "EX-01: Không có kết quả → màn hình hiện trạng thái rỗng.",
-        "EX-02: Embedding thất bại → hệ thống trả 503."
-      ],
-      "requirements": [
-        "FR-AI-021"
-      ],
-      "screens": [
-        "/p2/insights/knowledge-base"
-      ]
-    },
-    {
-      "code": "UC-AI-06",
-      "name": "Gọi suy luận qua cửa LLM",
-      "actor": "Hệ thống",
-      "goal": "Một service nội bộ nhận kết quả suy luận đã qua đủ các bước kiểm soát.",
-      "trigger": "Service nội bộ gửi POST /v1/infer với task, prompt hoặc messages, enterprise_id.",
-      "preconditions": "llm-gateway và Ollama đang chạy.",
-      "postconditions": "Kết quả có model_used, method, disclosure; hạn mức đã bị trừ; có dòng ai_decision_audit.",
-      "main": [
-        "Gateway chọn model: model ghim, rồi model_hint, rồi sở thích của tenant, rồi llm_task_routing, cuối cùng là Qwen.",
-        "Nếu là external, gateway kiểm tra trần ngân sách và tìm khoá vendor.",
-        "Nếu vẫn là external, gateway che PII trong prompt.",
-        "Gateway trừ hạn mức token theo loại external hoặc local.",
-        "Gateway gọi model và nhận kết quả.",
-        "Nếu có output_schema, gateway kiểm tra và sửa tối đa một vòng.",
-        "Gateway ghi audit và trả kết quả kèm disclosure."
-      ],
-      "alt": [
-        "AF-01: Có messages thay cho prompt → gateway chạy đường chat và trả thêm tool_calls, finish_reason.",
-        "AF-02: Chạm trần ngân sách hoặc không có khoá → gateway chuyển sang model nội bộ trước khi che PII và trừ hạn mức."
-      ],
-      "exceptions": [
-        "EX-01: Thiếu cả prompt và messages → 422.",
-        "EX-02: Chỉ có một trong hai trường pinned_model, pinned_version → 422.",
-        "EX-03: Vượt hạn mức token → 429.",
-        "EX-04: Vendor lỗi → gateway gọi lại bằng model nội bộ; nếu model nội bộ cũng lỗi → 502.",
-        "EX-05: Kết quả sai schema sau vòng sửa → 502."
-      ],
-      "requirements": [
-        "FR-AI-001",
-        "FR-AI-002",
-        "FR-AI-003",
-        "FR-AI-004",
-        "FR-AI-005",
-        "FR-AI-006",
-        "FR-AI-007",
-        "FR-AI-008",
-        "FR-AI-009",
-        "FR-AI-010",
-        "FR-AI-011"
-      ],
-      "screens": []
-    },
-    {
-      "code": "UC-AI-07",
-      "name": "Chỉnh tham số AI cấp nền tảng",
-      "actor": "SUPER_ADMIN, ADMIN",
-      "goal": "Điều chỉnh các ngưỡng vận hành AI mà không phải triển khai lại.",
-      "trigger": "Admin mở màn /platform/llm-config.",
-      "preconditions": "Người dùng là SUPER_ADMIN hoặc ADMIN của nền tảng.",
-      "postconditions": "Giá trị mới được lưu trong platform_ai_config.",
-      "main": [
-        "Hệ thống liệt kê các tham số kèm kiểu, khoảng cho phép, mô tả và cờ applied.",
-        "Admin sửa giá trị một tham số và lưu.",
-        "Hệ thống kiểm tra kiểu và khoảng min/max rồi cập nhật."
-      ],
-      "alt": [
-        "AF-01: Tham số có applied=false → màn hình vẫn hiển thị nhưng tham số chưa được mã nguồn đọc."
-      ],
-      "exceptions": [
-        "EX-01: Vai trò không phải SUPER_ADMIN hoặc ADMIN → 403.",
-        "EX-02: Giá trị sai kiểu hoặc ngoài khoảng → hệ thống từ chối."
-      ],
-      "requirements": [
-        "FR-AI-025"
-      ],
-      "screens": [
-        "/platform/llm-config"
-      ]
-    },
-    {
-      "code": "UC-AI-08",
-      "name": "Hỏi đáp trên tài liệu qua RAG",
-      "actor": "Hệ thống",
-      "goal": "Nhận câu trả lời có trích dẫn từ kho dữ liệu của tenant.",
-      "trigger": "Client gọi POST /rag/answer với query_text.",
-      "preconditions": "Tenant lấy từ header do gateway gắn; có ít nhất một engine RAG sẵn sàng.",
-      "postconditions": "Trả về answer, danh sách citations và engine đã dùng.",
-      "main": [
-        "Hệ thống kiểm tra câu hỏi có thiếu mốc thời gian hay không.",
-        "Hệ thống chọn engine theo đặc điểm câu hỏi và danh sách engine cho phép của tenant.",
-        "Engine truy xuất và trả câu trả lời kèm trích dẫn.",
-        "Hệ thống đánh dấu trích dẫn có ngày nằm ngoài kỳ được hỏi."
-      ],
-      "alt": [
-        "AF-01: Câu hỏi thiếu mốc thời gian → hệ thống trả needs_clarification=true kèm câu hỏi lại và các lựa chọn nhanh.",
-        "AF-02: Client gửi skip_clarify=true sau khi người dùng đã trả lời → hệ thống bỏ bước hỏi lại."
-      ],
-      "exceptions": [
-        "EX-01: Engine được chọn không sẵn sàng → 503."
-      ],
-      "requirements": [
-        "FR-AI-023",
-        "FR-AI-022"
-      ],
-      "screens": []
-    }
-  ],
-  "screens": [
-    {
-      "route": "/p2/settings/ai",
-      "name": "Cài đặt AI",
-      "actor": "MANAGER",
-      "goal": "Chọn động cơ AI, nhập khoá vendor, đặt ngân sách tháng và chạy thử một câu.",
-      "state": "wired",
-      "apis": [
-        "GET /ai-preferences",
-        "PUT /ai-preferences",
-        "POST /ai-preferences/keys/{provider_key}",
-        "DELETE /ai-preferences/keys/{provider_key}",
-        "POST /ai-preferences/test"
-      ],
-      "notes": "Component: frontend/components/p2/templates/fnew-settings-ai.tsx. Trong repo hiện tại tệp trang nằm ở frontend/app/(app)/settings/ai/page.tsx và sidebar trỏ tới /settings/ai."
-    },
-    {
-      "route": "/p2/insights/knowledge-base",
-      "name": "Knowledge Base (kho tri thức)",
-      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
-      "goal": "Duyệt, tìm kiếm ngữ nghĩa và thêm tri thức riêng của doanh nghiệp.",
-      "state": "wired",
-      "apis": [
-        "GET /knowledge-base/documents",
-        "POST /knowledge-base/documents",
-        "POST /knowledge-base/search"
-      ],
-      "notes": "Component: frontend/components/p2/templates/28-insight-knowledge-base.tsx, gọi qua knowledgeApi trong frontend/lib/api/client.ts."
-    },
-    {
-      "route": "/p2/dashboard/overview",
-      "name": "Bảng điều khiển — cột Trợ lý Kaori",
-      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
-      "goal": "Hỏi trợ lý ngay trên trang chủ và nhận câu trả lời theo dòng.",
-      "state": "wired",
-      "apis": [
-        "POST /chat/enterprise/stream"
-      ],
-      "notes": "Chỉ cột trợ lý (frontend/components/p2/nexus/assistant-rail.tsx) thuộc phân hệ này; phần còn lại của trang thuộc phân hệ bảng điều khiển. Ngăn kéo ChatPanel chỉ gắn ở khung giao diện cũ, không gắn trong khung /p2."
-    },
-    {
-      "route": "/platform/llm-config",
-      "name": "Cấu hình tham số AI",
-      "actor": "SUPER_ADMIN, ADMIN",
-      "goal": "Xem và sửa các tham số AI cấp nền tảng.",
-      "state": "wired",
-      "apis": [
-        "GET /platform/llm/config",
-        "PATCH /platform/llm/config/{config_key}"
-      ],
-      "notes": "Client: frontend/lib/api/llm-config.ts."
-    }
-  ],
-  "api_tags": [
-    "AI Preferences",
-    "Chat",
-    "Knowledge Base",
-    "RAG",
-    "LLM Operations"
-  ],
-  "tables": [
-    "knowledge_documents",
-    "memory_l3",
-    "llm_providers",
-    "llm_models",
-    "llm_task_routing",
-    "llm_token_usage_daily",
-    "llm_upgrade_tests",
-    "tenant_ai_preferences",
-    "tenant_llm_api_keys",
-    "platform_ai_config",
-    "ai_decision_audit",
-    "guardrail_violations",
-    "bronze_file_embeddings",
-    "pageindex_trees",
-    "docsage_schemas",
-    "docsage_extractions"
-  ],
-  "open_questions": [
-    "Ngân sách tháng nhập ở màn Cài đặt AI (monthly_budget_cents) chưa được gateway dùng; trần đang có hiệu lực là llm_budget_cents_external trong tenant_quotas, tính trên toàn bộ thời gian. Trần nào là chuẩn, và khi chạm trần thì hạ về Qwen im lặng hay phải báo cho MANAGER?",
-    "Tài liệu ghi tenant có data_residency_strict=true luôn chạy Qwen kể cả khi đã consent, nhưng gateway chưa có nhánh định tuyến nào đọc cờ này. Có cần bổ sung, và cờ lưu ở bảng nào?",
-    "Tài liệu mô tả che PII có khôi phục (nhãn <EMAIL_1>, <NAME_1>, khôi phục trong câu trả lời). Mã hiện tại che một chiều và không che tên người. Có chấp nhận câu trả lời của vendor chứa nhãn [email], [phone] hay phải làm bước khôi phục?",
-    "Guardrails (chặn prompt injection, giới hạn chủ đề, phát hiện bịa) có endpoint /guardrails/* riêng nhưng chưa nằm trong đường /v1/infer. Luật nào phải chặn cứng, luật nào chỉ ghi nhận?",
-    "Sự kiện disclosure của trợ lý chưa được giao diện hiển thị, và trong khung /p2 trợ lý chỉ xuất hiện ở trang chủ. Thông báo 'bạn đang trò chuyện với AI' hiện ở đâu, và có cần ngăn kéo hội thoại ở mọi màn /p2 cùng giao diện cho trợ lý phạm vi nền tảng không?",
-    "API thêm tri thức (POST /knowledge-base/documents) không kiểm tra vai trò. Vai trò nào được thêm tri thức riêng của doanh nghiệp, và có cần bước duyệt trước khi tri thức có hiệu lực không?",
-    "Endpoint /rag/answer chưa có màn /p2 nào gọi; trợ lý hiện dùng tool search_business_knowledge. Hỏi đáp trên tài liệu sẽ đi qua trợ lý hay có màn riêng?",
-    "Các node AI của workflow chưa truyền pinned_model và pinned_version. Việc ghim phiên bản model là bắt buộc cho mọi workflow hay chỉ cho workflow rủi ro cao?"
-  ]
+ "code": "AI",
+ "name": "Trợ lý AI và cửa LLM",
+ "name_en": "AI Assistant and LLM Gateway",
+ "description": "Phân hệ gom mọi lời gọi mô hình ngôn ngữ về một cửa duy nhất (llm-gateway) và cung cấp trợ lý hội thoại, kho tri thức, RAG và bộ nhớ cho các phân hệ khác dùng chung. Mặc định mọi suy luận chạy bằng Qwen tại chỗ; vendor bên ngoài chỉ chạy khi doanh nghiệp đồng ý và lời gọi tự yêu cầu.",
+ "purpose": "Doanh nghiệp đưa dữ liệu kinh doanh vào hệ thống nên cần biết chắc dữ liệu đó được mô hình nào xử lý và có rời khỏi máy chủ hay không. Phân hệ đặt một điểm kiểm soát duy nhất cho định tuyến model, che PII, hạn mức token, ngân sách và ghi vết, để các phân hệ khác không tự gọi SDK của vendor. Trợ lý hội thoại và kho tri thức cho người dùng không chuyên hỏi số liệu bằng tiếng Việt và nhận câu trả lời có nguồn. Cổng độ phủ tri thức buộc AI từ chối khi thiếu căn cứ thay vì tự suy diễn. Màn Cài đặt AI cho MANAGER tự chọn động cơ, nhập khoá riêng và xem model thật đã chạy.",
+ "scope_in": [
+  "Cửa LLM: POST /v1/infer, /v1/embed, /v1/ocr của llm-gateway",
+  "Định tuyến model theo task, sở thích động cơ của tenant và consent gửi ra ngoài",
+  "Che PII trước khi gọi vendor; hạn mức token; trần ngân sách vendor; ghi vết ai_decision_audit",
+  "Kiểm tra đầu ra theo JSON Schema kèm một vòng sửa",
+  "Công bố nội dung do AI tạo (disclosure) và ghim phiên bản model",
+  "Trợ lý hội thoại streaming (SSE) có gọi tool, phạm vi doanh nghiệp và phạm vi nền tảng",
+  "Kho tri thức 4 tầng (knowledge_documents) và cổng độ phủ tri thức",
+  "RAG ba engine (pgvector, pageindex, docsage) qua POST /rag/answer",
+  "Bộ nhớ 4 tầng có điểm tin cậy suy giảm theo thời gian",
+  "Màn Cài đặt AI (động cơ, BYOK, ngân sách, chạy thử) và màn cấu hình tham số AI cấp nền tảng",
+  "Ghi kết quả phân tích số vào kho tri thức tầng 4 của tenant"
+ ],
+ "scope_out": [
+  "Mô hình thị giác và embedding của vendor bên ngoài (OCR và embedding chỉ chạy local; mở ra vendor cần ADR riêng)",
+  "Semantic cache cho lời gọi LLM (cache_hit luôn False, ghi chú TODO trong services/llm-gateway/router.py)",
+  "Tự lưu trữ và huấn luyện model riêng (Phase 3)",
+  "Phân loại rủi ro, model card và sổ sự cố theo EU AI Act (thuộc phân hệ tuân thủ)",
+  "Bật/tắt consent gửi dữ liệu ra ngoài (nằm ở màn Cài đặt chung, không phải màn Cài đặt AI)",
+  "Guardrails chặn prompt trong đường suy luận: bộ luật có endpoint riêng nhưng chưa được gọi từ /v1/infer"
+ ],
+ "actors": [
+  {
+   "role": "MANAGER",
+   "can": "Chọn động cơ AI, nhập và xoá khoá vendor, đặt ngân sách tháng, chạy thử một câu; hỏi trợ lý; thêm tri thức riêng của doanh nghiệp"
+  },
+  {
+   "role": "OPERATOR",
+   "can": "Hỏi trợ lý, tra cứu và thêm tri thức riêng; xem màn Cài đặt AI và chạy thử nhưng không đổi được cấu hình"
+  },
+  {
+   "role": "ANALYST",
+   "can": "Hỏi trợ lý, tra cứu kho tri thức; API thêm tri thức hiện không kiểm tra vai trò nên cũng thêm được"
+  },
+  {
+   "role": "VIEWER",
+   "can": "Hỏi trợ lý, tra cứu kho tri thức; API thêm tri thức hiện không kiểm tra vai trò nên cũng thêm được"
+  },
+  {
+   "role": "SUPER_ADMIN",
+   "can": "Chỉnh tham số AI cấp nền tảng tại /platform/llm-config; gọi trợ lý phạm vi nền tảng qua API"
+  },
+  {
+   "role": "ADMIN",
+   "can": "Chỉnh tham số AI cấp nền tảng; gọi trợ lý phạm vi nền tảng qua API"
+  },
+  {
+   "role": "SUPPORT",
+   "can": "Gọi trợ lý phạm vi nền tảng qua API"
+  },
+  {
+   "role": "Hệ thống",
+   "can": "Các service nội bộ gọi suy luận, embedding và OCR qua llm-gateway"
+  }
+ ],
+ "process": [
+  {
+   "actor": "Người dùng",
+   "step": "MANAGER mở Cài đặt AI, xem động cơ đang dùng, khoá đã nhập và chi tiêu tháng này",
+   "ref": "/p2/settings/ai"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "MANAGER chọn động cơ (Qwen tại chỗ, Claude hoặc ChatGPT), nhập khoá vendor và lưu",
+   "ref": "UC-AI-02"
+  },
+  {
+   "actor": "Hệ thống",
+   "step": "Lưu sở thích vào tenant_ai_preferences, mã hoá khoá bằng khoá field của tenant, ghi decision_audit_log",
+   "ref": "UC-AI-02"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "Người dùng đặt câu hỏi cho trợ lý ở cột Trợ lý Kaori",
+   "ref": "UC-AI-01"
+  },
+  {
+   "actor": "Hệ thống",
+   "step": "Orchestrator đọc consent của tenant, gửi yêu cầu sang llm-gateway kèm task và danh sách tool",
+   "ref": "UC-AI-06"
+  },
+  {
+   "actor": "Hệ thống",
+   "step": "llm-gateway chọn model, kiểm tra ngân sách và khoá, che PII nếu ra vendor, trừ hạn mức rồi gọi model",
+   "ref": "UC-AI-06"
+  },
+  {
+   "actor": "AI",
+   "step": "Model trả lời hoặc yêu cầu gọi tool; trợ lý chạy tool theo JWT của người dùng và đưa kết quả lại cho model",
+   "ref": "UC-AI-01"
+  },
+  {
+   "actor": "Hệ thống",
+   "step": "Ghi ai_decision_audit, gắn disclosure vào kết quả và trả câu trả lời theo dòng SSE",
+   "ref": "UC-AI-01"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "Người dùng bổ sung tri thức riêng để các câu hỏi sau có căn cứ",
+   "ref": "/p2/insights/knowledge-base"
+  }
+ ],
+ "requirements": [
+  {
+   "code": "FR-AI-001",
+   "title": "Một cửa cho mọi lời gọi LLM",
+   "description": "Hệ thống phải gửi mọi lời gọi mô hình ngôn ngữ từ ai-orchestrator qua llm-gateway (POST /v1/infer), không gọi trực tiếp SDK của vendor.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "services/ai-orchestrator/engine/llm_router.py"
+  },
+  {
+   "code": "FR-AI-002",
+   "title": "Mặc định chạy Qwen tại chỗ",
+   "description": "Hệ thống phải dùng model nội bộ theo biến OLLAMA_MODEL (mặc định qwen2.5:14b) khi task không có rule định tuyến hoặc tenant không có sở thích động cơ.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "services/llm-gateway/routing.py"
+  },
+  {
+   "code": "FR-AI-003",
+   "title": "Vendor ngoài chỉ khi có đồng ý",
+   "description": "Hệ thống phải chỉ chuyển cờ consent_external sang gateway khi tenant_settings.consent_external_ai của tenant đang bật, và gateway phải hạ model external về model nội bộ khi cờ này là False.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "services/ai-orchestrator/engine/llm_router.py"
+  },
+  {
+   "code": "FR-AI-004",
+   "title": "Che PII trước khi gọi vendor",
+   "description": "Hệ thống phải thay email, số điện thoại Việt Nam và dãy 9–12 chữ số bằng nhãn [email], [phone], [id_number] trong prompt và trong tin nhắn vai user/system trước khi gửi ra vendor; hiện chưa che tên người và chưa khôi phục giá trị gốc trong câu trả lời.",
+   "priority": "Must",
+   "status": "Một phần",
+   "source": "services/llm-gateway/pii.py"
+  },
+  {
+   "code": "FR-AI-005",
+   "title": "Hạn mức token theo tenant",
+   "description": "Hệ thống phải trừ hạn mức llm_tokens_external hoặc llm_tokens_local trước khi gọi model và trả 429 khi vượt hạn mức; lỗi hạ tầng của bảng hạn mức không được chặn lời gọi.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "services/llm-gateway/tenant_quotas.py"
+  },
+  {
+   "code": "FR-AI-006",
+   "title": "Trần chi tiêu vendor theo tenant",
+   "description": "Hệ thống phải chuyển lời gọi external sang model nội bộ, không trả lỗi, khi tổng cost_cents của các lời gọi external trong ai_decision_audit đạt trần llm_budget_cents_external của tenant.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "services/llm-gateway/external_budget.py"
+  },
+  {
+   "code": "FR-AI-007",
+   "title": "Kiểm tra đầu ra theo schema",
+   "description": "Hệ thống phải kiểm tra kết quả theo output_schema khi caller truyền vào, thử sửa đúng một vòng khi sai, và trả 502 nếu vòng sửa vẫn sai.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "services/llm-gateway/output_validator.py"
+  },
+  {
+   "code": "FR-AI-008",
+   "title": "Công bố nội dung do AI tạo",
+   "description": "Hệ thống phải gắn vào mỗi kết quả suy luận một khối disclosure gồm generated_by_ai, model đã chạy, nơi chạy (internal/external) và câu thông báo tiếng Việt, tiếng Anh.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "services/llm-gateway/models.py"
+  },
+  {
+   "code": "FR-AI-009",
+   "title": "Ghim phiên bản model",
+   "description": "Hệ thống phải nhận cặp pinned_model và pinned_version cùng nhau (thiếu một trong hai trả 422) và ưu tiên model ghim hơn định tuyến theo task; hiện chỉ trace distiller truyền cặp này, các node AI của workflow chưa truyền.",
+   "priority": "Should",
+   "status": "Một phần",
+   "source": "services/llm-gateway/router.py"
+  },
+  {
+   "code": "FR-AI-010",
+   "title": "Ghi vết mỗi lời gọi AI",
+   "description": "Hệ thống phải ghi một dòng ai_decision_audit cho mỗi lời gọi suy luận, embedding và OCR, gồm phiên bản model, nhà cung cấp, consent, cờ đã che PII, độ trễ và chi phí.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "services/llm-gateway/ai_governance.py"
+  },
+  {
+   "code": "FR-AI-011",
+   "title": "Tự hạ về Qwen khi vendor lỗi",
+   "description": "Hệ thống phải gọi lại bằng model nội bộ khi vendor trả lỗi, thiếu khoá hoặc cầu dao đang mở, và phải ghi đúng model cùng nơi chạy thực tế vào kết quả, audit và disclosure.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "services/llm-gateway/router.py"
+  },
+  {
+   "code": "FR-AI-012",
+   "title": "Embedding và OCR chỉ chạy tại chỗ",
+   "description": "Hệ thống phải chạy /v1/embed bằng BGE-M3 và /v1/ocr bằng model thị giác nội bộ, không có tham số nào cho phép gửi văn bản hay ảnh ra vendor.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "services/llm-gateway/router.py"
+  },
+  {
+   "code": "FR-AI-013",
+   "title": "Chọn động cơ AI theo doanh nghiệp",
+   "description": "Hệ thống phải cho MANAGER chọn động cơ local, anthropic hoặc openai, chọn model riêng cho phân tích, hội thoại và tài liệu, và chỉ nhận model có trong llm_models đúng nhà cung cấp.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "API: PUT /ai-preferences"
+  },
+  {
+   "code": "FR-AI-014",
+   "title": "Tự đưa khoá vendor (BYOK)",
+   "description": "Hệ thống phải lưu khoá API của vendor do MANAGER nhập ở dạng mã hoá bằng khoá field của tenant, cho phép khai endpoint riêng, và chỉ trả về 4 ký tự cuối của khoá.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "API: POST /ai-preferences/keys/{provider_key}"
+  },
+  {
+   "code": "FR-AI-015",
+   "title": "Chạy thử để biết model thật",
+   "description": "Hệ thống phải cho người dùng chạy thử một câu và trả về model đã chạy, nơi chạy, độ trễ và disclosure của chính lần gọi đó.",
+   "priority": "Could",
+   "status": "Đã có",
+   "source": "API: POST /ai-preferences/test"
+  },
+  {
+   "code": "FR-AI-016",
+   "title": "Ngân sách tháng cho vendor",
+   "description": "Hệ thống phải lưu ngân sách tháng (monthly_budget_cents) và hiển thị cạnh chi tiêu tháng này; giá trị này hiện chưa được gateway dùng để chặn hay hạ lời gọi.",
+   "priority": "Should",
+   "status": "Một phần",
+   "source": "services/ai-orchestrator/routers/ai_preferences.py"
+  },
+  {
+   "code": "FR-AI-017",
+   "title": "Trợ lý hội thoại trả lời theo dòng",
+   "description": "Hệ thống phải nhận câu hỏi của người dùng doanh nghiệp và trả câu trả lời dạng text/event-stream gồm các sự kiện thinking, tool_call, tool_result, message, error, done.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "API: POST /chat/enterprise/stream"
+  },
+  {
+   "code": "FR-AI-018",
+   "title": "Gọi tool có kiểm soát",
+   "description": "Hệ thống phải chạy tool của trợ lý qua một registry: lấy tenant và người dùng từ header do gateway gắn, từ chối tham số chứa định danh tenant, kiểm tra phạm vi và ghi decision_audit_log cho mỗi lần gọi.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "services/ai-orchestrator/chat/registry.py"
+  },
+  {
+   "code": "FR-AI-019",
+   "title": "Trợ lý tự giới thiệu là AI",
+   "description": "Hệ thống phải phát sự kiện SSE loại disclosure ở đầu mỗi lượt hội thoại; phía giao diện hook useChatStream chưa xử lý loại sự kiện này nên thông báo chưa hiển thị.",
+   "priority": "Must",
+   "status": "Một phần",
+   "source": "services/ai-orchestrator/chat/agent.py"
+  },
+  {
+   "code": "FR-AI-020",
+   "title": "Trợ lý cho nhân viên nền tảng",
+   "description": "Hệ thống phải cung cấp trợ lý phạm vi nền tảng chỉ cho vai trò SUPER_ADMIN, ADMIN, SUPPORT với ba tool tổng hợp nền tảng; hiện chưa có giao diện nào gọi endpoint này.",
+   "priority": "Could",
+   "status": "Một phần",
+   "source": "API: POST /chat/platform/stream"
+  },
+  {
+   "code": "FR-AI-021",
+   "title": "Kho tri thức bốn tầng",
+   "description": "Hệ thống phải cho tenant thêm tri thức riêng (tầng 4), liệt kê và tìm kiếm ngữ nghĩa trên tri thức toàn cục (tầng 1–3) cùng tri thức riêng của tenant.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "API: POST /knowledge-base/documents"
+  },
+  {
+   "code": "FR-AI-022",
+   "title": "Cổng độ phủ tri thức",
+   "description": "Hệ thống phải tính độ phủ của tri thức nền (tầng 1 và 2) cho một câu hỏi và trả về một trong ba mức: đủ để khái quát, khái quát thận trọng, hoặc chưa đủ và không khái quát.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "services/ai-orchestrator/reasoning/knowledge/grounding.py"
+  },
+  {
+   "code": "FR-AI-023",
+   "title": "Hỏi đáp RAG kèm trích dẫn",
+   "description": "Hệ thống phải trả lời câu hỏi tự nhiên kèm danh sách trích dẫn, hỏi lại khi câu hỏi thiếu mốc thời gian, và trả 503 khi engine được chọn không sẵn sàng; chưa có màn /p2 nào gọi endpoint này.",
+   "priority": "Should",
+   "status": "Một phần",
+   "source": "API: POST /rag/answer"
+  },
+  {
+   "code": "FR-AI-024",
+   "title": "Bộ nhớ có điểm tin cậy suy giảm",
+   "description": "Hệ thống phải tính điểm tin cậy của mỗi bản ghi bộ nhớ bằng confidence nhân 0,5 mũ (tuổi/chu kỳ bán rã theo loại) và xếp mức fresh, aging, stale; tác vụ gộp và thăng hạng định kỳ chỉ chạy khi bật Temporal worker.",
+   "priority": "Should",
+   "status": "Một phần",
+   "source": "services/ai-orchestrator/reasoning/memory/types.py"
+  },
+  {
+   "code": "FR-AI-025",
+   "title": "Tham số AI cấp nền tảng",
+   "description": "Hệ thống phải cho SUPER_ADMIN hoặc ADMIN xem và sửa từng tham số trong platform_ai_config, kiểm tra giá trị theo kiểu và khoảng min/max khai trong chính dòng đó.",
+   "priority": "Should",
+   "status": "Đã có",
+   "source": "API: PATCH /platform/llm/config/{config_key}"
+  }
+ ],
+ "rules": [
+  {
+   "code": "RULE-AI-01",
+   "rule": "Không có consent_external thì mọi model external đều bị hạ về model nội bộ, ở cả ba nhánh: model_hint, sở thích của tenant và bảng llm_task_routing.",
+   "source": "services/llm-gateway/routing.py"
+  },
+  {
+   "code": "RULE-AI-02",
+   "rule": "Task có tên bắt đầu bằng chat. chỉ được ra vendor khi tenant bật riêng allow_chat_external.",
+   "source": "services/llm-gateway/routing.py"
+  },
+  {
+   "code": "RULE-AI-03",
+   "rule": "Sở thích động cơ của tenant do gateway tự đọc từ bảng tenant_ai_preferences; không nhận từ body của request. Tenant chưa có dòng nào thì chạy local.",
+   "source": "services/llm-gateway/preferences.py"
+  },
+  {
+   "code": "RULE-AI-04",
+   "rule": "Tenant chọn nhà cung cấp nhưng không chọn model thì gateway dùng fallback_model_id của task nếu cùng nhà cung cấp, nếu không thì dùng model đang active rẻ nhất của nhà cung cấp đó.",
+   "source": "services/llm-gateway/routing.py"
+  },
+  {
+   "code": "RULE-AI-05",
+   "rule": "Thứ tự lấy khoá vendor: khoá của tenant trước, khoá nền tảng sau và chỉ khi được phép (tắt ở production). Không có khoá thì hạ về Qwen, không trả lỗi 500.",
+   "source": "services/llm-gateway/tenant_keys.py"
+  },
+  {
+   "code": "RULE-AI-06",
+   "rule": "Tool của trợ lý không nhận enterprise_id, tenant_id, workspace_id, user_id, actor_id, admin_id từ tham số do model sinh ra; có một trong các khoá này thì lần gọi bị từ chối.",
+   "source": "services/ai-orchestrator/chat/registry.py"
+  },
+  {
+   "code": "RULE-AI-07",
+   "rule": "Mỗi lượt hội thoại chạy tối đa 3 vòng gọi tool, mỗi vòng tối đa 4 lần gọi tool.",
+   "source": "services/ai-orchestrator/chat/agent.py"
+  },
+  {
+   "code": "RULE-AI-08",
+   "rule": "Tenant chỉ ghi được tri thức tầng 4 của chính mình; tri thức tầng 1–3 do nền tảng seed và tenant chỉ đọc.",
+   "source": "services/ai-orchestrator/routers/knowledge_base.py"
+  },
+  {
+   "code": "RULE-AI-09",
+   "rule": "Độ phủ tri thức chỉ tính tài liệu tầng 1 và 2. Độ phủ từ 0,60 trở lên thì khái quát; từ 0,30 đến dưới 0,60 thì khái quát thận trọng; dưới 0,30 thì không khái quát. Hai ngưỡng chỉnh được bằng KAORI_KB_GEN_MIN và KAORI_KB_GEN_CAUTION.",
+   "source": "services/ai-orchestrator/reasoning/knowledge/grounding.py"
+  },
+  {
+   "code": "RULE-AI-10",
+   "rule": "Chu kỳ bán rã mặc định của bộ nhớ: SEMANTIC và PROCEDURAL 365 ngày, DECISION và OPERATIONAL 60 ngày, EPISODIC 30 ngày. Điểm từ 0,66 là fresh, từ 0,33 là aging, thấp hơn là stale.",
+   "source": "services/ai-orchestrator/reasoning/memory/types.py"
+  }
+ ],
+ "use_cases": [
+  {
+   "code": "UC-AI-01",
+   "name": "Hỏi trợ lý Kaori",
+   "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+   "goal": "Nhận câu trả lời bằng tiếng Việt dựa trên số liệu thật của doanh nghiệp.",
+   "trigger": "Người dùng gõ câu hỏi hoặc bấm một câu gợi ý ở cột Trợ lý Kaori.",
+   "preconditions": "Người dùng đã đăng nhập; gateway gắn X-Enterprise-ID, X-User-ID, X-User-Role từ JWT.",
+   "postconditions": "Câu trả lời hiển thị theo dòng; mỗi lần gọi tool có một dòng decision_audit_log; lời gọi model có một dòng ai_decision_audit.",
+   "main": [
+    "Người dùng gửi câu hỏi.",
+    "Hệ thống mở luồng SSE và phát sự kiện thinking, sau đó disclosure.",
+    "Hệ thống chấm điểm câu hỏi có cần tool hay không và gửi câu hỏi kèm danh sách tool phạm vi doanh nghiệp sang llm-gateway.",
+    "Model yêu cầu gọi tool; hệ thống chạy tool với tenant lấy từ JWT và phát tool_call, tool_result.",
+    "Hệ thống đưa kết quả tool lại cho model và nhận câu trả lời cuối.",
+    "Hệ thống phát sự kiện message rồi done."
+   ],
+   "alt": [
+    "AF-01: Model trả lời ngay không cần tool → hệ thống phát message và done.",
+    "AF-02: Câu hỏi có điểm cần-tool cao → hệ thống ép tool_choice=required để model phải gọi tool."
+   ],
+   "exceptions": [
+    "EX-01: Model xin quá 4 tool trong một vòng → hệ thống cắt bớt và báo lại cho model phần bị bỏ.",
+    "EX-02: Hết 3 vòng gọi tool → hệ thống dừng và trả phần văn bản model đã có.",
+    "EX-03: Tham số tool chứa định danh tenant → registry từ chối lần gọi đó.",
+    "EX-04: Không mở được luồng → giao diện hiện 'Lỗi khi mở stream.'"
+   ],
+   "requirements": [
+    "FR-AI-017",
+    "FR-AI-018",
+    "FR-AI-019",
+    "FR-AI-001"
+   ],
+   "screens": [
+    "/p2/dashboard/overview"
+   ]
+  },
+  {
+   "code": "UC-AI-02",
+   "name": "Chọn động cơ AI và nhập khoá vendor",
+   "actor": "MANAGER",
+   "goal": "Quyết định doanh nghiệp dùng Qwen tại chỗ hay vendor bên ngoài, bằng khoá của chính mình.",
+   "trigger": "MANAGER mở màn Cài đặt AI.",
+   "preconditions": "Người dùng có vai trò MANAGER (hoặc SUPER_ADMIN, ADMIN).",
+   "postconditions": "tenant_ai_preferences và tenant_llm_api_keys được cập nhật; mỗi thay đổi có một dòng decision_audit_log.",
+   "main": [
+    "Hệ thống hiển thị động cơ hiện tại, trạng thái khoá từng nhà cung cấp (4 ký tự cuối), danh sách model và chi tiêu tháng này.",
+    "MANAGER nhập khoá API cho nhà cung cấp muốn dùng, tuỳ chọn khai endpoint riêng.",
+    "Hệ thống mã hoá khoá bằng khoá field của tenant và lưu.",
+    "MANAGER chọn động cơ, model theo loại việc, cho phép hội thoại ra vendor hay không, ngân sách tháng, rồi lưu.",
+    "Hệ thống kiểm tra model thuộc đúng nhà cung cấp rồi lưu sở thích."
+   ],
+   "alt": [
+    "AF-01: MANAGER chọn lại Qwen tại chỗ → hệ thống lưu engine=local, các lời gọi sau chạy nội bộ.",
+    "AF-02: MANAGER xoá khoá của một nhà cung cấp → hệ thống xoá khoá; lời gọi external tới nhà cung cấp đó hạ về Qwen."
+   ],
+   "exceptions": [
+    "EX-01: Người dùng không phải MANAGER → 403 'Chỉ MANAGER mới đổi được cài đặt AI của doanh nghiệp.'",
+    "EX-02: Chọn vendor khi tenant chưa bật consent gửi ra ngoài → hệ thống vẫn lưu nhưng trả effective_local=true và màn hình cảnh báo chưa có hiệu lực.",
+    "EX-03: Chọn model không có trong llm_models, không còn active hoặc sai nhà cung cấp → 422, không lưu."
+   ],
+   "requirements": [
+    "FR-AI-013",
+    "FR-AI-014",
+    "FR-AI-016",
+    "FR-AI-003"
+   ],
+   "screens": [
+    "/p2/settings/ai",
+    "/p2/settings"
+   ]
+  },
+  {
+   "code": "UC-AI-03",
+   "name": "Chạy thử một câu",
+   "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+   "goal": "Biết chắc câu hỏi của mình đang được model nào xử lý và ở đâu.",
+   "trigger": "Người dùng bấm nút chạy thử trên màn Cài đặt AI.",
+   "preconditions": "llm-gateway đang chạy.",
+   "postconditions": "Màn hình hiện model_used, nơi chạy, độ trễ và disclosure của lần gọi.",
+   "main": [
+    "Người dùng bấm chạy thử.",
+    "Hệ thống gửi một prompt cố định sang llm-gateway với consent hiện tại của tenant.",
+    "Gateway định tuyến như một lời gọi thật và trả kết quả.",
+    "Hệ thống hiển thị model đã chạy, nơi chạy và độ trễ."
+   ],
+   "alt": [
+    "AF-01: Đã chọn vendor nhưng thiếu khoá hoặc thiếu consent → kết quả cho thấy model nội bộ đã chạy."
+   ],
+   "exceptions": [
+    "EX-01: Gateway lỗi hoặc không trả lời trong thời gian chờ (KAORI_AI_PROBE_TIMEOUT_S, mặc định 60 giây) → 502 'Không gọi được động cơ AI. Thử lại sau ít phút.'"
+   ],
+   "requirements": [
+    "FR-AI-015",
+    "FR-AI-008",
+    "FR-AI-011"
+   ],
+   "screens": [
+    "/p2/settings/ai"
+   ]
+  },
+  {
+   "code": "UC-AI-04",
+   "name": "Thêm tri thức riêng của doanh nghiệp",
+   "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+   "goal": "Đưa quy trình, mục tiêu, quy định nội bộ vào kho để AI có căn cứ khi trả lời.",
+   "trigger": "Người dùng mở form thêm tri thức trên màn Knowledge Base.",
+   "preconditions": "Người dùng đã đăng nhập; dịch vụ embedding nội bộ đang chạy.",
+   "postconditions": "Một dòng knowledge_documents tầng 4 của tenant được tạo, đã có vector và tìm được ngay.",
+   "main": [
+    "Người dùng nhập tiêu đề, nội dung, danh mục, nguồn, thẻ.",
+    "Hệ thống tạo embedding bằng BGE-M3 nội bộ.",
+    "Hệ thống lưu tài liệu với tier=4 và tenant_id của người gọi.",
+    "Màn hình tải lại danh sách và hiện tài liệu mới."
+   ],
+   "alt": [
+    "AF-01: Người dùng lọc danh sách theo danh mục trước khi thêm."
+   ],
+   "exceptions": [
+    "EX-01: Thiếu tiêu đề hoặc nội dung → hệ thống trả 422.",
+    "EX-02: Embedding thất bại → hệ thống trả 503 và không lưu tài liệu."
+   ],
+   "requirements": [
+    "FR-AI-021",
+    "FR-AI-012"
+   ],
+   "screens": [
+    "/p2/insights/knowledge-base"
+   ]
+  },
+  {
+   "code": "UC-AI-05",
+   "name": "Tra cứu kho tri thức",
+   "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+   "goal": "Tìm tri thức liên quan tới một câu hỏi theo ngữ nghĩa.",
+   "trigger": "Người dùng nhập câu tìm kiếm trên màn Knowledge Base.",
+   "preconditions": "Kho có tri thức toàn cục hoặc tri thức riêng của tenant.",
+   "postconditions": "Danh sách kết quả hiển thị kèm tầng, phạm vi và độ tương đồng.",
+   "main": [
+    "Người dùng nhập câu hỏi và bấm tìm.",
+    "Hệ thống tạo embedding cho câu hỏi.",
+    "Hệ thống tìm theo khoảng cách cosine trên tri thức toàn cục và tri thức của tenant.",
+    "Hệ thống trả tối đa 20 kết quả kèm similarity."
+   ],
+   "alt": [
+    "AF-01: Người dùng giới hạn tìm kiếm theo danh mục."
+   ],
+   "exceptions": [
+    "EX-01: Không có kết quả → màn hình hiện trạng thái rỗng.",
+    "EX-02: Embedding thất bại → hệ thống trả 503."
+   ],
+   "requirements": [
+    "FR-AI-021"
+   ],
+   "screens": [
+    "/p2/insights/knowledge-base"
+   ]
+  },
+  {
+   "code": "UC-AI-06",
+   "name": "Gọi suy luận qua cửa LLM",
+   "actor": "Hệ thống",
+   "goal": "Một service nội bộ nhận kết quả suy luận đã qua đủ các bước kiểm soát.",
+   "trigger": "Service nội bộ gửi POST /v1/infer với task, prompt hoặc messages, enterprise_id.",
+   "preconditions": "llm-gateway và Ollama đang chạy.",
+   "postconditions": "Kết quả có model_used, method, disclosure; hạn mức đã bị trừ; có dòng ai_decision_audit.",
+   "main": [
+    "Gateway chọn model: model ghim, rồi model_hint, rồi sở thích của tenant, rồi llm_task_routing, cuối cùng là Qwen.",
+    "Nếu là external, gateway kiểm tra trần ngân sách và tìm khoá vendor.",
+    "Nếu vẫn là external, gateway che PII trong prompt.",
+    "Gateway trừ hạn mức token theo loại external hoặc local.",
+    "Gateway gọi model và nhận kết quả.",
+    "Nếu có output_schema, gateway kiểm tra và sửa tối đa một vòng.",
+    "Gateway ghi audit và trả kết quả kèm disclosure."
+   ],
+   "alt": [
+    "AF-01: Có messages thay cho prompt → gateway chạy đường chat và trả thêm tool_calls, finish_reason.",
+    "AF-02: Chạm trần ngân sách hoặc không có khoá → gateway chuyển sang model nội bộ trước khi che PII và trừ hạn mức."
+   ],
+   "exceptions": [
+    "EX-01: Thiếu cả prompt và messages → 422.",
+    "EX-02: Chỉ có một trong hai trường pinned_model, pinned_version → 422.",
+    "EX-03: Vượt hạn mức token → 429.",
+    "EX-04: Vendor lỗi → gateway gọi lại bằng model nội bộ; nếu model nội bộ cũng lỗi → 502.",
+    "EX-05: Kết quả sai schema sau vòng sửa → 502."
+   ],
+   "requirements": [
+    "FR-AI-001",
+    "FR-AI-002",
+    "FR-AI-003",
+    "FR-AI-004",
+    "FR-AI-005",
+    "FR-AI-006",
+    "FR-AI-007",
+    "FR-AI-008",
+    "FR-AI-009",
+    "FR-AI-010",
+    "FR-AI-011"
+   ],
+   "screens": []
+  },
+  {
+   "code": "UC-AI-07",
+   "name": "Chỉnh tham số AI cấp nền tảng",
+   "actor": "SUPER_ADMIN, ADMIN",
+   "goal": "Điều chỉnh các ngưỡng vận hành AI mà không phải triển khai lại.",
+   "trigger": "Admin mở màn /platform/llm-config.",
+   "preconditions": "Người dùng là SUPER_ADMIN hoặc ADMIN của nền tảng.",
+   "postconditions": "Giá trị mới được lưu trong platform_ai_config.",
+   "main": [
+    "Hệ thống liệt kê các tham số kèm kiểu, khoảng cho phép, mô tả và cờ applied.",
+    "Admin sửa giá trị một tham số và lưu.",
+    "Hệ thống kiểm tra kiểu và khoảng min/max rồi cập nhật."
+   ],
+   "alt": [
+    "AF-01: Tham số có applied=false → màn hình vẫn hiển thị nhưng tham số chưa được mã nguồn đọc."
+   ],
+   "exceptions": [
+    "EX-01: Vai trò không phải SUPER_ADMIN hoặc ADMIN → 403.",
+    "EX-02: Giá trị sai kiểu hoặc ngoài khoảng → hệ thống từ chối."
+   ],
+   "requirements": [
+    "FR-AI-025"
+   ],
+   "screens": [
+    "/platform/llm-config"
+   ]
+  },
+  {
+   "code": "UC-AI-08",
+   "name": "Hỏi đáp trên tài liệu qua RAG",
+   "actor": "Hệ thống",
+   "goal": "Nhận câu trả lời có trích dẫn từ kho dữ liệu của tenant.",
+   "trigger": "Client gọi POST /rag/answer với query_text.",
+   "preconditions": "Tenant lấy từ header do gateway gắn; có ít nhất một engine RAG sẵn sàng.",
+   "postconditions": "Trả về answer, danh sách citations và engine đã dùng.",
+   "main": [
+    "Hệ thống kiểm tra câu hỏi có thiếu mốc thời gian hay không.",
+    "Hệ thống chọn engine theo đặc điểm câu hỏi và danh sách engine cho phép của tenant.",
+    "Engine truy xuất và trả câu trả lời kèm trích dẫn.",
+    "Hệ thống đánh dấu trích dẫn có ngày nằm ngoài kỳ được hỏi."
+   ],
+   "alt": [
+    "AF-01: Câu hỏi thiếu mốc thời gian → hệ thống trả needs_clarification=true kèm câu hỏi lại và các lựa chọn nhanh.",
+    "AF-02: Client gửi skip_clarify=true sau khi người dùng đã trả lời → hệ thống bỏ bước hỏi lại."
+   ],
+   "exceptions": [
+    "EX-01: Engine được chọn không sẵn sàng → 503."
+   ],
+   "requirements": [
+    "FR-AI-023",
+    "FR-AI-022"
+   ],
+   "screens": []
+  }
+ ],
+ "screens": [
+  {
+   "route": "/p2/settings/ai",
+   "name": "Cài đặt AI",
+   "actor": "MANAGER",
+   "goal": "Chọn động cơ AI, nhập khoá vendor, đặt ngân sách tháng và chạy thử một câu.",
+   "state": "wired",
+   "apis": [
+    "GET /ai-preferences",
+    "PUT /ai-preferences",
+    "POST /ai-preferences/keys/{provider_key}",
+    "DELETE /ai-preferences/keys/{provider_key}",
+    "POST /ai-preferences/test"
+   ],
+   "notes": "Component: frontend/components/p2/templates/fnew-settings-ai.tsx. Trong repo hiện tại tệp trang nằm ở frontend/app/(app)/settings/ai/page.tsx và sidebar trỏ tới /settings/ai."
+  },
+  {
+   "route": "/p2/insights/knowledge-base",
+   "name": "Knowledge Base (kho tri thức)",
+   "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+   "goal": "Duyệt, tìm kiếm ngữ nghĩa và thêm tri thức riêng của doanh nghiệp.",
+   "state": "wired",
+   "apis": [
+    "GET /knowledge-base/documents",
+    "POST /knowledge-base/documents",
+    "POST /knowledge-base/search"
+   ],
+   "notes": "Component: frontend/components/p2/templates/28-insight-knowledge-base.tsx, gọi qua knowledgeApi trong frontend/lib/api/client.ts."
+  },
+  {
+   "route": "/p2/dashboard/overview",
+   "name": "Bảng điều khiển — cột Trợ lý Kaori",
+   "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+   "goal": "Hỏi trợ lý ngay trên trang chủ và nhận câu trả lời theo dòng.",
+   "state": "wired",
+   "apis": [
+    "POST /chat/enterprise/stream"
+   ],
+   "notes": "Chỉ cột trợ lý (frontend/components/p2/nexus/assistant-rail.tsx) thuộc phân hệ này; phần còn lại của trang thuộc phân hệ bảng điều khiển. Ngăn kéo ChatPanel chỉ gắn ở khung giao diện cũ, không gắn trong khung /p2."
+  },
+  {
+   "route": "/platform/llm-config",
+   "name": "Cấu hình tham số AI",
+   "actor": "SUPER_ADMIN, ADMIN",
+   "goal": "Xem và sửa các tham số AI cấp nền tảng.",
+   "state": "wired",
+   "apis": [
+    "GET /platform/llm/config",
+    "PATCH /platform/llm/config/{config_key}"
+   ],
+   "notes": "Client: frontend/lib/api/llm-config.ts."
+  }
+ ],
+ "api_tags": [
+  "AI Preferences",
+  "Chat",
+  "Knowledge Base",
+  "RAG",
+  "LLM Operations"
+ ],
+ "tables": [
+  "knowledge_documents",
+  "memory_l3",
+  "llm_providers",
+  "llm_models",
+  "llm_task_routing",
+  "llm_token_usage_daily",
+  "llm_upgrade_tests",
+  "tenant_ai_preferences",
+  "tenant_llm_api_keys",
+  "platform_ai_config",
+  "ai_decision_audit",
+  "guardrail_violations",
+  "bronze_file_embeddings",
+  "pageindex_trees",
+  "docsage_schemas",
+  "docsage_extractions"
+ ],
+ "open_questions": [
+  "Guardrails (chặn prompt injection, giới hạn chủ đề, phát hiện bịa) có endpoint /guardrails/* riêng nhưng chưa nằm trong đường /v1/infer. Luật nào phải chặn cứng, luật nào chỉ ghi nhận?",
+  "API thêm tri thức (POST /knowledge-base/documents) không kiểm tra vai trò. Vai trò nào được thêm tri thức riêng của doanh nghiệp, và có cần bước duyệt trước khi tri thức có hiệu lực không?",
+  "Endpoint /rag/answer chưa có màn /p2 nào gọi; trợ lý hiện dùng tool search_business_knowledge. Hỏi đáp trên tài liệu sẽ đi qua trợ lý hay có màn riêng?",
+  "Các node AI của workflow chưa truyền pinned_model và pinned_version. Việc ghim phiên bản model là bắt buộc cho mọi workflow hay chỉ cho workflow rủi ro cao?"
+ ]
 }

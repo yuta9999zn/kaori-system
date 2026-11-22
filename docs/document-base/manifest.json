@@ -7,11 +7,11 @@
    "doc_type": "home",
    "section": "0",
    "parent": "",
-   "version": "0.4.0",
+   "version": "0.5.0",
    "status": "in_review",
    "path": "pages/HOME.md",
    "source": "docs/source/pages/HOME.md",
-   "hash": "b945ebbfbf976a70751fc1a95ef5c28443bd02d7ebd033fe141cc67ef3314f87"
+   "hash": "913449d9613c38558407f0d151f490db74cc76aba10524d6780d569e8a14dd9b"
   },
   {
    "code": "PRINCIPLES",
@@ -19,11 +19,23 @@
    "doc_type": "foundation",
    "section": "1",
    "parent": "",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/PRINCIPLES.md",
    "source": "docs/source/pages/product/PRINCIPLES.md",
-   "hash": "e58dc14688c7753417a983e759a7c1792317a19ce2c2d9eea80022c06034f573"
+   "hash": "186783179a7cb4f48ae222dd8afd3371b008a1949310074febaa2e40424873d1"
+  },
+  {
+   "code": "TRENDS",
+   "title": "Xu hướng chuyển đổi số doanh nghiệp tới 2030, tầm nhìn 2045, và đối chiếu với BRD",
+   "doc_type": "strategy",
+   "section": "1",
+   "parent": "",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/TRENDS.md",
+   "source": "docs/source/pages/product/TRENDS.md",
+   "hash": "a89253f6e3c8606b617b135e09f9e9e1af6ef939b55844ff8a091ba71ec3773c"
   },
   {
    "code": "LEGAL",
@@ -31,11 +43,11 @@
    "doc_type": "foundation",
    "section": "1",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/LEGAL.md",
    "source": "docs/source/pages/product/LEGAL.md",
-   "hash": "ca8294bd1e2b39fe3bd1d6ae2ae0bc9ac1f9ff02e1783860284b2fcad32b4a93"
+   "hash": "6a0afda8c021cea7fc57ba120d88086df295a6df035edb57cc5f7563ef47bab5"
   },
   {
    "code": "PLAN",
@@ -43,23 +55,23 @@
    "doc_type": "plan",
    "section": "1",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/PLAN.md",
    "source": "docs/source/pages/product/PLAN.md",
-   "hash": "5c3d8fd34ba3850277fbaf18a90b7235fc68e116a8d232b94490ada674a14038"
+   "hash": "dc97bdccec53f89e9cf374bd20f2370c52b1640943d9170e494c3471e4421364"
   },
   {
    "code": "PLAN-GAPS",
-   "title": "Kế hoạch triển khai ba khoảng trống chờ quyết định (GAP-020, GAP-022, GAP-031)",
+   "title": "Kế hoạch triển khai GAP-020, GAP-022, GAP-031",
    "doc_type": "plan",
    "section": "1",
    "parent": "PLAN",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/PLAN-GAPS.md",
    "source": "docs/source/pages/product/PLAN-GAPS.md",
-   "hash": "ee06f80b7422622c0d4f371c5f5310ea58f1b245abe5734672c7940a7b9048c7"
+   "hash": "2828a29b58c5970c4c2ebe5b1d842f10c474684e4c0925f19b86ff4befdeec12"
   },
   {
    "code": "BRD",
@@ -67,11 +79,11 @@
    "doc_type": "brd",
    "section": "2",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/BRD.md",
    "source": "docs/source/pages/business/BRD.md",
-   "hash": "6bf32c0e0890020597f02582830584fcd8d391c30f406a3cd0a287ab219d8950"
+   "hash": "da3cb6cb3c4263e002a2cd6b25ba8ae4b481c9ea44d1f81b15c785952fee8273"
   },
   {
    "code": "STAKEHOLDERS",
@@ -115,11 +127,11 @@
    "doc_type": "business",
    "section": "2",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/RAID.md",
    "source": "docs/source/pages/business/RAID.md",
-   "hash": "b74052f2a5768cb5c329900209581b8c44342fd968d6076d2dbdf76813ad8c3d"
+   "hash": "210e9a79202d78a10983d68381cff18442575e435516f76b160c9ffc8bbc502a"
   },
   {
    "code": "CR",
@@ -127,11 +139,11 @@
    "doc_type": "business",
    "section": "2",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/CR.md",
    "source": "docs/source/pages/business/CR.md",
-   "hash": "9786465fb1e15395e00d7acd3833fa1384b2d10d3c8ce585f1d20518619f8b29"
+   "hash": "d7f512a0041a41936b77a88bd6d5590a719fdc2150369da9778f873df0b304fe"
   },
   {
    "code": "GAPS",
@@ -139,11 +151,11 @@
    "doc_type": "business",
    "section": "2",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/GAPS.md",
    "source": "docs/source/pages/business/GAPS.md",
-   "hash": "603ff49f35434eef282a428a7f3b4baa9d0845fc3372d6e831e989a83d9a75db"
+   "hash": "1ac9ae6a7d1edc7c6042bb27ec45ad7d0d597da5e886fe9b27922b56b213b0a9"
   },
   {
    "code": "BA-REVIEW",
@@ -151,11 +163,11 @@
    "doc_type": "business",
    "section": "2",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/BA-REVIEW.md",
    "source": "docs/source/pages/business/BA-REVIEW.md",
-   "hash": "d4ad5960573ae2b38e2f4a9745e9f5df65040bc4459f2946ca692e2b79a10221"
+   "hash": "222ab4d9344f0522e4ae9dd7b4ba4c17d975daa395775a5f3054865fb8f1bcf4"
   },
   {
    "code": "POLICY-TERMS",
@@ -163,11 +175,11 @@
    "doc_type": "policy",
    "section": "2",
    "parent": "",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/POLICY-TERMS.md",
    "source": "docs/source/pages/business/POLICY-TERMS.md",
-   "hash": "cb411fdd2c0bb49891c7f734772042132b6efe38eb7d2b11bd931bc8c5bd5a42"
+   "hash": "603dcf50e9ccf29838d0bb14bed557f5c0c150e99104b4246aae8037ad7cd0b7"
   },
   {
    "code": "POLICY-PRIVACY",
@@ -175,11 +187,11 @@
    "doc_type": "policy",
    "section": "2",
    "parent": "",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/POLICY-PRIVACY.md",
    "source": "docs/source/pages/business/POLICY-PRIVACY.md",
-   "hash": "1487370b63a845680025cf8773a317ef004b1885f43e43b0025bd2a7c2c8d093"
+   "hash": "d1e1536cef8182db93ec5f14250396efd40f1102e6006418f7f4564832e6198b"
   },
   {
    "code": "FDD-IDENTITY",
@@ -187,11 +199,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/FDD-IDENTITY.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/IDENTITY.json",
-   "hash": "88f71c8007deabe727916f06f2e33eee2b8f2e9926c6058fc1b8b7a00a01f52d"
+   "hash": "02d9765adaacabf9320a494a8b95db70e0531d13abbc03149e2954a91a402ef0"
   },
   {
    "code": "FDD-ORG",
@@ -211,11 +223,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/FDD-DATA.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/DATA.json",
-   "hash": "adbd0a3be8ee53b8f824cf77e4625dfc2b84e27038081683a5bf7d4162a1a570"
+   "hash": "65c0efb63212058415528414d72dbdbca26321a0a8e6b563ccb203cc6cc38fd5"
   },
   {
    "code": "FDD-ANALYSIS",
@@ -223,11 +235,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/FDD-ANALYSIS.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/ANALYSIS.json",
-   "hash": "c81ef88fa2bfc05274cab0aa60ba5987db3b4b86c0a69aa2d77b7aa6eac5b497"
+   "hash": "d5f6096f0d7e454bf4b4941d3545fa3ad51396c928ce72f8596a02501efa953b"
   },
   {
    "code": "FDD-AI",
@@ -235,11 +247,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/FDD-AI.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/AI.json",
-   "hash": "4cefd2600af8ffa6ded46328d36274c39a08468c1b87bf83f5f511ad6d641701"
+   "hash": "5da56df12113538017592260174ab0c64785fb516eefc0ec78bca502aebe868a"
   },
   {
    "code": "FDD-DOCS",
@@ -247,11 +259,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/FDD-DOCS.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/DOCS.json",
-   "hash": "88c2d7c8e59d2fd47acc6fd3f42cc6a653ae985672e7ceb68d861568285d4653"
+   "hash": "f2c2c13b9a7ecee5570b6c1c6b7baf1b5ae79a13a3e2d14edd98609db2239444"
   },
   {
    "code": "FDD-WORKFLOW",
@@ -259,11 +271,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/FDD-WORKFLOW.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/WORKFLOW.json",
-   "hash": "9017f5a1a00bbbc4a237b8b909b2ac2c11d2623a617d2629090554cfed1b4c5d"
+   "hash": "2fb31a1ce5589ed3e3ff0c432a2a6c7c4aaecda1071acb20749d20c6cb206d92"
   },
   {
    "code": "FDD-DECISION",
@@ -307,11 +319,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/FDD-PLATFORM.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/PLATFORM.json",
-   "hash": "117d8ea66dbc48b22d3b517a7f936a777445d788f73f2d6e958e46bcfce4bbe7"
+   "hash": "e893a11a78a6ba992a82be79af6ede6573d94da9cb9a0a359de48963ed2a183f"
   },
   {
    "code": "ARCH",
@@ -319,11 +331,11 @@
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/ARCH.md",
    "source": "docs/source/pages/architecture/ARCH.md",
-   "hash": "3576ce189342b2b30a787b35debe50fb82537d1019764fa72b6fdd828d530f18"
+   "hash": "b1d3e6a363a06304d60d261296251e86139c5930772c2f918316b9098fa2ff8d"
   },
   {
    "code": "REBUILD-RUST",
@@ -331,11 +343,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/REBUILD-RUST.md",
    "source": "docs/source/pages/architecture/REBUILD-RUST.md",
-   "hash": "7734db36202a3cd8f4d7bb78b80f885558f04aa2985aebe590564acef33fa1d3"
+   "hash": "74b5118eee25b898796992e4f07860bdb14ae1110815b2f4db7dbaed377620bb"
   },
   {
    "code": "DEPLOY-AWS",
@@ -343,11 +355,11 @@
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/DEPLOY-AWS.md",
    "source": "docs/source/pages/architecture/DEPLOY-AWS.md",
-   "hash": "c6f6cf3bf59459ef359fc849d48ca49518908bc09141a21e018f86146820027c"
+   "hash": "e6bba2dbabefa2d62c6552d93d31bff09c0a834687d5d7a4ec13a4928c54b2f9"
   },
   {
    "code": "ERR-LOG",
@@ -355,11 +367,11 @@
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/ERR-LOG.md",
    "source": "docs/source/pages/architecture/ERR-LOG.md",
-   "hash": "7e27a7406f90ef56cef87a56570124127ab0f9edf90f3477bd72356fb184ec25"
+   "hash": "046088b35cca6675792d1354f6dedb95a7a996bb29a7971f277135d6d5ce5f7e"
   },
   {
    "code": "INV",
@@ -499,11 +511,11 @@
    "doc_type": "adr",
    "section": "3",
    "parent": "ADR",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/ADR-0010.md",
    "source": "docs/source/pages/adr/ADR-0010.md",
-   "hash": "546455efc7d2905df7baf9142c4c6acb81f3ac74957b988d4f5b23bbaa3f9e65"
+   "hash": "a2248a669f9cadfaefcf1e53e2468ae9637318bced6c0302cd96180344064ed2"
   },
   {
    "code": "ADR-0011",
@@ -571,11 +583,11 @@
    "doc_type": "adr",
    "section": "3",
    "parent": "ADR",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/ADR-0016.md",
    "source": "docs/source/pages/adr/ADR-0016.md",
-   "hash": "2d0bd0134405cfa204039d3df3a25b1299d27eac2c57d9efa08b3f6799954183"
+   "hash": "d263beadaa2caa54355e9bd7082b8bc3b1b5a956bcedb17fb760f900a8e60219"
   },
   {
    "code": "ADR-0017",
@@ -823,11 +835,11 @@
    "doc_type": "adr",
    "section": "3",
    "parent": "ADR",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/ADR-0038.md",
    "source": "docs/source/pages/adr/ADR-0038.md",
-   "hash": "b3ce941f5d5fef92046c96cf0769fd34c34b0244abefbd87e08b02fcef297f0a"
+   "hash": "c51af944829ccbe26c4486e82f0d7fff841a0d389baf92c4487b163c30c73ab4"
   },
   {
    "code": "ADR-0039",
@@ -876,6 +888,30 @@
    "path": "pages/ADR-0042.md",
    "source": "docs/source/pages/adr/ADR-0042.md",
    "hash": "d27e6efac14b6e4a2051a623a44463586d7218e5062210b1f93eb4071c840a1b"
+  },
+  {
+   "code": "ADR-0043",
+   "title": "Hạ tầng AWS: vùng chính Tokyo, vùng dự phòng Osaka",
+   "doc_type": "adr",
+   "section": "3",
+   "parent": "ADR",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/ADR-0043.md",
+   "source": "docs/source/pages/adr/ADR-0043.md",
+   "hash": "af50da0ed007dfcda9aca3236132518cc6e25d9b9c34fec8693fda1ebcc60412"
+  },
+  {
+   "code": "ADR-0044",
+   "title": "Xây lại backend bằng Rust, một chương trình chia crate",
+   "doc_type": "adr",
+   "section": "3",
+   "parent": "ADR",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/ADR-0044.md",
+   "source": "docs/source/pages/adr/ADR-0044.md",
+   "hash": "2f9d566bf594e20f43d8d9d05034f13f74952262153ba43775783b65a542587c"
   },
   {
    "code": "DOMAIN",
@@ -1207,11 +1243,11 @@
    "doc_type": "srs",
    "section": "5",
    "parent": "",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/SRS-CONSENT.md",
    "source": "docs/source/pages/spec/SRS-CONSENT.md",
-   "hash": "c6db6cda54a46a75d99c531abb9e36befd76a72d3bf4a55309b97cf5df411077"
+   "hash": "710f772017103daaab6b55c29e3d1ae51539ce9ba26fadb5ce8487478344f995"
   },
   {
    "code": "WEB",
@@ -1255,11 +1291,11 @@
    "doc_type": "spec",
    "section": "5",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/VR.md",
    "source": "docs/source/pages/spec/VR.md",
-   "hash": "63b87ab98c82db9e6cc03e2a4fdd28e82a5a389e3662550d5346172fb3858917"
+   "hash": "1f490df8f8b22f189bc3738dcdf7a9078b2d4a8a408275df4b8f639d1b4abb0e"
   },
   {
    "code": "PRD-IDENTITY",
@@ -1555,11 +1591,11 @@
    "doc_type": "test",
    "section": "6",
    "parent": "TEST",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/TEST-UNIT.md",
    "source": "docs/source/pages/test/TEST-UNIT.md",
-   "hash": "12016925dfb8b0303788d4d711ed18c4c670dcfce9c1da25ee6c2489a0ea3deb"
+   "hash": "a0119ea292d6895ec10a0a7d648c2d4c16a28645a22ce86c5fd7144a3ce84a5c"
   },
   {
    "code": "TEST-INT",
@@ -1663,11 +1699,11 @@
    "doc_type": "test",
    "section": "6",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/RTM.md",
    "source": "docs/source/pages/test/RTM.md",
-   "hash": "d58b6800b816829031654b4343e747eebcb4b902992f2c173959808fbebe0287"
+   "hash": "417caba349adc5e1897d4dd4f557e664a58cccecc9b8655c17353d3d9ba43b65"
   },
   {
    "code": "TC",
@@ -1879,11 +1915,11 @@
    "doc_type": "glossary",
    "section": "8",
    "parent": "",
-   "version": "0.5.0",
+   "version": "0.6.0",
    "status": "in_review",
    "path": "pages/GLOSSARY.md",
    "source": "docs/source/pages/governance/GLOSSARY.md",
-   "hash": "56835536ea14d540a9c24ac98a1114e88433ac882c4f8f8508a815a3fd889818"
+   "hash": "58104f342aaefcdd72f776bacaf0130517530b7a2f08c4abb42059db2edd2525"
   },
   {
    "code": "HISTORY",

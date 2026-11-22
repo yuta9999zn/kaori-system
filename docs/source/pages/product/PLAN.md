@@ -19,7 +19,7 @@ Thứ tự làm từ nay tới khi bản xây lại thay hết hệ thống cũ.
 
 | Mốc | Điều kiện đạt | Trạng thái |
 |---|---|---|
-| M0. Ổn định hệ thống cũ | Sửa lỗi cách ly tenant ở việc nền và trang admin; chỉ còn giao diện ver 2 | Đã có PR, chờ gộp |
+| M0. Ổn định hệ thống cũ | Sửa lỗi cách ly tenant ở việc nền và trang admin; chỉ còn giao diện ver 2 | Đã đạt: PR #457 và #458 gộp ngày 22/11/2026 |
 | M1. Bộ tài liệu bản đầu | Đủ các loại tài liệu; công cụ đối chiếu với mã; CI kiểm | Đang làm |
 | M2. Mốc gốc tài liệu 1.0 | Product Owner duyệt PRN, BRD, ARCH, INV và FDD của các phân hệ thuộc lát S1 tới S3 | Chưa |
 | M3. Nền backend (S0) | Lỗi, log, cấu hình, các cổng, `TenantTx`, bộ kiểm thử bất biến, image chạy trên máy chủ đơn | Đang làm |
@@ -27,7 +27,7 @@ Thứ tự làm từ nay tới khi bản xây lại thay hết hệ thống cũ.
 | M5. Doanh nghiệp và dữ liệu (S3, S4) | Người dùng, tổ chức, pipeline dữ liệu chạy với backend Rust; xoá data-pipeline | Chưa |
 | M6. AI, tài liệu, quy trình (S5, S6) | Trợ lý AI, kho tài liệu, quy trình chạy với backend Rust; xoá llm-gateway và notification-service | Chưa |
 | M7. Quyết định và tuân thủ (S7) | Xoá ai-orchestrator trừ phần phân tích | Chưa |
-| M8. Phân tích | Product Owner đặt thời điểm khi M5 đạt | Hoãn |
+| M8. Phân tích (A1–A4) | Bốn lát bắt đầu ngay sau M5; mỗi lát qua phép so tương đương rồi mới tắt phần tương ứng của động cơ cũ ([[page:PLAN-GAPS]] mục 2) | Có kế hoạch |
 | M9. Lên AWS | Khi có hạ tầng; danh sách việc ở [[page:ARCH]] mục 7 | Chưa |
 
 ## 3. Thứ tự duyệt tài liệu

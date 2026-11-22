@@ -52,7 +52,7 @@ Bài học đã trả giá: kiểm thử tự động đạt, chạy trên tệp
 | Mã | Tài liệu | Phiên bản | Trạng thái |
 |---|---|---|---|
 | [TEST-RULES](TEST-RULES.md) | Quy tắc kiểm thử | 0.1.0 | Đang duyệt |
-| [TEST-UNIT](TEST-UNIT.md) | Kiểm thử đơn vị và kiểm thử bất biến | 0.1.0 | Đang duyệt |
+| [TEST-UNIT](TEST-UNIT.md) | Kiểm thử đơn vị và kiểm thử bất biến | 0.2.0 | Đang duyệt |
 | [TEST-INT](TEST-INT.md) | Kiểm thử tích hợp và hợp đồng cổng | 0.1.0 | Đang duyệt |
 | [TEST-API](TEST-API.md) | Kiểm thử API và hợp đồng | 0.1.0 | Đang duyệt |
 | [TEST-NFR](TEST-NFR.md) | Kiểm thử phi chức năng | 0.1.0 | Đang duyệt |

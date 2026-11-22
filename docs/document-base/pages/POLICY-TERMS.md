@@ -2,11 +2,11 @@
 code: POLICY-TERMS
 title: "Điều khoản sử dụng (bản nháp)"
 doc_type: policy
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/POLICY-TERMS.md
-hash: sha256:cb411fdd2c0bb49891c7f734772042132b6efe38eb7d2b11bd931bc8c5bd5a42
+hash: sha256:603dcf50e9ccf29838d0bb14bed557f5c0c150e99104b4246aae8037ad7cd0b7
 ---
 
 # Điều khoản sử dụng (bản nháp)
@@ -43,7 +43,7 @@ Kaori cung cấp nền tảng phần mềm giúp doanh nghiệp đưa dữ liệ
 
 1. Nội dung do trí tuệ nhân tạo sinh ra được ghi nhãn. Đó là đề xuất để tham khảo; Người dùng và doanh nghiệp chịu trách nhiệm về quyết định của mình.
 2. Dự đoán và phân tích kèm thông tin về mức tin cậy. Khi hệ thống cho biết chưa đủ căn cứ, kết quả không nên dùng để ra quyết định.
-3. Mặc định, dữ liệu được xử lý bằng mô hình chạy trong hạ tầng của Kaori. Dữ liệu chỉ được gửi tới nhà cung cấp mô hình bên ngoài khi doanh nghiệp đã bật tuỳ chọn đó; khi gửi, dữ liệu cá nhân được che trước.
+3. Mặc định, dữ liệu được xử lý bằng mô hình chạy trong hạ tầng của Kaori. Dữ liệu chỉ được gửi tới nhà cung cấp mô hình bên ngoài khi doanh nghiệp đã bật tuỳ chọn đó; khi gửi, dữ liệu cá nhân được che trước. [Việc che họ tên đang được hoàn thiện (GAP-016).]
 
 ## 6. Sử dụng được phép
 

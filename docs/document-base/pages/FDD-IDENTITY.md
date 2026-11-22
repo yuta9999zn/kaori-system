@@ -2,11 +2,11 @@
 code: FDD-IDENTITY
 title: "Thiết kế chức năng: Định danh và truy cập"
 doc_type: fdd
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/IDENTITY.json
-hash: sha256:88f71c8007deabe727916f06f2e33eee2b8f2e9926c6058fc1b8b7a00a01f52d
+hash: sha256:02d9765adaacabf9320a494a8b95db70e0531d13abbc03149e2954a91a402ef0
 ---
 
 # Thiết kế chức năng: Định danh và truy cập
@@ -126,7 +126,7 @@ Cột "Hiện trạng" phản ánh mã nguồn của hệ thống hiện tại, 
 |---|---|---|
 | RULE-IDENTITY-01 | Danh tính và doanh nghiệp của người gọi chỉ lấy từ JWT. Gateway xoá mọi header X-User-ID, X-Enterprise-ID, X-User-Role, X-Session-Id do client gửi, kể cả trên đường dẫn công khai. | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` |
 | RULE-IDENTITY-02 | Sau 5 lần đăng nhập sai của cùng một email, email đó bị khoá 900 giây. Cửa sổ đếm là cố định: thời hạn bộ đếm chỉ đặt ở lần sai đầu tiên, không gia hạn theo từng lần sai. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` |
-| RULE-IDENTITY-03 | Mật khẩu mới dài từ 8 đến 100 ký tự và được lưu dưới dạng băm BCrypt với cost 12. | `services/auth-service/src/main/java/com/kaorisystem/auth/dto/AuthDtos.java` |
+| RULE-IDENTITY-03 | Mật khẩu mới dài từ 8 đến 100 ký tự và được lưu dưới dạng băm BCrypt với cost 12. Bản xây lại thay bằng VR-003 (CR-009): 12–128 ký tự, băm argon2id. | `services/auth-service/src/main/java/com/kaorisystem/auth/dto/AuthDtos.java` |
 | RULE-IDENTITY-04 | Mỗi người dùng doanh nghiệp chỉ có một refresh token hợp lệ tại một thời điểm; mỗi refresh token chỉ dùng được một lần và bị thay bằng token mới sau khi làm mới. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` |
 | RULE-IDENTITY-05 | Yêu cầu quên mật khẩu luôn trả 200 dù email có tồn tại hay không, để không lộ danh sách email đã đăng ký. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/AuthController.java` |
 | RULE-IDENTITY-06 | Activation key chỉ dùng được một lần. Tài khoản tạo ra từ lần kích hoạt luôn có vai trò MANAGER và trạng thái active. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` |
@@ -220,13 +220,10 @@ Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm gi�
 | GAP-008 | **Đăng xuất không thu hồi được token**<br>Đăng xuất chỉ xoá token ở trình duyệt; token truy cập vẫn dùng được tới khi hết hạn. | Trung bình | Mỗi lần đăng nhập là một phiên có mã; token mang mã phiên; đăng xuất và rút lại sự đồng ý thu hồi phiên; lớp cửa vào kiểm phiên qua bộ đệm. | S1 · kaori-auth | Đề xuất | Agent báo, chưa kiểm lại |
 ## 10. Câu hỏi mở
 
-- MFA cho người dùng doanh nghiệp: endpoint /p2/auth/mfa/* đã có nhưng gateway chưa định tuyến và POST /auth/login không kiểm tra MFA. Vai trò nào bắt buộc MFA và khi nào bật?
+- Xác thực nhiều lớp cho người dùng doanh nghiệp (GAP-007 đã có giải pháp): vai trò nào bắt buộc, và bắt buộc từ khi nào?
 - Người dùng được mời có cờ must_change_password nhưng /login không xử lý cờ. Có cần màn hình đổi mật khẩu bắt buộc, hay chỉ dựa vào liên kết đặt lại trong email mời?
-- Đăng xuất trên giao diện chỉ xoá token ở trình duyệt, không gọi POST /auth/logout, nên access token vẫn dùng được tới khi hết hạn 15 phút. Có chấp nhận rủi ro này không?
 - Mỗi người dùng chỉ có một refresh token, nên đăng nhập trên thiết bị thứ hai làm thiết bị thứ nhất không làm mới phiên được. Đây là chủ ý hay cần hỗ trợ nhiều thiết bị?
-- Sau SSO, giao diện chuyển tới /dashboard của giao diện ver 1 thay vì /p2/dashboard. Đích đúng là gì?
 - Các endpoint /auth/* của người dùng doanh nghiệp trả ErrorResponse thay vì RFC 7807 như gateway và cổng platform. Có chuẩn hoá về một dạng lỗi không?
 - Bốn màn hình /p2/authz/custom-role, abac-builder, simulate, audits gọi /api/v2 chưa tồn tại. Giữ route chờ Phase 2 hay gỡ khỏi bản phát hành?
 - Permission Claims (FR-CLM-01..08) được tài liệu BA ghi là đã áp dụng cho một số route, nhưng JWT hiện không có claim permissions. Phạm vi và thời điểm triển khai thực tế là gì?
 - CR-007: người dùng không đồng ý phiên bản mới thì dữ liệu tài khoản được giữ bao lâu trước khi xoá?
-- CR-007: trang đăng ký và đăng nhập hiện chưa có ô đồng ý; liên kết Chính sách bảo mật ở trang đăng nhập chưa trỏ tới đâu.

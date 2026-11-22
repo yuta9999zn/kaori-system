@@ -2,11 +2,11 @@
 code: FDD-PLATFORM
 title: "Thiết kế chức năng: Quản trị nền tảng"
 doc_type: fdd
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/PLATFORM.json
-hash: sha256:117d8ea66dbc48b22d3b517a7f936a777445d788f73f2d6e958e46bcfce4bbe7
+hash: sha256:e893a11a78a6ba992a82be79af6ede6573d94da9cb9a0a359de48963ed2a183f
 ---
 
 # Thiết kế chức năng: Quản trị nền tảng
@@ -260,4 +260,3 @@ _Chưa ghi nhận khoảng trống nào cho phạm vi này._
 - workspace_audit_log lấy email người thực hiện từ header X-User-Email, nhưng gateway không sinh header này. Người thực hiện cần được ghi nhận bằng thông tin nào?
 - Vai trò CSM có trong tài liệu BA và danh mục màn hình nhưng không có trong mã nguồn. CSM có phải một vai trò platform riêng không?
 - Đăng xuất trên giao diện /platform chỉ xoá token ở trình duyệt, không gọi POST /auth/logout nên phiên trong admin_sessions vẫn sống tới khi hết hạn idle. Có cần thu hồi phiên ngay khi đăng xuất không?
-- CR-007: nhân viên Kaori dùng chung Điều khoản sử dụng hay cần văn bản riêng?

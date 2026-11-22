@@ -2,11 +2,11 @@
 code: FDD-WORKFLOW
 title: "Thiết kế chức năng: Quy trình"
 doc_type: fdd
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/WORKFLOW.json
-hash: sha256:9017f5a1a00bbbc4a237b8b909b2ac2c11d2623a617d2629090554cfed1b4c5d
+hash: sha256:2fb31a1ce5589ed3e3ff0c432a2a6c7c4aaecda1071acb20749d20c6cb206d92
 ---
 
 # Thiết kế chức năng: Quy trình
@@ -298,6 +298,7 @@ Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm gi�
 | Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
 |---|---|---|---|---|---|---|
 | GAP-028 | **Vận hành quy trình chỉ có API, chưa có màn hình**<br>Theo dõi lần chạy, dừng lần chạy, hàng đợi lỗi, danh mục node có endpoint nhưng không có màn hình tương ứng. | Trung bình | Màn hình vận hành quy trình: danh sách lần chạy, trạng thái từng bước, nút dừng, việc trong hàng đợi lỗi kèm lý do và nút chạy lại. | S6 · frontend | Đề xuất | Agent báo, chưa kiểm lại |
+| GAP-036 | **Chưa có tác tử AI thực hiện việc trong quy trình**<br>Trợ lý AI trả lời câu hỏi và gọi công cụ đọc dữ liệu; quy trình chạy được các node có sẵn; chưa có tác tử AI tự thực hiện việc nhiều bước với quyền hạn và ngân sách riêng. | Trung bình | Tác tử là một loại node của quy trình: khai mục tiêu, danh sách công cụ được phép, ngân sách token và thời gian, loại tác động (K-17). Mỗi tác tử chạy bằng một danh tính máy riêng với phạm vi tenant thu hẹp; công cụ nhận danh tính từ ngữ cảnh, không từ tham số của mô hình (K-16). Bước có tác động không đảo ngược dừng chờ người duyệt (K-23). Mọi hành động ghi vào nhật ký kiểm toán; tác tử có trong sổ đăng ký cách dùng AI (K-22). Đo giá trị theo quy trình (BR-009). | S6 và sau S6 · kaori-workflow, kaori-llm | Đề xuất | Theo tài liệu |
 ## 10. Câu hỏi mở
 
 - Nhóm 'Quy trình' trên sidebar đã bị ẩn khi tái định vị sản phẩm ngày 2026-08-03; trong mã hiện tại HIDDEN_NAV_GROUPS đang rỗng (ghi chú 2026-11-13 mở lại đủ tính năng) nên nhóm này đang hiển thị. Nhóm Quy trình có ở lại trong sản phẩm chính thức không, hay sẽ ẩn lại?

@@ -5,7 +5,7 @@ doc_type: architecture
 section: 3
 order: 6
 ---
-> Phân tích ngày 22/11/2026 theo yêu cầu của Product Owner: cấu trúc ở [[page:REBUILD-RUST]] có đưa lên AWS được không, có scale lớn được không, và có phục vụ được một doanh nghiệp có trụ sở cùng chi nhánh trong và ngoài nước không. Chưa có hạ tầng AWS nào được dựng. Năm quyết định A1 tới A5 đã chốt ngày 23/11/2026 (mục 7 và 8).
+> Phân tích ngày 22/11/2026 theo yêu cầu của Product Owner: cấu trúc ở [[page:REBUILD-RUST]] có đưa lên AWS được không, có scale lớn được không, và có phục vụ được một doanh nghiệp có trụ sở cùng chi nhánh trong và ngoài nước không. Chưa có hạ tầng AWS nào được dựng. Năm quyết định A1 tới A5 đã chốt ngày 22/11/2026 (mục 7 và 8).
 
 ## 1. Kết luận
 
@@ -30,7 +30,7 @@ Cấu trúc đó **chưa đủ** cho doanh nghiệp nhiều pháp nhân ở nhi�
 | Cơ sở dữ liệu lớn dần | Một Postgres | Một bản ghi và nhiều bản đọc; truy vấn báo cáo đi bản đọc |
 | Khách rất lớn | Mọi tenant chung một cơ sở dữ liệu, cách ly bằng RLS | **Hai bậc tenancy:** dùng chung (mặc định) và riêng (khách lớn có cơ sở dữ liệu riêng) |
 | Nhiều nước | Chưa có | **Cell theo vùng** (mục 5) |
-| Sự cố một vùng | Chưa có | Sao lưu liên vùng; mục tiêu khôi phục do Product Owner đặt |
+| Sự cố một vùng | Chưa có | Vùng dự phòng Osaka; mục tiêu khôi phục ở mục 8 |
 
 Bài học đã trả giá ở hệ thống cũ: ai-orchestrator chạy hai worker trong 768 MiB, nạp 31 nghìn dòng vào bộ nhớ làm tiến trình bị hệ điều hành dừng, và lần chạy phân tích kẹt ở trạng thái đang chạy. Tách vai `worker` cùng hàng đợi có thử lại là cách sửa tận gốc.
 
@@ -76,7 +76,7 @@ Không dựng nấc sau khi chưa cần. Mỗi nấc có dấu hiệu để chuy
 
 | Nấc | Cấu hình | Chuyển lên khi |
 |---|---|---|
-| N1 | Một cell, một vùng. `api` và `worker` mỗi vai tối thiểu hai bản ở hai vùng sẵn sàng. Aurora một bản ghi, một bản đọc | Bắt đầu ở đây |
+| N1 | Một cell ở Tokyo. `api` và `worker` mỗi vai tối thiểu hai bản ở hai vùng sẵn sàng. Aurora một bản ghi, một bản đọc. Vùng dự phòng Osaka chạy ở mức tối thiểu (Aurora Global Database, sao chép S3) để đạt mục tiêu khôi phục ở mục 8 | Bắt đầu ở đây |
 | N2 | Thêm bản đọc; truy vấn báo cáo đi bản đọc. `worker` co giãn theo hàng đợi. Khách lớn được tách sang cơ sở dữ liệu riêng trong cùng cell | Bản ghi của Aurora quá tải kéo dài, hoặc một tenant chiếm phần lớn tải |
 | N3 | Nhiều cell ở nhiều vùng. Mỗi tenant có một cell nhà | Có khách bắt buộc dữ liệu nằm ở nước khác, hoặc người dùng ở xa bị chậm |
 
@@ -154,7 +154,7 @@ Việc dữ liệu cá nhân được phép lưu ở đâu và chuyển qua biê
 | Phạm vi pháp nhân trong RLS và trong token | S1 và S3 |
 | Hạ tầng bằng Terraform; đường triển khai từ CI lên ECS | Trước khi có khách trên AWS |
 
-## 7. Quyết định đã chốt (23/11/2026, CR-008)
+## 7. Quyết định đã chốt (22/11/2026, CR-008)
 
 | # | Câu hỏi | Quyết định |
 |---|---|---|
@@ -164,11 +164,11 @@ Việc dữ liệu cá nhân được phép lưu ở đâu và chuyển qua biê
 | A4 | Kho bí mật | Secrets Manager và KMS thay Vault; K-18 giữ nguyên nghĩa: một kho bí mật duy nhất |
 | A5 | Mục tiêu khôi phục | Theo mục 8 |
 
-**Hệ quả pháp lý của A1.** Dữ liệu cá nhân của người dùng và khách hàng của doanh nghiệp Việt Nam được lưu tại Nhật là chuyển dữ liệu cá nhân ra nước ngoài theo pháp luật Việt Nam. Trước khi đưa dữ liệu thật của khách Việt Nam lên vùng Tokyo phải hoàn thành thủ tục chuyển dữ liệu ra nước ngoài theo Luật Bảo vệ dữ liệu cá nhân và Nghị định 356/2025/NĐ-CP; xem [[page:LEGAL]] và GAP-033. Thiết kế cell cho phép thêm một cell tại Việt Nam cho khách bắt buộc lưu trong nước mà không đổi mã.
+**Hệ quả pháp lý của A1, cần pháp chế xác nhận.** Theo cách hiểu của đội sản phẩm, lưu tại Nhật dữ liệu cá nhân của người dùng và khách hàng của doanh nghiệp Việt Nam nhiều khả năng là chuyển dữ liệu cá nhân ra nước ngoài theo Luật Bảo vệ dữ liệu cá nhân và Nghị định 356/2025/NĐ-CP. Thủ tục cụ thể và thời điểm phải hoàn thành do pháp chế xác nhận ([[page:LEGAL]] mục 4 câu 2) trước khi đưa dữ liệu thật của khách Việt Nam lên vùng Tokyo; xem GAP-033. Thiết kế cell cho phép thêm một cell tại Việt Nam cho khách bắt buộc lưu trong nước mà không đổi mã.
 
 ## 8. Mục tiêu khôi phục sau sự cố
 
-Product Owner yêu cầu khôi phục nhanh nhất có thể, theo chuẩn mà hệ thống cần có. Hai đại lượng:
+Product Owner yêu cầu khôi phục nhanh nhất có thể. Các con số dưới đây theo khả năng mà tài liệu của AWS công bố cho từng dịch vụ (nguồn ở cuối mục) và mức thường đặt cho hệ thống SaaS doanh nghiệp; chúng chưa được đo trên hạ tầng thật. Hai đại lượng:
 
 - **RPO** (Recovery Point Objective): sau sự cố, mất tối đa bao nhiêu phút dữ liệu.
 - **RTO** (Recovery Time Objective): sau sự cố, hệ thống ngừng tối đa bao lâu.
@@ -192,3 +192,9 @@ Năm điều đi kèm, thiếu thì con số trên không có giá trị:
 5. **Trước khi có AWS**, bản triển khai máy chủ đơn đặt mục tiêu RPO 24 giờ, RTO 4 giờ, bằng sao lưu hằng ngày ra nơi khác (GAP-011).
 
 Chi phí: vùng dự phòng chạy ở mức tối thiểu và Aurora Global Database là phần đắt nhất của bảng trên. Product Owner có thể hạ dòng "cả vùng Tokyo ngừng" xuống RPO 15 phút, RTO 4 giờ bằng cách chỉ sao chép bản sao lưu sang Osaka thay vì chạy Aurora Global Database, nếu chi phí giai đoạn đầu cần thấp hơn.
+
+**Nguồn số liệu AWS** (đối chiếu lại khi triển khai, vì AWS có thể thay đổi):
+
+- Aurora nhiều vùng sẵn sàng và thời gian chuyển sang bản dự phòng: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html
+- Aurora Global Database và độ trễ sao chép liên vùng: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html
+- Sao lưu và khôi phục về một thời điểm, thời hạn lưu tối đa 35 ngày: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Backups.html

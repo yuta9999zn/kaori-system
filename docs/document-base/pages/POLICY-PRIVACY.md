@@ -2,11 +2,11 @@
 code: POLICY-PRIVACY
 title: "Chính sách bảo vệ dữ liệu cá nhân (bản nháp)"
 doc_type: policy
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/POLICY-PRIVACY.md
-hash: sha256:1487370b63a845680025cf8773a317ef004b1885f43e43b0025bd2a7c2c8d093
+hash: sha256:d1e1536cef8182db93ec5f14250396efd40f1102e6006418f7f4564832e6198b
 ---
 
 # Chính sách bảo vệ dữ liệu cá nhân (bản nháp)
@@ -51,7 +51,7 @@ Kaori không bán dữ liệu cá nhân. Kaori không dùng dữ liệu của do
 ## 4. Trí tuệ nhân tạo
 
 1. Mặc định, mô hình AI chạy trong hạ tầng của Kaori; dữ liệu không được gửi cho bên thứ ba.
-2. Khi doanh nghiệp bật tuỳ chọn dùng nhà cung cấp mô hình bên ngoài, dữ liệu cá nhân (thư điện tử, số điện thoại, số giấy tờ, họ tên) được che trước khi gửi.
+2. Khi doanh nghiệp bật tuỳ chọn dùng nhà cung cấp mô hình bên ngoài, dữ liệu cá nhân (thư điện tử, số điện thoại, số giấy tờ, họ tên) được che trước khi gửi. [Việc che họ tên đang được hoàn thiện (GAP-016); văn bản chỉ được phát hành khi tính năng này chạy.]
 3. Nhận dạng ký tự từ ảnh và tạo chỉ mục tìm kiếm luôn chạy trong hạ tầng của Kaori.
 4. Mỗi lượt gọi mô hình được ghi nhật ký để kiểm toán.
 
@@ -60,13 +60,13 @@ Kaori không bán dữ liệu cá nhân. Kaori không dùng dữ liệu của do
 | Bên nhận | Lý do |
 |---|---|
 | Doanh nghiệp của Người dùng | Quản lý của doanh nghiệp thấy tài khoản và hoạt động của người dùng thuộc doanh nghiệp mình |
-| Nhà cung cấp hạ tầng [tên] | Lưu trữ và vận hành hệ thống, theo hợp đồng xử lý dữ liệu |
-| Nhà cung cấp mô hình AI bên ngoài [tên], chỉ khi doanh nghiệp bật | Xử lý yêu cầu AI; dữ liệu cá nhân đã được che |
+| Nhà cung cấp hạ tầng: Amazon Web Services, vùng Tokyo và Osaka (dự kiến) | Lưu trữ và vận hành hệ thống, theo hợp đồng xử lý dữ liệu |
+| Nhà cung cấp mô hình AI bên ngoài, ví dụ Amazon Bedrock, chỉ khi doanh nghiệp bật | Xử lý yêu cầu AI; dữ liệu cá nhân đã được che |
 | Cơ quan nhà nước có thẩm quyền | Khi pháp luật yêu cầu |
 
 ## 6. Nơi lưu và chuyển dữ liệu
 
-Dữ liệu được lưu tại [quốc gia, vùng]. Dữ liệu của mỗi pháp nhân được lưu tại vùng được chỉ định cho pháp nhân đó. [Nêu rõ nếu có chuyển dữ liệu ra ngoài Việt Nam và căn cứ.]
+Dữ liệu dự kiến được lưu tại Nhật Bản: vùng chính Tokyo, vùng dự phòng Osaka. Đây là chuyển dữ liệu ra ngoài Việt Nam; [căn cứ và thủ tục do pháp chế điền]. Dữ liệu của mỗi pháp nhân được lưu tại vùng được chỉ định cho pháp nhân đó; doanh nghiệp có yêu cầu lưu tại Việt Nam được phục vụ tại vùng ở Việt Nam [khi có].
 
 ## 7. Thời hạn lưu
 

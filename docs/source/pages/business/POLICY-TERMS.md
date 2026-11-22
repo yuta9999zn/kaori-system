@@ -37,7 +37,7 @@ Kaori cung cấp nền tảng phần mềm giúp doanh nghiệp đưa dữ liệ
 
 1. Nội dung do trí tuệ nhân tạo sinh ra được ghi nhãn. Đó là đề xuất để tham khảo; Người dùng và doanh nghiệp chịu trách nhiệm về quyết định của mình.
 2. Dự đoán và phân tích kèm thông tin về mức tin cậy. Khi hệ thống cho biết chưa đủ căn cứ, kết quả không nên dùng để ra quyết định.
-3. Mặc định, dữ liệu được xử lý bằng mô hình chạy trong hạ tầng của Kaori. Dữ liệu chỉ được gửi tới nhà cung cấp mô hình bên ngoài khi doanh nghiệp đã bật tuỳ chọn đó; khi gửi, dữ liệu cá nhân được che trước.
+3. Mặc định, dữ liệu được xử lý bằng mô hình chạy trong hạ tầng của Kaori. Dữ liệu chỉ được gửi tới nhà cung cấp mô hình bên ngoài khi doanh nghiệp đã bật tuỳ chọn đó; khi gửi, dữ liệu cá nhân được che trước. [Việc che họ tên đang được hoàn thiện (GAP-016).]
 
 ## 6. Sử dụng được phép
 

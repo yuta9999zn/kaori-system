@@ -2,11 +2,11 @@
 code: HOME
 title: "Bộ tài liệu Kaori"
 doc_type: home
-version: 0.4.0
+version: 0.5.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/HOME.md
-hash: sha256:b945ebbfbf976a70751fc1a95ef5c28443bd02d7ebd033fe141cc67ef3314f87
+hash: sha256:913449d9613c38558407f0d151f490db74cc76aba10524d6780d569e8a14dd9b
 ---
 
 # Bộ tài liệu Kaori
@@ -20,6 +20,7 @@ Kaori là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định
 | Anh/chị cần | Đọc |
 |---|---|
 | Kaori là gì, giúp doanh nghiệp chuyển đổi số thế nào | [PRINCIPLES](PRINCIPLES.md) |
+| Xu hướng chuyển đổi số tới 2030 và 2045; BRD được đo với xu hướng thế nào | [TRENDS](TRENDS.md) |
 | Yêu cầu nghiệp vụ, phạm vi, các bên liên quan | [BRD](BRD.md) |
 | Căn cứ pháp lý về dữ liệu; đồng ý chính sách khi đăng ký | [LEGAL](LEGAL.md), [SRS-CONSENT](SRS-CONSENT.md) |
 | Làm gì trước, làm gì sau | [PLAN](PLAN.md) |
@@ -46,9 +47,9 @@ Kaori là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định
 
 | Hạng mục | Số lượng |
 |---|---|
-| Tài liệu | 160 |
+| Tài liệu | 163 |
 | Bất biến (K) | 26 |
-| Thuật ngữ có chú giải | 160 |
+| Thuật ngữ có chú giải | 164 |
 | Migration | 148 |
 | Endpoint API | 322 |
 | Knob cấu hình | 69 |
@@ -76,35 +77,36 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
-| [PRINCIPLES](PRINCIPLES.md) | Nền móng sản phẩm: Kaori giúp doanh nghiệp chuyển đổi số thế nào | Nền móng sản phẩm | 0.1.0 | Đang duyệt |
-| [LEGAL](LEGAL.md) | Căn cứ pháp lý về dữ liệu và chuyển đổi số | Nền móng sản phẩm | 0.2.0 | Đang duyệt |
-| [PLAN](PLAN.md) | Kế hoạch tổng thể (1 tài liệu con) | Kế hoạch | 0.2.0 | Đang duyệt |
+| [PRINCIPLES](PRINCIPLES.md) | Nền móng sản phẩm: Kaori giúp doanh nghiệp chuyển đổi số thế nào | Nền móng sản phẩm | 0.2.0 | Đang duyệt |
+| [TRENDS](TRENDS.md) | Xu hướng chuyển đổi số doanh nghiệp tới 2030, tầm nhìn 2045, và đối chiếu với BRD | Chiến lược | 0.1.0 | Đang duyệt |
+| [LEGAL](LEGAL.md) | Căn cứ pháp lý về dữ liệu và chuyển đổi số | Nền móng sản phẩm | 0.3.0 | Đang duyệt |
+| [PLAN](PLAN.md) | Kế hoạch tổng thể (1 tài liệu con) | Kế hoạch | 0.3.0 | Đang duyệt |
 
 ### Nghiệp vụ
 
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
-| [BRD](BRD.md) | Yêu cầu nghiệp vụ (BRD) | Yêu cầu nghiệp vụ (BRD) | 0.3.0 | Đang duyệt |
+| [BRD](BRD.md) | Yêu cầu nghiệp vụ (BRD) | Yêu cầu nghiệp vụ (BRD) | 0.4.0 | Đang duyệt |
 | [STAKEHOLDERS](STAKEHOLDERS.md) | Các bên liên quan | Nghiệp vụ | 0.1.0 | Đang duyệt |
 | [FDD](FDD.md) | Thiết kế chức năng theo phân hệ (FDD) (11 tài liệu con) | Thiết kế chức năng (FDD) | 0.1.0 | Đang duyệt |
 | [UC](UC.md) | Danh mục use case | Nghiệp vụ | 0.2.0 | Đang duyệt |
-| [RAID](RAID.md) | Rủi ro, giả định, vấn đề, phụ thuộc (RAID) | Nghiệp vụ | 0.2.0 | Đang duyệt |
-| [CR](CR.md) | Sổ change request | Nghiệp vụ | 0.3.0 | Đang duyệt |
-| [GAPS](GAPS.md) | Sổ khoảng trống và giải pháp | Nghiệp vụ | 0.2.0 | Đang duyệt |
-| [BA-REVIEW](BA-REVIEW.md) | Rà soát nghiệp vụ và câu hỏi mở | Nghiệp vụ | 0.3.0 | Đang duyệt |
-| [POLICY-TERMS](POLICY-TERMS.md) | Điều khoản sử dụng (bản nháp) | Chính sách (bản nháp) | 0.1.0 | Đang duyệt |
-| [POLICY-PRIVACY](POLICY-PRIVACY.md) | Chính sách bảo vệ dữ liệu cá nhân (bản nháp) | Chính sách (bản nháp) | 0.1.0 | Đang duyệt |
+| [RAID](RAID.md) | Rủi ro, giả định, vấn đề, phụ thuộc (RAID) | Nghiệp vụ | 0.3.0 | Đang duyệt |
+| [CR](CR.md) | Sổ change request | Nghiệp vụ | 0.4.0 | Đang duyệt |
+| [GAPS](GAPS.md) | Sổ khoảng trống và giải pháp | Nghiệp vụ | 0.3.0 | Đang duyệt |
+| [BA-REVIEW](BA-REVIEW.md) | Rà soát nghiệp vụ và câu hỏi mở | Nghiệp vụ | 0.4.0 | Đang duyệt |
+| [POLICY-TERMS](POLICY-TERMS.md) | Điều khoản sử dụng (bản nháp) | Chính sách (bản nháp) | 0.2.0 | Đang duyệt |
+| [POLICY-PRIVACY](POLICY-PRIVACY.md) | Chính sách bảo vệ dữ liệu cá nhân (bản nháp) | Chính sách (bản nháp) | 0.2.0 | Đang duyệt |
 
 ### Kiến trúc
 
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
-| [ARCH](ARCH.md) | Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud | Kiến trúc | 0.2.0 | Đang duyệt |
-| [REBUILD-RUST](REBUILD-RUST.md) | Kế hoạch xây lại: backend Rust, frontend Next.js | Kế hoạch | 0.2.0 | Đang duyệt |
-| [DEPLOY-AWS](DEPLOY-AWS.md) | Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân | Kiến trúc | 0.2.0 | Đang duyệt |
-| [ERR-LOG](ERR-LOG.md) | Xử lý exception và ghi log | Kiến trúc | 0.2.0 | Đang duyệt |
+| [ARCH](ARCH.md) | Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud | Kiến trúc | 0.3.0 | Đang duyệt |
+| [REBUILD-RUST](REBUILD-RUST.md) | Kế hoạch xây lại: backend Rust, frontend Next.js | Kế hoạch | 0.3.0 | Đang duyệt |
+| [DEPLOY-AWS](DEPLOY-AWS.md) | Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân | Kiến trúc | 0.3.0 | Đang duyệt |
+| [ERR-LOG](ERR-LOG.md) | Xử lý exception và ghi log | Kiến trúc | 0.3.0 | Đang duyệt |
 | [INV](INV.md) | Bất biến hệ thống (K-1 tới K-26) | Kiến trúc | 0.1.0 | Đang duyệt |
-| [ADR](ADR.md) | Quyết định kiến trúc (ADR) (41 tài liệu con) | Kiến trúc | 0.1.0 | Đang duyệt |
+| [ADR](ADR.md) | Quyết định kiến trúc (ADR) (43 tài liệu con) | Kiến trúc | 0.1.0 | Đang duyệt |
 
 ### Hợp đồng kỹ thuật
 
@@ -120,18 +122,18 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
 | [SRS](SRS.md) | Đặc tả phần mềm tổng hợp (SRS) | Đặc tả phần mềm (SRS) | 0.1.1 | Đang duyệt |
-| [SRS-CONSENT](SRS-CONSENT.md) | Đặc tả: đồng ý chính sách trước khi có tài khoản | Đặc tả phần mềm (SRS) | 0.1.0 | Đang duyệt |
+| [SRS-CONSENT](SRS-CONSENT.md) | Đặc tả: đồng ý chính sách trước khi có tài khoản | Đặc tả phần mềm (SRS) | 0.2.0 | Đang duyệt |
 | [WEB](WEB.md) | Quy ước frontend | Đặc tả tính năng | 0.1.0 | Đang duyệt |
 | [PRD](PRD.md) | Yêu cầu sản phẩm theo phân hệ (PRD) (11 tài liệu con) | Yêu cầu sản phẩm (PRD) | 0.1.0 | Đang duyệt |
 | [MSG](MSG.md) | Thông báo dùng chung | Đặc tả tính năng | 0.1.0 | Đang duyệt |
-| [VR](VR.md) | Quy tắc ràng buộc dữ liệu nhập | Đặc tả tính năng | 0.2.0 | Đang duyệt |
+| [VR](VR.md) | Quy tắc ràng buộc dữ liệu nhập | Đặc tả tính năng | 0.3.0 | Đang duyệt |
 
 ### Kiểm thử và chất lượng
 
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
 | [TEST](TEST.md) | Chiến lược kiểm thử (10 tài liệu con) | Kiểm thử | 0.1.0 | Đang duyệt |
-| [RTM](RTM.md) | Ma trận truy vết yêu cầu | Kiểm thử | 0.2.0 | Đang duyệt |
+| [RTM](RTM.md) | Ma trận truy vết yêu cầu | Kiểm thử | 0.3.0 | Đang duyệt |
 | [TC](TC.md) | Ca kiểm thử chức năng theo phân hệ (11 tài liệu con) | Kiểm thử | 0.1.0 | Đang duyệt |
 
 ### Vận hành
@@ -148,7 +150,7 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
 | [DOC-CONTROL](DOC-CONTROL.md) | Quy trình tài liệu: nguồn, phiên bản, duyệt, cập nhật | Quản trị tài liệu | 0.2.0 | Đang duyệt |
-| [GLOSSARY](GLOSSARY.md) | Thuật ngữ và chú giải | Thuật ngữ | 0.5.0 | Đang duyệt |
+| [GLOSSARY](GLOSSARY.md) | Thuật ngữ và chú giải | Thuật ngữ | 0.6.0 | Đang duyệt |
 | [HISTORY](HISTORY.md) | Nhật ký thay đổi | Quản trị tài liệu | 0.1.0 | Đang duyệt |
 | [RELEASES](RELEASES.md) | Các bản phát hành của bộ tài liệu | Quản trị tài liệu | 0.1.0 | Đang duyệt |
 | [ARCH-DOCS-PROPOSAL](ARCH-DOCS-PROPOSAL.md) | Đề xuất: hệ thống tài liệu một nguồn hai bản và cấu hình cho AI | Đề xuất | 0.1.0 | Đang duyệt |

@@ -1,12 +1,12 @@
 ---
 code: PLAN-GAPS
-title: "Kế hoạch triển khai ba khoảng trống chờ quyết định (GAP-020, GAP-022, GAP-031)"
+title: "Kế hoạch triển khai GAP-020, GAP-022, GAP-031"
 doc_type: plan
 section: 1
 order: 25
 parent: PLAN
 ---
-> Product Owner giao ngày 23/11/2026: lên kế hoạch triển khai cho ba khoảng trống đang chờ quyết định ở [[page:GAPS]]. Mỗi mục dưới đây theo cùng một cấu trúc: quyết định, thiết kế giải pháp, việc phải làm, kiểm thử, tiêu chí chấp nhận, rủi ro. Quyết định được ghi thành CR-009.
+> Product Owner giao ngày 22/11/2026: lên kế hoạch triển khai cho ba khoảng trống đang chờ quyết định ở [[page:GAPS]]. Mỗi mục dưới đây theo cùng một cấu trúc: quyết định, thiết kế giải pháp, việc phải làm, kiểm thử, tiêu chí chấp nhận, rủi ro. Quyết định được ghi thành CR-009.
 
 ## 1. Tóm tắt
 
@@ -99,8 +99,8 @@ Có hai nguyên nhân:
 
 | # | Điều kiện | Ngưỡng | Vì sao |
 |---|---|---|---|
-| T1 | Khả năng xếp hạng (AUC) | ≥ 0,65 | Mức thường dùng làm ngưỡng "có ích" cho mô hình chấm điểm khách hàng; 0,60 quá gần mức tung đồng xu |
-| T2 | Nhóm được gắn nguy cơ cao trúng nhiều hơn đoán bừa | ≥ 1,2 lần | Hơn 20% mới đủ bù chi phí chăm sóc một nhóm khách |
+| T1 | Khả năng xếp hạng (AUC) | ≥ 0,65 | Ngưỡng do đội sản phẩm chọn, cao hơn ngưỡng cũ 0,60 vốn quá gần mức tung đồng xu (0,50). Xem lại sau khi đo trên dữ liệu thật của ba khách đầu |
+| T2 | Nhóm được gắn nguy cơ cao trúng nhiều hơn đoán bừa | ≥ 1,2 lần | Ngưỡng nghiệp vụ do đội sản phẩm chọn: dưới mức này, chăm sóc nhóm được gắn cờ khó cho kết quả khác chọn ngẫu nhiên. Product Owner xác nhận khi duyệt tài liệu này |
 | T3 | Nhóm được gắn nguy cơ cao đủ lớn để đo | ≥ 30 khách | Dưới 30, tỉ lệ đúng dao động quá mạnh để tin |
 | T4 | Nhóm được gắn nguy cơ cao là một phần chọn lọc | ≤ 40% số khách | Gắn cờ gần như tất cả không giúp chọn ai |
 | T5 | Mức hơn đoán bừa tối đa có thể đạt (1 / tỉ lệ rời bỏ) | ≥ 1,2 | Không đạt nghĩa là định nghĩa rời bỏ không hợp với dữ liệu; mọi mô hình đều vô ích |
@@ -158,7 +158,7 @@ Mọi trường hợp đều hiện đủ số đo, để người dùng tự đ
 |---|---|---|---|
 | Mật khẩu | 12 tới 128 ký tự; nhận mọi ký tự in được kể cả dấu cách và chữ có dấu; không bắt buộc phải có chữ hoa, số, ký tự đặc biệt; từ chối mật khẩu nằm trong danh sách mật khẩu phổ biến hoặc đã lộ, và mật khẩu chứa phần tên của email; không cắt bớt | OWASP ASVS mục 2.1 | VR-003 (8–64, bắt buộc thành phần) và VR-020 (12–128, bắt buộc thành phần) |
 | Số điện thoại | Nhập: chấp nhận số Việt Nam bắt đầu bằng 0 hoặc +84, và số quốc tế có mã nước; cho phép dấu cách, gạch ngang, ngoặc khi nhập. Lưu: dạng E.164, ví dụ `+84912345678` | ITU-T E.164 | VR-008 và VR-015 |
-| Ngày giờ | Giao tiếp qua API: RFC 3339 có múi giờ, ví dụ `2026-11-23T09:30:00+07:00`. Lưu: TIMESTAMPTZ theo UTC. Hiển thị: `dd/MM/yyyy HH:mm` theo múi giờ của chi nhánh và ngôn ngữ giao diện | RFC 3339 | VR-006 (chỉ còn là định dạng hiển thị) và VR-019 |
+| Ngày giờ | Giao tiếp qua API: RFC 3339 có múi giờ, ví dụ `2026-11-22T09:30:00+07:00`. Lưu: TIMESTAMPTZ theo UTC. Hiển thị: `dd/MM/yyyy HH:mm` theo múi giờ của chi nhánh và ngôn ngữ giao diện | RFC 3339 | VR-006 (chỉ còn là định dạng hiển thị) và VR-019 |
 | Mã định danh | Nhận mọi UUID hợp lệ theo RFC 9562 (phiên bản 4 cũ và phiên bản 7 mới, K-21). Mã thuộc tenant khác trả 404, không trả 403 (không tiết lộ sự tồn tại) | RFC 9562; [[page:ERR-LOG]] | VR-018 (chỉ nhận phiên bản 4, trả 403) |
 
 Lưu mật khẩu: bản Rust dùng argon2id. Mật khẩu cũ băm bằng bcrypt vẫn đăng nhập được; khi người dùng đăng nhập thành công, hệ thống băm lại bằng argon2id. Người dùng có mật khẩu cũ ngắn hơn 12 ký tự vẫn đăng nhập được, nhưng phải đổi mật khẩu ở lần đăng nhập kế tiếp.
@@ -169,7 +169,7 @@ Lưu mật khẩu: bản Rust dùng argon2id. Mật khẩu cũ băm bằng bcryp
 |---|---|---|---|
 | 1 | Sửa sổ quy tắc ràng buộc: định nghĩa duy nhất ở VR-003, VR-008, VR-019, VR-018; VR-020, VR-015, VR-006 ghi rõ đã gộp vào mã nào. Mã cũ không dùng lại | `docs/source/data/validation_rules.json` | Đã làm cùng kế hoạch này |
 | 2 | Sinh hằng số quy tắc và mã lỗi cho backend và từ điển cho frontend từ hai sổ của bộ tài liệu | công cụ sinh mã | Đổi sổ thì mã sinh ra đổi theo; CI báo khi lệch |
-| 3 | Hàm kiểm và chuẩn hoá cho bốn trường | `kaori-core` | Kiểm thử bảng: giá trị hợp lệ, không hợp lệ, biên |
+| 3 | Hàm kiểm và chuẩn hoá cho bốn trường | `kaori-core` | Đã làm: `kaori_core::validate`, 6 kiểm thử bảng (PR #461). Danh sách mật khẩu phổ biến hiện ngắn, đầy đủ ở việc 4 |
 | 4 | Danh sách mật khẩu phổ biến và đã lộ, nhúng vào image | `kaori-auth` | Mật khẩu trong danh sách bị từ chối |
 | 5 | Băm argon2id và băm lại khi đăng nhập | `kaori-auth` | Tài khoản có băm bcrypt đăng nhập được và được băm lại |
 | 6 | Frontend dùng cùng quy tắc: bỏ kiểm "tối thiểu 8 ký tự" ở trang đăng ký và đặt lại mật khẩu | `frontend/app/register`, `frontend/app/(auth)/reset-password` | Giao diện và backend báo cùng một lỗi cho cùng một giá trị |

@@ -2,11 +2,11 @@
 code: REBUILD-RUST
 title: "Kế hoạch xây lại: backend Rust, frontend Next.js"
 doc_type: plan
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/architecture/REBUILD-RUST.md
-hash: sha256:7734db36202a3cd8f4d7bb78b80f885558f04aa2985aebe590564acef33fa1d3
+hash: sha256:74b5118eee25b898796992e4f07860bdb14ae1110815b2f4db7dbaed377620bb
 ---
 
 # Kế hoạch xây lại: backend Rust, frontend Next.js
@@ -28,7 +28,7 @@ hash: sha256:7734db36202a3cd8f4d7bb78b80f885558f04aa2985aebe590564acef33fa1d3
 | **Tổng backend** | | **111.976** | **89.521** | |
 | frontend | TypeScript | 136.145 | | Next.js 16 |
 
-Con số này cho thấy đây là một dự án lớn, làm theo lát cắt và có nghiệm thu từng lát, không phải một lần chuyển đổi.
+Vì vậy việc xây lại làm theo lát cắt, mỗi lát có nghiệm thu.
 
 ## 2. Giữ, bỏ, hoãn
 
@@ -39,9 +39,9 @@ Con số này cho thấy đây là một dự án lớn, làm theo lát cắt v�
 | **Giữ** | Hợp đồng API | Frontend không phải đổi khi backend đổi ngôn ngữ; xem [API](API.md) |
 | **Giữ** | 26 bất biến K | Xem [INV](INV.md) |
 | **Bỏ** | Toàn bộ mã Java và Python của sáu service | Quyết định 22/11/2026 |
-| **Hoãn** | Các động cơ phân tích (churn, phân nhóm, dự báo, thống kê) | Product Owner: xây sau |
+| **Xây sau, không tắt** | Các động cơ phân tích (rời bỏ, phân nhóm, dự báo, thống kê) | Động cơ cũ phục vụ tiếp; bản Rust thay theo bốn lát A1–A4 (CR-009) |
 
-Trong lúc hoãn, endpoint phân tích vẫn tồn tại trong hợp đồng và trả lỗi RFC 7807 mã `ANALYSIS.NOT_AVAILABLE`, để frontend hiện thông báo rõ ràng thay vì hỏng.
+Trong lúc chờ, lớp cửa vào của bản Rust chuyển tiếp các endpoint phân tích tới động cơ cũ; mỗi lát A1–A4 nghiệm thu thì loại phân tích tương ứng chuyển sang Rust. Chi tiết ở [PLAN-GAPS](PLAN-GAPS.md) mục 2. (CR-003 từng ghi cách trả lỗi `ANALYSIS.NOT_AVAILABLE`; CR-009 thay cách đó.)
 
 ## 3. Kiến trúc đích
 
@@ -59,7 +59,7 @@ flowchart TB
         MW --> LLM["kaori-llm"]
         MW --> DOCS["kaori-documents"]
         MW --> WF["kaori-workflow"]
-        MW --> AN["kaori-analysis (hoãn)"]
+        MW --> AN["kaori-analysis (A1–A4)"]
     end
     AUTH & PLAT & ENT & PIPE & DOCS & WF --> DB["kaori-db: TenantTx / AdminTx"]
     DB --> PG[("Postgres + RLS")]
@@ -72,7 +72,8 @@ flowchart TB
 | Crate | Thay cho | Trách nhiệm |
 |---|---|---|
 | `kaori-core` | `shared/` ở mỗi service | Cấu hình, lỗi RFC 7807, UUIDv7 và ULID, ngữ cảnh tenant, đo đạc |
-| `kaori-db` | `shared/db.py`, `RlsBypassHelper` | Connection pool; **cách duy nhất** để lấy kết nối là `TenantTx` hoặc `AdminTx` |
+| `kaori-db` | `shared/db.py`, `RlsBypassHelper` | Connection pool; **cách duy nhất** để lấy kết nối là `TenantTx` hoặc `AdminTx`. Chưa có |
+| `kaori-infra` | MinIO, Kafka, Vault ở hệ thống cũ | Cổng hạ tầng (hàng đợi việc, kho tệp, kho bí mật) và bộ nối; vòng chạy của vai `worker`. Đã viết ở PR #461 |
 | `kaori-auth` | auth-service, phần JWT của api-gateway | Đăng nhập, refresh, MFA, SSO, phiên, RBAC |
 | `kaori-platform` | phần admin của auth-service | Workspace, admin nền tảng, khoá kích hoạt, billing |
 | `kaori-enterprise` | phần doanh nghiệp của auth-service và ai-orchestrator | Người dùng, cài đặt, gói cước, phòng ban, khách hàng, nhà cung cấp |
@@ -80,7 +81,7 @@ flowchart TB
 | `kaori-llm` | llm-gateway | Bộ nối Ollama và vendor, che PII, consent, ngân sách, audit |
 | `kaori-documents` | DMS, hợp đồng, duyệt trong ai-orchestrator | Kho tài liệu, mẫu, hợp đồng, chuỗi duyệt |
 | `kaori-workflow` | workflow_runtime | Chạy workflow, saga, cổng giám sát của con người |
-| `kaori-analysis` | legacy_analytics | Hoãn: chỉ có giao diện và phần trả lỗi |
+| `kaori-analysis` | legacy_analytics | Bốn lát A1–A4; trong lúc chờ, lớp cửa vào chuyển tiếp tới động cơ cũ |
 | `kaori-server` | sáu tiến trình hiện tại | Lắp ráp, định tuyến, sinh OpenAPI |
 
 ### 3.1 Bất biến thành kiểu dữ liệu
@@ -109,7 +110,7 @@ Mỗi bất biến còn có một kiểm thử mang đúng mã của nó trong `
 | Web | axum, tower, tower-http | Chạy trên tokio |
 | Cơ sở dữ liệu | sqlx | Kiểm câu SQL lúc biên dịch |
 | OpenAPI | utoipa | Sinh đặc tả từ mã; frontend sinh kiểu TypeScript như hiện nay |
-| JWT, mật khẩu, TOTP | jsonwebtoken, bcrypt, totp-rs | Giữ bcrypt để người dùng cũ đăng nhập được |
+| JWT, mật khẩu, TOTP | jsonwebtoken, argon2, bcrypt, totp-rs | Băm mới bằng argon2id; đọc được băm bcrypt cũ và băm lại khi đăng nhập (CR-009) |
 | Gọi LLM và vendor | reqwest | Có circuit breaker |
 | Dữ liệu bảng | polars, calamine, csv | Thay pandas ở khâu làm sạch |
 | Kho tệp | object_store | S3 và MinIO |
@@ -130,7 +131,7 @@ Mỗi lát cắt chỉ xong khi: màn hình frontend tương ứng chạy với 
 | S5 | Cửa LLM, chat, insight | llm-gateway | trợ lý Kaori, `/p2/insights` |
 | S6 | Tài liệu, hợp đồng, duyệt, workflow, thông báo | notification-service, phần lớn ai-orchestrator | `/p2/documents`, `/p2/workflows` |
 | S7 | Báo cáo, quyết định, cảnh báo, tuân thủ EU AI Act | phần còn lại của ai-orchestrator | `/p2/reports`, `/p2/compliance` |
-| Sau | Động cơ phân tích | legacy_analytics | `/p2/analysis` |
+| A1–A4 | Động cơ phân tích, ngay sau S4 ([PLAN-GAPS](PLAN-GAPS.md) mục 2) | legacy_analytics | `/p2/analysis` |
 
 Cách chuyển: bản Rust chạy song song ở một cổng khác, dùng một bản sao của cơ sở dữ liệu. Frontend chọn backend bằng biến `NEXT_PUBLIC_API_URL`. Lát nào nghiệm thu xong thì xoá service cũ tương ứng.
 
@@ -153,7 +154,9 @@ Frontend giữ nguyên công nghệ, nhưng cần dọn trong lúc backend đư�
 | ADR-0015 | Qwen là mặc định, vendor là tuỳ chọn có consent | Giữ |
 | ADR-0029 | UUIDv7 và ULID | Giữ |
 | ADR-0041 | EU AI Act | Giữ |
-| ADR-0010 | Gateway viết bằng Java | Thay bằng ADR mới: lớp cửa vào nằm trong `kaori-server` |
+| ADR-0010 | Gateway viết bằng Java | Thay bằng ADR-0044: lớp cửa vào nằm trong `kaori-server` |
+| ADR-0016 | Hạ tầng tại FPT Cloud | Thay bằng ADR-0043: AWS Tokyo, dự phòng Osaka |
+| ADR-0038 | Không đổi sang Rust | Thay bằng ADR-0044 |
 | ADR-0017 | Kafka cùng Redis Streams | Xem lại ở quyết định R3 |
 | ADR-0027, ADR-0028 | Phiên bản Java và thư viện Python | Hết hiệu lực |
 
@@ -167,7 +170,7 @@ Mỗi thay đổi ở bảng này cần một ADR mới trước khi viết mã 
 | Mất hành vi nghiệp vụ nằm trong 89.521 dòng kiểm thử cũ | Mỗi lát cắt chuyển các ca kiểm thử nghiệp vụ của phần đó sang Rust trước khi xoá service cũ |
 | Dữ liệu khách đang có | Schema giữ nguyên; bản Rust chạy trên bản sao trước khi chuyển |
 | Làm sạch dữ liệu bằng polars cho kết quả khác pandas | Bộ tệp mẫu chạy qua cả hai, so từng dòng trước khi thay |
-| Phần phân tích bị hoãn quá lâu, khách mất tính năng đang dùng | Product Owner chốt mốc cho lát "Sau" khi S4 xong |
+| Khách mất tính năng phân tích trong lúc xây lại | Động cơ cũ phục vụ tiếp sau lớp cửa vào cho tới khi lát tương ứng qua phép so tương đương (CR-009) |
 
 ## 8. Quyết định đã chốt (22/11/2026)
 

@@ -1,35 +1,36 @@
 # Kaori — bộ tài liệu
 
-- [HOME · Bộ tài liệu Kaori](pages/HOME.md): Trang chủ, v0.4.0, Đang duyệt
-- [PRINCIPLES · Nền móng sản phẩm: Kaori giúp doanh nghiệp chuyển đổi số thế nào](pages/PRINCIPLES.md): Nền móng sản phẩm, v0.1.0, Đang duyệt
-- [LEGAL · Căn cứ pháp lý về dữ liệu và chuyển đổi số](pages/LEGAL.md): Nền móng sản phẩm, v0.2.0, Đang duyệt
-- [PLAN · Kế hoạch tổng thể](pages/PLAN.md): Kế hoạch, v0.2.0, Đang duyệt
-- [PLAN-GAPS · Kế hoạch triển khai ba khoảng trống chờ quyết định (GAP-020, GAP-022, GAP-031)](pages/PLAN-GAPS.md): Kế hoạch, v0.1.0, Đang duyệt
-- [BRD · Yêu cầu nghiệp vụ (BRD)](pages/BRD.md): Yêu cầu nghiệp vụ (BRD), v0.3.0, Đang duyệt
+- [HOME · Bộ tài liệu Kaori](pages/HOME.md): Trang chủ, v0.5.0, Đang duyệt
+- [PRINCIPLES · Nền móng sản phẩm: Kaori giúp doanh nghiệp chuyển đổi số thế nào](pages/PRINCIPLES.md): Nền móng sản phẩm, v0.2.0, Đang duyệt
+- [TRENDS · Xu hướng chuyển đổi số doanh nghiệp tới 2030, tầm nhìn 2045, và đối chiếu với BRD](pages/TRENDS.md): Chiến lược, v0.1.0, Đang duyệt
+- [LEGAL · Căn cứ pháp lý về dữ liệu và chuyển đổi số](pages/LEGAL.md): Nền móng sản phẩm, v0.3.0, Đang duyệt
+- [PLAN · Kế hoạch tổng thể](pages/PLAN.md): Kế hoạch, v0.3.0, Đang duyệt
+- [PLAN-GAPS · Kế hoạch triển khai GAP-020, GAP-022, GAP-031](pages/PLAN-GAPS.md): Kế hoạch, v0.2.0, Đang duyệt
+- [BRD · Yêu cầu nghiệp vụ (BRD)](pages/BRD.md): Yêu cầu nghiệp vụ (BRD), v0.4.0, Đang duyệt
 - [STAKEHOLDERS · Các bên liên quan](pages/STAKEHOLDERS.md): Nghiệp vụ, v0.1.0, Đang duyệt
 - [FDD · Thiết kế chức năng theo phân hệ (FDD)](pages/FDD.md): Thiết kế chức năng (FDD), v0.1.0, Đang duyệt
 - [UC · Danh mục use case](pages/UC.md): Nghiệp vụ, v0.2.0, Đang duyệt
-- [RAID · Rủi ro, giả định, vấn đề, phụ thuộc (RAID)](pages/RAID.md): Nghiệp vụ, v0.2.0, Đang duyệt
-- [CR · Sổ change request](pages/CR.md): Nghiệp vụ, v0.3.0, Đang duyệt
-- [GAPS · Sổ khoảng trống và giải pháp](pages/GAPS.md): Nghiệp vụ, v0.2.0, Đang duyệt
-- [BA-REVIEW · Rà soát nghiệp vụ và câu hỏi mở](pages/BA-REVIEW.md): Nghiệp vụ, v0.3.0, Đang duyệt
-- [POLICY-TERMS · Điều khoản sử dụng (bản nháp)](pages/POLICY-TERMS.md): Chính sách (bản nháp), v0.1.0, Đang duyệt
-- [POLICY-PRIVACY · Chính sách bảo vệ dữ liệu cá nhân (bản nháp)](pages/POLICY-PRIVACY.md): Chính sách (bản nháp), v0.1.0, Đang duyệt
-- [FDD-IDENTITY · Thiết kế chức năng: Định danh và truy cập](pages/FDD-IDENTITY.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
+- [RAID · Rủi ro, giả định, vấn đề, phụ thuộc (RAID)](pages/RAID.md): Nghiệp vụ, v0.3.0, Đang duyệt
+- [CR · Sổ change request](pages/CR.md): Nghiệp vụ, v0.4.0, Đang duyệt
+- [GAPS · Sổ khoảng trống và giải pháp](pages/GAPS.md): Nghiệp vụ, v0.3.0, Đang duyệt
+- [BA-REVIEW · Rà soát nghiệp vụ và câu hỏi mở](pages/BA-REVIEW.md): Nghiệp vụ, v0.4.0, Đang duyệt
+- [POLICY-TERMS · Điều khoản sử dụng (bản nháp)](pages/POLICY-TERMS.md): Chính sách (bản nháp), v0.2.0, Đang duyệt
+- [POLICY-PRIVACY · Chính sách bảo vệ dữ liệu cá nhân (bản nháp)](pages/POLICY-PRIVACY.md): Chính sách (bản nháp), v0.2.0, Đang duyệt
+- [FDD-IDENTITY · Thiết kế chức năng: Định danh và truy cập](pages/FDD-IDENTITY.md): Thiết kế chức năng (FDD), v0.3.0, Đang duyệt
 - [FDD-ORG · Thiết kế chức năng: Tổ chức doanh nghiệp](pages/FDD-ORG.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
-- [FDD-DATA · Thiết kế chức năng: Dữ liệu và pipeline](pages/FDD-DATA.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
-- [FDD-ANALYSIS · Thiết kế chức năng: Phân tích và insight](pages/FDD-ANALYSIS.md): Thiết kế chức năng (FDD), v0.3.0, Đang duyệt
-- [FDD-AI · Thiết kế chức năng: Trợ lý AI và cửa LLM](pages/FDD-AI.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
-- [FDD-DOCS · Thiết kế chức năng: Tài liệu, hợp đồng và phê duyệt](pages/FDD-DOCS.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
-- [FDD-WORKFLOW · Thiết kế chức năng: Quy trình](pages/FDD-WORKFLOW.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
+- [FDD-DATA · Thiết kế chức năng: Dữ liệu và pipeline](pages/FDD-DATA.md): Thiết kế chức năng (FDD), v0.3.0, Đang duyệt
+- [FDD-ANALYSIS · Thiết kế chức năng: Phân tích và insight](pages/FDD-ANALYSIS.md): Thiết kế chức năng (FDD), v0.4.0, Đang duyệt
+- [FDD-AI · Thiết kế chức năng: Trợ lý AI và cửa LLM](pages/FDD-AI.md): Thiết kế chức năng (FDD), v0.3.0, Đang duyệt
+- [FDD-DOCS · Thiết kế chức năng: Tài liệu, hợp đồng và phê duyệt](pages/FDD-DOCS.md): Thiết kế chức năng (FDD), v0.3.0, Đang duyệt
+- [FDD-WORKFLOW · Thiết kế chức năng: Quy trình](pages/FDD-WORKFLOW.md): Thiết kế chức năng (FDD), v0.3.0, Đang duyệt
 - [FDD-DECISION · Thiết kế chức năng: Quyết định, rủi ro, chiến lược và báo cáo](pages/FDD-DECISION.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
 - [FDD-CUSTOMER · Thiết kế chức năng: Khách hàng và đối tác](pages/FDD-CUSTOMER.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
 - [FDD-COMPLIANCE · Thiết kế chức năng: Tuân thủ và kiểm toán](pages/FDD-COMPLIANCE.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
-- [FDD-PLATFORM · Thiết kế chức năng: Quản trị nền tảng](pages/FDD-PLATFORM.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
-- [ARCH · Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud](pages/ARCH.md): Kiến trúc, v0.2.0, Đang duyệt
-- [REBUILD-RUST · Kế hoạch xây lại: backend Rust, frontend Next.js](pages/REBUILD-RUST.md): Kế hoạch, v0.2.0, Đang duyệt
-- [DEPLOY-AWS · Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân](pages/DEPLOY-AWS.md): Kiến trúc, v0.2.0, Đang duyệt
-- [ERR-LOG · Xử lý exception và ghi log](pages/ERR-LOG.md): Kiến trúc, v0.2.0, Đang duyệt
+- [FDD-PLATFORM · Thiết kế chức năng: Quản trị nền tảng](pages/FDD-PLATFORM.md): Thiết kế chức năng (FDD), v0.3.0, Đang duyệt
+- [ARCH · Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud](pages/ARCH.md): Kiến trúc, v0.3.0, Đang duyệt
+- [REBUILD-RUST · Kế hoạch xây lại: backend Rust, frontend Next.js](pages/REBUILD-RUST.md): Kế hoạch, v0.3.0, Đang duyệt
+- [DEPLOY-AWS · Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân](pages/DEPLOY-AWS.md): Kiến trúc, v0.3.0, Đang duyệt
+- [ERR-LOG · Xử lý exception và ghi log](pages/ERR-LOG.md): Kiến trúc, v0.3.0, Đang duyệt
 - [INV · Bất biến hệ thống (K-1 tới K-26)](pages/INV.md): Kiến trúc, v0.1.0, Đang duyệt
 - [ADR · Quyết định kiến trúc (ADR)](pages/ADR.md): Kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0001 · Single-repo monolith for Phase 1](pages/ADR-0001.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
@@ -41,13 +42,13 @@
 - [ADR-0007 · Curated chat tool registry, no generic SQL executor](pages/ADR-0007.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0008 · Stateless chat in Phase 1.5](pages/ADR-0008.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0009 · Localhost-runner pilot deployment, not Kubernetes](pages/ADR-0009.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
-- [ADR-0010 · Modular monolith Phase 1, selective microservices Phase 2+](pages/ADR-0010.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0010 · Modular monolith Phase 1, selective microservices Phase 2+](pages/ADR-0010.md): Quyết định kiến trúc, v0.2.0, Đang duyệt
 - [ADR-0011 · Temporal.io for workflow orchestration](pages/ADR-0011.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0012 · Postgres + ClickHouse polyglot persistence](pages/ADR-0012.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0013 · Multi-tenancy via RLS + tenant_id everywhere (v4 formalize)](pages/ADR-0013.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0014 · At-least-once delivery + idempotency, not exactly-once](pages/ADR-0014.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0015 · Qwen-first LLM with pluggable vendor adapters](pages/ADR-0015.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
-- [ADR-0016 · Vietnam region hosting (FPT Cloud / Viettel IDC)](pages/ADR-0016.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0016 · Vietnam region hosting (FPT Cloud / Viettel IDC)](pages/ADR-0016.md): Quyết định kiến trúc, v0.2.0, Đang duyệt
 - [ADR-0017 · Redis Streams as event backbone Phase 1, Kafka Phase 2+](pages/ADR-0017.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0018 · Pluggable bot adapter (Telegram default Phase 1)](pages/ADR-0018.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0019 · Vectorless tree retrieval (PageIndex) + structured SQL reasoning (DocSage) for RAG](pages/ADR-0019.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
@@ -68,11 +69,13 @@
 - [ADR-0035 · Workflow typed connection ports + trigger nodes](pages/ADR-0035.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0036 · Memory: tier/type axes cleanup, classic-4-type view, memory→KB promotion](pages/ADR-0036.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0037 · Tier-3: Document Tree, Contracts, Approval Chains + RBAC (additive)](pages/ADR-0037.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
-- [ADR-0038 · Memory-safety stance: stack is already memory-safe; no Java→Rust rewrite](pages/ADR-0038.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0038 · Memory-safety stance: stack is already memory-safe; no Java→Rust rewrite](pages/ADR-0038.md): Quyết định kiến trúc, v0.2.0, Đang duyệt
 - [ADR-0039 · Enterprise Document Repository (DMS) — 10-year hierarchical store (additive)](pages/ADR-0039.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0040 · Qwen Workflow Advisor (đánh giá workflow: 'bước nào ok / cần cải tiến')](pages/ADR-0040.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0041 · EU AI Act control framework (trust-first, conformity-ready)](pages/ADR-0041.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0042 · Confluence-style document structure: doc-type templates + typed metadata + labels + auto-index](pages/ADR-0042.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0043 · Hạ tầng AWS: vùng chính Tokyo, vùng dự phòng Osaka](pages/ADR-0043.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0044 · Xây lại backend bằng Rust, một chương trình chia crate](pages/ADR-0044.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [DOMAIN · Mô hình dữ liệu](pages/DOMAIN.md): Thực thể dữ liệu, v0.1.0, Đang duyệt
 - [API · Danh mục API](pages/API.md): Sổ đăng ký (sinh tự động), v0.2.0, Đang duyệt
 - [MIG · Sổ migration cơ sở dữ liệu](pages/MIG.md): Sổ đăng ký (sinh tự động), v0.1.0, Đang duyệt
@@ -100,11 +103,11 @@
 - [API-PLATFORM · API: Quản trị nền tảng](pages/API-PLATFORM.md): Sổ đăng ký (sinh tự động), v0.1.0, Đang duyệt
 - [ENT-PLATFORM · Thực thể dữ liệu: Quản trị nền tảng](pages/ENT-PLATFORM.md): Thực thể dữ liệu, v0.1.0, Đang duyệt
 - [SRS · Đặc tả phần mềm tổng hợp (SRS)](pages/SRS.md): Đặc tả phần mềm (SRS), v0.1.1, Đang duyệt
-- [SRS-CONSENT · Đặc tả: đồng ý chính sách trước khi có tài khoản](pages/SRS-CONSENT.md): Đặc tả phần mềm (SRS), v0.1.0, Đang duyệt
+- [SRS-CONSENT · Đặc tả: đồng ý chính sách trước khi có tài khoản](pages/SRS-CONSENT.md): Đặc tả phần mềm (SRS), v0.2.0, Đang duyệt
 - [WEB · Quy ước frontend](pages/WEB.md): Đặc tả tính năng, v0.1.0, Đang duyệt
 - [PRD · Yêu cầu sản phẩm theo phân hệ (PRD)](pages/PRD.md): Yêu cầu sản phẩm (PRD), v0.1.0, Đang duyệt
 - [MSG · Thông báo dùng chung](pages/MSG.md): Đặc tả tính năng, v0.1.0, Đang duyệt
-- [VR · Quy tắc ràng buộc dữ liệu nhập](pages/VR.md): Đặc tả tính năng, v0.2.0, Đang duyệt
+- [VR · Quy tắc ràng buộc dữ liệu nhập](pages/VR.md): Đặc tả tính năng, v0.3.0, Đang duyệt
 - [PRD-IDENTITY · Yêu cầu sản phẩm: Định danh và truy cập](pages/PRD-IDENTITY.md): Yêu cầu sản phẩm (PRD), v0.2.0, Đang duyệt
 - [SRD-IDENTITY · Đặc tả màn hình: Định danh và truy cập](pages/SRD-IDENTITY.md): Đặc tả màn hình (SRD), v0.2.0, Đang duyệt
 - [PRD-ORG · Yêu cầu sản phẩm: Tổ chức doanh nghiệp](pages/PRD-ORG.md): Yêu cầu sản phẩm (PRD), v0.1.0, Đang duyệt
@@ -129,7 +132,7 @@
 - [SRD-PLATFORM · Đặc tả màn hình: Quản trị nền tảng](pages/SRD-PLATFORM.md): Đặc tả màn hình (SRD), v0.1.0, Đang duyệt
 - [TEST · Chiến lược kiểm thử](pages/TEST.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TEST-RULES · Quy tắc kiểm thử](pages/TEST-RULES.md): Kiểm thử, v0.1.0, Đang duyệt
-- [TEST-UNIT · Kiểm thử đơn vị và kiểm thử bất biến](pages/TEST-UNIT.md): Kiểm thử, v0.1.0, Đang duyệt
+- [TEST-UNIT · Kiểm thử đơn vị và kiểm thử bất biến](pages/TEST-UNIT.md): Kiểm thử, v0.2.0, Đang duyệt
 - [TEST-INT · Kiểm thử tích hợp và hợp đồng cổng](pages/TEST-INT.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TEST-API · Kiểm thử API và hợp đồng](pages/TEST-API.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TEST-NFR · Kiểm thử phi chức năng](pages/TEST-NFR.md): Kiểm thử, v0.1.0, Đang duyệt
@@ -138,7 +141,7 @@
 - [TEST-IMPL · Cài đặt kiểm thử](pages/TEST-IMPL.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TEST-DEFECT · Quản lý lỗi](pages/TEST-DEFECT.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TEST-SEC · Kiểm thử an ninh](pages/TEST-SEC.md): Kiểm thử, v0.1.0, Đang duyệt
-- [RTM · Ma trận truy vết yêu cầu](pages/RTM.md): Kiểm thử, v0.2.0, Đang duyệt
+- [RTM · Ma trận truy vết yêu cầu](pages/RTM.md): Kiểm thử, v0.3.0, Đang duyệt
 - [TC · Ca kiểm thử chức năng theo phân hệ](pages/TC.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TC-IDENTITY · Ca kiểm thử: Định danh và truy cập](pages/TC-IDENTITY.md): Kiểm thử, v0.2.0, Đang duyệt
 - [TC-ORG · Ca kiểm thử: Tổ chức doanh nghiệp](pages/TC-ORG.md): Kiểm thử, v0.1.0, Đang duyệt
@@ -156,7 +159,7 @@
 - [ROLLOUT · Kế hoạch triển khai theo vòng](pages/ROLLOUT.md): Hướng dẫn vận hành, v0.1.0, Đang duyệt
 - [AGENT-OPS · Quy tắc làm việc cho agent AI viết mã](pages/AGENT-OPS.md): Hướng dẫn, v0.2.0, Đang duyệt
 - [DOC-CONTROL · Quy trình tài liệu: nguồn, phiên bản, duyệt, cập nhật](pages/DOC-CONTROL.md): Quản trị tài liệu, v0.2.0, Đang duyệt
-- [GLOSSARY · Thuật ngữ và chú giải](pages/GLOSSARY.md): Thuật ngữ, v0.5.0, Đang duyệt
+- [GLOSSARY · Thuật ngữ và chú giải](pages/GLOSSARY.md): Thuật ngữ, v0.6.0, Đang duyệt
 - [HISTORY · Nhật ký thay đổi](pages/HISTORY.md): Quản trị tài liệu, v0.1.0, Đang duyệt
 - [RELEASES · Các bản phát hành của bộ tài liệu](pages/RELEASES.md): Quản trị tài liệu, v0.1.0, Đang duyệt
 - [ARCH-DOCS-PROPOSAL · Đề xuất: hệ thống tài liệu một nguồn hai bản và cấu hình cho AI](pages/ARCH-DOCS-PROPOSAL.md): Đề xuất, v0.1.0, Đang duyệt

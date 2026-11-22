@@ -2,11 +2,11 @@
 code: FDD-ANALYSIS
 title: "Thiết kế chức năng: Phân tích và insight"
 doc_type: fdd
-version: 0.3.0
+version: 0.4.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/ANALYSIS.json
-hash: sha256:c81ef88fa2bfc05274cab0aa60ba5987db3b4b86c0a69aa2d77b7aa6eac5b497
+hash: sha256:d5f6096f0d7e454bf4b4941d3545fa3ad51396c928ce72f8596a02501efa953b
 ---
 
 # Thiết kế chức năng: Phân tích và insight
@@ -129,7 +129,7 @@ Cột "Hiện trạng" phản ánh mã nguồn của hệ thống hiện tại, 
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | RULE-ANALYSIS-01 | Một mẫu chỉ đủ điều kiện khi dữ liệu đạt số dòng tối thiểu, có kiểu cột yêu cầu và đúng mục đích: ví dụ churn và cohort cần cột ngày, mục đích customer_master hoặc transaction_list và từ 100 dòng; clustering cần từ 50 dòng; bank_classify cần đồng thời cột tiền và cột văn bản. | `services/ai-orchestrator/reasoning/legacy_analytics/template_registry.py` |
-| RULE-ANALYSIS-02 | Khách được coi là rời bỏ khi không mua trong 90 ngày sau mốc cắt (KAORI_CHURN_HORIZON_DAYS). ML chỉ thay RFM khi AUC cao hơn RFM ít nhất 0,03; khi AUC tốt nhất dưới 0,60 thì nhóm nguy cơ chỉ mang tính tham khảo; không backtest được thì giữ RFM và nêu đúng lý do. | `services/ai-orchestrator/reasoning/legacy_analytics/engines/churn_ml.py` |
+| RULE-ANALYSIS-02 | Khách được coi là rời bỏ khi không mua trong 90 ngày sau mốc cắt (KAORI_CHURN_HORIZON_DAYS). ML chỉ thay RFM khi AUC cao hơn RFM ít nhất 0,03; khi AUC tốt nhất dưới 0,60 thì nhóm nguy cơ chỉ mang tính tham khảo; không backtest được thì giữ RFM và nêu đúng lý do. Bản xây lại thay bằng năm điều kiện của cờ tin cậy và khoảng thời gian suy ra từ dữ liệu (CR-009, PLAN-GAPS mục 3). | `services/ai-orchestrator/reasoning/legacy_analytics/engines/churn_ml.py` |
 | RULE-ANALYSIS-03 | Ngoại lai chỉ được đánh dấu, không bao giờ bị xoá khỏi phép tính tổng; ngưỡng modified z-score mặc định 3,5 (KAORI_OUTLIER_MAD_Z). | `services/ai-orchestrator/reasoning/legacy_analytics/outliers.py` |
 | RULE-ANALYSIS-04 | Cột thiếu trên 20% giá trị thì bỏ cột thay vì bỏ dòng; nếu tổng số dòng bị loại vượt 30% (KAORI_MISSING_MAX_DROP_PCT) thì kết quả bị gắn cờ chỉ đại diện một phần dữ liệu. | `services/ai-orchestrator/reasoning/legacy_analytics/missing_data.py` |
 | RULE-ANALYSIS-05 | Phân nhóm chỉ được gọi là có nhóm thật khi silhouette từ 0,50 trở lên; hồi quy chỉ được gọi là dùng được khi r² từ 0,30 trở lên (KAORI_FIT_MIN_SILHOUETTE, KAORI_FIT_MIN_R2). | `services/ai-orchestrator/reasoning/legacy_analytics/fit_diagnostics.py` |
@@ -245,16 +245,11 @@ Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm gi�
 | Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
 |---|---|---|---|---|---|---|
 | GAP-020 | **Cờ tin cậy của dự đoán tự mâu thuẫn**<br>Cờ chỉ dựa vào khả năng xếp hạng. Trên dữ liệu thật, giao diện báo đủ tin trong khi mô hình chỉ ngang đoán bừa. | Cao | Cờ tin cậy cần đủ năm điều kiện: AUC ≥ 0,65; nhóm nguy cơ cao trúng ≥ 1,2 lần đoán bừa; nhóm có ≥ 30 khách; nhóm ≤ 40% số khách; mức hơn tối đa có thể đạt (1 / tỉ lệ rời bỏ) ≥ 1,2. Khoảng thời gian định nghĩa rời bỏ suy ra từ dữ liệu. Chi tiết: PLAN-GAPS mục 3. | Lát phân tích | Đã quyết, có kế hoạch | Đã gặp khi chạy thật |
-| GAP-021 | **Chấm điểm khách hàng sập khi dữ liệu trùng nhiều**<br>Khi một giá trị chiếm quá một phần năm số khách, mọi khách nhận cùng điểm giữa ở chiều đó và không ai bị xếp nguy cơ cao. | Trung bình | Chấm theo hạng phần trăm, khách bằng nhau lấy hạng trung bình. Đã sửa ở hệ thống hiện tại; mang đúng cách chấm này sang bản mới. | Lát phân tích | Đã sửa ở hệ thống cũ | Đã gặp khi chạy thật |
+| GAP-021 | **Chấm điểm khách hàng sập khi dữ liệu trùng nhiều**<br>Khi một giá trị chiếm quá một phần năm số khách, mọi khách nhận cùng điểm giữa ở chiều đó và không ai bị xếp nguy cơ cao. | Trung bình | Chấm theo hạng phần trăm, khách bằng nhau lấy hạng trung bình. Đã sửa ở hệ thống hiện tại; mang đúng cách chấm này sang bản mới. | Lát phân tích | Đã sửa ở hệ thống cũ (PR #460, chưa gộp) | Đã gặp khi chạy thật |
 | GAP-022 | **Các động cơ phân tích bị hoãn trong bản xây lại**<br>Dự đoán rời bỏ, phân nhóm, thống kê hiện viết bằng Python và không nằm trong tám lát cắt đầu. | Cao | Động cơ cũ tiếp tục phục vụ sau lớp cửa vào; bản Rust thay theo bốn lát A1 tới A4 ngay sau S4, mỗi lát qua phép so tương đương trên bộ dữ liệu mẫu rồi mới tắt phần tương ứng của động cơ cũ. Chi tiết: PLAN-GAPS mục 2. | Lát A1–A4, sau S4 | Đã quyết, có kế hoạch | Theo tài liệu |
 | GAP-023 | **Đánh giá mức trưởng thành chưa đối chiếu được với chuẩn quốc gia**<br>Phân hệ đánh giá theo năm trục riêng; chưa có ánh xạ sang sáu trụ cột của bộ chỉ số DBI. | Trung bình | Lập bảng ánh xạ từng trục của Kaori sang trụ cột DBI; xuất được báo cáo theo khung DBI từ cùng dữ liệu đánh giá. Cần đối chiếu văn bản gốc của Quyết định 2158/QĐ-BTTTT. | Sau S4 | Đề xuất | Theo tài liệu |
 ## 10. Câu hỏi mở
 
-- Bản xây lại bằng Rust (quyết định 2026-11-22) hoãn engine Python trong services/ai-orchestrator/reasoning/legacy_analytics/. Các yêu cầu FR-ANALYSIS-001 đến FR-ANALYSIS-011 và tầng basic của FR-ANALYSIS-012 hiện 'Đã có' nhưng sẽ bị hoãn. Bước 4–5 của wizard hiển thị gì trong thời gian đó?
-- Insight (FR-ANALYSIS-022), hai trục doanh thu và khách hàng của bản đồ sức khoẻ (FR-ANALYSIS-024) và ô lần phân tích gần nhất trên trang chủ đều đọc analysis_results do engine Python ghi. Khi engine bị hoãn, các màn này lấy dữ liệu từ đâu?
-- Cờ tin cậy của backtest rời bỏ chỉ dựa trên AUC: khi gần như mọi khách đều rời đi, AUC vẫn có thể vượt ngưỡng dù nhóm nguy cơ cao không tốt hơn đoán bừa. Có cần thêm ngưỡng hiệu quả so với tỉ lệ rời bỏ nền không?
-- Điểm RFM lùi về điểm trung tính khi một chiều không chia được thành 5 nhóm (ví dụ đa số khách chỉ mua một lần), có thể khiến không khách nào được gắn nguy cơ cao. Đây là hành vi chấp nhận được hay phải sửa?
-- Watchdog lần chạy mồ côi mở kết nối xuyên tenant chỉ bằng cờ app.is_admin; đã ghi nhận trường hợp lượt quét lỗi vì biến tenant rỗng trên kết nối tái dùng và bản vá chưa nằm trên nhánh main. Bản xây lại bảo đảm lần chạy mồ côi luôn được đóng bằng cách nào?
 - North Star theo định nghĩa là tổng doanh thu rủi ro của khách có nhãn nguy cơ HIGH đã được xử lý; mã hiện dùng revenue_at_risk > 0 thay cho nhãn HIGH và lấy revenue_at_risk từ luật 90 ngày của tầng Gold, không từ mô hình rời bỏ. Định nghĩa nào là chuẩn?
 - Sidebar đang trỏ tới 5 màn hình chưa dùng được: Phân tích > Phạm vi, Tổng quan > Tuỳ chỉnh, Biểu đồ > Chọn biểu đồ, Biểu đồ > Theo loại, Insight > Tạo Insight. Làm backend cho chúng hay ẩn khỏi menu?
 - FRD liệt kê khung MoM và 5Why (FR-ENT-11); backend chỉ có swot, 6w, 2h, fishbone và ràng buộc DB cũng chỉ cho 4 mã này. MoM/YoY, 5Why và khung tuỳ biến có còn trong phạm vi không?

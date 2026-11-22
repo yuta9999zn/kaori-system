@@ -2,11 +2,11 @@
 code: BA-REVIEW
 title: "Rà soát nghiệp vụ và câu hỏi mở"
 doc_type: business
-version: 0.3.0
+version: 0.4.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/BA-REVIEW.md
-hash: sha256:d4ad5960573ae2b38e2f4a9745e9f5df65040bc4459f2946ca692e2b79a10221
+hash: sha256:222ab4d9344f0522e4ae9dd7b4ba4c17d975daa395775a5f3054865fb8f1bcf4
 ---
 
 # Rà soát nghiệp vụ và câu hỏi mở
@@ -17,16 +17,13 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 
 **IDENTITY · Định danh và truy cập**
 
-- MFA cho người dùng doanh nghiệp: endpoint /p2/auth/mfa/* đã có nhưng gateway chưa định tuyến và POST /auth/login không kiểm tra MFA. Vai trò nào bắt buộc MFA và khi nào bật?
+- Xác thực nhiều lớp cho người dùng doanh nghiệp (GAP-007 đã có giải pháp): vai trò nào bắt buộc, và bắt buộc từ khi nào?
 - Người dùng được mời có cờ must_change_password nhưng /login không xử lý cờ. Có cần màn hình đổi mật khẩu bắt buộc, hay chỉ dựa vào liên kết đặt lại trong email mời?
-- Đăng xuất trên giao diện chỉ xoá token ở trình duyệt, không gọi POST /auth/logout, nên access token vẫn dùng được tới khi hết hạn 15 phút. Có chấp nhận rủi ro này không?
 - Mỗi người dùng chỉ có một refresh token, nên đăng nhập trên thiết bị thứ hai làm thiết bị thứ nhất không làm mới phiên được. Đây là chủ ý hay cần hỗ trợ nhiều thiết bị?
-- Sau SSO, giao diện chuyển tới /dashboard của giao diện ver 1 thay vì /p2/dashboard. Đích đúng là gì?
 - Các endpoint /auth/* của người dùng doanh nghiệp trả ErrorResponse thay vì RFC 7807 như gateway và cổng platform. Có chuẩn hoá về một dạng lỗi không?
 - Bốn màn hình /p2/authz/custom-role, abac-builder, simulate, audits gọi /api/v2 chưa tồn tại. Giữ route chờ Phase 2 hay gỡ khỏi bản phát hành?
 - Permission Claims (FR-CLM-01..08) được tài liệu BA ghi là đã áp dụng cho một số route, nhưng JWT hiện không có claim permissions. Phạm vi và thời điểm triển khai thực tế là gì?
 - CR-007: người dùng không đồng ý phiên bản mới thì dữ liệu tài khoản được giữ bao lâu trước khi xoá?
-- CR-007: trang đăng ký và đăng nhập hiện chưa có ô đồng ý; liên kết Chính sách bảo mật ở trang đăng nhập chưa trỏ tới đâu.
 
 **ORG · Tổ chức doanh nghiệp**
 
@@ -43,7 +40,6 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 
 - URD ghi VIEWER bị 403 khi tải file hoặc sửa ánh xạ, OPERATOR chỉ được Apply/Skip luật; backend hiện không kiểm tra role trên bất kỳ endpoint nào của phân hệ. Bản xây lại có áp phân quyền này không, và theo role hay theo permission claim?
 - URD và CLAUDE.md yêu cầu cổng chất lượng Silver ≥ 80% trước khi lên Gold; mã hiện tại luôn phát silver.complete bất kể điểm. Có giữ cổng này không, ngưỡng theo tenant hay cố định?
-- PIPELINE_UNIFIED mô tả che PII ở Silver, và mã export ghi chú rằng Silver đã được che PII, nhưng danh mục luật làm sạch không có luật che PII nào. Silver/Gold tải về hiện chứa PII nguyên văn — có chấp nhận không?
 - URD cho phép file tới 500 MB (gói ENT MID); mã giới hạn theo UPLOAD_MAX_SIZE_MB, mặc định 100 MB, không phân biệt gói. Trần đúng là bao nhiêu và có theo gói cước không?
 - Không đoạn mã nào ghi trạng thái analysis_complete (hay analyzing) vào pipeline_runs, trong khi màn điều hướng wizard, dashboard và bộ lọc ?status= đều dựa vào nó; bộ lọc của GET /pipelines cũng chưa nhận cleaning và unstructured_pending. Vòng đời trạng thái chuẩn của một run gồm những gì?
 - Báo cáo bias (EU AI Act Art 10, K-26) được tính nhưng không lưu và không hiển thị. Cần lưu ở đâu và ai là người xem?
@@ -52,30 +48,20 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 
 **ANALYSIS · Phân tích và insight**
 
-- Bản xây lại bằng Rust (quyết định 2026-11-22) hoãn engine Python trong services/ai-orchestrator/reasoning/legacy_analytics/. Các yêu cầu FR-ANALYSIS-001 đến FR-ANALYSIS-011 và tầng basic của FR-ANALYSIS-012 hiện 'Đã có' nhưng sẽ bị hoãn. Bước 4–5 của wizard hiển thị gì trong thời gian đó?
-- Insight (FR-ANALYSIS-022), hai trục doanh thu và khách hàng của bản đồ sức khoẻ (FR-ANALYSIS-024) và ô lần phân tích gần nhất trên trang chủ đều đọc analysis_results do engine Python ghi. Khi engine bị hoãn, các màn này lấy dữ liệu từ đâu?
-- Cờ tin cậy của backtest rời bỏ chỉ dựa trên AUC: khi gần như mọi khách đều rời đi, AUC vẫn có thể vượt ngưỡng dù nhóm nguy cơ cao không tốt hơn đoán bừa. Có cần thêm ngưỡng hiệu quả so với tỉ lệ rời bỏ nền không?
-- Điểm RFM lùi về điểm trung tính khi một chiều không chia được thành 5 nhóm (ví dụ đa số khách chỉ mua một lần), có thể khiến không khách nào được gắn nguy cơ cao. Đây là hành vi chấp nhận được hay phải sửa?
-- Watchdog lần chạy mồ côi mở kết nối xuyên tenant chỉ bằng cờ app.is_admin; đã ghi nhận trường hợp lượt quét lỗi vì biến tenant rỗng trên kết nối tái dùng và bản vá chưa nằm trên nhánh main. Bản xây lại bảo đảm lần chạy mồ côi luôn được đóng bằng cách nào?
 - North Star theo định nghĩa là tổng doanh thu rủi ro của khách có nhãn nguy cơ HIGH đã được xử lý; mã hiện dùng revenue_at_risk > 0 thay cho nhãn HIGH và lấy revenue_at_risk từ luật 90 ngày của tầng Gold, không từ mô hình rời bỏ. Định nghĩa nào là chuẩn?
 - Sidebar đang trỏ tới 5 màn hình chưa dùng được: Phân tích > Phạm vi, Tổng quan > Tuỳ chỉnh, Biểu đồ > Chọn biểu đồ, Biểu đồ > Theo loại, Insight > Tạo Insight. Làm backend cho chúng hay ẩn khỏi menu?
 - FRD liệt kê khung MoM và 5Why (FR-ENT-11); backend chỉ có swot, 6w, 2h, fishbone và ràng buộc DB cũng chỉ cho 4 mã này. MoM/YoY, 5Why và khung tuỳ biến có còn trong phạm vi không?
 
 **AI · Trợ lý AI và cửa LLM**
 
-- Ngân sách tháng nhập ở màn Cài đặt AI (monthly_budget_cents) chưa được gateway dùng; trần đang có hiệu lực là llm_budget_cents_external trong tenant_quotas, tính trên toàn bộ thời gian. Trần nào là chuẩn, và khi chạm trần thì hạ về Qwen im lặng hay phải báo cho MANAGER?
-- Tài liệu ghi tenant có data_residency_strict=true luôn chạy Qwen kể cả khi đã consent, nhưng gateway chưa có nhánh định tuyến nào đọc cờ này. Có cần bổ sung, và cờ lưu ở bảng nào?
-- Tài liệu mô tả che PII có khôi phục (nhãn <EMAIL_1>, <NAME_1>, khôi phục trong câu trả lời). Mã hiện tại che một chiều và không che tên người. Có chấp nhận câu trả lời của vendor chứa nhãn [email], [phone] hay phải làm bước khôi phục?
 - Guardrails (chặn prompt injection, giới hạn chủ đề, phát hiện bịa) có endpoint /guardrails/* riêng nhưng chưa nằm trong đường /v1/infer. Luật nào phải chặn cứng, luật nào chỉ ghi nhận?
-- Sự kiện disclosure của trợ lý chưa được giao diện hiển thị, và trong khung /p2 trợ lý chỉ xuất hiện ở trang chủ. Thông báo 'bạn đang trò chuyện với AI' hiện ở đâu, và có cần ngăn kéo hội thoại ở mọi màn /p2 cùng giao diện cho trợ lý phạm vi nền tảng không?
 - API thêm tri thức (POST /knowledge-base/documents) không kiểm tra vai trò. Vai trò nào được thêm tri thức riêng của doanh nghiệp, và có cần bước duyệt trước khi tri thức có hiệu lực không?
 - Endpoint /rag/answer chưa có màn /p2 nào gọi; trợ lý hiện dùng tool search_business_knowledge. Hỏi đáp trên tài liệu sẽ đi qua trợ lý hay có màn riêng?
 - Các node AI của workflow chưa truyền pinned_model và pinned_version. Việc ghim phiên bản model là bắt buộc cho mọi workflow hay chỉ cho workflow rủi ro cao?
 
 **DOCS · Tài liệu, hợp đồng và phê duyệt**
 
-- Uỷ quyền duyệt đã lưu được nhưng chưa được xét khi duyệt và chưa có màn hình. Người được uỷ quyền có được duyệt mọi yêu cầu của người uỷ quyền hay chỉ theo phòng ban, và có cần ghi rõ 'duyệt thay' trong nhật ký không?
-- Hợp đồng chưa có cách chuyển sang hết hạn hay thanh lý. Hết hạn tính theo trường nào, ai được thanh lý, và có cần nhắc trước ngày hết hạn không?
+- Uỷ quyền duyệt (GAP-026 đã có giải pháp): người được uỷ quyền được duyệt mọi yêu cầu của người uỷ quyền hay chỉ trong phạm vi phòng ban?
 - Ký hợp đồng hiện là thao tác bấm của người dùng nội bộ; bên ngoài (external_name, external_email) không có cách tự ký. Có cần gửi liên kết ký cho bên ngoài hoặc tích hợp nhà cung cấp chữ ký số không?
 - Kiểm soát quyền theo vai trò chức năng chỉ áp dụng khi phòng ban đã gán vai trò, và mới áp cho quyết định duyệt tài liệu và từ chối hợp đồng. Các thao tác xem, tải, nộp, sửa, xoá có phải áp cùng ma trận không?
 - Vòng đời bảy trạng thái của tài liệu bước workflow có backend nhưng giao diện chưa có nút chuyển trạng thái, phân loại hay nộp phiên bản mới. Ai thao tác các bước này và ở màn nào?
@@ -135,7 +121,6 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 - workspace_audit_log lấy email người thực hiện từ header X-User-Email, nhưng gateway không sinh header này. Người thực hiện cần được ghi nhận bằng thông tin nào?
 - Vai trò CSM có trong tài liệu BA và danh mục màn hình nhưng không có trong mã nguồn. CSM có phải một vai trò platform riêng không?
 - Đăng xuất trên giao diện /platform chỉ xoá token ở trình duyệt, không gọi POST /auth/logout nên phiên trong admin_sessions vẫn sống tới khi hết hạn idle. Có cần thu hồi phiên ngay khi đăng xuất không?
-- CR-007: nhân viên Kaori dùng chung Điều khoản sử dụng hay cần văn bản riêng?
 
 ## 2. Câu hỏi mở cấp dự án
 
@@ -146,18 +131,18 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 
 Những chỗ còn thiếu đã có hướng giải quyết được ghi ở [GAPS](GAPS.md), mỗi chỗ một mã, kèm hiện trạng, giải pháp và lát cắt sẽ làm. Ba khoảng trống từng chờ quyết định (GAP-020, GAP-022, GAP-031) đã được quyết và có kế hoạch triển khai ở [PLAN-GAPS](PLAN-GAPS.md).
 
-| Phạm vi | Số khoảng trống | Tác động cao | Trung bình | Thấp | Đã có giải pháp chạy được |
+| Phạm vi | Số khoảng trống | Tác động cao | Trung bình | Thấp | Đã chạy trên nhánh chính |
 |---|---|---|---|---|---|
-| CHUNG | 12 | 7 | 4 | 1 | 1 |
-| IDENTITY | 4 | 1 | 2 | 1 | 1 |
+| CHUNG | 14 | 7 | 5 | 2 | 0 |
+| IDENTITY | 4 | 1 | 2 | 1 | 0 |
 | ORG | 1 | 1 | 0 | 0 | 0 |
-| DATA | 1 | 0 | 1 | 0 | 0 |
-| ANALYSIS | 4 | 2 | 2 | 0 | 1 |
+| DATA | 3 | 2 | 1 | 0 | 0 |
+| ANALYSIS | 4 | 2 | 2 | 0 | 0 |
 | AI | 7 | 3 | 4 | 0 | 0 |
 | DOCS | 2 | 0 | 2 | 0 | 0 |
-| WORKFLOW | 1 | 0 | 1 | 0 | 0 |
+| WORKFLOW | 2 | 0 | 2 | 0 | 0 |
 | DECISION | 1 | 1 | 0 | 0 | 0 |
-| **Tổng** | 33 | 15 | 16 | 2 | 3 |
+| **Tổng** | 38 | 17 | 18 | 3 | 0 |
 ## 4. Quyết định về hạ tầng
 
 Năm quyết định A1 tới A5 đã chốt (CR-008, [DEPLOY-AWS](DEPLOY-AWS.md) mục 7 và 8). Câu hỏi pháp lý còn mở ở [LEGAL](LEGAL.md) mục 4.

@@ -63,6 +63,8 @@ flowchart LR
 
 Xuyên suốt cả vòng là Định danh, Tổ chức doanh nghiệp và Tuân thủ. Danh sách phân hệ: [[page:FDD]].
 
+Xu hướng tới 2030 và năm nguyên tắc cho tầm xa được phân tích riêng ở [[page:TRENDS]].
+
 ## 4. Chín nguyên tắc
 
 {{macro:principles}}

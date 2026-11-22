@@ -14,6 +14,7 @@ Kaori là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định
 | Anh/chị cần | Đọc |
 |---|---|
 | Kaori là gì, giúp doanh nghiệp chuyển đổi số thế nào | [[page:PRINCIPLES]] |
+| Xu hướng chuyển đổi số tới 2030 và 2045; BRD được đo với xu hướng thế nào | [[page:TRENDS]] |
 | Yêu cầu nghiệp vụ, phạm vi, các bên liên quan | [[page:BRD]] |
 | Căn cứ pháp lý về dữ liệu; đồng ý chính sách khi đăng ký | [[page:LEGAL]], [[page:SRS-CONSENT]] |
 | Làm gì trước, làm gì sau | [[page:PLAN]] |

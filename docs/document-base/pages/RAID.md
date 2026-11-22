@@ -2,11 +2,11 @@
 code: RAID
 title: "Rủi ro, giả định, vấn đề, phụ thuộc (RAID)"
 doc_type: business
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/RAID.md
-hash: sha256:b74052f2a5768cb5c329900209581b8c44342fd968d6076d2dbdf76813ad8c3d
+hash: sha256:210e9a79202d78a10983d68381cff18442575e435516f76b160c9ffc8bbc502a
 ---
 
 # Rủi ro, giả định, vấn đề, phụ thuộc (RAID)
@@ -24,7 +24,7 @@ Sổ theo dõi những thứ có thể làm lệch kế hoạch. Mã: `R` rủi 
 | R-05 | **Nhiều màn hình còn là bản dựng tĩnh** | Một phần màn hình ver 2 chưa nối API thật; khách có thể hiểu nhầm là tính năng đã có. | Trung bình | Tài liệu SRD ghi rõ hiện trạng từng màn hình; mỗi lát cắt nối màn hình của lát đó | Đội phát triển |
 | R-06 | **Kết quả làm sạch khác giữa hai hệ** | Thư viện xử lý bảng của Rust có thể cho kết quả khác thư viện Python ở trường hợp biên. | Trung bình | Bộ tệp mẫu chạy qua cả hai và so từng dòng trước khi thay | Đội phát triển |
 | R-07 | **Một người, nhiều việc** | Khối lượng xây lại lớn so với nhân lực. | Cao | Làm theo lát cắt có nghiệm thu; một tiến trình thay vì sáu; tài liệu và agent hỗ trợ | Product Owner |
-| R-08 | **Lưu dữ liệu khách Việt Nam tại Nhật** | Vùng chính là Tokyo; đây là chuyển dữ liệu cá nhân ra nước ngoài theo pháp luật Việt Nam. | Cao | Hoàn thành thủ tục trước khi đưa dữ liệu thật lên (GAP-033); có thể thêm cell tại Việt Nam cho khách bắt buộc lưu trong nước | Product Owner |
+| R-08 | **Lưu dữ liệu khách Việt Nam tại Nhật** | Vùng chính là Tokyo; theo cách hiểu của đội sản phẩm, lưu dữ liệu cá nhân của khách Việt Nam tại đó nhiều khả năng là chuyển dữ liệu ra nước ngoài. | Cao | Hoàn thành thủ tục trước khi đưa dữ liệu thật lên (GAP-033); có thể thêm cell tại Việt Nam cho khách bắt buộc lưu trong nước | Product Owner |
 ## Giả định
 
 | Mã | Nội dung | Mô tả | Tác động | Cách xử lý | Chủ trì |
@@ -37,7 +37,7 @@ Sổ theo dõi những thứ có thể làm lệch kế hoạch. Mã: `R` rủi 
 | Mã | Nội dung | Mô tả | Tác động | Cách xử lý | Chủ trì |
 |---|---|---|---|---|---|
 | D-01 | **Hạ tầng AWS** | Chưa có tài khoản và hạ tầng AWS cho production. | Trung bình | Kiến trúc chạy đầy đủ không cần cloud; vùng và mục tiêu khôi phục đã chốt (CR-008); danh sách việc ở ARCH mục 7 | Product Owner |
-| D-02 | **Phần cứng chạy mô hình AI** | Tự chạy mô hình cần GPU. | Trung bình | Quyết định A3 ở tài liệu triển khai | Product Owner |
+| D-02 | **Phần cứng chạy mô hình AI** | Tự chạy mô hình cần GPU. | Trung bình | Quyết định A3 (CR-008): Qwen tự chạy trên máy GPU trong cell; Bedrock chỉ khi tenant có consent | Product Owner |
 | D-03 | **Tư vấn pháp lý** | Cần xác nhận yêu cầu về dữ liệu cá nhân và AI ở từng thị trường. | Cao | Lấy ý kiến trước khi ký với khách ở nước mới | Product Owner |
 ## Câu hỏi mở cấp dự án
 
@@ -49,5 +49,5 @@ Sổ theo dõi những thứ có thể làm lệch kế hoạch. Mã: `R` rủi 
 | Mã | Nội dung | Mô tả | Tác động | Cách xử lý | Chủ trì |
 |---|---|---|---|---|---|
 | I-01 | **Hai cổng dùng chung bộ nhớ đăng nhập** | Đăng nhập admin ở một tab làm tab doanh nghiệp bị đăng xuất. | Thấp | Tách kho đăng nhập ở lát xác thực | Đội phát triển |
-| I-02 | **Cờ tin cậy tự mâu thuẫn** | Giao diện báo đủ tin trong khi mô hình không hơn đoán bừa trên dữ liệu thử. | Trung bình | Năm điều kiện của cờ tin cậy ở PLAN-GAPS mục 3, làm ở lát A1 | Đội phát triển |
+| I-02 | **Cờ tin cậy tự mâu thuẫn** | Giao diện báo đủ tin trong khi mô hình không hơn đoán bừa trên dữ liệu thử. | Cao | Năm điều kiện của cờ tin cậy ở PLAN-GAPS mục 3, làm ở lát A1 | Đội phát triển |
 | I-03 | **Tiến trình bị dừng khi nạp dữ liệu lớn** | Việc nặng chạy trong tiến trình phục vụ request và hết bộ nhớ. | Cao | Bản mới tách vai worker và hàng đợi | Đội phát triển |

@@ -97,7 +97,8 @@ Chuyển từ cách trên xuống cách dưới chỉ đổi cấu hình và b�
 | `KAORI_QUEUE` | `memory` (chỉ khi một tiến trình chạy cả hai vai), `postgres`, `sqs` | `memory` |
 | `KAORI_OBJECT_STORE` | `fs`, `s3` | `fs` |
 | `KAORI_SECRETS` | `env`, `aws` | `env` |
-| `KAORI_LLM` | `ollama`, `bedrock` | `ollama` |
+| `KAORI_OBJECT_ROOT` | Thư mục gốc của kho tệp khi `KAORI_OBJECT_STORE=fs` | `./.data/objects` |
+| `KAORI_LLM` | `ollama`, `bedrock` (chưa có; thêm ở lát S5) | `ollama` |
 | `KAORI_LOG_LEVEL`, `KAORI_REQUEST_TIMEOUT_S` | Xem [[page:ERR-LOG]] | `info`, 30 |
 
 Ở `production`, tiến trình từ chối khởi động nếu `KAORI_SECRETS=env` (K-18).
@@ -130,9 +131,9 @@ Mục 3 là phần mã duy nhất. Các mục còn lại không chạm vào mã 
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Mô hình lỗi, ghi log, lớp cửa vào | Đã có (lát S0), xem [[page:ERR-LOG]] |
-| Cấu hình có kiểu, vai `api` và `worker` | Đã có (lát S0) |
-| Cổng `JobQueue`, `ObjectStore`, `SecretStore`, bộ nối trong bộ nhớ và trên đĩa, bộ kiểm thử hợp đồng, vòng chạy `worker` | Đã có (lát S0) |
+| Mô hình lỗi, ghi log, lớp cửa vào | Đã viết (lát S0, PR #461 chưa gộp), xem [[page:ERR-LOG]] |
+| Cấu hình có kiểu, vai `api` và `worker` | Đã viết (lát S0, PR #461 chưa gộp) |
+| Cổng `JobQueue`, `ObjectStore`, `SecretStore`, bộ nối trong bộ nhớ và trên đĩa, bộ kiểm thử hợp đồng, vòng chạy `worker` | Đã viết (lát S0, PR #461 chưa gộp) |
 | Cổng `Database`, `Cache`, `LlmProvider`, `Mailer`; bộ nối hàng đợi bằng bảng Postgres | Chưa; hai vai chưa chạy tách tiến trình được cho tới khi có bộ nối hàng đợi bền vững |
 | `TenantTx` có phạm vi pháp nhân | Chưa; lát S0 và S1 |
 | Dockerfile | Đã viết, chưa dựng thử |

@@ -2,11 +2,11 @@
 code: FDD-DATA
 title: "Thiết kế chức năng: Dữ liệu và pipeline"
 doc_type: fdd
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/DATA.json
-hash: sha256:adbd0a3be8ee53b8f824cf77e4625dfc2b84e27038081683a5bf7d4162a1a570
+hash: sha256:65c0efb63212058415528414d72dbdbca26321a0a8e6b563ccb203cc6cc38fd5
 ---
 
 # Thiết kế chức năng: Dữ liệu và pipeline
@@ -272,12 +272,13 @@ Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm gi�
 
 | Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
 |---|---|---|---|---|---|---|
-| GAP-024 | **Dữ liệu chỉ vào được bằng tệp tải lên**<br>Chưa có kết nối trực tiếp tới phần mềm kế toán, bán hàng, quản lý khách hàng của doanh nghiệp. | Trung bình | Thêm cổng `Connector`: mỗi nguồn là một bộ nối đưa dữ liệu vào tầng Bronze theo đúng đường của tệp tải lên. Bắt đầu bằng nhập qua API và webhook; kết nối theo từng phần mềm làm theo nhu cầu của khách. | Sau S4 · kaori-pipeline | Đề xuất | Theo tài liệu |
+| GAP-024 | **Dữ liệu chỉ vào được bằng tệp tải lên; chưa nhập được hoá đơn điện tử**<br>Chưa có kết nối trực tiếp tới phần mềm kế toán, bán hàng, quản lý khách hàng của doanh nghiệp. | Trung bình | Thêm cổng `Connector`: mỗi nguồn là một bộ nối đưa dữ liệu vào tầng Bronze theo đúng đường của tệp tải lên. Ưu tiên một: nhập hoá đơn điện tử dạng XML theo định dạng của cơ quan thuế (Nghị định 70/2025/NĐ-CP), vì mọi doanh nghiệp đều có và dữ liệu đã chuẩn hoá. Sau đó nhập qua API và webhook; kết nối theo từng phần mềm kế toán, bán hàng làm theo nhu cầu của khách. | Sau S4 · kaori-pipeline | Đề xuất | Theo tài liệu |
+| GAP-034 | **Tầng Silver chưa che dữ liệu cá nhân**<br>Tài liệu kiến trúc mô tả bước che dữ liệu cá nhân ở tầng Silver và mã xuất tệp ghi chú rằng Silver đã được che, nhưng danh mục luật làm sạch không có luật che nào; tệp Silver và Gold tải về có thể chứa dữ liệu cá nhân nguyên văn. | Cao | Bước che dữ liệu cá nhân là bước bắt buộc của pipeline Silver (K-5): nhận diện cột chứa thư điện tử, số điện thoại, số giấy tờ, họ tên theo tên cột và theo mẫu dữ liệu; thay bằng giá trị băm có khoá riêng của tenant để vẫn nối được bảng. Bản gốc chỉ nằm ở tầng Bronze, quyền đọc hạn chế. Tệp xuất chỉ chứa dữ liệu đã che, trừ khi người có quyền yêu cầu bản không che và việc đó được ghi kiểm toán. | S4 · kaori-pipeline | Đề xuất | Agent báo, chưa kiểm lại |
+| GAP-035 | **Chưa có quản trị dữ liệu**<br>Hệ thống có nạp, làm sạch, chấm chất lượng và dấu vết làm sạch từng luật, nhưng chưa có danh mục tập dữ liệu, chủ sở hữu, phân loại mức nhạy cảm, lịch sử chất lượng hay thời hạn lưu. | Cao | Danh mục dữ liệu trong `kaori-pipeline`: mỗi tập dữ liệu có chủ sở hữu (một người dùng), mức nhạy cảm (công khai, nội bộ, mật, dữ liệu cá nhân), điểm chất lượng theo từng lần nạp, nguồn gốc nối với dấu vết làm sạch đã có, thời hạn lưu và việc định kỳ xoá khi hết hạn. Mức nhạy cảm quyết định quyền xem và việc che dữ liệu. Thiết kế các trường để ánh xạ được sang khung trưởng thành quản trị dữ liệu quốc gia khi ban hành. | S4 và sau S4 · kaori-pipeline | Đề xuất | Theo tài liệu |
 ## 10. Câu hỏi mở
 
 - URD ghi VIEWER bị 403 khi tải file hoặc sửa ánh xạ, OPERATOR chỉ được Apply/Skip luật; backend hiện không kiểm tra role trên bất kỳ endpoint nào của phân hệ. Bản xây lại có áp phân quyền này không, và theo role hay theo permission claim?
 - URD và CLAUDE.md yêu cầu cổng chất lượng Silver ≥ 80% trước khi lên Gold; mã hiện tại luôn phát silver.complete bất kể điểm. Có giữ cổng này không, ngưỡng theo tenant hay cố định?
-- PIPELINE_UNIFIED mô tả che PII ở Silver, và mã export ghi chú rằng Silver đã được che PII, nhưng danh mục luật làm sạch không có luật che PII nào. Silver/Gold tải về hiện chứa PII nguyên văn — có chấp nhận không?
 - URD cho phép file tới 500 MB (gói ENT MID); mã giới hạn theo UPLOAD_MAX_SIZE_MB, mặc định 100 MB, không phân biệt gói. Trần đúng là bao nhiêu và có theo gói cước không?
 - Không đoạn mã nào ghi trạng thái analysis_complete (hay analyzing) vào pipeline_runs, trong khi màn điều hướng wizard, dashboard và bộ lọc ?status= đều dựa vào nó; bộ lọc của GET /pipelines cũng chưa nhận cleaning và unstructured_pending. Vòng đời trạng thái chuẩn của một run gồm những gì?
 - Báo cáo bias (EU AI Act Art 10, K-26) được tính nhưng không lưu và không hiển thị. Cần lưu ở đâu và ai là người xem?

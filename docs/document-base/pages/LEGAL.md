@@ -2,11 +2,11 @@
 code: LEGAL
 title: "Căn cứ pháp lý về dữ liệu và chuyển đổi số"
 doc_type: foundation
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/product/LEGAL.md
-hash: sha256:ca8294bd1e2b39fe3bd1d6ae2ae0bc9ac1f9ff02e1783860284b2fcad32b4a93
+hash: sha256:6a0afda8c021cea7fc57ba120d88086df295a6df035edb57cc5f7563ef47bab5
 ---
 
 # Căn cứ pháp lý về dữ liệu và chuyển đổi số
@@ -21,7 +21,7 @@ hash: sha256:ca8294bd1e2b39fe3bd1d6ae2ae0bc9ac1f9ff02e1783860284b2fcad32b4a93
 | Nghị định 356/2025/NĐ-CP quy định chi tiết Luật Bảo vệ dữ liệu cá nhân | 01/01/2026 | Thay Nghị định 13/2023/NĐ-CP. Sự đồng ý phải rõ ràng và kiểm chứng được; phải lưu được thời điểm và nội dung đã đồng ý |
 | Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân | 01/7/2023, đã được thay thế | Nguồn của nguyên tắc "im lặng không phải là đồng ý" và quyền rút lại sự đồng ý; dùng để hiểu bối cảnh |
 | Nghị định 330/2026/NĐ-CP về xử phạt vi phạm hành chính trong lĩnh vực an ninh mạng và bảo vệ dữ liệu cá nhân | 19/8/2026 | Vi phạm về dữ liệu cá nhân bị xử phạt; cần đối chiếu mức phạt và hành vi cụ thể |
-| Luật Dữ liệu, số 60/2024/QH15 (thông qua 30/11/2024) | 01/7/2025 | Khung quản trị, xử lý, bảo vệ dữ liệu số; khuyến khích lưu và xử lý dữ liệu tại Việt Nam |
+| Luật Dữ liệu, số 60/2024/QH15 (thông qua 30/11/2024) | 01/7/2025 | Khung quản trị, xử lý, bảo vệ dữ liệu số. Theo bản tóm tắt công khai, luật khuyến khích lưu và xử lý dữ liệu tại Việt Nam; chưa dẫn được điều khoản cụ thể |
 | Nghị định 165/2025/NĐ-CP hướng dẫn Luật Dữ liệu | 01/7/2025 | Chi tiết thi hành, trong đó có phân loại dữ liệu và chuyển dữ liệu qua biên giới (cần đối chiếu văn bản gốc) |
 | Nghị quyết 57-NQ/TW của Bộ Chính trị (22/12/2024) | — | Định hướng đột phá khoa học, công nghệ, đổi mới sáng tạo và chuyển đổi số quốc gia; doanh nghiệp là trung tâm của đổi mới sáng tạo; mục tiêu kinh tế số chiếm tối thiểu 30% GDP |
 | Quyết định 1970/QĐ-BTTTT (13/12/2021) và Quyết định 2158/QĐ-BTTTT (07/11/2023) | — | Bộ chỉ số đánh giá mức độ chuyển đổi số doanh nghiệp (DBI) |
@@ -37,10 +37,10 @@ hash: sha256:ca8294bd1e2b39fe3bd1d6ae2ae0bc9ac1f9ff02e1783860284b2fcad32b4a93
 
 | # | Yêu cầu rút ra | Kaori thực hiện bằng | Trạng thái |
 |---|---|---|---|
-| 1 | Sự đồng ý phải rõ ràng, tự nguyện, kiểm chứng được; im lặng hoặc ô đánh dấu sẵn không phải là đồng ý | Mọi tài khoản phải đồng ý Điều khoản sử dụng và Chính sách bảo vệ dữ liệu cá nhân trước khi dùng hệ thống; lưu phiên bản, thời điểm và cách đồng ý | CR-007, [SRS-CONSENT](SRS-CONSENT.md); chưa cài đặt |
+| 1 | Sự đồng ý phải rõ ràng, tự nguyện, kiểm chứng được; im lặng hoặc ô đánh dấu sẵn không phải là đồng ý (nguyên tắc im lặng có ở Nghị định 13/2023; cần đối chiếu Nghị định 356/2025) | Mọi tài khoản phải đồng ý Điều khoản sử dụng và Chính sách bảo vệ dữ liệu cá nhân trước khi dùng hệ thống; lưu phiên bản, thời điểm và cách đồng ý | CR-007, [SRS-CONSENT](SRS-CONSENT.md); chưa cài đặt |
 | 2 | Người dùng biết dữ liệu nào được xử lý, để làm gì, ai nhận | Chính sách công khai, có phiên bản, xem được trước khi đăng ký | [POLICY-PRIVACY](POLICY-PRIVACY.md) (bản nháp) |
 | 3 | Rút lại sự đồng ý được, và được báo trước hệ quả | Màn hình rút lại sự đồng ý; tài khoản ngừng dùng được hệ thống sau khi rút | [SRS-CONSENT](SRS-CONSENT.md) mục 5 |
-| 4 | Giảm tối đa dữ liệu cá nhân rời hệ thống | Mô hình AI nội bộ là mặc định; che dữ liệu cá nhân trước khi gọi nhà cung cấp ngoài; nhận dạng ký tự và embedding chỉ chạy nội bộ | K-4, K-5; đã có ở hệ thống hiện tại |
+| 4 | Giảm tối đa dữ liệu cá nhân rời hệ thống | Mô hình AI nội bộ là mặc định; che dữ liệu cá nhân trước khi gọi nhà cung cấp ngoài; nhận dạng ký tự và embedding chỉ chạy nội bộ | K-4, K-5; một phần: chọn mô hình chưa đọc cờ lưu trong nước, che dữ liệu chưa gồm họ tên (GAP-013, GAP-016) |
 | 5 | Chứng minh được ai đã làm gì với dữ liệu | Nhật ký kiểm toán chỉ ghi thêm cho quyết định tự động, lượt gọi AI, thao tác quản trị | K-6, K-15 |
 | 6 | Dữ liệu ở đúng nơi pháp luật yêu cầu | Mỗi pháp nhân có một cell nhà; dữ liệu gốc không rời cell | NFR-002; thiết kế ở [DEPLOY-AWS](DEPLOY-AWS.md) |
 | 7 | Bảo vệ dữ liệu khỏi truy cập trái phép | Cách ly tenant ở tầng cơ sở dữ liệu; mã hoá trường nhạy cảm; một kho bí mật | K-1, K-12, K-18; [SEC](SEC.md) |
@@ -65,3 +65,6 @@ hash: sha256:ca8294bd1e2b39fe3bd1d6ae2ae0bc9ac1f9ff02e1783860284b2fcad32b4a93
 - Nghị định 165/2025/NĐ-CP: https://thuvienphapluat.vn/van-ban/Cong-nghe-thong-tin/Nghi-dinh-165-2025-ND-CP-huong-dan-Luat-Du-lieu-663547.aspx
 - Nghị quyết 57-NQ/TW, toàn văn: https://hatinh.gov.vn/vi/bai-viet/toan-van-nghi-quyet-57-nqtw-ve-dot-pha-phat-trien-khoa-hoc-cong-nghe-doi-moi-sang-tao-va-chuyen-doi-so-quoc-gia
 - Quyết định 1970/QĐ-BTTTT: https://luatvietnam.vn/thong-tin/quyet-dinh-1970-qd-btttt-214058-d1.html
+- Bộ chỉ số DBI và Quyết định 2158/QĐ-BTTTT, bản tổng quan: https://vneconomy.vn/danh-gia-tien-trinh-chuyen-doi-so-cua-doanh-nghiep-thong-qua-bo-chi-so-dbi.htm
+- Nghị định 330/2026/NĐ-CP, bản tóm tắt: https://www.ey.com/content/dam/ey-unified-site/ey-com/vi-vn/technical/tax/documents/ey-vn-decree-330-providing-sanctions-for-personal-data-protection.pdf
+- Đạo luật AI của Liên minh châu Âu: khung tuân thủ của Kaori ở ADR-0041

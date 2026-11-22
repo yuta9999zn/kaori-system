@@ -43,14 +43,34 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class RlsBypassHelper {
 
+    /** Matches no enterprise; neutralises tenant GUCs on cross-tenant reads. */
+    public static final String NIL_TENANT_UUID = "00000000-0000-0000-0000-000000000000";
+
+    static final String PIN_NIL_TENANT_SQL =
+            "SELECT set_config('app.enterprise_id', '" + NIL_TENANT_UUID + "', true), "
+          + "       set_config('app.current_enterprise_id', '" + NIL_TENANT_UUID + "', true)";
+
     private final JdbcTemplate jdbc;
 
     /**
      * Authorise the current transaction to bypass RLS via the
      * {@code admin_bypass_*} policies installed in migration 025.
      * Tx-LOCAL — expires on commit / rollback.
+     *
+     * <p>Tenant GUCs are pinned to {@link #NIL_TENANT_UUID} as well. A custom
+     * GUC that was ever {@code SET LOCAL} on a session reads back as
+     * {@code ''} (not NULL) once that transaction ends, so on a pooled
+     * connection previously used for a tenant request the tenant policy's
+     * {@code current_setting('app.enterprise_id', true)::uuid} raises
+     * "invalid input syntax for type uuid" — Postgres does not short-circuit
+     * the OR with {@code admin_bypass_*}. The exception then forwarded to
+     * {@code /error}, which {@code anyRequest().denyAll()} answers with an
+     * empty 403: the platform dashboard and billing overview failed this way
+     * (finding 2026-11-22). The nil UUID casts cleanly and matches no
+     * enterprise, so the admin policy alone grants visibility.
      */
     public void disableForTx() {
         jdbc.execute("SET LOCAL app.is_admin = 'true'");
+        jdbc.execute(PIN_NIL_TENANT_SQL);
     }
 }

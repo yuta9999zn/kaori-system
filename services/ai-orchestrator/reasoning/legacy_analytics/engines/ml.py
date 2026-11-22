@@ -332,22 +332,16 @@ class MLEngine:
             **({"monetary": (val_col, "sum")} if val_col else {}),
         ).reset_index()
 
-        # RFM score (1-5 per dimension)
-        for dim in ["recency", "frequency"] + (["monetary"] if val_col else []):
-            labels = [5, 4, 3, 2, 1] if dim == "recency" else [1, 2, 3, 4, 5]
-            try:
-                scores = pd.qcut(rfm[dim], q=5, labels=labels, duplicates="drop")
-            except ValueError:
-                # Fewer than 5 unique values — assign neutral mid-score
-                scores = pd.Series(3.0, index=rfm.index)
-            rfm[f"{dim}_score"] = scores.astype(float).fillna(3)
+        # RFM score (1-5 per dimension) + ngưỡng nhãn — dùng CHUNG với
+        # backtest (churn_ml) để "nhóm Cao" được kiểm chứng đúng là nhóm Cao
+        # hiển thị.
+        from . import churn_ml
+        for dim, scores in churn_ml.rfm_dimension_scores(rfm).items():
+            rfm[f"{dim}_score"] = scores
 
         score_cols = [c for c in rfm.columns if c.endswith("_score")]
         rfm["rfm_total"] = rfm[score_cols].sum(axis=1)
 
-        # Segment — ngưỡng dùng chung với backtest (churn_ml) để "nhóm Cao"
-        # được kiểm chứng đúng là nhóm Cao hiển thị.
-        from . import churn_ml
         max_score = 5 * len(score_cols)
         rfm["churn_risk"] = rfm["rfm_total"].apply(
             lambda s: churn_ml.rfm_risk_label(s, max_score))

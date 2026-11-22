@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 axum.workspace = true
 kaori-core = { path = "../kaori-core" }
+kaori-infra = { path = "../kaori-infra" }
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

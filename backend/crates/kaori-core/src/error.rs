@@ -138,8 +138,15 @@ pub const INTERNAL_DETAIL: &str =
     "Đã có lỗi phía hệ thống. Vui lòng thử lại; nếu còn lỗi, gửi mã lỗi này cho bộ phận hỗ trợ.";
 
 /// Một lỗi, từ nơi xảy ra tới phản hồi HTTP.
+///
+/// Dữ liệu nằm sau một con trỏ: `Result<T, Problem>` chỉ tốn thêm một con trỏ
+/// trên đường thành công, vì lỗi là đường hiếm.
 #[derive(Clone)]
-pub struct Problem {
+pub struct Problem(Box<ProblemData>);
+
+/// Nội dung của một [`Problem`]. Đọc và sửa qua chính `Problem` (`p.code`, `p.class`…).
+#[derive(Clone)]
+pub struct ProblemData {
     pub class: ErrorClass,
     /// Mã ổn định dạng `MIỀN.LÝ_DO`, ví dụ `AUTH.TOKEN_EXPIRED`. Giao diện dịch theo mã này.
     pub code: String,
@@ -157,9 +164,22 @@ pub struct Problem {
     source: Option<Arc<dyn StdError + Send + Sync + 'static>>,
 }
 
+impl std::ops::Deref for Problem {
+    type Target = ProblemData;
+    fn deref(&self) -> &ProblemData {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for Problem {
+    fn deref_mut(&mut self) -> &mut ProblemData {
+        &mut self.0
+    }
+}
+
 impl Problem {
     pub fn new(class: ErrorClass, code: impl Into<String>, detail: impl Into<String>) -> Self {
-        Problem {
+        Problem(Box::new(ProblemData {
             class,
             code: code.into(),
             detail: detail.into(),
@@ -168,7 +188,7 @@ impl Problem {
             retry_after_s: None,
             http_status: None,
             source: None,
-        }
+        }))
     }
 
     pub fn validation(code: impl Into<String>, detail: impl Into<String>) -> Self {
@@ -431,6 +451,11 @@ mod tests {
         let p = Problem::validation("HTTP.INVALID_BODY", "x").with_status(400);
         assert_eq!((p.status(), p.class), (400, ErrorClass::Validation));
         assert_eq!(Problem::validation("X.Y", "x").with_status(200).status(), 422);
+    }
+
+    #[test]
+    fn a_problem_is_one_pointer_wide_so_results_stay_small() {
+        assert_eq!(std::mem::size_of::<Problem>(), std::mem::size_of::<usize>());
     }
 
     #[test]

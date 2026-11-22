@@ -20,6 +20,12 @@ async fn health() -> Json<Health> {
     })
 }
 
+/// Tiến trình sẵn sàng nhận request. Khi có lớp cơ sở dữ liệu, địa chỉ này
+/// kiểm cả kết nối tới cơ sở dữ liệu; bộ cân bằng tải chỉ gửi request cho bản đã sẵn sàng.
+async fn ready() -> Json<Health> {
+    health().await
+}
+
 pub fn router() -> Router {
-    Router::new().route("/health", get(health))
+    Router::new().route("/health", get(health)).route("/ready", get(ready))
 }

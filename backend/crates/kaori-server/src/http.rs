@@ -32,17 +32,15 @@ use tracing::Instrument;
 pub const REQUEST_ID_HEADER: &str = "x-request-id";
 pub const PROBLEM_CONTENT_TYPE: &str = "application/problem+json";
 
-/// Lỗi của handler. Bọc [`Problem`] để handler dùng `?` trên mọi hàm trả
-/// `Problem`. Đóng hộp vì lỗi là đường hiếm: `Result` của đường thành công
-/// không phải mang theo kích thước của `Problem`.
+/// Lỗi của handler. Bọc [`Problem`] để handler dùng `?` trên mọi hàm trả `Problem`.
 #[derive(Debug)]
-pub struct ApiError(pub Box<Problem>);
+pub struct ApiError(pub Problem);
 
 pub type ApiResult<T> = Result<T, ApiError>;
 
 impl From<Problem> for ApiError {
     fn from(p: Problem) -> Self {
-        ApiError(Box::new(p))
+        ApiError(p)
     }
 }
 
@@ -52,7 +50,7 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let mut resp = Response::new(Body::empty());
         *resp.status_mut() = StatusCode::from_u16(self.0.status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
-        resp.extensions_mut().insert(*self.0);
+        resp.extensions_mut().insert(self.0);
         resp
     }
 }

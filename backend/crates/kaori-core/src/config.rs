@@ -1,0 +1,260 @@
+//! Cấu hình của tiến trình, đọc một lần lúc khởi động.
+//!
+//! Cùng một image chạy ở mọi môi trường; khác nhau chỉ ở các biến dưới đây.
+//! Cấu hình sai thì tiến trình dừng ngay với thông báo nêu rõ biến nào sai,
+//! thay vì chạy tiếp với giá trị đoán mò.
+
+use std::fmt;
+use std::path::PathBuf;
+use std::time::Duration;
+
+/// Môi trường chạy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Env {
+    Local,
+    Staging,
+    Production,
+}
+
+/// Vai của tiến trình. Cùng một image; `api` phục vụ request, `worker` làm việc
+/// nặng lấy từ hàng đợi. Hai vai tăng giảm số bản độc lập với nhau.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    Api,
+    Worker,
+    /// Cả hai vai trong một tiến trình: máy lập trình và máy chủ đơn.
+    All,
+}
+
+impl Role {
+    pub fn serves_http(self) -> bool {
+        matches!(self, Role::Api | Role::All)
+    }
+    pub fn runs_jobs(self) -> bool {
+        matches!(self, Role::Worker | Role::All)
+    }
+}
+
+/// Bộ nối được chọn cho một cổng hạ tầng.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Adapters {
+    /// `memory` (một tiến trình) | `postgres` | `sqs`
+    pub queue: String,
+    /// `fs` | `s3`
+    pub object_store: String,
+    /// `env` (cấm ở production, K-18) | `aws`
+    pub secrets: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Config {
+    pub env: Env,
+    pub role: Role,
+    /// Cụm triển khai đang phục vụ; có mặt ở mọi dòng log.
+    pub cell: String,
+    pub bind: String,
+    pub request_timeout: Duration,
+    pub adapters: Adapters,
+    /// Thư mục gốc của kho tệp khi `object_store = fs`.
+    pub object_root: PathBuf,
+}
+
+/// Cấu hình không hợp lệ. Thông báo nêu tên biến, giá trị nhận được và giá trị hợp lệ.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConfigError(pub String);
+
+impl fmt::Display for ConfigError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for ConfigError {}
+
+fn one_of<T: Copy>(var: &str, value: &str, allowed: &[(&str, T)]) -> Result<T, ConfigError> {
+    allowed
+        .iter()
+        .find(|(name, _)| *name == value)
+        .map(|(_, v)| *v)
+        .ok_or_else(|| {
+            let names: Vec<&str> = allowed.iter().map(|(n, _)| *n).collect();
+            ConfigError(format!(
+                "{var}={value:?} không hợp lệ; nhận một trong: {}",
+                names.join(", ")
+            ))
+        })
+}
+
+fn name_of(var: &str, value: String, allowed: &[&str]) -> Result<String, ConfigError> {
+    if allowed.contains(&value.as_str()) {
+        Ok(value)
+    } else {
+        Err(ConfigError(format!(
+            "{var}={value:?} không hợp lệ; nhận một trong: {}",
+            allowed.join(", ")
+        )))
+    }
+}
+
+impl Config {
+    /// Đọc cấu hình qua một hàm tra biến. Tách khỏi `std::env` để kiểm thử được.
+    pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Result<Config, ConfigError> {
+        let var = |k: &str, default: &str| {
+            get(k)
+                .filter(|v| !v.trim().is_empty())
+                .unwrap_or_else(|| default.to_string())
+        };
+
+        let env = one_of(
+            "KAORI_ENV",
+            &var("KAORI_ENV", "local"),
+            &[
+                ("local", Env::Local),
+                ("staging", Env::Staging),
+                ("production", Env::Production),
+            ],
+        )?;
+        let role = one_of(
+            "KAORI_ROLE",
+            &var("KAORI_ROLE", "all"),
+            &[("api", Role::Api), ("worker", Role::Worker), ("all", Role::All)],
+        )?;
+        let timeout_s = var("KAORI_REQUEST_TIMEOUT_S", "30");
+        let request_timeout = timeout_s
+            .parse::<u64>()
+            .ok()
+            .filter(|s| *s > 0)
+            .map(Duration::from_secs)
+            .ok_or_else(|| {
+                ConfigError(format!(
+                    "KAORI_REQUEST_TIMEOUT_S={timeout_s:?} không hợp lệ; cần số giây nguyên dương"
+                ))
+            })?;
+        let adapters = Adapters {
+            queue: name_of(
+                "KAORI_QUEUE",
+                var("KAORI_QUEUE", "memory"),
+                &["memory", "postgres", "sqs"],
+            )?,
+            object_store: name_of("KAORI_OBJECT_STORE", var("KAORI_OBJECT_STORE", "fs"), &["fs", "s3"])?,
+            secrets: name_of("KAORI_SECRETS", var("KAORI_SECRETS", "env"), &["env", "aws"])?,
+        };
+
+        // K-18: ở production, bí mật chỉ đến từ kho bí mật.
+        if env == Env::Production && adapters.secrets == "env" {
+            return Err(ConfigError(
+                "KAORI_SECRETS=\"env\" bị cấm khi KAORI_ENV=\"production\" (K-18): dùng kho bí mật".to_string(),
+            ));
+        }
+        // Hàng đợi trong bộ nhớ không nối được hai tiến trình: việc `api` xếp vào sẽ không bao giờ tới `worker`.
+        if adapters.queue == "memory" && role != Role::All {
+            return Err(ConfigError(
+                "KAORI_QUEUE=\"memory\" chỉ dùng được khi KAORI_ROLE=\"all\": hai tiến trình riêng cần hàng đợi dùng chung".to_string(),
+            ));
+        }
+
+        Ok(Config {
+            env,
+            role,
+            cell: var("KAORI_CELL", "local"),
+            bind: var("KAORI_BIND", "0.0.0.0:8090"),
+            request_timeout,
+            adapters,
+            object_root: PathBuf::from(var("KAORI_OBJECT_ROOT", "./.data/objects")),
+        })
+    }
+
+    pub fn from_env() -> Result<Config, ConfigError> {
+        Self::from_lookup(|k| std::env::var(k).ok())
+    }
+
+    pub fn env_name(&self) -> &'static str {
+        match self.env {
+            Env::Local => "local",
+            Env::Staging => "staging",
+            Env::Production => "production",
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn err(pairs: &[(&str, &str)]) -> ConfigError {
+        match cfg(pairs) {
+            Err(e) => e,
+            Ok(c) => panic!("cấu hình này phải bị từ chối: {c:?}"),
+        }
+    }
+
+    fn cfg(pairs: &[(&str, &str)]) -> Result<Config, ConfigError> {
+        let map: HashMap<String, String> = pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        Config::from_lookup(|k| map.get(k).cloned())
+    }
+
+    #[test]
+    fn developer_machine_needs_no_configuration() {
+        let c = cfg(&[]).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!((c.env, c.role), (Env::Local, Role::All));
+        assert_eq!(c.bind, "0.0.0.0:8090");
+        assert_eq!(c.request_timeout, Duration::from_secs(30));
+        assert_eq!(
+            (
+                c.adapters.queue.as_str(),
+                c.adapters.object_store.as_str(),
+                c.adapters.secrets.as_str()
+            ),
+            ("memory", "fs", "env")
+        );
+        assert!(c.role.serves_http() && c.role.runs_jobs());
+    }
+
+    #[test]
+    fn roles_split_the_two_duties() {
+        let api = cfg(&[("KAORI_ROLE", "api"), ("KAORI_QUEUE", "postgres")]).unwrap_or_else(|e| panic!("{e}"));
+        let worker = cfg(&[("KAORI_ROLE", "worker"), ("KAORI_QUEUE", "postgres")]).unwrap_or_else(|e| panic!("{e}"));
+        assert!(api.role.serves_http() && !api.role.runs_jobs());
+        assert!(!worker.role.serves_http() && worker.role.runs_jobs());
+    }
+
+    #[test]
+    fn production_refuses_secrets_from_environment_variables() {
+        let err = err(&[
+            ("KAORI_ENV", "production"),
+            ("KAORI_QUEUE", "postgres"),
+            ("KAORI_ROLE", "api"),
+        ]);
+        assert!(err.0.contains("K-18"), "{err}");
+        let ok = cfg(&[
+            ("KAORI_ENV", "production"),
+            ("KAORI_SECRETS", "aws"),
+            ("KAORI_QUEUE", "sqs"),
+            ("KAORI_ROLE", "api"),
+        ]);
+        assert!(ok.is_ok());
+    }
+
+    #[test]
+    fn in_memory_queue_cannot_connect_separate_processes() {
+        let err = err(&[("KAORI_ROLE", "worker")]);
+        assert!(err.0.contains("KAORI_QUEUE"), "{err}");
+    }
+
+    #[test]
+    fn a_wrong_value_names_the_variable_and_the_allowed_values() {
+        let e = err(&[("KAORI_ROLE", "server")]);
+        assert!(e.0.contains("KAORI_ROLE") && e.0.contains("api, worker, all"), "{e}");
+        let e = err(&[("KAORI_REQUEST_TIMEOUT_S", "0")]);
+        assert!(e.0.contains("KAORI_REQUEST_TIMEOUT_S"), "{e}");
+        let e = err(&[("KAORI_OBJECT_STORE", "gcs")]);
+        assert!(e.0.contains("fs, s3"), "{e}");
+    }
+
+    #[test]
+    fn blank_values_fall_back_to_defaults() {
+        let c = cfg(&[("KAORI_CELL", "  "), ("KAORI_BIND", "")]).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!((c.cell.as_str(), c.bind.as_str()), ("local", "0.0.0.0:8090"));
+    }
+}

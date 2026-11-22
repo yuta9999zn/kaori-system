@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/kaori-core", "crates/kaori-infra", "crates/kaori-server"]
+members = ["crates/kaori-core", "crates/kaori-db", "crates/kaori-infra", "crates/kaori-server"]
 
 [workspace.package]
 version = "0.1.0"
@@ -16,6 +16,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 http-body-util = "0.1"
 regex = "1"
 serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "chrono", "json", "macros"] }
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time", "fs", "sync", "io-util"] }
 tower = { version = "0.5", features = ["util"] }

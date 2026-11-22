@@ -80,6 +80,9 @@ scratch/
 logs/
 *.log
 log/
+# Trang Next.js có đường dẫn /…/log là mã nguồn, không phải tệp log: quy tắc `log/` ở trên
+# từng khiến frontend/app/(app)/p2/decisions/log/page.tsx không bao giờ được commit.
+!frontend/app/**/log/
 
 # ─── Database dumps ─────────────────────────────────────────────────
 *.sql.gz

@@ -37,6 +37,10 @@ Thứ tự làm từ nay tới khi bản xây lại thay hết hệ thống cũ.
 3. FDD, PRD và SRD của DATA (S4).
 4. Các phân hệ còn lại theo thứ tự lát cắt.
 
-## 4. Quyết định đang chờ
+## 4. Kế hoạch con
 
-Quyết định A1 tới A5 ở [[page:DEPLOY-AWS]]; câu hỏi mở ở [[page:BA-REVIEW]] và [[page:RAID]].
+{{macro:children}}
+
+## 5. Quyết định đã chốt và đang chờ
+
+Quyết định về hạ tầng A1 tới A5 đã chốt (CR-008, [[page:DEPLOY-AWS]] mục 7 và 8). Ba khoảng trống từng chờ quyết định đã có kế hoạch (CR-009, [[page:PLAN-GAPS]]). Câu hỏi còn mở ở [[page:BA-REVIEW]], [[page:RAID]] và câu hỏi pháp lý ở [[page:LEGAL]] mục 4.

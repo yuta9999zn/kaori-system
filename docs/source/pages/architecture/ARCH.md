@@ -116,7 +116,7 @@ Chi tiết mô hình tổ chức, tiền tệ, múi giờ và xem hợp nhất: 
 
 | # | Việc | Loại |
 |---|---|---|
-| 1 | Chọn vùng và mục tiêu khôi phục (quyết định A1, A5) | Quyết định |
+| 1 | Hoàn thành thủ tục chuyển dữ liệu cá nhân ra nước ngoài cho vùng Tokyo (GAP-033); vùng và mục tiêu khôi phục đã chốt ([[page:DEPLOY-AWS]] mục 7 và 8) | Pháp lý |
 | 2 | Khai hạ tầng bằng Terraform: mạng, Aurora, ElastiCache, S3, SQS, ECS, bộ cân bằng tải, kho bí mật | Hạ tầng |
 | 3 | Viết bốn bộ nối: `JobQueue` cho SQS, `ObjectStore` cho S3, `SecretStore` cho Secrets Manager, `LlmProvider` cho Bedrock; mỗi bộ qua bộ kiểm thử hợp đồng của cổng | Mã |
 | 4 | Đường triển khai: CI dựng image, đẩy lên kho image, cập nhật ECS | Hạ tầng |

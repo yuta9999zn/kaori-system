@@ -2,11 +2,11 @@
 code: GLOSSARY
 title: "Thuật ngữ và chú giải"
 doc_type: glossary
-version: 0.4.0
+version: 0.5.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/governance/GLOSSARY.md
-hash: sha256:e7905a1968dcaf923c0351983a39db6fa85b9234990075e8bf2f01b34483b283
+hash: sha256:56835536ea14d540a9c24ac98a1114e88433ac882c4f8f8508a815a3fd889818
 ---
 
 # Thuật ngữ và chú giải
@@ -66,6 +66,7 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | **schema** | database schema | Cấu trúc của cơ sở dữ liệu: bảng, cột, kiểu dữ liệu, ràng buộc. |
 | **Silver** | Silver layer | Tầng dữ liệu đã làm sạch, ép kiểu, che PII và khử trùng. |
 | **ULID** | Universally Unique Lexicographically Sortable Identifier | Mã định danh 26 ký tự, sắp xếp được theo thời gian, gọn khi đặt trên URL. |
+| **UUID** | Universally Unique Identifier | Mã định danh 128 bit, gần như không bao giờ trùng; chuẩn RFC 9562. |
 | **UUIDv7** | UUID version 7 | Mã định danh 128 bit có phần đầu là thời gian, nên các bản ghi mới nằm cạnh nhau trong chỉ mục. |
 
 ### Bảo mật và phân quyền
@@ -73,12 +74,15 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | Thuật ngữ | Tiếng Anh đầy đủ | Nghĩa |
 |---|---|---|
 | **ABAC** | Attribute-Based Access Control | Phân quyền theo thuộc tính: quyết định dựa trên phòng ban, loại dữ liệu, thời điểm… |
+| **argon2id** | Argon2id | Thuật toán băm mật khẩu hiện được khuyến nghị; tốn bộ nhớ nên khó dò bằng phần cứng chuyên dụng. |
 | **audit log** | audit log | Nhật ký ai làm gì, lúc nào; chỉ ghi thêm, dùng để truy vết. |
+| **bcrypt** | bcrypt | Thuật toán băm mật khẩu cũ hơn argon2id; hệ thống hiện tại dùng. |
 | **BYOK** | Bring Your Own Key | Khách tự mang khoá API của nhà cung cấp mô hình; chi phí tính vào tài khoản của khách. |
 | **EU AI Act** | European Union Artificial Intelligence Act | Luật của Liên minh châu Âu về AI: phân loại rủi ro, yêu cầu giám sát của con người, minh bạch và hồ sơ kỹ thuật. |
 | **IDOR** | Insecure Direct Object Reference | Lỗ hổng cho phép đổi một mã trên request để đọc dữ liệu của người khác. |
 | **JWT** | JSON Web Token | Thẻ đăng nhập có chữ ký số; chứa người dùng là ai, thuộc doanh nghiệp nào, vai trò gì. |
 | **MFA** | Multi-Factor Authentication | Xác thực nhiều lớp: ngoài mật khẩu còn cần mã từ điện thoại. |
+| **OWASP ASVS** | OWASP Application Security Verification Standard | Bộ tiêu chuẩn kiểm tra an ninh ứng dụng web; Kaori theo mục 2.1 cho quy tắc mật khẩu. |
 | **PDP** | Policy Decision Point | Thành phần trả lời câu hỏi «người này có được làm việc này không», kèm lý do. |
 | **PII** | Personally Identifiable Information | Thông tin nhận diện cá nhân: họ tên, email, số điện thoại, số giấy tờ. |
 | **rate limit** | rate limit | Giới hạn số request trong một khoảng thời gian, để chống lạm dụng. |
@@ -131,6 +135,8 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | **production** | production environment | Môi trường thật mà khách hàng đang dùng. |
 | **profile** | Compose profile | Nhóm container được đặt tên trong Docker Compose; chỉ bật nhóm nào được gọi tên. |
 | **rollback** | rollback | Quay về phiên bản trước khi một lần triển khai gây lỗi. |
+| **RPO** | Recovery Point Objective | Sau sự cố, mất tối đa bao nhiêu phút dữ liệu. |
+| **RTO** | Recovery Time Objective | Sau sự cố, hệ thống ngừng tối đa bao lâu. |
 | **runbook** | runbook | Hướng dẫn từng bước để vận hành hoặc xử lý một sự cố cụ thể. |
 | **span** | trace span | Một đoạn trong dấu vết của một request: service nào xử lý, mất bao lâu. |
 | **staging** | staging environment | Môi trường chạy thử giống production, để kiểm trước khi đưa cho khách. |
@@ -148,7 +154,9 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | **Cargo workspace** | Cargo workspace | Nhiều crate đặt chung một kho, build và kiểm thử cùng nhau. |
 | **crate** | crate | Một gói mã Rust: thư viện hoặc chương trình chạy được. |
 | **handler** | request handler | Hàm xử lý một endpoint: nhận request, trả phản hồi. |
+| **linfa** | Linfa | Bộ thư viện học máy của Rust: hồi quy, phân nhóm. |
 | **panic** | panic | Lỗi nghiêm trọng làm một đoạn chương trình Rust dừng đột ngột. Lớp cửa vào bắt lại và trả lỗi 500. |
+| **polars** | Polars | Thư viện xử lý bảng dữ liệu viết bằng Rust, thay cho pandas. |
 | **Rust** | Rust | Ngôn ngữ lập trình biên dịch, an toàn bộ nhớ, tốc độ cao; ngôn ngữ của backend Kaori bản xây lại. |
 | **sqlx** | SQLx | Thư viện Rust truy vấn Postgres; kiểm câu SQL với cơ sở dữ liệu ngay lúc biên dịch. |
 | **tokio** | Tokio | Bộ chạy bất đồng bộ của Rust: xử lý nhiều kết nối cùng lúc trên ít luồng. |
@@ -179,6 +187,7 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 |---|---|---|
 | **ALB** | Application Load Balancer | Bộ cân bằng tải của AWS: chia request cho nhiều bản đang chạy của ứng dụng. |
 | **Aurora** | Amazon Aurora | Cơ sở dữ liệu tương thích Postgres do AWS quản lý: tự sao lưu, có bản đọc, khôi phục theo thời điểm. |
+| **Aurora Global Database** | Amazon Aurora Global Database | Sao chép cơ sở dữ liệu liên tục sang vùng khác, độ trễ thường dưới một giây; dùng khi cả một vùng ngừng. |
 | **AWS** | Amazon Web Services | Nền tảng điện toán đám mây của Amazon; nơi Kaori sẽ được triển khai. |
 | **Bedrock** | Amazon Bedrock | Dịch vụ của AWS cho phép gọi các mô hình LLM của nhiều nhà cung cấp. |
 | **cell** | deployment cell | Một cụm triển khai trọn vẹn của hệ thống tại một vùng. Mỗi tenant có một cell nhà; dữ liệu gốc không rời cell đó. |
@@ -191,6 +200,7 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 | **Fargate** | AWS Fargate | Cách chạy container trên AWS mà không phải quản máy chủ. |
 | **GPU** | Graphics Processing Unit | Bộ xử lý đồ hoạ; phần cứng cần để tự chạy mô hình LLM. |
 | **KMS** | AWS Key Management Service | Dịch vụ quản lý khoá mã hoá của AWS. |
+| **Multi-AZ** | Multiple Availability Zones | Chạy ở nhiều trung tâm dữ liệu trong cùng một vùng để một trung tâm hỏng không làm ngừng hệ thống. |
 | **Route 53** | Amazon Route 53 | Dịch vụ tên miền của AWS; định tuyến người dùng tới đúng vùng. |
 | **S3** | Amazon Simple Storage Service | Kho lưu tệp của AWS. |
 | **Secrets Manager** | AWS Secrets Manager | Kho giữ bí mật (mật khẩu, khoá) của AWS, có xoay vòng và ghi nhật ký truy cập. |
@@ -204,6 +214,8 @@ Nguồn: `docs/source/data/glossary.json`. Cách thêm thuật ngữ: [DOC-CONTR
 |---|---|---|
 | **dashboard** | dashboard | Bảng điều khiển: màn hình gom các chỉ số và biểu đồ chính. |
 | **DBI** | Digital Business Indicators | Bộ chỉ số đánh giá mức độ chuyển đổi số doanh nghiệp do Bộ Thông tin và Truyền thông Việt Nam ban hành. |
+| **E.164** | ITU-T Recommendation E.164 | Chuẩn quốc tế cho số điện thoại: dấu + rồi mã nước rồi số, tối đa 15 chữ số. |
 | **North Star** | North Star metric | Chỉ số duy nhất đo giá trị cốt lõi sản phẩm mang lại. Của Kaori: doanh thu có nguy cơ mất đã được xử lý. |
 | **OKR** | Objectives and Key Results | Cách đặt mục tiêu kèm kết quả then chốt đo được. |
 | **onboarding** | onboarding | Các bước đầu tiên đưa một khách hàng mới vào sử dụng hệ thống. |
+| **RFC 3339** | RFC 3339 Date and Time on the Internet | Chuẩn viết ngày giờ kèm múi giờ, ví dụ 2026-11-23T09:30:00+07:00. |

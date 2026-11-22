@@ -2,11 +2,11 @@
 code: GAPS
 title: "Sổ khoảng trống và giải pháp"
 doc_type: business
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/GAPS.md
-hash: sha256:8ff2084c4b9e47f871e8e768eacca597e76f233d5b9e7ddf485edbe701a47615
+hash: sha256:603ff49f35434eef282a428a7f3b4baa9d0845fc3372d6e831e989a83d9a75db
 ---
 
 # Sổ khoảng trống và giải pháp
@@ -19,7 +19,7 @@ Khác với câu hỏi mở ở [BA-REVIEW](BA-REVIEW.md): câu hỏi mở chờ
 
 | Phạm vi | Số khoảng trống | Tác động cao | Trung bình | Thấp | Đã có giải pháp chạy được |
 |---|---|---|---|---|---|
-| CHUNG | 11 | 6 | 4 | 1 | 1 |
+| CHUNG | 12 | 7 | 4 | 1 | 1 |
 | IDENTITY | 4 | 1 | 2 | 1 | 1 |
 | ORG | 1 | 1 | 0 | 0 | 0 |
 | DATA | 1 | 0 | 1 | 0 | 0 |
@@ -28,7 +28,7 @@ Khác với câu hỏi mở ở [BA-REVIEW](BA-REVIEW.md): câu hỏi mở chờ
 | DOCS | 2 | 0 | 2 | 0 | 0 |
 | WORKFLOW | 1 | 0 | 1 | 0 | 0 |
 | DECISION | 1 | 1 | 0 | 0 | 0 |
-| **Tổng** | 32 | 14 | 16 | 2 | 3 |
+| **Tổng** | 33 | 15 | 16 | 2 | 3 |
 Cột "Căn cứ" ở các bảng dưới cho biết mức chắc chắn của hiện trạng:
 
 | Căn cứ | Nghĩa |
@@ -47,12 +47,13 @@ Cột "Căn cứ" ở các bảng dưới cho biết mức chắc chắn của h
 | GAP-003 | **Việc nặng chạy trong tiến trình phục vụ request**<br>Nạp khoảng 31 nghìn dòng trong tiến trình có 768 MiB cho hai worker làm tiến trình bị hệ điều hành dừng; lần chạy kẹt ở trạng thái đang chạy. | Cao | Tách vai `api` và `worker` từ cùng một image, nối bằng hàng đợi. Mỗi việc có thời hạn, thử lại có giới hạn, hết lượt thì vào hàng đợi lỗi kèm lý do. Xử lý tệp theo lô, không nạp cả tệp vào bộ nhớ. | S0 (vòng chạy, đã có) · S0 (hàng đợi bền vững) · S4 (xử lý theo lô) | Một phần đã có ở bản Rust | Đã gặp khi chạy thật |
 | GAP-004 | **Việc định kỳ hỏng mà không ai biết**<br>Việc quét định kỳ lỗi ở mọi lượt; một service ghi 91 dòng cảnh báo mà không có báo động. | Cao | Mỗi việc định kỳ phát nhịp tim và ghi thời điểm lần thành công gần nhất. Báo động đặt trên sự vắng mặt của thành công quá hai chu kỳ, không chỉ trên sự có mặt của lỗi. | S0 (nhịp tim, đã có) · khi có hạ tầng giám sát (báo động) | Một phần đã có ở bản Rust | Đã gặp khi chạy thật |
 | GAP-010 | **Bốn service chưa có đặc tả API**<br>api-gateway, auth-service, llm-gateway và notification-service không xuất OpenAPI; endpoint đăng nhập, quản trị và suy luận nằm ngoài sổ API và ngoài kiểm thử hợp đồng. | Trung bình | Bản Rust sinh một đặc tả duy nhất cho toàn bộ backend từ mã; frontend sinh kiểu dữ liệu từ đặc tả đó; CI báo khi đặc tả lệch. | S1 trở đi · kaori-server | Đề xuất | Đã kiểm trong mã |
-| GAP-011 | **Chưa có sao lưu và khôi phục được diễn tập**<br>Hệ thống chạy trên máy lập trình; chưa có quy trình sao lưu, chưa có lần khôi phục thử nào. | Cao | Bản triển khai máy chủ đơn có sao lưu cơ sở dữ liệu hằng ngày ra nơi khác và kịch bản khôi phục vào máy sạch. Diễn tập trước khi có khách. Mục tiêu khôi phục do Product Owner đặt. | Sau S0 · vận hành | Đề xuất | Theo tài liệu |
+| GAP-011 | **Chưa có sao lưu và khôi phục được diễn tập**<br>Hệ thống chạy trên máy lập trình; chưa có quy trình sao lưu, chưa có lần khôi phục thử nào. | Cao | Trước khi có AWS: bản triển khai máy chủ đơn sao lưu cơ sở dữ liệu hằng ngày ra nơi khác, mục tiêu RPO 24 giờ, RTO 4 giờ, có kịch bản khôi phục vào máy sạch và diễn tập trước khi có khách. Trên AWS: mục tiêu theo từng loại sự cố ở DEPLOY-AWS mục 8. | Sau S0 · vận hành | Đề xuất | Theo tài liệu |
 | GAP-012 | **Chưa có kiểm thử xâm nhập và quy trình ứng phó sự cố an ninh**<br>Chưa có bên độc lập nào kiểm; chưa có quy trình bằng văn bản khi lộ dữ liệu. | Cao | Bộ kiểm thử an ninh tự động theo từng lớp tấn công chạy trong CI. Thuê kiểm thử xâm nhập trước khi có khách production. Viết quy trình ứng phó: ai quyết định, báo cho ai, trong bao lâu. | Trước khi có khách production | Đề xuất | Theo tài liệu |
 | GAP-029 | **Nhiều màn hình còn là bản dựng tĩnh**<br>Một phần màn hình của cổng doanh nghiệp hiển thị dữ liệu viết cứng; bảng hiện trạng theo phân hệ ở tài liệu FDD đếm chính xác. | Trung bình | Mỗi lát cắt nối các màn hình của lát đó với backend mới. Màn hình chưa nối được gắn nhãn rõ hoặc ẩn khỏi menu cho tới khi có dữ liệu thật. | Theo từng lát cắt · frontend | Đề xuất | Đã kiểm trong mã |
 | GAP-030 | **Liên kết tới trang chi tiết chưa tồn tại**<br>Một số màn hình liên kết tới trang chi tiết theo mã (phát hiện, người dùng, cảnh báo, báo cáo) nhưng chưa có trang. | Thấp | Tạo trang chi tiết theo mã khi lát cắt tương ứng nối API; trước đó gỡ liên kết để người dùng không gặp trang lỗi. | Theo từng lát cắt · frontend | Đề xuất | Đã kiểm trong mã |
-| GAP-031 | **Sổ thông báo và quy tắc nhập liệu tự mâu thuẫn**<br>Mật khẩu, số điện thoại, ngày giờ được định nghĩa hai lần với giới hạn khác nhau; có quy tắc dẫn tới mã thông báo không tồn tại; quy tắc mã định danh chỉ nhận kiểu cũ; không có bản tiếng Anh trong sổ. | Trung bình | Sổ thông báo và sổ quy tắc trong bộ tài liệu là nguồn duy nhất; sinh hằng số mã lỗi cho backend và từ điển cho frontend từ hai sổ đó. Product Owner chọn một định nghĩa cho mỗi trường bị trùng. | S1 · công cụ sinh mã | Chờ quyết định | Agent báo, chưa kiểm lại |
+| GAP-031 | **Sổ thông báo và quy tắc nhập liệu tự mâu thuẫn**<br>Mật khẩu, số điện thoại, ngày giờ được định nghĩa hai lần với giới hạn khác nhau; có quy tắc dẫn tới mã thông báo không tồn tại; quy tắc mã định danh chỉ nhận kiểu cũ; không có bản tiếng Anh trong sổ. | Trung bình | Mỗi trường một định nghĩa: mật khẩu 12–128 ký tự, không bắt buộc thành phần, chặn mật khẩu phổ biến (OWASP ASVS); số điện thoại lưu E.164; ngày giờ RFC 3339 khi giao tiếp, UTC khi lưu; mã định danh nhận mọi UUID (RFC 9562), mã của tenant khác trả 404. Sổ quy tắc đã sửa. Chi tiết: PLAN-GAPS mục 4. | S1 · công cụ sinh mã | Đã quyết, có kế hoạch | Agent báo, chưa kiểm lại |
 | GAP-032 | **Hướng dẫn cho agent và tri thức vận hành nằm rải rác**<br>Tệp hướng dẫn gốc dài 365 dòng, có số liệu tự lệch nhau; tri thức vận hành nằm trong bộ nhớ riêng của agent, ngoài repo. | Trung bình | Tệp hướng dẫn gốc rút còn một bộ định tuyến ngắn trỏ vào bộ tài liệu. Tri thức vận hành chuyển vào repo sau khi lọc bí mật. Bộ agent rà soát nằm trong repo. | Song song với S0 | Đang làm | Đã kiểm trong mã |
+| GAP-033 | **Chưa có thủ tục chuyển dữ liệu cá nhân ra nước ngoài**<br>Vùng AWS chính đã chốt là Tokyo (CR-008). Chưa có hồ sơ đánh giá tác động xử lý dữ liệu cá nhân, hồ sơ chuyển dữ liệu ra nước ngoài, hay thoả thuận xử lý dữ liệu với nhà cung cấp hạ tầng. | Cao | Pháp chế lập hồ sơ đánh giá tác động và hồ sơ chuyển dữ liệu ra nước ngoài theo Nghị định 356/2025/NĐ-CP trước khi đưa dữ liệu thật của khách Việt Nam lên Tokyo. Hợp đồng với khách nêu rõ nơi lưu. Khách bắt buộc lưu trong nước được phục vụ bằng một cell tại Việt Nam; mã không đổi nhờ bộ định tuyến tenant theo cell nhà. | Trước khi lên AWS · pháp chế | Đề xuất | Theo tài liệu |
 ## 3. Định danh và truy cập
 
 | Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
@@ -75,9 +76,9 @@ Cột "Căn cứ" ở các bảng dưới cho biết mức chắc chắn của h
 
 | Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
 |---|---|---|---|---|---|---|
-| GAP-020 | **Cờ tin cậy của dự đoán tự mâu thuẫn**<br>Cờ chỉ dựa vào khả năng xếp hạng. Trên dữ liệu thật, giao diện báo đủ tin trong khi mô hình chỉ ngang đoán bừa. | Cao | Cờ tin cậy cần đồng thời hai điều kiện: khả năng xếp hạng đạt ngưỡng, và tỉ lệ đúng trong nhóm được gắn cờ hơn đoán bừa một mức tối thiểu. Ngưỡng do Product Owner chốt. | Lát phân tích | Chờ quyết định | Đã gặp khi chạy thật |
+| GAP-020 | **Cờ tin cậy của dự đoán tự mâu thuẫn**<br>Cờ chỉ dựa vào khả năng xếp hạng. Trên dữ liệu thật, giao diện báo đủ tin trong khi mô hình chỉ ngang đoán bừa. | Cao | Cờ tin cậy cần đủ năm điều kiện: AUC ≥ 0,65; nhóm nguy cơ cao trúng ≥ 1,2 lần đoán bừa; nhóm có ≥ 30 khách; nhóm ≤ 40% số khách; mức hơn tối đa có thể đạt (1 / tỉ lệ rời bỏ) ≥ 1,2. Khoảng thời gian định nghĩa rời bỏ suy ra từ dữ liệu. Chi tiết: PLAN-GAPS mục 3. | Lát phân tích | Đã quyết, có kế hoạch | Đã gặp khi chạy thật |
 | GAP-021 | **Chấm điểm khách hàng sập khi dữ liệu trùng nhiều**<br>Khi một giá trị chiếm quá một phần năm số khách, mọi khách nhận cùng điểm giữa ở chiều đó và không ai bị xếp nguy cơ cao. | Trung bình | Chấm theo hạng phần trăm, khách bằng nhau lấy hạng trung bình. Đã sửa ở hệ thống hiện tại; mang đúng cách chấm này sang bản mới. | Lát phân tích | Đã sửa ở hệ thống cũ | Đã gặp khi chạy thật |
-| GAP-022 | **Các động cơ phân tích bị hoãn trong bản xây lại**<br>Dự đoán rời bỏ, phân nhóm, thống kê hiện viết bằng Python và không nằm trong tám lát cắt đầu. | Cao | Endpoint phân tích vẫn có trong hợp đồng và trả lỗi có mã `ANALYSIS.NOT_AVAILABLE`; giao diện hiện thông báo rõ. Product Owner đặt thời điểm cho lát phân tích khi lát dữ liệu xong. | S4 (thông báo) · lát phân tích | Chờ quyết định | Theo tài liệu |
+| GAP-022 | **Các động cơ phân tích bị hoãn trong bản xây lại**<br>Dự đoán rời bỏ, phân nhóm, thống kê hiện viết bằng Python và không nằm trong tám lát cắt đầu. | Cao | Động cơ cũ tiếp tục phục vụ sau lớp cửa vào; bản Rust thay theo bốn lát A1 tới A4 ngay sau S4, mỗi lát qua phép so tương đương trên bộ dữ liệu mẫu rồi mới tắt phần tương ứng của động cơ cũ. Chi tiết: PLAN-GAPS mục 2. | Lát A1–A4, sau S4 | Đã quyết, có kế hoạch | Theo tài liệu |
 | GAP-023 | **Đánh giá mức trưởng thành chưa đối chiếu được với chuẩn quốc gia**<br>Phân hệ đánh giá theo năm trục riêng; chưa có ánh xạ sang sáu trụ cột của bộ chỉ số DBI. | Trung bình | Lập bảng ánh xạ từng trục của Kaori sang trụ cột DBI; xuất được báo cáo theo khung DBI từ cùng dữ liệu đánh giá. Cần đối chiếu văn bản gốc của Quyết định 2158/QĐ-BTTTT. | Sau S4 | Đề xuất | Theo tài liệu |
 ## 7. Trợ lý AI và cửa LLM
 

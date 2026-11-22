@@ -2,11 +2,11 @@
 code: LEGAL
 title: "Căn cứ pháp lý về dữ liệu và chuyển đổi số"
 doc_type: foundation
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/product/LEGAL.md
-hash: sha256:08157d10691e4c34dc63fc674a4a07f2d1b09a6d8e9716876d946c411fa6f297
+hash: sha256:ca8294bd1e2b39fe3bd1d6ae2ae0bc9ac1f9ff02e1783860284b2fcad32b4a93
 ---
 
 # Căn cứ pháp lý về dữ liệu và chuyển đổi số
@@ -51,7 +51,7 @@ hash: sha256:08157d10691e4c34dc63fc674a4a07f2d1b09a6d8e9716876d946c411fa6f297
 | # | Câu hỏi |
 |---|---|
 | 1 | Kaori là bên kiểm soát hay bên xử lý dữ liệu cá nhân đối với dữ liệu khách hàng tải lên? Thiết kế hiện giả định: khách hàng doanh nghiệp là bên kiểm soát, Kaori là bên xử lý; với dữ liệu tài khoản người dùng thì Kaori là bên kiểm soát |
-| 2 | Có phải lập và nộp hồ sơ đánh giá tác động xử lý dữ liệu cá nhân, và hồ sơ chuyển dữ liệu ra nước ngoài khi dùng hạ tầng cloud ngoài Việt Nam không? |
+| 2 | Vùng AWS chính đã chốt là Tokyo (CR-008). Hồ sơ đánh giá tác động xử lý dữ liệu cá nhân và hồ sơ chuyển dữ liệu cá nhân ra nước ngoài gồm những gì, nộp cho ai, trước thời điểm nào; dữ liệu nào bắt buộc phải lưu tại Việt Nam (GAP-033) |
 | 3 | Thời hạn lưu bằng chứng đồng ý và dữ liệu tài khoản sau khi người dùng rút lại sự đồng ý |
 | 4 | Người dùng do doanh nghiệp mời vào (không tự đăng ký): doanh nghiệp hay từng người phải đồng ý? Thiết kế hiện yêu cầu từng người đồng ý ở lần đăng nhập đầu |
 | 5 | Nội dung bắt buộc của hai văn bản chính sách theo Nghị định 356/2025/NĐ-CP |

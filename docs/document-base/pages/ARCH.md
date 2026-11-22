@@ -2,11 +2,11 @@
 code: ARCH
 title: "Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud"
 doc_type: architecture
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/architecture/ARCH.md
-hash: sha256:67e54acf9071ccd8c80ee66db69eb13bb5793832490573228352888423bc3f23
+hash: sha256:3576ce189342b2b30a787b35debe50fb82537d1019764fa72b6fdd828d530f18
 ---
 
 # Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud
@@ -122,7 +122,7 @@ Chi tiết mô hình tổ chức, tiền tệ, múi giờ và xem hợp nhất: 
 
 | # | Việc | Loại |
 |---|---|---|
-| 1 | Chọn vùng và mục tiêu khôi phục (quyết định A1, A5) | Quyết định |
+| 1 | Hoàn thành thủ tục chuyển dữ liệu cá nhân ra nước ngoài cho vùng Tokyo (GAP-033); vùng và mục tiêu khôi phục đã chốt ([DEPLOY-AWS](DEPLOY-AWS.md) mục 7 và 8) | Pháp lý |
 | 2 | Khai hạ tầng bằng Terraform: mạng, Aurora, ElastiCache, S3, SQS, ECS, bộ cân bằng tải, kho bí mật | Hạ tầng |
 | 3 | Viết bốn bộ nối: `JobQueue` cho SQS, `ObjectStore` cho S3, `SecretStore` cho Secrets Manager, `LlmProvider` cho Bedrock; mỗi bộ qua bộ kiểm thử hợp đồng của cổng | Mã |
 | 4 | Đường triển khai: CI dựng image, đẩy lên kho image, cập nhật ECS | Hạ tầng |

@@ -32,7 +32,7 @@
  {"code": "CON-001", "type": "CON", "title": "Backend viết bằng Rust", "description": "Toàn bộ backend xây lại bằng Rust; không dùng Java hay Python.", "priority": "Must", "source": "CR-002"},
  {"code": "CON-002", "type": "CON", "title": "Frontend là Next.js", "description": "Giữ frontend Next.js; cổng doanh nghiệp duy nhất là /p2.", "priority": "Must", "source": "CR-001, CR-002"},
  {"code": "CON-003", "type": "CON", "title": "Postgres là cơ sở dữ liệu chính", "description": "Giữ schema và RLS hiện có.", "priority": "Must", "source": "REBUILD-RUST"},
- {"code": "CON-004", "type": "CON", "title": "Phần phân tích xây sau", "description": "Các động cơ phân tích hiện viết bằng Python được hoãn; hợp đồng API của chúng vẫn giữ.", "priority": "Must", "source": "CR-003"},
+ {"code": "CON-004", "type": "CON", "title": "Phần phân tích xây sau", "description": "Các động cơ phân tích hiện viết bằng Python được xây lại sau, theo bốn lát A1 tới A4; trong lúc chờ, động cơ cũ tiếp tục phục vụ sau lớp cửa vào.", "priority": "Must", "source": "CR-003, CR-009"},
  {"code": "CON-005", "type": "CON", "title": "Chưa có hạ tầng AWS", "description": "Hệ thống phải chạy đầy đủ không cần dịch vụ cloud nào, và chuyển lên AWS chỉ bằng đổi cấu hình và thêm bộ nối.", "priority": "Must", "source": "CR-006"},
  {"code": "CON-006", "type": "CON", "title": "Mô hình AI nội bộ là mặc định", "description": "Không gọi nhà cung cấp AI bên ngoài khi khách chưa đồng ý.", "priority": "Must", "source": "K-4"},
  {"code": "CON-007", "type": "CON", "title": "Tài liệu đi trước mã", "description": "Lát cắt nào của bản xây lại cũng bắt đầu từ tài liệu đã duyệt của lát đó.", "priority": "Must", "source": "DOC-CONTROL"}

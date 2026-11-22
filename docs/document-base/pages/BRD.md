@@ -2,11 +2,11 @@
 code: BRD
 title: "Yêu cầu nghiệp vụ (BRD)"
 doc_type: brd
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/BRD.md
-hash: sha256:a7f7fdc07de4958b01fadb558d88464c4ffb448d46622d2cdc087316016bdbf5
+hash: sha256:6bf32c0e0890020597f02582830584fcd8d391c30f406a3cd0a287ab219d8950
 ---
 
 # Yêu cầu nghiệp vụ (BRD)
@@ -236,7 +236,7 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 | CON-001 | **Backend viết bằng Rust** | Toàn bộ backend xây lại bằng Rust; không dùng Java hay Python. | Must | CR-002 |
 | CON-002 | **Frontend là Next.js** | Giữ frontend Next.js; cổng doanh nghiệp duy nhất là /p2. | Must | CR-001, CR-002 |
 | CON-003 | **Postgres là cơ sở dữ liệu chính** | Giữ schema và RLS hiện có. | Must | REBUILD-RUST |
-| CON-004 | **Phần phân tích xây sau** | Các động cơ phân tích hiện viết bằng Python được hoãn; hợp đồng API của chúng vẫn giữ. | Must | CR-003 |
+| CON-004 | **Phần phân tích xây sau** | Các động cơ phân tích hiện viết bằng Python được xây lại sau, theo bốn lát A1 tới A4; trong lúc chờ, động cơ cũ tiếp tục phục vụ sau lớp cửa vào. | Must | CR-003, CR-009 |
 | CON-005 | **Chưa có hạ tầng AWS** | Hệ thống phải chạy đầy đủ không cần dịch vụ cloud nào, và chuyển lên AWS chỉ bằng đổi cấu hình và thêm bộ nối. | Must | CR-006 |
 | CON-006 | **Mô hình AI nội bộ là mặc định** | Không gọi nhà cung cấp AI bên ngoài khi khách chưa đồng ý. | Must | K-4 |
 | CON-007 | **Tài liệu đi trước mã** | Lát cắt nào của bản xây lại cũng bắt đầu từ tài liệu đã duyệt của lát đó. | Must | DOC-CONTROL |
@@ -319,12 +319,13 @@ Bảng dưới đếm yêu cầu chức năng theo hiện trạng trong mã ngu�
 | Mã | Nội dung | Mô tả | Tác động | Cách xử lý | Chủ trì |
 |---|---|---|---|---|---|
 | R-01 | **Viết lại mất hành vi nghiệp vụ** | Hành vi nằm trong khoảng 90 nghìn dòng kiểm thử của hệ thống cũ có thể không được chuyển sang. | Cao | Mỗi lát cắt chuyển ca kiểm thử nghiệp vụ của phần đó trước khi xoá service cũ; hợp đồng API là thước đo | Đội phát triển |
-| R-02 | **Phần phân tích bị hoãn quá lâu** | Khách mất tính năng đang dùng (dự đoán rời bỏ, phân nhóm). | Cao | Product Owner đặt mốc cho lát phân tích khi lát dữ liệu xong | Product Owner |
+| R-02 | **Phần phân tích bị hoãn quá lâu** | Khách mất tính năng đang dùng (dự đoán rời bỏ, phân nhóm). | Cao | Động cơ cũ tiếp tục phục vụ sau lớp cửa vào cho tới khi bản Rust thay xong và qua phép so tương đương (CR-009) | Product Owner |
 | R-03 | **Tài liệu lệch mã** | Tài liệu viết tay lệch dần khỏi mã nguồn. | Trung bình | Sổ sinh từ mã; công cụ đối chiếu mọi dẫn chiếu; cổng kiểm trong CI | Đội phát triển |
 | R-04 | **Yêu cầu pháp lý về dữ liệu ở từng nước** | Mỗi nước có quy định riêng về lưu và chuyển dữ liệu cá nhân. | Cao | Thiết kế cell theo vùng; yêu cầu cụ thể do bộ phận pháp lý xác nhận | Product Owner |
 | R-05 | **Nhiều màn hình còn là bản dựng tĩnh** | Một phần màn hình ver 2 chưa nối API thật; khách có thể hiểu nhầm là tính năng đã có. | Trung bình | Tài liệu SRD ghi rõ hiện trạng từng màn hình; mỗi lát cắt nối màn hình của lát đó | Đội phát triển |
 | R-06 | **Kết quả làm sạch khác giữa hai hệ** | Thư viện xử lý bảng của Rust có thể cho kết quả khác thư viện Python ở trường hợp biên. | Trung bình | Bộ tệp mẫu chạy qua cả hai và so từng dòng trước khi thay | Đội phát triển |
 | R-07 | **Một người, nhiều việc** | Khối lượng xây lại lớn so với nhân lực. | Cao | Làm theo lát cắt có nghiệm thu; một tiến trình thay vì sáu; tài liệu và agent hỗ trợ | Product Owner |
+| R-08 | **Lưu dữ liệu khách Việt Nam tại Nhật** | Vùng chính là Tokyo; đây là chuyển dữ liệu cá nhân ra nước ngoài theo pháp luật Việt Nam. | Cao | Hoàn thành thủ tục trước khi đưa dữ liệu thật lên (GAP-033); có thể thêm cell tại Việt Nam cho khách bắt buộc lưu trong nước | Product Owner |
 Danh sách đầy đủ: [RAID](RAID.md).
 
 ## 13. Tiêu chí thành công

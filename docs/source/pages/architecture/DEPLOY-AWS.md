@@ -5,7 +5,7 @@ doc_type: architecture
 section: 3
 order: 6
 ---
-> Phân tích ngày 22/11/2026 theo yêu cầu của Product Owner: cấu trúc ở [[page:REBUILD-RUST]] có đưa lên AWS được không, có scale lớn được không, và có phục vụ được một doanh nghiệp có trụ sở cùng chi nhánh trong và ngoài nước không. Chưa có hạ tầng AWS nào được dựng; các lựa chọn ở mục 7 cần Product Owner xác nhận.
+> Phân tích ngày 22/11/2026 theo yêu cầu của Product Owner: cấu trúc ở [[page:REBUILD-RUST]] có đưa lên AWS được không, có scale lớn được không, và có phục vụ được một doanh nghiệp có trụ sở cùng chi nhánh trong và ngoài nước không. Chưa có hạ tầng AWS nào được dựng. Năm quyết định A1 tới A5 đã chốt ngày 23/11/2026 (mục 7 và 8).
 
 ## 1. Kết luận
 
@@ -154,12 +154,41 @@ Việc dữ liệu cá nhân được phép lưu ở đâu và chuyển qua biê
 | Phạm vi pháp nhân trong RLS và trong token | S1 và S3 |
 | Hạ tầng bằng Terraform; đường triển khai từ CI lên ECS | Trước khi có khách trên AWS |
 
-## 7. Quyết định cần Product Owner xác nhận
+## 7. Quyết định đã chốt (23/11/2026, CR-008)
 
-| # | Câu hỏi | Mặc định đề xuất |
+| # | Câu hỏi | Quyết định |
 |---|---|---|
-| A1 | Vùng AWS đầu tiên | Singapore (`ap-southeast-1`); thêm Tokyo (`ap-northeast-1`) khi có pháp nhân tại Nhật yêu cầu dữ liệu ở Nhật |
-| A2 | ECS Fargate hay Kubernetes (EKS) | ECS Fargate: ít thứ phải vận hành; chuyển sang EKS khi có nhu cầu Fargate không đáp ứng |
-| A3 | LLM trên AWS | Qwen tự chạy trên GPU trong cell làm mặc định (giữ K-4); Bedrock chỉ khi tenant có consent |
-| A4 | Thay Vault bằng Secrets Manager và KMS | Đồng ý; K-18 sửa chữ thành "một kho bí mật duy nhất" |
-| A5 | Mục tiêu khôi phục sau sự cố (mất tối đa bao nhiêu dữ liệu, ngừng tối đa bao lâu) | Product Owner đặt con số; hạ tầng thiết kế theo con số đó |
+| A1 | Vùng AWS | **Tokyo (`ap-northeast-1`)** là vùng chính; **Osaka (`ap-northeast-3`)** là vùng dự phòng. Cả hai ở Nhật, nên dữ liệu không rời Nhật khi chuyển sang vùng dự phòng |
+| A2 | ECS Fargate hay Kubernetes | ECS Fargate |
+| A3 | LLM trên AWS | Qwen tự chạy trên máy GPU trong cell là mặc định (giữ K-4); Amazon Bedrock chỉ khi tenant có consent |
+| A4 | Kho bí mật | Secrets Manager và KMS thay Vault; K-18 giữ nguyên nghĩa: một kho bí mật duy nhất |
+| A5 | Mục tiêu khôi phục | Theo mục 8 |
+
+**Hệ quả pháp lý của A1.** Dữ liệu cá nhân của người dùng và khách hàng của doanh nghiệp Việt Nam được lưu tại Nhật là chuyển dữ liệu cá nhân ra nước ngoài theo pháp luật Việt Nam. Trước khi đưa dữ liệu thật của khách Việt Nam lên vùng Tokyo phải hoàn thành thủ tục chuyển dữ liệu ra nước ngoài theo Luật Bảo vệ dữ liệu cá nhân và Nghị định 356/2025/NĐ-CP; xem [[page:LEGAL]] và GAP-033. Thiết kế cell cho phép thêm một cell tại Việt Nam cho khách bắt buộc lưu trong nước mà không đổi mã.
+
+## 8. Mục tiêu khôi phục sau sự cố
+
+Product Owner yêu cầu khôi phục nhanh nhất có thể, theo chuẩn mà hệ thống cần có. Hai đại lượng:
+
+- **RPO** (Recovery Point Objective): sau sự cố, mất tối đa bao nhiêu phút dữ liệu.
+- **RTO** (Recovery Time Objective): sau sự cố, hệ thống ngừng tối đa bao lâu.
+
+Mỗi loại sự cố có cách khôi phục và cái giá khác nhau, nên mục tiêu đặt theo từng loại:
+
+| Sự cố | RPO | RTO | Cách đạt |
+|---|---|---|---|
+| Một máy chủ ứng dụng hỏng | 0 | Dưới 1 phút | Mỗi vai chạy ít nhất hai bản ở hai vùng sẵn sàng khác nhau; bộ cân bằng tải bỏ bản hỏng |
+| Một vùng sẵn sàng (một trung tâm dữ liệu) hỏng | 0 | Dưới 5 phút | Aurora nhiều vùng sẵn sàng tự chuyển sang bản dự phòng (thường 1 tới 2 phút); ElastiCache có bản sao; S3 lưu nhiều vùng sẵn sàng sẵn |
+| Dữ liệu bị xoá nhầm hoặc hỏng do lỗi phần mềm | 5 phút | Dưới 1 giờ | Aurora khôi phục về một thời điểm bất kỳ trong 35 ngày; S3 bật lưu phiên bản; tầng Bronze chỉ ghi thêm (K-2) |
+| Cả vùng Tokyo ngừng | Dưới 1 phút | Dưới 1 giờ | Aurora Global Database sao chép liên tục sang Osaka (độ trễ thường dưới 1 giây); S3 sao chép liên vùng; hạ tầng ở Osaka khai sẵn bằng Terraform, chạy ở mức tối thiểu và được tăng lên khi chuyển vùng |
+| Mất quyền kiểm soát tài khoản AWS, mã độc mã hoá dữ liệu | 24 giờ | Dưới 24 giờ | Bản sao lưu hằng ngày chép sang một tài khoản AWS riêng, khoá không cho xoá trong thời hạn lưu |
+
+Năm điều đi kèm, thiếu thì con số trên không có giá trị:
+
+1. **Diễn tập.** Khôi phục về một thời điểm: mỗi tháng. Chuyển sang Osaka: mỗi quý. Ghi thời gian đo được vào sổ vận hành; thời gian đo được vượt mục tiêu là một sự cố cần xử lý.
+2. **Đo thật.** Số đo độ trễ sao chép sang Osaka và tuổi của bản sao lưu gần nhất; báo động khi vượt RPO.
+3. **Quyết định chuyển vùng là của người**, theo kịch bản viết sẵn; thời gian quyết định tính vào RTO.
+4. **Hàng đợi việc được giao lại.** Việc đang chạy lúc sự cố được giao lại sau khôi phục, vì mọi việc idempotent (K-13).
+5. **Trước khi có AWS**, bản triển khai máy chủ đơn đặt mục tiêu RPO 24 giờ, RTO 4 giờ, bằng sao lưu hằng ngày ra nơi khác (GAP-011).
+
+Chi phí: vùng dự phòng chạy ở mức tối thiểu và Aurora Global Database là phần đắt nhất của bảng trên. Product Owner có thể hạ dòng "cả vùng Tokyo ngừng" xuống RPO 15 phút, RTO 4 giờ bằng cách chỉ sao chép bản sao lưu sang Osaka thay vì chạy Aurora Global Database, nếu chi phí giai đoạn đầu cần thấp hơn.

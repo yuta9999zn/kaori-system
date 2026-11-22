@@ -17,13 +17,13 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 
 ## 3. Khoảng trống đã có giải pháp
 
-Những chỗ còn thiếu đã có hướng giải quyết được ghi ở [[page:GAPS]], mỗi chỗ một mã, kèm hiện trạng, giải pháp và lát cắt sẽ làm. Ba khoảng trống đang chờ quyết định của Product Owner: GAP-020 (ngưỡng tin cậy của dự đoán), GAP-022 (thời điểm xây lại phần phân tích), GAP-031 (chọn một định nghĩa cho các trường bị định nghĩa hai lần).
+Những chỗ còn thiếu đã có hướng giải quyết được ghi ở [[page:GAPS]], mỗi chỗ một mã, kèm hiện trạng, giải pháp và lát cắt sẽ làm. Ba khoảng trống từng chờ quyết định (GAP-020, GAP-022, GAP-031) đã được quyết và có kế hoạch triển khai ở [[page:PLAN-GAPS]].
 
 {{macro:gaps summary=1}}
 
-## 4. Quyết định về hạ tầng đang chờ
+## 4. Quyết định về hạ tầng
 
-Năm quyết định A1 tới A5 ở [[page:DEPLOY-AWS]] mục 7, và các câu hỏi pháp lý ở [[page:LEGAL]] mục 4.
+Năm quyết định A1 tới A5 đã chốt (CR-008, [[page:DEPLOY-AWS]] mục 7 và 8). Câu hỏi pháp lý còn mở ở [[page:LEGAL]] mục 4.
 
 ## 5. Độ phủ của bộ tài liệu
 

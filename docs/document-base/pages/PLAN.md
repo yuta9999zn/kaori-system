@@ -2,11 +2,11 @@
 code: PLAN
 title: "Kế hoạch tổng thể"
 doc_type: plan
-version: 0.1.1
+version: 0.2.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/product/PLAN.md
-hash: sha256:aad7f1f20bc878c89624389f4eec9ed278a57f95f990a4003458b76814b4d83f
+hash: sha256:5c3d8fd34ba3850277fbaf18a90b7235fc68e116a8d232b94490ada674a14038
 ---
 
 # Kế hoạch tổng thể
@@ -43,6 +43,11 @@ Thứ tự làm từ nay tới khi bản xây lại thay hết hệ thống cũ.
 3. FDD, PRD và SRD của DATA (S4).
 4. Các phân hệ còn lại theo thứ tự lát cắt.
 
-## 4. Quyết định đang chờ
+## 4. Kế hoạch con
 
-Quyết định A1 tới A5 ở [DEPLOY-AWS](DEPLOY-AWS.md); câu hỏi mở ở [BA-REVIEW](BA-REVIEW.md) và [RAID](RAID.md).
+| Mã | Tài liệu | Phiên bản | Trạng thái |
+|---|---|---|---|
+| [PLAN-GAPS](PLAN-GAPS.md) | Kế hoạch triển khai ba khoảng trống chờ quyết định (GAP-020, GAP-022, GAP-031) | 0.1.0 | Đang duyệt |
+## 5. Quyết định đã chốt và đang chờ
+
+Quyết định về hạ tầng A1 tới A5 đã chốt (CR-008, [DEPLOY-AWS](DEPLOY-AWS.md) mục 7 và 8). Ba khoảng trống từng chờ quyết định đã có kế hoạch (CR-009, [PLAN-GAPS](PLAN-GAPS.md)). Câu hỏi còn mở ở [BA-REVIEW](BA-REVIEW.md), [RAID](RAID.md) và câu hỏi pháp lý ở [LEGAL](LEGAL.md) mục 4.

@@ -2,11 +2,11 @@
 code: FDD-ANALYSIS
 title: "Thiết kế chức năng: Phân tích và insight"
 doc_type: fdd
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/templates/fdd.md + docs/source/data/modules/ANALYSIS.json
-hash: sha256:08afd9e222871ee1f2f6c8c4e324d6b4cba707ddce9949505dffbc9e00b4bba5
+hash: sha256:c81ef88fa2bfc05274cab0aa60ba5987db3b4b86c0a69aa2d77b7aa6eac5b497
 ---
 
 # Thiết kế chức năng: Phân tích và insight
@@ -244,9 +244,9 @@ Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm gi�
 
 | Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |
 |---|---|---|---|---|---|---|
-| GAP-020 | **Cờ tin cậy của dự đoán tự mâu thuẫn**<br>Cờ chỉ dựa vào khả năng xếp hạng. Trên dữ liệu thật, giao diện báo đủ tin trong khi mô hình chỉ ngang đoán bừa. | Cao | Cờ tin cậy cần đồng thời hai điều kiện: khả năng xếp hạng đạt ngưỡng, và tỉ lệ đúng trong nhóm được gắn cờ hơn đoán bừa một mức tối thiểu. Ngưỡng do Product Owner chốt. | Lát phân tích | Chờ quyết định | Đã gặp khi chạy thật |
+| GAP-020 | **Cờ tin cậy của dự đoán tự mâu thuẫn**<br>Cờ chỉ dựa vào khả năng xếp hạng. Trên dữ liệu thật, giao diện báo đủ tin trong khi mô hình chỉ ngang đoán bừa. | Cao | Cờ tin cậy cần đủ năm điều kiện: AUC ≥ 0,65; nhóm nguy cơ cao trúng ≥ 1,2 lần đoán bừa; nhóm có ≥ 30 khách; nhóm ≤ 40% số khách; mức hơn tối đa có thể đạt (1 / tỉ lệ rời bỏ) ≥ 1,2. Khoảng thời gian định nghĩa rời bỏ suy ra từ dữ liệu. Chi tiết: PLAN-GAPS mục 3. | Lát phân tích | Đã quyết, có kế hoạch | Đã gặp khi chạy thật |
 | GAP-021 | **Chấm điểm khách hàng sập khi dữ liệu trùng nhiều**<br>Khi một giá trị chiếm quá một phần năm số khách, mọi khách nhận cùng điểm giữa ở chiều đó và không ai bị xếp nguy cơ cao. | Trung bình | Chấm theo hạng phần trăm, khách bằng nhau lấy hạng trung bình. Đã sửa ở hệ thống hiện tại; mang đúng cách chấm này sang bản mới. | Lát phân tích | Đã sửa ở hệ thống cũ | Đã gặp khi chạy thật |
-| GAP-022 | **Các động cơ phân tích bị hoãn trong bản xây lại**<br>Dự đoán rời bỏ, phân nhóm, thống kê hiện viết bằng Python và không nằm trong tám lát cắt đầu. | Cao | Endpoint phân tích vẫn có trong hợp đồng và trả lỗi có mã `ANALYSIS.NOT_AVAILABLE`; giao diện hiện thông báo rõ. Product Owner đặt thời điểm cho lát phân tích khi lát dữ liệu xong. | S4 (thông báo) · lát phân tích | Chờ quyết định | Theo tài liệu |
+| GAP-022 | **Các động cơ phân tích bị hoãn trong bản xây lại**<br>Dự đoán rời bỏ, phân nhóm, thống kê hiện viết bằng Python và không nằm trong tám lát cắt đầu. | Cao | Động cơ cũ tiếp tục phục vụ sau lớp cửa vào; bản Rust thay theo bốn lát A1 tới A4 ngay sau S4, mỗi lát qua phép so tương đương trên bộ dữ liệu mẫu rồi mới tắt phần tương ứng của động cơ cũ. Chi tiết: PLAN-GAPS mục 2. | Lát A1–A4, sau S4 | Đã quyết, có kế hoạch | Theo tài liệu |
 | GAP-023 | **Đánh giá mức trưởng thành chưa đối chiếu được với chuẩn quốc gia**<br>Phân hệ đánh giá theo năm trục riêng; chưa có ánh xạ sang sáu trụ cột của bộ chỉ số DBI. | Trung bình | Lập bảng ánh xạ từng trục của Kaori sang trụ cột DBI; xuất được báo cáo theo khung DBI từ cùng dữ liệu đánh giá. Cần đối chiếu văn bản gốc của Quyết định 2158/QĐ-BTTTT. | Sau S4 | Đề xuất | Theo tài liệu |
 ## 10. Câu hỏi mở
 

@@ -146,5 +146,17 @@
  {"term": "OKR", "en": "Objectives and Key Results", "vi": "Cách đặt mục tiêu kèm kết quả then chốt đo được.", "category": "Chung"},
  {"term": "DBI", "en": "Digital Business Indicators", "vi": "Bộ chỉ số đánh giá mức độ chuyển đổi số doanh nghiệp do Bộ Thông tin và Truyền thông Việt Nam ban hành.", "category": "Chung"},
  {"term": "dashboard", "en": "dashboard", "vi": "Bảng điều khiển: màn hình gom các chỉ số và biểu đồ chính.", "category": "Chung", "ci": true},
- {"term": "onboarding", "en": "onboarding", "vi": "Các bước đầu tiên đưa một khách hàng mới vào sử dụng hệ thống.", "category": "Chung", "ci": true}
+ {"term": "onboarding", "en": "onboarding", "vi": "Các bước đầu tiên đưa một khách hàng mới vào sử dụng hệ thống.", "category": "Chung", "ci": true},
+ {"term": "RPO", "en": "Recovery Point Objective", "vi": "Sau sự cố, mất tối đa bao nhiêu phút dữ liệu.", "category": "Vận hành"},
+ {"term": "RTO", "en": "Recovery Time Objective", "vi": "Sau sự cố, hệ thống ngừng tối đa bao lâu.", "category": "Vận hành"},
+ {"term": "Multi-AZ", "en": "Multiple Availability Zones", "vi": "Chạy ở nhiều trung tâm dữ liệu trong cùng một vùng để một trung tâm hỏng không làm ngừng hệ thống.", "category": "Triển khai trên AWS"},
+ {"term": "Aurora Global Database", "en": "Amazon Aurora Global Database", "vi": "Sao chép cơ sở dữ liệu liên tục sang vùng khác, độ trễ thường dưới một giây; dùng khi cả một vùng ngừng.", "category": "Triển khai trên AWS"},
+ {"term": "E.164", "en": "ITU-T Recommendation E.164", "vi": "Chuẩn quốc tế cho số điện thoại: dấu + rồi mã nước rồi số, tối đa 15 chữ số.", "category": "Chung"},
+ {"term": "RFC 3339", "en": "RFC 3339 Date and Time on the Internet", "vi": "Chuẩn viết ngày giờ kèm múi giờ, ví dụ 2026-11-23T09:30:00+07:00.", "category": "Chung"},
+ {"term": "UUID", "en": "Universally Unique Identifier", "vi": "Mã định danh 128 bit, gần như không bao giờ trùng; chuẩn RFC 9562.", "category": "Dữ liệu"},
+ {"term": "OWASP ASVS", "en": "OWASP Application Security Verification Standard", "vi": "Bộ tiêu chuẩn kiểm tra an ninh ứng dụng web; Kaori theo mục 2.1 cho quy tắc mật khẩu.", "category": "Bảo mật và phân quyền"},
+ {"term": "argon2id", "en": "Argon2id", "vi": "Thuật toán băm mật khẩu hiện được khuyến nghị; tốn bộ nhớ nên khó dò bằng phần cứng chuyên dụng.", "category": "Bảo mật và phân quyền"},
+ {"term": "bcrypt", "en": "bcrypt", "vi": "Thuật toán băm mật khẩu cũ hơn argon2id; hệ thống hiện tại dùng.", "category": "Bảo mật và phân quyền"},
+ {"term": "polars", "en": "Polars", "vi": "Thư viện xử lý bảng dữ liệu viết bằng Rust, thay cho pandas.", "category": "Bản xây lại bằng Rust"},
+ {"term": "linfa", "en": "Linfa", "vi": "Bộ thư viện học máy của Rust: hồi quy, phân nhóm.", "category": "Bản xây lại bằng Rust"}
 ]

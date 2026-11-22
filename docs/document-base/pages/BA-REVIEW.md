@@ -2,11 +2,11 @@
 code: BA-REVIEW
 title: "Rà soát nghiệp vụ và câu hỏi mở"
 doc_type: business
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/BA-REVIEW.md
-hash: sha256:81b6aba6ba066c55702e30cf94d9bfd267c7ecdfcf41f0386f015342e7d1ea09
+hash: sha256:d4ad5960573ae2b38e2f4a9745e9f5df65040bc4459f2946ca692e2b79a10221
 ---
 
 # Rà soát nghiệp vụ và câu hỏi mở
@@ -141,16 +141,14 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 
 | Mã | Nội dung | Mô tả | Tác động | Cách xử lý | Chủ trì |
 |---|---|---|---|---|---|
-| Q-01 | **Vùng cloud đầu tiên và mục tiêu khôi phục** | Các quyết định A1 tới A5 ở tài liệu triển khai chưa chốt. | Trung bình | Product Owner trả lời | Product Owner |
-| Q-02 | **Ngưỡng tin cậy của dự đoán** | Cờ tin cậy hiện chỉ dựa vào khả năng xếp hạng; cần thêm điều kiện về hiệu quả so với đoán bừa. | Trung bình | Chốt khi xây lại phần phân tích | Product Owner |
 | Q-03 | **Thứ tự ưu tiên giữa các phân hệ sau lát dữ liệu** | Quy trình, tài liệu hay trợ lý AI làm trước. | Trung bình | Product Owner chốt theo nhu cầu của khách đầu tiên | Product Owner |
 ## 3. Khoảng trống đã có giải pháp
 
-Những chỗ còn thiếu đã có hướng giải quyết được ghi ở [GAPS](GAPS.md), mỗi chỗ một mã, kèm hiện trạng, giải pháp và lát cắt sẽ làm. Ba khoảng trống đang chờ quyết định của Product Owner: GAP-020 (ngưỡng tin cậy của dự đoán), GAP-022 (thời điểm xây lại phần phân tích), GAP-031 (chọn một định nghĩa cho các trường bị định nghĩa hai lần).
+Những chỗ còn thiếu đã có hướng giải quyết được ghi ở [GAPS](GAPS.md), mỗi chỗ một mã, kèm hiện trạng, giải pháp và lát cắt sẽ làm. Ba khoảng trống từng chờ quyết định (GAP-020, GAP-022, GAP-031) đã được quyết và có kế hoạch triển khai ở [PLAN-GAPS](PLAN-GAPS.md).
 
 | Phạm vi | Số khoảng trống | Tác động cao | Trung bình | Thấp | Đã có giải pháp chạy được |
 |---|---|---|---|---|---|
-| CHUNG | 11 | 6 | 4 | 1 | 1 |
+| CHUNG | 12 | 7 | 4 | 1 | 1 |
 | IDENTITY | 4 | 1 | 2 | 1 | 1 |
 | ORG | 1 | 1 | 0 | 0 | 0 |
 | DATA | 1 | 0 | 1 | 0 | 0 |
@@ -159,10 +157,10 @@ Những chỗ còn thiếu đã có hướng giải quyết được ghi ở [GA
 | DOCS | 2 | 0 | 2 | 0 | 0 |
 | WORKFLOW | 1 | 0 | 1 | 0 | 0 |
 | DECISION | 1 | 1 | 0 | 0 | 0 |
-| **Tổng** | 32 | 14 | 16 | 2 | 3 |
-## 4. Quyết định về hạ tầng đang chờ
+| **Tổng** | 33 | 15 | 16 | 2 | 3 |
+## 4. Quyết định về hạ tầng
 
-Năm quyết định A1 tới A5 ở [DEPLOY-AWS](DEPLOY-AWS.md) mục 7, và các câu hỏi pháp lý ở [LEGAL](LEGAL.md) mục 4.
+Năm quyết định A1 tới A5 đã chốt (CR-008, [DEPLOY-AWS](DEPLOY-AWS.md) mục 7 và 8). Câu hỏi pháp lý còn mở ở [LEGAL](LEGAL.md) mục 4.
 
 ## 5. Độ phủ của bộ tài liệu
 

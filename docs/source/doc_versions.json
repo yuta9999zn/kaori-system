@@ -912,12 +912,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-008: chốt A1–A5 (Tokyo + Osaka, ECS Fargate, Qwen GPU, Secrets Manager, mục tiêu khôi phục theo loại sự cố); CR-009: kế hoạch GAP-020, GAP-022, GAP-031 (PLAN-GAPS), sửa sổ quy tắc ràng buộc, thêm GAP-033 và R-08",
+    "change": "CHG-0006"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "67e54acf9071ccd8c80ee66db69eb13bb5793832490573228352888423bc3f23"
+  "hash": "3576ce189342b2b30a787b35debe50fb82537d1019764fa72b6fdd828d530f18"
  },
  "ARCH-DOCS-PROPOSAL": {
   "history": [
@@ -960,12 +968,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-008: chốt A1–A5 (Tokyo + Osaka, ECS Fargate, Qwen GPU, Secrets Manager, mục tiêu khôi phục theo loại sự cố); CR-009: kế hoạch GAP-020, GAP-022, GAP-031 (PLAN-GAPS), sửa sổ quy tắc ràng buộc, thêm GAP-033 và R-08",
+    "change": "CHG-0006"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "81b6aba6ba066c55702e30cf94d9bfd267c7ecdfcf41f0386f015342e7d1ea09"
+  "hash": "d4ad5960573ae2b38e2f4a9745e9f5df65040bc4459f2946ca692e2b79a10221"
  },
  "BRD": {
   "history": [
@@ -992,12 +1008,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-008: chốt A1–A5 (Tokyo + Osaka, ECS Fargate, Qwen GPU, Secrets Manager, mục tiêu khôi phục theo loại sự cố); CR-009: kế hoạch GAP-020, GAP-022, GAP-031 (PLAN-GAPS), sửa sổ quy tắc ràng buộc, thêm GAP-033 và R-08",
+    "change": "CHG-0006"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "a7f7fdc07de4958b01fadb558d88464c4ffb448d46622d2cdc087316016bdbf5"
+  "hash": "6bf32c0e0890020597f02582830584fcd8d391c30f406a3cd0a287ab219d8950"
  },
  "CR": {
   "history": [
@@ -1016,12 +1040,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-008: chốt A1–A5 (Tokyo + Osaka, ECS Fargate, Qwen GPU, Secrets Manager, mục tiêu khôi phục theo loại sự cố); CR-009: kế hoạch GAP-020, GAP-022, GAP-031 (PLAN-GAPS), sửa sổ quy tắc ràng buộc, thêm GAP-033 và R-08",
+    "change": "CHG-0006"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "136475cadb889d605c5e996743b0b416b89053a6a489dbc7b4d373d5a64e6859"
+  "hash": "9786465fb1e15395e00d7acd3833fa1384b2d10d3c8ce585f1d20518619f8b29"
  },
  "DEPLOY-AWS": {
   "history": [
@@ -1032,12 +1064,20 @@
     "by": "Kaori (Claude)",
     "note": "Thêm DEPLOY-AWS và ERR-LOG; chốt R1–R5; bổ sung thuật ngữ AWS",
     "change": "CHG-0002"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-008: chốt A1–A5 (Tokyo + Osaka, ECS Fargate, Qwen GPU, Secrets Manager, mục tiêu khôi phục theo loại sự cố); CR-009: kế hoạch GAP-020, GAP-022, GAP-031 (PLAN-GAPS), sửa sổ quy tắc ràng buộc, thêm GAP-033 và R-08",
+    "change": "CHG-0006"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "76be0a9aae198d0999e90e1f4a2e3553f251556176d5e17ce3ff8c1efc033370"
+  "hash": "c6f6cf3bf59459ef359fc849d48ca49518908bc09141a21e018f86146820027c"
  },
  "DOC-CONTROL": {
   "history": [
@@ -1352,12 +1392,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-008: chốt A1–A5 (Tokyo + Osaka, ECS Fargate, Qwen GPU, Secrets Manager, mục tiêu khôi phục theo loại sự cố); CR-009: kế hoạch GAP-020, GAP-022, GAP-031 (PLAN-GAPS), sửa sổ quy tắc ràng buộc, thêm GAP-033 và R-08",
+    "change": "CHG-0006"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "08afd9e222871ee1f2f6c8c4e324d6b4cba707ddce9949505dffbc9e00b4bba5"
+  "hash": "c81ef88fa2bfc05274cab0aa60ba5987db3b4b86c0a69aa2d77b7aa6eac5b497"
  },
  "FDD-COMPLIANCE": {
   "history": [
@@ -1656,12 +1704,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-008: chốt A1–A5 (Tokyo + Osaka, ECS Fargate, Qwen GPU, Secrets Manager, mục tiêu khôi phục theo loại sự cố); CR-009: kế hoạch GAP-020, GAP-022, GAP-031 (PLAN-GAPS), sửa sổ quy tắc ràng buộc, thêm GAP-033 và R-08",
+    "change": "CHG-0006"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "8ff2084c4b9e47f871e8e768eacca597e76f233d5b9e7ddf485edbe701a47615"
+  "hash": "603ff49f35434eef282a428a7f3b4baa9d0845fc3372d6e831e989a83d9a75db"
  },
  "GLOSSARY": {
   "history": [
@@ -1696,12 +1752,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-008: chốt A1–A5 (Tokyo + Osaka, ECS Fargate, Qwen GPU, Secrets Manager, mục tiêu khôi phục theo loại sự cố); CR-009: kế hoạch GAP-020, GAP-022, GAP-031 (PLAN-GAPS), sửa sổ quy tắc ràng buộc, thêm GAP-033 và R-08",
+    "change": "CHG-0006"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "e7905a1968dcaf923c0351983a39db6fa85b9234990075e8bf2f01b34483b283"
+  "hash": "56835536ea14d540a9c24ac98a1114e88433ac882c4f8f8508a815a3fd889818"
  },
  "HISTORY": {
   "history": [
@@ -1808,12 +1872,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-008: chốt A1–A5 (Tokyo + Osaka, ECS Fargate, Qwen GPU, Secrets Manager, mục tiêu khôi phục theo loại sự cố); CR-009: kế hoạch GAP-020, GAP-022, GAP-031 (PLAN-GAPS), sửa sổ quy tắc ràng buộc, thêm GAP-033 và R-08",
+    "change": "CHG-0006"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "08157d10691e4c34dc63fc674a4a07f2d1b09a6d8e9716876d946c411fa6f297"
+  "hash": "ca8294bd1e2b39fe3bd1d6ae2ae0bc9ac1f9ff02e1783860284b2fcad32b4a93"
  },
  "MIG": {
   "history": [
@@ -1864,12 +1936,36 @@
     "by": "Kaori (Claude)",
     "note": "Đổi mã trang nền móng sản phẩm từ PRN sang PRINCIPLES (PRN là tên thiết bị dành riêng của Windows)",
     "change": "CHG-0004"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-008: chốt A1–A5 (Tokyo + Osaka, ECS Fargate, Qwen GPU, Secrets Manager, mục tiêu khôi phục theo loại sự cố); CR-009: kế hoạch GAP-020, GAP-022, GAP-031 (PLAN-GAPS), sửa sổ quy tắc ràng buộc, thêm GAP-033 và R-08",
+    "change": "CHG-0006"
    }
   ],
-  "version": "0.1.1",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "aad7f1f20bc878c89624389f4eec9ed278a57f95f990a4003458b76814b4d83f"
+  "hash": "5c3d8fd34ba3850277fbaf18a90b7235fc68e116a8d232b94490ada674a14038"
+ },
+ "PLAN-GAPS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-008: chốt A1–A5 (Tokyo + Osaka, ECS Fargate, Qwen GPU, Secrets Manager, mục tiêu khôi phục theo loại sự cố); CR-009: kế hoạch GAP-020, GAP-022, GAP-031 (PLAN-GAPS), sửa sổ quy tắc ràng buộc, thêm GAP-033 và R-08",
+    "change": "CHG-0006"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-22",
+  "hash": "ee06f80b7422622c0d4f371c5f5310ea58f1b245abe5734672c7940a7b9048c7"
  },
  "POLICY-PRIVACY": {
   "history": [
@@ -2136,12 +2232,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-008: chốt A1–A5 (Tokyo + Osaka, ECS Fargate, Qwen GPU, Secrets Manager, mục tiêu khôi phục theo loại sự cố); CR-009: kế hoạch GAP-020, GAP-022, GAP-031 (PLAN-GAPS), sửa sổ quy tắc ràng buộc, thêm GAP-033 và R-08",
+    "change": "CHG-0006"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "3f7892488ec4c718c8ca4cd86d9d7aaa891d40fdf6645746bb9015fcaf19c2d3"
+  "hash": "b74052f2a5768cb5c329900209581b8c44342fd968d6076d2dbdf76813ad8c3d"
  },
  "REBUILD-RUST": {
   "history": [
@@ -2888,12 +2992,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-008: chốt A1–A5 (Tokyo + Osaka, ECS Fargate, Qwen GPU, Secrets Manager, mục tiêu khôi phục theo loại sự cố); CR-009: kế hoạch GAP-020, GAP-022, GAP-031 (PLAN-GAPS), sửa sổ quy tắc ràng buộc, thêm GAP-033 và R-08",
+    "change": "CHG-0006"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "ce7ed6f26fde06406ce2853b8a37b5fe1a055b3510f67be423e974afbf61df1d"
+  "hash": "63b87ab98c82db9e6cc03e2a4fdd28e82a5a389e3662550d5346172fb3858917"
  },
  "VULN": {
   "history": [

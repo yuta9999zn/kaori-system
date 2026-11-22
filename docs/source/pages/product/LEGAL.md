@@ -45,7 +45,7 @@ order: 15
 | # | Câu hỏi |
 |---|---|
 | 1 | Kaori là bên kiểm soát hay bên xử lý dữ liệu cá nhân đối với dữ liệu khách hàng tải lên? Thiết kế hiện giả định: khách hàng doanh nghiệp là bên kiểm soát, Kaori là bên xử lý; với dữ liệu tài khoản người dùng thì Kaori là bên kiểm soát |
-| 2 | Có phải lập và nộp hồ sơ đánh giá tác động xử lý dữ liệu cá nhân, và hồ sơ chuyển dữ liệu ra nước ngoài khi dùng hạ tầng cloud ngoài Việt Nam không? |
+| 2 | Vùng AWS chính đã chốt là Tokyo (CR-008). Hồ sơ đánh giá tác động xử lý dữ liệu cá nhân và hồ sơ chuyển dữ liệu cá nhân ra nước ngoài gồm những gì, nộp cho ai, trước thời điểm nào; dữ liệu nào bắt buộc phải lưu tại Việt Nam (GAP-033) |
 | 3 | Thời hạn lưu bằng chứng đồng ý và dữ liệu tài khoản sau khi người dùng rút lại sự đồng ý |
 | 4 | Người dùng do doanh nghiệp mời vào (không tự đăng ký): doanh nghiệp hay từng người phải đồng ý? Thiết kế hiện yêu cầu từng người đồng ý ở lần đăng nhập đầu |
 | 5 | Nội dung bắt buộc của hai văn bản chính sách theo Nghị định 356/2025/NĐ-CP |

@@ -1048,12 +1048,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-010 bước 1–2 xong (kaori-db, hàng đợi Postgres, PR #461); GAP-039 ghi bốn chỗ lớp truy cập dữ liệu còn dựa vào kỷ luật",
+    "change": "CHG-0009"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "222ab4d9344f0522e4ae9dd7b4ba4c17d975daa395775a5f3054865fb8f1bcf4"
+  "hash": "79c84f5d76c6410380b19c698c0fe709c843ab419fee5e5a72ef9fb4ddb269f2"
  },
  "BRD": {
   "history": [
@@ -1912,12 +1920,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-010 đã duyệt: thứ tự thực hiện (PLAN-GAPS mục 5); dọn chữ 'hoãn' còn sót về phần phân tích (REBUILD-RUST, GAP-022, R-02, ANALYSIS)",
     "change": "CHG-0008"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-010 bước 1–2 xong (kaori-db, hàng đợi Postgres, PR #461); GAP-039 ghi bốn chỗ lớp truy cập dữ liệu còn dựa vào kỷ luật",
+    "change": "CHG-0009"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "b9518c6a194bfd944aab3e70cd4123ca1cec00fcc6ebf87de39f2950080b22ae"
+  "hash": "f9cbe9bd04c93eb7a1daf17502ccc398189ab61a64328472bba93ef998a98d99"
  },
  "GLOSSARY": {
   "history": [
@@ -2208,12 +2224,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-010 đã duyệt: thứ tự thực hiện (PLAN-GAPS mục 5); dọn chữ 'hoãn' còn sót về phần phân tích (REBUILD-RUST, GAP-022, R-02, ANALYSIS)",
     "change": "CHG-0008"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-22",
+    "by": "Kaori (Claude)",
+    "note": "CR-010 bước 1–2 xong (kaori-db, hàng đợi Postgres, PR #461); GAP-039 ghi bốn chỗ lớp truy cập dữ liệu còn dựa vào kỷ luật",
+    "change": "CHG-0009"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
   "updated": "2026-11-22",
-  "hash": "57d79e804966c4a1421568a3b6ebce671328013a8def38a68309bda1e8fb2bd8"
+  "hash": "2483f10c066cae9360d72a3f31a46b0aed0a21f3a14173be2f7eb9a594177f44"
  },
  "POLICY-PRIVACY": {
   "history": [

@@ -2,11 +2,11 @@
 code: GAPS
 title: "Sổ khoảng trống và giải pháp"
 doc_type: business
-version: 0.4.0
+version: 0.5.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/GAPS.md
-hash: sha256:b9518c6a194bfd944aab3e70cd4123ca1cec00fcc6ebf87de39f2950080b22ae
+hash: sha256:f9cbe9bd04c93eb7a1daf17502ccc398189ab61a64328472bba93ef998a98d99
 ---
 
 # Sổ khoảng trống và giải pháp
@@ -19,7 +19,7 @@ Khác với câu hỏi mở ở [BA-REVIEW](BA-REVIEW.md): câu hỏi mở chờ
 
 | Phạm vi | Số khoảng trống | Tác động cao | Trung bình | Thấp | Đã chạy trên nhánh chính |
 |---|---|---|---|---|---|
-| CHUNG | 14 | 7 | 5 | 2 | 0 |
+| CHUNG | 15 | 8 | 5 | 2 | 0 |
 | IDENTITY | 4 | 1 | 2 | 1 | 0 |
 | ORG | 1 | 1 | 0 | 0 | 0 |
 | DATA | 3 | 2 | 1 | 0 | 0 |
@@ -28,7 +28,7 @@ Khác với câu hỏi mở ở [BA-REVIEW](BA-REVIEW.md): câu hỏi mở chờ
 | DOCS | 2 | 0 | 2 | 0 | 0 |
 | WORKFLOW | 2 | 0 | 2 | 0 | 0 |
 | DECISION | 1 | 1 | 0 | 0 | 0 |
-| **Tổng** | 38 | 17 | 18 | 3 | 0 |
+| **Tổng** | 39 | 18 | 18 | 3 | 0 |
 Cột "Căn cứ" ở các bảng dưới cho biết mức chắc chắn của hiện trạng:
 
 | Căn cứ | Nghĩa |
@@ -56,6 +56,7 @@ Cột "Căn cứ" ở các bảng dưới cho biết mức chắc chắn của h
 | GAP-033 | **Chưa có thủ tục chuyển dữ liệu cá nhân ra nước ngoài**<br>Vùng AWS chính đã chốt là Tokyo (CR-008). Theo cách hiểu của đội sản phẩm, lưu dữ liệu cá nhân của khách Việt Nam tại đó nhiều khả năng là chuyển dữ liệu ra nước ngoài; chưa có hồ sơ đánh giá tác động, hồ sơ chuyển dữ liệu ra nước ngoài, hay thoả thuận xử lý dữ liệu với nhà cung cấp hạ tầng. | Cao | Pháp chế xác nhận thủ tục bắt buộc và thời điểm (LEGAL mục 4 câu 2), rồi lập hồ sơ trước khi đưa dữ liệu thật của khách Việt Nam lên Tokyo. Hợp đồng với khách nêu rõ nơi lưu. Khách bắt buộc lưu trong nước được phục vụ bằng một cell tại Việt Nam; mã không đổi nhờ bộ định tuyến tenant theo cell nhà. | Trước khi lên AWS · pháp chế | Đề xuất | Theo tài liệu |
 | GAP-037 | **Chưa gom được số liệu ESG**<br>Không có mô hình dữ liệu hay báo cáo nào cho số liệu môi trường, xã hội, quản trị. | Thấp | Theo dõi lộ trình chuẩn mực báo cáo trong nước. Khi IFRS S1, S2 hoặc chuẩn tương đương được ban hành chính thức: thêm loại dữ liệu ESG vào pipeline (dữ liệu hoạt động, hệ số phát thải, chỉ số nhân sự), kiểm chất lượng như dữ liệu khác, và mẫu báo cáo theo chuẩn. Trước đó chỉ ghi nhận nhu cầu của khách. | Sau các lát A · theo lộ trình chuẩn mực | Đề xuất | Theo tài liệu |
 | GAP-038 | **Chưa xuất được toàn bộ dữ liệu của doanh nghiệp**<br>Có xuất tệp Silver, Gold và kết quả từng phần; chưa có cách xuất toàn bộ dữ liệu của một doanh nghiệp, chưa có webhook, và một phần API chưa có đặc tả. | Trung bình | Việc nền xuất toàn bộ dữ liệu của một tenant ra kho tệp theo định dạng mở (CSV, JSON, Parquet) kèm mô tả cấu trúc, tải về qua liên kết có hạn. Đặc tả OpenAPI duy nhất cho toàn bộ backend (GAP-010). Webhook cho sự kiện chính (nạp xong, phân tích xong, cần duyệt). Cùng cơ chế xuất phục vụ quyền của chủ thể dữ liệu (POLICY-PRIVACY mục 8) và việc chấm dứt hợp đồng (POLICY-TERMS mục 8). | S3 và S4 · kaori-server, kaori-infra | Đề xuất | Đã kiểm trong mã |
+| GAP-039 | **Lớp truy cập dữ liệu bản Rust còn dựa vào kỷ luật ở bốn chỗ**<br>Rà soát kaori-db (22/11/2026) đã sửa ngay: rò bảng tạm và biến phiên giữa các tenant trên kết nối dùng lại, quyền đọc xuyên tenant không cần cấp phép, lỗi tạm thời của cơ sở dữ liệu bị coi là lỗi 500. Còn bốn chỗ chưa ép được bằng kiểu: (1) ai cũng dựng được TenantContext từ một UUID bất kỳ; (2) quyền quản trị là biến phiên app.is_admin mà tài khoản ứng dụng tự đặt được, nên một lỗi SQL injection thành rò xuyên tenant; (3) conn() trả &mut PgConnection, dùng được để tráo kết nối giữa hai giao dịch hoặc chạy COMMIT, SET thô; crate nghiệp vụ có sqlx thì tự mở kết nối được; (4) xung đột tuần tự hoá (40001, 40P01) chưa được tự thử lại; giao dịch chưa mang span có tenant_id (K-19); giao dịch quản trị của nhân viên chưa ghi nhật ký kiểm toán (K-6). | Cao | (1) Lát S1: TenantContext chỉ dựng từ VerifiedClaims của bộ kiểm token và từ việc đã nhận khỏi hàng đợi; constructor công khai bị cấm ngoài hai chỗ đó bằng clippy disallowed-methods theo từng crate. (2) Chính sách quản trị dựa vào role của Postgres thay vì biến phiên: AdminTx chạy SET LOCAL ROLE kaori_admin (role không đăng nhập được, tài khoản ứng dụng là thành viên), chính sách quản trị viết TO kaori_admin; trước khi có bản gốc MIG-151, CI chặn set_config, SET ROLE, CREATE TEMP xuất hiện ngoài kaori-db. (3) Trả handle theo giá trị có cài Executor thay vì &mut PgConnection; clippy disallowed-methods cấm PgPool::connect và Connection::connect ngoài kaori-db. (4) Db::tenant_retry thử lại tối đa ba lần với 40001 và 40P01 rồi mới trả DB.RETRY; TenantTx mở span có tenant_id; AdminTx do nhân viên mở ghi vào nhật ký kiểm toán. | S1 (1, 4) · trước khi gộp bản gốc MIG-151 (2) · S1 (3) · kaori-db, kaori-auth | Đề xuất | Đã kiểm trong mã |
 ## 3. Định danh và truy cập
 
 | Mã | Khoảng trống và hiện trạng | Tác động | Giải pháp | Làm ở | Trạng thái | Căn cứ |

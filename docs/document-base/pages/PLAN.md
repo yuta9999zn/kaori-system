@@ -47,7 +47,7 @@ Thứ tự làm từ nay tới khi bản xây lại thay hết hệ thống cũ.
 
 | Mã | Tài liệu | Phiên bản | Trạng thái |
 |---|---|---|---|
-| [PLAN-GAPS](PLAN-GAPS.md) | Kế hoạch triển khai GAP-020, GAP-022, GAP-031 | 0.3.0 | Đang duyệt |
+| [PLAN-GAPS](PLAN-GAPS.md) | Kế hoạch triển khai GAP-020, GAP-022, GAP-031 | 0.4.0 | Đang duyệt |
 ## 5. Quyết định đã chốt và đang chờ
 
 Quyết định về hạ tầng A1 tới A5 đã chốt (CR-008, [DEPLOY-AWS](DEPLOY-AWS.md) mục 7 và 8). Ba khoảng trống từng chờ quyết định đã có kế hoạch (CR-009, [PLAN-GAPS](PLAN-GAPS.md)). Câu hỏi còn mở ở [BA-REVIEW](BA-REVIEW.md), [RAID](RAID.md) và câu hỏi pháp lý ở [LEGAL](LEGAL.md) mục 4.

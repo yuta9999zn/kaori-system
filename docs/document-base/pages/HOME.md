@@ -92,8 +92,8 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 | [UC](UC.md) | Danh mục use case | Nghiệp vụ | 0.2.0 | Đang duyệt |
 | [RAID](RAID.md) | Rủi ro, giả định, vấn đề, phụ thuộc (RAID) | Nghiệp vụ | 0.4.0 | Đang duyệt |
 | [CR](CR.md) | Sổ change request | Nghiệp vụ | 0.5.0 | Đang duyệt |
-| [GAPS](GAPS.md) | Sổ khoảng trống và giải pháp | Nghiệp vụ | 0.4.0 | Đang duyệt |
-| [BA-REVIEW](BA-REVIEW.md) | Rà soát nghiệp vụ và câu hỏi mở | Nghiệp vụ | 0.4.0 | Đang duyệt |
+| [GAPS](GAPS.md) | Sổ khoảng trống và giải pháp | Nghiệp vụ | 0.5.0 | Đang duyệt |
+| [BA-REVIEW](BA-REVIEW.md) | Rà soát nghiệp vụ và câu hỏi mở | Nghiệp vụ | 0.5.0 | Đang duyệt |
 | [POLICY-TERMS](POLICY-TERMS.md) | Điều khoản sử dụng (bản nháp) | Chính sách (bản nháp) | 0.2.0 | Đang duyệt |
 | [POLICY-PRIVACY](POLICY-PRIVACY.md) | Chính sách bảo vệ dữ liệu cá nhân (bản nháp) | Chính sách (bản nháp) | 0.2.0 | Đang duyệt |
 

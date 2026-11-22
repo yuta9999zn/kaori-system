@@ -67,11 +67,11 @@
    "doc_type": "plan",
    "section": "1",
    "parent": "PLAN",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/PLAN-GAPS.md",
    "source": "docs/source/pages/product/PLAN-GAPS.md",
-   "hash": "57d79e804966c4a1421568a3b6ebce671328013a8def38a68309bda1e8fb2bd8"
+   "hash": "2483f10c066cae9360d72a3f31a46b0aed0a21f3a14173be2f7eb9a594177f44"
   },
   {
    "code": "BRD",
@@ -151,11 +151,11 @@
    "doc_type": "business",
    "section": "2",
    "parent": "",
-   "version": "0.4.0",
+   "version": "0.5.0",
    "status": "in_review",
    "path": "pages/GAPS.md",
    "source": "docs/source/pages/business/GAPS.md",
-   "hash": "b9518c6a194bfd944aab3e70cd4123ca1cec00fcc6ebf87de39f2950080b22ae"
+   "hash": "f9cbe9bd04c93eb7a1daf17502ccc398189ab61a64328472bba93ef998a98d99"
   },
   {
    "code": "BA-REVIEW",
@@ -163,11 +163,11 @@
    "doc_type": "business",
    "section": "2",
    "parent": "",
-   "version": "0.4.0",
+   "version": "0.5.0",
    "status": "in_review",
    "path": "pages/BA-REVIEW.md",
    "source": "docs/source/pages/business/BA-REVIEW.md",
-   "hash": "222ab4d9344f0522e4ae9dd7b4ba4c17d975daa395775a5f3054865fb8f1bcf4"
+   "hash": "79c84f5d76c6410380b19c698c0fe709c843ab419fee5e5a72ef9fb4ddb269f2"
   },
   {
    "code": "POLICY-TERMS",

@@ -5,15 +5,15 @@
 - [TRENDS · Xu hướng chuyển đổi số doanh nghiệp tới 2030, tầm nhìn 2045, và đối chiếu với BRD](pages/TRENDS.md): Chiến lược, v0.1.0, Đang duyệt
 - [LEGAL · Căn cứ pháp lý về dữ liệu và chuyển đổi số](pages/LEGAL.md): Nền móng sản phẩm, v0.3.0, Đang duyệt
 - [PLAN · Kế hoạch tổng thể](pages/PLAN.md): Kế hoạch, v0.3.0, Đang duyệt
-- [PLAN-GAPS · Kế hoạch triển khai GAP-020, GAP-022, GAP-031](pages/PLAN-GAPS.md): Kế hoạch, v0.3.0, Đang duyệt
+- [PLAN-GAPS · Kế hoạch triển khai GAP-020, GAP-022, GAP-031](pages/PLAN-GAPS.md): Kế hoạch, v0.4.0, Đang duyệt
 - [BRD · Yêu cầu nghiệp vụ (BRD)](pages/BRD.md): Yêu cầu nghiệp vụ (BRD), v0.5.0, Đang duyệt
 - [STAKEHOLDERS · Các bên liên quan](pages/STAKEHOLDERS.md): Nghiệp vụ, v0.1.0, Đang duyệt
 - [FDD · Thiết kế chức năng theo phân hệ (FDD)](pages/FDD.md): Thiết kế chức năng (FDD), v0.1.0, Đang duyệt
 - [UC · Danh mục use case](pages/UC.md): Nghiệp vụ, v0.2.0, Đang duyệt
 - [RAID · Rủi ro, giả định, vấn đề, phụ thuộc (RAID)](pages/RAID.md): Nghiệp vụ, v0.4.0, Đang duyệt
 - [CR · Sổ change request](pages/CR.md): Nghiệp vụ, v0.5.0, Đang duyệt
-- [GAPS · Sổ khoảng trống và giải pháp](pages/GAPS.md): Nghiệp vụ, v0.4.0, Đang duyệt
-- [BA-REVIEW · Rà soát nghiệp vụ và câu hỏi mở](pages/BA-REVIEW.md): Nghiệp vụ, v0.4.0, Đang duyệt
+- [GAPS · Sổ khoảng trống và giải pháp](pages/GAPS.md): Nghiệp vụ, v0.5.0, Đang duyệt
+- [BA-REVIEW · Rà soát nghiệp vụ và câu hỏi mở](pages/BA-REVIEW.md): Nghiệp vụ, v0.5.0, Đang duyệt
 - [POLICY-TERMS · Điều khoản sử dụng (bản nháp)](pages/POLICY-TERMS.md): Chính sách (bản nháp), v0.2.0, Đang duyệt
 - [POLICY-PRIVACY · Chính sách bảo vệ dữ liệu cá nhân (bản nháp)](pages/POLICY-PRIVACY.md): Chính sách (bản nháp), v0.2.0, Đang duyệt
 - [FDD-IDENTITY · Thiết kế chức năng: Định danh và truy cập](pages/FDD-IDENTITY.md): Thiết kế chức năng (FDD), v0.3.0, Đang duyệt

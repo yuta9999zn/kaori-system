@@ -2,11 +2,11 @@
 code: BA-REVIEW
 title: "Rà soát nghiệp vụ và câu hỏi mở"
 doc_type: business
-version: 0.4.0
+version: 0.5.0
 status: in_review
 updated: 2026-11-22
 source: docs/source/pages/business/BA-REVIEW.md
-hash: sha256:222ab4d9344f0522e4ae9dd7b4ba4c17d975daa395775a5f3054865fb8f1bcf4
+hash: sha256:79c84f5d76c6410380b19c698c0fe709c843ab419fee5e5a72ef9fb4ddb269f2
 ---
 
 # Rà soát nghiệp vụ và câu hỏi mở
@@ -133,7 +133,7 @@ Những chỗ còn thiếu đã có hướng giải quyết được ghi ở [GA
 
 | Phạm vi | Số khoảng trống | Tác động cao | Trung bình | Thấp | Đã chạy trên nhánh chính |
 |---|---|---|---|---|---|
-| CHUNG | 14 | 7 | 5 | 2 | 0 |
+| CHUNG | 15 | 8 | 5 | 2 | 0 |
 | IDENTITY | 4 | 1 | 2 | 1 | 0 |
 | ORG | 1 | 1 | 0 | 0 | 0 |
 | DATA | 3 | 2 | 1 | 0 | 0 |
@@ -142,7 +142,7 @@ Những chỗ còn thiếu đã có hướng giải quyết được ghi ở [GA
 | DOCS | 2 | 0 | 2 | 0 | 0 |
 | WORKFLOW | 2 | 0 | 2 | 0 | 0 |
 | DECISION | 1 | 1 | 0 | 0 | 0 |
-| **Tổng** | 38 | 17 | 18 | 3 | 0 |
+| **Tổng** | 39 | 18 | 18 | 3 | 0 |
 ## 4. Quyết định về hạ tầng
 
 Năm quyết định A1 tới A5 đã chốt (CR-008, [DEPLOY-AWS](DEPLOY-AWS.md) mục 7 và 8). Câu hỏi pháp lý còn mở ở [LEGAL](LEGAL.md) mục 4.

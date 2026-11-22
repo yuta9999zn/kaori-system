@@ -88,7 +88,7 @@ export default function VendorsPage() {
       key: "code",
       header: t("vendorsPage.colCode"),
       render: (r) => (
-        <Link href={`/vendors/${r.vendor_id}`} className="text-tiny font-mono text-brand-600 hover:underline">
+        <Link href={`/p2/vendors/${r.vendor_id}`} className="text-tiny font-mono text-brand-600 hover:underline">
           {r.code}
         </Link>
       ),
@@ -98,7 +98,7 @@ export default function VendorsPage() {
       header: t("vendorsPage.colVendorName"),
       render: (r) => (
         <div className="min-w-0">
-          <Link href={`/vendors/${r.vendor_id}`} className="text-body-strong text-ink hover:text-brand-500 truncate block">
+          <Link href={`/p2/vendors/${r.vendor_id}`} className="text-body-strong text-ink hover:text-brand-500 truncate block">
             {r.vendor_name}
           </Link>
           <p className="text-tiny text-[var(--color-ink-muted)] truncate">

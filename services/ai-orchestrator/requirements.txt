@@ -11,7 +11,7 @@ prometheus-fastapi-instrumentator==7.1.0
 # OTel SDK + OTLP HTTP exporter ships traces to Tempo. Auto-instrumentation
 # wraps FastAPI, asyncpg, aiokafka, httpx so we don't sprinkle manual
 # `tracer.start_as_current_span(...)` everywhere.
-opentelemetry-api==1.28.2
+opentelemetry-api==1.45.2
 opentelemetry-sdk==1.28.2
 opentelemetry-exporter-otlp-proto-http==1.28.2
 opentelemetry-instrumentation-fastapi==0.49b2
@@ -79,7 +79,7 @@ neo4j==5.25.0
 # for MFA flow (P2-AUTH-002). cryptography is the well-vetted standard
 # library; TOTP is implemented in shared/totp.py without pyotp to
 # minimise dependency surface.
-cryptography==48.0.0
+cryptography==50.0.0
 
 # GĐ1e — xuất báo cáo PDF (thuần Python, không cần system libs;
 # font tiếng Việt lấy từ fonts-dejavu-core cài trong Dockerfile).

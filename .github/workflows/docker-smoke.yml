@@ -53,31 +53,12 @@ jobs:
       fail-fast: false
       matrix:
         service:
-          - services/auth-service
-          - services/api-gateway
           - services/data-pipeline
           - services/ai-orchestrator
           - services/notification-service
           - frontend
     steps:
       - uses: actions/checkout@v6
-
-      # auth-service ships a one-stage Dockerfile that copies the host-built
-      # target/auth-service-*.jar (the multi-stage flow can't see
-      # infrastructure/postgres/migrations from the constrained build
-      # context). The CI runner has no jar yet, so we package it first.
-      - name: Set up JDK 21 (auth-service only)
-        if: matrix.service == 'services/auth-service'
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-
-      - name: Maven package (auth-service only)
-        if: matrix.service == 'services/auth-service'
-        working-directory: services/auth-service
-        run: mvn -B -q package -DskipTests
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v4

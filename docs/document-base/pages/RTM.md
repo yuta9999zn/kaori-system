@@ -2,11 +2,11 @@
 code: RTM
 title: "Ma trận truy vết yêu cầu"
 doc_type: test
-version: 0.3.0
+version: 0.4.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/pages/test/RTM.md
-hash: sha256:417caba349adc5e1897d4dd4f557e664a58cccecc9b8655c17353d3d9ba43b65
+hash: sha256:a139f37c43a559a600273e84c02e2703abae7b9327d5a6c699e5c3ae6b4f1f3e
 ---
 
 # Ma trận truy vết yêu cầu
@@ -69,20 +69,20 @@ Mỗi yêu cầu nghiệp vụ, phi chức năng và ràng buộc được nối
 |---|---|---|---|---|---|
 | FR-IDENTITY-001 | Đăng nhập bằng email và mật khẩu | Đã có | UC-IDENTITY-01 | `/login` | 6 |
 | FR-IDENTITY-002 | Khoá tạm khi đăng nhập sai | Đã có | UC-IDENTITY-01 | `/login` | 6 |
-| FR-IDENTITY-003 | Cấp JWT RS256 có thời hạn | Đã có | UC-IDENTITY-01 | `/login` | 6 |
+| FR-IDENTITY-003 | Cấp JWT có thời hạn (EdDSA, BASE D5) | Đã có | UC-IDENTITY-01 | `/login` | 6 |
 | FR-IDENTITY-004 | Làm mới token có xoay vòng | Đã có | UC-IDENTITY-05 | `/login` | 4 |
-| FR-IDENTITY-005 | Đăng xuất thu hồi token | Một phần | UC-IDENTITY-05 | `/login` | 4 |
-| FR-IDENTITY-006 | Yêu cầu đặt lại mật khẩu | Đã có | UC-IDENTITY-03 | `/forgot-password`<br>`/reset-password` | 5 |
+| FR-IDENTITY-005 | Đăng xuất thu hồi token | Đã có | UC-IDENTITY-05 | `/login` | 4 |
+| FR-IDENTITY-006 | Yêu cầu đặt lại mật khẩu | Chưa có | UC-IDENTITY-03 | `/forgot-password`<br>`/reset-password` | 5 |
 | FR-IDENTITY-007 | Đặt lại mật khẩu bằng token | Đã có | UC-IDENTITY-03 | `/forgot-password`<br>`/reset-password` | 5 |
-| FR-IDENTITY-008 | Đổi mật khẩu khi đang đăng nhập | Một phần | UC-IDENTITY-07 | — | 4 |
+| FR-IDENTITY-008 | Đổi mật khẩu khi đang đăng nhập | Chưa có | UC-IDENTITY-07 | — | 4 |
 | FR-IDENTITY-009 | Bắt buộc đổi mật khẩu lần đầu | Một phần | UC-IDENTITY-01, UC-IDENTITY-07 | `/login` | 10 |
-| FR-IDENTITY-010 | Kích hoạt workspace bằng activation key | Đã có | UC-IDENTITY-04 | `/register` | 4 |
+| FR-IDENTITY-010 | Kích hoạt workspace bằng activation key | Chưa có | UC-IDENTITY-04 | `/register` | 4 |
 | FR-IDENTITY-011 | Đăng nhập SSO qua Google | Đã có | UC-IDENTITY-02 | `/login`<br>`/sso-callback` | 6 |
 | FR-IDENTITY-012 | SSO chỉ cho người đã được mời | Đã có | UC-IDENTITY-02 | `/login`<br>`/sso-callback` | 6 |
 | FR-IDENTITY-013 | Đăng nhập SSO qua Microsoft | Một phần | UC-IDENTITY-02 | `/login`<br>`/sso-callback` | 6 |
 | FR-IDENTITY-014 | Gateway kiểm tra JWT mọi request | Đã có | UC-IDENTITY-05 | `/login` | 4 |
-| FR-IDENTITY-015 | Chuyển danh tính qua header tin cậy | Đã có | UC-IDENTITY-05 | `/login` | 4 |
-| FR-IDENTITY-016 | Lỗi xác thực theo RFC 7807 | Một phần | **chưa có use case** | — | — |
+| FR-IDENTITY-015 | Chuyển danh tính qua header tin cậy | Chưa có | UC-IDENTITY-05 | `/login` | 4 |
+| FR-IDENTITY-016 | Lỗi xác thực theo RFC 7807 | Đã có | **chưa có use case** | — | — |
 | FR-IDENTITY-017 | RBAC bốn vai trò doanh nghiệp | Đã có | UC-IDENTITY-06 | `/p2/authz/rbac` | 7 |
 | FR-IDENTITY-018 | Màn hình quản lý vai trò thành viên | Đã có | UC-IDENTITY-06 | `/p2/authz/rbac` | 7 |
 | FR-IDENTITY-019 | MFA TOTP cho người dùng doanh nghiệp | Một phần | **chưa có use case** | — | — |
@@ -114,17 +114,17 @@ Mỗi yêu cầu nghiệp vụ, phi chức năng và ràng buộc được nối
 | FR-ORG-008 | Tạo phòng ban | Đã có | UC-ORG-03 | `/p2/departments` | 4 |
 | FR-ORG-009 | Sửa và ngừng phòng ban | Chưa có | **chưa có use case** | — | — |
 | FR-ORG-010 | Liệt kê người dùng doanh nghiệp | Đã có | UC-ORG-05 | `/p2/users/manager` | 6 |
-| FR-ORG-011 | Mời người dùng qua email | Đã có | UC-ORG-04 | `/p2/users/invite` | 6 |
-| FR-ORG-012 | Đổi vai trò và trạng thái | Đã có | UC-ORG-05 | `/p2/users/manager` | 6 |
-| FR-ORG-013 | Xoá mềm người dùng | Đã có | UC-ORG-05 | `/p2/users/manager` | 6 |
+| FR-ORG-011 | Mời người dùng qua email | Một phần | UC-ORG-04 | `/p2/users/invite` | 6 |
+| FR-ORG-012 | Đổi vai trò và trạng thái | Một phần | UC-ORG-05 | `/p2/users/manager` | 6 |
+| FR-ORG-013 | Xoá mềm người dùng | Chưa có | UC-ORG-05 | `/p2/users/manager` | 6 |
 | FR-ORG-014 | Trang chi tiết người dùng | Chưa có | **chưa có use case** | — | — |
 | FR-ORG-015 | Gợi ý vai trò theo phòng ban | Một phần | UC-ORG-05 | `/p2/users/manager` | 6 |
 | FR-ORG-016 | Onboard nhân viên từ CSV | Một phần | **chưa có use case** | — | — |
-| FR-ORG-017 | Xem và sửa cài đặt doanh nghiệp | Đã có | UC-ORG-07 | `/p2/settings` | 5 |
-| FR-ORG-018 | Thương hiệu doanh nghiệp | Một phần | UC-ORG-07 | `/p2/settings` | 5 |
+| FR-ORG-017 | Xem và sửa cài đặt doanh nghiệp | Chưa có | UC-ORG-07 | `/p2/settings` | 5 |
+| FR-ORG-018 | Thương hiệu doanh nghiệp | Chưa có | UC-ORG-07 | `/p2/settings` | 5 |
 | FR-ORG-019 | Mẫu email theo thương hiệu | Chưa có | **chưa có use case** | — | — |
-| FR-ORG-020 | Xem gói cước và mức dùng | Một phần | UC-ORG-08 | `/p2/subscription/quota-screen`<br>`/p2/subscription/upgrade` | 6 |
-| FR-ORG-021 | Gửi yêu cầu nâng cấp gói | Một phần | UC-ORG-08 | `/p2/subscription/quota-screen`<br>`/p2/subscription/upgrade` | 6 |
+| FR-ORG-020 | Xem gói cước và mức dùng | Chưa có | UC-ORG-08 | `/p2/subscription/quota-screen`<br>`/p2/subscription/upgrade` | 6 |
+| FR-ORG-021 | Gửi yêu cầu nâng cấp gói | Chưa có | UC-ORG-08 | `/p2/subscription/quota-screen`<br>`/p2/subscription/upgrade` | 6 |
 | FR-ORG-022 | Danh mục mẫu ngành | Đã có | UC-ORG-06 | `/p2/onboarding/bootstrap-preview` | 6 |
 | FR-ORG-023 | Khởi tạo tổ chức theo ngành | Đã có | UC-ORG-06 | `/p2/onboarding/bootstrap-preview` | 6 |
 | FR-ORG-024 | Kiểm tra trạng thái bootstrap | Một phần | UC-ORG-06 | `/p2/onboarding/bootstrap-preview` | 6 |
@@ -291,14 +291,14 @@ Mỗi yêu cầu nghiệp vụ, phi chức năng và ràng buộc được nối
 | FR-DECISION-007 | Ghi đè quyết định của AI | Đã có | UC-DECISION-02 | `/p2/decisions/[id]` | 6 |
 | FR-DECISION-008 | Thu hồi ghi đè | Đã có | UC-DECISION-02 | `/p2/decisions/[id]` | 6 |
 | FR-DECISION-009 | Giải thích quyết định bằng AI | Đã có | UC-DECISION-02 | `/p2/decisions/[id]` | 6 |
-| FR-DECISION-010 | Quản lý sổ đăng ký rủi ro | Đã có | UC-DECISION-04 | `/p2/risks`<br>`/p2/risks/[riskId]` | 6 |
+| FR-DECISION-010 | Quản lý sổ đăng ký rủi ro | Chưa có | UC-DECISION-04 | `/p2/risks`<br>`/p2/risks/[riskId]` | 6 |
 | FR-DECISION-011 | Tự tính điểm và mức rủi ro | Đã có | UC-DECISION-04 | `/p2/risks`<br>`/p2/risks/[riskId]` | 6 |
 | FR-DECISION-012 | Xuất sổ rủi ro ra tệp | Một phần | UC-DECISION-05 | `/p2/risks/export` | 4 |
-| FR-DECISION-013 | Quản lý quy tắc cảnh báo | Một phần | UC-DECISION-06 | `/p2/alerts` | 6 |
-| FR-DECISION-014 | Cảnh báo ngưỡng quota billing | Đã có | UC-DECISION-06 | `/p2/alerts` | 6 |
+| FR-DECISION-013 | Quản lý quy tắc cảnh báo | Chưa có | UC-DECISION-06 | `/p2/alerts` | 6 |
+| FR-DECISION-014 | Cảnh báo ngưỡng quota billing | Chưa có | UC-DECISION-06 | `/p2/alerts` | 6 |
 | FR-DECISION-015 | Xử lý từng cảnh báo | Chưa có | **chưa có use case** | — | — |
-| FR-DECISION-016 | Quản lý OKR theo quý | Đã có | UC-DECISION-07 | `/p2/strategy`<br>`/p2/strategy/okr` | 6 |
-| FR-DECISION-017 | Tự tính trạng thái OKR | Đã có | UC-DECISION-07 | `/p2/strategy`<br>`/p2/strategy/okr` | 6 |
+| FR-DECISION-016 | Quản lý OKR theo quý | Chưa có | UC-DECISION-07 | `/p2/strategy`<br>`/p2/strategy/okr` | 6 |
+| FR-DECISION-017 | Tự tính trạng thái OKR | Chưa có | UC-DECISION-07 | `/p2/strategy`<br>`/p2/strategy/okr` | 6 |
 | FR-DECISION-018 | Liên kết OKR với workflow | Một phần | **chưa có use case** | — | — |
 | FR-DECISION-019 | Lộ trình chiến lược và họp đánh giá | Chưa có | **chưa có use case** | — | — |
 | FR-DECISION-020 | Sinh báo cáo tự động bằng AI | Đã có | UC-DECISION-08 | `/p2/reports/auto`<br>`/p2/reports/hub` | 5 |
@@ -366,26 +366,26 @@ Mỗi yêu cầu nghiệp vụ, phi chức năng và ràng buộc được nối
 | FR-PLATFORM-001 | Đăng nhập riêng cho platform admin | Đã có | UC-PLATFORM-01 | `/platform/login`<br>`/platform/login/mfa` | 7 |
 | FR-PLATFORM-002 | Bước hai MFA khi đăng nhập | Đã có | UC-PLATFORM-01 | `/platform/login`<br>`/platform/login/mfa` | 7 |
 | FR-PLATFORM-003 | Bật MFA TOTP cho admin | Đã có | UC-PLATFORM-02 | `/platform/security/mfa` | 5 |
-| FR-PLATFORM-004 | Bắt buộc MFA với SUPER_ADMIN | Chưa có | UC-PLATFORM-02 | `/platform/security/mfa` | 5 |
-| FR-PLATFORM-005 | Xem và thu hồi phiên đăng nhập | Đã có | UC-PLATFORM-08 | `/platform/security/sessions` | 4 |
+| FR-PLATFORM-004 | Bắt buộc MFA với SUPER_ADMIN | Đã có | UC-PLATFORM-02 | `/platform/security/mfa` | 5 |
+| FR-PLATFORM-005 | Xem và thu hồi phiên đăng nhập | Chưa có | UC-PLATFORM-08 | `/platform/security/sessions` | 4 |
 | FR-PLATFORM-006 | Phiên tự hết hạn | Đã có | UC-PLATFORM-08 | `/platform/security/sessions` | 4 |
 | FR-PLATFORM-007 | Làm mới token platform có xoay vòng | Đã có | **chưa có use case** | — | — |
 | FR-PLATFORM-008 | Chặn API platform theo vai trò | Đã có | UC-PLATFORM-01 | `/platform/login`<br>`/platform/login/mfa` | 7 |
 | FR-PLATFORM-009 | Tạo và liệt kê workspace | Đã có | UC-PLATFORM-03 | `/platform/workspaces/[id]`<br>`/platform/workspaces/[id]/keys`<br>`/platform/workspaces/new` | 6 |
-| FR-PLATFORM-010 | Sửa và ngừng workspace | Đã có | UC-PLATFORM-04 | `/platform/workspaces`<br>`/platform/workspaces/[id]/edit` | 5 |
+| FR-PLATFORM-010 | Sửa và ngừng workspace | Chưa có | UC-PLATFORM-04 | `/platform/workspaces`<br>`/platform/workspaces/[id]/edit` | 5 |
 | FR-PLATFORM-011 | Quản lý thành viên workspace | Một phần | UC-PLATFORM-05 | `/platform/workspaces/[id]/audit`<br>`/platform/workspaces/[id]/members` | 6 |
-| FR-PLATFORM-012 | Sinh và thu hồi activation key | Đã có | UC-PLATFORM-03 | `/platform/workspaces/[id]`<br>`/platform/workspaces/[id]/keys`<br>`/platform/workspaces/new` | 6 |
-| FR-PLATFORM-013 | Nhật ký audit của workspace | Đã có | UC-PLATFORM-03, UC-PLATFORM-05 | `/platform/workspaces/[id]`<br>`/platform/workspaces/[id]/audit`<br>`/platform/workspaces/[id]/keys`<br>`/platform/workspaces/[id]/members`<br>`/platform/workspaces/new` | 12 |
-| FR-PLATFORM-014 | Billing theo từng workspace | Đã có | UC-PLATFORM-07 | `/platform/billing/enterprises/[id]`<br>`/platform/billing/export`<br>`/platform/billing/overview`<br>`/platform/billing/quota`<br>`/platform/workspaces/[id]/billing` | 5 |
-| FR-PLATFORM-015 | Mời và quản lý platform admin | Đã có | UC-PLATFORM-06 | `/platform/admins`<br>`/platform/admins/[id]`<br>`/platform/admins/[id]/reset-password`<br>`/platform/admins/invite` | 6 |
+| FR-PLATFORM-012 | Sinh và thu hồi activation key | Chưa có | UC-PLATFORM-03 | `/platform/workspaces/[id]`<br>`/platform/workspaces/[id]/keys`<br>`/platform/workspaces/new` | 6 |
+| FR-PLATFORM-013 | Nhật ký audit của workspace | Một phần | UC-PLATFORM-03, UC-PLATFORM-05 | `/platform/workspaces/[id]`<br>`/platform/workspaces/[id]/audit`<br>`/platform/workspaces/[id]/keys`<br>`/platform/workspaces/[id]/members`<br>`/platform/workspaces/new` | 12 |
+| FR-PLATFORM-014 | Billing theo từng workspace | Chưa có | UC-PLATFORM-07 | `/platform/billing/enterprises/[id]`<br>`/platform/billing/export`<br>`/platform/billing/overview`<br>`/platform/billing/quota`<br>`/platform/workspaces/[id]/billing` | 5 |
+| FR-PLATFORM-015 | Mời và quản lý platform admin | Một phần | UC-PLATFORM-06 | `/platform/admins`<br>`/platform/admins/[id]`<br>`/platform/admins/[id]/reset-password`<br>`/platform/admins/invite` | 6 |
 | FR-PLATFORM-016 | Admin đặt mật khẩu qua email | Một phần | UC-PLATFORM-06 | `/platform/admins`<br>`/platform/admins/[id]`<br>`/platform/admins/[id]/reset-password`<br>`/platform/admins/invite` | 6 |
-| FR-PLATFORM-017 | Tổng quan billing nền tảng | Đã có | UC-PLATFORM-07 | `/platform/billing/enterprises/[id]`<br>`/platform/billing/export`<br>`/platform/billing/overview`<br>`/platform/billing/quota`<br>`/platform/workspaces/[id]/billing` | 5 |
-| FR-PLATFORM-018 | Danh sách quota theo doanh nghiệp | Đã có | UC-PLATFORM-07 | `/platform/billing/enterprises/[id]`<br>`/platform/billing/export`<br>`/platform/billing/overview`<br>`/platform/billing/quota`<br>`/platform/workspaces/[id]/billing` | 5 |
-| FR-PLATFORM-019 | Xuất CSV billing | Đã có | UC-PLATFORM-07 | `/platform/billing/enterprises/[id]`<br>`/platform/billing/export`<br>`/platform/billing/overview`<br>`/platform/billing/quota`<br>`/platform/workspaces/[id]/billing` | 5 |
-| FR-PLATFORM-020 | Chạy tổng hợp billing thủ công | Một phần | **chưa có use case** | — | — |
-| FR-PLATFORM-021 | Bảng số liệu nền tảng | Một phần | **chưa có use case** | — | — |
+| FR-PLATFORM-017 | Tổng quan billing nền tảng | Chưa có | UC-PLATFORM-07 | `/platform/billing/enterprises/[id]`<br>`/platform/billing/export`<br>`/platform/billing/overview`<br>`/platform/billing/quota`<br>`/platform/workspaces/[id]/billing` | 5 |
+| FR-PLATFORM-018 | Danh sách quota theo doanh nghiệp | Chưa có | UC-PLATFORM-07 | `/platform/billing/enterprises/[id]`<br>`/platform/billing/export`<br>`/platform/billing/overview`<br>`/platform/billing/quota`<br>`/platform/workspaces/[id]/billing` | 5 |
+| FR-PLATFORM-019 | Xuất CSV billing | Chưa có | UC-PLATFORM-07 | `/platform/billing/enterprises/[id]`<br>`/platform/billing/export`<br>`/platform/billing/overview`<br>`/platform/billing/quota`<br>`/platform/workspaces/[id]/billing` | 5 |
+| FR-PLATFORM-020 | Chạy tổng hợp billing thủ công | Chưa có | **chưa có use case** | — | — |
+| FR-PLATFORM-021 | Bảng số liệu nền tảng | Chưa có | **chưa có use case** | — | — |
 | FR-PLATFORM-022 | Tinh chỉnh tham số AI | Đã có | UC-PLATFORM-09 | `/platform/llm-config` | 4 |
-| FR-PLATFORM-023 | Ghi audit hành động của admin | Một phần | UC-PLATFORM-02 | `/platform/security/mfa` | 5 |
+| FR-PLATFORM-023 | Ghi audit hành động của admin | Đã có | UC-PLATFORM-02 | `/platform/security/mfa` | 5 |
 | FR-PLATFORM-024 | Cấu hình gói cước | Chưa có | **chưa có use case** | — | — |
 | FR-PLATFORM-025 | Theo dõi chuyển đổi pilot | Chưa có | **chưa có use case** | — | — |
 | FR-PLATFORM-026 | Phát hành phiên bản chính sách | Chưa có | **chưa có use case** | — | — |

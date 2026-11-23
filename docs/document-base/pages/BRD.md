@@ -2,11 +2,11 @@
 code: BRD
 title: "Yêu cầu nghiệp vụ (BRD)"
 doc_type: brd
-version: 0.5.0
+version: 0.6.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/pages/business/BRD.md
-hash: sha256:1b8219ec5bba7a5975ce241e5c9ea0ca635f1a4fe554459b7d6d26849a67ef9c
+hash: sha256:f8b6001a32abf26d92ab34355c5ab96a38212696eb5787d8e97339cb492d7605
 ---
 
 # Yêu cầu nghiệp vụ (BRD)
@@ -108,29 +108,29 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 
 | Mã | Quy tắc | Nguồn | Phân hệ |
 |---|---|---|---|
-| RULE-IDENTITY-01 | Danh tính và doanh nghiệp của người gọi chỉ lấy từ JWT. Gateway xoá mọi header X-User-ID, X-Enterprise-ID, X-User-Role, X-Session-Id do client gửi, kể cả trên đường dẫn công khai. | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` | IDENTITY |
-| RULE-IDENTITY-02 | Sau 5 lần đăng nhập sai của cùng một email, email đó bị khoá 900 giây. Cửa sổ đếm là cố định: thời hạn bộ đếm chỉ đặt ở lần sai đầu tiên, không gia hạn theo từng lần sai. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` | IDENTITY |
-| RULE-IDENTITY-03 | Mật khẩu mới dài từ 8 đến 100 ký tự và được lưu dưới dạng băm BCrypt với cost 12. Bản xây lại thay bằng VR-003 (CR-009): 12–128 ký tự, băm argon2id. | `services/auth-service/src/main/java/com/kaorisystem/auth/dto/AuthDtos.java` | IDENTITY |
-| RULE-IDENTITY-04 | Mỗi người dùng doanh nghiệp chỉ có một refresh token hợp lệ tại một thời điểm; mỗi refresh token chỉ dùng được một lần và bị thay bằng token mới sau khi làm mới. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` | IDENTITY |
-| RULE-IDENTITY-05 | Yêu cầu quên mật khẩu luôn trả 200 dù email có tồn tại hay không, để không lộ danh sách email đã đăng ký. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/AuthController.java` | IDENTITY |
-| RULE-IDENTITY-06 | Activation key chỉ dùng được một lần. Tài khoản tạo ra từ lần kích hoạt luôn có vai trò MANAGER và trạng thái active. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` | IDENTITY |
-| RULE-IDENTITY-07 | Tài khoản có trạng thái khác active không đăng nhập được, kể cả khi mật khẩu đúng hoặc đăng nhập qua SSO. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/SsoExchangeService.java` | IDENTITY |
+| RULE-IDENTITY-01 | Danh tính và doanh nghiệp của người gọi chỉ lấy từ JWT. Gateway xoá mọi header X-User-ID, X-Enterprise-ID, X-User-Role, X-Session-Id do client gửi, kể cả trên đường dẫn công khai. | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` (đã gỡ, xem commit `20003d49d6e3`) | IDENTITY |
+| RULE-IDENTITY-02 | Sau 5 lần đăng nhập sai của cùng một email, email đó bị khoá 900 giây. Cửa sổ đếm là cố định: thời hạn bộ đếm chỉ đặt ở lần sai đầu tiên, không gia hạn theo từng lần sai. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` (đã gỡ, xem commit `20003d49d6e3`) | IDENTITY |
+| RULE-IDENTITY-03 | Mật khẩu mới dài từ 8 đến 100 ký tự và được lưu dưới dạng băm BCrypt với cost 12. Bản xây lại thay bằng VR-003 (CR-009): 12–128 ký tự, băm argon2id. | `services/auth-service/src/main/java/com/kaorisystem/auth/dto/AuthDtos.java` (đã gỡ, xem commit `20003d49d6e3`) | IDENTITY |
+| RULE-IDENTITY-04 | Mỗi người dùng doanh nghiệp chỉ có một refresh token hợp lệ tại một thời điểm; mỗi refresh token chỉ dùng được một lần và bị thay bằng token mới sau khi làm mới. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` (đã gỡ, xem commit `20003d49d6e3`) | IDENTITY |
+| RULE-IDENTITY-05 | Yêu cầu quên mật khẩu luôn trả 200 dù email có tồn tại hay không, để không lộ danh sách email đã đăng ký. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/AuthController.java` (đã gỡ, xem commit `20003d49d6e3`) | IDENTITY |
+| RULE-IDENTITY-06 | Activation key chỉ dùng được một lần. Tài khoản tạo ra từ lần kích hoạt luôn có vai trò MANAGER và trạng thái active. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` (đã gỡ, xem commit `20003d49d6e3`) | IDENTITY |
+| RULE-IDENTITY-07 | Tài khoản có trạng thái khác active không đăng nhập được, kể cả khi mật khẩu đúng hoặc đăng nhập qua SSO. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/SsoExchangeService.java` (đã gỡ, xem commit `20003d49d6e3`) | IDENTITY |
 | RULE-IDENTITY-08 | State của luồng SSO có hiệu lực 600 giây; sso_code có hiệu lực 60 giây và chỉ đổi được một lần. SSO không tự tạo tài khoản: email phải đã có trong enterprise_users. | `services/ai-orchestrator/routers/sso.py` | IDENTITY |
-| RULE-IDENTITY-09 | Chỉ access token mới gọi được API; refresh token hoặc MFA challenge token gửi ở header Authorization bị từ chối với mã AUTH.TOKEN_INVALID. Sai lệch đồng hồ được chấp nhận tối đa 30 giây. | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` | IDENTITY |
-| RULE-IDENTITY-10 | Chỉ vai trò MANAGER được mời, đổi vai trò, tạm ngừng hoặc xoá thành viên; các vai trò khác nhận mã 403. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseUserController.java` | IDENTITY |
+| RULE-IDENTITY-09 | Chỉ access token mới gọi được API; refresh token hoặc MFA challenge token gửi ở header Authorization bị từ chối với mã AUTH.TOKEN_INVALID. Sai lệch đồng hồ được chấp nhận tối đa 30 giây. | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` (đã gỡ, xem commit `20003d49d6e3`) | IDENTITY |
+| RULE-IDENTITY-10 | Chỉ vai trò MANAGER được mời, đổi vai trò, tạm ngừng hoặc xoá thành viên; các vai trò khác nhận mã 403. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseUserController.java` (đã gỡ, xem commit `20003d49d6e3`) | IDENTITY |
 | RULE-IDENTITY-11 | Ô đồng ý không được đánh dấu sẵn; mỗi văn bản một ô riêng; im lặng không phải là đồng ý. | `docs/source/pages/spec/SRS-CONSENT.md` | IDENTITY |
 | RULE-IDENTITY-12 | Tài khoản tự đăng ký và bản ghi đồng ý của nó được tạo trong cùng một giao dịch. | `docs/source/pages/spec/SRS-CONSENT.md` | IDENTITY |
 | RULE-IDENTITY-13 | Backend quyết định việc đã đồng ý hay chưa; kiểm ở giao diện chỉ để phản hồi nhanh. | `docs/source/pages/spec/SRS-CONSENT.md` | IDENTITY |
-| RULE-ORG-01 | Mỗi doanh nghiệp luôn có ít nhất một MANAGER đang active. Hạ vai trò, tạm ngừng hoặc xoá MANAGER cuối cùng bị từ chối với mã 409 last-manager. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` | ORG |
-| RULE-ORG-02 | Chỉ MANAGER được mời, sửa, xoá người dùng, sửa cài đặt doanh nghiệp và gửi yêu cầu nâng cấp. Các vai trò khác chỉ đọc và nhận 403 khi ghi. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java` | ORG |
+| RULE-ORG-01 | Mỗi doanh nghiệp luôn có ít nhất một MANAGER đang active. Hạ vai trò, tạm ngừng hoặc xoá MANAGER cuối cùng bị từ chối với mã 409 last-manager. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` (đã gỡ, xem commit `20003d49d6e3`) | ORG |
+| RULE-ORG-02 | Chỉ MANAGER được mời, sửa, xoá người dùng, sửa cài đặt doanh nghiệp và gửi yêu cầu nâng cấp. Các vai trò khác chỉ đọc và nhận 403 khi ghi. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java` (đã gỡ, xem commit `20003d49d6e3`) | ORG |
 | RULE-ORG-03 | Doanh nghiệp của người gọi lấy từ header X-Enterprise-ID do gateway ghi từ JWT, không nhận từ query hay body. Với bootstrap, enterprise_id trên đường dẫn phải trùng header, sai thì 403. | `services/ai-orchestrator/routers/industry_bootstrap.py` | ORG |
-| RULE-ORG-04 | Email người dùng là duy nhất trong một doanh nghiệp; mời trùng email trả 409 user-already-exists. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` | ORG |
+| RULE-ORG-04 | Email người dùng là duy nhất trong một doanh nghiệp; mời trùng email trả 409 user-already-exists. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` (đã gỡ, xem commit `20003d49d6e3`) | ORG |
 | RULE-ORG-05 | Khi chuyển doanh nghiệp, phải chỉ định đúng một trong ba nút cha (tập đoàn, mảng kinh doanh, doanh nghiệp cha); nút cha phải cùng workspace, không tạo vòng lặp và chuỗi cha không sâu quá 16 cấp. | `services/ai-orchestrator/routers/corporate_tree.py` | ORG |
 | RULE-ORG-06 | Không xoá được mảng kinh doanh còn doanh nghiệp đang hoạt động; hệ thống trả 409 kèm số doanh nghiệp còn gắn. | `services/ai-orchestrator/routers/corporate_tree.py` | ORG |
 | RULE-ORG-07 | Loại phòng ban thuộc một trong bảy giá trị marketing, sales, customer_service, warehouse, hr, finance, custom. Mức nhạy cảm dữ liệu cá nhân thuộc low, normal, high, restricted và mặc định là normal. | `services/ai-orchestrator/routers/workflow_builder.py` | ORG |
 | RULE-ORG-08 | Mỗi doanh nghiệp chỉ bootstrap theo ngành một lần; gọi lại trả 409 trừ khi truyền force=true, khi đó lần bootstrap cũ bị thay thế. Phòng ban bắt buộc của mẫu ngành không bỏ qua được. | `services/ai-orchestrator/routers/industry_bootstrap.py` | ORG |
-| RULE-ORG-09 | Mỗi doanh nghiệp chỉ có một yêu cầu nâng cấp đang chờ; gói đích phải có trong subscription_plans và khác gói hiện tại. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/SubscriptionService.java` | ORG |
-| RULE-ORG-10 | Cài đặt đồng ý dùng AI bên ngoài (consent_external_ai) mặc định là tắt; bản ghi cài đặt được tạo với giá trị mặc định ở lần đọc đầu tiên. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/TenantSettingsService.java` | ORG |
+| RULE-ORG-09 | Mỗi doanh nghiệp chỉ có một yêu cầu nâng cấp đang chờ; gói đích phải có trong subscription_plans và khác gói hiện tại. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/SubscriptionService.java` (đã gỡ, xem commit `20003d49d6e3`) | ORG |
+| RULE-ORG-10 | Cài đặt đồng ý dùng AI bên ngoài (consent_external_ai) mặc định là tắt; bản ghi cài đặt được tạo với giá trị mặc định ở lần đọc đầu tiên. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/TenantSettingsService.java` (đã gỡ, xem commit `20003d49d6e3`) | ORG |
 | RULE-DATA-01 | Bronze là append-only: làm sạch và watchdog không bao giờ sửa hay xoá bronze_files, bronze_rows; mọi biến đổi chỉ ghi sang Silver. | `services/data-pipeline/routers/clean.py` | DATA |
 | RULE-DATA-02 | Trong một doanh nghiệp, cùng một SHA-256 chỉ có một run chưa failed/cancelled; run failed không chặn việc tải lại cùng file. | `services/data-pipeline/routers/upload.py` | DATA |
 | RULE-DATA-03 | Doanh nghiệp (tenant) chỉ lấy từ header X-Enterprise-ID do gateway gắn từ JWT, không nhận qua query hay body; mọi truy vấn đi qua acquire_for_tenant để RLS lọc theo tenant. | `services/data-pipeline/routers/enterprise_pipelines.py` | DATA |
@@ -187,9 +187,9 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 | RULE-DECISION-04 | Lỗi phát event Kafka không làm huỷ dòng ghi đè hay dòng đã-hành-động đã lưu. | `services/ai-orchestrator/routers/decisions.py` | DECISION |
 | RULE-DECISION-05 | Một lần xuất CSV nhật ký quyết định tối đa 10.000 dòng; vượt ngưỡng thì cắt và báo qua header X-Export-Truncated. | `services/ai-orchestrator/routers/decisions.py` | DECISION |
 | RULE-DECISION-06 | Rủi ro: likelihood và impact là số nguyên 1–5; score = likelihood × impact; severity = critical khi score ≥ 15, high khi ≥ 9, medium khi ≥ 5, còn lại low. Ứng dụng không tự đặt score/severity. | `infrastructure/postgres/migrations/033_risk_items.sql` | DECISION |
-| RULE-DECISION-07 | Chỉ vai trò MANAGER được tạo, sửa, xoá rủi ro, quy tắc cảnh báo và OKR; các vai trò khác chỉ đọc. Xoá là xoá mềm. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseRiskController.java` | DECISION |
-| RULE-DECISION-08 | Quy tắc cảnh báo v0 chỉ nhận metric billing_quota_pct, kênh email, toán tử gt/gte/lt/lte/eq, ngưỡng ≥ 0, cooldown 0–86.400 giây, tên ≤ 120 ký tự. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AlertRuleService.java` | DECISION |
-| RULE-DECISION-09 | OKR: quý viết dạng 'Q[1-4] YYYY'; mỗi objective có 1–10 key result với target > 0; trạng thái theo độ trễ = phần quý đã trôi qua − tiến độ trung bình: ≤ 5% on_track, ≤ 15% at_risk, lớn hơn là off_track. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/OkrService.java` | DECISION |
+| RULE-DECISION-07 | Chỉ vai trò MANAGER được tạo, sửa, xoá rủi ro, quy tắc cảnh báo và OKR; các vai trò khác chỉ đọc. Xoá là xoá mềm. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseRiskController.java` (đã gỡ, xem commit `20003d49d6e3`) | DECISION |
+| RULE-DECISION-08 | Quy tắc cảnh báo v0 chỉ nhận metric billing_quota_pct, kênh email, toán tử gt/gte/lt/lte/eq, ngưỡng ≥ 0, cooldown 0–86.400 giây, tên ≤ 120 ký tự. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AlertRuleService.java` (đã gỡ, xem commit `20003d49d6e3`) | DECISION |
+| RULE-DECISION-09 | OKR: quý viết dạng 'Q[1-4] YYYY'; mỗi objective có 1–10 key result với target > 0; trạng thái theo độ trễ = phần quý đã trôi qua − tiến độ trung bình: ≤ 5% on_track, ≤ 15% at_risk, lớn hơn là off_track. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/OkrService.java` (đã gỡ, xem commit `20003d49d6e3`) | DECISION |
 | RULE-DECISION-10 | Chỉ báo cáo ở trạng thái ready mới được phân phối hoặc xuất PDF; mỗi lần phân phối tối đa 50 người nhận sau khi khử trùng lặp. | `services/ai-orchestrator/reports/service.py` | DECISION |
 | RULE-CUSTOMER-01 | Khách hàng, nhà cung cấp và hợp đồng thuộc về tenant sở hữu mối quan hệ (enterprise_id) và chỉ đọc được trong tenant đó qua RLS. | `infrastructure/postgres/migrations/062_customers_vendors_contracts.sql` | CUSTOMER |
 | RULE-CUSTOMER-02 | Mã khách hàng, mã nhà cung cấp và số hợp đồng là duy nhất trong phạm vi một tenant. | `infrastructure/postgres/migrations/062_customers_vendors_contracts.sql` | CUSTOMER |
@@ -210,16 +210,16 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 | RULE-COMPLIANCE-08 | Thiên lệch dữ liệu: cột nhạy cảm nhận diện theo tên (giới tính, tuổi, vùng, dân tộc, tôn giáo…); gắn cờ khi một giá trị chiếm quá 0,8 số dòng (mức high khi quá 0,95); bỏ qua cột có dưới 30 dòng; ngưỡng chỉnh qua KAORI_BIAS_*. Báo cáo bias không tính vào điểm chất lượng 7 chiều. | `services/data-pipeline/data_plane/silver/bias.py` | COMPLIANCE |
 | RULE-COMPLIANCE-09 | Ghi audit không được làm hỏng nghiệp vụ chính: lỗi khi ghi ai_decision_audit cho phân loại, model card, sự cố hay dừng run chỉ được log. | `services/ai-orchestrator/routers/compliance_risk.py` | COMPLIANCE |
 | RULE-COMPLIANCE-10 | Ở profile production, khoá mã hoá trường phải nằm trong Vault (key_ref dạng vault:<path>); khoá inline và biến môi trường bị từ chối, xoay khoá thất bại nếu không ghi được Vault. | `services/ai-orchestrator/shared/crypto.py` | COMPLIANCE |
-| RULE-PLATFORM-01 | Mọi đường dẫn /api/v1/platform/** chỉ nhận JWT có vai trò SUPER_ADMIN, ADMIN hoặc SUPPORT và token_kind=platform; token của người dùng doanh nghiệp bị từ chối với mã AUTH.FORBIDDEN_ROLE hoặc AUTH.WRONG_TOKEN_KIND. | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` | PLATFORM |
-| RULE-PLATFORM-02 | Activation key gốc chỉ hiển thị một lần khi sinh; hệ thống chỉ lưu băm SHA-256 nên không thể xem lại key. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java` | PLATFORM |
-| RULE-PLATFORM-03 | Mỗi workspace sinh tối đa 20 activation key trong một giờ; vượt ngưỡng trả mã 429. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java` | PLATFORM |
-| RULE-PLATFORM-04 | Workspace chỉ có ba trạng thái active, inactive, suspended. Xoá workspace là xoá mềm: trạng thái chuyển sang inactive, dữ liệu giữ nguyên. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java` | PLATFORM |
-| RULE-PLATFORM-05 | plan_code của workspace phải tồn tại trong bảng subscription_plans; mã không tồn tại bị từ chối với lỗi invalid-plan-code. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java` | PLATFORM |
-| RULE-PLATFORM-06 | Bản ghi doanh nghiệp chỉ được tạo cùng workspace khi có khai báo ngành. Workspace chưa có bản ghi doanh nghiệp thì không mời được thành viên (409 enterprise-not-provisioned) và activation key của nó không kích hoạt được. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java` | PLATFORM |
-| RULE-PLATFORM-07 | MFA challenge token có hiệu lực 5 phút, cho tối đa 5 lần nhập mã và chỉ dùng được một lần; hết hạn hoặc hết lượt thì admin phải đăng nhập lại từ đầu. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAuthService.java` | PLATFORM |
-| RULE-PLATFORM-08 | Admin chỉ xem và thu hồi được phiên của chính mình; lệnh thu hồi lọc theo cả session_id và admin_id. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java` | PLATFORM |
-| RULE-PLATFORM-09 | Trạng thái mức dùng xếp theo thứ tự: có overage thì là overage; từ 95% hạn mức là critical; từ 80% là warn; còn lại là normal. Cùng một hàm dùng cho trang billing nền tảng và tab billing của workspace. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingMath.java` | PLATFORM |
-| RULE-PLATFORM-10 | Không gỡ hoặc hạ vai trò MANAGER cuối cùng của một workspace từ phía platform; hệ thống trả 409 last-manager. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceMemberService.java` | PLATFORM |
+| RULE-PLATFORM-01 | Mọi đường dẫn /api/v1/platform/** chỉ nhận JWT có vai trò SUPER_ADMIN, ADMIN hoặc SUPPORT và token_kind=platform; token của người dùng doanh nghiệp bị từ chối với mã AUTH.FORBIDDEN_ROLE hoặc AUTH.WRONG_TOKEN_KIND. | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` (đã gỡ, xem commit `20003d49d6e3`) | PLATFORM |
+| RULE-PLATFORM-02 | Activation key gốc chỉ hiển thị một lần khi sinh; hệ thống chỉ lưu băm SHA-256 nên không thể xem lại key. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java` (đã gỡ, xem commit `20003d49d6e3`) | PLATFORM |
+| RULE-PLATFORM-03 | Mỗi workspace sinh tối đa 20 activation key trong một giờ; vượt ngưỡng trả mã 429. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java` (đã gỡ, xem commit `20003d49d6e3`) | PLATFORM |
+| RULE-PLATFORM-04 | Workspace chỉ có ba trạng thái active, inactive, suspended. Xoá workspace là xoá mềm: trạng thái chuyển sang inactive, dữ liệu giữ nguyên. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java` (đã gỡ, xem commit `20003d49d6e3`) | PLATFORM |
+| RULE-PLATFORM-05 | plan_code của workspace phải tồn tại trong bảng subscription_plans; mã không tồn tại bị từ chối với lỗi invalid-plan-code. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java` (đã gỡ, xem commit `20003d49d6e3`) | PLATFORM |
+| RULE-PLATFORM-06 | Bản ghi doanh nghiệp chỉ được tạo cùng workspace khi có khai báo ngành. Workspace chưa có bản ghi doanh nghiệp thì không mời được thành viên (409 enterprise-not-provisioned) và activation key của nó không kích hoạt được. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java` (đã gỡ, xem commit `20003d49d6e3`) | PLATFORM |
+| RULE-PLATFORM-07 | MFA challenge token có hiệu lực 5 phút, cho tối đa 5 lần nhập mã và chỉ dùng được một lần; hết hạn hoặc hết lượt thì admin phải đăng nhập lại từ đầu. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAuthService.java` (đã gỡ, xem commit `20003d49d6e3`) | PLATFORM |
+| RULE-PLATFORM-08 | Admin chỉ xem và thu hồi được phiên của chính mình; lệnh thu hồi lọc theo cả session_id và admin_id. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java` (đã gỡ, xem commit `20003d49d6e3`) | PLATFORM |
+| RULE-PLATFORM-09 | Trạng thái mức dùng xếp theo thứ tự: có overage thì là overage; từ 95% hạn mức là critical; từ 80% là warn; còn lại là normal. Cùng một hàm dùng cho trang billing nền tảng và tab billing của workspace. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingMath.java` (đã gỡ, xem commit `20003d49d6e3`) | PLATFORM |
+| RULE-PLATFORM-10 | Không gỡ hoặc hạ vai trò MANAGER cuối cùng của một workspace từ phía platform; hệ thống trả 409 last-manager. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceMemberService.java` (đã gỡ, xem commit `20003d49d6e3`) | PLATFORM |
 | RULE-PLATFORM-11 | Phiên bản chính sách đã phát hành chỉ ghi thêm; sửa nội dung là phát hành phiên bản mới. | `docs/source/pages/spec/SRS-CONSENT.md` | PLATFORM |
 ## 8. Yêu cầu phi chức năng và ràng buộc
 
@@ -311,18 +311,18 @@ Bảng dưới đếm yêu cầu chức năng theo hiện trạng trong mã ngu�
 
 | Phân hệ | Tên | Yêu cầu: Đã có | Yêu cầu: Một phần | Yêu cầu: Chưa có | Yêu cầu: Hoãn | Màn hình: đã nối API | Nối một phần | Bản dựng tĩnh |
 |---|---|---|---|---|---|---|---|---|
-| [FDD-IDENTITY](FDD-IDENTITY.md) | Định danh và truy cập | 14 | 7 | 11 | 0 | 6 | 0 | 4 |
-| [FDD-ORG](FDD-ORG.md) | Tổ chức doanh nghiệp | 12 | 8 | 4 | 0 | 7 | 0 | 5 |
+| [FDD-IDENTITY](FDD-IDENTITY.md) | Định danh và truy cập | 13 | 4 | 15 | 0 | 6 | 0 | 4 |
+| [FDD-ORG](FDD-ORG.md) | Tổ chức doanh nghiệp | 8 | 7 | 9 | 0 | 7 | 0 | 5 |
 | [FDD-DATA](FDD-DATA.md) | Dữ liệu và pipeline | 19 | 3 | 3 | 0 | 12 | 1 | 5 |
 | [FDD-ANALYSIS](FDD-ANALYSIS.md) | Phân tích và insight | 20 | 5 | 0 | 0 | 15 | 1 | 7 |
 | [FDD-AI](FDD-AI.md) | Trợ lý AI và cửa LLM | 18 | 7 | 0 | 0 | 4 | 0 | 0 |
 | [FDD-DOCS](FDD-DOCS.md) | Tài liệu, hợp đồng và phê duyệt | 20 | 3 | 1 | 0 | 6 | 0 | 0 |
 | [FDD-WORKFLOW](FDD-WORKFLOW.md) | Quy trình | 16 | 9 | 0 | 0 | 9 | 0 | 1 |
-| [FDD-DECISION](FDD-DECISION.md) | Quyết định, rủi ro, chiến lược và báo cáo | 17 | 4 | 4 | 0 | 11 | 1 | 6 |
+| [FDD-DECISION](FDD-DECISION.md) | Quyết định, rủi ro, chiến lược và báo cáo | 13 | 3 | 9 | 0 | 11 | 1 | 6 |
 | [FDD-CUSTOMER](FDD-CUSTOMER.md) | Khách hàng và đối tác | 11 | 0 | 5 | 1 | 6 | 0 | 5 |
 | [FDD-COMPLIANCE](FDD-COMPLIANCE.md) | Tuân thủ và kiểm toán | 13 | 10 | 1 | 0 | 1 | 0 | 1 |
-| [FDD-PLATFORM](FDD-PLATFORM.md) | Quản trị nền tảng | 17 | 5 | 5 | 0 | 22 | 0 | 0 |
-| **Tổng** |  | 177 | 61 | 34 | 1 | 99 | 3 | 34 |
+| [FDD-PLATFORM](FDD-PLATFORM.md) | Quản trị nền tảng | 10 | 4 | 13 | 0 | 22 | 0 | 0 |
+| **Tổng** |  | 161 | 55 | 56 | 1 | 99 | 3 | 34 |
 ## 12. Rủi ro, giả định, phụ thuộc
 
 | Mã | Nội dung | Mô tả | Tác động | Cách xử lý | Chủ trì |

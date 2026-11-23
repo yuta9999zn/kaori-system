@@ -2,11 +2,11 @@
 code: API
 title: "Danh mục API"
 doc_type: registry
-version: 0.2.0
+version: 0.3.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/pages/contracts/API.md
-hash: sha256:373fb48079d9dcd00602e2c7f3ad7b6999f9697b9e67a06c058e1e9c45648676
+hash: sha256:26c7892f9d10179617a54ff498bd91a6babcbed47b72aef76f0611839c013cfa
 ---
 
 # Danh mục API
@@ -53,5 +53,5 @@ Quy ước chung: đường dẫn gốc `/api/v1`; xác thực bằng JWT trong 
 | `Strategy & AI` | 3 |
 | `Workflow` | 1 |
 :::warning Chưa có trong sổ
-Hai service Java (api-gateway, auth-service), llm-gateway và notification-service chưa xuất đặc tả OpenAPI vào `docs/api-specs/`, nên endpoint của chúng (đăng nhập, quản trị nền tảng, suy luận LLM, gửi thông báo) chưa nằm trong sổ này. Bản Rust sinh một đặc tả duy nhất cho toàn bộ backend.
+Hai service Java (api-gateway, auth-service) đã gỡ khỏi dự án ngày 23/11/2026 ([BASE](BASE.md) D11); đăng nhập và quản trị nay ở backend Rust. llm-gateway và notification-service chưa xuất đặc tả OpenAPI vào `docs/api-specs/`, nên endpoint của chúng (đăng nhập, quản trị nền tảng, suy luận LLM, gửi thông báo) chưa nằm trong sổ này. Bản Rust sinh một đặc tả duy nhất cho toàn bộ backend.
 :::

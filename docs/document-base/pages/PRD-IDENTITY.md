@@ -2,11 +2,11 @@
 code: PRD-IDENTITY
 title: "Yêu cầu sản phẩm: Định danh và truy cập"
 doc_type: prd
-version: 0.2.0
+version: 0.3.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/templates/prd.md + docs/source/data/modules/IDENTITY.json
-hash: sha256:f9182f31941523ad875a567e8a7830c2dcbd9e3b03e361b12e7e32651efdb746
+hash: sha256:e7360c687d88e4d896bbed1aeb849bc1976fadbd0c83ba774054b2e399a3d4a0
 ---
 
 # Yêu cầu sản phẩm: Định danh và truy cập
@@ -24,23 +24,23 @@ Phân hệ xác thực người dùng doanh nghiệp (mật khẩu, SSO, activat
 
 | Mã | Tính năng | Yêu cầu | Ưu tiên | Hiện trạng | Nguồn |
 |---|---|---|---|---|---|
-| FR-IDENTITY-001 | **Đăng nhập bằng email và mật khẩu** | Hệ thống phải xác thực email và mật khẩu qua POST /auth/login và trả về access token, refresh token, vai trò, enterprise_id, user_id và cờ mustChangePassword. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/AuthController.java` |
-| FR-IDENTITY-002 | **Khoá tạm khi đăng nhập sai** | Hệ thống phải khoá đăng nhập của một email trong 900 giây sau 5 lần sai liên tiếp và trả mã 423 kèm số giây còn lại. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` |
-| FR-IDENTITY-003 | **Cấp JWT RS256 có thời hạn** | Hệ thống phải ký access token (mặc định 15 phút) và refresh token (mặc định 7 ngày) bằng RS256, mang các claim sub, enterprise_id, role, type, token_kind và jti. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/security/JwtUtil.java` |
-| FR-IDENTITY-004 | **Làm mới token có xoay vòng** | Hệ thống phải đổi refresh token hợp lệ lấy cặp token mới qua POST /auth/refresh, đồng thời vô hiệu refresh token vừa dùng để nó không dùng được lần thứ hai. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` |
-| FR-IDENTITY-005 | **Đăng xuất thu hồi token** | Hệ thống phải đưa access token vào danh sách thu hồi cho tới khi hết hạn và xoá refresh token khi gọi POST /auth/logout; giao diện /p2 hiện chỉ xoá token ở trình duyệt, chưa gọi endpoint này. | Must | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/AuthController.java` |
-| FR-IDENTITY-006 | **Yêu cầu đặt lại mật khẩu** | Hệ thống phải luôn trả 200 cho POST /auth/forgot-password và chỉ gửi email chứa liên kết đặt lại (token hiệu lực 3600 giây) khi email tồn tại. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` |
-| FR-IDENTITY-007 | **Đặt lại mật khẩu bằng token** | Hệ thống phải đổi mật khẩu khi token đặt lại còn hạn và chưa dùng, đánh dấu token đã dùng, tắt cờ must_change_password và xoá refresh token hiện có của người dùng. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` |
-| FR-IDENTITY-008 | **Đổi mật khẩu khi đang đăng nhập** | Hệ thống phải kiểm tra lại mật khẩu hiện tại trước khi đổi sang mật khẩu mới qua POST /auth/users/me/change-password; backend đã có, giao diện chưa có màn hình gọi endpoint này. | Should | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/AuthController.java` |
-| FR-IDENTITY-009 | **Bắt buộc đổi mật khẩu lần đầu** | Hệ thống phải đưa người dùng được mời tới bước đổi mật khẩu ở lần đăng nhập đầu; backend đã trả cờ mustChangePassword nhưng trang /login chưa đọc cờ này. | Should | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` |
-| FR-IDENTITY-010 | **Kích hoạt workspace bằng activation key** | Hệ thống phải tạo tài khoản MANAGER đầu tiên cho doanh nghiệp gắn với activation key hợp lệ, thu hồi key sau khi dùng và đăng nhập luôn cho người vừa kích hoạt. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` |
+| FR-IDENTITY-001 | **Đăng nhập bằng email và mật khẩu** | Hệ thống phải xác thực email và mật khẩu qua POST /auth/login và trả về access token, refresh token, vai trò, enterprise_id, user_id và cờ mustChangePassword. | Must | Đã có | `backend/crates/kaori-auth/src/service.rs` |
+| FR-IDENTITY-002 | **Khoá tạm khi đăng nhập sai** | Hệ thống phải khoá đăng nhập của một email trong 900 giây sau 5 lần sai liên tiếp và trả mã 423 kèm số giây còn lại. | Must | Đã có | `backend/crates/kaori-auth/src/service.rs` |
+| FR-IDENTITY-003 | **Cấp JWT có thời hạn (EdDSA, BASE D5)** | Hệ thống phải ký access token (mặc định 15 phút) và refresh token (mặc định 7 ngày) bằng RS256, mang các claim sub, enterprise_id, role, type, token_kind và jti. | Must | Đã có | `backend/crates/kaori-auth/src/token.rs` |
+| FR-IDENTITY-004 | **Làm mới token có xoay vòng** | Hệ thống phải đổi refresh token hợp lệ lấy cặp token mới qua POST /auth/refresh, đồng thời vô hiệu refresh token vừa dùng để nó không dùng được lần thứ hai. | Must | Đã có | `backend/crates/kaori-auth/src/service.rs` |
+| FR-IDENTITY-005 | **Đăng xuất thu hồi token** | Hệ thống phải đưa access token vào danh sách thu hồi cho tới khi hết hạn và xoá refresh token khi gọi POST /auth/logout; giao diện /p2 hiện chỉ xoá token ở trình duyệt, chưa gọi endpoint này. | Must | Đã có | `backend/crates/kaori-auth/src/service.rs` |
+| FR-IDENTITY-006 | **Yêu cầu đặt lại mật khẩu** | Hệ thống phải luôn trả 200 cho POST /auth/forgot-password và chỉ gửi email chứa liên kết đặt lại (token hiệu lực 3600 giây) khi email tồn tại. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| FR-IDENTITY-007 | **Đặt lại mật khẩu bằng token** | Hệ thống phải đổi mật khẩu khi token đặt lại còn hạn và chưa dùng, đánh dấu token đã dùng, tắt cờ must_change_password và xoá refresh token hiện có của người dùng. | Must | Đã có | `backend/crates/kaori-auth/src/service.rs` |
+| FR-IDENTITY-008 | **Đổi mật khẩu khi đang đăng nhập** | Hệ thống phải kiểm tra lại mật khẩu hiện tại trước khi đổi sang mật khẩu mới qua POST /auth/users/me/change-password; backend đã có, giao diện chưa có màn hình gọi endpoint này. | Should | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/AuthController.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| FR-IDENTITY-009 | **Bắt buộc đổi mật khẩu lần đầu** | Hệ thống phải đưa người dùng được mời tới bước đổi mật khẩu ở lần đăng nhập đầu; backend đã trả cờ mustChangePassword nhưng trang /login chưa đọc cờ này. | Should | Một phần | `backend/crates/kaori-auth/src/service.rs` |
+| FR-IDENTITY-010 | **Kích hoạt workspace bằng activation key** | Hệ thống phải tạo tài khoản MANAGER đầu tiên cho doanh nghiệp gắn với activation key hợp lệ, thu hồi key sau khi dùng và đăng nhập luôn cho người vừa kích hoạt. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AuthService.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | FR-IDENTITY-011 | **Đăng nhập SSO qua Google** | Hệ thống phải cấp URL uỷ quyền của nhà cung cấp, xử lý callback, phát hành sso_code dùng một lần và đổi sso_code lấy JWT cùng dạng với đăng nhập mật khẩu. | Should | Đã có | `GET /p2/auth/sso/{provider}/start` |
 | FR-IDENTITY-012 | **SSO chỉ cho người đã được mời** | Hệ thống phải từ chối callback SSO với mã 403 khi email do nhà cung cấp trả về chưa được xác minh hoặc không khớp tài khoản doanh nghiệp nào. | Must | Đã có | `GET /p2/auth/sso/{provider}/callback` |
 | FR-IDENTITY-013 | **Đăng nhập SSO qua Microsoft** | Hệ thống phải hỗ trợ nhà cung cấp microsoft theo cùng luồng với Google; mã nguồn đã có nhưng trả 503 cho tới khi cấu hình MICROSOFT_CLIENT_ID và secret. | Could | Một phần | `services/ai-orchestrator/routers/sso.py` |
-| FR-IDENTITY-014 | **Gateway kiểm tra JWT mọi request** | Hệ thống phải từ chối request không có Bearer token hợp lệ, token sai loại hoặc token đã thu hồi, trừ danh sách đường dẫn công khai khai báo trong JwtAuthFilter. | Must | Đã có | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` |
-| FR-IDENTITY-015 | **Chuyển danh tính qua header tin cậy** | Hệ thống phải xoá các header X-User-ID, X-Enterprise-ID, X-User-Role, X-Session-Id do client gửi và ghi lại chúng từ claim của JWT trước khi chuyển request xuống service. | Must | Đã có | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` |
-| FR-IDENTITY-016 | **Lỗi xác thực theo RFC 7807** | Hệ thống phải trả lỗi xác thực dạng application/problem+json kèm mã máy đọc được; api-gateway đã làm vậy, còn các endpoint /auth/* của người dùng doanh nghiệp vẫn trả đối tượng ErrorResponse riêng. | Should | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/AuthController.java` |
-| FR-IDENTITY-017 | **RBAC bốn vai trò doanh nghiệp** | Hệ thống phải chỉ chấp nhận bốn vai trò MANAGER, OPERATOR, ANALYST, VIEWER cho người dùng doanh nghiệp và chặn mọi đường dẫn không khai báo quyền trong SecurityConfig. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/security/SecurityConfig.java` |
+| FR-IDENTITY-014 | **Gateway kiểm tra JWT mọi request** | Hệ thống phải từ chối request không có Bearer token hợp lệ, token sai loại hoặc token đã thu hồi, trừ danh sách đường dẫn công khai khai báo trong JwtAuthFilter. | Must | Đã có | `backend/crates/kaori-auth/src/extract.rs` |
+| FR-IDENTITY-015 | **Chuyển danh tính qua header tin cậy** | Hệ thống phải xoá các header X-User-ID, X-Enterprise-ID, X-User-Role, X-Session-Id do client gửi và ghi lại chúng từ claim của JWT trước khi chuyển request xuống service. | Must | Chưa có | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| FR-IDENTITY-016 | **Lỗi xác thực theo RFC 7807** | Hệ thống phải trả lỗi xác thực dạng application/problem+json kèm mã máy đọc được; api-gateway đã làm vậy, còn các endpoint /auth/* của người dùng doanh nghiệp vẫn trả đối tượng ErrorResponse riêng. | Should | Đã có | `backend/crates/kaori-http/src/lib.rs` |
+| FR-IDENTITY-017 | **RBAC bốn vai trò doanh nghiệp** | Hệ thống phải chỉ chấp nhận bốn vai trò MANAGER, OPERATOR, ANALYST, VIEWER cho người dùng doanh nghiệp và chặn mọi đường dẫn không khai báo quyền trong SecurityConfig. | Must | Đã có | `backend/crates/kaori-auth/src/permission.rs` |
 | FR-IDENTITY-018 | **Màn hình quản lý vai trò thành viên** | Hệ thống phải cho MANAGER xem danh sách thành viên, mời thành viên, đổi vai trò, tạm ngừng và xoá thành viên trên /p2/authz/rbac. | Must | Đã có | `frontend/components/p2/templates/68-authz-rbac.tsx` |
 | FR-IDENTITY-019 | **MFA TOTP cho người dùng doanh nghiệp** | Hệ thống phải cho người dùng đăng ký, xác minh, xem trạng thái và tắt MFA TOTP kèm 10 mã dự phòng; endpoint đã có ở ai-orchestrator nhưng gateway chưa định tuyến, đăng nhập chưa kiểm tra MFA và chưa có màn hình. | Should | Một phần | `POST /p2/auth/mfa/enroll` |
 | FR-IDENTITY-020 | **Xoay khoá mã hoá trường dữ liệu** | Hệ thống phải cho xem phiên bản khoá, xoay khoá mã hoá trường dữ liệu của tenant và mã hoá lại dữ liệu cũ; endpoint đã có ở ai-orchestrator nhưng gateway chưa định tuyến và chưa có màn hình. | Could | Một phần | `POST /p2/auth/field-key/rotate` |
@@ -365,20 +365,20 @@ Mỗi use case có luồng chính, luồng phụ và luồng ngoại lệ. Ca ki
 |---|---|---|---|---|---|
 | FR-IDENTITY-001 | Đăng nhập bằng email và mật khẩu | Đã có | UC-IDENTITY-01 | `/login` | 6 |
 | FR-IDENTITY-002 | Khoá tạm khi đăng nhập sai | Đã có | UC-IDENTITY-01 | `/login` | 6 |
-| FR-IDENTITY-003 | Cấp JWT RS256 có thời hạn | Đã có | UC-IDENTITY-01 | `/login` | 6 |
+| FR-IDENTITY-003 | Cấp JWT có thời hạn (EdDSA, BASE D5) | Đã có | UC-IDENTITY-01 | `/login` | 6 |
 | FR-IDENTITY-004 | Làm mới token có xoay vòng | Đã có | UC-IDENTITY-05 | `/login` | 4 |
-| FR-IDENTITY-005 | Đăng xuất thu hồi token | Một phần | UC-IDENTITY-05 | `/login` | 4 |
-| FR-IDENTITY-006 | Yêu cầu đặt lại mật khẩu | Đã có | UC-IDENTITY-03 | `/forgot-password`<br>`/reset-password` | 5 |
+| FR-IDENTITY-005 | Đăng xuất thu hồi token | Đã có | UC-IDENTITY-05 | `/login` | 4 |
+| FR-IDENTITY-006 | Yêu cầu đặt lại mật khẩu | Chưa có | UC-IDENTITY-03 | `/forgot-password`<br>`/reset-password` | 5 |
 | FR-IDENTITY-007 | Đặt lại mật khẩu bằng token | Đã có | UC-IDENTITY-03 | `/forgot-password`<br>`/reset-password` | 5 |
-| FR-IDENTITY-008 | Đổi mật khẩu khi đang đăng nhập | Một phần | UC-IDENTITY-07 | — | 4 |
+| FR-IDENTITY-008 | Đổi mật khẩu khi đang đăng nhập | Chưa có | UC-IDENTITY-07 | — | 4 |
 | FR-IDENTITY-009 | Bắt buộc đổi mật khẩu lần đầu | Một phần | UC-IDENTITY-01, UC-IDENTITY-07 | `/login` | 10 |
-| FR-IDENTITY-010 | Kích hoạt workspace bằng activation key | Đã có | UC-IDENTITY-04 | `/register` | 4 |
+| FR-IDENTITY-010 | Kích hoạt workspace bằng activation key | Chưa có | UC-IDENTITY-04 | `/register` | 4 |
 | FR-IDENTITY-011 | Đăng nhập SSO qua Google | Đã có | UC-IDENTITY-02 | `/login`<br>`/sso-callback` | 6 |
 | FR-IDENTITY-012 | SSO chỉ cho người đã được mời | Đã có | UC-IDENTITY-02 | `/login`<br>`/sso-callback` | 6 |
 | FR-IDENTITY-013 | Đăng nhập SSO qua Microsoft | Một phần | UC-IDENTITY-02 | `/login`<br>`/sso-callback` | 6 |
 | FR-IDENTITY-014 | Gateway kiểm tra JWT mọi request | Đã có | UC-IDENTITY-05 | `/login` | 4 |
-| FR-IDENTITY-015 | Chuyển danh tính qua header tin cậy | Đã có | UC-IDENTITY-05 | `/login` | 4 |
-| FR-IDENTITY-016 | Lỗi xác thực theo RFC 7807 | Một phần | **chưa có use case** | — | — |
+| FR-IDENTITY-015 | Chuyển danh tính qua header tin cậy | Chưa có | UC-IDENTITY-05 | `/login` | 4 |
+| FR-IDENTITY-016 | Lỗi xác thực theo RFC 7807 | Đã có | **chưa có use case** | — | — |
 | FR-IDENTITY-017 | RBAC bốn vai trò doanh nghiệp | Đã có | UC-IDENTITY-06 | `/p2/authz/rbac` | 7 |
 | FR-IDENTITY-018 | Màn hình quản lý vai trò thành viên | Đã có | UC-IDENTITY-06 | `/p2/authz/rbac` | 7 |
 | FR-IDENTITY-019 | MFA TOTP cho người dùng doanh nghiệp | Một phần | **chưa có use case** | — | — |

@@ -15,6 +15,7 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0021 | 2026-11-23 22:55 | Kaori | Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật | API 0.2.0→0.3.0, BRD 0.5.0→0.6.0, FDD-DECISION 0.2.0→0.3.0, FDD-IDENTITY 0.3.0→0.4.0, FDD-ORG 0.2.0→0.3.0, FDD-PLATFORM 0.3.0→0.4.0, PLAN 0.3.0→0.4.0, PRD-DECISION 0.1.0→0.2.0 … (+6) |
 | CHG-0020 | 2026-11-23 18:13 | Kaori | B4a sửa theo hai lượt rà soát: chống gửi trùng kiểm phiên, theo pháp nhân, không chạy lại khi không rõ kết quả; khoá trong Postgres | ARCH 0.3.0→0.4.0, BASE 0.9.0→0.10.0, ERR-LOG 0.9.0→0.10.0, SEC 0.2.0→0.3.0 |
 | CHG-0019 | 2026-11-23 17:58 | Kaori | BASE B4a: phong bì, phân trang con trỏ, chống gửi trùng, tiện ích nhật ký | BASE 0.8.0→0.9.0, ERR-LOG 0.8.0→0.9.0 |
 | CHG-0018 | 2026-11-23 17:35 | Kaori | TEST-DEFECT v2: vòng đời lỗi 3 lớp, NEED_INFO, CANNOT_REPRODUCE tách khỏi REJECTED, DEFERRED, điều kiện bàn giao và đóng, mức độ tách độ ưu tiên; mẫu issue Báo lỗi | TEST-DEFECT 0.1.0→0.2.0 |

@@ -32,15 +32,15 @@ Mỗi phân hệ có một tài liệu thiết kế chức năng: mục đích v
 
 | Phân hệ | Tên | Yêu cầu: Đã có | Yêu cầu: Một phần | Yêu cầu: Chưa có | Yêu cầu: Hoãn | Màn hình: đã nối API | Nối một phần | Bản dựng tĩnh |
 |---|---|---|---|---|---|---|---|---|
-| [FDD-IDENTITY](FDD-IDENTITY.md) | Định danh và truy cập | 14 | 7 | 11 | 0 | 6 | 0 | 4 |
-| [FDD-ORG](FDD-ORG.md) | Tổ chức doanh nghiệp | 12 | 8 | 4 | 0 | 7 | 0 | 5 |
+| [FDD-IDENTITY](FDD-IDENTITY.md) | Định danh và truy cập | 13 | 4 | 15 | 0 | 6 | 0 | 4 |
+| [FDD-ORG](FDD-ORG.md) | Tổ chức doanh nghiệp | 8 | 7 | 9 | 0 | 7 | 0 | 5 |
 | [FDD-DATA](FDD-DATA.md) | Dữ liệu và pipeline | 19 | 3 | 3 | 0 | 12 | 1 | 5 |
 | [FDD-ANALYSIS](FDD-ANALYSIS.md) | Phân tích và insight | 20 | 5 | 0 | 0 | 15 | 1 | 7 |
 | [FDD-AI](FDD-AI.md) | Trợ lý AI và cửa LLM | 18 | 7 | 0 | 0 | 4 | 0 | 0 |
 | [FDD-DOCS](FDD-DOCS.md) | Tài liệu, hợp đồng và phê duyệt | 20 | 3 | 1 | 0 | 6 | 0 | 0 |
 | [FDD-WORKFLOW](FDD-WORKFLOW.md) | Quy trình | 16 | 9 | 0 | 0 | 9 | 0 | 1 |
-| [FDD-DECISION](FDD-DECISION.md) | Quyết định, rủi ro, chiến lược và báo cáo | 17 | 4 | 4 | 0 | 11 | 1 | 6 |
+| [FDD-DECISION](FDD-DECISION.md) | Quyết định, rủi ro, chiến lược và báo cáo | 13 | 3 | 9 | 0 | 11 | 1 | 6 |
 | [FDD-CUSTOMER](FDD-CUSTOMER.md) | Khách hàng và đối tác | 11 | 0 | 5 | 1 | 6 | 0 | 5 |
 | [FDD-COMPLIANCE](FDD-COMPLIANCE.md) | Tuân thủ và kiểm toán | 13 | 10 | 1 | 0 | 1 | 0 | 1 |
-| [FDD-PLATFORM](FDD-PLATFORM.md) | Quản trị nền tảng | 17 | 5 | 5 | 0 | 22 | 0 | 0 |
-| **Tổng** |  | 177 | 61 | 34 | 1 | 99 | 3 | 34 |
+| [FDD-PLATFORM](FDD-PLATFORM.md) | Quản trị nền tảng | 10 | 4 | 13 | 0 | 22 | 0 | 0 |
+| **Tổng** |  | 161 | 55 | 56 | 1 | 99 | 3 | 34 |

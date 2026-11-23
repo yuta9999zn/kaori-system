@@ -3352,12 +3352,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "TEST-DEFECT v2: vòng đời lỗi 3 lớp, NEED_INFO, CANNOT_REPRODUCE tách khỏi REJECTED, DEFERRED, điều kiện bàn giao và đóng, mức độ tách độ ưu tiên; mẫu issue Báo lỗi",
+    "change": "CHG-0018"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "6f04490577ec498e59e978d549fcfa131a891a8c72dd34cec46d90d1544fb82f"
+  "updated": "2026-11-23",
+  "hash": "4ab9789efb8e2cfc79d4400e95caed2f096429c6ee722b43cacd590950f56f16"
  },
  "TEST-IMPL": {
   "history": [

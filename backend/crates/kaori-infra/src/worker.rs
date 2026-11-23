@@ -22,6 +22,7 @@ use tokio::sync::watch;
 use tokio::time::Instant;
 use tracing::Instrument;
 
+use crate::events::{Envelope, Event};
 use crate::queue::{Job, JobQueue};
 
 type HandlerFuture = Pin<Box<dyn Future<Output = Result<(), Problem>> + Send>>;
@@ -68,6 +69,26 @@ impl Handlers {
         self.by_kind
             .insert(kind.to_string(), Arc::new(move |job| Box::pin(f(job))));
         self
+    }
+
+    /// Đăng ký người nhận sự kiện `E` cho loại việc `job_kind` (loại việc đã
+    /// khai trong `Subscriptions::on::<E>(job_kind)`). Nội dung việc được đọc
+    /// thành `Envelope<E>`; sai hình dạng thì việc thất bại với
+    /// `EVENT.INVALID_PAYLOAD` và đi theo đường thử lại, rồi hàng đợi lỗi.
+    pub fn on_event<E, F, Fut>(self, job_kind: &str, f: F) -> Self
+    where
+        E: Event,
+        F: Fn(Envelope<E>, Job) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<(), Problem>> + Send + 'static,
+    {
+        let f = Arc::new(f);
+        self.on(job_kind, move |job: Job| {
+            let f = f.clone();
+            async move {
+                let env = crate::events::decode::<E>(&job.payload)?;
+                f(env, job).await
+            }
+        })
     }
 }
 

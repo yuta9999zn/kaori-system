@@ -176,3 +176,56 @@ async fn an_idle_worker_still_emits_heartbeats_and_stops_cleanly() {
     assert_eq!(events(&lines, "worker.start").len(), 1);
     assert_eq!(events(&lines, "worker.stop").len(), 1);
 }
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+struct SilverCompleted {
+    run_id: String,
+}
+
+impl kaori_infra::Event for SilverCompleted {
+    const KIND: &'static str = "pipeline.silver_completed.v1";
+}
+
+#[tokio::test]
+async fn an_event_reaches_every_subscriber_typed_and_a_malformed_one_ends_in_the_dead_letters() {
+    use kaori_infra::Subscriptions;
+    let queue = Arc::new(MemoryQueue::new(1).with_backoff(Duration::ZERO));
+    let subs = Subscriptions::new()
+        .on::<SilverCompleted>("analysis.run_queued")
+        .on::<SilverCompleted>("gold.aggregate");
+    let ev = SilverCompleted { run_id: "r1".into() };
+    let published = kaori_infra::events::publish(queue.as_ref(), &subs, "ent-1", Some("silver:r1"), &ev).await;
+    assert!(published.is_ok());
+    // Một việc "nhận sự kiện" mang nội dung sai hình dạng.
+    assert!(queue
+        .enqueue(NewJob::new("ent-1", "gold.aggregate", Value::Null))
+        .await
+        .is_ok());
+
+    let got = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let (a, b) = (got.clone(), got.clone());
+    let handlers = Handlers::new()
+        .on_event::<SilverCompleted, _, _>("analysis.run_queued", move |env, _job| {
+            let a = a.clone();
+            async move {
+                a.lock()
+                    .map(|mut v| v.push(format!("analysis:{}", env.data.run_id)))
+                    .ok();
+                Ok(())
+            }
+        })
+        .on_event::<SilverCompleted, _, _>("gold.aggregate", move |env, _job| {
+            let b = b.clone();
+            async move {
+                b.lock().map(|mut v| v.push(format!("gold:{}", env.data.run_id))).ok();
+                Ok(())
+            }
+        });
+    run_for(queue.clone(), handlers, 120).await;
+    let mut seen = got.lock().map(|v| v.clone()).unwrap_or_default();
+    seen.sort();
+    assert_eq!(seen, vec!["analysis:r1", "gold:r1"]);
+    let dead = queue.dead_letters(10).await.unwrap_or_default();
+    assert_eq!(dead.len(), 1, "nội dung sai hình dạng vào hàng đợi lỗi");
+    assert!(dead[0].reason.contains("EVENT.INVALID_PAYLOAD"), "{}", dead[0].reason);
+}

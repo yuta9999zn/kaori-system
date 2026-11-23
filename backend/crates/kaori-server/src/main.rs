@@ -118,16 +118,6 @@ async fn main() -> ExitCode {
         }
         _ => None,
     };
-    // Route quản trị (/platform, /org) có khi có xác thực.
-    let admin = match (&db, admin_grant, &auth) {
-        (Some(db), Some(grant), Some(auth)) => Some(kaori_admin::AdminState {
-            db: db.clone(),
-            grant,
-            auth: auth.clone(),
-        }),
-        _ => None,
-    };
-
     let queue: Arc<dyn JobQueue> = match (cfg.adapters.queue.as_str(), &db) {
         ("memory", _) => Arc::new(MemoryQueue::new(MAX_JOB_ATTEMPTS)),
         ("postgres", Some(db)) => Arc::new(PgQueue::new(db.clone(), MAX_JOB_ATTEMPTS)),
@@ -135,6 +125,17 @@ async fn main() -> ExitCode {
             tracing::error!(port = "JobQueue", adapter = other, "adapter.not_available");
             return ExitCode::FAILURE;
         }
+    };
+
+    // Route quản trị (/platform, /org) có khi có xác thực.
+    let admin = match (&db, admin_grant, &auth) {
+        (Some(db), Some(grant), Some(auth)) => Some(kaori_admin::AdminState {
+            db: db.clone(),
+            grant,
+            auth: auth.clone(),
+            queue: queue.clone(),
+        }),
+        _ => None,
     };
 
     let (stop_tx, stop_rx) = watch::channel(false);

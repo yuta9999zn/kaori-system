@@ -101,6 +101,7 @@ async fn fixture() -> Fixture {
             db: db.clone(),
             grant: grant.clone(),
             auth,
+            queue: std::sync::Arc::new(kaori_db::PgQueue::new(db.clone(), 3)),
         }),
     };
     let app = kaori_server::app(

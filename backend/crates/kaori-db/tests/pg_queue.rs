@@ -25,6 +25,21 @@ struct Fixture {
     dbs: Vec<Db>,
 }
 
+/// Tài khoản quản trị (thuộc vai `kaori_admin`, migration 0155) cho `AdminTx`.
+fn admin_url_for(search_path: Option<&str>) -> String {
+    let url = std::env::var("KAORI_TEST_ADMIN_DATABASE_URL")
+        .ok()
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| panic!("thiếu biến môi trường KAORI_TEST_ADMIN_DATABASE_URL"));
+    match search_path {
+        Some(s) => {
+            let sep = if url.contains('?') { '&' } else { '?' };
+            format!("{url}{sep}options=-c%20search_path%3D{s}")
+        }
+        None => url,
+    }
+}
+
 fn urls() -> (String, String) {
     let get = |k: &str| {
         std::env::var(k)
@@ -69,7 +84,8 @@ async fn fixture() -> Fixture {
 
 impl Fixture {
     async fn db(&mut self, max_connections: u32) -> Db {
-        let (db, _grant) = Db::connect(&DbConfig::new(self.app_url.clone(), max_connections))
+        let cfg = DbConfig::new(self.app_url.clone(), max_connections).with_admin(admin_url_for(Some(&self.schema)));
+        let (db, _grant) = Db::connect(&cfg)
             .await
             .unwrap_or_else(|e| panic!("mở kho kết nối: {e:?}"));
         self.dbs.push(db.clone());

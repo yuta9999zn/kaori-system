@@ -36,6 +36,7 @@ jobs:
     env:
       KAORI_TEST_DATABASE_URL: postgresql://owner:ci-only-owner@127.0.0.1:5432/kaori_test
       KAORI_TEST_APP_DATABASE_URL: postgresql://kaori_app:ci-only-app@127.0.0.1:5432/kaori_test
+      KAORI_TEST_ADMIN_DATABASE_URL: postgresql://kaori_admin_app:ci-only-admin@127.0.0.1:5432/kaori_test
     defaults:
       run:
         working-directory: backend
@@ -45,9 +46,9 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt --component clippy
           rustup default stable
-      - name: Tài khoản ứng dụng không vượt được RLS
+      - name: Tài khoản ứng dụng và tài khoản quản trị, cả hai không vượt được RLS
         run: |
-          PGPASSWORD=ci-only-owner psql -h 127.0.0.1 -U owner -d kaori_test -v ON_ERROR_STOP=1 -c "CREATE ROLE kaori_app LOGIN PASSWORD 'ci-only-app' NOSUPERUSER NOBYPASSRLS;"
+          PGPASSWORD=ci-only-owner psql -h 127.0.0.1 -U owner -d kaori_test -v ON_ERROR_STOP=1 -c "CREATE ROLE kaori_app LOGIN PASSWORD 'ci-only-app' NOSUPERUSER NOBYPASSRLS;" -c "CREATE ROLE kaori_admin NOLOGIN NOSUPERUSER NOBYPASSRLS;" -c "GRANT kaori_app TO kaori_admin;" -c "CREATE ROLE kaori_admin_app LOGIN PASSWORD 'ci-only-admin' NOSUPERUSER NOBYPASSRLS IN ROLE kaori_admin;"
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy

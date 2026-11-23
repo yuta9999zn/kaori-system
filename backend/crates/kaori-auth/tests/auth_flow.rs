@@ -39,6 +39,21 @@ struct Fixture {
     privacy_v1: Uuid,
 }
 
+/// Tài khoản quản trị (thuộc vai `kaori_admin`, migration 0155) cho `AdminTx`.
+fn admin_url_for(search_path: Option<&str>) -> String {
+    let url = std::env::var("KAORI_TEST_ADMIN_DATABASE_URL")
+        .ok()
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| panic!("thiếu biến môi trường KAORI_TEST_ADMIN_DATABASE_URL"));
+    match search_path {
+        Some(s) => {
+            let sep = if url.contains('?') { '&' } else { '?' };
+            format!("{url}{sep}options=-c%20search_path%3D{s}")
+        }
+        None => url,
+    }
+}
+
 fn urls() -> (String, String) {
     let get = |k: &str| {
         std::env::var(k)
@@ -68,7 +83,9 @@ async fn fixture() -> Fixture {
         .await);
     let sep = if app_url.contains('?') { '&' } else { '?' };
     let app_url = format!("{app_url}{sep}options=-c%20search_path%3D{schema}");
-    let (db, grant) = ok(Db::connect(&DbConfig::new(app_url.clone(), 4)).await);
+    let (db, grant) =
+        ok(Db::connect(&DbConfig::new(app_url.clone(), 4).with_admin(admin_url_for(Some(&schema)))).await);
+    let grant = ok(grant.ok_or("thiếu kho quản trị"));
 
     let keys = ok(JwtKeys::from_pkcs8_base64(&ok(JwtKeys::generate_pkcs8_base64())));
     let mfa_box = ok(SecretBox::from_base64(&ok(SecretBox::generate_key_base64())));
@@ -1086,5 +1103,25 @@ async fn malformed_path_parameters_are_rfc_7807_and_token_responses_are_never_ca
         h.get(header::CACHE_CONTROL).and_then(|v| v.to_str().ok()),
         Some("no-store")
     );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn the_app_account_cannot_become_admin_by_setting_the_flag_itself() {
+    let f = fixture().await;
+    let (_access, _) = f.ready_session().await;
+    // Kẻ chạy được SQL trên kho tenant tự bật cờ quản trị (migration 0155, D8).
+    let mut c = ok(PgConnection::connect(&f.app_url).await);
+    ok(sqlx::raw_sql("SET app.is_admin = 'true'").execute(&mut c).await);
+    for table in ["workspaces", "users", "auth_sessions", "platform_admins", "audit_log"] {
+        let n: i64 = ok(sqlx::query_scalar(&format!("SELECT count(*) FROM {table}"))
+            .fetch_one(&mut c)
+            .await);
+        assert_eq!(n, 0, "tài khoản ứng dụng đọc được {table} khi tự bật cờ");
+    }
+    let _ = c.close().await;
+    // Kho quản trị thật vẫn đọc được.
+    assert!(f.count("SELECT count(*) FROM auth_sessions").await > 0);
     f.drop_schema().await;
 }

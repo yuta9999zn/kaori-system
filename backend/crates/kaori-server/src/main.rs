@@ -68,7 +68,7 @@ async fn main() -> ExitCode {
     }
 
     // Cơ sở dữ liệu chỉ mở khi có bộ nối cần nó. Chuỗi kết nối có mật khẩu nên
-    // đến từ kho bí mật (`db/url`), không từ cấu hình thường (K-18).
+    // đến từ kho bí mật (`db/url`, `db/admin_url`), không từ cấu hình thường (K-18).
     let (db, admin_grant) = if cfg.adapters.queue == "postgres" {
         match connect_db(secrets.as_ref(), cfg.db_max_connections).await {
             Ok((db, grant)) => (Some(db), Some(grant)),
@@ -174,8 +174,13 @@ async fn run_migrations(secrets: &dyn SecretStore) -> Result<(), kaori_core::Pro
 /// Mở kho kết nối. Quyền mở giao dịch xuyên tenant (`AdminGrant`) chỉ trao
 /// cho dịch vụ xác thực (bảng phiên và tra tài khoản lúc chưa biết tenant).
 async fn connect_db(secrets: &dyn SecretStore, max_connections: u32) -> Result<(Db, AdminGrant), kaori_core::Problem> {
+    // Hai tài khoản: `db/url` (ứng dụng, giao dịch tenant) và `db/admin_url`
+    // (thuộc vai `kaori_admin`, giao dịch xuyên tenant và hàng đợi). Migration 0155.
     let url = secrets.get("db/url").await?;
-    Db::connect(&DbConfig::new(url.expose(), max_connections)).await
+    let admin_url = secrets.get("db/admin_url").await?;
+    let (db, grant) = Db::connect(&DbConfig::new(url.expose(), max_connections).with_admin(admin_url.expose())).await?;
+    let grant = grant.ok_or_else(|| kaori_core::Problem::internal_msg("thiếu kho kết nối quản trị"))?;
+    Ok((db, grant))
 }
 
 async fn build_auth(

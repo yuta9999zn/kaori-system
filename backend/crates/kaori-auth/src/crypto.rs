@@ -34,8 +34,12 @@ pub fn sha256_hex(data: &[u8]) -> String {
 /// Mã hoá đối xứng AES-256-GCM cho bí mật lưu trong cơ sở dữ liệu (bí mật
 /// TOTP). Bản mã gắn với chủ của nó qua dữ liệu liên kết (`aad`): chép bản mã
 /// của người này sang dòng của người khác thì giải mã thất bại.
+///
+/// Bản mã mang mã khoá ở đầu (`<mã khoá>:<base64>`): khi đổi khoá, biết ngay
+/// bản mã nào còn dùng khoá cũ và cần mã hoá lại (quyết định D7, BASE).
 pub struct SecretBox {
     key: LessSafeKey,
+    kid: String,
 }
 
 impl std::fmt::Debug for SecretBox {
@@ -54,6 +58,7 @@ impl SecretBox {
             .map_err(|_| Problem::internal_msg("khoá mã hoá phải dài đúng 32 byte"))?;
         Ok(SecretBox {
             key: LessSafeKey::new(unbound),
+            kid: sha256_hex(&raw)[..8].to_string(),
         })
     }
 
@@ -61,7 +66,12 @@ impl SecretBox {
         Ok(STANDARD.encode(random_bytes::<32>()?))
     }
 
-    /// Trả `base64(nonce || bản mã || thẻ xác thực)`.
+    /// Mã khoá: 8 ký tự đầu của băm khoá. Không lộ gì về khoá.
+    pub fn kid(&self) -> &str {
+        &self.kid
+    }
+
+    /// Trả `<mã khoá>:base64(nonce || bản mã || thẻ xác thực)`.
     pub fn seal(&self, plaintext: &[u8], aad: &[u8]) -> Result<String, Problem> {
         let nonce_bytes = random_bytes::<NONCE_LEN>()?;
         let mut buf = plaintext.to_vec();
@@ -70,12 +80,21 @@ impl SecretBox {
             .map_err(|_| Problem::internal_msg("mã hoá bí mật thất bại"))?;
         let mut out = nonce_bytes.to_vec();
         out.extend_from_slice(&buf);
-        Ok(STANDARD.encode(out))
+        Ok(format!("{}:{}", self.kid, STANDARD.encode(out)))
     }
 
     pub fn open(&self, sealed: &str, aad: &[u8]) -> Result<Vec<u8>, Problem> {
+        let (kid, body) = sealed
+            .split_once(':')
+            .ok_or_else(|| Problem::internal_msg("bản mã bí mật thiếu mã khoá"))?;
+        if kid != self.kid {
+            return Err(Problem::internal_msg(format!(
+                "bản mã dùng khoá {kid}, khoá hiện tại là {}: cần mã hoá lại",
+                self.kid
+            )));
+        }
         let raw = STANDARD
-            .decode(sealed)
+            .decode(body)
             .map_err(|_| Problem::internal_msg("bản mã bí mật không phải base64"))?;
         if raw.len() <= NONCE_LEN {
             return Err(Problem::internal_msg("bản mã bí mật quá ngắn"));
@@ -145,6 +164,7 @@ mod tests {
         let other = SecretBox::from_base64(&SecretBox::generate_key_base64().unwrap_or_default())
             .unwrap_or_else(|e| panic!("{e:?}"));
         assert!(other.open(&sealed, b"user-a").is_err(), "sai khoá phải hỏng");
+        assert!(sealed.starts_with(&format!("{}:", b.kid())), "bản mã mang mã khoá");
         // Cùng bản rõ, hai lần mã hoá khác nhau (nonce mới mỗi lần).
         assert_ne!(sealed, b.seal(b"totp-secret", b"user-a").unwrap_or_default());
     }

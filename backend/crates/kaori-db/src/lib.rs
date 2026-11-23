@@ -11,6 +11,13 @@
 //!   ([`Db::connect`]) và được tiến trình trao cho đúng những chỗ được phép.
 //!   Nó tự ghim biến phiên tenant về UUID nil.
 //!
+//! Hai kho kết nối, hai tài khoản cơ sở dữ liệu. `TenantTx` chạy trên tài khoản
+//! ứng dụng (`kaori_app`); `AdminTx` chạy trên tài khoản quản trị (thành viên
+//! của vai `kaori_admin`). Chính sách RLS chỉ coi một phiên là quản trị khi
+//! biến `app.is_admin` bật VÀ tài khoản đăng nhập thuộc `kaori_admin`
+//! (migration 0155). Một phiên trên kho tenant tự đặt `app.is_admin` (ví dụ qua
+//! lỗi tiêm SQL) không mở được gì.
+//!
 //! Vì sao phải ghim: một biến phiên tự đặt từng bị `SET LOCAL` trên một phiên
 //! sẽ đọc lại là chuỗi rỗng (không phải NULL) khi giao dịch kết thúc. Trên kết
 //! nối được dùng lại, Postgres vẫn tính biểu thức `''::uuid` của chính sách
@@ -153,13 +160,20 @@ pub struct AdminGrant {
 /// Kho kết nối. Không có hàm công khai nào trả kết nối trần.
 #[derive(Clone)]
 pub struct Db {
+    /// Tài khoản ứng dụng: giao dịch tenant, cổng phiên.
     pool: PgPool,
+    /// Tài khoản quản trị: chỉ giao dịch quản trị. `None` khi tiến trình không cần.
+    admin_pool: Option<PgPool>,
 }
 
 #[derive(Clone)]
 pub struct DbConfig {
-    /// Chuỗi kết nối, có mật khẩu: lấy từ kho bí mật (K-18), không in ra log.
+    /// Chuỗi kết nối của tài khoản ứng dụng, có mật khẩu: lấy từ kho bí mật
+    /// (K-18), không in ra log.
     pub url: String,
+    /// Chuỗi kết nối của tài khoản quản trị (`db/admin_url`). Có thì mới có
+    /// [`AdminGrant`].
+    pub admin_url: Option<String>,
     pub max_connections: u32,
     pub acquire_timeout: Duration,
     /// Câu lệnh chạy quá lâu thì Postgres tự huỷ (lỗi 57014 → `DB.TIMEOUT`).
@@ -172,6 +186,7 @@ impl DbConfig {
     pub fn new(url: impl Into<String>, max_connections: u32) -> Self {
         DbConfig {
             url: url.into(),
+            admin_url: None,
             max_connections,
             acquire_timeout: Duration::from_secs(5),
             statement_timeout: Duration::from_secs(30),
@@ -180,10 +195,19 @@ impl DbConfig {
     }
 }
 
+impl DbConfig {
+    /// Thêm kho kết nối quản trị.
+    pub fn with_admin(mut self, admin_url: impl Into<String>) -> Self {
+        self.admin_url = Some(admin_url.into());
+        self
+    }
+}
+
 impl fmt::Debug for DbConfig {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("DbConfig")
             .field("url", &"<đã che>")
+            .field("admin_url", &self.admin_url.as_ref().map(|_| "<đã che>"))
             .field("max_connections", &self.max_connections)
             .field("acquire_timeout", &self.acquire_timeout)
             .field("statement_timeout", &self.statement_timeout)
@@ -209,24 +233,35 @@ fn reset_session(
 }
 
 impl Db {
-    /// Mở kho kết nối. Trả kèm [`AdminGrant`]: người gọi (hàm `main`) quyết định trao nó cho ai.
-    pub async fn connect(cfg: &DbConfig) -> Result<(Db, AdminGrant), Problem> {
+    /// Mở kho kết nối. Có `admin_url` thì mở thêm kho quản trị và trả kèm
+    /// [`AdminGrant`]: người gọi (hàm `main`) quyết định trao nó cho ai.
+    pub async fn connect(cfg: &DbConfig) -> Result<(Db, Option<AdminGrant>), Problem> {
+        let pool = Self::open(cfg, &cfg.url, cfg.max_connections).await?;
+        let admin_pool = match &cfg.admin_url {
+            // Việc xuyên tenant ít hơn nhiều so với request của tenant.
+            Some(url) => Some(Self::open(cfg, url, (cfg.max_connections / 4).max(2)).await?),
+            None => None,
+        };
+        let grant = admin_pool.is_some().then_some(AdminGrant { _private: () });
+        Ok((Db { pool, admin_pool }, grant))
+    }
+
+    async fn open(cfg: &DbConfig, url: &str, max: u32) -> Result<PgPool, Problem> {
         let millis = |d: Duration| d.as_millis().max(1).to_string();
-        let opts: PgConnectOptions = cfg.url.parse::<PgConnectOptions>().map_err(map_error)?.options([
+        let opts: PgConnectOptions = url.parse::<PgConnectOptions>().map_err(map_error)?.options([
             ("statement_timeout", millis(cfg.statement_timeout)),
             (
                 "idle_in_transaction_session_timeout",
                 millis(cfg.idle_in_transaction_timeout),
             ),
         ]);
-        let pool = PgPoolOptions::new()
-            .max_connections(cfg.max_connections.max(1))
+        PgPoolOptions::new()
+            .max_connections(max.max(1))
             .acquire_timeout(cfg.acquire_timeout)
             .after_release(reset_session)
             .connect_with(opts)
             .await
-            .map_err(map_error)?;
-        Ok((Db { pool }, AdminGrant { _private: () }))
+            .map_err(map_error)
     }
 
     /// Mở giao dịch gắn với một tenant.
@@ -269,7 +304,11 @@ impl Db {
     /// `audit = false` chỉ dành cho mã hạ tầng trong crate này hỏi lặp lại
     /// liên tục (hàng đợi), nơi một dòng log info mỗi lần chỉ là tiếng ồn.
     pub(crate) async fn admin_tx(&self, reason: &'static str, audit: bool) -> Result<AdminTx, Problem> {
-        let mut tx = self.pool.begin().await.map_err(map_error)?;
+        let pool = self
+            .admin_pool
+            .as_ref()
+            .ok_or_else(|| Problem::internal_msg("Db được mở không có kho quản trị (thiếu admin_url)"))?;
+        let mut tx = pool.begin().await.map_err(map_error)?;
         let nil = NIL_TENANT.to_string();
         sqlx::query(
             "SELECT set_config('app.is_admin', 'true', true), \
@@ -315,15 +354,17 @@ impl Db {
 
     /// Cơ sở dữ liệu trả lời được không; dùng cho `/ready`.
     pub async fn ping(&self) -> Result<(), Problem> {
-        sqlx::query("SELECT 1")
-            .execute(&self.pool)
-            .await
-            .map(|_| ())
-            .map_err(map_error)
+        for pool in std::iter::once(&self.pool).chain(self.admin_pool.as_ref()) {
+            sqlx::query("SELECT 1").execute(pool).await.map_err(map_error)?;
+        }
+        Ok(())
     }
 
     pub async fn close(&self) {
         self.pool.close().await;
+        if let Some(p) = &self.admin_pool {
+            p.close().await;
+        }
     }
 }
 

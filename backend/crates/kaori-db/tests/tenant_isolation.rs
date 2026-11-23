@@ -28,6 +28,21 @@ struct Fixture {
     grant: AdminGrant,
 }
 
+/// Tài khoản quản trị (thuộc vai `kaori_admin`, migration 0155) cho `AdminTx`.
+fn admin_url_for(search_path: Option<&str>) -> String {
+    let url = std::env::var("KAORI_TEST_ADMIN_DATABASE_URL")
+        .ok()
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| panic!("thiếu biến môi trường KAORI_TEST_ADMIN_DATABASE_URL"));
+    match search_path {
+        Some(s) => {
+            let sep = if url.contains('?') { '&' } else { '?' };
+            format!("{url}{sep}options=-c%20search_path%3D{s}")
+        }
+        None => url,
+    }
+}
+
 fn urls() -> (String, String) {
     let get = |k: &str| {
         std::env::var(k)
@@ -84,9 +99,10 @@ async fn fixture() -> Fixture {
         .execute(&mut owner)
         .await
         .unwrap_or_else(|e| panic!("dựng bảng thử: {e}"));
-    let (db, grant) = Db::connect(&DbConfig::new(app_url, 1))
+    let (db, grant) = Db::connect(&DbConfig::new(app_url, 1).with_admin(admin_url_for(None)))
         .await
         .unwrap_or_else(|e| panic!("mở kho kết nối: {e:?}"));
+    let grant = grant.unwrap_or_else(|| panic!("thiếu kho quản trị"));
     Fixture {
         owner_url,
         schema,
@@ -210,11 +226,11 @@ async fn k12_writing_a_row_for_another_tenant_is_refused_and_reported_as_our_bug
 
 #[tokio::test]
 #[ignore = "cần Postgres"]
-async fn admin_tx_works_on_a_connection_that_just_served_a_tenant() {
-    // Tái hiện đúng lỗi của hệ thống cũ: một kết nối, giao dịch tenant trước,
-    // giao dịch quản trị sau. Biến phiên tenant khi đó đọc lại là chuỗi rỗng;
-    // không ghim UUID nil thì câu đếm ném "invalid input syntax for type uuid".
-    // Đã kiểm: bỏ đoạn ghim, kiểm thử này đỏ.
+async fn admin_tx_runs_on_its_own_pool_and_reads_every_tenant_after_tenant_work() {
+    // Lỗi của hệ thống cũ: giao dịch tenant rồi giao dịch quản trị trên CÙNG một
+    // kết nối, biến phiên tenant đọc lại là chuỗi rỗng và câu đếm ném
+    // "invalid input syntax for type uuid". Nay hai loại giao dịch chạy trên hai
+    // kho kết nối, hai tài khoản (migration 0155): không bao giờ chung kết nối.
     let f = fixture().await;
     let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
     assert!(insert(&f, &ctx(a), a, "A").await.is_ok());
@@ -228,18 +244,25 @@ async fn admin_tx_works_on_a_connection_that_just_served_a_tenant() {
     .execute(t.conn())
     .await
     .unwrap_or_else(|e| panic!("{e}"));
-    let tenant_pid = pid(t.conn()).await;
+    let (tenant_pid, tenant_user): (i32, String) = sqlx::query_as("SELECT pg_backend_pid(), session_user::text")
+        .fetch_one(t.conn())
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
     t.commit().await.unwrap_or_else(|e| panic!("{e:?}"));
 
     let mut admin =
         f.db.admin(&f.grant, "test.count")
             .await
             .unwrap_or_else(|e| panic!("{e:?}"));
-    assert_eq!(
-        pid(admin.conn()).await,
-        tenant_pid,
-        "kiểm thử phải chạy trên đúng kết nối vừa dùng"
+    let (admin_pid, admin_user): (i32, String) = sqlx::query_as("SELECT pg_backend_pid(), session_user::text")
+        .fetch_one(admin.conn())
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_ne!(
+        admin_pid, tenant_pid,
+        "giao dịch quản trị không chạy trên kết nối của tenant"
     );
+    assert_ne!(admin_user, tenant_user, "giao dịch quản trị dùng tài khoản riêng");
     let n: i64 = sqlx::query_scalar(&format!("SELECT count(*) FROM {}", f.table()))
         .fetch_one(admin.conn())
         .await

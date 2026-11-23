@@ -1,0 +1,3754 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Kaori API",
+    "description": "Phản hồi thành công: `{ data, meta }`. Lỗi: RFC 7807 (`application/problem+json`), giao diện đọc `code`. Danh sách phân trang theo con trỏ `?cursor=&limit=`. POST nghiệp vụ cần header `Idempotency-Key`.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/auth/invitations/accept": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Nhận lời mời (đặt mật khẩu lần đầu, đăng nhập luôn) hoặc dùng token đặt lại mật khẩu.",
+        "operationId": "accept_invitation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_AcceptResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Đăng nhập người dùng doanh nghiệp. Tài khoản bật MFA nhận `mfa_required`.",
+        "operationId": "login_user",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_LoginResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Kết thúc phiên hiện tại.",
+        "operationId": "logout",
+        "responses": {
+          "204": {
+            "description": "Đã xong"
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Hồ sơ, pháp nhân đang làm việc và quyền của người đang đăng nhập.",
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Me"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/auth/mfa/confirm": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Xác nhận bật MFA bằng mã đầu tiên từ ứng dụng xác thực.",
+        "operationId": "mfa_confirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaConfirmBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Đã xong"
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/auth/mfa/enroll": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Bắt đầu bật MFA: cần mật khẩu hiện tại; trả bí mật TOTP để quét mã QR.",
+        "operationId": "mfa_enroll",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaEnrollBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MfaEnrollment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/auth/mfa/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Bước hai của đăng nhập: mã TOTP kèm phiếu MFA.",
+        "operationId": "mfa_verify",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaVerifyBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_LoginResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/platform/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Đăng nhập nhân viên Kaori. Mọi vai đều phải qua MFA.",
+        "operationId": "login_platform",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformLoginBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_LoginResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/policies/consent": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Ghi sự đồng ý với các phiên bản văn bản đã chọn.",
+        "operationId": "policies_consent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Đã xong"
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/auth/policies/current": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Bản hiện hành của các văn bản bắt buộc (điều khoản, quyền riêng tư).",
+        "operationId": "policies_current",
+        "parameters": [
+          {
+            "name": "audience",
+            "in": "query",
+            "description": "`enterprise` (mặc định) hoặc `platform`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Vec_PolicyVersion"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/policies/pending": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Văn bản tài khoản còn phải đồng ý trước khi dùng tiếp.",
+        "operationId": "policies_pending",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_PendingPolicies"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/auth/policies/{version_id}": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Toàn văn một phiên bản văn bản.",
+        "operationId": "policy_text",
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "description": "Mã phiên bản",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_PolicyText"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Xoay refresh token: trả cặp token mới, token cũ hết dùng được.",
+        "operationId": "refresh",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SessionTokens"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/switch-enterprise": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Đổi pháp nhân làm việc: trả access token mới mang quyền ở pháp nhân đó.",
+        "operationId": "switch_enterprise",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_AccessToken"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Tiến trình còn sống.",
+        "description": "Không chạm phụ thuộc nào: cơ sở dữ liệu chậm không\nđược làm bộ điều phối tưởng tiến trình đã chết và khởi động lại nó.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Còn sống",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/org/invitations": {
+      "post": {
+        "tags": [
+          "org"
+        ],
+        "summary": "Mời người vào một pháp nhân trong phạm vi của mình (`org.users.manage` ở cả pháp nhân đích).",
+        "operationId": "org_invite_user",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteUser"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Invited"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/org/users": {
+      "get": {
+        "tags": [
+          "org"
+        ],
+        "summary": "Người có quyền ở pháp nhân đang làm việc (`org.users.read`).",
+        "operationId": "org_list_users",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`meta.next_cursor` của trang trước; bỏ trống để lấy trang đầu.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Số dòng một trang, mặc định 50.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "maximum": 500,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paged_OrgUser"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/org/users/{user}/grants/{enterprise}": {
+      "delete": {
+        "tags": [
+          "org"
+        ],
+        "summary": "Thu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản\nlý cuối cùng còn DÙNG ĐƯỢC của pháp nhân (tài khoản đang hoạt động): doanh\nnghiệp luôn cần ít nhất một người quản lý.\nThu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản lý cuối cùng.",
+        "operationId": "org_revoke_grant",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "description": "Mã người dùng",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "enterprise",
+            "in": "path",
+            "description": "Mã pháp nhân",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xong"
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/platform/admins/invitations": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Mời nhân viên Kaori, kèm workspace được gán (SUPER_ADMIN).",
+        "operationId": "invite_admin",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAdmin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_InvitedAdmin"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/platform/admins/{admin}/invitation": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Phát lại lời mời cho nhân viên Kaori chưa nhận.\nPhát lại lời mời cho nhân viên Kaori chưa nhận (SUPER_ADMIN).",
+        "operationId": "resend_admin_invitation",
+        "parameters": [
+          {
+            "name": "admin",
+            "in": "path",
+            "description": "Mã nhân viên Kaori",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_IssuedToken"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/platform/admins/{admin}/workspaces": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Gán nhân viên vào một workspace (SUPER_ADMIN).",
+        "operationId": "assign_workspace",
+        "parameters": [
+          {
+            "name": "admin",
+            "in": "path",
+            "description": "Mã nhân viên Kaori",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Assign"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Đã xong"
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/platform/admins/{admin}/workspaces/{ws}": {
+      "delete": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Bỏ gán nhân viên khỏi một workspace (SUPER_ADMIN).",
+        "operationId": "unassign_workspace",
+        "parameters": [
+          {
+            "name": "admin",
+            "in": "path",
+            "description": "Mã nhân viên Kaori",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ws",
+            "in": "path",
+            "description": "Mã workspace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xong"
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/platform/enterprises/{ent}/branches": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Thêm chi nhánh (SUPER_ADMIN, ADMIN).",
+        "operationId": "create_branch",
+        "parameters": [
+          {
+            "name": "ent",
+            "in": "path",
+            "description": "Mã pháp nhân",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBranch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CreatedId"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/platform/enterprises/{ent}/departments": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Thêm phòng ban (SUPER_ADMIN, ADMIN).",
+        "operationId": "create_department",
+        "parameters": [
+          {
+            "name": "ent",
+            "in": "path",
+            "description": "Mã pháp nhân",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDepartment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CreatedId"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/platform/policies/versions": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Phát hành một hoặc nhiều phiên bản trong CÙNG một giao dịch. Phát hành lần\nlượt từng văn bản không được: sau văn bản đầu, chính người phát hành cũng\nthành \"chưa đồng ý\" và bị cổng đồng ý chặn ở văn bản thứ hai.\nPhát hành một hoặc nhiều phiên bản văn bản bắt buộc cùng lúc (SUPER_ADMIN).",
+        "operationId": "publish_policies",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Published"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/platform/users/{user}/invitation": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Phát lại lời mời cho người dùng chưa nhận (lời mời cũ hết hạn hoặc thất lạc).\nLời mời cũ hết hiệu lực ngay.\nPhát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM).",
+        "operationId": "resend_user_invitation",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "description": "Mã người dùng",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_IssuedToken"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/platform/users/{user}/password-reset": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Phát token đặt lại mật khẩu; chỉ cho tài khoản đã bật MFA (D10; SUPER_ADMIN, ADMIN, SUPPORT).",
+        "operationId": "reset_password",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "description": "Mã người dùng",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_IssuedToken"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/platform/workspaces": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Workspace nhân viên này thấy (D9: chỉ SUPER_ADMIN thấy mọi workspace).",
+        "operationId": "list_workspaces",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`meta.next_cursor` của trang trước; bỏ trống để lấy trang đầu.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Số dòng một trang, mặc định 50.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "maximum": 500,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paged_Workspace"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Tạo workspace (SUPER_ADMIN, ADMIN; ADMIN tự được gán vào).",
+        "operationId": "create_workspace",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWorkspace"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Workspace"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/platform/workspaces/{ws}/enterprises": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Pháp nhân của một workspace.",
+        "operationId": "list_enterprises",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "description": "Mã workspace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`meta.next_cursor` của trang trước; bỏ trống để lấy trang đầu.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Số dòng một trang, mặc định 50.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "maximum": 500,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paged_Enterprise"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Tạo pháp nhân kèm trụ sở (SUPER_ADMIN, ADMIN).",
+        "operationId": "create_enterprise",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "description": "Mã workspace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewEnterprise"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CreatedEnterprise"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/platform/workspaces/{ws}/invitations": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Mời người dùng vào một pháp nhân của workspace, thường là người quản lý đầu tiên (SUPER_ADMIN, ADMIN, CSM).",
+        "operationId": "invite_user",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "description": "Mã workspace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteUser"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Invited"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Tiến trình sẵn sàng nhận request.",
+        "description": "Có cơ sở dữ liệu thì phải trả lời được. Không sẵn sàng thì trả 503 dạng problem+json, và bộ cân bằng tải ngừng gửi\nrequest cho bản này cho tới khi nó sẵn sàng lại.",
+        "operationId": "ready",
+        "responses": {
+          "200": {
+            "description": "Sẵn sàng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AcceptBody": {
+        "type": "object",
+        "required": [
+          "token",
+          "password"
+        ],
+        "properties": {
+          "accepted_policy_versions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Phiên bản chính sách người dùng đã tự đánh dấu đồng ý trên màn hình nhận lời mời."
+          },
+          "password": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AcceptResponse": {
+        "oneOf": [
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SessionTokens"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ok"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "password_reset"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "AccessToken": {
+        "type": "object",
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "enterprise_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "expires_in": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "token_type": {
+            "type": "string"
+          }
+        }
+      },
+      "Assign": {
+        "type": "object",
+        "required": [
+          "workspace_id"
+        ],
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConsentBody": {
+        "type": "object",
+        "required": [
+          "accepted_policy_versions"
+        ],
+        "properties": {
+          "accepted_policy_versions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Mã các phiên bản người dùng đã tự đánh dấu đồng ý (CS-02, CS-04).\nNgôn ngữ ghi vào bằng chứng là ngôn ngữ của chính phiên bản đó (CS-05)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreatedEnterprise": {
+        "type": "object",
+        "required": [
+          "id",
+          "headquarters_branch_id"
+        ],
+        "properties": {
+          "headquarters_branch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "CreatedId": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "Enterprise": {
+        "type": "object",
+        "required": [
+          "id",
+          "legal_name",
+          "country_code",
+          "base_currency",
+          "timezone",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "base_currency": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "legal_name": {
+            "type": "string"
+          },
+          "parent_enterprise_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        }
+      },
+      "Envelope_AcceptResponse": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "oneOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SessionTokens"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "status"
+                    ],
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "ok"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "password_reset"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_AccessToken": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "access_token",
+              "token_type",
+              "expires_in"
+            ],
+            "properties": {
+              "access_token": {
+                "type": "string"
+              },
+              "enterprise_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "expires_in": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "token_type": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_CreatedEnterprise": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "id",
+              "headquarters_branch_id"
+            ],
+            "properties": {
+              "headquarters_branch_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_CreatedId": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_Invited": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "user_id",
+              "enterprise_id"
+            ],
+            "properties": {
+              "enterprise_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "invitation": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/IssuedToken",
+                    "description": "Có khi người này cần đặt mật khẩu (tài khoản mới hoặc chưa nhận lời mời\ntrước). Người mời chuyển token cho người nhận; chưa có dịch vụ gửi thư."
+                  }
+                ]
+              },
+              "user_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_InvitedAdmin": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "admin_id",
+              "invitation"
+            ],
+            "properties": {
+              "admin_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "invitation": {
+                "$ref": "#/components/schemas/IssuedToken"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_IssuedToken": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Token vừa phát hành. Chỉ trả cho người phát hành đúng một lần, để chuyển\ntới người nhận; không ghi vào log.",
+            "required": [
+              "token",
+              "expires_at"
+            ],
+            "properties": {
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "token": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_LoginResponse": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "oneOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SessionTokens"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "status"
+                    ],
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "ok"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "required": [
+                  "mfa_challenge",
+                  "expires_in",
+                  "status"
+                ],
+                "properties": {
+                  "expires_in": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                  },
+                  "mfa_challenge": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "mfa_required"
+                    ]
+                  }
+                }
+              }
+            ],
+            "description": "Phản hồi đăng nhập: có token, hoặc cần mã MFA."
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_Me": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "kind",
+              "id",
+              "email",
+              "display_name",
+              "grants",
+              "mfa_enabled",
+              "mfa_verified"
+            ],
+            "properties": {
+              "display_name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "enterprise_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "grants": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MeGrant"
+                }
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "$ref": "#/components/schemas/SubjectKind"
+              },
+              "mfa_enabled": {
+                "type": "boolean"
+              },
+              "mfa_verified": {
+                "type": "boolean"
+              },
+              "platform_role": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PlatformRole"
+                  }
+                ]
+              },
+              "workspace_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_MfaEnrollment": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "secret",
+              "otpauth_uri"
+            ],
+            "properties": {
+              "otpauth_uri": {
+                "type": "string",
+                "description": "Nội dung mã QR."
+              },
+              "secret": {
+                "type": "string",
+                "description": "Bí mật base32, cho người nhập tay vào ứng dụng xác thực."
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_PendingPolicies": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Văn bản tài khoản còn phải đồng ý.",
+            "required": [
+              "policy_consent_required",
+              "pending_policies"
+            ],
+            "properties": {
+              "pending_policies": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PolicyVersion"
+                }
+              },
+              "policy_consent_required": {
+                "type": "boolean"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_PolicyText": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PolicyVersion"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "body_md"
+                ],
+                "properties": {
+                  "body_md": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_Published": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "ids"
+            ],
+            "properties": {
+              "ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_SessionTokens": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Kết quả đăng nhập thành công hoặc làm mới token.",
+            "required": [
+              "access_token",
+              "token_type",
+              "expires_in",
+              "refresh_token",
+              "refresh_expires_at",
+              "enterprise_changed",
+              "policy_consent_required",
+              "pending_policies"
+            ],
+            "properties": {
+              "access_token": {
+                "type": "string"
+              },
+              "enterprise_changed": {
+                "type": "boolean",
+                "description": "Pháp nhân đang làm việc vừa bị đổi vì quyền ở pháp nhân cũ đã bị thu\nhồi. Giao diện phải tải lại ngữ cảnh, không ghi tiếp vào màn hình cũ."
+              },
+              "enterprise_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "expires_in": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "pending_policies": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PolicyVersion"
+                }
+              },
+              "policy_consent_required": {
+                "type": "boolean",
+                "description": "SRS-CONSENT mục 6: còn văn bản phải đồng ý thì token chỉ gọi được route chính sách."
+              },
+              "refresh_expires_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "refresh_token": {
+                "type": "string"
+              },
+              "token_type": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_Vec_PolicyVersion": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "document_code",
+                "title",
+                "version",
+                "language",
+                "effective_at",
+                "change_summary",
+                "requires_reconsent",
+                "content_sha256"
+              ],
+              "properties": {
+                "change_summary": {
+                  "type": "string"
+                },
+                "content_sha256": {
+                  "type": "string"
+                },
+                "document_code": {
+                  "type": "string"
+                },
+                "effective_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "language": {
+                  "type": "string"
+                },
+                "requires_reconsent": {
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_Workspace": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "status",
+              "created_at"
+            ],
+            "properties": {
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "FieldError": {
+        "type": "object",
+        "description": "Lỗi của một trường trong dữ liệu gửi lên.",
+        "required": [
+          "field",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "version"
+        ],
+        "properties": {
+          "service": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "InviteUser": {
+        "type": "object",
+        "description": "Người được mời và quyền sẽ có.",
+        "required": [
+          "email",
+          "display_name",
+          "role"
+        ],
+        "properties": {
+          "branch_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "enterprise_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Bỏ trống ở cổng doanh nghiệp: pháp nhân đang làm việc."
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Invited": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "enterprise_id"
+        ],
+        "properties": {
+          "enterprise_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invitation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IssuedToken",
+                "description": "Có khi người này cần đặt mật khẩu (tài khoản mới hoặc chưa nhận lời mời\ntrước). Người mời chuyển token cho người nhận; chưa có dịch vụ gửi thư."
+              }
+            ]
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "InvitedAdmin": {
+        "type": "object",
+        "required": [
+          "admin_id",
+          "invitation"
+        ],
+        "properties": {
+          "admin_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invitation": {
+            "$ref": "#/components/schemas/IssuedToken"
+          }
+        }
+      },
+      "IssuedToken": {
+        "type": "object",
+        "description": "Token vừa phát hành. Chỉ trả cho người phát hành đúng một lần, để chuyển\ntới người nhận; không ghi vào log.",
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "LoginBody": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "enterprise_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LoginResponse": {
+        "oneOf": [
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SessionTokens"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ok"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "required": [
+              "mfa_challenge",
+              "expires_in",
+              "status"
+            ],
+            "properties": {
+              "expires_in": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "mfa_challenge": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "mfa_required"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "Phản hồi đăng nhập: có token, hoặc cần mã MFA."
+      },
+      "Me": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "email",
+          "display_name",
+          "grants",
+          "mfa_enabled",
+          "mfa_verified"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "enterprise_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeGrant"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SubjectKind"
+          },
+          "mfa_enabled": {
+            "type": "boolean"
+          },
+          "mfa_verified": {
+            "type": "boolean"
+          },
+          "platform_role": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlatformRole"
+              }
+            ]
+          },
+          "workspace_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "MeGrant": {
+        "type": "object",
+        "required": [
+          "enterprise_id",
+          "legal_name",
+          "role"
+        ],
+        "properties": {
+          "enterprise_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "legal_name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
+      "Meta": {
+        "type": "object",
+        "description": "`meta` của một phản hồi thành công.",
+        "required": [
+          "request_id",
+          "trace_id",
+          "server_time"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "trace_id": {
+            "type": "string"
+          }
+        }
+      },
+      "MfaConfirmBody": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MfaEnrollBody": {
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Mật khẩu hiện tại: bật MFA cần xác thực lại."
+          }
+        },
+        "additionalProperties": false
+      },
+      "MfaEnrollment": {
+        "type": "object",
+        "required": [
+          "secret",
+          "otpauth_uri"
+        ],
+        "properties": {
+          "otpauth_uri": {
+            "type": "string",
+            "description": "Nội dung mã QR."
+          },
+          "secret": {
+            "type": "string",
+            "description": "Bí mật base32, cho người nhập tay vào ứng dụng xác thực."
+          }
+        }
+      },
+      "MfaVerifyBody": {
+        "type": "object",
+        "required": [
+          "mfa_challenge",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "mfa_challenge": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewAdmin": {
+        "type": "object",
+        "required": [
+          "email",
+          "display_name",
+          "role"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/PlatformRole"
+          },
+          "workspace_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewBranch": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timezone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewDepartment": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "branch_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent_department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewEnterprise": {
+        "type": "object",
+        "required": [
+          "legal_name",
+          "country_code",
+          "base_currency"
+        ],
+        "properties": {
+          "base_currency": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string"
+          },
+          "headquarters": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NewBranch",
+                "description": "Trụ sở được tạo cùng pháp nhân; bỏ trống thì dùng mã `HQ`, tên \"Trụ sở chính\"."
+              }
+            ]
+          },
+          "legal_name": {
+            "type": "string"
+          },
+          "locale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parent_enterprise_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "short_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tax_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timezone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewPolicyVersion": {
+        "type": "object",
+        "required": [
+          "document",
+          "version",
+          "language",
+          "body_md"
+        ],
+        "properties": {
+          "body_md": {
+            "type": "string"
+          },
+          "change_summary": {
+            "type": "string"
+          },
+          "document": {
+            "type": "string",
+            "description": "Mã văn bản: `terms`, `privacy`…"
+          },
+          "effective_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Bỏ trống: có hiệu lực ngay."
+          },
+          "language": {
+            "type": "string"
+          },
+          "requires_reconsent": {
+            "type": "boolean",
+            "description": "Bản đổi nghĩa (mặc định): mọi tài khoản phải đồng ý lại. Sửa câu chữ: `false`."
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewWorkspace": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OrgUser": {
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "status",
+          "role"
+        ],
+        "properties": {
+          "branch_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "PageMeta": {
+        "type": "object",
+        "description": "`meta` của một trang danh sách.",
+        "required": [
+          "request_id",
+          "trace_id",
+          "server_time",
+          "limit"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Gửi lại ở `?cursor=` để lấy trang sau; null khi đã hết."
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "trace_id": {
+            "type": "string"
+          }
+        }
+      },
+      "Paged_Enterprise": {
+        "type": "object",
+        "description": "Một trang danh sách: các dòng ở `data`, con trỏ trang sau ở `meta.next_cursor`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "legal_name",
+                "country_code",
+                "base_currency",
+                "timezone",
+                "status",
+                "created_at"
+              ],
+              "properties": {
+                "base_currency": {
+                  "type": "string"
+                },
+                "country_code": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "legal_name": {
+                  "type": "string"
+                },
+                "parent_enterprise_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "timezone": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        }
+      },
+      "Paged_OrgUser": {
+        "type": "object",
+        "description": "Một trang danh sách: các dòng ở `data`, con trỏ trang sau ở `meta.next_cursor`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "email",
+                "display_name",
+                "status",
+                "role"
+              ],
+              "properties": {
+                "branch_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "department_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "display_name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        }
+      },
+      "Paged_Workspace": {
+        "type": "object",
+        "description": "Một trang danh sách: các dòng ở `data`, con trỏ trang sau ở `meta.next_cursor`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "status",
+                "created_at"
+              ],
+              "properties": {
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        }
+      },
+      "PendingPolicies": {
+        "type": "object",
+        "description": "Văn bản tài khoản còn phải đồng ý.",
+        "required": [
+          "policy_consent_required",
+          "pending_policies"
+        ],
+        "properties": {
+          "pending_policies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PolicyVersion"
+            }
+          },
+          "policy_consent_required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PlatformLoginBody": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlatformRole": {
+        "type": "string",
+        "description": "Vai của nhân viên Kaori.",
+        "enum": [
+          "SUPER_ADMIN",
+          "ADMIN",
+          "SUPPORT",
+          "CSM"
+        ]
+      },
+      "PolicyText": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PolicyVersion"
+          },
+          {
+            "type": "object",
+            "required": [
+              "body_md"
+            ],
+            "properties": {
+              "body_md": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "PolicyVersion": {
+        "type": "object",
+        "required": [
+          "id",
+          "document_code",
+          "title",
+          "version",
+          "language",
+          "effective_at",
+          "change_summary",
+          "requires_reconsent",
+          "content_sha256"
+        ],
+        "properties": {
+          "change_summary": {
+            "type": "string"
+          },
+          "content_sha256": {
+            "type": "string"
+          },
+          "document_code": {
+            "type": "string"
+          },
+          "effective_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "language": {
+            "type": "string"
+          },
+          "requires_reconsent": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "Thân JSON của `application/problem+json` (RFC 7807). Mọi lỗi của API có dạng này.",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "detail",
+          "instance",
+          "error_id",
+          "trace_id",
+          "retryable"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "error_id": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          },
+          "instance": {
+            "type": "string"
+          },
+          "retry_after_s": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string"
+          },
+          "trace_id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "PublishBatch": {
+        "type": "object",
+        "required": [
+          "versions"
+        ],
+        "properties": {
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewPolicyVersion"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "Published": {
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "RefreshBody": {
+        "type": "object",
+        "required": [
+          "refresh_token"
+        ],
+        "properties": {
+          "refresh_token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Role": {
+        "type": "string",
+        "description": "Vai của người dùng doanh nghiệp tại một pháp nhân.",
+        "enum": [
+          "MANAGER",
+          "OPERATOR",
+          "ANALYST",
+          "VIEWER"
+        ]
+      },
+      "SessionTokens": {
+        "type": "object",
+        "description": "Kết quả đăng nhập thành công hoặc làm mới token.",
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "refresh_token",
+          "refresh_expires_at",
+          "enterprise_changed",
+          "policy_consent_required",
+          "pending_policies"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "enterprise_changed": {
+            "type": "boolean",
+            "description": "Pháp nhân đang làm việc vừa bị đổi vì quyền ở pháp nhân cũ đã bị thu\nhồi. Giao diện phải tải lại ngữ cảnh, không ghi tiếp vào màn hình cũ."
+          },
+          "enterprise_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "expires_in": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "pending_policies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PolicyVersion"
+            }
+          },
+          "policy_consent_required": {
+            "type": "boolean",
+            "description": "SRS-CONSENT mục 6: còn văn bản phải đồng ý thì token chỉ gọi được route chính sách."
+          },
+          "refresh_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refresh_token": {
+            "type": "string"
+          },
+          "token_type": {
+            "type": "string"
+          }
+        }
+      },
+      "SubjectKind": {
+        "type": "string",
+        "description": "Chủ thể đăng nhập.",
+        "enum": [
+          "user",
+          "platform_admin"
+        ]
+      },
+      "SwitchBody": {
+        "type": "object",
+        "required": [
+          "enterprise_id"
+        ],
+        "properties": {
+          "enterprise_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Workspace": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "system",
+      "description": "Sống, sẵn sàng"
+    },
+    {
+      "name": "auth",
+      "description": "Đăng nhập, phiên, MFA, sự đồng ý"
+    },
+    {
+      "name": "platform",
+      "description": "Quản trị nền tảng cho nhân viên Kaori"
+    },
+    {
+      "name": "org",
+      "description": "Quản lý người dùng của doanh nghiệp"
+    }
+  ]
+}

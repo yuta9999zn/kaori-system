@@ -26,6 +26,16 @@ async fn main() -> ExitCode {
         return gen_secrets();
     }
 
+    // `kaori-server openapi`: in đặc tả OpenAPI ra stdout. Không cần cấu hình nào.
+    // Ghi đè `docs/api-specs/kaori.openapi.json`, rồi `npm run gen:api` ở frontend.
+    if std::env::args().nth(1).as_deref() == Some("openapi") {
+        use std::io::Write;
+        return match std::io::stdout().write_all(kaori_server::openapi_json().as_bytes()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
+
     // Cấu hình sai thì dừng ngay và nói rõ sai ở đâu, thay vì chạy với giá trị đoán mò.
     let cfg = match Config::from_env() {
         Ok(cfg) => cfg,

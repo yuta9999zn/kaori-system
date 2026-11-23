@@ -16,6 +16,7 @@ use kaori_admin::AdminState;
 use kaori_auth::crypto::SecretBox;
 use kaori_auth::{AuthConfig, AuthService, JwtKeys};
 use kaori_db::{AdminGrant, Db, DbConfig, MIGRATOR};
+use kaori_server::http::contract::Contract;
 use kaori_server::http::HttpConfig;
 use kaori_server::AppState;
 use serde_json::{json, Value};
@@ -37,6 +38,36 @@ fn env(k: &str) -> String {
 fn with_path(url: &str, schema: &str) -> String {
     let sep = if url.contains('?') { '&' } else { '?' };
     format!("{url}{sep}options=-c%20search_path%3D{schema}")
+}
+
+/// Đặc tả của toàn bộ API, dựng một lần cho cả tệp kiểm thử.
+static CONTRACT: std::sync::LazyLock<Contract> = std::sync::LazyLock::new(|| Contract::new(&kaori_server::openapi()));
+
+/// Mọi request và phản hồi của kiểm thử phải đúng đặc tả OpenAPI (B4b): đặc tả
+/// lệch mã thì kiểm thử đỏ, không lọt sang kiểu TypeScript của giao diện.
+fn check_contract(
+    method: &str,
+    path: &str,
+    status: StatusCode,
+    headers: &axum::http::HeaderMap,
+    sent: Option<&Value>,
+    got: &Value,
+) {
+    if let Err(e) = CONTRACT.check_response(method, path, status.as_u16(), got) {
+        panic!("phản hồi lệch đặc tả: {e}\n{got}");
+    }
+    if status.is_client_error() || status.is_server_error() {
+        assert_eq!(
+            headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()),
+            Some("application/problem+json"),
+            "{method} {path} → {status}: lỗi phải là RFC 7807"
+        );
+    }
+    if status.is_success() {
+        if let Err(e) = CONTRACT.check_request(method, path, sent.unwrap_or(&Value::Null)) {
+            panic!("request được nhận nhưng lệch đặc tả: {e}");
+        }
+    }
 }
 
 struct Fixture {
@@ -116,6 +147,7 @@ impl Fixture {
         body: Option<Value>,
         key: Option<&str>,
     ) -> (StatusCode, Value, axum::http::HeaderMap) {
+        let m = method.to_string();
         let mut req = Request::builder().method(method).uri(path);
         if let Some(t) = token {
             req = req.header(header::AUTHORIZATION, format!("Bearer {t}"));
@@ -123,7 +155,7 @@ impl Fixture {
         if let Some(k) = key {
             req = req.header("idempotency-key", k);
         }
-        let req = match body {
+        let req = match &body {
             Some(b) => req
                 .header(header::CONTENT_TYPE, "application/json")
                 .body(Body::from(b.to_string())),
@@ -133,11 +165,15 @@ impl Fixture {
         let status = resp.status();
         let headers = resp.headers().clone();
         let bytes = ok(resp.into_body().collect().await).to_bytes();
-        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null), headers)
+        let v = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        check_contract(&m, path, status, &headers, body.as_ref(), &v);
+        (status, v, headers)
     }
 
+    /// `body` là `Value::Null` thì không gửi thân (route không nhận thân).
     async fn post(&self, path: &str, token: Option<&str>, body: Value) -> (StatusCode, Value) {
-        self.call(Method::POST, path, token, Some(body)).await
+        self.call(Method::POST, path, token, (!body.is_null()).then_some(body))
+            .await
     }
 
     async fn get(&self, path: &str, token: &str) -> (StatusCode, Value) {
@@ -516,7 +552,7 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
         .post(
             &format!("/platform/users/{user}/password-reset"),
             Some(&admin),
-            json!({}),
+            Value::Null,
         )
         .await;
     assert_eq!((s, code(&v)), (StatusCode::CONFLICT, "USER.MFA_REQUIRED_FOR_RESET"));
@@ -525,7 +561,7 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
         .post(
             &format!("/platform/users/{user}/password-reset"),
             Some(&admin),
-            json!({}),
+            Value::Null,
         )
         .await;
     assert_eq!(s, StatusCode::OK, "{v}");
@@ -568,7 +604,7 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
         .post(
             &format!("/platform/users/{user}/password-reset"),
             Some(&admin),
-            json!({}),
+            Value::Null,
         )
         .await;
     assert_eq!((s, code(&v)), (StatusCode::NOT_FOUND, "USER.NOT_FOUND"));
@@ -724,12 +760,20 @@ async fn an_expired_invitation_is_resent_and_the_old_token_stops_working() {
     assert_eq!((s, code(&v)), (StatusCode::NOT_FOUND, "AUTH.INVITATION_INVALID"));
     // Mời lại vào cùng pháp nhân: quyền đã có, nên dùng đường phát lại.
     let (s, v) = f
-        .post(&format!("/platform/users/{user}/invitation"), Some(&o.root), json!({}))
+        .post(
+            &format!("/platform/users/{user}/invitation"),
+            Some(&o.root),
+            Value::Null,
+        )
         .await;
     assert_eq!(s, StatusCode::OK, "{v}");
     let fresh = str_of(&v["token"]);
     let (s, v) = f
-        .post(&format!("/platform/users/{user}/invitation"), Some(&o.root), json!({}))
+        .post(
+            &format!("/platform/users/{user}/invitation"),
+            Some(&o.root),
+            Value::Null,
+        )
         .await;
     assert_eq!(s, StatusCode::OK, "{v}");
     let newest = str_of(&v["token"]);
@@ -924,8 +968,8 @@ async fn d9_an_unassigned_admin_cannot_touch_the_workspace_and_token_responses_a
             format!("/platform/workspaces/{}/invitations", o.ws),
             json!({ "email": "z@me.vn", "display_name": "Z", "role": "VIEWER", "enterprise_id": o.p }),
         ),
-        (format!("/platform/users/{}/password-reset", o.lan_id), json!({})),
-        (format!("/platform/users/{}/invitation", o.lan_id), json!({})),
+        (format!("/platform/users/{}/password-reset", o.lan_id), Value::Null),
+        (format!("/platform/users/{}/invitation", o.lan_id), Value::Null),
     ] {
         let (s, v) = f.post(&path, Some(&admin), body).await;
         assert_eq!(s, StatusCode::NOT_FOUND, "{path}: {v}");

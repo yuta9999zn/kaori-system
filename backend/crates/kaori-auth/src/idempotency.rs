@@ -34,6 +34,8 @@ use kaori_core::Problem;
 use kaori_db::{map_error, AdminGrant, Db};
 use kaori_http::{ApiError, Data, EnvelopeBody, NoReplay};
 use serde_json::{json, Map, Value};
+use utoipa::openapi::path::{Parameter, ParameterBuilder, ParameterIn};
+use utoipa::openapi::{ObjectBuilder, OpenApi, Required, Type};
 use uuid::Uuid;
 
 use crate::crypto::sha256_hex;
@@ -72,6 +74,45 @@ pub async fn layer(State(s): State<Idempotency>, req: Request, next: Next) -> Re
         Ok(r) => r,
         Err(p) => ApiError(p).into_response(),
     }
+}
+
+/// Ghi vào đặc tả: mọi thao tác ghi dưới lớp này nhận header
+/// `Idempotency-Key`, bắt buộc với POST. Gọi cho đúng phần đặc tả của router
+/// gắn [`layer`], để đặc tả nói đúng chỗ lớp này chạy.
+pub fn document(api: &mut OpenApi) {
+    for item in api.paths.paths.values_mut() {
+        let ops = [
+            (&mut item.post, true),
+            (&mut item.put, false),
+            (&mut item.patch, false),
+            (&mut item.delete, false),
+        ];
+        for (op, required) in ops {
+            if let Some(op) = op {
+                op.parameters.get_or_insert_with(Vec::new).push(key_param(required));
+            }
+        }
+    }
+}
+
+fn key_param(required: bool) -> Parameter {
+    ParameterBuilder::new()
+        .name("Idempotency-Key")
+        .parameter_in(ParameterIn::Header)
+        .required(if required { Required::True } else { Required::False })
+        .description(Some(
+            "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng \
+             nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không \
+             chạy lần hai. Giữ 24 giờ.",
+        ))
+        .schema(Some(
+            ObjectBuilder::new()
+                .schema_type(Type::String)
+                .min_length(Some(8))
+                .max_length(Some(200))
+                .pattern(Some("^[A-Za-z0-9_.:-]+$")),
+        ))
+        .build()
 }
 
 fn valid_key(k: &str) -> bool {

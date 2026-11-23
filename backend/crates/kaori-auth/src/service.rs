@@ -73,7 +73,7 @@ pub struct ClientInfo {
     pub request_id: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq, utoipa::ToSchema)]
 pub struct PolicyVersion {
     pub id: Uuid,
     pub document_code: String,
@@ -86,7 +86,7 @@ pub struct PolicyVersion {
     pub content_sha256: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 pub struct PolicyText {
     #[serde(flatten)]
     pub version: PolicyVersion,
@@ -94,7 +94,7 @@ pub struct PolicyText {
 }
 
 /// Kết quả đăng nhập thành công hoặc làm mới token.
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, utoipa::ToSchema)]
 pub struct SessionTokens {
     pub access_token: String,
     pub token_type: &'static str,
@@ -149,7 +149,7 @@ pub enum AcceptOutcome {
     PasswordReset,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, utoipa::ToSchema)]
 pub struct AccessToken {
     pub access_token: String,
     pub token_type: &'static str,
@@ -165,7 +165,7 @@ impl fmt::Debug for AccessToken {
     }
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, utoipa::ToSchema)]
 pub struct MfaEnrollment {
     /// Bí mật base32, cho người nhập tay vào ứng dụng xác thực.
     pub secret: String,
@@ -179,14 +179,14 @@ impl fmt::Debug for MfaEnrollment {
     }
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 pub struct MeGrant {
     pub enterprise_id: Uuid,
     pub legal_name: String,
     pub role: Role,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 pub struct Me {
     pub kind: SubjectKind,
     pub id: Uuid,

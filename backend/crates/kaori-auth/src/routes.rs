@@ -24,15 +24,19 @@ use std::net::IpAddr;
 use axum::extract::{FromRef, FromRequestParts, State};
 use axum::http::request::Parts;
 use axum::http::{header, StatusCode};
-use axum::routing::{get, post};
 use axum::Router;
+use kaori_http::openapi::Envelope;
 use kaori_http::{data, ApiJson, ApiPath, ApiQuery, ApiResult, Data, RequestContext};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
 use uuid::Uuid;
 
 use crate::extract::{ActiveSession, AnySession, AuthVerifier};
-use crate::service::{AcceptOutcome, AuthService, ClientInfo, LoginOutcome, SessionTokens};
+use crate::service::{
+    AcceptOutcome, AccessToken, AuthService, ClientInfo, LoginOutcome, Me, MfaEnrollment, PolicyText, PolicyVersion,
+    SessionTokens,
+};
 use crate::token::SubjectKind;
 
 impl FromRef<AuthService> for AuthVerifier {
@@ -41,25 +45,37 @@ impl FromRef<AuthService> for AuthVerifier {
     }
 }
 
+/// Route `/auth/*` kèm đặc tả OpenAPI, chưa gắn state. Mỗi route đăng ký qua
+/// `routes!` nên phải có `#[utoipa::path]`.
+pub fn api() -> OpenApiRouter<AuthService> {
+    OpenApiRouter::new()
+        .routes(routes!(login_user))
+        .routes(routes!(login_platform))
+        .routes(routes!(mfa_verify))
+        .routes(routes!(accept_invitation))
+        .routes(routes!(refresh))
+        .routes(routes!(logout))
+        .routes(routes!(me))
+        .routes(routes!(switch_enterprise))
+        .routes(routes!(mfa_enroll))
+        .routes(routes!(mfa_confirm))
+        .routes(routes!(policies_current))
+        .routes(routes!(policies_pending))
+        .routes(routes!(policies_consent))
+        .routes(routes!(policy_text))
+}
+
 /// Router `/auth/*`, đã gắn state; gộp vào ứng dụng bằng `Router::merge`.
 pub fn router(service: AuthService) -> Router {
-    Router::new()
-        .route("/auth/login", post(login_user))
-        .route("/auth/platform/login", post(login_platform))
-        .route("/auth/mfa/verify", post(mfa_verify))
-        .route("/auth/invitations/accept", post(accept_invitation))
-        .route("/auth/refresh", post(refresh))
-        .route("/auth/logout", post(logout))
-        .route("/auth/me", get(me))
-        .route("/auth/switch-enterprise", post(switch_enterprise))
-        .route("/auth/mfa/enroll", post(mfa_enroll))
-        .route("/auth/mfa/confirm", post(mfa_confirm))
-        .route("/auth/policies/current", get(policies_current))
-        .route("/auth/policies/pending", get(policies_pending))
-        .route("/auth/policies/consent", post(policies_consent))
-        .route("/auth/policies/{version_id}", get(policy_text))
+    let (routes, _) = api().split_for_parts();
+    routes
         .layer(axum::middleware::map_response(kaori_http::no_store))
         .with_state(service)
+}
+
+/// Đặc tả OpenAPI của `/auth/*`.
+pub fn openapi() -> utoipa::openapi::OpenApi {
+    api().into_openapi()
 }
 
 /// Máy khách của request.
@@ -102,7 +118,7 @@ where
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct LoginBody {
     email: String,
@@ -111,7 +127,7 @@ struct LoginBody {
     enterprise_id: Option<Uuid>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct PlatformLoginBody {
     email: String,
@@ -119,7 +135,7 @@ struct PlatformLoginBody {
 }
 
 /// Phản hồi đăng nhập: có token, hoặc cần mã MFA.
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 #[serde(tag = "status", rename_all = "snake_case")]
 enum LoginResponse {
     Ok(Box<SessionTokens>),
@@ -138,6 +154,14 @@ impl From<LoginOutcome> for LoginResponse {
     }
 }
 
+/// Đăng nhập người dùng doanh nghiệp. Tài khoản bật MFA nhận `mfa_required`.
+#[utoipa::path(
+    post,
+    path = "/auth/login",
+    tag = "auth",
+    request_body = LoginBody,
+    responses((status = 200, description = "Thành công", body = Envelope<LoginResponse>)),
+)]
 async fn login_user(
     State(svc): State<AuthService>,
     Client(client): Client,
@@ -149,6 +173,14 @@ async fn login_user(
     Ok(data(LoginResponse::from(out)).no_replay())
 }
 
+/// Đăng nhập nhân viên Kaori. Mọi vai đều phải qua MFA.
+#[utoipa::path(
+    post,
+    path = "/auth/platform/login",
+    tag = "auth",
+    request_body = PlatformLoginBody,
+    responses((status = 200, description = "Thành công", body = Envelope<LoginResponse>)),
+)]
 async fn login_platform(
     State(svc): State<AuthService>,
     Client(client): Client,
@@ -160,13 +192,21 @@ async fn login_platform(
     Ok(data(LoginResponse::from(out)).no_replay())
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct MfaVerifyBody {
     mfa_challenge: String,
     code: String,
 }
 
+/// Bước hai của đăng nhập: mã TOTP kèm phiếu MFA.
+#[utoipa::path(
+    post,
+    path = "/auth/mfa/verify",
+    tag = "auth",
+    request_body = MfaVerifyBody,
+    responses((status = 200, description = "Thành công", body = Envelope<LoginResponse>)),
+)]
 async fn mfa_verify(
     State(svc): State<AuthService>,
     Client(client): Client,
@@ -176,7 +216,7 @@ async fn mfa_verify(
     Ok(data(LoginResponse::Ok(Box::new(t))).no_replay())
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct AcceptBody {
     token: String,
@@ -186,13 +226,21 @@ struct AcceptBody {
     accepted_policy_versions: Vec<Uuid>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 #[serde(tag = "status", rename_all = "snake_case")]
 enum AcceptResponse {
     Ok(Box<SessionTokens>),
     PasswordReset,
 }
 
+/// Nhận lời mời (đặt mật khẩu lần đầu, đăng nhập luôn) hoặc dùng token đặt lại mật khẩu.
+#[utoipa::path(
+    post,
+    path = "/auth/invitations/accept",
+    tag = "auth",
+    request_body = AcceptBody,
+    responses((status = 200, description = "Thành công", body = Envelope<AcceptResponse>)),
+)]
 async fn accept_invitation(
     State(svc): State<AuthService>,
     Client(client): Client,
@@ -208,12 +256,20 @@ async fn accept_invitation(
     .no_replay())
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct RefreshBody {
     refresh_token: String,
 }
 
+/// Xoay refresh token: trả cặp token mới, token cũ hết dùng được.
+#[utoipa::path(
+    post,
+    path = "/auth/refresh",
+    tag = "auth",
+    request_body = RefreshBody,
+    responses((status = 200, description = "Thành công", body = Envelope<SessionTokens>)),
+)]
 async fn refresh(
     State(svc): State<AuthService>,
     Client(client): Client,
@@ -222,21 +278,46 @@ async fn refresh(
     Ok(data(svc.refresh(&b.refresh_token, &client).await?).no_replay())
 }
 
+/// Kết thúc phiên hiện tại.
+#[utoipa::path(
+    post,
+    path = "/auth/logout",
+    tag = "auth",
+    security(("bearer" = [])),
+    responses((status = 204, description = "Đã xong")),
+)]
 async fn logout(State(svc): State<AuthService>, Client(client): Client, s: AnySession) -> ApiResult<StatusCode> {
     svc.logout(&s.identity, &client).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// Hồ sơ, pháp nhân đang làm việc và quyền của người đang đăng nhập.
+#[utoipa::path(
+    get,
+    path = "/auth/me",
+    tag = "auth",
+    security(("bearer" = [])),
+    responses((status = 200, description = "Thành công", body = Envelope<Me>)),
+)]
 async fn me(State(svc): State<AuthService>, ActiveSession(id): ActiveSession) -> ApiResult<Data> {
     Ok(data(svc.me(&id).await?))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct SwitchBody {
     enterprise_id: Uuid,
 }
 
+/// Đổi pháp nhân làm việc: trả access token mới mang quyền ở pháp nhân đó.
+#[utoipa::path(
+    post,
+    path = "/auth/switch-enterprise",
+    tag = "auth",
+    request_body = SwitchBody,
+    security(("bearer" = [])),
+    responses((status = 200, description = "Thành công", body = Envelope<AccessToken>)),
+)]
 async fn switch_enterprise(
     State(svc): State<AuthService>,
     Client(client): Client,
@@ -246,13 +327,22 @@ async fn switch_enterprise(
     Ok(data(svc.switch_enterprise(&id, b.enterprise_id, &client).await?).no_replay())
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct MfaEnrollBody {
     /// Mật khẩu hiện tại: bật MFA cần xác thực lại.
     password: String,
 }
 
+/// Bắt đầu bật MFA: cần mật khẩu hiện tại; trả bí mật TOTP để quét mã QR.
+#[utoipa::path(
+    post,
+    path = "/auth/mfa/enroll",
+    tag = "auth",
+    request_body = MfaEnrollBody,
+    security(("bearer" = [])),
+    responses((status = 200, description = "Thành công", body = Envelope<MfaEnrollment>)),
+)]
 async fn mfa_enroll(
     State(svc): State<AuthService>,
     Client(client): Client,
@@ -262,12 +352,21 @@ async fn mfa_enroll(
     Ok(data(svc.mfa_begin(&id, b.password, &client).await?).no_replay())
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct MfaConfirmBody {
     code: String,
 }
 
+/// Xác nhận bật MFA bằng mã đầu tiên từ ứng dụng xác thực.
+#[utoipa::path(
+    post,
+    path = "/auth/mfa/confirm",
+    tag = "auth",
+    request_body = MfaConfirmBody,
+    security(("bearer" = [])),
+    responses((status = 204, description = "Đã xong")),
+)]
 async fn mfa_confirm(
     State(svc): State<AuthService>,
     Client(client): Client,
@@ -278,7 +377,8 @@ async fn mfa_confirm(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 struct PoliciesQuery {
     /// `enterprise` (mặc định) hoặc `platform`.
     #[serde(default)]
@@ -287,6 +387,14 @@ struct PoliciesQuery {
     language: Option<String>,
 }
 
+/// Bản hiện hành của các văn bản bắt buộc (điều khoản, quyền riêng tư).
+#[utoipa::path(
+    get,
+    path = "/auth/policies/current",
+    tag = "auth",
+    params(PoliciesQuery),
+    responses((status = 200, description = "Thành công", body = Envelope<Vec<PolicyVersion>>)),
+)]
 async fn policies_current(State(svc): State<AuthService>, ApiQuery(q): ApiQuery<PoliciesQuery>) -> ApiResult<Data> {
     let kind = match q.audience.as_deref() {
         None | Some("enterprise") => SubjectKind::User,
@@ -303,19 +411,42 @@ async fn policies_current(State(svc): State<AuthService>, ApiQuery(q): ApiQuery<
     Ok(data(svc.current_policies(kind, &language).await?))
 }
 
-async fn policies_pending(State(svc): State<AuthService>, s: AnySession) -> ApiResult<Data> {
-    let pending = svc.pending_policies(&s.identity).await?;
-    Ok(data(json!({
-        "policy_consent_required": !pending.is_empty(),
-        "pending_policies": pending,
-    })))
+/// Văn bản tài khoản còn phải đồng ý.
+#[derive(Serialize, utoipa::ToSchema)]
+struct PendingPolicies {
+    policy_consent_required: bool,
+    pending_policies: Vec<PolicyVersion>,
 }
 
+/// Văn bản tài khoản còn phải đồng ý trước khi dùng tiếp.
+#[utoipa::path(
+    get,
+    path = "/auth/policies/pending",
+    tag = "auth",
+    security(("bearer" = [])),
+    responses((status = 200, description = "Thành công", body = Envelope<PendingPolicies>)),
+)]
+async fn policies_pending(State(svc): State<AuthService>, s: AnySession) -> ApiResult<Data> {
+    let pending = svc.pending_policies(&s.identity).await?;
+    Ok(data(PendingPolicies {
+        policy_consent_required: !pending.is_empty(),
+        pending_policies: pending,
+    }))
+}
+
+/// Toàn văn một phiên bản văn bản.
+#[utoipa::path(
+    get,
+    path = "/auth/policies/{version_id}",
+    tag = "auth",
+    params(("version_id" = Uuid, Path, description = "Mã phiên bản")),
+    responses((status = 200, description = "Thành công", body = Envelope<PolicyText>)),
+)]
 async fn policy_text(State(svc): State<AuthService>, ApiPath(version_id): ApiPath<Uuid>) -> ApiResult<Data> {
     Ok(data(svc.policy_text(version_id).await?))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct ConsentBody {
     /// Mã các phiên bản người dùng đã tự đánh dấu đồng ý (CS-02, CS-04).
@@ -323,6 +454,15 @@ struct ConsentBody {
     accepted_policy_versions: Vec<Uuid>,
 }
 
+/// Ghi sự đồng ý với các phiên bản văn bản đã chọn.
+#[utoipa::path(
+    post,
+    path = "/auth/policies/consent",
+    tag = "auth",
+    request_body = ConsentBody,
+    security(("bearer" = [])),
+    responses((status = 204, description = "Đã xong")),
+)]
 async fn policies_consent(
     State(svc): State<AuthService>,
     Client(client): Client,

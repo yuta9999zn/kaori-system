@@ -126,7 +126,7 @@ impl ErrorClass {
 }
 
 /// Lỗi của một trường trong dữ liệu gửi lên.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 pub struct FieldError {
     pub field: String,
     pub code: String,
@@ -322,8 +322,9 @@ impl StdError for Problem {
     }
 }
 
-/// Thân JSON của `application/problem+json`.
-#[derive(Debug, Clone, Serialize)]
+/// Thân JSON của `application/problem+json` (RFC 7807). Mọi lỗi của API có dạng này.
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
+#[schema(as = Problem)]
 pub struct ProblemBody {
     #[serde(rename = "type")]
     pub type_uri: String,

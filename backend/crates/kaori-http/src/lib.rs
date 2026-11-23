@@ -30,7 +30,9 @@ use tower_http::catch_panic::CatchPanicLayer;
 use tracing::field::Empty;
 use tracing::Instrument;
 
+pub mod contract;
 pub mod envelope;
+pub mod openapi;
 pub use envelope::{created, data, Data, EnvelopeBody, NoReplay, Page, PageQuery};
 
 pub const REQUEST_ID_HEADER: &str = "x-request-id";

@@ -1152,12 +1152,20 @@
     "by": "Kaori",
     "note": "B4a sửa theo hai lượt rà soát: chống gửi trùng kiểm phiên, theo pháp nhân, không chạy lại khi không rõ kết quả; khoá trong Postgres",
     "change": "CHG-0020"
+   },
+   {
+    "version": "0.11.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B4b: đặc tả OpenAPI tại /openapi.json, kiểu TypeScript, kiểm hợp đồng trong kiểm thử",
+    "change": "CHG-0021"
    }
   ],
-  "version": "0.10.0",
+  "version": "0.11.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "aeb2d65a9a59bf40aeee197ffd0d60c56448d4bdb9544f1becdc3f022cb8b9f0"
+  "hash": "3fca76a6d7d499df61f53effd15bd0e9cafb3cb1564e5b066fd656c0b38d281d"
  },
  "BRD": {
   "history": [
@@ -2792,12 +2800,20 @@
     "by": "Kaori",
     "note": "PO chốt D2, D3; D7 khoá MFA nền tảng, D8 tách tài khoản DB quản trị (mig 0155), D9 MFA mọi nhân viên + gán workspace",
     "change": "CHG-0014"
+   },
+   {
+    "version": "0.8.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B4b: đặc tả OpenAPI tại /openapi.json, kiểu TypeScript, kiểm hợp đồng trong kiểm thử",
+    "change": "CHG-0021"
    }
   ],
-  "version": "0.7.0",
+  "version": "0.8.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "439e042e7468c6ca1371d9b9ceb6bca82605f2618aa8e842af7dd177aafa6466"
+  "hash": "24c5dde737f9bff156a2594deec6e6ff87510b0c8474e77cb33b1ccf4a63dc81"
  },
  "RELEASES": {
   "history": [

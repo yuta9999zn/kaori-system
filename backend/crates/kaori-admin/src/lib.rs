@@ -71,15 +71,26 @@ pub fn router(state: AdminState) -> Router {
         auth: state.auth.clone(),
     };
     let idem = Idempotency::new(state.db.clone(), state.grant.clone(), state.auth.verifier());
-    platform::router()
+    let (platform, _) = platform::api().split_for_parts();
+    let (org_routes, _) = org::api().split_for_parts();
+    platform
         .with_state(state)
-        .merge(org::router().with_state(org))
+        .merge(org_routes.with_state(org))
         // Chống gửi trùng (K-13): POST phải mang Idempotency-Key.
         .layer(axum::middleware::from_fn_with_state(
             idem,
             kaori_auth::idempotency::layer,
         ))
         .layer(axum::middleware::map_response(kaori_http::no_store))
+}
+
+/// Đặc tả OpenAPI của `/platform/*` và `/org/*`, kể cả header
+/// `Idempotency-Key` mà lớp chống gửi trùng ở [`router`] đòi.
+pub fn openapi() -> utoipa::openapi::OpenApi {
+    let mut api = platform::api().into_openapi();
+    api.merge(org::api().into_openapi());
+    kaori_auth::idempotency::document(&mut api);
+    api
 }
 
 /// Lời mời SUPER_ADMIN đầu tiên chỉ sống 1 giờ: token này mở toàn hệ thống.

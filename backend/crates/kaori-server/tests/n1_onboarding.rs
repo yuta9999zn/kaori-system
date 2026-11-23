@@ -1639,7 +1639,11 @@ async fn only_a_super_admin_sees_the_queue_and_handles_dead_jobs_with_an_audit_t
     let mut dead = Vec::new();
     for _ in 0..2 {
         let id = ok(q
-            .enqueue(NewJob::new(o.p.clone(), "test.dead", json!({ "bi_mat": "khong-tra-ra" })))
+            .enqueue(NewJob::new(
+                o.p.clone(),
+                "test.dead",
+                json!({ "bi_mat": "khong-tra-ra" }),
+            ))
             .await);
         let job = ok(ok(q.receive(Duration::from_secs(30)).await).ok_or("không nhận được việc"));
         assert_eq!(job.id, id);
@@ -1668,11 +1672,20 @@ async fn only_a_super_admin_sees_the_queue_and_handles_dead_jobs_with_an_audit_t
     let (s, _) = f.get("/api/v1/platform/queue", &csm).await;
     assert_eq!(s, StatusCode::FORBIDDEN, "CSM không xem hàng đợi của mọi tenant");
     let (s, _) = f
-        .post(&format!("/api/v1/platform/queue/dead/{}/requeue", dead[0]), Some(&csm), Value::Null)
+        .post(
+            &format!("/api/v1/platform/queue/dead/{}/requeue", dead[0]),
+            Some(&csm),
+            Value::Null,
+        )
         .await;
     assert_eq!(s, StatusCode::FORBIDDEN);
     let (s, _) = f
-        .call(Method::DELETE, &format!("/api/v1/platform/queue/dead/{}", dead[1]), Some(&csm), None)
+        .call(
+            Method::DELETE,
+            &format!("/api/v1/platform/queue/dead/{}", dead[1]),
+            Some(&csm),
+            None,
+        )
         .await;
     assert_eq!(s, StatusCode::FORBIDDEN);
 
@@ -1690,27 +1703,54 @@ async fn only_a_super_admin_sees_the_queue_and_handles_dead_jobs_with_an_audit_t
 
     // Giao lại việc thứ nhất, bỏ việc thứ hai; lần sau là 404. Mỗi việc một dòng kiểm toán.
     let (s, v) = f
-        .post(&format!("/api/v1/platform/queue/dead/{}/requeue", dead[0]), Some(&o.root), Value::Null)
+        .post(
+            &format!("/api/v1/platform/queue/dead/{}/requeue", dead[0]),
+            Some(&o.root),
+            Value::Null,
+        )
         .await;
     assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
     let (s, v) = f
-        .call(Method::DELETE, &format!("/api/v1/platform/queue/dead/{}", dead[1]), Some(&o.root), None)
+        .call(
+            Method::DELETE,
+            &format!("/api/v1/platform/queue/dead/{}", dead[1]),
+            Some(&o.root),
+            None,
+        )
         .await;
     assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
     for (method, path) in [
         (Method::POST, format!("/api/v1/platform/queue/dead/{}/requeue", dead[0])),
         (Method::DELETE, format!("/api/v1/platform/queue/dead/{}", dead[1])),
-        (Method::POST, format!("/api/v1/platform/queue/dead/{}/requeue", Uuid::now_v7())),
+        (
+            Method::POST,
+            format!("/api/v1/platform/queue/dead/{}/requeue", Uuid::now_v7()),
+        ),
     ] {
         let (s, v) = f.call(method, &path, Some(&o.root), None).await;
-        assert_eq!((s, code(&v)), (StatusCode::NOT_FOUND, "QUEUE.DEAD_JOB_NOT_FOUND"), "{path}");
+        assert_eq!(
+            (s, code(&v)),
+            (StatusCode::NOT_FOUND, "QUEUE.DEAD_JOB_NOT_FOUND"),
+            "{path}"
+        );
     }
     let (s, v) = f.get("/api/v1/platform/queue", &o.root).await;
     assert_eq!(s, StatusCode::OK);
-    assert_eq!((v["stats"]["dead"].clone(), v["stats"]["ready"].clone()), (json!(0), json!(1)), "{v}");
+    assert_eq!(
+        (v["stats"]["dead"].clone(), v["stats"]["ready"].clone()),
+        (json!(0), json!(1)),
+        "{v}"
+    );
     let job = ok(ok(q.receive(Duration::from_secs(30)).await).ok_or("việc giao lại phải chạy được"));
-    assert_eq!((job.id.as_str(), job.attempt), (dead[0].as_str(), 1), "giao lại với lượt thử mới");
-    for (action, job) in [("platform.queue_requeue", &dead[0]), ("platform.queue_discard", &dead[1])] {
+    assert_eq!(
+        (job.id.as_str(), job.attempt),
+        (dead[0].as_str(), 1),
+        "giao lại với lượt thử mới"
+    );
+    for (action, job) in [
+        ("platform.queue_requeue", &dead[0]),
+        ("platform.queue_discard", &dead[1]),
+    ] {
         let n = f
             .count(&format!(
                 "SELECT count(*) FROM audit_log WHERE action = '{action}' AND details->>'job_id' = '{job}'"
